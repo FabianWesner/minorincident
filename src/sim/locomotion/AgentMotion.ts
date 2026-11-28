@@ -1,5 +1,5 @@
 import { deterministicAtan2 } from '../../core/deterministicMath';
-import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
+import { actorRadius, courierFollower, solidLargeCorpse } from '../world/SolidRegistry';
 import { l2 } from '../../data/l2';
 import { l5 } from '../../data/l5';
 import { l7Departure } from '../../data/l7';
@@ -17,7 +17,9 @@ import { followerInCombat } from '../outbreak/Survivors';
 /** Calm followers track the courier's own (already limited) pace closely. */
 export const followerTracking = { acceleration: 12, jerk: 300, omega: 20 } as const;
 // Keep the calm party responsive without overshooting its moving slots.
-export const l5FollowerTracking = { ...followerTracking, omega: 22 } as const;
+// L5 (G-13/L5-08): the courier turns at 36 m/s²; a 12 m/s² follower lost up to
+// 3 m of its slot in every street corner, which a 1.05x catch-up cannot win back.
+export const l5FollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } as const;
 /** Mission catch-up/boarding keeps its authored response. Ordinary following retains
  * individual temperament; it must not dilute an urgent controller's steering limits. */
 export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<typeof respond>[3] {
@@ -184,10 +186,14 @@ export function installAgentMotion(world: SimWorld): void {
       const motion = e.motion ??= { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: e.id * .137 };
       const response = e.locomotion, blocker = world.solids.blockingBody(e.id);
       // Either half of the pair can be rejected: a stationary corgi can also
-      // seal a follower's route. Let just the companion yield to break symmetry.
+      // seal a follower's route. Let just the companion yield to break symmetry
+      // (L5 storefront: a dog standing on a follower's only waypoint locked both for good).
       if (world.scenario === 'L5' && response?.updatedAt === world.tick && distance / FIXED_DT <= 1.2 && !forced(e, world.tick, world)) {
-        const companion = e.companion && blocker?.civilian?.survivor?.mode === 'follow' ? e
-          : e.civilian?.survivor?.mode === 'follow' && blocker?.companion ? blocker : undefined;
+        // The dog's wider spacing ring can hold a follower too, without a
+        // rejected commit: count a stalled follower inside that ring as held.
+        const spacing = !blocker?.companion && yieldsTo(e) ? heldBySpacing(world, e) : undefined;
+        const companion = e.companion && blocker && yieldsTo(blocker) ? e
+          : yieldsTo(e) && blocker?.companion ? blocker : spacing;
         if (companion) rejectedCompanions.set(companion, e.companion ? blocker! : e);
       }
       // The final collision pass can reject a step after navigation moved.
@@ -205,8 +211,13 @@ export function installAgentMotion(world: SimWorld): void {
       motion.velocity.x = emerged ? 0 : dx / FIXED_DT; motion.velocity.z = emerged ? 0 : dz / FIXED_DT; motion.speed = emerged ? 0 : distance / FIXED_DT;
       motion.moving = motion.speed > (motion.moving ? .04 : .12); if (distance < 3) motion.distance += distance;
     }
+    // The courier can be held by the dog's body as well while she presses on.
+    const courier = world.entities.get(1), held = courier && world.solids.blockingBody(1);
+    if (world.scenario === 'L5' && courier && held?.companion && (world.inputFrame.move.x || world.inputFrame.move.z) && world.previousPlayer &&
+        Math.hypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2) rejectedCompanions.set(held, courier);
     if (world.scenario === 'L5') for (const e of world.entities.iterate()) if (e.companion) {
       const c = e.companion;
+      if (c.letPass && world.tick >= c.letPass.until) delete c.letPass;
       // Projection can alternate tiny accepted and rejected steps. Reset on
       // real progress or a contact gap, rather than losing the stall on jitter.
       if (c.contactFrom && (Math.hypot(e.transform.x - c.contactFrom.x, e.transform.z - c.contactFrom.z) > .2 || world.tick - c.contactFrom.at > 30)) { delete c.contactFrom; c.contactRejected = 0; }
@@ -217,6 +228,18 @@ export function installAgentMotion(world: SimWorld): void {
     }
   }, SimPhase.cleanup + 1);
 }
+
+/** Bodies the companion steps aside for when its body holds them: the courier and her human followers. */
+/** A companion whose spacing ring (0.9 m outside the L5 Metro queue) touches this stalled body. */
+function heldBySpacing(world: SimWorld, e: EntitySnapshot): EntitySnapshot | undefined {
+  for (const o of world.entities.iterate()) if (o.companion && o.companion.state !== 'hide' && !o.hidden && o.health.current > 0 &&
+    Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) < .9 + actorRadius(e) + .1) return o;
+  return undefined;
+}
+/** About one second of the dog's body holding a follower or the courier before it steps aside
+ * (L5 keeps its established half second for the moving escort column). */
+export const companionYieldTicks = (world: SimWorld): number => world.scenario === 'L5' ? 30 : 60;
+export function yieldsTo(e: EntitySnapshot): boolean { return e.id === 1 || !e.companion && courierFollower(e); }
 
 /** r12-group: a resting follower records when it came to rest and, once settled, looks around
  * (toward threats, the courier, a neighbour or a personal glance) instead of freezing in its last walking yaw. */

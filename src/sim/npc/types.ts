@@ -102,6 +102,8 @@ export interface Companion {
   riding?: boolean;
   /** Rejected L5 pair steps without meaningful progress, and the bounded yielding leg. */
   contactRejected?: number; contactFrom?: Point & { at: number; blocker: number }; contactYield?: Point & { until: number };
+  /** Wedged with no clear spot to step aside to: the held follower/courier may pass through the dog's body until `until`. */
+  letPass?: { id: number; until: number };
   transitionUntil?: number; rejoining?: boolean; following?: boolean; velocity?: Point; state: 'follow' | 'fetch' | 'hide'; courage: number; until: number; barkAt: number; hurtAt: number; pickup: number | null; path: number[]; goal: number; pathIndex: number;
   /** L1 v2 warning state (spec 5.8): highest stage reached for the current threat, and the nervous-idle end tick. */
   warn?: { stage: CorgiWarnStage; threat: number; nervousUntil: number } }
