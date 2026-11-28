@@ -306,11 +306,16 @@ async function checkFollowerBites() {
     const wounds = new Map<number, number[]>(), alarms: string[] = [];
     w.events.on('infected.attack', e => { if (e.type === 'infected.attack' && e.special === 'bite') wounds.set(e.targetId, [...wounds.get(e.targetId) ?? [], w.entities.get(e.targetId)!.health.current]); });
     w.events.on('l7.follower-alarm', e => { if (e.type === 'l7.follower-alarm') alarms.push(e.kind); });
-    let staggered = false;
+    let staggered = false, fled = 0, reeling = 0;
     for (let tick = 0; tick < 60 * 60 && roster.every(r => r.status === 'following'); tick++) {
       w.applyInput(emptyInput(), 'keyboard'); w.update();
       staggered ||= (runner.combat?.staggerUntil ?? 0) > w.tick;
+      // c5 D6: with the biter beside it the evacuee runs (flee state, real speed) instead of standing calm in its slot.
+      if (Math.hypot(runner.transform.x - follower.transform.x, runner.transform.z - follower.transform.z) < 2 && follower.civilian!.state !== 'grabbed' && follower.health.current > 0) {
+        reeling++; if (follower.civilian!.state === 'flee' && (follower.motion?.speed ?? 0) > 1) fled++;
+      }
     }
+    expect(fled, 'an evacuee with an infected beside it runs instead of standing calm').toBeGreaterThan(reeling / 2);
     const lost = roster.find(r => r.status !== 'following');
     expect(lost, 'one unopposed runner still kills an evacuee').toBeDefined();
     expect(wounds.get(lost!.id), 'the third ordinary bite is fatal; earlier bites cost the PROD 34 HP').toEqual([66, 32]);
