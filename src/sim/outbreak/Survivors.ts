@@ -17,15 +17,6 @@ export function followerInCombat(world: SimWorld, follower: EntitySnapshot): boo
     (dist(o.transform, follower.transform) <= f.coverM && world.infected!.nav.visible(follower.transform, o.transform, 0) ||
      dist(o.transform, player.transform) <= f.waitCallM && world.infected!.nav.visible(player.transform, o.transform, 0)));
 }
-/** In combat a follower more than 5 m behind the moving courier, with no infected at grab
- * contact (1.5 m), may close at 1.05x her speed instead of the 3.8 m/s defensive run (L5-08). */
-export function followerCombatCatchUp(world: SimWorld, follower: EntitySnapshot): boolean {
-  const player = world.entities.get(1);
-  const v = player?.survivor?.velocity, speed = v ? Math.hypot(v.x, v.z) : 0;
-  if (!player || !v || speed <= .2) return false;
-  const behind = ((player.transform.x - follower.transform.x) * v.x + (player.transform.z - follower.transform.z) * v.z) / speed;
-  return behind > l5.follow.maxM && !world.infected!.active.some(o => o.health.current > 0 && !o.corpse && dist(o.transform, follower.transform) <= 1.5);
-}
 /** Per-second correction toward the moving formation slot (1/s). */
 const slotGain = 1.5;
 /** Per-tick easing of the perceived courier pace (time constant 0.6 s). */
@@ -166,7 +157,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   }
   if (goal === p ? d > stop + .8 : dist(me, goal) > reach + .4) {
     const toGoal = dist(me, goal), normalSpeed = speed > .8 || d > f.maxM || toGoal > 3 ? f.runMs : f.walkMs;
-    const speedMs = catchingUp || inCombat && followerCombatCatchUp(world, e) ? Math.max(normalSpeed, speed * 1.05)
+    const speedMs = catchingUp ? Math.max(normalSpeed, speed * 1.05)
       : !inCombat && speed > .2 ? Math.max(normalSpeed, speed) : normalSpeed;
     // The shared resolved-motion limiter applies the outside-combat catch-up
     // cap. Keep navigation's requested speed at the authored run pace so the
