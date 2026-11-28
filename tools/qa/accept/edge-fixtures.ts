@@ -310,7 +310,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
       JSON.stringify(inventoryRuns[0].spawned) === JSON.stringify(inventoryRuns[1].spawned);
     observations['L10/inventory-only-opening'] = { ticks: 240, runs: inventoryRuns.map(({ added, spawned }) => ({ added, spawned })), identical: same };
     add('L10-05', 'inventory alone does not release enemies at the crash start', observations['L10/inventory-only-opening'],
-      'same seed and stationary input at the crash start, with or without all six pickup weapons: identical 240-tick infected census and encounter ledger', same);
+      'same seed and stationary input at the crash start, with or without all five story weapon finds: identical 240-tick infected census and encounter ledger', same);
     const locationChecks: { anchor: string; identical: boolean; births: number[] }[] = [];
     for (const find of cureWeaponPickups) {
       const cases: { census: string[]; spawned: Record<string, number>; births: number }[] = [];
@@ -336,7 +336,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
     }
     observations['L10/inventory-only-locations'] = { ticks: 240, locationChecks };
     add('L10-05', 'inventory alone does not change admissions at pickup locations', observations['L10/inventory-only-locations'],
-      'matched fresh-world four-second stationary comparisons at all six pickup anchors, with and without all six weapons', locationChecks.every(c => c.identical));
+      'matched fresh-world four-second stationary comparisons at all five story weapon anchors, with and without all five weapons', locationChecks.every(c => c.identical));
     const routeSave = preset('L10-default'); routeSave.settings.quality = tier;
     const finds: { action: string; tick: number; retained: boolean }[] = [];
     const beforeFind = new Map<string, ReturnType<NonNullable<SimWorld['missions']>['saveResume']>>();
@@ -367,8 +367,8 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
     const completeFinds = expected.every(action => finds.some(find => find.action === action && find.retained));
     const routeValue = { run: route, storyOnly, expected, finds };
     observations['L10/story-pickup-route'] = routeValue;
-    add('L10-05', 'six retained approach pickups and story-only objectives', routeValue,
-      'ordinary complete route collects each of six physical story finds into a rack; objective text names no weapon',
+    add('L10-05', 'five retained approach pickups and story-only objectives', routeValue,
+      'ordinary complete route collects each of five physical story finds into a rack; no checkpoint flashbang; objective text names no weapon',
       route.completed ? storyOnly && completeFinds : undefined);
     const naturalCases: { pickup: string; captured: boolean; identical?: boolean; births?: number[] }[] = [];
     for (const pickup of cureWeaponPickups) {
@@ -396,7 +396,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
     }
     observations['L10/inventory-only-natural-route'] = { ticks: 240, cases: naturalCases };
     add('L10-05', 'inventory alone cannot release enemies', observations['L10/inventory-only-natural-route'],
-      'same naturally reached pre-pickup state with and without all six story weapons: identical infected census, births and encounter ledger over 240 ticks',
+      'same naturally reached pre-pickup state with and without all five story weapons: identical infected census, births and encounter ledger over 240 ticks',
       naturalCases.every(c => c.captured) ? naturalCases.every(c => c.identical) : undefined);
   }
 }

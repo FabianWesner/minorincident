@@ -288,11 +288,12 @@ export class Hud {
   private keepBarkOffPanels(): void {
     const bark = this.civilianBark, wasHidden = bark.hidden; bark.hidden = false;
     const b = bark.getBoundingClientRect();
-    for (const panel of document.querySelectorAll<HTMLElement>('.mission-tracker, .mission-toast')) {
+    for (const panel of document.querySelectorAll<HTMLElement>('.hud-tracker, .mission-tracker, .mission-toast')) {
       if (panel.hidden || !panel.offsetParent) continue;
       const r = panel.getBoundingClientRect();
       if (b.right < r.left || b.left > r.right || b.bottom < r.top || b.top > r.bottom) continue;
-      bark.style.top = `${bark.offsetTop - (b.bottom - r.top) - 6}px`; break;
+      // r26 selector never matched the real tracker (hud-tracker): c5 D8 "They're inside!" over the objective box.
+      bark.style.top = `${Math.max(4, bark.offsetTop - (b.bottom - r.top) - 6)}px`; break;
     }
     bark.hidden = wasHidden;
   }

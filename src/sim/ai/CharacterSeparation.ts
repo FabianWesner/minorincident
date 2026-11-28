@@ -30,6 +30,8 @@ export function installCharacterSeparation(world: SimWorld): void {
   const records = new WeakMap<EntitySnapshot, Body>();
   const bodies: Body[] = [], categories: Body[] = [], reaches: number[][] = [];
   let narrowQueue = false;
+  /** L5: the moving courier's heading while her calm column walks with her. */
+  let column: { x: number; z: number } | undefined;
   let active: typeof bodies[number] | undefined;
   let activeReach: number[] = [];
   const contacts: ContactCells = { epoch: 0, radius: id => { const body = radii[id]; return body ? body.radius + (narrowQueue && body.entity.companion ? .4 : 0) : 0; }, intersects: (maximum, x, z) => {
@@ -60,6 +62,8 @@ export function installCharacterSeparation(world: SimWorld): void {
     const boarding = world.l7Departure?.state.phase === 'boarding' && !world.inputFrame.move.x && !world.inputFrame.move.z;
     const yieldCourier = (!!world.missions?.state.l5?.metroAt || boarding) && !courierMoving && !world.inputFrame.attackTarget;
     const drivenHull = world.vehicles?.active == null ? undefined : world.vehicles.cars.get(world.vehicles.active)?.physics;
+    const pace = world.scenario === 'L5' ? courier.survivor?.velocity : undefined, paceSpeed = pace ? Math.hypot(pace.x, pace.z) : 0;
+    column = pace && paceSpeed > .8 ? { x: pace.x / paceSpeed, z: pace.z / paceSpeed } : undefined;
     for (const e of world.entities.iterate()) {
       const r = spacingRadius(e, world); if (!r) continue;
       let body = records.get(e);
@@ -113,6 +117,8 @@ export function installCharacterSeparation(world: SimWorld): void {
       const other = neighbor.entity;
       if (!combatHeightReachable(e, other)) return;
       if (body.courier && courierFollower(other)) return;
+      // A wedged dog lets the held follower walk past (Npcs.move letPass).
+      if (e.companion?.letPass?.id === other.id || other.companion?.letPass?.id === e.id) return;
       if (body.courier && !other.civilian?.survivor && !(narrowQueue && other.companion)) return;
       let dx = body.x - neighbor.x, dz = body.z - neighbor.z;
       // r32 (P1-D): a big animal is a long body, not a circle round its belly. Measure from the closest point
@@ -152,7 +158,15 @@ export function installCharacterSeparation(world: SimWorld): void {
         shift = Math.min(shift, Math.max(0, 6 * FIXED_DT - used));
         courierShifts.set(e.id, used + shift);
       }
-      (body.infected ? world.infected!.infectedNav : nav).move(p, (distance ? dx / distance : Math.cos(angle)) * shift, (distance ? dz / distance : Math.sin(angle)) * shift, body.physical, true);
+      let sx = (distance ? dx / distance : Math.cos(angle)) * shift, sz = (distance ? dz / distance : Math.sin(angle)) * shift;
+      if (column && e.civilian?.survivor?.briskAt === world.tick && other.civilian?.survivor?.briskAt === world.tick) {
+        // L5 calm column (G-13/L5-08): two followers walking with the courier
+        // never shove each other backwards; the rear one sidesteps while the
+        // front one takes the forward share, so nobody loses ground to spacing.
+        const back = sx * column.x + sz * column.z;
+        if (back < 0) { sx -= column.x * back; sz -= column.z * back; }
+      }
+      (body.infected ? world.infected!.infectedNav : nav).move(p, sx, sz, body.physical, true);
       body.x = p.x; body.z = p.z;
     };
     // Keep the authored three passes for ordinary groups, friendly queues and

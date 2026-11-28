@@ -38,6 +38,8 @@ export function courierPace(s: { pace?: { x: number; z: number; tick: number } }
 export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   if (e.passengerOf !== undefined) return true;
   const c = e.civilian!, s = c.survivor!, tick = world.tick, f = l5.follow;
+  // Every level: a hurt follower out of danger patches up at a nearby kit first (it stays for the courier).
+  if (s.mode === 'follow' && world.pickups?.seekSurvivorMedkit(e)) return true;
   if (world.missions?.l8?.follower(e)) return true;
   if (world.l7Encounters?.follower(e) || world.missions?.l6?.follower(e)) return true;
   if (s.mode !== 'follow') return false;
@@ -68,10 +70,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     return true;
   }
   if (c.story?.clip === 'npc-cower') c.story = null;
-  // Heal during the group's rests; a personal pickup detour must not strand
-  // one follower behind a moving escort.
-  const velocity = player.survivor?.velocity ?? { x: 0, z: 0 };
-  if (!threat && world.scenario === 'L5' && Math.hypot(velocity.x, velocity.z) <= .2 && world.pickups?.seekSurvivorMedkit(e)) return true;
+  // (Medkit detours run at the top of updateSurvivor for every level.)
   const d = dist(me, p);
   if (d > f.waitCallM && tick >= s.waitAt) { s.waitAt = tick + ticks(f.waitEveryS); world.events.emit({ type: 'l5.wait', tick, id: e.id }); }
   // Slot: three columns behind a moving courier, within 2-5 m of a resting courier.
@@ -79,8 +78,11 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const behind = speed > .2 ? -((me.x - p.x) * v.x + (me.z - p.z) * v.z) / speed : 0;
   const inCombat = followerInCombat(world, e);
   if (inCombat) delete s.corpseRoute;
-  const catchingUp = !inCombat && speed > .2 && behind > f.maxM;
   const stop = formationBack(slot);
+  // Outside combat a follower behind its slot closes at 1.05x (L5-08). Waiting
+  // until it is past the 5 m band edge let the column hover on that edge at the
+  // courier's own speed (equal pace never closes a gap).
+  const catchingUp = !inCombat && speed > .2 && behind > stop + .8;
   const pace = courierPace(s, v, tick), paceSpeed = Math.hypot(pace.x, pace.z);
   if (!inCombat && paceSpeed > .8) {
     // Calm escort travel tracks the moving formation slot: walk with the
@@ -104,11 +106,18 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
       // Closing the gap along the route has priority over sliding sideways
       // into the column, so a capped catch-up never loses ground to steering.
       const ex = target.x - me.x, ez = target.z - me.z, cap = paceSpeed * 1.05;
-      // A follower ahead of its slot (left beside her at a stop) drops back twice as briskly.
+      // A follower left in front of a courier who turned back towards it steps
+      // out of her lane on its own side at once; easing towards a slot across
+      // her line kept it pinned in front of her body for over a second (L5-08).
+      const ownBehind = (p.x - me.x) * heading.x + (p.z - me.z) * heading.z, ownSide = (me.z - p.z) * heading.x - (me.x - p.x) * heading.z;
+      const inLane = ownBehind < 1.2 && Math.abs(ownSide) < .9;
+      // A follower ahead of its slot (left beside her at a stop) drops back twice as briskly,
+      // but only near her (within 2.2 m) or in her lane: inside the band it keeps at least
+      // 0.95x her pace, so a small slot error never reads as a slow follower (G-13).
       const ahead = ex * heading.x + ez * heading.z;
-      const along = Math.max(0, Math.min(cap, paceSpeed + ahead * (ahead < 0 ? 2 * slotGain : slotGain)));
+      const along = Math.max(ahead < 0 && ownBehind > 2.2 && !inLane ? paceSpeed * .95 : 0, Math.min(cap, paceSpeed + ahead * (ahead < 0 ? 2 * slotGain : slotGain)));
       const sideRoom = Math.sqrt(Math.max(0, cap * cap - along * along));
-      const across = Math.max(-sideRoom, Math.min(sideRoom, (ez * heading.x - ex * heading.z) * slotGain));
+      const across = inLane ? (ownSide || side) < 0 ? -sideRoom : sideRoom : Math.max(-sideRoom, Math.min(sideRoom, (ez * heading.x - ex * heading.z) * slotGain));
       const vx = heading.x * along - heading.z * across, vz = heading.z * along + heading.x * across;
       const step = Math.hypot(vx, vz), aim = { x: me.x + vx * .5, z: me.z + vz * .5 };
       // With a wall between the follower and its heading, route to where the

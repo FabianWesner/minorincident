@@ -10,16 +10,16 @@ import { pickBodies } from './characters/PickBodies';
 /** PO #26: all five L5 followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;
 export const followerBarCap = Infinity;
-/** Shielded riot infected, Alphas and the pursuing Mega always keep their bar. */
-const mandatoryBar = (e: EntitySnapshot) => !!e.combat?.shield || e.archetype === 'infected.alpha' || !!e.infected?.pursuit || !!e.infected?.arenaBoss?.engaged;
+/** Shielded riot infected and Alphas always keep their bar; the L10 Mega does after cure installation. */
+const mandatoryBar = (e: EntitySnapshot, megaEnabled = true) => !!e.combat?.shield || (e.archetype === 'infected.alpha' && !e.infected?.pursuit) || (!!e.infected?.pursuit && megaEnabled) || !!e.infected?.arenaBoss?.engaged;
 export const isFollower = (e: EntitySnapshot) => (e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.order === 'follow') && !e.hidden && !e.infection && !['finished', 'infected'].includes(e.civilian?.state ?? '') && e.health.current > 0 && !e.corpse;
 /** Player interactions persist; proximity or damage from another actor alone reveals nothing. */
-export function barEligible(e: EntitySnapshot, player: { x: number; z: number }, bar: boolean): boolean {
+export function barEligible(e: EntitySnapshot, player: { x: number; z: number }, bar: boolean, megaEnabled = true): boolean {
   if (e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.order === 'follow') return isFollower(e);
   // r32 (PO "This guy is not doing anything"): the old elephant's bar appears when his finale fight engages, never while he waits in his enclosure.
   if (e.infected?.arenaBoss?.arena === 'elephant' && !e.infected.arenaBoss.engaged) return false;
   return bar && e.faction === 'infected' && !!e.infected && e.health.current > 0 && !e.hidden && !e.infected.hidden && !e.corpse &&
-    (mandatoryBar(e) || !!e.infected.hitByPlayer || ((e.infected.targetId === 1 || e.infected.heardTargetId === 1 || e.infected.l1?.targetId === 1 || e.infected.specialAttack?.grabbedId === 1) && Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= 6));
+    (mandatoryBar(e, megaEnabled) || !!e.infected.hitByPlayer || ((e.infected.targetId === 1 || e.infected.heardTargetId === 1 || e.infected.l1?.targetId === 1 || e.infected.specialAttack?.grabbedId === 1) && Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= 6));
 }
 export function barSize(width: number, height: number, mega = false): { width: number; height: number } {
   const phone = Math.min(width, height) <= 480;
@@ -38,10 +38,10 @@ export function bossChip(from: number, current: number, age: number, widthPx: nu
 export const followerPipSize = { width: 18, height: 3 } as const;
 /** Keep a small set of live, healthy attackers legible in a crowd; damaged and special infected retain their bars. */
 export const nearbyAttackerBarLimit = 6;
-export function nearestHealthyAttackers(entities: Iterable<EntitySnapshot>, player: { x: number; z: number }): Set<number> {
+export function nearestHealthyAttackers(entities: Iterable<EntitySnapshot>, player: { x: number; z: number }, megaEnabled = true): Set<number> {
   const nearest: { id: number; distance: number }[] = [];
   for (const e of entities) {
-    if (e.faction !== 'infected' || e.health.current <= 0 || e.hidden || e.infected?.hidden || e.corpse || mandatoryBar(e) || e.infected?.hitByPlayer ||
+    if (e.faction !== 'infected' || e.health.current <= 0 || e.hidden || e.infected?.hidden || e.corpse || mandatoryBar(e, megaEnabled) || e.infected?.hitByPlayer ||
       !(e.infected?.targetId === 1 || e.infected?.heardTargetId === 1 || e.infected?.l1?.targetId === 1 || e.infected?.specialAttack?.grabbedId === 1)) continue;
     const distance = Math.hypot(e.transform.x - player.x, e.transform.z - player.z);
     if (distance > 6) continue;
@@ -138,10 +138,11 @@ export class HealthBars extends Group {
     // every healthy nearby attacker makes a red bar thicket around the player.
     // Keep the six closest healthy attackers; damaged and mandatory bars are
     // still useful information and remain visible at any distance.
-    const nearbyAttackerIds = nearestHealthyAttackers(this.world.entities.iterate(), player.transform);
+    const megaBarEnabled = this.world.scenario !== 'L10' || !!this.world.missions?.state.states['cure-installed'];
+    const nearbyAttackerIds = nearestHealthyAttackers(this.world.entities.iterate(), player.transform, megaBarEnabled);
     for (const e of this.world.entities.iterate()) {
-      if (!(squad.has(e.id) ? ally(e) : barEligible(e, player.transform, this.definitions.get(e.archetype)?.bar === true))) continue;
-      if (e.faction === 'infected' && !mandatoryBar(e) && !e.infected?.hitByPlayer && !nearbyAttackerIds.has(e.id)) continue;
+      if (!(squad.has(e.id) ? ally(e) : barEligible(e, player.transform, this.definitions.get(e.archetype)?.bar === true, megaBarEnabled))) continue;
+      if (e.faction === 'infected' && !mandatoryBar(e, megaBarEnabled) && !e.infected?.hitByPlayer && !nearbyAttackerIds.has(e.id)) continue;
       // Riot/Alpha/Mega bars remain mandatory (L4-11/G-24, E32), including healthy threats.
       if (!pickBodies.bounds(e.id, this.bounds)) continue;
       const follower = ally(e), evacuee = follower && this.world.scenario === 'L7';

@@ -1,5 +1,6 @@
 import { avoidFieldFire } from './avoidFieldFire';
 import { actorRadius } from '../world/SolidRegistry';
+import { companionYieldTicks, yieldsTo } from '../locomotion/AgentMotion';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { civilianRoles, npcs } from '../../data/npcs';
@@ -30,23 +31,37 @@ export class Npcs {
   private readonly routeless = new Map<number, number>();
   constructor(readonly world: SimWorld) {
     this.civilians = new Civilians(world); this.companion = new Companion(world); this.escorts = new Escorts(world); this.traffic = new Traffic(world); }
+  /** The companion's body has held a follower or the courier (AgentMotion
+   * counts it): pick a clear spot off that body's route, or let it pass. */
+  planYield(e: EntitySnapshot, nav = this.world.missions?.l6?.navigationFor(e) ?? this.world.infected!.nav): void {
+    const c = e.companion;
+    if (!c || c.state === 'hide') return;
+    if (c.contactYield && (this.world.tick >= c.contactYield.until || Math.hypot(c.contactYield.x - e.transform.x, c.contactYield.z - e.transform.z) < .2)) delete c.contactYield;
+    if (!c.contactYield && (c.contactRejected ?? 0) >= companionYieldTicks(this.world)) {
+      const blocker = this.world.entities.get(c.contactFrom?.blocker ?? -1);
+      if (blocker && yieldsTo(blocker)) {
+        // Step off the held body's route: perpendicular to where it is trying
+        // to go (its route, not just the line between the two), at least 1 m.
+        const v = blocker.id === 1 ? blocker.survivor?.velocity : blocker.locomotion && { x: blocker.locomotion.vx, z: blocker.locomotion.vz };
+        const along = v && Math.hypot(v.x, v.z) > .2 ? { x: v.x, z: v.z } : { x: e.transform.x - blocker.transform.x, z: e.transform.z - blocker.transform.z };
+        const length = Math.hypot(along.x, along.z) || 1, radius = actorRadius(e);
+        search: for (const reach of [1.5, 1, 2]) for (const sign of [-1, 1]) {
+          const direction = { x: -along.z / length * sign, z: along.x / length * sign };
+          const side = { x: e.transform.x + direction.x * reach, z: e.transform.z + direction.z * reach };
+          if (!nav.visible(e.transform, side, radius) || !this.world.solids.clear({ ...side, y: e.transform.y }, radius, e.id) || this.world.solids.sweep(e, direction, reach) < reach - .01) continue;
+          c.contactYield = { ...side, until: this.world.tick + 90 }; break search;
+        }
+        // Wedged in a pocket with no clear spot (L5 storefront, f7/c2 traces):
+        // let the held body walk past the dog rather than lock both for good.
+        if (!c.contactYield) c.letPass = { id: blocker.id, until: this.world.tick + 120 };
+      }
+    }
+  }
   /** False only when the target is unreachable (no route within the steering budget). */
   move(e: EntitySnapshot, target: Point, speed: number, path: { path: number[]; goal: number; pathIndex: number }, stop = .1, budget = 1600, nav = this.world.missions?.l6?.navigationFor(e) ?? this.world.infected!.nav): boolean {
     const c = e.companion;
     if (this.world.scenario === 'L5' && c && c.state !== 'hide') {
-      if (c.contactYield && (this.world.tick >= c.contactYield.until || Math.hypot(c.contactYield.x - e.transform.x, c.contactYield.z - e.transform.z) < .2)) delete c.contactYield;
-      if (!c.contactYield && (c.contactRejected ?? 0) >= 30) {
-        const blocker = this.world.entities.get(c.contactFrom?.blocker ?? -1);
-        if (blocker?.civilian?.survivor?.mode === 'follow') {
-          const dx = e.transform.x - blocker.transform.x, dz = e.transform.z - blocker.transform.z, length = Math.hypot(dx, dz) || 1;
-          for (const sign of [-1, 1]) {
-            const direction = { x: -dz / length * sign, z: dx / length * sign };
-            const side = { x: e.transform.x + direction.x * 1.5, z: e.transform.z + direction.z * 1.5 };
-            if (!nav.visible(e.transform, side, actorRadius(e)) || !this.world.solids.clear({ ...side, y: e.transform.y }, actorRadius(e), e.id) || this.world.solids.sweep(e, direction, 1.5) < 1.49) continue;
-            c.contactYield = { ...side, until: this.world.tick + 90 }; break;
-          }
-        }
-      }
+      this.planYield(e, nav);
       // Keep the leg through its first successful step. The ordinary 2 m
       // follow stop would otherwise swallow this local 1.5 m yielding goal.
       if (c.contactYield) { target = c.contactYield; stop = .1; }

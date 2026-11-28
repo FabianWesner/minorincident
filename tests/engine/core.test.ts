@@ -48,6 +48,7 @@ function checkWeaponAudioEvents(): void {
 import { expect, test, vi } from 'vitest';
 import { AudioGraph } from '../../src/audio/AudioGraph';
 import { AudioRegistry } from '../../src/audio/AudioRegistry';
+
 import { audioCues } from '../../src/data/audioCues';
 import { Clock } from '../../src/core/Clock';
 import { EventBus } from '../../src/core/EventBus';
@@ -100,6 +101,18 @@ test('event bus: priority order, idempotent unsubscribe, 10k ring and snapshot i
 });
 
 test('rng streams are seeded per name; services respect lifecycle order and audio rejects recurring background noise', async () => {
+  {  // Weapon audio prefers AAC and falls back to Opus when decoding fails (w1, PO weapon picks 2026-11-28).
+    const paths: string[] = [], buffer = {} as AudioBuffer;
+    const registry = new AudioRegistry({ decodeAudioData: async () => {
+      if (paths.length === 1) throw new Error('AAC unavailable');
+      return buffer;
+    } } as unknown as BaseAudioContext, async path => {
+      paths.push(path);
+      return new ArrayBuffer(0);
+    });
+    expect(await registry.load('weapons')).toBe(buffer);
+    expect(paths).toEqual(['/assets/audio/weapons.m4a', '/assets/audio/weapons.webm']);
+  }
   const a = new Rng(1, 'fixture'), b = new Rng(1, 'fixture'), other = new Rng(1, 'ai');
   expect(Array.from({ length: 100 }, () => a.next())).toEqual(Array.from({ length: 100 }, () => b.next()));
   expect(other.next()).not.toBe(new Rng(1, 'fixture').next());

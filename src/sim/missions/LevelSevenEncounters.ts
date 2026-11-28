@@ -420,6 +420,7 @@ export class LevelSevenEncounters {
     const w = this.world, p = w.entities.get(1)!, c = e.civilian!, s = c.survivor!;
     s.briskAt = w.tick;
     c.state = 'calm'; c.story = null; s.cover = false;
+    if (this.stepAwayFromBiter(e)) return true;
     const launcher = this.launcher();
     if (launcher && distance(p.transform, launcher.transform) < 8) {
       // Before arming, a facing change must not swing the column through the
@@ -484,6 +485,31 @@ export class LevelSevenEncounters {
       const budget = d > l7FollowerRangeM ? w.infected!.director.tier === 'low' ? 200 : 400 : 1600;
       w.npcs!.move(e, destination, this.followerSpeedMs(), c, 0, budget, nav);
     }
+    w.spatial.set(e.id, e.transform.x, e.transform.z);
+    return true;
+  }
+  /** c5 D6 (P1): between bites an evacuee used to stand calm in its slot with the biter at arm's length (the L7 column
+   * owns travel, so the generic flee never runs). A living infected within two metres makes it run to the far side of
+   * the courier, away from the biter, with the flee animation; the formation resumes once nothing is that close. */
+  private stepAwayFromBiter(e: EntitySnapshot): boolean {
+    const w = this.world, p = w.entities.get(1)!.transform, c = e.civilian!;
+    let biter: EntitySnapshot | undefined, best = 2.2 * 2.2;
+    for (const o of w.infected!.active) {
+      if (o.health.current <= 0 || o.hidden || o.corpse || o.infected?.hidden || o.infectionRise || Math.abs(o.transform.y - e.transform.y) > 1.2) continue;
+      const d = (o.transform.x - e.transform.x) ** 2 + (o.transform.z - e.transform.z) ** 2;
+      if (d < best) { best = d; biter = o; }
+    }
+    if (!biter) return false;
+    // Safe point: beyond the courier on the line biter -> courier, so the courier stands between them.
+    let ux = p.x - biter.transform.x, uz = p.z - biter.transform.z; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+    const safe = { x: p.x + ux * 2, z: p.z + uz * 2 };
+    const dx = safe.x - e.transform.x, dz = safe.z - e.transform.z, dl = Math.hypot(dx, dz);
+    if (dl < .4) return false;
+    const step = Math.min(4, dl), nav = this.followerNavigation();
+    const goal = { x: e.transform.x + dx / dl * step, z: e.transform.z + dz / dl * step };
+    const target = nav.clear(goal.x, goal.z, .35) ? goal : snapToClear(w, goal, .35);
+    c.state = 'flee'; c.l1!.target = null;
+    w.npcs!.move(e, target, this.followerSpeedMs(), c, .2);
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
   }

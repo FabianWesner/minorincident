@@ -45,6 +45,7 @@ export function courierFollower(e: EntitySnapshot): boolean {
 function pairExempt(a: EntitySnapshot | undefined, b: EntitySnapshot): boolean {
   if (!a) return false;
   if (a.contactExempt === b.id || b.contactExempt === a.id) return true;
+  if (a.companion?.letPass?.id === b.id || b.companion?.letPass?.id === a.id) return true;
   if (a.id === 1 && courierFollower(b) || b.id === 1 && courierFollower(a)) return true;
   const passenger = a.passengerOf, owner = a.attachedTo, other = b.attachedTo;
   return passenger !== undefined && passenger === b.passengerOf || owner !== undefined && (owner === b.id || owner === other) || other !== undefined && other === a.id;

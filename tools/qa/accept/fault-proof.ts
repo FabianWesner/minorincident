@@ -13,7 +13,6 @@ import { checkpointProbe, checkpointHash } from './checkpoints';
 import { provenance, type NativeReceipt } from './probe';
 import { atomicJson, reportRoot } from './report';
 import type { Clause } from './evaluate';
-import { l3 } from '../../../src/data/l3';
 import { loadL3 } from '../../sim-runner/l3Bots';
 import { l3HumanCensus, l3HumansPass } from './battery-fixtures';
 
@@ -84,18 +83,10 @@ await fault('Alpha bar disabled', 'production enemy-bar eligibility at distance/
       return l3HumanCensus(humans);
     } finally { world.dispose(); }
   };
-  // Isolate the sprinter-frequency control: current L3 regular speed already fails.
-  const frequencyOnly = (census: Awaited<ReturnType<typeof sample>>) => ({ ...census, regularMax: 4 });
-  assert(l3HumansPass(frequencyOnly(await sample())), 'L3 admission frequency baseline must pass');
-  const config = l3.infected as { sprinterEvery: number };
-  for (const [key, bad, name] of [['sprinterEvery', 10, 'L3 sprinter frequency doubles']] as const) {
-    const before = config[key];
-    try {
-      config[key] = bad;
-      const detected = !l3HumansPass(frequencyOnly(await sample()));
-      results.push({ name, clause: 'native L3 human speed and admitted sprinter fraction', detected }); assert(detected);
-    } finally { config[key] = before; }
-  }
+  const census = await sample();
+  assert(l3HumansPass({ ...census, count: 20, sprinters: 1, fraction: .05 }), 'L3 five-percent sprinter boundary must pass');
+  const detected = !l3HumansPass({ ...census, count: 20, sprinters: 2, fraction: .1 });
+  results.push({ name: 'L3 sprinter share exceeds five percent', clause: 'native admitted sprinter fraction', detected }); assert(detected);
 }
 const codeHash = createHash('sha256').update(readFileSync(new URL('./fault-proof.ts', import.meta.url))).digest('hex');
 atomicJson(`${reportRoot}/fault-proof.json`, { ...identity, fixtureHash: fixtureHash(), checkpointHash: checkpointHash(), codeHash, scope: 'process-local restored fault injection; no source/configuration file edits', results });

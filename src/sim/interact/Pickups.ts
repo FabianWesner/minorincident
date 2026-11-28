@@ -6,7 +6,7 @@ import type { SimWorld } from '../world/SimWorld';
 export const pickupKinds = ['medkit', 'soda', 'energy-drink', 'throwable', 'weapon', 'item'] as const;
 export type PickupKind = typeof pickupKinds[number];
 /** `amount`: fixed heal in HP for survivors' medkits (E21: +40). The courier's medkit always heals to full (PO 2026-11-10); a soda heals 15 % of max. */
-export interface Pickup { kind: Exclude<PickupKind, 'weapon'>; item: string | null; radius: number; collected: boolean; amount?: number; reservedFor?: number }
+export interface Pickup { kind: Exclude<PickupKind, 'weapon'>; item: string | null; radius: number; collected: boolean; amount?: number; reservedFor?: number; healedIds?: number[] }
 /** Collection is a one-shot sim transaction, with health/charge caps and respawn-safe inventory. */
 export class Pickups {
   constructor(private readonly world: SimWorld) {}
@@ -24,17 +24,24 @@ export class Pickups {
    * Reservation lives on the pickup so checkpoint restores cannot leave a stale external claim. */
   seekSurvivorMedkit(survivor: EntitySnapshot): boolean {
     const distance = (a: EntitySnapshot, b: EntitySnapshot) => Math.hypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
-    const eligible = (e: EntitySnapshot) => !e.hidden && !e.infection && e.health.current > 0 && e.health.current / e.health.max < .7 && e.civilian?.survivor?.mode === 'follow';
+    // PO 2026-11-28 (L3 screenshot: "This one police man with almost no health should pickup the aid kit"): a following
+    // squad member below half health also walks to a nearby safe medkit, like a following survivor below 70 %.
+    // PO 2026-11-28 ("Let's have this for all survivors and all levels. They pick up aid kits; BUT they are not used
+    // then, so the heroine can always also take them (once)"): every following survivor or ally may heal once per kit;
+    // the kit stays in the world for the courier.
+    const eligible = (e: EntitySnapshot) => !e.hidden && !e.infection && e.health.current > 0 && !e.companion && (
+      e.civilian?.survivor?.mode === 'follow' && e.health.current / e.health.max < .7 ||
+      !!e.civilian?.ally?.follow && e.health.current / e.health.max < .5);
     const safe = (e: EntitySnapshot) => !this.world.infected?.active.some(o => o.health.current > 0 && !o.hidden && !o.infected?.hidden && distance(o, e) <= 8);
     if (!eligible(survivor) || !safe(survivor)) return false;
     for (const pack of this.world.entities.iterate()) {
       const p = pack.pickup;
-      if (!p || !('kind' in p) || p.kind !== 'medkit' || p.collected || distance(pack, survivor) > 8 || !safe(pack)) continue;
+      if (!p || !('kind' in p) || p.kind !== 'medkit' || p.collected || p.healedIds?.includes(survivor.id) || distance(pack, survivor) > 8 || !safe(pack)) continue;
       let owner = p.reservedFor === undefined ? undefined : this.world.entities.get(p.reservedFor);
       if (!owner || !eligible(owner) || !safe(owner) || distance(owner, pack) > 8) {
         owner = undefined; delete p.reservedFor;
         for (const e of this.world.entities.iterate()) {
-          if (!eligible(e) || distance(e, pack) > 8 || !safe(e)) continue;
+          if (!eligible(e) || p.healedIds?.includes(e.id) || distance(e, pack) > 8 || !safe(e)) continue;
           if (!owner || e.health.current / e.health.max < owner.health.current / owner.health.max ||
             e.health.current / e.health.max === owner.health.current / owner.health.max && e.id < owner.id) owner = e;
         }
@@ -43,7 +50,7 @@ export class Pickups {
       if (owner?.id !== survivor.id) continue;
       if (distance(pack, survivor) <= p.radius) {
         survivor.health.current = Math.min(survivor.health.max, survivor.health.current + (p.amount ?? survivor.health.max * .5));
-        this.collect(pack.id, p);
+        (p.healedIds ??= []).push(survivor.id); delete p.reservedFor;
       } else this.world.npcs!.move(survivor, pack.transform, 3.8, survivor.civilian!, p.radius * .75);
       this.world.spatial.set(survivor.id, survivor.transform.x, survivor.transform.z);
       return true;

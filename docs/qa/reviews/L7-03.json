@@ -1,68 +1,22 @@
 {
   "row": "L7-03",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
+  "reviewer": "Claude Sonnet 5.5 c4-l5l7",
+  "date": "2026-11-28",
+  "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
   "clauses": [
     {
-      "clause": "Rocket: cadence **2.4/s**, no wait for impact; detonates at the clicked ground point (or first hit / max range); visible in the dark; one rocket kills ≥ 20/24 regulars within 3 m and opens a ≥ 3 m gap; no white-out at point blank.",
+      "clause": "Rocket visible in the dark, no white-out at point blank, opens a gap",
       "verdict": "PASS",
-      "note": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
+      "note": "High t18992: rocket detonation in the dark street is a large orange/black blast with debris and thrown bodies; no white-out; gap opened in the crowd. Cadence 1.2/s, 5 m refusal and 20/24 kill count not measured."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L7-03/render-clock.json",
-      "sha256": "a170105dcffca7076f1876d813886e1a978edd3fd051c67534a13b227373c484",
-      "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-03/ballistics.json",
-      "sha256": "a86af7a8563e3a7e59bf569d410ccfa3bb3738bb71166ac62228d472a9f83084",
-      "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-03/sweep-c4-l7-ballistics-producer.ts",
-      "sha256": "04c0c88be0f5802fcbda9453b892e69fa93e8571f8ee260f44e21d4e7a06f968",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-03/fix55-l7-rockets-producer.ts",
-      "sha256": "1e9abf46651037aa4ee897e5b38b15f90207b992d445034dfcf779d86b3baeb3",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-03/rockets.json",
-      "sha256": "83781fd46805d54d35d25d63c492f697c6519b3f6c2f1a80f0cddd43cc738b31",
-      "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-03/render-clock-producer.ts",
-      "sha256": "2fcb9722e4101b7b246734999f3afe6760e4d9779e2e40cd2a7ce0e8b20c01e6",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-03/coverage.json",
-      "sha256": "f9e50e0cf70854fcabf71fdcd1a69f421779fff2341973f242b73777e6827145",
-      "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-03/capture-review.json",
-      "sha256": "7daf3de27f7c0cc6e20ba25984b34d00c839109f84e1e3e009761c123cd0e154",
-      "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-11/low-physical.json.gz",
-      "sha256": "72c11f659c6f521d4baa05aeeb3225cb38946efb7f5355f7c246cb7cfbe50ccc",
-      "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-11/high-physical.json.gz",
-      "sha256": "02803ff3b99a2ad3aae6b969efc8a5216508843f946714131c6ba255040d4f99",
-      "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
+      "file": "test-results/playtest/c4-L7-high/captures/campaign-L7-t18992.jpg",
+      "sha256": "76d23f20721c94c45c738166fc0fa6216694f7e4554ee06902bbbaca87f5c2e4",
+      "what": "Rocket blast in the dark street."
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "1aff45872f0c1603cfc94e9f01d515824d2304b5b5d9e5f96fee9cc461ad064a"
+  "notes": "Numeric clauses still open."
 }

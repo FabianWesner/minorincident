@@ -9,6 +9,7 @@ import type { NavGrid } from '../../../src/sim/ai/NavGrid';
 import { phases, threatSteps, type Phase } from './phases';
 import { WaveObserver } from './waves';
 import { l3 } from '../../../src/data/l3';
+import { l5 } from '../../../src/data/l5';
 import { infectedDef } from '../../../src/data/infected';
 import { apcDurability } from '../../../src/data/vehicles';
 import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../src/data/l8Bosses';
@@ -394,7 +395,15 @@ export class ThreatObserver {
         if (targetId !== 1 && !groupTarget) return;
         const source = world.entities.get(sourceId), player = world.entities.get(1)!;
         for (const row of this.active) {
-          if (targetId === 1) { row.attacks++; row.firstAttack ??= (tick - row.start) / 60; }
+          if (targetId === 1) {
+            row.attacks++;
+            const firstRescue = l5.firstRescue.route[0];
+            const firstFoundAt = this.level === 'L5' && row.key === 'step/look'
+              ? world.missions?.state.l5?.survivors.find(survivor => survivor.key === firstRescue && survivor.status !== 'hidden')?.foundAt
+              : undefined;
+            const clockStart = this.level === 'L5' && row.key === 'step/look' ? firstFoundAt : row.start;
+            if (clockStart !== undefined && tick >= clockStart) row.firstAttack ??= (tick - clockStart) / 60;
+          }
           else { row.groupAttacks++; row.firstGroupAttack ??= (tick - row.start) / 60; }
           if (source) {
             const token = this.identity(source); row.seen.add(token);
