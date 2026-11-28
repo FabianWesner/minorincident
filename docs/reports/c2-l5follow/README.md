@@ -3,7 +3,7 @@
 Status: **L5 done; L8 open.** L5-08 and G-13 pass both tiers natively, and the L5 threat audit has 0 flags (final round below). L1 and L4 audits have 0 flags. L8 has a passive pace/wait flag set (see below). The variant 4 update (orchestrator-authorised) is in the next section. The branch head keeps variant 3 plus 4a (the 4b combat catch-up was reverted because it moved the threat audit). The section after it is the original variant 3 report: commit `6647cb8c` holds variant 3 (the best of the first three). It passes the LOW 2–5 m band, which fails on main. It does not reach a both-tier pass, and the standalone L5 threat audit reports flags that main does not have. Targets, checkers, infected stats, the 1.05× catch-up cap and the 3.8 m/s combat run are unchanged.
 
 
-## Final round: companion lock fix (orchestrator decision; head `64e5…` = commits `927eb400`, `ac18458c`, plus the L8 restriction)
+## Final round: companion lock fix (orchestrator decision; commits `927eb400`, `ac18458c`, `258bf003`)
 
 Fix (every level; no infected or follower speed change):
 - `src/sim/locomotion/AgentMotion.ts`: the existing L5 contact count now runs everywhere. It counts when the companion's body holds the courier or a follower, i.e. rejects its committed step. It also counts a stalled follower inside the dog's 0.9 m spacing ring: on HIGH seed 2 there was no rejected commit, but the ring pushed Dale back into the storefront pocket every tick. The yield fires after ~1 s, or after the established 0.5 s in L5.
