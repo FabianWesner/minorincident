@@ -38,6 +38,8 @@ export function courierPace(s: { pace?: { x: number; z: number; tick: number } }
 export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   if (e.passengerOf !== undefined) return true;
   const c = e.civilian!, s = c.survivor!, tick = world.tick, f = l5.follow;
+  // Every level: a hurt follower out of danger patches up at a nearby kit first (it stays for the courier).
+  if (s.mode === 'follow' && world.pickups?.seekSurvivorMedkit(e)) return true;
   if (world.missions?.l8?.follower(e)) return true;
   if (world.l7Encounters?.follower(e) || world.missions?.l6?.follower(e)) return true;
   if (s.mode !== 'follow') return false;
@@ -68,10 +70,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     return true;
   }
   if (c.story?.clip === 'npc-cower') c.story = null;
-  // Heal during the group's rests; a personal pickup detour must not strand
-  // one follower behind a moving escort.
-  const velocity = player.survivor?.velocity ?? { x: 0, z: 0 };
-  if (!threat && world.scenario === 'L5' && Math.hypot(velocity.x, velocity.z) <= .2 && world.pickups?.seekSurvivorMedkit(e)) return true;
+  // (Medkit detours run at the top of updateSurvivor for every level.)
   const d = dist(me, p);
   if (d > f.waitCallM && tick >= s.waitAt) { s.waitAt = tick + ticks(f.waitEveryS); world.events.emit({ type: 'l5.wait', tick, id: e.id }); }
   // Slot: three columns behind a moving courier, within 2-5 m of a resting courier.

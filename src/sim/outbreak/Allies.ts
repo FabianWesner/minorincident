@@ -156,6 +156,8 @@ export function updateAlly(world: SimWorld, e: EntitySnapshot, sees: (a: { x: nu
       (!follower || !world.missions?.def.l3 || dist(o.transform, e.transform) <= a.follow!.engageM && policeCanEngage(o)) && (defence(o) || heard(o)) && visible(e.transform, o.transform, o.id));
   // Regroup past remote fights while keeping legal shots and contact shoves:
   // following the courier must not suppress the escort's own defence.
+  // A badly hurt squad member out of the fight patches up at a nearby safe medkit (Pickups.seekSurvivorMedkit).
+  if (follower && !closeThreat && !a.strikeAt && world.pickups?.seekSurvivorMedkit(e)) return true;
   if (follower && world.missions?.def.l3 && !closeThreat && dist(e.transform, leader!.transform) > a.follow!.maxM && leaderMoving) {
     a.targetId = 0; a.strikeAt = 0; a.baton = false;
     return regroup(world, e, a, leader!.transform, !closeThreat);
