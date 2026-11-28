@@ -1,6 +1,45 @@
 # c2-l5follow — L5 follower pace (G-13) and formation band (L5-08)
 
-Status: **open, not mergeable as is**. Branch commit `6647cb8c` holds variant 3 (the best of three). It passes the LOW 2–5 m band, which fails on main. It does not reach a both-tier pass, and the standalone L5 threat audit reports flags that main does not have. Targets, checkers, infected stats, the 1.05× catch-up cap and the 3.8 m/s combat run are unchanged.
+Status: **open, not mergeable as is**. The variant 4 update (orchestrator-authorised) is in the next section. The branch head keeps variant 3 plus 4a (the 4b combat catch-up was reverted because it moved the threat audit). The section after it is the original variant 3 report: commit `6647cb8c` holds variant 3 (the best of the first three). It passes the LOW 2–5 m band, which fails on main. It does not reach a both-tier pass, and the standalone L5 threat audit reports flags that main does not have. Targets, checkers, infected stats, the 1.05× catch-up cap and the 3.8 m/s combat run are unchanged.
+
+
+## Variant 4 (orchestrator decision; on top of `6647cb8c`)
+
+- **4a** (`2ae57939`, kept): a calm follower ahead of its slot, more than 2.2 m behind the courier and not in her lane, keeps at least 0.95x her pace. The double-strength drop-back applies only within 2.2 m of her or in her lane.
+- **4b** (`f55b4e30`, reverted in `0ca9b489`): in combat, a follower more than 5 m behind, with no infected within 1.5 m, runs at max(3.8, 1.05x the courier's speed). It is reverted because the threat audit moved: it added `FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT`, and the skilled route took 267 s instead of 217 s.
+
+| Row / tier | main | v3 | v3+4a (branch head) | v3+4a+4b |
+|---|---|---|---|---|
+| L5-08 band LOW | FAIL 31 91.60 %, 28 89.85 % | PASS min 97.34 % | **FAIL** 28 87.29 % (run 68) | PASS min 96.48 % |
+| L5-08 band HIGH | PASS min 96.86 % | FAIL 32 93.97 % | **FAIL** 31 85.03 % (run 118) | FAIL 32 94.59 %, 30 94.96 % |
+| G-13 LOW | PASS | FAIL 31 metro | **PASS** | PASS |
+| G-13 HIGH | FAIL 28 look, 29 metro | FAIL 28 look | **FAIL** 28 look 0.927 / 0.594 / 0.309 | FAIL 28 look 0.997 / 0.927 / 0.309 |
+| within 8 m | 100 % | 100 % | ≥ 98.4 % | ≥ 94.2 % |
+| threat audit L5 flags | 0 | 5 | **2**: `KITING_BELOW_ATTACKS_PER_MINUTE_2:0.00`, `KITING_LANDED_HITS_BELOW_2:0.00` | 3: the same 2 + `FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT` |
+| skilled look attacks/min (seed 1) | 4.69 | 2.46 | 3.12 (passes ≥ 3) | 7.49 |
+| kiting probe (retreat, ~18–20 s) | 1 attack / 1 landed (3.00/min) | 9 / 5 | 0 / 0 | 0 / 0 |
+
+Skilled-attack spread, LOW, seeds 1–6 (same native route and observer):
+
+| seed | 1 | 2 | 3 | 4 | 5 | 6 | median |
+|---|---|---|---|---|---|---|---|
+| main | 4.69 | 1.31 | 1.89 | 8.51 | 2.69 | 1.78 | 2.29 |
+| v3 | 2.46 | 2.42 | 2.77 | 2.96 | 1.25 | 1.63 | 2.44 |
+| v3+4a | 3.12 | 1.72 | 1.96 | 3.51 | 2.33 | 1.62 | 2.15 |
+
+The kiting probe is similarly thin. Main passes it on one landed hit in 20 s (3.00/min against a floor of 2).
+
+**New blocker: a follower and the corgi lock each other at the storefront pocket.** On HIGH seed 3 (under both 4a and 4a+4b), Dale (28) stands at (18.47, 30.61) from tick ~8400 until the end of `look` while the courier walks away (lagging distance 6–24 m). That gives him a pace median of 1.20 m/s (ratio 0.309), and the metro phase loses several followers' samples.
+- Dale is against the small `bld.storefront-row:56` wall (AABB z ≥ 30.96). His navigation route points back west to waypoint (17.75, 30.25).
+- The corgi (18) stands still at (17.89, 29.98), right on that waypoint, 0.85 m from Dale.
+- Every tick Dale's navigation step (~0.077 m) is rejected by the solid commit with `bodyRejections[28] = 18`, so he is restored to the same pose. The corgi does not move either.
+- This is the same pocket f7-l5follow traced on main seed 1 (tick 8250), where it was transient.
+
+Pace and band on HIGH will stay a lottery until this mutual lock is broken: for example, the companion yields to a follower whose commit it has blocked for over 1 s, or the follower takes the clear east side of that small wall. I did not build this (not authorised).
+
+Answer to the explicit question: band and pace do **not** both pass with only the seed-1 skilled floor failing. With 4a the seed-1 skilled floor passes (3.12/min), but the band (LOW and HIGH), HIGH pace and the kiting probe fail.
+
+Checks on the branch head (`0ca9b489`, source identical to `2ae57939`): `npm run typecheck` pass, `npm run lint` pass, `tests/engine/npcs.test.ts` 3/3. The generated `fix51-verify` / `acceptance-status.md` receipts were restored, not committed.
 
 ## Numbers (fresh `qa:accept --level L5 --skip-browser`, seeds 1–3)
 
