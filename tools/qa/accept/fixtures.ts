@@ -187,8 +187,8 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
     const world = await arena(tier);
     try {
       const id = world.infected!.spawn('infected.runner', { x: 10, z: 0 }), specimen = world.entities.get(id)!;
-      // PO 2026-11-10 interaction rule (G-24, target restated 2026-11-19): shielded riot infected,
-      // Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected
+      // PO 2026-11-28: the pursuing L10 Mega joins mandatory bars only after cure installation.
+      // Shielded riot infected, Alphas and engaged arena bosses always keep the bar; every other infected
       // (incl. infected zoo animals) shows it after a player hit or while targeting the player within
       // ~6 m; dead ones show none; healthy animals none.
       const cell = (label: string, archetype: string, expected: boolean, mutate: (e: EntitySnapshot) => void) => {
@@ -198,7 +198,6 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       };
       const mandatory: [string, string, (e: EntitySnapshot) => void][] = [
         ['shielded riot infected', 'infected.riot', e => { e.combat!.shield = true; }],
-        ['pursuing Mega', 'infected.alpha', e => { e.infected!.pursuit = true; }],
         ['engaged arena boss', 'infected.gorilla', e => { e.infected!.arenaBoss = { arena: 'gorilla', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 }; }],
       ];
       const cells = [
@@ -217,7 +216,12 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         cell('elephant engaged finale boss far/healthy', 'infected.elephant', true, e => { e.transform.x = 40; e.infected!.arenaBoss = { arena: 'elephant', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 }; }),
         cell('healthy zoo animal near', 'animal.zebra', false, e => { e.transform.x = 3; delete e.infected; e.faction = 'civilian'; e.health.current = e.health.max; }),
       ];
-      add('G-24', 'production enemy-bar eligibility at interaction boundaries', cells, 'PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off', cells.every(entry => entry.eligible === entry.expected));
+      const mega = structuredClone(specimen); mega.archetype = 'infected.alpha'; mega.transform.x = 40; mega.infected!.pursuit = true;
+      const megaBefore = barEligible(mega, { x: 0, z: 0 }, true, false);
+      const megaAfter = barEligible(mega, { x: 0, z: 0 }, true, true);
+      cells.push({ label: 'pursuing Mega before cure installation', archetype: mega.archetype, distance: 40, expected: false, eligible: megaBefore });
+      cells.push({ label: 'pursuing Mega after cure installation', archetype: mega.archetype, distance: 40, expected: true, eligible: megaAfter });
+      add('G-24', 'production enemy-bar eligibility at interaction boundaries', cells, 'PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off', cells.every(entry => entry.eligible === entry.expected));
       // A real civilian component supplies all fields expected by the production eligibility function.
       const followers: EntitySnapshot[] = Array.from({ length: 35 }, (_, i) => ({ ...structuredClone(specimen), id: 1000 + i, faction: 'civilian', infected: undefined, hidden: false,
         civilian: { state: 'calm', ambient: false, adult: true, pet: null, owner: null, variant: '', routine: '', waypoints: [], waypoint: 0, pauseUntil: 0, entered: 0, until: 0, downTicks: 0, eyesGlow: false, veins: 0, attacker: 0, threat: { x: 0, z: 0 }, path: [], goal: -1, pathIndex: 0, gore: false, knockedUntil: 0, survivor: { key: `fixture-${i}`, mode: 'follow', leader: 1, slot: i, cover: false, waitAt: 0, foundAt: 0 } } }));
@@ -310,7 +314,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         step(world, 600);
         const telegraphs = world.events.events().filter(event => event.type === 'telegraph' && event.sourceId === id);
         const values = { speedRatio: dog.infected!.speed / survivor.speed, hits, telegraphs };
-        add('L10-06', 'native dog speed ratio', values.speedRatio, '1.1× run', Math.abs(values.speedRatio - 1.1) < 1e-6);
+        add('L10-06', 'native dog speed ratio', values.speedRatio, '1.65× nominal player run', Math.abs(values.speedRatio - 1.65) < 1e-6);
         add('L10-06', 'actual dog hit damage/reach', hits, '10 HP each; reach≤2 m', hits.length ? hits.every(hit => hit.amount === 10 && hit.reach <= 2) : undefined);
         add('L10-06', 'actual dog telegraph duration', telegraphs, '≥0.6 s', telegraphs.length ? telegraphs.every(event => event.type === 'telegraph' && 'duration' in event && event.duration >= .6) : undefined);
         const cooldowns = hits.slice(1).map((hit, index) => (hit.tick - hits[index].tick) / 60 - .65);
@@ -332,11 +336,16 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       try {
         const boss = world.megaPursuit!, id = boss.introduce({ x: 580, z: -12.5 }), entity = world.entities.get(id)!;
         const hp = entity.health.max, rockets: number[] = [];
+        const courier = world.entities.get(1)!.transform;
+        const barBeforeCure = barEligible(entity, courier, true, !!world.missions!.state.states['cure-installed']);
+        add('L10-02', 'Mega world bar hidden before cure installation', barBeforeCure, 'pursuing Mega bar hidden before cure', !barBeforeCure);
         let hitSequence = 0;
         const hit = (actionId: string, base: number, rocket = false) => world.combat!.damage.apply({ attackId: ++hitSequence, actionId, sourceId: 1, targetId: id, origin: { x: 547, z: -12.5 }, direction: { x: 1, z: 0 }, base, multiplier: 1, type: rocket ? 'explosive' : 'bullet', knockback: 0, stagger: 0, direct: rocket });
         for (let i = 0; i < 20; i++) hit('weapon.rocket-launcher', 99999, true);
         add('L10-02', 'walk Mega immunity including direct rockets', { hp, remaining: entity.health.current }, 'zero HP loss before installation', entity.health.current === hp);
         world.missions!.state.states['cure-installed'] = true;
+        const barAfterCure = barEligible(entity, courier, true, !!world.missions!.state.states['cure-installed']);
+        add('L10-12', 'Mega world bar shown after cure installation', barAfterCure, 'pursuing Mega bar shown after cure', barAfterCure);
         const damage = cureHangarWeapons.filter(id => catalog[id].damage > 0).map(id => {
           entity.health.current = hp;
           return { id, amount: hit(id, catalog[id].damage, id === 'weapon.rocket-launcher') };

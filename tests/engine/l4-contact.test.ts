@@ -373,6 +373,10 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     const distantAlpha = world.entities.get(ai.spawn('infected.alpha', { x: courier.transform.x + 16, z: courier.transform.z }))!;
     const distantRunner = world.entities.get(ai.spawn('infected.runner', { x: courier.transform.x + 16, z: courier.transform.z }))!;
     expect(barEligible(distantAlpha, courier.transform, infectedDef(distantAlpha.archetype).bar === true), 'Alpha always keeps its mandatory bar').toBe(true);
+    distantAlpha.infected!.pursuit = true;
+    expect(barEligible(distantAlpha, courier.transform, true, false), 'pursuing Mega is hidden before L10 cure installation').toBe(false);
+    expect(barEligible(distantAlpha, courier.transform, true, true), 'pursuing Mega bar appears after L10 cure installation').toBe(true);
+    delete distantAlpha.infected!.pursuit;
     distantAlpha.health.current--;
     expect(barEligible(distantAlpha, courier.transform, infectedDef(distantAlpha.archetype).bar === true), 'damaged Alpha keeps its bar beyond 15 m').toBe(true);
     expect(barEligible(distantRunner, courier.transform, infectedDef(distantRunner.archetype).bar === true), 'unengaged ordinary infected has no bar').toBe(false);
