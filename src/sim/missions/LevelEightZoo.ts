@@ -943,9 +943,7 @@ export class LevelEightZoo {
     // A resident recruited off the route should catch the moving party before
     // taking its permanent tail slot. Long-tail slots can otherwise leave a
     // new joiner behind a gate while the courier has already moved on.
-    // Trail slots already follow her line; pulling them forward left the whole
-    // column chasing its slots at the catch-up cap (c1-l8).
-    if (this.breached && !trail) {
+    if (this.breached) {
       // Bring the formation closer without squeezing successive rows into
       // one another; arena holding positions remain authored below.
       const forward = .9;
