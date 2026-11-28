@@ -16,7 +16,8 @@ import { Outbreak } from '../outbreak/Outbreak';
 import { zooStaffLook } from '../../data/zooStaff';
 import { readyCarriedAlly, allyState, updateAlly } from '../outbreak/Allies';
 import type { HouseEmergence } from '../outbreak/HouseEmergence';
-import { corpseDetour, formationSlot, leaderHeading, requireClearPoint } from './missionHelpers';
+import { corpseDetour, formationBack, formationSlot, leaderHeading, requireClearPoint } from './missionHelpers';
+import { looseSlotOffset } from '../outbreak/groupNature';
 import { L8BossArenas, type L8ArenaState } from './L8BossArenas';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 
@@ -663,6 +664,7 @@ export class LevelEightZoo {
       }
     }
     if (!this.breached) return;
+    this.recordTrail();
     this.escortGuards();
     if (s.sealedAt && t % 30 === 0) this.recycleStranded();
     if (t >= s.nextWave) {
@@ -932,11 +934,18 @@ export class LevelEightZoo {
     // response: civilian steering overshoots these changing targets.
     if (this.breached) c.survivor!.briskAt = w.tick;
     const routeHeading = leaderHeading(p.transform.yaw, velocity);
-    const goal = this.breached ? l8FormationSlot(p.transform, routeHeading, slot) : formationSlot(p.transform, routeHeading, slot, true);
+    // c1-l8 (G-13): while the courier walks, the breached group walks her trail. A rigid formation swung its rear rows
+    // around every bend of the zoo's gated lanes faster than she walked, so front members and the corgi (at her pace)
+    // read as slow against an inflated group median.
+    const moving = Math.hypot(velocity.x, velocity.z) > .8;
+    const trail = this.breached && moving ? this.trailSlot(slot) : null;
+    const goal = trail ?? (this.breached ? l8FormationSlot(p.transform, routeHeading, slot) : formationSlot(p.transform, routeHeading, slot, true));
     // A resident recruited off the route should catch the moving party before
     // taking its permanent tail slot. Long-tail slots can otherwise leave a
     // new joiner behind a gate while the courier has already moved on.
-    if (this.breached) {
+    // Trail slots already follow her line; pulling them forward left the whole
+    // column chasing its slots at the catch-up cap (c1-l8).
+    if (this.breached && !trail) {
       // Bring the formation closer without squeezing successive rows into
       // one another; arena holding positions remain authored below.
       const forward = .9;
@@ -1048,6 +1057,7 @@ export class LevelEightZoo {
       // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
       // gives up on the zoo's long cell detours: the straggler then stood still for the rest of the level.
       const separated = this.breached && !boarding && gap > 10;
+      if (separated) this.unjamEscort(e);
       if (!boarding || !this.approachBoardingSpot(e, target, speed)) w.npcs!.move(e, target, speed, c, boarding ? .2 : 0, separated ? 16000 : 2400, separated ? this.followerNav() : undefined);
     }
     if (c.ally && !boarding) {
@@ -1055,6 +1065,52 @@ export class LevelEightZoo {
       updateAlly(w, e, (a, b) => w.infected!.nav.visible(a, b, 0));
     }
     return true;
+  }
+  /** c1-l8 (G-13): the rescued column can lock solid in a narrow lane (seed 1: twenty bodies against the crowd fences at
+   * the east service-lane corner while the courier walked on). Like the APC queue's unjam, a separated follower that made
+   * no 0.25 m progress for 1.5 s steps at most 1 m along its own nav route to a physically clear spot. */
+  private readonly escortProgress = new Map<number, { x: number; z: number; tick: number }>();
+  private unjamEscort(e: EntitySnapshot): void {
+    const w = this.w, p = e.transform, seen = this.escortProgress.get(e.id), c = e.civilian!;
+    if (!seen || w.tick < seen.tick || Math.hypot(p.x - seen.x, p.z - seen.z) > .25) { this.escortProgress.set(e.id, { x: p.x, z: p.z, tick: w.tick }); return; }
+    if (w.tick - seen.tick < 90) return;
+    const nav = this.followerNav(), cell = c.path?.[Math.min(c.path.length - 1, (c.pathIndex ?? 0) + 2)];
+    if (cell === undefined || cell < 0) return;
+    const to = { x: nav.x(cell), z: nav.z(cell) }, d = distance(p, to);
+    if (d < .3 || !nav.visible(p, to, actorRadius(e))) return;
+    const step = Math.min(1, d);
+    if (w.solids.relocate(e, { x: p.x + (to.x - p.x) / d * step, y: p.y, z: p.z + (to.z - p.z) / d * step }, 'l8.escort-unjam', .4, false))
+      this.escortProgress.set(e.id, { x: e.transform.x, z: e.transform.z, tick: w.tick });
+  }
+  /** The courier's recent walked line after the breach, newest last (transient, like the companion trail). */
+  private readonly trail: Point[] = [];
+  private recordTrail(): void {
+    const p = this.w.entities.get(1)!.transform, last = this.trail.at(-1);
+    if (last && Math.hypot(p.x - last.x, p.z - last.z) < .5) return;
+    if (last && Math.hypot(p.x - last.x, p.z - last.z) > 4) this.trail.length = 0;
+    this.trail.push({ x: p.x, z: p.z });
+    if (this.trail.length > 160) this.trail.shift();
+  }
+  /** A formation slot placed along the walked trail (same back/side spacing as l8FormationSlot); null while the trail is too short. */
+  private trailSlot(slot: number): Point | null {
+    const loose = looseSlotOffset(slot), compressedRows = Math.max(0, Math.floor(slot / 3) - 3);
+    return this.trailPoint(formationBack(slot) + loose.back - compressedRows * .45, (slot % 3 - 1) * 1.2 + loose.side);
+  }
+  /** The corgi's escort spot: on the walked trail 1.2 m behind the courier, 1.4 m to her left (ahead of the survivors' first row). */
+  escortShoulder(): Point | null { return this.breached ? this.trailPoint(1.2, -1.4) : null; }
+  private trailPoint(distanceBack: number, side: number): Point | null {
+    let back = distanceBack;
+    const p = this.w.entities.get(1)!.transform;
+    let ahead: Point = p;
+    for (let i = this.trail.length - 1; i >= 0; i--) {
+      const at = this.trail[i], length = Math.hypot(ahead.x - at.x, ahead.z - at.z);
+      if (length > 1e-6 && length >= back) {
+        const dx = (ahead.x - at.x) / length, dz = (ahead.z - at.z) / length, x = ahead.x - dx * back, z = ahead.z - dz * back;
+        return { x: x - dz * side, z: z + dx * side };
+      }
+      back -= length; ahead = at;
+    }
+    return null;
   }
   /** Survivor-body (0.4 m) variant of the infected nav for separated followers. Rebuilt from the live grid (gates and
    * blockers included) at most once a second after it changed; a separated follower's long route tolerates that lag. */

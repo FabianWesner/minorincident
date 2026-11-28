@@ -341,7 +341,15 @@ export class Companion {
           // A separated L8 dog can need a long detour around the zoo's fixed
           // fences; the ordinary short search otherwise leaves it stationary.
           const budget = this.world.scenario === 'L8' && distance > 6 ? 16000 : 1600;
-          this.world.npcs!.move(e, riding ? this.riderSide(player.transform) : this.target, riding ? Math.min(l1v2.corgi.riderSpeedCapMs * (distance > 4 ? 1.15 : 1), l1v2.corgi.riderSpeedCapMs * .9 + Math.max(0, distance - 3) * 2) : Math.min(8, followPace), c, riding ? 1.5 : enteringHangar ? .1 : beside || yielding ? .5 : 2, budget);
+          // c1-l8 (G-13): on the breached zoo escort the dog trots the courier's trail at her shoulder in short bursts: it
+          // stops to sniff for 2/3 s every 3 1/3 s while nothing infected is near, then catches up at the survivors' 1.2x
+          // catch-up pace. Gliding at exactly her pace it read as the one slow member of the group.
+          const escort = this.world.scenario === 'L8' && !riding && !yielding && !beside && playerSpeed > .8 && distance <= 10 ? mission?.l8?.escortShoulder() : null;
+          if (escort && ai.nav.clear(escort.x, escort.z, actorRadius(e))) {
+            const calm = !ai.active.some(en => en.health.current > 0 && !en.hidden && Math.hypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 12);
+            if (calm && distance < 4 && (this.world.tick + e.id * 37) % 200 < 40) { if (c.velocity) c.velocity.x = c.velocity.z = 0; }
+            else this.world.npcs!.move(e, escort, playerSpeed * 1.2, c, 0, budget);
+          } else this.world.npcs!.move(e, riding ? this.riderSide(player.transform) : this.target, riding ? Math.min(l1v2.corgi.riderSpeedCapMs * (distance > 4 ? 1.15 : 1), l1v2.corgi.riderSpeedCapMs * .9 + Math.max(0, distance - 3) * 2) : Math.min(8, followPace), c, riding ? 1.5 : enteringHangar ? .1 : beside || yielding ? .5 : 2, budget);
         }
         else if (c.velocity) c.velocity.x = c.velocity.z = 0;
       }

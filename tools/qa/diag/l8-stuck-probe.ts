@@ -5,7 +5,7 @@ import { preset } from '../../../src/sim/progression/Campaign';
 import { actorRadius } from '../../../src/sim/world/SolidRegistry';
 import { l8GateClosed } from '../../../src/data/l8Bosses';
 const tier = process.argv[2] as 'low' | 'high', at = Number(process.argv[3]), ids = process.argv.slice(4).map(Number);
-const campaign = preset('L8-default'); campaign.settings.quality = tier;
+const campaign = preset('L8-default'); campaign.settings.quality = tier; if (process.env.C1_SEED) campaign.seed = Number(process.env.C1_SEED);
 await runLevel('L8', 'complete', 1, undefined, 'auto', campaign, undefined, 0, {
   quality: tier, stopWhen: (w: any) => w.tick > at + 1,
   onTick: (w: any) => {

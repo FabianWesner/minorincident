@@ -3,7 +3,7 @@
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 const tier = process.argv[2] as 'low' | 'high', from = Number(process.argv[3] ?? 0), every = Number(process.argv[4] ?? 120), only = process.argv.slice(5).map(Number);
-const campaign = preset('L8-default'); campaign.settings.quality = tier;
+const campaign = preset('L8-default'); campaign.settings.quality = tier; if (process.env.C1_SEED) campaign.seed = Number(process.env.C1_SEED);
 const last = new Map<number, { x: number; z: number }>();
 await runLevel('L8', 'complete', 1, undefined, 'auto', campaign, undefined, 0, {
   quality: tier,
