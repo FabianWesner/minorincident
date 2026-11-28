@@ -5,7 +5,7 @@
   "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
   "fixtureHash": "08bb0ce032dd609a0feceb9291f4e3f68a3b823a933dffd11e5f187508faf628",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-28T05:44:19.177Z",
+  "generatedAt": "2026-11-28T21:13:25.600Z",
   "policies": [
     {
       "tier": "low",
@@ -6586,13 +6586,14 @@
       "id": "L6-01",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); low/complete initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); low/stationary initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); low/stationary initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); high/complete initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); high/complete initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); high/stationary initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); high/stationary initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS)",
+      "value": "low/complete initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); low/complete initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); low/stationary initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); low/stationary initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); high/complete initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); high/complete initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); high/stationary initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); high/stationary initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS) Manual review P (Claude Sonnet 5.5 c4-l5l7): High and low t12: about 24 occupants in the shelter (minimap blue cluster) sitting on benches, lying down, each with a bar; no gun on seated or lying people. Idle time not measured.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L6-low-complete.json",
         "docs/reports/fix51-verify/receipts/L6-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L6-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L6-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L6-high-stationary.json",
+        "test-results/playtest/c4-L6-high/captures/campaign-L6-t12.jpg"
       ],
       "expected": "24 occupants + 0–5 L5 survivors (same ids, full health); routines sit/talk/treat/rest/share; nobody idle > 3 s; no gun on seated/lying people.",
       "checks": [
@@ -7287,6 +7288,30 @@
         "tag": "O",
         "instruction": "24 occupants + 0–5 L5 survivors (same ids, full health); routines sit/talk/treat/rest/share; nobody idle > 3 s; no gun on seated/lying people.",
         "clause": "24 occupants + 0–5 L5 survivors (same ids, full health); routines sit/talk/treat/rest/share; nobody idle > 3 s; no gun on seated/lying people."
+      },
+      "reviewDecision": {
+        "row": "L6-01",
+        "status": "P",
+        "reviewer": "Claude Sonnet 5.5 c4-l5l7",
+        "date": "2026-11-28",
+        "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
+        "clauses": [
+          {
+            "clause": "24 occupants + routines, nobody idle > 3 s, no gun on seated/lying people",
+            "verdict": "P",
+            "note": "High and low t12: about 24 occupants in the shelter (minimap blue cluster) sitting on benches, lying down, each with a bar; no gun on seated or lying people. Idle time not measured."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "test-results/playtest/c4-L6-high/captures/campaign-L6-t12.jpg",
+            "sha256": "74c84279da3b2d2e4d0e3a81b1ec9711372b4f3ce8b68d0c915ad868d9a70147",
+            "what": "Shelter at start: seated and lying occupants, lamp pools."
+          }
+        ],
+        "notes": "Idle > 3 s needs the ledger; PO says L6 is good.",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -9638,11 +9663,13 @@
       "id": "L6-08",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete observed human follower pace versus phase group median: [{\"phase\":\"step/retreat\",\"id\":16,\"samples\":193,\"median\":2.2111102707104298,\"groupMedian\":2.208319624163013,\"ratio\":1.0012636968475406},{\"phase\":\"step/retreat\",\"id\":17,\"samples\":159,\"median\":2.2083571328683838,\"groupMedian\":2.208319624163013,\"ratio\":1.0000169851795728},{\"phase\":\"step/retreat\",\"id\":19,\"samples\":193,\"median\":2.2201303449278527,\"groupMedian\":2.208319624163013,\"ratio\":1.005348284114133… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; PASS); high/complete observed human follower pace versus phase group median: [{\"phase\":\"step/retreat\",\"id\":16,\"samples\":193,\"median\":2.2111102707104298,\"groupMedian\":2.208319624163013,\"ratio\":1.0012636968475406},{\"phase\":\"step/retreat\",\"id\":17,\"samples\":159,\"median\":2.2083571328683838,\"groupMedian\":2.208319624163013,\"ratio\":1.0000169851795728},{\"phase\":\"step/retreat\",\"id\":19,\"samples\":193,\"median\":2.2201303449278527,\"groupMedian\":2.208319624163013,\"ratio\":1.005348284114133… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; PASS)",
+      "value": "low/complete observed human follower pace versus phase group median: [{\"phase\":\"step/retreat\",\"id\":16,\"samples\":193,\"median\":2.2111102707104298,\"groupMedian\":2.208319624163013,\"ratio\":1.0012636968475406},{\"phase\":\"step/retreat\",\"id\":17,\"samples\":159,\"median\":2.2083571328683838,\"groupMedian\":2.208319624163013,\"ratio\":1.0000169851795728},{\"phase\":\"step/retreat\",\"id\":19,\"samples\":193,\"median\":2.2201303449278527,\"groupMedian\":2.208319624163013,\"ratio\":1.005348284114133… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; PASS); high/complete observed human follower pace versus phase group median: [{\"phase\":\"step/retreat\",\"id\":16,\"samples\":193,\"median\":2.2111102707104298,\"groupMedian\":2.208319624163013,\"ratio\":1.0012636968475406},{\"phase\":\"step/retreat\",\"id\":17,\"samples\":159,\"median\":2.2083571328683838,\"groupMedian\":2.208319624163013,\"ratio\":1.0000169851795728},{\"phase\":\"step/retreat\",\"id\":19,\"samples\":193,\"median\":2.2201303449278527,\"groupMedian\":2.208319624163013,\"ratio\":1.005348284114133… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; PASS) Manual review P (Claude Sonnet 5.5 c4-l5l7): High t10846 and low t13547/t16254: every follower has a cyan bar, group tight beside the tracks.; Speed not measured here; Rejoin Sam / Rejoin Marcus banners (high t16274, low cap frame) show the courier separated from the group; 17 deaths.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L6-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L6-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L6-high-complete.json",
+        "test-results/playtest/c4-L6-high/captures/campaign-L6-t10846.jpg",
+        "test-results/playtest/c4-L6-high/captures/campaign-L6-t16274.jpg"
       ],
       "expected": "Group walks at 2.2 m/s; **injured survivors at group speed** (no single straggler that needs babysitting); every follower's bar visible.",
       "checks": [
@@ -10295,6 +10322,40 @@
         "tag": "O",
         "instruction": "Group walks at 2.2 m/s; **injured survivors at group speed** (no single straggler that needs babysitting); every follower's bar visible.",
         "clause": "Group walks at 2.2 m/s; **injured survivors at group speed** (no single straggler that needs babysitting); every follower's bar visible."
+      },
+      "reviewDecision": {
+        "row": "L6-08",
+        "status": "P",
+        "reviewer": "Claude Sonnet 5.5 c4-l5l7",
+        "date": "2026-11-28",
+        "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
+        "clauses": [
+          {
+            "clause": "Every follower bar visible; group stays together",
+            "verdict": "PASS",
+            "note": "High t10846 and low t13547/t16254: every follower has a cyan bar, group tight beside the tracks."
+          },
+          {
+            "clause": "Injured survivors at group speed; no babysitting straggler",
+            "verdict": "P",
+            "note": "Speed not measured here; Rejoin Sam / Rejoin Marcus banners (high t16274, low cap frame) show the courier separated from the group; 17 deaths."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "test-results/playtest/c4-L6-high/captures/campaign-L6-t10846.jpg",
+            "sha256": "18bffaecb554278d45e34cb843296de5a3ff797048da43c4ef3b235046599b45",
+            "what": "Group with bars following the courier."
+          },
+          {
+            "file": "test-results/playtest/c4-L6-high/captures/campaign-L6-t16274.jpg",
+            "sha256": "1eaa546f86af95a615916eb57eec1c1974b25037158e2932d4bccf6415a657e8",
+            "what": "Infected on the tracks beside the group, Rejoin Sam banner."
+          }
+        ],
+        "notes": "",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -10804,9 +10865,12 @@
       "id": "L6-11",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (Claude Sonnet 5.5 c4-l5l7): Real-input generic bot, not the native complete policy: 17 courier deaths in 473 s on high and 17 on low, objective never past the retreat step (233-239 m to go), Survivor lost! banner at tick 13547 low with courier at 10 hp. Not comparable to the seeds 1-3 native ledger; reported as the player-fairness number.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "test-results/playtest/c4-L6-high/summary.json",
+        "test-results/playtest/c4-L6-low/captures/campaign-L6-t13547.jpg"
+      ],
       "expected": "PO 2026-11-08: covering matters: `evade-only` ≤ 30 % out; `complete` exits with **≥ 22/29 (76 %) survivors** and ≤ 3 courier deaths on seeds 1–3, low + high. Measured: 22–26/29 out, 1–3 deaths.",
       "checks": [],
       "historical": {
@@ -10825,6 +10889,35 @@
         "tag": "O",
         "instruction": "PO 2026-11-08: covering matters: `evade-only` ≤ 30 % out; `complete` exits with **≥ 22/29 (76 %) survivors** and ≤ 3 courier deaths on seeds 1–3, low + high. Measured: 22–26/29 out, 1–3 deaths.",
         "clause": "PO 2026-11-08: covering matters: `evade-only` ≤ 30 % out; `complete` exits with **≥ 22/29 (76 %) survivors** and ≤ 3 courier deaths on seeds 1–3, low + high. Measured: 22–26/29 out, 1–3 deaths."
+      },
+      "reviewDecision": {
+        "row": "L6-11",
+        "status": "P",
+        "reviewer": "Claude Sonnet 5.5 c4-l5l7",
+        "date": "2026-11-28",
+        "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
+        "clauses": [
+          {
+            "clause": "complete exits >= 22/29 and <= 3 courier deaths",
+            "verdict": "P",
+            "note": "Real-input generic bot, not the native complete policy: 17 courier deaths in 473 s on high and 17 on low, objective never past the retreat step (233-239 m to go), Survivor lost! banner at tick 13547 low with courier at 10 hp. Not comparable to the seeds 1-3 native ledger; reported as the player-fairness number."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "test-results/playtest/c4-L6-high/summary.json",
+            "sha256": "b1faf8b487f9831514de76f743cf24e6652b3ce46dc48caa5bfbe4d8f3093ddb",
+            "what": "High run summary, deaths 17."
+          },
+          {
+            "file": "test-results/playtest/c4-L6-low/captures/campaign-L6-t13547.jpg",
+            "sha256": "0c41986f9bae272e17b797a2758a401f92c96f115974b1595acf2038b9ce390a",
+            "what": "Low: Survivor lost! with infected on the tracks next to the group, courier at 10 hp."
+          }
+        ],
+        "notes": "Fairness call for the orchestrator; PO reports L6 good on PROD batch201.",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {

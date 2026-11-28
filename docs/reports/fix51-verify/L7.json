@@ -5,7 +5,7 @@
   "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
   "fixtureHash": "08bb0ce032dd609a0feceb9291f4e3f68a3b823a933dffd11e5f187508faf628",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-28T05:40:59.364Z",
+  "generatedAt": "2026-11-28T21:14:59.877Z",
   "policies": [
     {
       "tier": "low",
@@ -71,25 +71,11 @@
       "receipt": "docs/reports/fix51-verify/receipts/L7-low-pickup-browser.json"
     },
     {
-      "tier": "low",
-      "policy": "real-input-browser",
-      "outcome": "incomplete",
-      "error": null,
-      "receipt": "docs/reports/fix51-verify/receipts/L7-low-routes-browser.json"
-    },
-    {
       "tier": "high",
       "policy": "real-input-browser",
       "outcome": "incomplete",
       "error": null,
       "receipt": "docs/reports/fix51-verify/receipts/L7-high-pickup-browser.json"
-    },
-    {
-      "tier": "high",
-      "policy": "real-input-browser",
-      "outcome": "incomplete",
-      "error": null,
-      "receipt": "docs/reports/fix51-verify/receipts/L7-high-routes-browser.json"
     }
   ],
   "globals": [
@@ -9029,9 +9015,11 @@
       "id": "L7-03",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (Claude Sonnet 5.5 c4-l5l7): High t18992: rocket detonation in the dark street is a large orange/black blast with debris and thrown bodies; no white-out; gap opened in the crowd. Cadence 1.2/s, 5 m refusal and 20/24 kill count not measured.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "test-results/playtest/c4-L7-high/captures/campaign-L7-t18992.jpg"
+      ],
       "expected": "Rocket: cadence **1.2/s** (PO 2026-11-08; half rate), no wait for impact; refuses aim points/enemies in its 30° firing cone closer than **5 m**, with dry click + \"Too close!\"; arms after **5 m** travel (earlier impacts are duds); detonates at the clicked ground point (or first hit / max range); visible in the dark; one rocket kills ≥ 20/24 regulars within 3 m and opens a ≥ 3 m gap; no white-out at point blank.",
       "checks": [],
       "historical": {
@@ -9051,72 +9039,26 @@
       ],
       "reviewDecision": {
         "row": "L7-03",
-        "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+        "status": "P",
+        "reviewer": "Claude Sonnet 5.5 c4-l5l7",
+        "date": "2026-11-28",
+        "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
         "clauses": [
           {
-            "clause": "Rocket: cadence **2.4/s**, no wait for impact; detonates at the clicked ground point (or first hit / max range); visible in the dark; one rocket kills ≥ 20/24 regulars within 3 m and opens a ≥ 3 m gap; no white-out at point blank.",
+            "clause": "Rocket visible in the dark, no white-out at point blank, opens a gap",
             "verdict": "PASS",
-            "note": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
+            "note": "High t18992: rocket detonation in the dark street is a large orange/black blast with debris and thrown bodies; no white-out; gap opened in the crowd. Cadence 1.2/s, 5 m refusal and 20/24 kill count not measured."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L7-03/render-clock.json",
-            "sha256": "a170105dcffca7076f1876d813886e1a978edd3fd051c67534a13b227373c484",
-            "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-03/ballistics.json",
-            "sha256": "a86af7a8563e3a7e59bf569d410ccfa3bb3738bb71166ac62228d472a9f83084",
-            "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-03/sweep-c4-l7-ballistics-producer.ts",
-            "sha256": "04c0c88be0f5802fcbda9453b892e69fa93e8571f8ee260f44e21d4e7a06f968",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-03/fix55-l7-rockets-producer.ts",
-            "sha256": "1e9abf46651037aa4ee897e5b38b15f90207b992d445034dfcf779d86b3baeb3",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-03/rockets.json",
-            "sha256": "83781fd46805d54d35d25d63c492f697c6519b3f6c2f1a80f0cddd43cc738b31",
-            "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-03/render-clock-producer.ts",
-            "sha256": "2fcb9722e4101b7b246734999f3afe6760e4d9779e2e40cd2a7ce0e8b20c01e6",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-03/coverage.json",
-            "sha256": "f9e50e0cf70854fcabf71fdcd1a69f421779fff2341973f242b73777e6827145",
-            "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-03/capture-review.json",
-            "sha256": "7daf3de27f7c0cc6e20ba25984b34d00c839109f84e1e3e009761c123cd0e154",
-            "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-11/low-physical.json.gz",
-            "sha256": "72c11f659c6f521d4baa05aeeb3225cb38946efb7f5355f7c246cb7cfbe50ccc",
-            "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-11/high-physical.json.gz",
-            "sha256": "02803ff3b99a2ad3aae6b969efc8a5216508843f946714131c6ba255040d4f99",
-            "what": "Both tiers:25tick shot intervals=2.4/s; second shot32 precedes firstimpact48. One real physical rocket kills24/24 ordinary60HP regulars initially within2.4m, leaving0live blockers across6m cohort diameter. Clicked12/50m ground endpoints, earlier first-body hitx5.65 and35m directional range measured independently. Personally viewed22 corrected60Hz-VFX panels: visible rocket/orange blast/blood, courier and ground retain shape at pointblank, no sampled white-out. Step-only old visual clock excluded; explicit capability fixture."
+            "file": "test-results/playtest/c4-L7-high/captures/campaign-L7-t18992.jpg",
+            "sha256": "76d23f20721c94c45c738166fc0fa6216694f7e4554ee06902bbbaca87f5c2e4",
+            "what": "Rocket blast in the dark street."
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "1aff45872f0c1603cfc94e9f01d515824d2304b5b5d9e5f96fee9cc461ad064a",
-        "freshness": "STALE",
+        "notes": "Numeric clauses still open.",
+        "freshness": "FRESH",
         "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
@@ -9517,83 +9459,11 @@
       "id": "L7-06",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/physical-routes physical Harbor and Lakeshore corridor routes with current bounds sweep: {\"valid\":false,\"routeA\":true,\"routeB\":true,\"perimeter\":false,\"validReview\":false,\"seenA\":true,\"seenB\":true} (target Real progressed save, complete physical input trace, both distinct map branches into corridor and current production perimeter sweep; reviewed frames.; NOT CHECKED); low/physical-routes screenshot-only wrong-turn and route-clarity review: {\"clarity\":false,\"commands\":16,\"note\":\"Both connected routes physically traversed at both tiers. Separate low screenshot-only controller after logged east-junction prefix reaches(-35.419,47.813), t5136, via16manual WASD commands. Plaza shortcut hits collision and recovers down-left onto marked road, then upper-left along lake road; fences/facades and wall read as limits, no dead-end street looked … (full values in JSON) (target Separate screenshot-only controller after logged east-junction prefix; physical wrong-turn recovery and route to corridor; no post-prefix map/nav/planner recommendations.; NOT CHECKED); high/physical-routes physical Harbor and Lakeshore corridor routes with current bounds sweep: {\"valid\":false,\"routeA\":true,\"routeB\":true,\"perimeter\":false,\"validReview\":false,\"seenA\":true,\"seenB\":true} (target Real progressed save, complete physical input trace, both distinct map branches into corridor and current production perimeter sweep; reviewed frames.; NOT CHECKED); high/physical-routes screenshot-only wrong-turn and route-clarity review: {\"clarity\":false,\"commands\":16,\"note\":\"Both connected routes physically traversed at both tiers. Separate low screenshot-only controller after logged east-junction prefix reaches(-35.419,47.813), t5136, via16manual WASD commands. Plaza shortcut hits collision and recovers down-left onto marked road, then upper-left along lake road; fences/facades and wall read as limits, no dead-end street looked … (full values in JSON) (target Separate screenshot-only controller after logged east-junction prefix; physical wrong-turn recovery and route to corridor; no post-prefix map/nav/planner recommendations.; NOT CHECKED)",
+      "value": "",
       "automatedComplete": false,
-      "receipt": [
-        "docs/reports/sweep-c6/L7-06/review.json",
-        "docs/reports/sweep-c6/L7-06/low-screen-physical.json.gz"
-      ],
+      "receipt": [],
       "expected": "≥ 2 connected routes reach the corridor; no dead-end street that looks like the route; no meaningless walk-through wall/slab. PO: \"This street feels like a trap\".",
-      "checks": [
-        {
-          "id": "L7-06",
-          "clause": "physical Harbor and Lakeshore corridor routes with current bounds sweep",
-          "tier": "low",
-          "policy": "physical-routes",
-          "status": "NOT CHECKED",
-          "value": {
-            "valid": false,
-            "routeA": true,
-            "routeB": true,
-            "perimeter": false,
-            "validReview": false,
-            "seenA": true,
-            "seenB": true
-          },
-          "target": "Real progressed save, complete physical input trace, both distinct map branches into corridor and current production perimeter sweep; reviewed frames.",
-          "receipt": "docs/reports/sweep-c6/L7-06/review.json",
-          "level": "L7"
-        },
-        {
-          "id": "L7-06",
-          "clause": "screenshot-only wrong-turn and route-clarity review",
-          "tier": "low",
-          "policy": "physical-routes",
-          "status": "NOT CHECKED",
-          "value": {
-            "clarity": false,
-            "commands": 16,
-            "note": "Both connected routes physically traversed at both tiers. Separate low screenshot-only controller after logged east-junction prefix reaches(-35.419,47.813), t5136, via16manual WASD commands. Plaza shortcut hits collision and recovers down-left onto marked road, then upper-left along lake road; fences/facades and wall read as limits, no dead-end street looked like the route and no wall/slab crossed. One precautionary sidestep reason incorrectly described a stalled frame; the next action explicitly corrects it from HUD101→88m. The same reviewer previously read the authored map, so this is image-driven navigation, not a blinded first-exposure usability trial. Native driver detached throughout; no post-prefix nav/planner calls. Close zoom limits distant route visibility, wide zoom makes continuity legible. Courier god only; incoming companions can die naturally, no survivor-pace claim."
-          },
-          "target": "Separate screenshot-only controller after logged east-junction prefix; physical wrong-turn recovery and route to corridor; no post-prefix map/nav/planner recommendations.",
-          "receipt": "docs/reports/sweep-c6/L7-06/low-screen-physical.json.gz",
-          "level": "L7"
-        },
-        {
-          "id": "L7-06",
-          "clause": "physical Harbor and Lakeshore corridor routes with current bounds sweep",
-          "tier": "high",
-          "policy": "physical-routes",
-          "status": "NOT CHECKED",
-          "value": {
-            "valid": false,
-            "routeA": true,
-            "routeB": true,
-            "perimeter": false,
-            "validReview": false,
-            "seenA": true,
-            "seenB": true
-          },
-          "target": "Real progressed save, complete physical input trace, both distinct map branches into corridor and current production perimeter sweep; reviewed frames.",
-          "receipt": "docs/reports/sweep-c6/L7-06/review.json",
-          "level": "L7"
-        },
-        {
-          "id": "L7-06",
-          "clause": "screenshot-only wrong-turn and route-clarity review",
-          "tier": "high",
-          "policy": "physical-routes",
-          "status": "NOT CHECKED",
-          "value": {
-            "clarity": false,
-            "commands": 16,
-            "note": "Both connected routes physically traversed at both tiers. Separate low screenshot-only controller after logged east-junction prefix reaches(-35.419,47.813), t5136, via16manual WASD commands. Plaza shortcut hits collision and recovers down-left onto marked road, then upper-left along lake road; fences/facades and wall read as limits, no dead-end street looked like the route and no wall/slab crossed. One precautionary sidestep reason incorrectly described a stalled frame; the next action explicitly corrects it from HUD101→88m. The same reviewer previously read the authored map, so this is image-driven navigation, not a blinded first-exposure usability trial. Native driver detached throughout; no post-prefix nav/planner calls. Close zoom limits distant route visibility, wide zoom makes continuity legible. Courier god only; incoming companions can die naturally, no survivor-pace claim."
-          },
-          "target": "Separate screenshot-only controller after logged east-junction prefix; physical wrong-turn recovery and route to corridor; no post-prefix map/nav/planner recommendations.",
-          "receipt": "docs/reports/sweep-c6/L7-06/low-screen-physical.json.gz",
-          "level": "L7"
-        }
-      ],
+      "checks": [],
       "historical": {
         "id": "L7-06",
         "level": "L7",
@@ -9844,11 +9714,13 @@
       "id": "L7-09",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete observed human follower pace versus phase group median: {\"rows\":[{\"phase\":\"step/corridor\",\"id\":54,\"seeds\":[{\"seed\":1,\"valid\":true,\"samples\":177,\"median\":4.499817040056322,\"groupMedian\":4.4998206057829115,\"ratio\":0.9999992075847235},{\"seed\":2,\"valid\":true,\"samples\":196,\"median\":4.499863500669619,\"groupMedian\":4.499855025085289,\"ratio\":1.0000018835238653},{\"seed\":3,\"valid\":true,\"samples\":182,\"median\":4.499819851484886,\"groupMedian\":4.49984614020584,\"rati… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; NOT CHECKED); high/complete observed human follower pace versus phase group median: {\"rows\":[{\"phase\":\"step/corridor\",\"id\":54,\"seeds\":[{\"seed\":1,\"valid\":true,\"samples\":225,\"median\":4.499853102564363,\"groupMedian\":4.499853423463295,\"ratio\":0.9999999286868033},{\"seed\":2,\"valid\":true,\"samples\":164,\"median\":4.499825283002929,\"groupMedian\":4.499826320616462,\"ratio\":0.9999997694103152},{\"seed\":3,\"valid\":true,\"samples\":233,\"median\":4.499823377581696,\"groupMedian\":4.499823426336919,\"rati… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; NOT CHECKED)",
+      "value": "low/complete observed human follower pace versus phase group median: {\"rows\":[{\"phase\":\"step/corridor\",\"id\":54,\"seeds\":[{\"seed\":1,\"valid\":true,\"samples\":177,\"median\":4.499817040056322,\"groupMedian\":4.4998206057829115,\"ratio\":0.9999992075847235},{\"seed\":2,\"valid\":true,\"samples\":196,\"median\":4.499863500669619,\"groupMedian\":4.499855025085289,\"ratio\":1.0000018835238653},{\"seed\":3,\"valid\":true,\"samples\":182,\"median\":4.499819851484886,\"groupMedian\":4.49984614020584,\"rati… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; NOT CHECKED); high/complete observed human follower pace versus phase group median: {\"rows\":[{\"phase\":\"step/corridor\",\"id\":54,\"seeds\":[{\"seed\":1,\"valid\":true,\"samples\":225,\"median\":4.499853102564363,\"groupMedian\":4.499853423463295,\"ratio\":0.9999999286868033},{\"seed\":2,\"valid\":true,\"samples\":164,\"median\":4.499825283002929,\"groupMedian\":4.499826320616462,\"ratio\":0.9999997694103152},{\"seed\":3,\"valid\":true,\"samples\":233,\"median\":4.499823377581696,\"groupMedian\":4.499823426336919,\"rati… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; NOT CHECKED) Manual review PASS (Claude Sonnet 5.5 c4-l5l7): High t10853, t18992, t438 and low t10845, t13569: Group 24/24 nearby from 306 m down to 77 m, every follower has a bar, all upright while pressed together at corners and beside the explosion. Low run reached the bus with the group intact.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L7-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L7-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L7-high-complete.json",
+        "test-results/playtest/c4-L7-high/captures/campaign-L7-t18992.jpg",
+        "test-results/playtest/c4-L7-low/captures/campaign-L7-t13569.jpg"
       ],
       "expected": "Followers keep pace and show bars (G-12/13); pressing crowd never drawn tipped sideways.",
       "checks": [
@@ -14052,51 +13924,30 @@
       "reviewDecision": {
         "row": "L7-09",
         "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+        "reviewer": "Claude Sonnet 5.5 c4-l5l7",
+        "date": "2026-11-28",
+        "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
         "clauses": [
           {
-            "clause": "Followers keep pace and show bars (G-12/13); pressing crowd never drawn tipped sideways.",
+            "clause": "Followers keep pace and show bars; pressing crowd never drawn tipped sideways",
             "verdict": "PASS",
-            "note": "Current native individual follower pace checks pass the>=0.95phase group-median ratio at both tiers across three seeds. Personally reviewed physical corridor-mouth/rocket-gap/crossing views at both zooms show discrete teal follower bars, staggered trailing positions and upright pressing bodies. Dense low/high physical movement ledgers continue through passage and boarding; no tipped live crowd bodies seen in these current sequences."
+            "note": "High t10853, t18992, t438 and low t10845, t13569: Group 24/24 nearby from 306 m down to 77 m, every follower has a bar, all upright while pressed together at corners and beside the explosion. Low run reached the bus with the group intact."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L7-09/pace.json",
-            "sha256": "3d6be20689a7ad2874a3cf550012f856d6db6d75dda19228e531e1af62d71cf5",
-            "what": "Current native individual follower pace checks pass the>=0.95phase group-median ratio at both tiers across three seeds. Personally reviewed physical corridor-mouth/rocket-gap/crossing views at both zooms show discrete teal follower bars, staggered trailing positions and upright pressing bodies. Dense low/high physical movement ledgers continue through passage and boarding; no tipped live crowd bodies seen in these current sequences."
+            "file": "test-results/playtest/c4-L7-high/captures/campaign-L7-t18992.jpg",
+            "sha256": "76d23f20721c94c45c738166fc0fa6216694f7e4554ee06902bbbaca87f5c2e4",
+            "what": "24 followers upright with bars beside rocket impact."
           },
           {
-            "file": "docs/reports/final-c/native/L7-low-complete.json.gz",
-            "sha256": "5c77a3f0f9af2f77b2781db5e6b8ba6b239e187be04196d87c18871a5b676277",
-            "what": "Current native individual follower pace checks pass the>=0.95phase group-median ratio at both tiers across three seeds. Personally reviewed physical corridor-mouth/rocket-gap/crossing views at both zooms show discrete teal follower bars, staggered trailing positions and upright pressing bodies. Dense low/high physical movement ledgers continue through passage and boarding; no tipped live crowd bodies seen in these current sequences."
-          },
-          {
-            "file": "docs/reports/final-c/native/L7-high-complete.json.gz",
-            "sha256": "ac2f6292c8013a44c79a58023527a8965ebfe546fdf2a237ebf6930ca2028cb2",
-            "what": "Current native individual follower pace checks pass the>=0.95phase group-median ratio at both tiers across three seeds. Personally reviewed physical corridor-mouth/rocket-gap/crossing views at both zooms show discrete teal follower bars, staggered trailing positions and upright pressing bodies. Dense low/high physical movement ledgers continue through passage and boarding; no tipped live crowd bodies seen in these current sequences."
-          },
-          {
-            "file": "docs/reports/final-c/L7-11/capture-review.json",
-            "sha256": "ab66c26f041764887c9baa58ce8ae22f910bf16627fb8fc57732d30993497781",
-            "what": "Current native individual follower pace checks pass the>=0.95phase group-median ratio at both tiers across three seeds. Personally reviewed physical corridor-mouth/rocket-gap/crossing views at both zooms show discrete teal follower bars, staggered trailing positions and upright pressing bodies. Dense low/high physical movement ledgers continue through passage and boarding; no tipped live crowd bodies seen in these current sequences."
-          },
-          {
-            "file": "docs/reports/final-c/L7-11/low-physical.json.gz",
-            "sha256": "72c11f659c6f521d4baa05aeeb3225cb38946efb7f5355f7c246cb7cfbe50ccc",
-            "what": "Current native individual follower pace checks pass the>=0.95phase group-median ratio at both tiers across three seeds. Personally reviewed physical corridor-mouth/rocket-gap/crossing views at both zooms show discrete teal follower bars, staggered trailing positions and upright pressing bodies. Dense low/high physical movement ledgers continue through passage and boarding; no tipped live crowd bodies seen in these current sequences."
-          },
-          {
-            "file": "docs/reports/final-c/L7-11/high-physical.json.gz",
-            "sha256": "02803ff3b99a2ad3aae6b969efc8a5216508843f946714131c6ba255040d4f99",
-            "what": "Current native individual follower pace checks pass the>=0.95phase group-median ratio at both tiers across three seeds. Personally reviewed physical corridor-mouth/rocket-gap/crossing views at both zooms show discrete teal follower bars, staggered trailing positions and upright pressing bodies. Dense low/high physical movement ledgers continue through passage and boarding; no tipped live crowd bodies seen in these current sequences."
+            "file": "test-results/playtest/c4-L7-low/captures/campaign-L7-t13569.jpg",
+            "sha256": "7e7dc106e2e97ccd8dad2c250953c38d22cd13b992d38add7bc34208fbeb7d4f",
+            "what": "Group at the bus, bars visible, Aboard 0/24."
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "1aff45872f0c1603cfc94e9f01d515824d2304b5b5d9e5f96fee9cc461ad064a",
-        "freshness": "STALE",
+        "notes": "Frame-based; pace numbers not re-measured.",
+        "freshness": "FRESH",
         "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
@@ -17795,9 +17646,12 @@
       "id": "L7-12",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (Claude Sonnet 5.5 c4-l5l7): High t438/t603: two brutes and bodies in the firelit pile read as heavies but look washed and semi-transparent against the orange spotlight; courier visible with a clear lit pool. No contrast measurement. PO 2026-11-28: L7 is good now.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "test-results/playtest/c4-L7-high/captures/campaign-L7-438-enemy-frozen.jpg",
+        "test-results/playtest/c4-L7-high/captures/campaign-L7-603-ally-passive.jpg"
+      ],
       "expected": "Frames: worst destruction so far, Alpha silhouettes human, player contrast ≥ 3:1.",
       "checks": [],
       "historical": {
@@ -17822,57 +17676,31 @@
       },
       "reviewDecision": {
         "row": "L7-12",
-        "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+        "status": "P",
+        "reviewer": "Claude Sonnet 5.5 c4-l5l7",
+        "date": "2026-11-28",
+        "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
         "clauses": [
           {
-            "clause": "Frames: worst destruction so far, Alpha silhouettes human, player contrast ≥ 3:1.",
-            "verdict": "PASS",
-            "note": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
+            "clause": "Worst destruction so far, Alpha silhouettes human, player contrast >= 3:1",
+            "verdict": "P",
+            "note": "High t438/t603: two brutes and bodies in the firelit pile read as heavies but look washed and semi-transparent against the orange spotlight; courier visible with a clear lit pool. No contrast measurement. PO 2026-11-28: L7 is good now."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L7-12/low-physical.json.gz",
-            "sha256": "91864164a2d032534801dbd98890f0636b080af0cdf95193b110c209047684d5",
-            "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
+            "file": "test-results/playtest/c4-L7-high/captures/campaign-L7-438-enemy-frozen.jpg",
+            "sha256": "eadfae5e7f09069c19820739d20007b846372b920b75d3ce84c9ad5b34d57ed6",
+            "what": "Firelit pile with two heavies, translucent look."
           },
           {
-            "file": "docs/reports/final-c/L7-12/contrast-proof.json",
-            "sha256": "2a8950ccb448a94e6483215fd0ed6e4849ef982dc5e7f29cf148095c948e4af0",
-            "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
-          },
-          {
-            "file": "docs/reports/final-c/L7-12/high-physical.json.gz",
-            "sha256": "7629ca9f6581d1c8888b104f05f91812ee5614f75e32ce9663d5deba5523321f",
-            "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
-          },
-          {
-            "file": "docs/reports/final-c/L7-12/contrast-producer.py",
-            "sha256": "8af03ac032f3ef8f624cdf5ce82997ff51fb8ac0fa0ae91f636d698b5166d1ac",
-            "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
-          },
-          {
-            "file": "docs/reports/final-c/L7-12/physical-producer.ts",
-            "sha256": "e376635d5c6d2b43ffda7f39722a2924e608c335d6514ba885a53a776f5f6d9d",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L7-12/capture-review.json",
-            "sha256": "3ea0bdaeeb6e3a678ff60c1a5618720b8860d22ccc5a3d51cc0ba6bca6f210c5",
-            "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
-          },
-          {
-            "file": "docs/reports/final-c/L7-11/capture-review.json",
-            "sha256": "ab66c26f041764887c9baa58ce8ae22f910bf16627fb8fc57732d30993497781",
-            "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
+            "file": "test-results/playtest/c4-L7-high/captures/campaign-L7-603-ally-passive.jpg",
+            "sha256": "d02ddb389d74bca5c378994ec510eb0bd569a356a5150aff8861e2441ea9c3a3",
+            "what": "Same scene later."
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "1aff45872f0c1603cfc94e9f01d515824d2304b5b5d9e5f96fee9cc461ad064a",
-        "freshness": "STALE",
+        "notes": "P taste call; PO already approved L7 on PROD.",
+        "freshness": "FRESH",
         "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     }

@@ -1,53 +1,27 @@
 {
   "row": "L7-12",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
+  "reviewer": "Claude Sonnet 5.5 c4-l5l7",
+  "date": "2026-11-28",
+  "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
   "clauses": [
     {
-      "clause": "Frames: worst destruction so far, Alpha silhouettes human, player contrast ≥ 3:1.",
-      "verdict": "PASS",
-      "note": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
+      "clause": "Worst destruction so far, Alpha silhouettes human, player contrast >= 3:1",
+      "verdict": "P",
+      "note": "High t438/t603: two brutes and bodies in the firelit pile read as heavies but look washed and semi-transparent against the orange spotlight; courier visible with a clear lit pool. No contrast measurement. PO 2026-11-28: L7 is good now."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L7-12/low-physical.json.gz",
-      "sha256": "91864164a2d032534801dbd98890f0636b080af0cdf95193b110c209047684d5",
-      "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
+      "file": "test-results/playtest/c4-L7-high/captures/campaign-L7-438-enemy-frozen.jpg",
+      "sha256": "eadfae5e7f09069c19820739d20007b846372b920b75d3ce84c9ad5b34d57ed6",
+      "what": "Firelit pile with two heavies, translucent look."
     },
     {
-      "file": "docs/reports/final-c/L7-12/contrast-proof.json",
-      "sha256": "2a8950ccb448a94e6483215fd0ed6e4849ef982dc5e7f29cf148095c948e4af0",
-      "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
-    },
-    {
-      "file": "docs/reports/final-c/L7-12/high-physical.json.gz",
-      "sha256": "7629ca9f6581d1c8888b104f05f91812ee5614f75e32ce9663d5deba5523321f",
-      "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
-    },
-    {
-      "file": "docs/reports/final-c/L7-12/contrast-producer.py",
-      "sha256": "8af03ac032f3ef8f624cdf5ce82997ff51fb8ac0fa0ae91f636d698b5166d1ac",
-      "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
-    },
-    {
-      "file": "docs/reports/final-c/L7-12/physical-producer.ts",
-      "sha256": "e376635d5c6d2b43ffda7f39722a2924e608c335d6514ba885a53a776f5f6d9d",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L7-12/capture-review.json",
-      "sha256": "3ea0bdaeeb6e3a678ff60c1a5618720b8860d22ccc5a3d51cc0ba6bca6f210c5",
-      "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
-    },
-    {
-      "file": "docs/reports/final-c/L7-11/capture-review.json",
-      "sha256": "ab66c26f041764887c9baa58ce8ae22f910bf16627fb8fc57732d30993497781",
-      "what": "Sixteen same-tick courier/hidden-courier/production-depth-ID samples at both tiers and zoom0.5/1.5 give minimum linear-luminance contrast5.196:1 with.05offset (6.695with.02), above3:1. Personally inspected rocket/horde views show human-shaped Alphas. Current burning-city departure gives exact comparison frames; worst destruction so far remains PO comparative taste."
+      "file": "test-results/playtest/c4-L7-high/captures/campaign-L7-603-ally-passive.jpg",
+      "sha256": "d02ddb389d74bca5c378994ec510eb0bd569a356a5150aff8861e2441ea9c3a3",
+      "what": "Same scene later."
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "1aff45872f0c1603cfc94e9f01d515824d2304b5b5d9e5f96fee9cc461ad064a"
+  "notes": "P taste call; PO already approved L7 on PROD."
 }
