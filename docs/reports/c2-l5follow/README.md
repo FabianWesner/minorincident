@@ -1,7 +1,23 @@
 # c2-l5follow — L5 follower pace (G-13) and formation band (L5-08)
 
-Status: **L5 done; L8 open.** L5-08 and G-13 pass both tiers natively, and the L5 threat audit has 0 flags (final round below). L1 and L4 audits have 0 flags. L8 has a passive pace/wait flag set (see below). The variant 4 update (orchestrator-authorised) is in the next section. The branch head keeps variant 3 plus 4a (the 4b combat catch-up was reverted because it moved the threat audit). The section after it is the original variant 3 report: commit `6647cb8c` holds variant 3 (the best of the first three). It passes the LOW 2–5 m band, which fails on main. It does not reach a both-tier pass, and the standalone L5 threat audit reports flags that main does not have. Targets, checkers, infected stats, the 1.05× catch-up cap and the 3.8 m/s combat run are unchanged.
+Status: **ready to merge.** L5-08 and G-13 pass on both tiers natively. `threat-audit --levels L1,L4,L5,L8` reports 0 level flags (only `PARTIAL_LEVEL_SELECTION`). For this branch the dog-yield fix is gated to L5 (`f24c0122`); every other level behaves as main. The variant 4 update (orchestrator-authorised) is in the next section. The branch head keeps variant 3 plus 4a (the 4b combat catch-up was reverted because it moved the threat audit). The section after it is the original variant 3 report: commit `6647cb8c` holds variant 3 (the best of the first three). It passes the LOW 2–5 m band, which fails on main. It does not reach a both-tier pass, and the standalone L5 threat audit reports flags that main does not have. Targets, checkers, infected stats, the 1.05× catch-up cap and the 3.8 m/s combat run are unchanged.
 
+
+## Merge gate (orchestrator, `f24c0122`)
+
+The dog-yield / let-pass changes from `927eb400`, `ac18458c` and `258bf003` are gated to L5, so other levels behave exactly as main:
+- AgentMotion: the contact count, spacing-ring hold and courier hold run only in L5.
+- Npcs: `planYield` runs only in L5.
+- Companion: the non-L5 sidestep branch is removed.
+- `letPass` is only ever set in L5; the pair-exemption checks are no-ops elsewhere.
+
+Extending the yield to all levels is deferred to the L8 follower work. The L8 passive slow-follower flags described below disappear with this gate.
+
+Re-run on `f24c0122`:
+- `qa:accept` L5, LOW and HIGH: identical to the final round. Band min 96.17 % (LOW) and 95.67 % (HIGH); G-13 passes on both tiers.
+- `node --import tsx/esm tools/qa/threat-audit.ts --levels L1,L4,L5,L8`: 363 s; 0 level flags.
+- L5 in that audit: skilled look 3.65/min; kiting 10 attacks, 6 landed (18/min).
+- typecheck, lint and `tests/engine/npcs.test.ts` (3/3) pass.
 
 ## Final round: companion lock fix (orchestrator decision; commits `927eb400`, `ac18458c`, `258bf003`)
 
