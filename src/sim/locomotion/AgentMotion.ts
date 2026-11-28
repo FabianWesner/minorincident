@@ -187,8 +187,8 @@ export function installAgentMotion(world: SimWorld): void {
       const response = e.locomotion, blocker = world.solids.blockingBody(e.id);
       // Either half of the pair can be rejected: a stationary corgi can also
       // seal a follower's route. Let just the companion yield to break symmetry
-      // (every level: a dog standing on a follower's only waypoint locked both for good).
-      if (response?.updatedAt === world.tick && distance / FIXED_DT <= 1.2 && !forced(e, world.tick, world)) {
+      // (L5 storefront: a dog standing on a follower's only waypoint locked both for good).
+      if (world.scenario === 'L5' && response?.updatedAt === world.tick && distance / FIXED_DT <= 1.2 && !forced(e, world.tick, world)) {
         // The dog's wider spacing ring can hold a follower too, without a
         // rejected commit: count a stalled follower inside that ring as held.
         const spacing = !blocker?.companion && yieldsTo(e) ? heldBySpacing(world, e) : undefined;
@@ -213,9 +213,9 @@ export function installAgentMotion(world: SimWorld): void {
     }
     // The courier can be held by the dog's body as well while she presses on.
     const courier = world.entities.get(1), held = courier && world.solids.blockingBody(1);
-    if (courier && held?.companion && (world.inputFrame.move.x || world.inputFrame.move.z) && world.previousPlayer &&
+    if (world.scenario === 'L5' && courier && held?.companion && (world.inputFrame.move.x || world.inputFrame.move.z) && world.previousPlayer &&
         Math.hypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2) rejectedCompanions.set(held, courier);
-    for (const e of world.entities.iterate()) if (e.companion) {
+    if (world.scenario === 'L5') for (const e of world.entities.iterate()) if (e.companion) {
       const c = e.companion;
       if (c.letPass && world.tick >= c.letPass.until) delete c.letPass;
       // Projection can alternate tiny accepted and rejected steps. Reset on

@@ -60,7 +60,7 @@ export class Npcs {
   /** False only when the target is unreachable (no route within the steering budget). */
   move(e: EntitySnapshot, target: Point, speed: number, path: { path: number[]; goal: number; pathIndex: number }, stop = .1, budget = 1600, nav = this.world.missions?.l6?.navigationFor(e) ?? this.world.infected!.nav): boolean {
     const c = e.companion;
-    if (c && c.state !== 'hide') {
+    if (this.world.scenario === 'L5' && c && c.state !== 'hide') {
       this.planYield(e, nav);
       // Keep the leg through its first successful step. The ordinary 2 m
       // follow stop would otherwise swallow this local 1.5 m yielding goal.

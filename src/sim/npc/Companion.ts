@@ -266,11 +266,6 @@ export class Companion {
       if (this.world.scenario === 'L5' && ((c.contactRejected ?? 0) >= companionYieldTicks(this.world) || c.contactYield)) {
         this.world.npcs!.move(e, player.transform, 4.5, c, 2);
         if (c.contactYield) { c.following = true; continue; }
-      } else if ((c.contactRejected ?? 0) >= companionYieldTicks(this.world) || c.contactYield) {
-        // Elsewhere the dog only steps to a clear side spot (or lets the held
-        // body pass); it never walks into scripted queues such as L8 boarding.
-        this.world.npcs!.planYield(e);
-        if (c.contactYield) { this.world.npcs!.move(e, c.contactYield, 4.5, c, .1); continue; }
       }
       let pickup = c.pickup === null ? undefined : this.world.entities.get(c.pickup);
       if (Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 6 || !this.canFetch(pickup, player)) { pickup = undefined; c.pickup = null; }
