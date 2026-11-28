@@ -2,7 +2,7 @@
 
 ## Changes and before → after evidence
 
-Values below show the old acceptance target and the current low/high receipts. For the bar change, before means the old rendering rule (pursuing Mega always eligible); after reports the new eligibility predicate. Paired production screenshots were not captured in this environment; details are in Open items.
+Values below show the old acceptance target and the current low/high receipts. For the bar change, before means the old rendering rule (pursuing Mega always eligible); after reports the new eligibility predicate. Paired headless WebGL2 captures were inspected at both quality tiers; details are below.
 
 | Target | Before → after | Low tier | High tier |
 |---|---|---|---|
@@ -32,4 +32,4 @@ The Mega uses the `infected.alpha` archetype, whose always-visible Alpha bar rul
 
 Typecheck and lint pass; focused `tests/engine/l4-contact.test.ts` passes. All ten acceptance reindex commands completed and refreshed the tracker/receipts, but the reports retain their unrelated existing failures. The aggregate acceptance proof reaches and passes the new L5 boundary, then fails at the pre-existing L8 breach-clock known-good boundary. The L10 threat audit completed in 257.4 s. No L10 threat-criterion flags were reported. The CLI returned exit 1 solely because selecting one of ten levels adds the meta-flag `PARTIAL_LEVEL_SELECTION:diagnostic run, not a complete gate`; no other flags appear in `audit.json`.
 
-The requested paired HIGH/LOW production captures before and after cure installation remain open. The capture runner could not start Vite because the sandbox returned `listen EPERM` on local ports 3341 and 3342. Therefore there are no new screenshots to open or visually describe; the before/after eligibility numbers above are from the controlled fixture, not visual inspection. Re-run `node --import tsx/esm tools/qa/accept/l10-mega-bar-captures.ts` in an environment that permits loopback binding, inspect all four paired captures, and update this report with their visual description.
+The paired HIGH/LOW captures were opened and inspected. In both before-cure frames the Mega is visible on the road without an overhead bar; in both after-cure frames a full red bar with a light border appears above it. The renderer snapshot records 0 → 1 Mega world bars in each tier. The captures use an introduced pursuing Mega eight metres from the player and toggle the cure state in the same scene; camera framing shifts between frames. They are controlled renderer captures, not an end-to-end cure-install playthrough. Files and SHA-256 hashes are recorded in `test-results/f12-porows/mega-bar/manifest.json` (local test artifacts).
