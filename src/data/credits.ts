@@ -972,20 +972,16 @@ export const audioCredits: readonly Credit[] = [
         "license": "CC0",
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
         "files": [
-            "A_42P.wav",
             "C_28P.wav",
             "D_32P.wav",
             "G_31P.wav",
-            "H_21P.wav",
+            "I_22P.wav",
             "K_17P.wav",
             "K_22P.wav",
-            "O_21P.wav",
             "P_30P.wav",
             "R_35P.wav",
             "T_27P.wav",
-            "V_27P.wav",
-            "W_29P.wav",
-            "X_39P.wav"
+            "V_27P.wav"
         ]
     },
     {

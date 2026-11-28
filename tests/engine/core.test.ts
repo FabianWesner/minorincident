@@ -48,6 +48,19 @@ function checkWeaponAudioEvents(): void {
 import { expect, test, vi } from 'vitest';
 import { AudioGraph } from '../../src/audio/AudioGraph';
 import { AudioRegistry } from '../../src/audio/AudioRegistry';
+
+test('weapon audio prefers AAC and falls back to Opus when decoding fails', async () => {
+  const paths: string[] = [], buffer = {} as AudioBuffer;
+  const registry = new AudioRegistry({ decodeAudioData: async () => {
+    if (paths.length === 1) throw new Error('AAC unavailable');
+    return buffer;
+  } } as unknown as BaseAudioContext, async path => {
+    paths.push(path);
+    return new ArrayBuffer(0);
+  });
+  expect(await registry.load('weapons')).toBe(buffer);
+  expect(paths).toEqual(['/assets/audio/weapons.m4a', '/assets/audio/weapons.webm']);
+});
 import { audioCues } from '../../src/data/audioCues';
 import { Clock } from '../../src/core/Clock';
 import { EventBus } from '../../src/core/EventBus';

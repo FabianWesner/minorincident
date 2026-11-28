@@ -16,14 +16,17 @@ export class AudioRegistry {
     load(category: string): Promise<AudioBuffer> {
         if (!this.loads.has(category))
             this.loads.set(category, (async () => {
-                for (const format of ['webm', 'm4a'] as const)
+                // AAC preserves the high-frequency transients in the recorded gunshots
+                // more faithfully; retain Opus as a fallback on unsupported browsers.
+                const formats: readonly ('webm' | 'm4a')[] = category === 'weapons' ? ['m4a', 'webm'] : ['webm', 'm4a'];
+                for (const [index, format] of formats.entries())
                     try {
                         const bytes = await this.read(audioFile(category, format)), buffer = await this.context.decodeAudioData(bytes);
                         this.buffers.set(category, buffer);
                         return buffer;
                     }
                     catch (error) {
-                        if (format === 'm4a')
+                        if (index === formats.length - 1)
                             throw error;
                     }
                 if (import.meta.env.DEV) console.error(`Missing audio bank: ${category} (no ${category}.webm or .m4a in public/assets/audio)`);
