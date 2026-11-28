@@ -189,8 +189,11 @@ export function installAgentMotion(world: SimWorld): void {
       // seal a follower's route. Let just the companion yield to break symmetry
       // (every level: a dog standing on a follower's only waypoint locked both for good).
       if (response?.updatedAt === world.tick && distance / FIXED_DT <= 1.2 && !forced(e, world.tick, world)) {
+        // The dog's wider spacing ring can hold a follower too, without a
+        // rejected commit: count a stalled follower inside that ring as held.
+        const spacing = !blocker?.companion && yieldsTo(e) ? heldBySpacing(world, e) : undefined;
         const companion = e.companion && blocker && yieldsTo(blocker) ? e
-          : yieldsTo(e) && blocker?.companion ? blocker : undefined;
+          : yieldsTo(e) && blocker?.companion ? blocker : spacing;
         if (companion) rejectedCompanions.set(companion, e.companion ? blocker! : e);
       }
       // The final collision pass can reject a step after navigation moved.
@@ -227,6 +230,12 @@ export function installAgentMotion(world: SimWorld): void {
 }
 
 /** Bodies the companion steps aside for when its body holds them: the courier and her human followers. */
+/** A companion whose spacing ring (0.9 m outside the L5 Metro queue) touches this stalled body. */
+function heldBySpacing(world: SimWorld, e: EntitySnapshot): EntitySnapshot | undefined {
+  for (const o of world.entities.iterate()) if (o.companion && o.companion.state !== 'hide' && !o.hidden && o.health.current > 0 &&
+    Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) < .9 + actorRadius(e) + .1) return o;
+  return undefined;
+}
 /** About one second of the dog's body holding a follower or the courier before it steps aside
  * (L5 keeps its established half second for the moving escort column). */
 export const companionYieldTicks = (world: SimWorld): number => world.scenario === 'L5' ? 30 : 60;

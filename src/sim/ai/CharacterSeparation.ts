@@ -117,6 +117,8 @@ export function installCharacterSeparation(world: SimWorld): void {
       const other = neighbor.entity;
       if (!combatHeightReachable(e, other)) return;
       if (body.courier && courierFollower(other)) return;
+      // A wedged dog lets the held follower walk past (Npcs.move letPass).
+      if (e.companion?.letPass?.id === other.id || other.companion?.letPass?.id === e.id) return;
       if (body.courier && !other.civilian?.survivor && !(narrowQueue && other.companion)) return;
       let dx = body.x - neighbor.x, dz = body.z - neighbor.z;
       // r32 (P1-D): a big animal is a long body, not a circle round its belly. Measure from the closest point
