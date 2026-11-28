@@ -52,12 +52,16 @@ def fam(cue, items, level=None, n=4):
         d['cues'][cue if i == 0 else f'{cue}.v{i}'] = r
 O = 0.02  # start a hair before the detected onset
 def shots(file, onsets, filt=None): return [(ffl(file), t - O, filt) for t in onsets]
-# ---- handguns: sharp crack, short tail
-ppq = shots('Walther PPQ/X_39P.wav', [1.40, 6.44, 10.66])
-c1911 = shots('1911/A_42P.wav', [0.94, 5.00])
-sw = shots('Smith & Wesson 642/V_27P.wav', [0.80, 6.21])
-fam('action.weapon.handgun', ppq + [ppq[0]], LEVEL['handgun'])
-fam('action.weapon.pistol', c1911 + sw, LEVEL['handgun'])
+# Picker treatments: starts are measured from the selected recording. The first
+# take reproduces the picker; later takes use other shots from the same master.
+PUNCH = 'highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95'
+def picked(cue, file, starts, filt):
+    source = ffl(file)
+    for i, start in enumerate(starts):
+        d['cues'][cue + (f'.v{i}' if i else '')] = dict(source=source, start=start, filter=filt, level=-8)
+sw_starts = [0.8013958333333333, 6.2147, 0.7974, 6.2107]
+for name in ('handgun', 'pistol'):
+    picked('action.weapon.' + name, 'Smith & Wesson 642/V_27P.wav', sw_starts, PUNCH)
 # Keep the recorded nail-gun transient, and cut its long wind-down before it can
 # read as an electric whine. The outer takes vary pitch by ±3%; the others vary
 # only the recorded tail. All four remain 300 ms slices.
@@ -67,23 +71,17 @@ for i, (rate, tail) in enumerate([(1.0, 0.11), (0.97, 0.13), (1.03, 0.14), (1.0,
         filter=f'highpass=f=120,{up(rate)},afade=t=out:st={tail}:d=0.04', level=-27.5)
 for i, level in enumerate((-24.5, -26.5, -26.8, -26.8)):
     d['cues']['action.weapon.nail-gun' + (f'.v{i}' if i else '')]['level'] = level
-# ---- shotgun: deep boom with body (low shelf + slightly slowed), long tail; pump rack is its own cue
-sg_f = 'bass=g=7:f=110:w=0.8,' + up(0.9)
-fam('action.weapon.shotgun', shots('Model 12/K_22P.wav', [0.84, 7.44], sg_f) + shots('Nova/O_21P.wav', [0.43], sg_f) + shots('CD/H_21P.wav', [0.46], sg_f), LEVEL['shotgun'])
+# Shotgun: the PO selected the earlier processing chain.
+picked('action.weapon.shotgun', 'Model 12/K_22P.wav', [0.82, 7.4233, 0.824, 7.4273], 'bass=g=7:f=110:w=0.8,' + up(0.9) + ',volume=30dB,asoftclip=type=tanh')
 d['cues']['weapon.pump'] = dict(source=reload_src('wp-shotguncock', 'shotguncock.wav', 'shotguncock_0.wav'), start=0, level=-17)
 for i in range(1, 4): d['cues'][f'weapon.pump.v{i}'] = dict(source='wp-shotguncock', start=0, level=-17, filter=up([0.96, 1.04, 0.92][i - 1]))
-# ---- SMG / rifles / machine guns: punchy single rounds, short tails (they fire in rapid succession)
-fam('action.weapon.smg', shots('PPSh/P_30P.wav', [0.96, 4.38, 8.24, 11.42], 'bass=g=3:f=140'), LEVEL['smg'])
-fam('action.weapon.assault-rifle', [
-    ('fw-AR-15-D_32P', 0.68, None), ('fw-AK-47-C_28P', 0.59, None),
-    ('fw-AR-15-D_32P', 5.62, None), ('fw-AK-47-C_28P', 3.23, None),
-], -30)
-for i, level in enumerate((-26, -27, -26, -27)):
-    d['cues']['action.weapon.assault-rifle' + (f'.v{i}' if i else '')]['level'] = level
-fam('action.weapon.machine-gun', shots('AK-47/C_28P.wav', [0.61, 3.25, 6.02, 9.15], 'bass=g=5:f=120,' + up(0.88)), LEVEL['mg'])
-fam('action.weapon.army-mg', shots('AR-15/D_32P.wav', [0.70, 5.64], 'bass=g=5:f=110,' + up(0.9)) + shots('Carl Gustav M45/G_31P.wav', [0.31, 3.50], 'bass=g=5:f=110,' + up(0.9)), LEVEL['mg'])
-fam('action.weapon.hunting-rifle', shots('Tikka/W_29P.wav', [0.57, 5.66], 'bass=g=4:f=120') + shots('Savage 10 .300 Blackout/T_27P.wav', [0.95, 4.96], 'bass=g=4:f=120'), LEVEL['hunting'])
-fam('action.weapon.rotary-minigun', shots('AK-47/C_28P.wav', [0.61, 3.25, 6.02, 9.15], 'bass=g=4:f=130,' + up(1.0)), LEVEL['minigun'])
+# Selected sources and treatments for the remaining gunshots.
+picked('action.weapon.smg', 'Carl Gustav M45/G_31P.wav', [0.3062916666666667, 3.4972, 6.7238, 0.3023], PUNCH)
+picked('action.weapon.assault-rifle', 'AK-47/C_28P.wav', [0.6071666666666666, 3.2534, 6.0167, 9.1522], PUNCH)
+picked('action.weapon.machine-gun', 'AK-47/C_28P.wav', [0.59, 3.2362, 5.9995, 9.135], 'bass=g=5:f=120,' + up(0.88) + ',volume=28dB,asoftclip=type=tanh')
+picked('action.weapon.army-mg', 'AK-47/C_28P.wav', [0.58, 3.2262, 5.9895, 9.125], 'bass=g=5:f=110,' + up(0.9) + ',volume=28dB,asoftclip=type=tanh')
+picked('action.weapon.hunting-rifle', 'Marlin 336/I_22P.wav', [0.7360208333333333, 6.9997, 0.732, 6.9957], PUNCH)
+picked('action.weapon.rotary-minigun', 'PPSh/P_30P.wav', [0.9648541666666667, 4.3832, 8.2386, 11.4173], PUNCH)
 fam('weapon.hmg', shots('AR-15/D_32P.wav', [0.70, 5.64], 'bass=g=9:f=90,' + up(0.78)) + shots('Savage 10 .300 Blackout/T_27P.wav', [0.95, 4.96], 'bass=g=9:f=90,' + up(0.78)), LEVEL['hmg'])
 fam('action.ability.turret', shots('PPSh/P_30P.wav', [0.96, 4.38, 8.24, 11.42], 'highpass=f=150,' + up(1.1)), LEVEL['smg'])
 # minigun barrel whir (looped; AudioService pitches it with the spin); empty click
