@@ -10,12 +10,14 @@ import { Status } from '../combat/Status';
 import { emitEngine } from '../vehicles/ConvoySound';
 import { spawnSetPiece } from './L4Spectacle';
 import type { EntitySnapshot, Transform } from '../world/types';
+import type { NavGrid } from '../ai/NavGrid';
 import type { Point, ZooSpecies } from '../npc/types';
 import { Outbreak } from '../outbreak/Outbreak';
 import { zooStaffLook } from '../../data/zooStaff';
 import { readyCarriedAlly, allyState, updateAlly } from '../outbreak/Allies';
 import type { HouseEmergence } from '../outbreak/HouseEmergence';
-import { corpseDetour, formationSlot, leaderHeading, requireClearPoint } from './missionHelpers';
+import { corpseDetour, formationBack, formationSlot, leaderHeading, requireClearPoint } from './missionHelpers';
+import { looseSlotOffset } from '../outbreak/groupNature';
 import { L8BossArenas, type L8ArenaState } from './L8BossArenas';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 
@@ -39,6 +41,8 @@ export interface L8ZooState {
   sealedAt: number; routeStage: number; routeNode: number; legWaves: number; plazaWaveAt: number; plazaBursts: number; driverAt?: number; departureRun?: number;
   /** r36-l8gates: ticks of the "Protect the group" hold the courier spent away from the plaza (the hold pauses meanwhile). */
   protectAway?: number;
+  /** c1-l8: ordinary infected returned to the pool while stranded out of view behind the sealed route gates. */
+  strandedRecycled?: number;
 }
 /** One-way perimeter loop on the public lanes, ending at the ticket-gate approach. */
 const guideRoute: Point[] = [{ x: -24, z: 64 }, { x: -24, z: 0 }, { x: 24, z: 0 }, { x: 24, z: 64 }, { x: 0, z: 64 }, { x: 0, z: 70 }];
@@ -220,8 +224,13 @@ export class LevelEightZoo {
   private releaseGate(index: number, count = 1, targetId = 1, archetype = 'infected.runner'): number[] {
     const w = this.w, ai = w.infected!, gate = perimeterGates[index], spawned: number[] = [];
     if (!gate) return spawned;
+    // After the seal a broken perimeter gate opens only onto the outer ring, which the closed route gates cut off from
+    // the courier (c1-l8). A cohort hunting her then climbs in over the cell fence nearest that gate, out of view.
+    const fence = targetId === 1 && this.state.sealedAt ? this.sealedEntry(gate) : undefined;
+    if (fence === null) return spawned;
     for (let n = 0; n < count; n++) {
-      const spread = (n % 3 - 1) * .8, at = gate.halfX > gate.halfZ ? { x: gate.spawn.x + spread, z: gate.spawn.z } : { x: gate.spawn.x, z: gate.spawn.z + spread };
+      const spread = (n % 3 - 1) * .8, origin = fence ?? gate.spawn;
+      const at = gate.halfX > gate.halfZ ? { x: origin.x + spread, z: origin.z } : { x: origin.x, z: origin.z + spread };
       // Other arrivals and pending turns may fill the director between waves.
       // Keep the mission running and admit only the capacity that remains.
       if (ai.director.count + ai.director.pendingTurns >= ai.director.cap || !ai.pool.length) break;
@@ -234,6 +243,7 @@ export class LevelEightZoo {
       const id = ai.spawn(archetype, at, { state: 'chase' });
       const entity = w.entities.get(id)!; if (targetId !== 1) entity.infected!.arenaCarrier = targetId;
       ai.pursueTarget(id, pursuedTarget, pursuedTarget === 1 ? 30 : undefined);
+      if (fence) { this.state.arrivals.push({ id, outlet: index, tick: w.tick, alpha: archetype === 'infected.alpha' }); spawned.push(id); continue; }
       if (index === 0) {
         // The south cohort crosses the opened perimeter mouth before reacquiring its target.
         entity.infected!.scripted = { x: spread, z: -82 };
@@ -260,6 +270,46 @@ export class LevelEightZoo {
       spawned.push(id);
     }
     return spawned;
+  }
+  /** Post-seal arrival point for a perimeter gate: undefined when the gate still reaches the courier's cell, otherwise the
+   * out-of-view clear point 18-26 m from her in her own reachable cell (never inside an enclosure) that lies closest to the
+   * gate and has a walk of at most twice the straight distance; null when there is none. */
+  private sealedEntry(gate: typeof perimeterGates[number]): Point | null | undefined {
+    const ai = this.w.infected!, p = this.w.entities.get(1)!.transform, grid = ai.navigation.grid(p), from = grid.nearestCell(p.x, p.z);
+    if (from < 0) return null;
+    const reach = grid.reachableFrom(from), inner = { x: gate.x * .95, z: gate.z * .95 }, mouth = grid.nearestCell(inner.x, inner.z);
+    if (mouth >= 0 && reach[mouth]) return undefined;
+    const route: number[] = [];
+    let best: Point | null = null, bestGap = Infinity;
+    for (let r = 18; r <= 26; r += 2) for (let i = 0; i < 24; i++) {
+      const at = { x: p.x + Math.cos(i * Math.PI / 12) * r, z: p.z + Math.sin(i * Math.PI / 12) * r }, cell = grid.cell(at.x, at.z), gap = distance(at, inner);
+      if (gap >= bestGap || cell < 0 || !reach[cell] || grid.blocked[cell] || l8Route.some(stage => inRect(at, stage.zone)) || !ai.director.safe('infected.runner', at)) continue;
+      if (!grid.path(cell, from, route, 20000) || route.length * grid.cellSize > 2 * r) continue;
+      best = at; bestGap = gap;
+    }
+    return best;
+  }
+  /** c1-l8 (L8-06): after the seal the zoo is a line of gated cells (r33). Infected left in a cell the courier cannot
+   * reach press on the route fences and never threaten anyone. Like L6's sealed tail (recycleFallenBehind), an ordinary
+   * unengaged one that is out of view returns its living slot to the pool (never a corpse). Arena animals, carriers,
+   * scripted arrivals and anything inside an enclosure keep their place. */
+  private recycleStranded(): void {
+    const w = this.w, ai = w.infected!, s = this.state, p = w.entities.get(1)!.transform, grid = ai.navigation.grid(p);
+    const from = grid.nearestCell(p.x, p.z);
+    if (from < 0) return;
+    const reach = grid.reachableFrom(from), arenaIds = new Set(s.arenas.flatMap(a => a.ids));
+    for (const e of [...ai.active]) {
+      const b = e.infected;
+      if (!b || e.health.current <= 0 || e.corpse || e.hidden || e.emerging || e.pendingAdmission || b.arenaBoss || b.arenaCarrier || b.scripted) continue;
+      // The flamingo interceptor keeps its job only while its bird is still an unbitten civilian.
+      const bird = w.entities.get(s.animals[5]), intercepting = e.id === s.animalInterceptionId && !s.animalBiteStarted && !!bird?.civilian && !bird.infection;
+      if (arenaIds.has(e.id) || e.id === s.dogId || intercepting || e.combat?.attacking || b.specialAttack || e.infectionRise) continue;
+      if (l8Route.some(stage => inRect(e.transform, stage.zone)) || ai.navigation.grid(e.transform) !== grid) continue;
+      const cell = grid.nearestCell(e.transform.x, e.transform.z, actorRadius(e));
+      if (cell < 0 || reach[cell] || !ai.director.offscreen(e.transform, e.transform.y - .7)) continue;
+      ai.release(e);
+      s.strandedRecycled = (s.strandedRecycled ?? 0) + 1;
+    }
   }
   /** Animal carriers enter through an already broken perimeter gate, never a service door. */
   arenaCarrier(targetId: number): number {
@@ -614,7 +664,9 @@ export class LevelEightZoo {
       }
     }
     if (!this.breached) return;
+    this.recordTrail();
     this.escortGuards();
+    if (s.sealedAt && t % 30 === 0) this.recycleStranded();
     if (t >= s.nextWave) {
       // The animal arenas carry the outbreak after the first tunnel surge (PO 11-08).
       // Four ordinary arrivals sustain the opening, without turning the zoo into another horde slaughter.
@@ -626,8 +678,8 @@ export class LevelEightZoo {
     // "Protect the group!" is a sustained fight: two more bursts come out of the plaza hatches at 12 s and 24 s of the 30 s hold.
     if (this.protecting() && s.plazaBursts < 2 && t >= s.breachedAt + (s.plazaBursts + 1) * 12 * 60) {
       s.plazaBursts++;
-      const burst = ai.director.tier === 'low' ? 1 : 2;
-      this.releaseGate(0, burst); this.releaseGate(1, burst);
+      // G-22: every announced cohort admits at least three; LOW splits three runners over the two hatches.
+      this.releaseGate(0, 2); this.releaseGate(1, ai.director.tier === 'low' ? 1 : 2);
     }
     // A courier camping in the sealed plaza keeps being hunted from the two hatches in the cell (the flamingo fight has not started).
     if (here === 8 && s.arenas[0]?.phase === 0 && t >= (s.plazaWaveAt ||= t + 40 * 60)) {
@@ -638,7 +690,7 @@ export class LevelEightZoo {
     if (here && here !== 8 && !(s.legWaves & here)) {
       s.legWaves |= here;
       const gate = here === 1 ? 0 : here === 2 ? 1 : here === 4 ? 3 : 2;
-      this.releaseGate(gate, ai.director.tier === 'low' ? 2 : 4);
+      this.releaseGate(gate, ai.director.tier === 'low' ? 3 : 4);
     }
     for (const arrival of s.arrivals) {
       const infected = w.entities.get(arrival.id)?.infected;
@@ -882,7 +934,12 @@ export class LevelEightZoo {
     // response: civilian steering overshoots these changing targets.
     if (this.breached) c.survivor!.briskAt = w.tick;
     const routeHeading = leaderHeading(p.transform.yaw, velocity);
-    const goal = this.breached ? l8FormationSlot(p.transform, routeHeading, slot) : formationSlot(p.transform, routeHeading, slot, true);
+    // c1-l8 (G-13): while the courier walks, the breached group walks her trail. A rigid formation swung its rear rows
+    // around every bend of the zoo's gated lanes faster than she walked, so front members and the corgi (at her pace)
+    // read as slow against an inflated group median.
+    const moving = Math.hypot(velocity.x, velocity.z) > .8;
+    const trail = this.breached && moving ? this.trailSlot(slot) : null;
+    const goal = trail ?? (this.breached ? l8FormationSlot(p.transform, routeHeading, slot) : formationSlot(p.transform, routeHeading, slot, true));
     // A resident recruited off the route should catch the moving party before
     // taking its permanent tail slot. Long-tail slots can otherwise leave a
     // new joiner behind a gate while the courier has already moved on.
@@ -994,13 +1051,73 @@ export class LevelEightZoo {
       const gap = distance(e.transform, p.transform);
       const cap = !boarding && courierSpeed > .8 && gap <= 10 ? courierSpeed * (gap > 5 ? 1.2 : 1.12) : 6.4;
       const speed = Math.min(cap, 4.8 + Math.max(0, distance(e.transform, target) - 2) * .6);
-      if (!boarding || !this.approachBoardingSpot(e, target, speed)) w.npcs!.move(e, target, speed, c, boarding ? .2 : 0, 2400);
+      // c1-l8: a follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
+      // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
+      // gives up on the zoo's long cell detours: the straggler then stood still for the rest of the level.
+      const separated = this.breached && !boarding && gap > 10;
+      if (separated) this.unjamEscort(e);
+      if (!boarding || !this.approachBoardingSpot(e, target, speed)) w.npcs!.move(e, target, speed, c, boarding ? .2 : 0, separated ? 16000 : 2400, separated ? this.followerNav() : undefined);
     }
     if (c.ally && !boarding) {
       c.ally.run = null; c.ally.post = null; c.ally.hold = true;
       updateAlly(w, e, (a, b) => w.infected!.nav.visible(a, b, 0));
     }
     return true;
+  }
+  /** c1-l8 (G-13): the rescued column can lock solid in a narrow lane (seed 1: twenty bodies against the crowd fences at
+   * the east service-lane corner while the courier walked on). Like the APC queue's unjam, a separated follower that made
+   * no 0.25 m progress for 1.5 s steps at most 1 m along its own nav route to a physically clear spot. */
+  private readonly escortProgress = new Map<number, { x: number; z: number; tick: number }>();
+  private unjamEscort(e: EntitySnapshot): void {
+    const w = this.w, p = e.transform, seen = this.escortProgress.get(e.id), c = e.civilian!;
+    if (!seen || w.tick < seen.tick || Math.hypot(p.x - seen.x, p.z - seen.z) > .25) { this.escortProgress.set(e.id, { x: p.x, z: p.z, tick: w.tick }); return; }
+    if (w.tick - seen.tick < 90) return;
+    const nav = this.followerNav(), cell = c.path?.[Math.min(c.path.length - 1, (c.pathIndex ?? 0) + 2)];
+    if (cell === undefined || cell < 0) return;
+    const to = { x: nav.x(cell), z: nav.z(cell) }, d = distance(p, to);
+    if (d < .3 || !nav.visible(p, to, actorRadius(e))) return;
+    const step = Math.min(1, d);
+    if (w.solids.relocate(e, { x: p.x + (to.x - p.x) / d * step, y: p.y, z: p.z + (to.z - p.z) / d * step }, 'l8.escort-unjam', .4, false))
+      this.escortProgress.set(e.id, { x: e.transform.x, z: e.transform.z, tick: w.tick });
+  }
+  /** The courier's recent walked line after the breach, newest last (transient, like the companion trail). */
+  private readonly trail: Point[] = [];
+  private recordTrail(): void {
+    const p = this.w.entities.get(1)!.transform, last = this.trail.at(-1);
+    if (last && Math.hypot(p.x - last.x, p.z - last.z) < .5) return;
+    if (last && Math.hypot(p.x - last.x, p.z - last.z) > 4) this.trail.length = 0;
+    this.trail.push({ x: p.x, z: p.z });
+    if (this.trail.length > 160) this.trail.shift();
+  }
+  /** A formation slot placed along the walked trail (same back/side spacing as l8FormationSlot); null while the trail is too short. */
+  private trailSlot(slot: number): Point | null {
+    const loose = looseSlotOffset(slot), compressedRows = Math.max(0, Math.floor(slot / 3) - 3);
+    return this.trailPoint(formationBack(slot) + loose.back - compressedRows * .45, (slot % 3 - 1) * 1.2 + loose.side);
+  }
+  /** The corgi's escort spot: on the walked trail 1.2 m behind the courier, 1.4 m to her left (ahead of the survivors' first row). */
+  escortShoulder(): Point | null { return this.breached ? this.trailPoint(1.2, -1.4) : null; }
+  private trailPoint(distanceBack: number, side: number): Point | null {
+    let back = distanceBack;
+    const p = this.w.entities.get(1)!.transform;
+    let ahead: Point = p;
+    for (let i = this.trail.length - 1; i >= 0; i--) {
+      const at = this.trail[i], length = Math.hypot(ahead.x - at.x, ahead.z - at.z);
+      if (length > 1e-6 && length >= back) {
+        const dx = (ahead.x - at.x) / length, dz = (ahead.z - at.z) / length, x = ahead.x - dx * back, z = ahead.z - dz * back;
+        return { x: x - dz * side, z: z + dx * side };
+      }
+      back -= length; ahead = at;
+    }
+    return null;
+  }
+  /** Survivor-body (0.4 m) variant of the infected nav for separated followers. Rebuilt from the live grid (gates and
+   * blockers included) at most once a second after it changed; a separated follower's long route tolerates that lag. */
+  private followerNavCache: { revision: number; tick: number; source: NavGrid; grid: NavGrid } | null = null;
+  private followerNav(): NavGrid {
+    const source = this.w.infected!.nav, cached = this.followerNavCache, tick = this.w.tick;
+    if (cached && cached.source === source && (cached.revision === source.revision || tick - cached.tick < 60 && tick >= cached.tick)) return cached.grid;
+    this.followerNavCache = { revision: source.revision, tick, source, grid: source.withClearance(.4) };
+    return this.followerNavCache.grid;
   }
   /** The seated group as a transfer payload; null when nobody is seated (only the debug objective cheat completes the escape unboarded). */
   transferOrNull() { try { return this.w.vehicles!.transfer(this.state.carId); } catch { return this.mission.state.states.aboard ? this.w.vehicles!.transfer(this.state.carId) : null; } }

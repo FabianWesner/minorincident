@@ -12,7 +12,7 @@ import { l3 } from '../../../src/data/l3';
 import { l5 } from '../../../src/data/l5';
 import { infectedDef } from '../../../src/data/infected';
 import { apcDurability } from '../../../src/data/vehicles';
-import { l8GateClosed, l8Route, inRect, type L8GateContext } from '../../../src/data/l8Bosses';
+import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../src/data/l8Bosses';
 
 export const median = (values: readonly number[]): number | null => {
   const sorted = [...values].sort((a, b) => a - b), n = sorted.length;
@@ -53,6 +53,25 @@ export function isConfinedInClosedL8Pen(position: { x: number; z: number }, cont
   return l8Route.some(stage => inRect(position, stage.zone)
     && l8GateClosed(`${stage.id}.entry`, context)
     && l8GateClosed(`${stage.id}.exit`, context));
+}
+/** c1-l8: an authored arena animal waiting in its own enclosure (e.g. the elephant before its yard fight) is physically
+ * sealed when its whole body-clear region on `grid` lies inside that enclosure's footprint and does not hold the courier. */
+export function isSealedInL8Enclosure(grid: NavGrid, at: { x: number; z: number }, courier: { x: number; z: number }): boolean {
+  const pen = l8EnclosureFootprints.find(r => inRect(at, r)), start = grid.nearestCell(at.x, at.z);
+  if (!pen || start < 0 || grid.blocked[start]) return false;
+  const goal = grid.nearestCell(courier.x, courier.z), seen = new Uint8Array(grid.width * grid.depth), queue = [start];
+  seen[start] = 1;
+  for (let head = 0; head < queue.length; head++) {
+    const cell = queue[head];
+    if (cell === goal || !inRect({ x: grid.x(cell), z: grid.z(cell) }, pen)) return false;
+    const cx = cell % grid.width, cz = (cell - cx) / grid.width;
+    for (const [nx, nz] of [[cx + 1, cz], [cx - 1, cz], [cx, cz + 1], [cx, cz - 1]]) {
+      if (nx < 0 || nz < 0 || nx >= grid.width || nz >= grid.depth) continue;
+      const next = nz * grid.width + nx;
+      if (!seen[next] && !grid.blocked[next]) { seen[next] = 1; queue.push(next); }
+    }
+  }
+  return true;
 }
 /** Walking excludes a parked formation and physical incapacitation, but keeps a lagger's zero-speed samples. */
 export function isWalkingSample(speed: number, leaderSpeed: number, lagging: boolean, incapacitated: boolean): boolean {
@@ -161,6 +180,18 @@ export class PathProbe {
   private readonly grids = new WeakMap<NavGrid, Map<number, { revision: number; x: number; z: number; grid: NavGrid }>>();
   private readonly route: number[] = [];
   private lastLength = Infinity;
+  /** The cached body-clear variant of `source` that bounded queries use for `radius`. */
+  bodyGrid(source: NavGrid, radius: number): NavGrid {
+    const clearance = Math.max(source.clearance, radius);
+    let variants = this.grids.get(source);
+    if (!variants) this.grids.set(source, variants = new Map());
+    let saved = variants.get(clearance);
+    if (!saved || saved.revision !== source.revision || saved.x !== source.center.x || saved.z !== source.center.z) {
+      saved = { revision: source.revision, x: source.center.x, z: source.center.z, grid: source.withClearance(clearance) };
+      variants.set(clearance, saved);
+    }
+    return saved.grid;
+  }
   distance(source: NavGrid, entity: EntitySnapshot, goal: { x: number; z: number }): number {
     return this.query(source, entity, goal, 1e9) ? this.lastLength : Infinity;
   }
@@ -174,15 +205,7 @@ export class PathProbe {
     if (prefix > limit) return false;
     // A narrow runner grid can select a gap an Alpha's body cannot traverse.
     // Bounded physical paths use at least that actor's actual clearance.
-    const clearance = Number.isFinite(maxStretch) ? Math.max(source.clearance, radius) : source.clearance;
-    let variants = this.grids.get(source);
-    if (!variants) this.grids.set(source, variants = new Map());
-    let saved = variants.get(clearance);
-    if (!saved || saved.revision !== source.revision || saved.x !== source.center.x || saved.z !== source.center.z) {
-      saved = { revision: source.revision, x: source.center.x, z: source.center.z, grid: source.withClearance(clearance) };
-      variants.set(clearance, saved);
-    }
-    const nav = saved.grid;
+    const nav = this.bodyGrid(source, Number.isFinite(maxStretch) ? radius : 0);
     if (nav.visible(start, goal, radius)) {
       this.lastLength = prefix + Math.hypot(goal.x - start.x, goal.z - start.z);
       return this.lastLength <= limit;
@@ -588,7 +611,11 @@ export class ThreatObserver {
     // are closed. All other living infected stay in every census.
     const l8GateContext = this.level === 'L8' && this.active.some(row => row.key === 'step/escape' || row.key === 'phase/breached')
       ? { arenas: w.missions!.l8!.state.arenas, sealed: !!w.missions!.l8!.state.sealedAt } : undefined;
-    const excluded = new Set<string>(l8GateContext ? alive.filter(e => isConfinedInClosedL8Pen(e.transform, l8GateContext)).map(e => this.identity(e)) : []);
+    // c1-l8: the same census also leaves out an authored arena animal that is physically sealed in its own enclosure
+    // (body-clear region inside the footprint, courier outside it), e.g. the elephant before its yard fight.
+    const arenaAnimals = new Set(l8GateContext ? w.missions!.l8!.state.arenas.flatMap(a => a.ids) : []);
+    const excluded = new Set<string>(l8GateContext ? alive.filter(e => isConfinedInClosedL8Pen(e.transform, l8GateContext)
+      || arenaAnimals.has(e.id) && isSealedInL8Enclosure(this.paths.bodyGrid(w.infected!.navigation.grid(e.transform), e.combat?.radius ?? .35), e.transform, player.transform)).map(e => this.identity(e)) : []);
     // L4-07: the intact camp perimeter is intentional. Its scheduling clock
     // is not an opening; wait for a recorded physical breach or removed gate.
     const camp = w.missions!.state.l4;

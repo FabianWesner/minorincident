@@ -7,7 +7,7 @@ import { ThreatObserver } from './observer';
 import assert from 'node:assert/strict';
 import { NavGrid } from '../../../src/sim/ai/NavGrid';
 import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
-import { median, isWalkingSample, PathProbe, phaseFlags, isVehicleHullAttacker, isWithinChaserDetectionRange, followerCoverageFlags, followerWaitFlags, observeBlocked, isConfinedInClosedL8Pen, SpawnIdentities, type BlockedWindow } from './observer';
+import { median, isWalkingSample, PathProbe, phaseFlags, isVehicleHullAttacker, isWithinChaserDetectionRange, followerCoverageFlags, followerWaitFlags, observeBlocked, isConfinedInClosedL8Pen, isSealedInL8Enclosure, SpawnIdentities, type BlockedWindow } from './observer';
 import { WaveObserver, l6EntryFlags, l6HatchReopenFlags, waveFlags } from './waves';
 import { EventBus } from '../../../src/core/EventBus';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
@@ -208,6 +208,14 @@ export async function proveThreatAudit(): Promise<void> {
   assert(!isConfinedInClosedL8Pen({ x: -40, z: -32 }, { arenas: arenaStates, sealed: false }), 'path infected outside a pen remain in the census');
   assert(!isConfinedInClosedL8Pen({ x: 0, z: -32 }, flamingoContext), 'the flamingo pen exit remains open until the plaza seals');
   assert(isConfinedInClosedL8Pen({ x: 0, z: -32 }, { ...flamingoContext, sealed: true }), 'the flamingo pen is excluded only after its exit closes');
+  // c1-l8: the west elephant enclosure footprint (-82..-38, 10..54) walled on all four sides seals its animal; one gap leaks.
+  const penWalls = (gap: boolean) => [{ x: -60, z: 12, y: 1, halfX: 22, halfZ: .3, halfY: 1 }, { x: -60, z: 52, y: 1, halfX: 22, halfZ: .3, halfY: 1 },
+    { x: -80, z: 32, y: 1, halfX: .3, halfZ: 20, halfY: 1 }, ...(gap ? [{ x: -40, z: 22, y: 1, halfX: .3, halfZ: 10, halfY: 1 }, { x: -40, z: 45, y: 1, halfX: .3, halfZ: 7, halfY: 1 }] : [{ x: -40, z: 32, y: 1, halfX: .3, halfZ: 20, halfY: 1 }])];
+  const sealedPen = new NavGrid({ width: 80, depth: 60 }, penWalls(false), .65, { x: -60, z: 30 }), leakyPen = new NavGrid({ width: 80, depth: 60 }, penWalls(true), .65, { x: -60, z: 30 });
+  assert(isSealedInL8Enclosure(sealedPen, { x: -60, z: 30 }, { x: -30, z: 30 }), 'an animal walled inside its enclosure footprint is sealed away from the courier');
+  assert(!isSealedInL8Enclosure(leakyPen, { x: -60, z: 30 }, { x: -30, z: 30 }), 'one opening out of the footprint keeps the animal in the census');
+  assert(!isSealedInL8Enclosure(sealedPen, { x: -60, z: 30 }, { x: -55, z: 30 }), 'a courier inside the same enclosure keeps the animal in the census');
+  assert(!isSealedInL8Enclosure(sealedPen, { x: -30, z: 30 }, { x: -20, z: 30 }), 'outside every enclosure footprint nothing is excluded');
   assert.deepEqual(phaseFlags(good), []);
   assert.equal(isWalkingSample(1.5, 0, false, false), false, 'parked formation shuffling is not group walking');
   assert.equal(isWalkingSample(0, 4, true, false), true, 'a stalled follower must retain zero samples while the courier moves');
