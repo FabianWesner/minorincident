@@ -661,7 +661,10 @@ export class MegaPursuit {
     const e = this.entity(); if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
     const l10 = this.world.scenario === 'L10';
-    const gap = l10 ? Math.max(megaAlpha.respawnGapM, 500) : megaAlpha.respawnGapM;
+    // L10 keeps the 500 m fairness gap on the road. A retry at the console checkpoint (cure installed) is
+    // the original install arrival distance instead (~285 m), so a death does not add two minutes of empty waiting.
+    const installed = !!this.world.missions?.state.states['cure-installed'];
+    const gap = l10 ? installed ? 300 : Math.max(megaAlpha.respawnGapM, 500) : megaAlpha.respawnGapM;
     if (dist(e.transform, player) >= gap) return;
     let spot: { x: number; z: number } | null = null;
     if (this.nodes.size) {
