@@ -1,7 +1,40 @@
 # c2-l5follow — L5 follower pace (G-13) and formation band (L5-08)
 
-Status: **open, not mergeable as is**. The variant 4 update (orchestrator-authorised) is in the next section. The branch head keeps variant 3 plus 4a (the 4b combat catch-up was reverted because it moved the threat audit). The section after it is the original variant 3 report: commit `6647cb8c` holds variant 3 (the best of the first three). It passes the LOW 2–5 m band, which fails on main. It does not reach a both-tier pass, and the standalone L5 threat audit reports flags that main does not have. Targets, checkers, infected stats, the 1.05× catch-up cap and the 3.8 m/s combat run are unchanged.
+Status: **L5 done; L8 open.** L5-08 and G-13 pass both tiers natively, and the L5 threat audit has 0 flags (final round below). L1 and L4 audits have 0 flags. L8 has a passive pace/wait flag set (see below). The variant 4 update (orchestrator-authorised) is in the next section. The branch head keeps variant 3 plus 4a (the 4b combat catch-up was reverted because it moved the threat audit). The section after it is the original variant 3 report: commit `6647cb8c` holds variant 3 (the best of the first three). It passes the LOW 2–5 m band, which fails on main. It does not reach a both-tier pass, and the standalone L5 threat audit reports flags that main does not have. Targets, checkers, infected stats, the 1.05× catch-up cap and the 3.8 m/s combat run are unchanged.
 
+
+## Final round: companion lock fix (orchestrator decision; head `64e5…` = commits `927eb400`, `ac18458c`, plus the L8 restriction)
+
+Fix (every level; no infected or follower speed change):
+- `src/sim/locomotion/AgentMotion.ts`: the existing L5 contact count now runs everywhere. It counts when the companion's body holds the courier or a follower, i.e. rejects its committed step. It also counts a stalled follower inside the dog's 0.9 m spacing ring: on HIGH seed 2 there was no rejected commit, but the ring pushed Dale back into the storefront pocket every tick. The yield fires after ~1 s, or after the established 0.5 s in L5.
+- `src/sim/npc/Npcs.ts` `planYield`: the dog picks a clear spot perpendicular to the held body's route (from its velocity), 1.5 / 1 / 2 m. If none is clear (the dog is wedged, as at the storefront: no direction is clear within 2 m), it sets `letPass` for 2 s.
+- `src/sim/world/SolidRegistry.ts` and `src/sim/ai/CharacterSeparation.ts`: during `letPass`, that dog–follower pair is exempt from body contact and spacing, so the held body walks past.
+- `src/sim/npc/Companion.ts`: outside L5 the dog only moves to the side spot (or lets pass). It never walks toward the courier as the yield. Doing that stalled the L8 APC boarding queue (skilled wait 17.9 %; 1.4 % with the restriction).
+
+| Row / tier | main | v3+4a | final |
+|---|---|---|---|
+| L5-08 band LOW | FAIL (31 91.60 %, 28 89.85 %) | FAIL (28 87.29 %) | **PASS**, min 96.17 % (Dale), longest bad run 15 ticks |
+| L5-08 band HIGH | PASS (min 96.86 %) | FAIL (31 85.03 %) | **PASS**, min 95.67 % (Sam), longest bad run 56 ticks |
+| G-13 LOW | PASS | PASS | **PASS** (lowest ratio Dale look 0.942 in one seed; vote passes) |
+| G-13 HIGH | FAIL | FAIL (Dale 0.594 / 0.309 storefront lock) | **PASS** (Dale look 0.893 / 0.984 / 0.977; one seed below, vote passes) |
+| within 8 m | 100 % | ≥ 98.4 % | ≥ 99.4 % |
+| L5 threat flags | 0 | 2 (kiting) | **0** |
+| skilled look attacks/min, seed 1 | 4.69 | 3.12 | 3.65 |
+| kiting (retreat, 20 s) | 1 attack / 1 landed | 0 / 0 | 10 / 6 (18/min) |
+
+`qa:accept` now reports L5-08 and G-13 as NOT CHECKED rather than FAIL, because their non-native clauses (bar pixels, browser) remain open. The only fresh failing L5 row is L5-05 (bounded-path reachable share 87.5 vs 90). That row fails on main too (84.6).
+
+Skilled-attack spread, LOW, seeds 1–6 (final): 3.65, 2.52, 2.08, 3.19, 2.47, 0.81; median 2.50. Main: 4.69, 1.31, 1.89, 8.51, 2.69, 1.78; median 2.29. Seed 3 ended `mission-failed` in this standalone observer run (the acceptance pace seed 3 completed); not investigated.
+
+Other corgi levels (`threat-audit --levels ...`):
+- L1, L4: 0 flags.
+- L8: 7 flags. All come from the single-seed **passive** route: `SLOW_FOLLOWER` 356 / 357 / 396 (and 354 in `phase/breached`) in `step/escape` and `phase/breached`. Main has 0 there.
+  - The slow ones still walk 4.27–4.35 m/s against a 4.64 group median (ratio ≈ 0.92–0.94). Before the boarding restriction this round also had `FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT`; that is gone.
+  - The passive escape group is different: 24 followers walk it instead of main's 13 (followers 355–363 now reach the escape). The flag comes from the composition of a larger surviving group, not from a held follower.
+  - The skilled L8 route has the same informational flag set as main.
+  - I did not change L8 further (last round).
+
+Checks on the head: `npm run typecheck` pass, `npm run lint` pass, `tests/engine/npcs.test.ts` 3/3. The remote engine set (navigation, missions, vehicles, collision, combat, l4-contact, save-progression, input) passed 35/36. The one failure was a 30 s timeout in `save-progression` on the runner; it passes locally (7/7).
 
 ## Variant 4 (orchestrator decision; on top of `6647cb8c`)
 
