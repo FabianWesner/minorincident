@@ -107,15 +107,17 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
       // Closing the gap along the route has priority over sliding sideways
       // into the column, so a capped catch-up never loses ground to steering.
       const ex = target.x - me.x, ez = target.z - me.z, cap = paceSpeed * 1.05;
-      // A follower ahead of its slot (left beside her at a stop) drops back twice as briskly.
-      const ahead = ex * heading.x + ez * heading.z;
-      const along = Math.max(0, Math.min(cap, paceSpeed + ahead * (ahead < 0 ? 2 * slotGain : slotGain)));
-      const sideRoom = Math.sqrt(Math.max(0, cap * cap - along * along));
       // A follower left in front of a courier who turned back towards it steps
       // out of her lane on its own side at once; easing towards a slot across
       // her line kept it pinned in front of her body for over a second (L5-08).
       const ownBehind = (p.x - me.x) * heading.x + (p.z - me.z) * heading.z, ownSide = (me.z - p.z) * heading.x - (me.x - p.x) * heading.z;
       const inLane = ownBehind < 1.2 && Math.abs(ownSide) < .9;
+      // A follower ahead of its slot (left beside her at a stop) drops back twice as briskly,
+      // but only near her (within 2.2 m) or in her lane: inside the band it keeps at least
+      // 0.95x her pace, so a small slot error never reads as a slow follower (G-13).
+      const ahead = ex * heading.x + ez * heading.z;
+      const along = Math.max(ahead < 0 && ownBehind > 2.2 && !inLane ? paceSpeed * .95 : 0, Math.min(cap, paceSpeed + ahead * (ahead < 0 ? 2 * slotGain : slotGain)));
+      const sideRoom = Math.sqrt(Math.max(0, cap * cap - along * along));
       const across = inLane ? (ownSide || side) < 0 ? -sideRoom : sideRoom : Math.max(-sideRoom, Math.min(sideRoom, (ez * heading.x - ex * heading.z) * slotGain));
       const vx = heading.x * along - heading.z * across, vz = heading.z * along + heading.x * across;
       const step = Math.hypot(vx, vz), aim = { x: me.x + vx * .5, z: me.z + vz * .5 };
