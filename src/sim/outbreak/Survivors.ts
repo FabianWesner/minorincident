@@ -79,8 +79,11 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const behind = speed > .2 ? -((me.x - p.x) * v.x + (me.z - p.z) * v.z) / speed : 0;
   const inCombat = followerInCombat(world, e);
   if (inCombat) delete s.corpseRoute;
-  const catchingUp = !inCombat && speed > .2 && behind > f.maxM;
   const stop = formationBack(slot);
+  // Outside combat a follower behind its slot closes at 1.05x (L5-08). Waiting
+  // until it is past the 5 m band edge let the column hover on that edge at the
+  // courier's own speed (equal pace never closes a gap).
+  const catchingUp = !inCombat && speed > .2 && behind > stop + .8;
   const pace = courierPace(s, v, tick), paceSpeed = Math.hypot(pace.x, pace.z);
   if (!inCombat && paceSpeed > .8) {
     // Calm escort travel tracks the moving formation slot: walk with the
@@ -108,7 +111,12 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
       const ahead = ex * heading.x + ez * heading.z;
       const along = Math.max(0, Math.min(cap, paceSpeed + ahead * (ahead < 0 ? 2 * slotGain : slotGain)));
       const sideRoom = Math.sqrt(Math.max(0, cap * cap - along * along));
-      const across = Math.max(-sideRoom, Math.min(sideRoom, (ez * heading.x - ex * heading.z) * slotGain));
+      // A follower left in front of a courier who turned back towards it steps
+      // out of her lane on its own side at once; easing towards a slot across
+      // her line kept it pinned in front of her body for over a second (L5-08).
+      const ownBehind = (p.x - me.x) * heading.x + (p.z - me.z) * heading.z, ownSide = (me.z - p.z) * heading.x - (me.x - p.x) * heading.z;
+      const inLane = ownBehind < 1.2 && Math.abs(ownSide) < .9;
+      const across = inLane ? (ownSide || side) < 0 ? -sideRoom : sideRoom : Math.max(-sideRoom, Math.min(sideRoom, (ez * heading.x - ex * heading.z) * slotGain));
       const vx = heading.x * along - heading.z * across, vz = heading.z * along + heading.x * across;
       const step = Math.hypot(vx, vz), aim = { x: me.x + vx * .5, z: me.z + vz * .5 };
       // With a wall between the follower and its heading, route to where the

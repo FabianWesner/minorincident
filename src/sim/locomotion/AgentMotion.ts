@@ -17,7 +17,9 @@ import { followerInCombat } from '../outbreak/Survivors';
 /** Calm followers track the courier's own (already limited) pace closely. */
 export const followerTracking = { acceleration: 12, jerk: 300, omega: 20 } as const;
 // Keep the calm party responsive without overshooting its moving slots.
-export const l5FollowerTracking = { ...followerTracking, omega: 22 } as const;
+// L5 (G-13/L5-08): the courier turns at 36 m/s²; a 12 m/s² follower lost up to
+// 3 m of its slot in every street corner, which a 1.05x catch-up cannot win back.
+export const l5FollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } as const;
 /** Mission catch-up/boarding keeps its authored response. Ordinary following retains
  * individual temperament; it must not dilute an urgent controller's steering limits. */
 export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<typeof respond>[3] {
