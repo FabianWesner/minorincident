@@ -1,5 +1,5 @@
 import { deterministicAtan2 } from '../../core/deterministicMath';
-import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
+import { actorRadius, courierFollower, solidLargeCorpse } from '../world/SolidRegistry';
 import { l2 } from '../../data/l2';
 import { l5 } from '../../data/l5';
 import { l7Departure } from '../../data/l7';
@@ -186,10 +186,11 @@ export function installAgentMotion(world: SimWorld): void {
       const motion = e.motion ??= { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: e.id * .137 };
       const response = e.locomotion, blocker = world.solids.blockingBody(e.id);
       // Either half of the pair can be rejected: a stationary corgi can also
-      // seal a follower's route. Let just the companion yield to break symmetry.
-      if (world.scenario === 'L5' && response?.updatedAt === world.tick && distance / FIXED_DT <= 1.2 && !forced(e, world.tick, world)) {
-        const companion = e.companion && blocker?.civilian?.survivor?.mode === 'follow' ? e
-          : e.civilian?.survivor?.mode === 'follow' && blocker?.companion ? blocker : undefined;
+      // seal a follower's route. Let just the companion yield to break symmetry
+      // (every level: a dog standing on a follower's only waypoint locked both for good).
+      if (response?.updatedAt === world.tick && distance / FIXED_DT <= 1.2 && !forced(e, world.tick, world)) {
+        const companion = e.companion && blocker && yieldsTo(blocker) ? e
+          : yieldsTo(e) && blocker?.companion ? blocker : undefined;
         if (companion) rejectedCompanions.set(companion, e.companion ? blocker! : e);
       }
       // The final collision pass can reject a step after navigation moved.
@@ -207,8 +208,13 @@ export function installAgentMotion(world: SimWorld): void {
       motion.velocity.x = emerged ? 0 : dx / FIXED_DT; motion.velocity.z = emerged ? 0 : dz / FIXED_DT; motion.speed = emerged ? 0 : distance / FIXED_DT;
       motion.moving = motion.speed > (motion.moving ? .04 : .12); if (distance < 3) motion.distance += distance;
     }
-    if (world.scenario === 'L5') for (const e of world.entities.iterate()) if (e.companion) {
+    // The courier can be held by the dog's body as well while she presses on.
+    const courier = world.entities.get(1), held = courier && world.solids.blockingBody(1);
+    if (courier && held?.companion && (world.inputFrame.move.x || world.inputFrame.move.z) && world.previousPlayer &&
+        Math.hypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2) rejectedCompanions.set(held, courier);
+    for (const e of world.entities.iterate()) if (e.companion) {
       const c = e.companion;
+      if (c.letPass && world.tick >= c.letPass.until) delete c.letPass;
       // Projection can alternate tiny accepted and rejected steps. Reset on
       // real progress or a contact gap, rather than losing the stall on jitter.
       if (c.contactFrom && (Math.hypot(e.transform.x - c.contactFrom.x, e.transform.z - c.contactFrom.z) > .2 || world.tick - c.contactFrom.at > 30)) { delete c.contactFrom; c.contactRejected = 0; }
@@ -219,6 +225,12 @@ export function installAgentMotion(world: SimWorld): void {
     }
   }, SimPhase.cleanup + 1);
 }
+
+/** Bodies the companion steps aside for when its body holds them: the courier and her human followers. */
+/** About one second of the dog's body holding a follower or the courier before it steps aside
+ * (L5 keeps its established half second for the moving escort column). */
+export const companionYieldTicks = (world: SimWorld): number => world.scenario === 'L5' ? 30 : 60;
+export function yieldsTo(e: EntitySnapshot): boolean { return e.id === 1 || !e.companion && courierFollower(e); }
 
 /** r12-group: a resting follower records when it came to rest and, once settled, looks around
  * (toward threats, the courier, a neighbour or a personal glance) instead of freezing in its last walking yaw. */

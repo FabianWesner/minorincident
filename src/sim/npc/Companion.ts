@@ -8,6 +8,7 @@ import { npcs } from '../../data/npcs';
 import { cureHangar, insideCureHangar } from '../../data/l10Story';
 import { inRect, l8EncounterGates, l8Route } from '../../data/l8Bosses';
 import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
+import { companionYieldTicks } from '../locomotion/AgentMotion';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 const doorSides = [0, .5, -.5, .25, -.25, ...Array.from({ length: 56 }, (_, i) => Math.ceil((i + 1) / 2) * .15 * (i % 2 ? -1 : 1))];
@@ -131,7 +132,7 @@ export class Companion {
       const yaw = e.transform.yaw;
       e.transform.yaw = -deterministicAtan2(player.z - e.transform.z, player.x - e.transform.x);
       if (!this.world.solids.clear(e.transform, actorRadius(e), e.id)) e.transform.yaw = yaw;
-      delete c.contactYield; delete c.contactFrom; delete c.contactRejected;
+      delete c.contactYield; delete c.contactFrom; delete c.contactRejected; delete c.letPass;
       delete e.locomotion; c.velocity = { x: 0, z: 0 }; c.path.length = 0; c.goal = -1; c.pathIndex = 0; c.following = false; c.pickup = null;
       if (e.motion) { e.motion.velocity.x = e.motion.velocity.z = 0; e.motion.speed = 0; e.motion.moving = false; }
       if (!e.pendingAdmission) this.world.spatial.set(e.id, e.transform.x, e.transform.z);
@@ -157,7 +158,7 @@ export class Companion {
         at.y = .3 + (this.world.districts?.groundBelow(at.x, at.z, e.transform.y - .3) ?? 0);
         if (!this.world.solids.relocate(e, at, 'companion.door', 0, false)) continue;
         c.path.length = 0; c.goal = -1; c.pathIndex = 0; c.pickup = null; c.following = false; c.velocity = { x: 0, z: 0 };
-        delete c.contactYield; delete c.contactFrom; delete c.contactRejected;
+        delete c.contactYield; delete c.contactFrom; delete c.contactRejected; delete c.letPass;
         delete e.locomotion; delete e.motion;
         c.transitionUntil = this.world.tick + 12; this.yieldUntil = 0; e.hidden = true; placed = true; break;
       }
@@ -260,9 +261,9 @@ export class Companion {
         }
         continue;
       }
-      // A stopped companion must yield too when a follower's rejected route
-      // crosses its body; ordinary follow hysteresis may supply no move at all.
-      if (this.world.scenario === 'L5' && ((c.contactRejected ?? 0) >= 30 || c.contactYield)) {
+      // A stopped companion must yield too when a follower's (or the courier's)
+      // rejected route crosses its body; ordinary follow hysteresis may supply no move at all.
+      if ((c.contactRejected ?? 0) >= companionYieldTicks(this.world) || c.contactYield) {
         this.world.npcs!.move(e, player.transform, 4.5, c, 2);
         if (c.contactYield) { c.following = true; continue; }
       }
@@ -402,7 +403,7 @@ export class Companion {
       if (!w.solids.clear(at, radius, e.id) || !w.solids.relocate(e, at, 'companion.rejoin', 0)) { e.transform.yaw = yaw; continue; }
       e.hidden = false;
       c.pickup = null; c.state = 'follow'; c.courage = 100; c.following = true; c.path.length = 0; c.goal = -1; c.pathIndex = 0;
-      delete c.contactYield; delete c.contactFrom; delete c.contactRejected; delete e.locomotion; delete e.motion;
+      delete c.contactYield; delete c.contactFrom; delete c.contactRejected; delete c.letPass; delete e.locomotion; delete e.motion;
       c.velocity = { x: 0, z: 0 };
       c.rejoining = true;
       this.rejoinProgress.set(e, { distance, tick: w.tick, attempt: w.tick + 360 });
