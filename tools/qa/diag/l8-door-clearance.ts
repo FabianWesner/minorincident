@@ -6,7 +6,7 @@ import { NavGrid } from '../../../src/sim/ai/NavGrid';
 const campaign = preset('L8-default'); campaign.settings.quality = 'low';
 const w: any = await loadLevel('L8', 1, campaign, 0, { quality: 'low' } as any);
 const source = w.infected.navigation.grid({ x: -20, z: 20 });
-const grid = new NavGrid(source.ground, [...source.walls, ...[...(w.props?.navWalls ?? [])].map(([, wall]: any) => wall)], .65, source.center);
+const grid = new NavGrid(source.ground, [...source.walls, ...[...(w.props?.navWalls ?? [])].map(([, wall]: any) => wall)], Number(process.argv[2] ?? .65), source.center);
 for (const [a, b] of [[[-24, 19], [-14, 22]], [[-24, 21], [-12, 25]]]) {
   const f = grid.nearestCell(a[0], a[1]), t = grid.nearestCell(b[0], b[1]), r: number[] = [];
   console.log('path', a, b, f >= 0 && t >= 0 && grid.path(f, t, r, 1e9) ? `${r.length} cells` : 'none');

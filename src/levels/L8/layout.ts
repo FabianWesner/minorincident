@@ -79,9 +79,6 @@ export function levelEightLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     for (const [i, [x, z, yaw]] of fencePanels.entries()) {
       // Leave a passage from the encounter entry through the resident pen.
       if (z === 20 && x > -17 && x < -13) continue;
-      // c1-l8: the corner panels beside the west encounter door (-20, 20) left a 1.6 m slot against the Primate House,
-      // narrower than the 0.65 m-clearance follower/infected nav: trailing survivors could not path through the door.
-      if (x < -18 && z < 22) continue;
       add(`l8-primate-fence-${i}`, 'prop.crowd-fence', x, z, [1, 2.4, 1], yaw);
       layout.placements.at(-1)!.fixed = true;
     }

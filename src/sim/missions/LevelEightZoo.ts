@@ -10,6 +10,7 @@ import { Status } from '../combat/Status';
 import { emitEngine } from '../vehicles/ConvoySound';
 import { spawnSetPiece } from './L4Spectacle';
 import type { EntitySnapshot, Transform } from '../world/types';
+import type { NavGrid } from '../ai/NavGrid';
 import type { Point, ZooSpecies } from '../npc/types';
 import { Outbreak } from '../outbreak/Outbreak';
 import { zooStaffLook } from '../../data/zooStaff';
@@ -1043,16 +1044,26 @@ export class LevelEightZoo {
       const gap = distance(e.transform, p.transform);
       const cap = !boarding && courierSpeed > .8 && gap <= 10 ? courierSpeed * (gap > 5 ? 1.2 : 1.12) : 6.4;
       const speed = Math.min(cap, 4.8 + Math.max(0, distance(e.transform, target) - 2) * .6);
-      // A follower separated behind the gated cells (c1-l8: left in a reopened pen, a rescued resident far behind) needs the
-      // corgi's long search budget; the ordinary short search leaves it standing in place for the rest of the level.
-      const budget = this.breached && !boarding && gap > 10 ? 16000 : 2400;
-      if (!boarding || !this.approachBoardingSpot(e, target, speed)) w.npcs!.move(e, target, speed, c, boarding ? .2 : 0, budget);
+      // c1-l8: a follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
+      // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
+      // gives up on the zoo's long cell detours: the straggler then stood still for the rest of the level.
+      const separated = this.breached && !boarding && gap > 10;
+      if (!boarding || !this.approachBoardingSpot(e, target, speed)) w.npcs!.move(e, target, speed, c, boarding ? .2 : 0, separated ? 16000 : 2400, separated ? this.followerNav() : undefined);
     }
     if (c.ally && !boarding) {
       c.ally.run = null; c.ally.post = null; c.ally.hold = true;
       updateAlly(w, e, (a, b) => w.infected!.nav.visible(a, b, 0));
     }
     return true;
+  }
+  /** Survivor-body (0.4 m) variant of the infected nav for separated followers. Rebuilt from the live grid (gates and
+   * blockers included) at most once a second after it changed; a separated follower's long route tolerates that lag. */
+  private followerNavCache: { revision: number; tick: number; source: NavGrid; grid: NavGrid } | null = null;
+  private followerNav(): NavGrid {
+    const source = this.w.infected!.nav, cached = this.followerNavCache, tick = this.w.tick;
+    if (cached && cached.source === source && (cached.revision === source.revision || tick - cached.tick < 60 && tick >= cached.tick)) return cached.grid;
+    this.followerNavCache = { revision: source.revision, tick, source, grid: source.withClearance(.4) };
+    return this.followerNavCache.grid;
   }
   /** The seated group as a transfer payload; null when nobody is seated (only the debug objective cheat completes the escape unboarded). */
   transferOrNull() { try { return this.w.vehicles!.transfer(this.state.carId); } catch { return this.mission.state.states.aboard ? this.w.vehicles!.transfer(this.state.carId) : null; } }
