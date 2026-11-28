@@ -29,6 +29,8 @@ export class LevelTenBot {
   private waypoint = 0;
   private clearStairsUntil = 0;
   private coolingGun = false;
+  private gateWait = 0;
+  private gateWaitAt = -1;
   private lastPosition?: { x: number; z: number };
   private readonly startTick: number;
   finished = false;
@@ -106,7 +108,15 @@ export class LevelTenBot {
       const fightingThisGate = !!closedGate && !!w.l10Encounters?.state.roadblockDismounted?.[closedGate.group];
       if (!bike.riding && closedGate && fightingThisGate) {
         const side = Math.floor(tick / 180) % 2 ? -10 : 10;
-        const approach = { x: closedGate.entity!.transform.x - 6, z: closedGate.entity!.transform.z + side, radius: 1.5 };
+        // A cohort member that hangs back (the nurse) beyond the 30 m scan keeps the barrier shut; a player walks up to it.
+        // Only after 15 s with nothing within 25 m: the normal gate fight is unchanged.
+        this.gateWait = this.gateWaitAt === tick - 1 && !w.infected!.active.some(e => e.health.current > 0 && !e.hidden && distance(e.transform) < 25) ? this.gateWait + 1 : 0;
+        this.gateWaitAt = tick;
+        const straggler = this.gateWait < 900 ? undefined : w.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.emerging && e.infected?.cureRegion &&
+          e.transform.x < closedGate.entity!.transform.x && closedGate.entity!.transform.x - e.transform.x < 60 && distance(e.transform) < 60 &&
+          w.infected!.nav.visible(p, e.transform, .35)).sort((m, n) => distance(m.transform) - distance(n.transform))[0];
+        const approach = straggler && distance(straggler.transform) >= 20 ? { x: straggler.transform.x, z: straggler.transform.z, radius: 8 }
+          : { x: closedGate.entity!.transform.x - 6, z: closedGate.entity!.transform.z + side, radius: 1.5 };
         f.move = this.walker.step(w, approach, .8, 'roadblock-fight') ?? f.move;
       }
       else if (!bike.riding && closedGate) {
@@ -212,7 +222,9 @@ export class LevelTenBot {
       f.selectedSlot = { side, index }; f.aimSource = 'keyboard';
       const dx = target.transform.x - p.x, dz = target.transform.z - p.z, d = Math.hypot(dx, dz) || 1;
       f.aim = { x: dx / d, z: dz / d }; f.aimPoint = { x: target.transform.x, z: target.transform.z }; (side === 'LEFT' ? f.left : f.right).held = true;
-      if (finale && d < 10 && p.y <= .9 && !gun?.mounted && !approachGun) {
+      // The hold objective starts with E on the console: walk to it before kiting the assault crowd, as the HUD tells a player.
+      const activating = active.id === 'hold' && !mission.state.states['charge-active'];
+      if (finale && !activating && d < 10 && p.y <= .9 && !gun?.mounted && !approachGun) {
         const angle = Math.atan2(p.z - anchor.z, p.x - anchor.x) + Math.PI / 4;
         f.move = this.walker.step(w, { x: anchor.x + Math.cos(angle) * 18, z: anchor.z + Math.sin(angle) * 18 }, 1, 'dodge') ?? f.move;
         if (d < 8) {
