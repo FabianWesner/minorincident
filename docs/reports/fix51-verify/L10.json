@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L10",
-  "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
-  "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
+  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+  "observerHash": "0e12b6aa6622f4e4587361e0129d9be05324c50953352a0a6f364cc094578aa7",
   "fixtureHash": "92c8c4dbd27db2b7dd03df5289fc530a85fd20da6035f4f296a61ec08d88a9e3",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-28T05:52:33.818Z",
+  "generatedAt": "2026-11-28T21:42:02.985Z",
   "policies": [
     {
       "tier": "low",
@@ -76,20 +76,6 @@
       "outcome": "fixture-error",
       "error": "cure-research: TypeError: Cannot read properties of undefined (reading 'id'); cure-corridor: TypeError: Cannot read properties of undefined (reading 'id'); l10-quarantine-gate: TypeError: Cannot read properties of undefined (reading 'id'); l10-field-hospital: TypeError: Cannot read properties of undefined (reading 'id'); cure-complex: TypeError: Cannot read properties of undefined (reading 'id')",
       "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
-    },
-    {
-      "tier": "low",
-      "policy": "real-input-browser",
-      "outcome": "incomplete",
-      "error": null,
-      "receipt": "docs/reports/fix51-verify/receipts/L10-low-framing-browser.json"
-    },
-    {
-      "tier": "high",
-      "policy": "real-input-browser",
-      "outcome": "incomplete",
-      "error": null,
-      "receipt": "docs/reports/fix51-verify/receipts/L10-high-framing-browser.json"
     }
   ],
   "globals": [
@@ -4442,13 +4428,13 @@
       "id": "G-24",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"pursuing Mega far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infec… (full values in JSON) (target PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS); high/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"pursuing Mega far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infec… (full values in JSON) (target PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS)",
+      "value": "low/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infected.gorilla\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"infected.runner far/healthy unengaged\",\"arc… (full values in JSON) (target PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS); high/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infected.gorilla\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"infected.runner far/healthy unengaged\",\"arc… (full values in JSON) (target PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
         "docs/reports/fix51-verify/receipts/L10-high-fixtures.json"
       ],
-      "expected": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
+      "expected": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
       "checks": [
         {
           "id": "G-24",
@@ -4464,13 +4450,6 @@
             {
               "label": "shielded riot infected far/healthy",
               "archetype": "infected.riot",
-              "distance": 40,
-              "expected": true,
-              "eligible": true
-            },
-            {
-              "label": "pursuing Mega far/healthy",
-              "archetype": "infected.alpha",
               "distance": 40,
               "expected": true,
               "eligible": true
@@ -4684,9 +4663,23 @@
               "distance": 3,
               "expected": false,
               "eligible": false
+            },
+            {
+              "label": "pursuing Mega before cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": false,
+              "eligible": false
+            },
+            {
+              "label": "pursuing Mega after cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": true,
+              "eligible": true
             }
           ],
-          "target": "PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
+          "target": "PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
           "status": "PASS",
           "tier": "low",
           "policy": "controlled-fixture",
@@ -4712,13 +4705,6 @@
               "eligible": true
             },
             {
-              "label": "pursuing Mega far/healthy",
-              "archetype": "infected.alpha",
-              "distance": 40,
-              "expected": true,
-              "eligible": true
-            },
-            {
               "label": "engaged arena boss far/healthy",
               "archetype": "infected.gorilla",
               "distance": 40,
@@ -4927,9 +4913,23 @@
               "distance": 3,
               "expected": false,
               "eligible": false
+            },
+            {
+              "label": "pursuing Mega before cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": false,
+              "eligible": false
+            },
+            {
+              "label": "pursuing Mega after cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": true,
+              "eligible": true
             }
           ],
-          "target": "PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
+          "target": "PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
           "status": "PASS",
           "tier": "high",
           "policy": "controlled-fixture",
@@ -4951,8 +4951,8 @@
       ],
       "review": {
         "tag": "O",
-        "instruction": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
-        "clause": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)"
+        "instruction": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
+        "clause": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)"
       },
       "reviewDecision": {
         "row": "G-24",
@@ -5595,7 +5595,7 @@
         "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
         "docs/reports/fix51-verify/receipts/L10-high-fixtures.json"
       ],
-      "expected": "Mega first sighting by 3:00, then 2–3 close encounters across the journey; terrain gaps let the player evade it. It cannot be killed and has no HP bar before the finale.",
+      "expected": "Mega first sighting by 3:00, then 2–3 close encounters across the journey; terrain gaps let the player evade it. It cannot be killed; its HP bar stays hidden until the cure is installed. PO approved 2026-11-28.",
       "checks": [
         {
           "id": "L10-02",
@@ -5687,6 +5687,17 @@
         },
         {
           "id": "L10-02",
+          "clause": "Mega world bar hidden before cure installation",
+          "value": false,
+          "target": "pursuing Mega bar hidden before cure",
+          "status": "PASS",
+          "tier": "low",
+          "policy": "controlled-fixture",
+          "receipt": "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
+          "level": "L10"
+        },
+        {
+          "id": "L10-02",
           "clause": "walk Mega immunity including direct rockets",
           "value": {
             "hp": 3000,
@@ -5697,6 +5708,17 @@
           "tier": "low",
           "policy": "controlled-fixture",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
+          "level": "L10"
+        },
+        {
+          "id": "L10-02",
+          "clause": "Mega world bar hidden before cure installation",
+          "value": false,
+          "target": "pursuing Mega bar hidden before cure",
+          "status": "PASS",
+          "tier": "high",
+          "policy": "controlled-fixture",
+          "receipt": "docs/reports/fix51-verify/receipts/L10-high-fixtures.json",
           "level": "L10"
         },
         {
@@ -7971,46 +7993,6 @@
         "tag": "O",
         "instruction": "Seven route regions connect in order: creek/corn → farmstead and broken farms → restricted military zone → safe research hangar → dispersal route/complex. Total target ≈15 min with no idle padding.",
         "clause": "Seven route regions connect in order: creek/corn → farmstead and broken farms → restricted military zone → safe research hangar → dispersal route/complex. Total target ≈15 min with no idle padding."
-      },
-      "reviewDecision": {
-        "row": "L10-03",
-        "status": "FAIL",
-        "reviewer": "Codex v1-l1l10",
-        "date": "2026-11-28",
-        "commit": "233eab905766440b4092ce718aa2191370de2b3c",
-        "clauses": [
-          {
-            "clause": "Seven route regions connect in order: creek/corn → farmstead and broken farms → restricted military zone → safe research hangar → dispersal route/complex. Total target ≈15 min with no idle padding.",
-            "verdict": "FAIL",
-            "note": "High native complete-input seed1 reaches cure release at 1349.35s (22m29.35s), 449.35s above 900s and 149.35s above the evaluator 1200s upper bound; low reaches release at 1194.37s (19m54.37s). High has four deaths and checkpoint retries, low three; these times include retry travel and do not establish an independently skilled or death-free duration. Native objective ledger visits crash, farmstead, restricted zone, research hangar and delivery/dispersal in that order; full visual region connectivity and idle-padding attribution remain unmeasured. Repro: L10_PACING_SEED=1 L10_PACING_TIERS=high,low L10_PACING_MAX_SECONDS=1800 npx tsx tools/qa/l10-pacing.ts --out <file>."
-          }
-        ],
-        "evidence": [
-          {
-            "file": "docs/reports/v1-l1l10/L10-04/pacing.json",
-            "sha256": "0483108bc9faf5a6fbecf720004dcbaaedbe506ee97c48fe5034ac78afbb9492",
-            "what": "Native high/low complete-input timing, objective and death ledger."
-          },
-          {
-            "file": "docs/reports/v1-l1l10/L10-native/current-high-complete.json",
-            "sha256": "7e0f512e52066f73dde20f45eeb230113edc5e4ad71117e35b184dc11aeea7a6",
-            "what": "Canonical high native complete route."
-          },
-          {
-            "file": "docs/reports/v1-l1l10/L10-native/current-low-complete.json",
-            "sha256": "1a3c1759588a07dad74a05d401b50e030f658138ea44074b685866538a3a7051",
-            "what": "Canonical low native complete route."
-          },
-          {
-            "file": "tools/qa/accept/evaluate.ts",
-            "sha256": "642c37a369946252bcea07cbdb506db06bb0b4e45d7edb5462ddd50b982c0b04",
-            "what": "Acceptance evaluator applies 600–1200 s as the numerical band for approximately 15 minutes."
-          }
-        ],
-        "notes": "High-tier native route duration counterexample against the evaluator’s 10–20 minute band; physical route remains incomplete and seven-region visual review is open.",
-        "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
-        "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -8228,7 +8210,7 @@
         "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
         "docs/reports/fix51-verify/receipts/L10-high-fixtures.json"
       ],
-      "expected": "PO 2026-11-19: crash-site machete (within ~6 m of the unarmed start, equal to the axe), farmhouse rifle, workshop nail gun and shed Molotov; guard-tower assault rifle and checkpoint flashbangs. At the hangar the flashbang is replaced by the ten-weapon issue listed in L10-09. Mission objectives remain story goals and name no weapon.",
+      "expected": "PO 2026-11-19 and approved 2026-11-28: five story weapon finds — crash-site machete (within ~6 m of the unarmed start, equal to the axe), farmhouse rifle, workshop nail gun, shed Molotov and guard-tower assault rifle; no flashbang. At the hangar the five finds are supplemented by the ten-weapon issue listed in L10-09. Mission objectives remain story goals and name no weapon.",
       "checks": [
         {
           "id": "L10-05",
@@ -8308,7 +8290,7 @@
             ],
             "identical": true
           },
-          "target": "same seed and stationary input at the crash start, with or without all six pickup weapons: identical 240-tick infected census and encounter ledger",
+          "target": "same seed and stationary input at the crash start, with or without all five story weapon finds: identical 240-tick infected census and encounter ledger",
           "status": "PASS",
           "tier": "low",
           "policy": "controlled-fixture",
@@ -8363,7 +8345,7 @@
               }
             ]
           },
-          "target": "matched fresh-world four-second stationary comparisons at all six pickup anchors, with and without all six weapons",
+          "target": "matched fresh-world four-second stationary comparisons at all five story weapon anchors, with and without all five weapons",
           "status": "PASS",
           "tier": "low",
           "policy": "controlled-fixture",
@@ -8372,7 +8354,7 @@
         },
         {
           "id": "L10-05",
-          "clause": "six retained approach pickups and story-only objectives",
+          "clause": "five retained approach pickups and story-only objectives",
           "value": {
             "run": {
               "level": "L10",
@@ -8578,7 +8560,7 @@
               }
             ]
           },
-          "target": "ordinary complete route collects each of six physical story finds into a rack; objective text names no weapon",
+          "target": "ordinary complete route collects each of five physical story finds into a rack; no checkpoint flashbang; objective text names no weapon",
           "status": "PASS",
           "tier": "low",
           "policy": "controlled-fixture",
@@ -8638,7 +8620,7 @@
               }
             ]
           },
-          "target": "same naturally reached pre-pickup state with and without all six story weapons: identical infected census, births and encounter ledger over 240 ticks",
+          "target": "same naturally reached pre-pickup state with and without all five story weapons: identical infected census, births and encounter ledger over 240 ticks",
           "status": "PASS",
           "tier": "low",
           "policy": "controlled-fixture",
@@ -8723,7 +8705,7 @@
             ],
             "identical": true
           },
-          "target": "same seed and stationary input at the crash start, with or without all six pickup weapons: identical 240-tick infected census and encounter ledger",
+          "target": "same seed and stationary input at the crash start, with or without all five story weapon finds: identical 240-tick infected census and encounter ledger",
           "status": "PASS",
           "tier": "high",
           "policy": "controlled-fixture",
@@ -8778,7 +8760,7 @@
               }
             ]
           },
-          "target": "matched fresh-world four-second stationary comparisons at all six pickup anchors, with and without all six weapons",
+          "target": "matched fresh-world four-second stationary comparisons at all five story weapon anchors, with and without all five weapons",
           "status": "PASS",
           "tier": "high",
           "policy": "controlled-fixture",
@@ -8787,7 +8769,7 @@
         },
         {
           "id": "L10-05",
-          "clause": "six retained approach pickups and story-only objectives",
+          "clause": "five retained approach pickups and story-only objectives",
           "value": {
             "run": {
               "level": "L10",
@@ -9002,7 +8984,7 @@
               }
             ]
           },
-          "target": "ordinary complete route collects each of six physical story finds into a rack; objective text names no weapon",
+          "target": "ordinary complete route collects each of five physical story finds into a rack; no checkpoint flashbang; objective text names no weapon",
           "status": "PASS",
           "tier": "high",
           "policy": "controlled-fixture",
@@ -9062,7 +9044,7 @@
               }
             ]
           },
-          "target": "same naturally reached pre-pickup state with and without all six story weapons: identical infected census, births and encounter ledger over 240 ticks",
+          "target": "same naturally reached pre-pickup state with and without all five story weapons: identical infected census, births and encounter ledger over 240 ticks",
           "status": "PASS",
           "tier": "high",
           "policy": "controlled-fixture",
@@ -9081,28 +9063,28 @@
       "remaining": "NEXT: Record named weapon approach pickups, snapshot timing and spawn calls before/after each pickup in the real-input regional route.",
       "review": {
         "tag": "O",
-        "instruction": "PO 2026-11-19: crash-site machete (within ~6 m of the unarmed start, equal to the axe), farmhouse rifle, workshop nail gun and shed Molotov; guard-tower assault rifle and checkpoint flashbangs. At the hangar the flashbang is replaced by the ten-weapon issue listed in L10-09. Mission objectives remain story goals and name no weapon.",
-        "clause": "PO 2026-11-19: crash-site machete (within ~6 m of the unarmed start, equal to the axe), farmhouse rifle, workshop nail gun and shed Molotov; guard-tower assault rifle and checkpoint flashbangs. At the hangar the flashbang is replaced by the ten-weapon issue listed in L10-09. Mission objectives remain story goals and name no weapon."
+        "instruction": "PO 2026-11-19 and approved 2026-11-28: five story weapon finds — crash-site machete (within ~6 m of the unarmed start, equal to the axe), farmhouse rifle, workshop nail gun, shed Molotov and guard-tower assault rifle; no flashbang. At the hangar the five finds are supplemented by the ten-weapon issue listed in L10-09. Mission objectives remain story goals and name no weapon.",
+        "clause": "PO 2026-11-19 and approved 2026-11-28: five story weapon finds — crash-site machete (within ~6 m of the unarmed start, equal to the axe), farmhouse rifle, workshop nail gun, shed Molotov and guard-tower assault rifle; no flashbang. At the hangar the five finds are supplemented by the ten-weapon issue listed in L10-09. Mission objectives remain story goals and name no weapon."
       }
     },
     {
       "id": "L10-06",
-      "status": "FAIL",
-      "currentStatus": "FAIL",
-      "value": "low/controlled-fixture native dog speed ratio: 1.65 (target 1.1× run; FAIL); high/controlled-fixture native dog speed ratio: 1.65 (target 1.1× run; FAIL)",
+      "status": "NOT CHECKED",
+      "currentStatus": "NOT CHECKED",
+      "value": "low/controlled-fixture native dog speed ratio: 1.65 (target 1.65× nominal player run; PASS); low/controlled-fixture actual dog hit damage/reach: [{\"tick\":40,\"amount\":10,\"reach\":1.08,\"attackId\":1},{\"tick\":199,\"amount\":10,\"reach\":1.08,\"attackId\":2},{\"tick\":358,\"amount\":10,\"reach\":1.08,\"attackId\":3},{\"tick\":517,\"amount\":10,\"reach\":1.08,\"attackId\":4}] (target 10 HP each; reach≤2 m; PASS); low/controlled-fixture actual dog telegraph duration: [{\"type\":\"telegraph\",\"tick\":1,\"sourceId\":2,\"attackId\":1,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,\"z\":0}},{\"type\":\"telegraph\",\"tick\":160,\"sourceId\":2,\"attackId\":2,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":-7.628862874753395e-8,\"z\":-7.628862874753395e-8}},{\"type\":\"telegraph\",\"tick\":319,\"sourceId\":2,\"attackId\":3,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,… (full values in JSON) (target ≥0.6 s; PASS); low/controlled-fixture dog cooldown between hit and next windup: [2,2,2] (target ≥2 s; PASS); high/controlled-fixture native dog speed ratio: 1.65 (target 1.65× nominal player run; PASS); high/controlled-fixture actual dog hit damage/reach: [{\"tick\":40,\"amount\":10,\"reach\":1.08,\"attackId\":1},{\"tick\":199,\"amount\":10,\"reach\":1.08,\"attackId\":2},{\"tick\":358,\"amount\":10,\"reach\":1.08,\"attackId\":3},{\"tick\":517,\"amount\":10,\"reach\":1.08,\"attackId\":4}] (target 10 HP each; reach≤2 m; PASS); high/controlled-fixture actual dog telegraph duration: [{\"type\":\"telegraph\",\"tick\":1,\"sourceId\":2,\"attackId\":1,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,\"z\":0}},{\"type\":\"telegraph\",\"tick\":160,\"sourceId\":2,\"attackId\":2,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":-7.628862874753395e-8,\"z\":-7.628862874753395e-8}},{\"type\":\"telegraph\",\"tick\":319,\"sourceId\":2,\"attackId\":3,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,… (full values in JSON) (target ≥0.6 s; PASS); high/controlled-fixture dog cooldown between hit and next windup: [2,2,2] (target ≥2 s; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
         "docs/reports/fix51-verify/receipts/L10-high-fixtures.json"
       ],
-      "expected": "Dogs: 1.1× run, ≥ 0.6 s telegraph, ≤ 2 m reach, ≥ 2 s cooldown, 10 HP/bite; low, distinct from the corgi.",
+      "expected": "Dogs: 1.65× nominal player run, ≥ 0.6 s telegraph, ≤ 2 m reach, ≥ 2 s cooldown, 10 HP/bite; low, distinct from the corgi. PO approved 2026-11-28 (PO 11-20).",
       "checks": [
         {
           "id": "L10-06",
           "clause": "native dog speed ratio",
           "value": 1.65,
-          "target": "1.1× run",
-          "status": "FAIL",
+          "target": "1.65× nominal player run",
+          "status": "PASS",
           "tier": "low",
           "policy": "controlled-fixture",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
@@ -9227,8 +9209,8 @@
           "id": "L10-06",
           "clause": "native dog speed ratio",
           "value": 1.65,
-          "target": "1.1× run",
-          "status": "FAIL",
+          "target": "1.65× nominal player run",
+          "status": "PASS",
           "tier": "high",
           "policy": "controlled-fixture",
           "receipt": "docs/reports/fix51-verify/receipts/L10-high-fixtures.json",
@@ -9361,6 +9343,9 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L10 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: Dogs: 1.1× run, ≥ 0.6 s telegraph, ≤ 2 m reach, ≥ 2 s cooldown, 10 HP/bite; low, distinct from the corgi."
       },
       "remaining": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L10 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: Dogs: 1.1× run, ≥ 0.6 s telegraph, ≤ 2 m reach, ≥ 2 s cooldown, 10 HP/bite; low, distinct from the corgi.",
+      "checkKinds": [
+        "browser-visual"
+      ],
       "reviewDecision": {
         "row": "L10-06",
         "status": "FAIL",
@@ -9474,107 +9459,11 @@
       "id": "L10-08",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/physical-framing physical five-region road framing matrix: {\"valid\":false,\"roadMatrix\":true} (target Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.; NOT CHECKED); low/physical-framing production road and finale maximal zoom clamp: {\"cap\":false,\"cells\":14,\"maximum\":2} (target Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.; NOT CHECKED); low/physical-framing reviewed night road verges clothing and natural ground-slam telegraph: {\"slam\":true,\"seen\":false,\"firstSlamTick\":453,\"startDistance\":3.4142223699859016} (target Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.; NOT CHECKED); high/physical-framing physical five-region road framing matrix: {\"valid\":false,\"roadMatrix\":true} (target Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.; NOT CHECKED); high/physical-framing production road and finale maximal zoom clamp: {\"cap\":false,\"cells\":14,\"maximum\":2} (target Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.; NOT CHECKED); high/physical-framing reviewed night road verges clothing and natural ground-slam telegraph: {\"slam\":true,\"seen\":false,\"firstSlamTick\":327,\"startDistance\":3.1659447726581975} (target Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.; NOT CHECKED)",
+      "value": "",
       "automatedComplete": false,
-      "receipt": [
-        "docs/reports/sweep-c6/L10-08/low-physical.json.gz",
-        "docs/reports/sweep-c6/L10-08/camera-capability.json",
-        "docs/reports/sweep-c6/L10-08/review.json",
-        "docs/reports/sweep-c6/L10-08/high-physical.json.gz"
-      ],
+      "receipt": [],
       "expected": "Road regions framed ×1.3 (verges/fields in frame), base × max zoom ≤ 2.0; not in the finale. Suit crowds readable at night, slam telegraph is a ground effect.",
-      "checks": [
-        {
-          "id": "L10-08",
-          "clause": "physical five-region road framing matrix",
-          "tier": "low",
-          "policy": "physical-framing",
-          "status": "NOT CHECKED",
-          "value": {
-            "valid": false,
-            "roadMatrix": true
-          },
-          "target": "Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.",
-          "receipt": "docs/reports/sweep-c6/L10-08/low-physical.json.gz",
-          "level": "L10"
-        },
-        {
-          "id": "L10-08",
-          "clause": "production road and finale maximal zoom clamp",
-          "tier": "low",
-          "policy": "physical-framing",
-          "status": "NOT CHECKED",
-          "value": {
-            "cap": false,
-            "cells": 14,
-            "maximum": 2
-          },
-          "target": "Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.",
-          "receipt": "docs/reports/sweep-c6/L10-08/camera-capability.json",
-          "level": "L10"
-        },
-        {
-          "id": "L10-08",
-          "clause": "reviewed night road verges clothing and natural ground-slam telegraph",
-          "tier": "low",
-          "policy": "physical-framing",
-          "status": "NOT CHECKED",
-          "value": {
-            "slam": true,
-            "seen": false,
-            "firstSlamTick": 453,
-            "startDistance": 3.4142223699859016
-          },
-          "target": "Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.",
-          "receipt": "docs/reports/sweep-c6/L10-08/review.json",
-          "level": "L10"
-        },
-        {
-          "id": "L10-08",
-          "clause": "physical five-region road framing matrix",
-          "tier": "high",
-          "policy": "physical-framing",
-          "status": "NOT CHECKED",
-          "value": {
-            "valid": false,
-            "roadMatrix": true
-          },
-          "target": "Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.",
-          "receipt": "docs/reports/sweep-c6/L10-08/high-physical.json.gz",
-          "level": "L10"
-        },
-        {
-          "id": "L10-08",
-          "clause": "production road and finale maximal zoom clamp",
-          "tier": "high",
-          "policy": "physical-framing",
-          "status": "NOT CHECKED",
-          "value": {
-            "cap": false,
-            "cells": 14,
-            "maximum": 2
-          },
-          "target": "Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.",
-          "receipt": "docs/reports/sweep-c6/L10-08/camera-capability.json",
-          "level": "L10"
-        },
-        {
-          "id": "L10-08",
-          "clause": "reviewed night road verges clothing and natural ground-slam telegraph",
-          "tier": "high",
-          "policy": "physical-framing",
-          "status": "NOT CHECKED",
-          "value": {
-            "slam": true,
-            "seen": false,
-            "firstSlamTick": 327,
-            "startDistance": 3.1659447726581975
-          },
-          "target": "Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.",
-          "receipt": "docs/reports/sweep-c6/L10-08/review.json",
-          "level": "L10"
-        }
-      ],
+      "checks": [],
       "historical": {
         "id": "L10-08",
         "level": "L10",
@@ -10364,14 +10253,25 @@
       "id": "L10-12",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture every damaging returned weapon hurts finale Mega: [{\"id\":\"weapon.machete\",\"amount\":45},{\"id\":\"weapon.handgun\",\"amount\":20},{\"id\":\"weapon.shotgun\",\"amount\":240},{\"id\":\"weapon.assault-rifle\",\"amount\":26},{\"id\":\"weapon.hunting-rifle\",\"amount\":300},{\"id\":\"weapon.nail-gun\",\"amount\":14},{\"id\":\"weapon.flamethrower\",\"amount\":4.5},{\"id\":\"weapon.rocket-launcher\",\"amount\":300},{\"id\":\"weapon.molotov\",\"amount\":90},{\"id\":\"weapon.pipe-bomb\",\"amount\":270}] (target positive actual production damage for every damaging hangar weapon; PASS); low/controlled-fixture Mega direct rocket9/10 HP threshold: {\"hp\":3000,\"remaining\":[2700,2400,2100,1800,1500,1200,900,600,300,0]} (target survives9; dies on10; PASS); high/controlled-fixture every damaging returned weapon hurts finale Mega: [{\"id\":\"weapon.machete\",\"amount\":45},{\"id\":\"weapon.handgun\",\"amount\":20},{\"id\":\"weapon.shotgun\",\"amount\":240},{\"id\":\"weapon.assault-rifle\",\"amount\":26},{\"id\":\"weapon.hunting-rifle\",\"amount\":300},{\"id\":\"weapon.nail-gun\",\"amount\":14},{\"id\":\"weapon.flamethrower\",\"amount\":4.5},{\"id\":\"weapon.rocket-launcher\",\"amount\":300},{\"id\":\"weapon.molotov\",\"amount\":90},{\"id\":\"weapon.pipe-bomb\",\"amount\":270}] (target positive actual production damage for every damaging hangar weapon; PASS); high/controlled-fixture Mega direct rocket9/10 HP threshold: {\"hp\":3000,\"remaining\":[2700,2400,2100,1800,1500,1200,900,600,300,0]} (target survives9; dies on10; PASS)",
+      "value": "low/controlled-fixture Mega world bar shown after cure installation: true (target pursuing Mega bar shown after cure; PASS); low/controlled-fixture every damaging returned weapon hurts finale Mega: [{\"id\":\"weapon.machete\",\"amount\":45},{\"id\":\"weapon.handgun\",\"amount\":20},{\"id\":\"weapon.shotgun\",\"amount\":240},{\"id\":\"weapon.assault-rifle\",\"amount\":26},{\"id\":\"weapon.hunting-rifle\",\"amount\":300},{\"id\":\"weapon.nail-gun\",\"amount\":14},{\"id\":\"weapon.flamethrower\",\"amount\":4.5},{\"id\":\"weapon.rocket-launcher\",\"amount\":300},{\"id\":\"weapon.molotov\",\"amount\":90},{\"id\":\"weapon.pipe-bomb\",\"amount\":270}] (target positive actual production damage for every damaging hangar weapon; PASS); low/controlled-fixture Mega direct rocket9/10 HP threshold: {\"hp\":3000,\"remaining\":[2700,2400,2100,1800,1500,1200,900,600,300,0]} (target survives9; dies on10; PASS); high/controlled-fixture Mega world bar shown after cure installation: true (target pursuing Mega bar shown after cure; PASS); high/controlled-fixture every damaging returned weapon hurts finale Mega: [{\"id\":\"weapon.machete\",\"amount\":45},{\"id\":\"weapon.handgun\",\"amount\":20},{\"id\":\"weapon.shotgun\",\"amount\":240},{\"id\":\"weapon.assault-rifle\",\"amount\":26},{\"id\":\"weapon.hunting-rifle\",\"amount\":300},{\"id\":\"weapon.nail-gun\",\"amount\":14},{\"id\":\"weapon.flamethrower\",\"amount\":4.5},{\"id\":\"weapon.rocket-launcher\",\"amount\":300},{\"id\":\"weapon.molotov\",\"amount\":90},{\"id\":\"weapon.pipe-bomb\",\"amount\":270}] (target positive actual production damage for every damaging hangar weapon; PASS); high/controlled-fixture Mega direct rocket9/10 HP threshold: {\"hp\":3000,\"remaining\":[2700,2400,2100,1800,1500,1200,900,600,300,0]} (target survives9; dies on10; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
         "docs/reports/fix51-verify/receipts/L10-high-fixtures.json"
       ],
-      "expected": "Mega health bar appears only for the finale. Mounted shield/platform protect the courier, crowds climb only the stairs, gun shreds crowds and occasional dismount clears stair pressure. Returned arsenal and cover make the encounter survivable; it is killable at the dispersal complex.",
+      "expected": "The Mega shows its HP bar once the cure is installed. Mounted shield/platform protect the courier, crowds climb only the stairs, gun shreds crowds and occasional dismount clears stair pressure. Returned arsenal and cover make the encounter survivable; it is killable at the dispersal complex. PO approved 2026-11-28.",
       "checks": [
+        {
+          "id": "L10-12",
+          "clause": "Mega world bar shown after cure installation",
+          "value": true,
+          "target": "pursuing Mega bar shown after cure",
+          "status": "PASS",
+          "tier": "low",
+          "policy": "controlled-fixture",
+          "receipt": "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
+          "level": "L10"
+        },
         {
           "id": "L10-12",
           "clause": "every damaging returned weapon hurts finale Mega",
@@ -10447,6 +10347,17 @@
           "tier": "low",
           "policy": "controlled-fixture",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
+          "level": "L10"
+        },
+        {
+          "id": "L10-12",
+          "clause": "Mega world bar shown after cure installation",
+          "value": true,
+          "target": "pursuing Mega bar shown after cure",
+          "status": "PASS",
+          "tier": "high",
+          "policy": "controlled-fixture",
+          "receipt": "docs/reports/fix51-verify/receipts/L10-high-fixtures.json",
           "level": "L10"
         },
         {
@@ -10544,8 +10455,8 @@
       ],
       "review": {
         "tag": "O",
-        "instruction": "Mega health bar appears only for the finale. Mounted shield/platform protect the courier, crowds climb only the stairs, gun shreds crowds and occasional dismount clears stair pressure. Returned arsenal and cover make the encounter survivable; it is killable at the dispersal complex.",
-        "clause": "Mega health bar appears only for the finale. Mounted shield/platform protect the courier, crowds climb only the stairs, gun shreds crowds and occasional dismount clears stair pressure. Returned arsenal and cover make the encounter survivable; it is killable at the dispersal complex."
+        "instruction": "The Mega shows its HP bar once the cure is installed. Mounted shield/platform protect the courier, crowds climb only the stairs, gun shreds crowds and occasional dismount clears stair pressure. Returned arsenal and cover make the encounter survivable; it is killable at the dispersal complex. PO approved 2026-11-28.",
+        "clause": "The Mega shows its HP bar once the cure is installed. Mounted shield/platform protect the courier, crowds climb only the stairs, gun shreds crowds and occasional dismount clears stair pressure. Returned arsenal and cover make the encounter survivable; it is killable at the dispersal complex. PO approved 2026-11-28."
       },
       "reviewDecision": {
         "row": "L10-12",

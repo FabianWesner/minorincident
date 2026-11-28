@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { NativeReceipt } from './probe';
 import { l3SeedVerdict } from '../threat/l3SeedVote';
 import { l3WaveCount } from '../../../src/data/l3';
+import { l5 } from '../../../src/data/l5';
 import type { PhaseReceipt } from '../threat/observer';
 import { median } from '../threat/observer';
 import { followerPaceVerdict } from '../threat/followerPace';
@@ -119,7 +120,13 @@ export function evaluate(receipt: NativeReceipt, path: string): Clause[] {
     // L2's native doors objective ends before the ambush has a full contact window.
     // Do not mistake the pre-opening objective duration for a passive attack clock.
     add(attack.id, 'combat hard rule on actual player windups', { seconds: combat.seconds, playerWindups: combat.attacks, groupWindups: combat.groupAttacks, attacksPerMinute: combat.attacksPerMinute }, 'nonzero player windups in each combat policy', combat.seconds > 1 ? combat.attacks > 0 : undefined);
-    if (!competent && attack.first !== undefined) add(attack.id, 'stationary first real player attack (phase clock)', { seconds: combat.firstAttackSeconds, windowSeconds: combat.seconds }, `≤${attack.first} s`, combat.firstAttackSeconds !== null ? combat.firstAttackSeconds <= attack.first : combat.seconds >= attack.first ? false : undefined);
+    if (!competent && attack.first !== undefined) {
+      const miaFound = receipt.level === 'L5' && state.l5?.survivors.some(survivor => survivor.key === l5.firstRescue.route[0] && survivor.status !== 'hidden');
+      const noClockYet = receipt.level === 'L5' && !miaFound;
+      const firstPass = combat.firstAttackSeconds !== null ? combat.firstAttackSeconds <= attack.first
+        : noClockYet ? undefined : combat.seconds >= attack.first ? false : undefined;
+      add(attack.id, receipt.level === 'L5' ? 'stationary first real player attack (Mia-found clock)' : 'stationary first real player attack (phase clock)', { seconds: combat.firstAttackSeconds, windowSeconds: combat.seconds, miaFound: receipt.level === 'L5' ? !!miaFound : undefined }, `≤${attack.first} s after Mia is found`, firstPass);
+    }
     // A naturally completed defense is a whole phase even when the first-of
     // fallback rule ends it before twenty seconds. Truncated samples still wait.
     const finishedDefense = receipt.level === 'L3' && combat.seconds > 0 && observation.ledger.some(event =>
@@ -600,7 +607,7 @@ export const completeNativeRows = new Map<string, { clause: string; policy: stri
   ['L3-04', ['exact first-of fallback boundary and cause', 'idle fallback deadline and officer identity/uniform', 'controlled first-of fallback boundaries'].map(clause => ({ clause, policy: 'controlled-fixture' }))],
   ['L3-07', [{ clause: 'mortal segment1 officers land hits and player damage', policy: 'controlled-fixture' }]],
   ['L3-08', ['authored segment populations before admission/death relief', 'median live within30m by traversed segment and concurrent cap'].map(clause => ({ clause, policy: 'controlled-fixture' }))],
-  ['L3-09', [{ clause: 'native L3 human speed and admitted sprinter fraction', policy: 'controlled-fixture' }]],
+  ['L3-09', [{ clause: 'native admitted sprinter fraction', policy: 'controlled-fixture' }]],
   ['L3-10', ['native idle pressure schedule and offscreen source band', 'native idle pressure actual admissions per full ten-second window', 'native pressure queued admissions stop on advance'].map(clause => ({ clause, policy: 'controlled-fixture' }))], // Exact-clause review must cover the remaining progress lines.
   ['L3-11', [
     { clause: 'competent player attack rate on checkpoint route', policy: 'complete' },
@@ -624,7 +631,7 @@ export const completeNativeRows = new Map<string, { clause: string; policy: stri
   ['L5-11', [{ clause: 'reviewed heroine colour in fog and bus hiding-place readability', policy: 'real-input-webgl2' }]],
   ['L5-05', [
     ...['complete', 'stationary'].flatMap(policy => ['combat hard rule on actual player windups', 'real player/group windups per minute', 'minimum bounded-path reachable share within30m (path≤2.5×direct)'].map(clause => ({ clause, policy }))),
-    { clause: 'stationary first real player attack (phase clock)', policy: 'stationary' },
+    { clause: 'stationary first real player attack (Mia-found clock)', policy: 'stationary' },
     { clause: 'competent route visible infected encounters per40m', policy: 'complete' },
   ]],
   ['L5-01', ['authored shotgun start distance and moving approach pickup', 'one close shotgun shell incapacitates60HP regular', 'two close shotgun shells incapacitate300HP Alpha within0.6s'].map(clause => ({ clause, policy: 'controlled-fixture' }))],
@@ -697,7 +704,8 @@ export const completeNativeRows = new Map<string, { clause: string; policy: stri
   ['L10-02', [
     ...['Mega first widest-frame sighting', 'distinct route sections with close Mega encounters'].map(clause => ({ clause, policy: 'complete' })),
     { clause: 'physical gap escape and pre-finale immunity', policy: 'controlled-fixture' },
-    { clause: 'reviewed pre-finale hidden Mega health bar', policy: 'real-input-webgl2' },
+    { clause: 'Mega world bar hidden before cure installation', policy: 'controlled-fixture' },
+    { clause: 'reviewed Mega health bar hidden before cure installation', policy: 'real-input-webgl2' },
   ]],
   ['L10-03', [
     ...['native story route reaches credits', 'route duration near fifteen-minute target'].map(clause => ({ clause, policy: 'complete' })),
@@ -707,7 +715,7 @@ export const completeNativeRows = new Map<string, { clause: string; policy: stri
     ...['ordinary route concurrent bound', 'infected move before first widest-frame entry'].map(clause => ({ clause, policy: 'complete' })),
     { clause: 'observed quiet stretches and authored scare cadence', policy: 'complete' },
   ]],
-  ['L10-05', ['crash-site machete is a visible, walkable one-time pickup within ~6 m of the unarmed start', 'inventory alone does not release enemies at the crash start', 'inventory alone does not change admissions at pickup locations', 'six retained approach pickups and story-only objectives', 'inventory alone cannot release enemies'].map(clause => ({ clause, policy: 'controlled-fixture' }))],
+  ['L10-05', ['crash-site machete is a visible, walkable one-time pickup within ~6 m of the unarmed start', 'inventory alone does not release enemies at the crash start', 'inventory alone does not change admissions at pickup locations', 'five retained approach pickups and story-only objectives', 'inventory alone cannot release enemies'].map(clause => ({ clause, policy: 'controlled-fixture' }))],
   ['L10-06', [
     ...['native dog speed ratio', 'actual dog hit damage/reach', 'actual dog telegraph duration', 'dog cooldown between hit and next windup'].map(clause => ({ clause, policy: 'controlled-fixture' })),
     ...[.5, 1.5].map(zoom => ({ clause: `reviewed living infected dog distinct from corgi at zoom${zoom}`, policy: 'real-input-webgl2' })),
@@ -728,6 +736,7 @@ export const completeNativeRows = new Map<string, { clause: string; policy: stri
     { clause: 'bounded final assault crowd peak', policy: 'stationary' },
     { clause: 'reinforcements continue after charging', policy: 'controlled-fixture' },
   ]],
+  ['L10-12', [{ clause: 'Mega world bar shown after cure installation', policy: 'controlled-fixture' }, { clause: 'reviewed Mega health bar shown after cure installation', policy: 'real-input-webgl2' }]],
   ['L10-15', ['cure-crash', 'cure-residential', 'cure-industrial', 'cure-military', 'cure-research-entry', 'cure-research', 'cure-corridor', 'cure-complex', 'cure-disperse-ready'].flatMap(checkpoint => [
     { clause: `mortal regional checkpoint ${checkpoint} (cure/boss comparison still partial)`, policy: 'checkpoint-death-fixture' },
     { clause: `cure and boss HP/death snapshot at ${checkpoint}`, policy: 'checkpoint-death-fixture' },

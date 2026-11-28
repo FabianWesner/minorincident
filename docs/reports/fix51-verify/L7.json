@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L7",
-  "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
-  "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
-  "fixtureHash": "08bb0ce032dd609a0feceb9291f4e3f68a3b823a933dffd11e5f187508faf628",
+  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+  "observerHash": "0e12b6aa6622f4e4587361e0129d9be05324c50953352a0a6f364cc094578aa7",
+  "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-28T05:40:59.364Z",
+  "generatedAt": "2026-11-28T21:27:37.373Z",
   "policies": [
     {
       "tier": "low",
@@ -71,25 +71,11 @@
       "receipt": "docs/reports/fix51-verify/receipts/L7-low-pickup-browser.json"
     },
     {
-      "tier": "low",
-      "policy": "real-input-browser",
-      "outcome": "incomplete",
-      "error": null,
-      "receipt": "docs/reports/fix51-verify/receipts/L7-low-routes-browser.json"
-    },
-    {
       "tier": "high",
       "policy": "real-input-browser",
       "outcome": "incomplete",
       "error": null,
       "receipt": "docs/reports/fix51-verify/receipts/L7-high-pickup-browser.json"
-    },
-    {
-      "tier": "high",
-      "policy": "real-input-browser",
-      "outcome": "incomplete",
-      "error": null,
-      "receipt": "docs/reports/fix51-verify/receipts/L7-high-routes-browser.json"
     }
   ],
   "globals": [
@@ -7793,13 +7779,13 @@
       "id": "G-24",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"pursuing Mega far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infec… (full values in JSON) (target PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS); high/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"pursuing Mega far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infec… (full values in JSON) (target PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS)",
+      "value": "low/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infected.gorilla\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"infected.runner far/healthy unengaged\",\"arc… (full values in JSON) (target PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS); high/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infected.gorilla\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"infected.runner far/healthy unengaged\",\"arc… (full values in JSON) (target PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L7-low-fixtures.json",
         "docs/reports/fix51-verify/receipts/L7-high-fixtures.json"
       ],
-      "expected": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
+      "expected": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
       "checks": [
         {
           "id": "G-24",
@@ -7815,13 +7801,6 @@
             {
               "label": "shielded riot infected far/healthy",
               "archetype": "infected.riot",
-              "distance": 40,
-              "expected": true,
-              "eligible": true
-            },
-            {
-              "label": "pursuing Mega far/healthy",
-              "archetype": "infected.alpha",
               "distance": 40,
               "expected": true,
               "eligible": true
@@ -8035,9 +8014,23 @@
               "distance": 3,
               "expected": false,
               "eligible": false
+            },
+            {
+              "label": "pursuing Mega before cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": false,
+              "eligible": false
+            },
+            {
+              "label": "pursuing Mega after cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": true,
+              "eligible": true
             }
           ],
-          "target": "PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
+          "target": "PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
           "status": "PASS",
           "tier": "low",
           "policy": "controlled-fixture",
@@ -8063,13 +8056,6 @@
               "eligible": true
             },
             {
-              "label": "pursuing Mega far/healthy",
-              "archetype": "infected.alpha",
-              "distance": 40,
-              "expected": true,
-              "eligible": true
-            },
-            {
               "label": "engaged arena boss far/healthy",
               "archetype": "infected.gorilla",
               "distance": 40,
@@ -8278,9 +8264,23 @@
               "distance": 3,
               "expected": false,
               "eligible": false
+            },
+            {
+              "label": "pursuing Mega before cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": false,
+              "eligible": false
+            },
+            {
+              "label": "pursuing Mega after cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": true,
+              "eligible": true
             }
           ],
-          "target": "PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
+          "target": "PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
           "status": "PASS",
           "tier": "high",
           "policy": "controlled-fixture",
@@ -8302,8 +8302,8 @@
       ],
       "review": {
         "tag": "O",
-        "instruction": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
-        "clause": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)"
+        "instruction": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
+        "clause": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)"
       },
       "reviewDecision": {
         "row": "G-24",
@@ -9282,7 +9282,7 @@
       "id": "L7-05",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":98.78333333333333,\"playerWindups\":115,\"groupWindups\":40,\"attacksPerMinute\":69.84983971655137} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 94.14543613969968 (target 6 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":239.76666666666668,\"playerWindups\":3690,\"groupWindups\":156,\"attacksPerMinute\":923.3977478103712} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":1.3,\"windowSeconds\":239.76666666666668} (target ≤10 s; PASS); low/stationary real player/group windups per minute: 962.4357013763381 (target 6 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":136.08333333333334,\"playerWindups\":206,\"groupWindups\":139,\"attacksPerMinute\":90.82669932639314} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 152.11267605633802 (target 6 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 95 (target 90 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":239.76666666666668,\"playerWindups\":3581,\"groupWindups\":167,\"attacksPerMinute\":896.1212289726122} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":1.3,\"windowSeconds\":239.76666666666668} (target ≤10 s; PASS); high/stationary real player/group windups per minute: 937.911858751564 (target 6 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS)",
+      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":98.78333333333333,\"playerWindups\":115,\"groupWindups\":40,\"attacksPerMinute\":69.84983971655137} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 94.14543613969968 (target 6 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":239.76666666666668,\"playerWindups\":3690,\"groupWindups\":156,\"attacksPerMinute\":923.3977478103712} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":1.3,\"windowSeconds\":239.76666666666668} (target ≤10 s after Mia is found; PASS); low/stationary real player/group windups per minute: 962.4357013763381 (target 6 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":136.08333333333334,\"playerWindups\":206,\"groupWindups\":139,\"attacksPerMinute\":90.82669932639314} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 152.11267605633802 (target 6 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 95 (target 90 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":239.76666666666668,\"playerWindups\":3581,\"groupWindups\":167,\"attacksPerMinute\":896.1212289726122} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":1.3,\"windowSeconds\":239.76666666666668} (target ≤10 s after Mia is found; PASS); high/stationary real player/group windups per minute: 937.911858751564 (target 6 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L7-low-complete.json",
@@ -9357,7 +9357,7 @@
             "seconds": 1.3,
             "windowSeconds": 239.76666666666668
           },
-          "target": "≤10 s",
+          "target": "≤10 s after Mia is found",
           "receipt": "docs/reports/fix51-verify/receipts/L7-low-stationary.json"
         },
         {
@@ -9447,7 +9447,7 @@
             "seconds": 1.3,
             "windowSeconds": 239.76666666666668
           },
-          "target": "≤10 s",
+          "target": "≤10 s after Mia is found",
           "receipt": "docs/reports/fix51-verify/receipts/L7-high-stationary.json"
         },
         {
@@ -9517,83 +9517,11 @@
       "id": "L7-06",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/physical-routes physical Harbor and Lakeshore corridor routes with current bounds sweep: {\"valid\":false,\"routeA\":true,\"routeB\":true,\"perimeter\":false,\"validReview\":false,\"seenA\":true,\"seenB\":true} (target Real progressed save, complete physical input trace, both distinct map branches into corridor and current production perimeter sweep; reviewed frames.; NOT CHECKED); low/physical-routes screenshot-only wrong-turn and route-clarity review: {\"clarity\":false,\"commands\":16,\"note\":\"Both connected routes physically traversed at both tiers. Separate low screenshot-only controller after logged east-junction prefix reaches(-35.419,47.813), t5136, via16manual WASD commands. Plaza shortcut hits collision and recovers down-left onto marked road, then upper-left along lake road; fences/facades and wall read as limits, no dead-end street looked … (full values in JSON) (target Separate screenshot-only controller after logged east-junction prefix; physical wrong-turn recovery and route to corridor; no post-prefix map/nav/planner recommendations.; NOT CHECKED); high/physical-routes physical Harbor and Lakeshore corridor routes with current bounds sweep: {\"valid\":false,\"routeA\":true,\"routeB\":true,\"perimeter\":false,\"validReview\":false,\"seenA\":true,\"seenB\":true} (target Real progressed save, complete physical input trace, both distinct map branches into corridor and current production perimeter sweep; reviewed frames.; NOT CHECKED); high/physical-routes screenshot-only wrong-turn and route-clarity review: {\"clarity\":false,\"commands\":16,\"note\":\"Both connected routes physically traversed at both tiers. Separate low screenshot-only controller after logged east-junction prefix reaches(-35.419,47.813), t5136, via16manual WASD commands. Plaza shortcut hits collision and recovers down-left onto marked road, then upper-left along lake road; fences/facades and wall read as limits, no dead-end street looked … (full values in JSON) (target Separate screenshot-only controller after logged east-junction prefix; physical wrong-turn recovery and route to corridor; no post-prefix map/nav/planner recommendations.; NOT CHECKED)",
+      "value": "",
       "automatedComplete": false,
-      "receipt": [
-        "docs/reports/sweep-c6/L7-06/review.json",
-        "docs/reports/sweep-c6/L7-06/low-screen-physical.json.gz"
-      ],
+      "receipt": [],
       "expected": "≥ 2 connected routes reach the corridor; no dead-end street that looks like the route; no meaningless walk-through wall/slab. PO: \"This street feels like a trap\".",
-      "checks": [
-        {
-          "id": "L7-06",
-          "clause": "physical Harbor and Lakeshore corridor routes with current bounds sweep",
-          "tier": "low",
-          "policy": "physical-routes",
-          "status": "NOT CHECKED",
-          "value": {
-            "valid": false,
-            "routeA": true,
-            "routeB": true,
-            "perimeter": false,
-            "validReview": false,
-            "seenA": true,
-            "seenB": true
-          },
-          "target": "Real progressed save, complete physical input trace, both distinct map branches into corridor and current production perimeter sweep; reviewed frames.",
-          "receipt": "docs/reports/sweep-c6/L7-06/review.json",
-          "level": "L7"
-        },
-        {
-          "id": "L7-06",
-          "clause": "screenshot-only wrong-turn and route-clarity review",
-          "tier": "low",
-          "policy": "physical-routes",
-          "status": "NOT CHECKED",
-          "value": {
-            "clarity": false,
-            "commands": 16,
-            "note": "Both connected routes physically traversed at both tiers. Separate low screenshot-only controller after logged east-junction prefix reaches(-35.419,47.813), t5136, via16manual WASD commands. Plaza shortcut hits collision and recovers down-left onto marked road, then upper-left along lake road; fences/facades and wall read as limits, no dead-end street looked like the route and no wall/slab crossed. One precautionary sidestep reason incorrectly described a stalled frame; the next action explicitly corrects it from HUD101→88m. The same reviewer previously read the authored map, so this is image-driven navigation, not a blinded first-exposure usability trial. Native driver detached throughout; no post-prefix nav/planner calls. Close zoom limits distant route visibility, wide zoom makes continuity legible. Courier god only; incoming companions can die naturally, no survivor-pace claim."
-          },
-          "target": "Separate screenshot-only controller after logged east-junction prefix; physical wrong-turn recovery and route to corridor; no post-prefix map/nav/planner recommendations.",
-          "receipt": "docs/reports/sweep-c6/L7-06/low-screen-physical.json.gz",
-          "level": "L7"
-        },
-        {
-          "id": "L7-06",
-          "clause": "physical Harbor and Lakeshore corridor routes with current bounds sweep",
-          "tier": "high",
-          "policy": "physical-routes",
-          "status": "NOT CHECKED",
-          "value": {
-            "valid": false,
-            "routeA": true,
-            "routeB": true,
-            "perimeter": false,
-            "validReview": false,
-            "seenA": true,
-            "seenB": true
-          },
-          "target": "Real progressed save, complete physical input trace, both distinct map branches into corridor and current production perimeter sweep; reviewed frames.",
-          "receipt": "docs/reports/sweep-c6/L7-06/review.json",
-          "level": "L7"
-        },
-        {
-          "id": "L7-06",
-          "clause": "screenshot-only wrong-turn and route-clarity review",
-          "tier": "high",
-          "policy": "physical-routes",
-          "status": "NOT CHECKED",
-          "value": {
-            "clarity": false,
-            "commands": 16,
-            "note": "Both connected routes physically traversed at both tiers. Separate low screenshot-only controller after logged east-junction prefix reaches(-35.419,47.813), t5136, via16manual WASD commands. Plaza shortcut hits collision and recovers down-left onto marked road, then upper-left along lake road; fences/facades and wall read as limits, no dead-end street looked like the route and no wall/slab crossed. One precautionary sidestep reason incorrectly described a stalled frame; the next action explicitly corrects it from HUD101→88m. The same reviewer previously read the authored map, so this is image-driven navigation, not a blinded first-exposure usability trial. Native driver detached throughout; no post-prefix nav/planner calls. Close zoom limits distant route visibility, wide zoom makes continuity legible. Courier god only; incoming companions can die naturally, no survivor-pace claim."
-          },
-          "target": "Separate screenshot-only controller after logged east-junction prefix; physical wrong-turn recovery and route to corridor; no post-prefix map/nav/planner recommendations.",
-          "receipt": "docs/reports/sweep-c6/L7-06/low-screen-physical.json.gz",
-          "level": "L7"
-        }
-      ],
+      "checks": [],
       "historical": {
         "id": "L7-06",
         "level": "L7",

@@ -40,8 +40,8 @@ if (values.control) {
     let detected = false; try { validateReview(bad); } catch { detected = true; }
     results.push({ name, id: 'L5-11', clause: name, detected }); assert(detected, `${name} must be rejected`);
   }
-  function fixture(name: string, level: string, id: string, clause: string, prepare: (r: NativeReceipt) => void, breakIt: (r: NativeReceipt) => void) {
-    const good = structuredClone(receipts.get(level)!); prepare(good);
+  function fixture(name: string, level: string, id: string, clause: string, prepare: (r: NativeReceipt) => void, breakIt: (r: NativeReceipt) => void, policy = 'complete') {
+    const good = structuredClone(level === 'L5' && policy === 'stationary' ? read(level, policy) : receipts.get(level)!); prepare(good);
     const find = (r: NativeReceipt) => evaluate(r, 'broken-fixture').find(check => check.id === id && check.clause === clause)?.status;
     assert.equal(find(good), 'PASS', `${name}: known-good fixture`);
     const bad = structuredClone(good); breakIt(bad);
@@ -63,6 +63,7 @@ if (values.control) {
   fixture('L4 convoy count', 'L4', 'L4-01', 'convoy vehicle identities', r => { r.observation!.initial!.mission.l4!.convoyIds = [1, 2, 3, 4, 5]; }, r => { r.observation!.initial!.mission.l4!.convoyIds.pop(); });
   fixture('L5 placed population floor', 'L5', 'L5-03', 'initial placed infected identities', r => { r.observation!.initial!.mission.l5!.infectedIds = Array.from({ length: 60 }, (_, i) => i); }, r => { r.observation!.initial!.mission.l5!.infectedIds.pop(); });
   fixture('L5 competent route encounter density boundary', 'L5', 'L5-05', 'competent route visible infected encounters per40m', r => { r.run!.completed = true; r.observation!.l5SearchRoute = { ticks: 1200, metres: 40, discontinuities: 0, encounters: [{ id: 2, tick: 600, atMetres: 20, distance: 10 }] }; }, r => { r.observation!.l5SearchRoute.metres = 40.01; });
+  fixture('L5 passive first-attack 20-second boundary after Mia', 'L5', 'L5-05', 'stationary first real player attack (Mia-found clock)', r => { const row = r.threat!.phases.find(p => p.key === 'step/look')!; row.seconds = 30; row.firstAttackSeconds = 20; const mia = r.observation!.final!.mission.l5!.survivors.find(s => s.key === 'mia')!; mia.status = 'following'; mia.foundAt = 100; }, r => { r.threat!.phases.find(p => p.key === 'step/look')!.firstAttackSeconds = 20.01; }, 'stationary');
   fixture('L6 missing first-breach admissions', 'L6', 'L6-03', 'actual first-wave spawn admissions (floor traversal still open)', r => { r.observation!.final!.mission.l6!.spawnLog = Array.from({ length: 4 }, (_, id) => ({ id, door: 0, x: 0, z: 0, tick: 2000, wave: 1, offscreen: true })); }, r => { r.observation!.final!.mission.l6!.spawnLog.pop(); });
   fixture('L7 incomplete regular admissions', 'L7', 'L7-04', 'actual resident and later regular admissions', r => { r.run!.completed = true; const residents = r.observation!.initial!.census.filter(e => e.infected && e.hp > 0 && e.archetype === 'infected.runner').length; r.observation!.births['infected.runner'] = 280 - residents; }, r => { r.observation!.births['infected.runner']!--; });
   fixture('L8 breach clock boundary', 'L8', 'L8-04', 'breach active-sim clock', r => { r.observation!.final!.l8!.startedAt = 0; r.observation!.final!.l8!.guideDone = 2; r.observation!.final!.l8!.guideArrivedAt = 2701; r.observation!.final!.l8!.breachedAt = 1201; }, r => { r.observation!.final!.l8!.breachedAt = 1202; });

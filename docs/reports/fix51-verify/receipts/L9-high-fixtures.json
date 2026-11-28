@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L9",
   "tier": "high",
-  "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
-  "fixtureHash": "08bb0ce032dd609a0feceb9291f4e3f68a3b823a933dffd11e5f187508faf628",
+  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+  "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checks": [
     {
       "id": "L9-08",
@@ -798,13 +798,6 @@
           "eligible": true
         },
         {
-          "label": "pursuing Mega far/healthy",
-          "archetype": "infected.alpha",
-          "distance": 40,
-          "expected": true,
-          "eligible": true
-        },
-        {
           "label": "engaged arena boss far/healthy",
           "archetype": "infected.gorilla",
           "distance": 40,
@@ -1013,9 +1006,23 @@
           "distance": 3,
           "expected": false,
           "eligible": false
+        },
+        {
+          "label": "pursuing Mega before cure installation",
+          "archetype": "infected.alpha",
+          "distance": 40,
+          "expected": false,
+          "eligible": false
+        },
+        {
+          "label": "pursuing Mega after cure installation",
+          "archetype": "infected.alpha",
+          "distance": 40,
+          "expected": true,
+          "eligible": true
         }
       ],
-      "target": "PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
+      "target": "PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
       "status": "PASS",
       "tier": "high",
       "policy": "controlled-fixture",

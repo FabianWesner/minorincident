@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L6",
-  "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
-  "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
-  "fixtureHash": "08bb0ce032dd609a0feceb9291f4e3f68a3b823a933dffd11e5f187508faf628",
+  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+  "observerHash": "0e12b6aa6622f4e4587361e0129d9be05324c50953352a0a6f364cc094578aa7",
+  "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-28T05:44:19.177Z",
+  "generatedAt": "2026-11-28T21:25:32.969Z",
   "policies": [
     {
       "tier": "low",
@@ -5694,13 +5694,13 @@
       "id": "G-24",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"pursuing Mega far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infec… (full values in JSON) (target PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS); high/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"pursuing Mega far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infec… (full values in JSON) (target PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS)",
+      "value": "low/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infected.gorilla\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"infected.runner far/healthy unengaged\",\"arc… (full values in JSON) (target PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS); high/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infected.gorilla\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"infected.runner far/healthy unengaged\",\"arc… (full values in JSON) (target PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L6-low-fixtures.json",
         "docs/reports/fix51-verify/receipts/L6-high-fixtures.json"
       ],
-      "expected": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
+      "expected": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
       "checks": [
         {
           "id": "G-24",
@@ -5716,13 +5716,6 @@
             {
               "label": "shielded riot infected far/healthy",
               "archetype": "infected.riot",
-              "distance": 40,
-              "expected": true,
-              "eligible": true
-            },
-            {
-              "label": "pursuing Mega far/healthy",
-              "archetype": "infected.alpha",
               "distance": 40,
               "expected": true,
               "eligible": true
@@ -5936,9 +5929,23 @@
               "distance": 3,
               "expected": false,
               "eligible": false
+            },
+            {
+              "label": "pursuing Mega before cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": false,
+              "eligible": false
+            },
+            {
+              "label": "pursuing Mega after cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": true,
+              "eligible": true
             }
           ],
-          "target": "PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
+          "target": "PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
           "status": "PASS",
           "tier": "low",
           "policy": "controlled-fixture",
@@ -5964,13 +5971,6 @@
               "eligible": true
             },
             {
-              "label": "pursuing Mega far/healthy",
-              "archetype": "infected.alpha",
-              "distance": 40,
-              "expected": true,
-              "eligible": true
-            },
-            {
               "label": "engaged arena boss far/healthy",
               "archetype": "infected.gorilla",
               "distance": 40,
@@ -6179,9 +6179,23 @@
               "distance": 3,
               "expected": false,
               "eligible": false
+            },
+            {
+              "label": "pursuing Mega before cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": false,
+              "eligible": false
+            },
+            {
+              "label": "pursuing Mega after cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": true,
+              "eligible": true
             }
           ],
-          "target": "PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
+          "target": "PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
           "status": "PASS",
           "tier": "high",
           "policy": "controlled-fixture",
@@ -6203,8 +6217,8 @@
       ],
       "review": {
         "tag": "O",
-        "instruction": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
-        "clause": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)"
+        "instruction": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
+        "clause": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)"
       },
       "reviewDecision": {
         "row": "G-24",
@@ -9222,7 +9236,7 @@
       "id": "L6-05",
       "status": "PASS",
       "currentStatus": "PASS",
-      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":25,\"playerWindups\":6,\"groupWindups\":11,\"attacksPerMinute\":14.4} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 14.4 (target 4 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":21.016666666666666,\"playerWindups\":61,\"groupWindups\":47,\"attacksPerMinute\":174.14750198255354} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":4.35,\"windowSeconds\":21.016666666666666} (target ≤15 s; PASS); low/stationary real player/group windups per minute: 174.14750198255354 (target 4 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); low/stationary stationary first attack after l6.breach1: 4.35 (target player windup≤15s after this breach caption; PASS); low/stationary stationary first attack after l6.breach2: 5.516666666666667 (target player windup≤15s after this breach caption; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":25,\"playerWindups\":6,\"groupWindups\":11,\"attacksPerMinute\":14.4} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 14.4 (target 4 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":21.016666666666666,\"playerWindups\":61,\"groupWindups\":47,\"attacksPerMinute\":174.14750198255354} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":4.35,\"windowSeconds\":21.016666666666666} (target ≤15 s; PASS); high/stationary real player/group windups per minute: 174.14750198255354 (target 4 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); high/stationary stationary first attack after l6.breach1: 4.35 (target player windup≤15s after this breach caption; PASS); high/stationary stationary first attack after l6.breach2: 5.516666666666667 (target player windup≤15s after this breach caption; PASS)",
+      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":25,\"playerWindups\":6,\"groupWindups\":11,\"attacksPerMinute\":14.4} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 14.4 (target 4 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":21.016666666666666,\"playerWindups\":61,\"groupWindups\":47,\"attacksPerMinute\":174.14750198255354} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":4.35,\"windowSeconds\":21.016666666666666} (target ≤15 s after Mia is found; PASS); low/stationary real player/group windups per minute: 174.14750198255354 (target 4 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); low/stationary stationary first attack after l6.breach1: 4.35 (target player windup≤15s after this breach caption; PASS); low/stationary stationary first attack after l6.breach2: 5.516666666666667 (target player windup≤15s after this breach caption; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":25,\"playerWindups\":6,\"groupWindups\":11,\"attacksPerMinute\":14.4} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 14.4 (target 4 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":21.016666666666666,\"playerWindups\":61,\"groupWindups\":47,\"attacksPerMinute\":174.14750198255354} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":4.35,\"windowSeconds\":21.016666666666666} (target ≤15 s after Mia is found; PASS); high/stationary real player/group windups per minute: 174.14750198255354 (target 4 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); high/stationary stationary first attack after l6.breach1: 4.35 (target player windup≤15s after this breach caption; PASS); high/stationary stationary first attack after l6.breach2: 5.516666666666667 (target player windup≤15s after this breach caption; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L6-low-complete.json",
@@ -9297,7 +9311,7 @@
             "seconds": 4.35,
             "windowSeconds": 21.016666666666666
           },
-          "target": "≤15 s",
+          "target": "≤15 s after Mia is found",
           "receipt": "docs/reports/fix51-verify/receipts/L6-low-stationary.json"
         },
         {
@@ -9409,7 +9423,7 @@
             "seconds": 4.35,
             "windowSeconds": 21.016666666666666
           },
-          "target": "≤15 s",
+          "target": "≤15 s after Mia is found",
           "receipt": "docs/reports/fix51-verify/receipts/L6-high-stationary.json"
         },
         {
@@ -11248,9 +11262,9 @@
               ]
             },
             "maneuver": {
-              "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
-              "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
-              "revision": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8",
+              "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+              "observerHash": "0e12b6aa6622f4e4587361e0129d9be05324c50953352a0a6f364cc094578aa7",
+              "revision": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
               "tier": "low",
               "setup": "Only unarmed campaign racks at load; mortal courier; ordinary move/aim/fist inputs; no actor/health/clock changes or objective skips.",
               "completed": true,
@@ -17266,9 +17280,9 @@
               ]
             },
             "maneuver": {
-              "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
-              "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
-              "revision": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8",
+              "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+              "observerHash": "0e12b6aa6622f4e4587361e0129d9be05324c50953352a0a6f364cc094578aa7",
+              "revision": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
               "tier": "high",
               "setup": "Only unarmed campaign racks at load; mortal courier; ordinary move/aim/fist inputs; no actor/health/clock changes or objective skips.",
               "completed": true,
