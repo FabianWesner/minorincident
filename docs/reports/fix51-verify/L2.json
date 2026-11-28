@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L2",
-  "sourceHash": "88c98c862abb33c1438d5f47c207dd447a0bade85ae4ad1cac459300d027b26b",
+  "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
   "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
   "fixtureHash": "08bb0ce032dd609a0feceb9291f4e3f68a3b823a933dffd11e5f187508faf628",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-28T02:08:21.392Z",
+  "generatedAt": "2026-11-28T05:53:48.857Z",
   "policies": [
     {
       "tier": "low",
@@ -136,7 +136,7 @@
         "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -348,7 +348,7 @@
         "notes": "PO: inspect low-L7-east-perimeter-z0.5.png at player center and the retained L1 Annex doorstep frame. Decide whether the stride/overlap reads as a coherent body. This is a visual-readability P, not a claim of a measured detached limb.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -417,7 +417,7 @@
         "notes": "The silhouette mechanism is directly measured and visibly reviewed. Pose-camera duplicate zoom requests and rejected APC fixture are excluded from additional coverage claims.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -772,7 +772,7 @@
         "notes": "PO decision: should the Kill-the-Mega objective ring follow the physically moving boss, or stay at the dispersal arena under the fixed-destination rule? Exact thing: cure-mega in L10/mega, source LevelTenFinale.update;510.898m observed span. L6 handoffs use fixed actionable gate spots, with the exit-platform fallback. This P concerns the moving target design, not missing performance evidence.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -829,7 +829,7 @@
         "notes": "PO: approve native story-camera zoom clamping and temporary direction-pin suppression while destination text remains. Retained exact full-size frames: L1-high/captures/accept-L1-deliver-t1030-high-z1.jpg (actual1.5) and accept-L1-escape-t5237-high-z1.jpg (actual1). Original firestation photo was inspected and then archived during raw cleanup; its digest/state remain in the receipt. No full five-step zoom1 PASS is claimed. Additional current-observer complete low repeat retains firestation-t6608-low-z1.jpg: requested zoom1, actual camera zoom/targetZoom1.5 at tick6609, fixed story framing. This supplies a new exact fire-station PO comparison; it does not claim unclamped zoom1 coverage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -991,7 +991,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -1162,7 +1162,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -1256,7 +1256,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -1784,7 +1784,7 @@
         "notes": "Fresh complete native low/high, seeds1–3. Strict measured individual speed failures establish the global FAIL; no large visible babysitting or causal waiting failure is inferred from pace or stationary upper bounds.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -1896,7 +1896,7 @@
         "notes": "Fresh visual counterexample, not a PO taste deferral. No pile-height PASS is inferred from placement lift alone.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -1949,7 +1949,7 @@
         "notes": "Production courier/input/attack systems in an explicit isolated presentation fixture. Physical Playwright keys and pointer only; no injected input frames. Aim assist disabled for the test.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -2054,7 +2054,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -2114,7 +2114,7 @@
         "notes": "PO: judge whether woman-B aftermath wander reads as a walking infected or an exaggerated crouch. Exact evidence: test-results/final-g/G-17/body-strips.jpg, wander0–7 against chase0–7; original wander4 retained. The prior setup rejected a high-page→low-tier swap and is excluded from qualification.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -2171,7 +2171,7 @@
         "notes": "Explicit isolated perception fixtures, with courier/escort placement and paused director disclosed. Not a damage/difficulty or full-campaign console qualification. Prior finite-focus counterexample is freshly retested.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -2335,7 +2335,7 @@
         "notes": "PASS applies to measured health/target/bar/clearance/closure clauses. Hidden seated passengers are intentional and do not render embedded in the hull. No new game code or geometry fixes. Earlier APC setup rejection does not qualify boarding; actual production route provides that evidence. Later low L10 follow lag is separately recorded under G27; exact full-footprint static query remains clear despite nav blockage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -2445,7 +2445,7 @@
         "notes": "Fixture setup is explicit; full campaign routes are separate. The cap-safe L5 producer is retained; the original setup errors remain in the first receipt.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -3046,7 +3046,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -3163,7 +3163,7 @@
         "notes": "Fresh measured FAIL; exact current native counterexample.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -3231,7 +3231,7 @@
         "notes": "PO: exact low-L7-east-perimeter-z1.5.png, dark area outside and alongside the raised wall. Judge boundary finish/readability, with its zero-failure physical sweep as context.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -3783,7 +3783,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -3933,7 +3933,7 @@
         "notes": "All20 level/quality cells complete by physical keyboard/mouse with zero console/page errors and zero objective skips; source and console observer hashes match. L10 low/high each use validated contiguous actual production Resume saves. High L9 uses the explicitly identified existing countryside route after the original road driver orbited; original incomplete trials remain archived. Protected player mode measures console stability, not mortal combat balance.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -4005,7 +4005,7 @@
         "notes": "Current source, both render tiers, native-sized original images opened. Representative authored human/prop/hat/seat fixtures plus the explicit heroine/adult comparison; not an exhaustive census of every campaign frame.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -4077,7 +4077,7 @@
         "notes": "Measured Codex blocking babysitting finding; required Opus/PO taste signoff is separate and is not claimed. This is a failure of one ordinary tested boarding position, not a claim that every human route stalls.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -4128,9 +4128,9 @@
   "rows": [
     {
       "id": "L2-01",
-      "status": "PASS",
-      "currentStatus": "PASS",
-      "value": "low/complete first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); low/complete bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); low/complete pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); low/stationary first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); low/stationary bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); low/stationary pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); high/complete first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); high/complete bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); high/complete pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); high/stationary first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); high/stationary bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); high/stationary pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); low/controlled-fixture calm combat and alarm/crew clocks: {\"infectedMax\":0,\"combatEvents\":0,\"alarmS\":23.15,\"crewAtTruckS\":4.866666666666666,\"axeActive\":true} (target 0 infected/combat; alarm20–30s; crew seated≤8s later; PASS); low/controlled-fixture initial bench civilian identity census (seat geometry unreviewed): 4 (target 4 bench civilians; PASS); high/controlled-fixture calm combat and alarm/crew clocks: {\"infectedMax\":0,\"combatEvents\":0,\"alarmS\":23.15,\"crewAtTruckS\":4.866666666666666,\"axeActive\":true} (target 0 infected/combat; alarm20–30s; crew seated≤8s later; PASS); high/controlled-fixture initial bench civilian identity census (seat geometry unreviewed): 4 (target 4 bench civilians; PASS) Manual review PASS (Codex/v2-l2l4): Both tiers: zero infected/combat, alarm 23.15 s, crew at truck 4.8667 s later; four original physical-input frames at logged zoom 1/1.5 show two seated pairs on two benches.",
+      "status": "NOT CHECKED",
+      "currentStatus": "NOT CHECKED",
+      "value": "low/complete first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); low/complete bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); low/complete pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); low/stationary first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); low/stationary bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); low/stationary pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); high/complete first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); high/complete bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); high/complete pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); high/stationary first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); high/stationary bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); high/stationary pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); low/controlled-fixture calm combat and alarm/crew clocks: {\"infectedMax\":0,\"combatEvents\":0,\"alarmS\":23.15,\"crewAtTruckS\":4.866666666666666,\"axeActive\":true} (target 0 infected/combat; alarm20–30s; crew seated≤8s later; PASS); low/controlled-fixture initial bench civilian identity census (seat geometry unreviewed): 4 (target 4 bench civilians; PASS); high/controlled-fixture calm combat and alarm/crew clocks: {\"infectedMax\":0,\"combatEvents\":0,\"alarmS\":23.15,\"crewAtTruckS\":4.866666666666666,\"axeActive\":true} (target 0 infected/combat; alarm20–30s; crew seated≤8s later; PASS); high/controlled-fixture initial bench civilian identity census (seat geometry unreviewed): 4 (target 4 bench civilians; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
@@ -4138,8 +4138,7 @@
         "docs/reports/fix51-verify/receipts/L2-high-complete.json",
         "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
-        "docs/reports/v2-l2l4/L2-01-current-frames.json"
+        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
       ],
       "expected": "0 infected and 0 `combat.*` until the alarm; alarm at 20–30 s; crew at the truck ≤ 8 s later; 4 civilians on the 2 benches.",
       "checks": [
@@ -4361,45 +4360,13 @@
         "method": "NEXT: Extend the existing L2 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: 0 infected and 0 `combat.*` until the alarm; alarm at 20–30 s; crew at the truck ≤ 8 s later; 4 civilians on the 2 benches."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
+      "checkKinds": [
+        "browser-visual"
+      ],
       "review": {
         "tag": "O",
         "instruction": "Inspect four civilians seated on two benches in the current low/high opening frames; clocks and calm combat remain native checks.",
         "clause": "0 infected and 0 `combat.*` until the alarm; alarm at 20–30 s; crew at the truck ≤ 8 s later; 4 civilians on the 2 benches."
-      },
-      "reviewDecision": {
-        "row": "L2-01",
-        "status": "PASS",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-28",
-        "commit": "233eab905766440b4092ce718aa2191370de2b3c",
-        "clauses": [
-          {
-            "clause": "0 infected and 0 `combat.*` until the alarm; alarm at 20–30 s; crew at the truck ≤ 8 s later; 4 civilians on the 2 benches.",
-            "verdict": "PASS",
-            "note": "Both tiers: zero infected/combat, alarm 23.15 s, crew at truck 4.8667 s later; four original physical-input frames at logged zoom 1/1.5 show two seated pairs on two benches."
-          }
-        ],
-        "evidence": [
-          {
-            "file": "docs/reports/v2-l2l4/L2-01-current-frames.json",
-            "sha256": "876d259ca8f794201d2e39228a00693102bca02e1beedec0b30d928697aa762b",
-            "what": "Four individually inspected actual-zoom capture hashes and concrete seat observation."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-            "sha256": "82acfac52f2ad41a35e8ccab8ea648715c0841a06c2826b5611822c960340e6c",
-            "what": "Current native fixture: calm census, alarm and crew clocks."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
-            "sha256": "02c421402d8193a7a326de1019cf40d079c7055e7550d7e1d31840e89141c281",
-            "what": "Current native fixture: calm census, alarm and crew clocks."
-          }
-        ],
-        "notes": "Current main; real-input opening frame matrix, plus current both-tier native timing. Frame paths and hashes are retained in the manifest. Main 4d3932b: native checks identical to prior head; receipt hashes refreshed. Any visual captures predate this L9-only change.",
-        "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
       }
     },
     {
@@ -4497,14 +4464,14 @@
         "notes": "Current frozen runtime source4e570db; pooled headless browsers, private port4783; screenshots remain under test-results. No runtime edits.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
       "id": "L2-03",
-      "status": "FAIL",
-      "currentStatus": "FAIL",
-      "value": "low/complete actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); low/complete crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); low/stationary actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); low/stationary crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); high/complete actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); high/complete crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); high/stationary actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); high/stationary crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); low/controlled-fixture native ride seating and timing: {\"passenger\":true,\"seconds\":24.316666666666666,\"seatedEveryTick\":true,\"crewExitS\":0.8,\"controlS\":0.5} (target 15–25s; all seated; exits≤4s; control≤0.5s; PASS); low/controlled-fixture native seven-person seated roster and complete exit/control clocks: {\"ids\":[1,121,122,123,124,125,126],\"rideTicks\":1459,\"unseatedTicks\":0,\"allOutAt\":3394,\"controlAt\":3166,\"arrivedAt\":3165,\"allOutS\":3.816666666666667,\"controlS\":0.016666666666666666} (target 7 distinct identities;900–1500 seated ticks;0 unseated ticks;all7 out≤4s;control≤0.5s; PASS); high/controlled-fixture native ride seating and timing: {\"passenger\":true,\"seconds\":24.316666666666666,\"seatedEveryTick\":true,\"crewExitS\":0.8,\"controlS\":0.5} (target 15–25s; all seated; exits≤4s; control≤0.5s; PASS); high/controlled-fixture native seven-person seated roster and complete exit/control clocks: {\"ids\":[1,121,122,123,124,125,126],\"rideTicks\":1459,\"unseatedTicks\":0,\"allOutAt\":3394,\"controlAt\":3166,\"arrivedAt\":3165,\"allOutS\":3.816666666666667,\"controlS\":0.016666666666666666} (target 7 distinct identities;900–1500 seated ticks;0 unseated ticks;all7 out≤4s;control≤0.5s; PASS) Manual review FAIL (Codex/v2-l2l4): At actual zoom 1 just after arrival and before crew exit starts, personally inspected frames show 0 identifiable firefighters and 0 courier in the centered opaque fire engine on both tiers. High capture tick 3137: arrival 3132, exit starts 3180; low tick 3169: arrival 3168, exit starts 3216. Target crew visible and courier never hidden.",
+      "status": "NOT CHECKED",
+      "currentStatus": "NOT CHECKED",
+      "value": "low/complete actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); low/complete crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); low/stationary actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); low/stationary crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); high/complete actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); high/complete crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); high/stationary actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); high/stationary crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); low/controlled-fixture native ride seating and timing: {\"passenger\":true,\"seconds\":24.316666666666666,\"seatedEveryTick\":true,\"crewExitS\":0.8,\"controlS\":0.5} (target 15–25s; all seated; exits≤4s; control≤0.5s; PASS); low/controlled-fixture native seven-person seated roster and complete exit/control clocks: {\"ids\":[1,121,122,123,124,125,126],\"rideTicks\":1459,\"unseatedTicks\":0,\"allOutAt\":3394,\"controlAt\":3166,\"arrivedAt\":3165,\"allOutS\":3.816666666666667,\"controlS\":0.016666666666666666} (target 7 distinct identities;900–1500 seated ticks;0 unseated ticks;all7 out≤4s;control≤0.5s; PASS); high/controlled-fixture native ride seating and timing: {\"passenger\":true,\"seconds\":24.316666666666666,\"seatedEveryTick\":true,\"crewExitS\":0.8,\"controlS\":0.5} (target 15–25s; all seated; exits≤4s; control≤0.5s; PASS); high/controlled-fixture native seven-person seated roster and complete exit/control clocks: {\"ids\":[1,121,122,123,124,125,126],\"rideTicks\":1459,\"unseatedTicks\":0,\"allOutAt\":3394,\"controlAt\":3166,\"arrivedAt\":3165,\"allOutS\":3.816666666666667,\"controlS\":0.016666666666666666} (target 7 distinct identities;900–1500 seated ticks;0 unseated ticks;all7 out≤4s;control≤0.5s; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
@@ -4512,8 +4479,7 @@
         "docs/reports/fix51-verify/receipts/L2-high-complete.json",
         "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
-        "docs/reports/v2-l2l4/L2-03-arrival-visibility.json"
+        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
       ],
       "expected": "Truck route 15–25 s with player + 6 firefighters seated; all 7 out ≤ 4 s after arrival; control ≤ 0.5 s. Fire-engine crew visible, never hiding the courier.",
       "checks": [
@@ -4707,6 +4673,9 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L2 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: Truck route 15–25 s with player + 6 firefighters seated; all 7 out ≤ 4 s after arrival; control ≤ 0.5 s. Fire-engine crew visible, never hiding the courier."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
+      "checkKinds": [
+        "browser-visual"
+      ],
       "review": {
         "tag": "O",
         "instruction": "Inspect crew and courier visibility during boarding, ride and market arrival in both qualities; opaque engine occlusion is an objective failure.",
@@ -4734,15 +4703,15 @@
         ],
         "notes": "Repro: run the v2-l2-light-L2-high/low opening capture command in docs/reports/v2-l2l4/README.md and inspect the doors-t...-z1 original frame before the crew-exit timestamp. Actual zoom 1.5 during this scene and continuous ride visibility remain open; frame is a counterexample to the visibility clause.",
         "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "freshness": "STALE",
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
       "id": "L2-04",
       "status": "PASS",
       "currentStatus": "PASS",
-      "value": "low/complete arrival/exit/doors event order: [3131,3179,3656,3896] (target arrival ≤crewExit ≤atDoors ≤doorsOpen; all observed; PASS); low/complete door forcing duration: 4 (target 4 ≤ value ≤ 4; PASS); low/complete nearest living infected before doors open: {\"samples\":3895,\"nearest\":null} (target none within40 m; PASS); low/stationary arrival/exit/doors event order: [3131,3179,3656,3896] (target arrival ≤crewExit ≤atDoors ≤doorsOpen; all observed; PASS); low/stationary door forcing duration: 4 (target 4 ≤ value ≤ 4; PASS); low/stationary nearest living infected before doors open: {\"samples\":3895,\"nearest\":null} (target none within40 m; PASS); high/complete arrival/exit/doors event order: [3131,3179,3656,3896] (target arrival ≤crewExit ≤atDoors ≤doorsOpen; all observed; PASS); high/complete door forcing duration: 4 (target 4 ≤ value ≤ 4; PASS); high/complete nearest living infected before doors open: {\"samples\":3895,\"nearest\":null} (target none within40 m; PASS); high/stationary arrival/exit/doors event order: [3131,3179,3656,3896] (target arrival ≤crewExit ≤atDoors ≤doorsOpen; all observed; PASS); high/stationary door forcing duration: 4 (target 4 ≤ value ≤ 4; PASS); high/stationary nearest living infected before doors open: {\"samples\":3895,\"nearest\":null} (target none within40 m; PASS); low/controlled-fixture door order and four-second forcing clock: {\"order\":[52.75,53.55,61.5,65.5],\"nearBefore\":0} (target ordered arrival→exit→atDoors→open;4s force;0 infected within40m; PASS); high/controlled-fixture door order and four-second forcing clock: {\"order\":[52.75,53.55,61.5,65.5],\"nearBefore\":0} (target ordered arrival→exit→atDoors→open;4s force;0 infected within40m; PASS) Manual review PASS (Codex/v2-l2l4): Both tiers and both policies: ticks 3131, 3179, 3656, 3896 in order; independent fixtures show 52.75, 53.55, 61.5, 65.5 s.; Both tiers and policies: 3895 pre-open samples have no living infected; fixtures record zero near before opening.; Both tiers and policies: 240 ticks = 4 s; independent fixture likewise 61.5 → 65.5 s.",
+      "value": "low/complete arrival/exit/doors event order: [3131,3179,3656,3896] (target arrival ≤crewExit ≤atDoors ≤doorsOpen; all observed; PASS); low/complete door forcing duration: 4 (target 4 ≤ value ≤ 4; PASS); low/complete nearest living infected before doors open: {\"samples\":3895,\"nearest\":null} (target none within40 m; PASS); low/stationary arrival/exit/doors event order: [3131,3179,3656,3896] (target arrival ≤crewExit ≤atDoors ≤doorsOpen; all observed; PASS); low/stationary door forcing duration: 4 (target 4 ≤ value ≤ 4; PASS); low/stationary nearest living infected before doors open: {\"samples\":3895,\"nearest\":null} (target none within40 m; PASS); high/complete arrival/exit/doors event order: [3131,3179,3656,3896] (target arrival ≤crewExit ≤atDoors ≤doorsOpen; all observed; PASS); high/complete door forcing duration: 4 (target 4 ≤ value ≤ 4; PASS); high/complete nearest living infected before doors open: {\"samples\":3895,\"nearest\":null} (target none within40 m; PASS); high/stationary arrival/exit/doors event order: [3131,3179,3656,3896] (target arrival ≤crewExit ≤atDoors ≤doorsOpen; all observed; PASS); high/stationary door forcing duration: 4 (target 4 ≤ value ≤ 4; PASS); high/stationary nearest living infected before doors open: {\"samples\":3895,\"nearest\":null} (target none within40 m; PASS); low/controlled-fixture door order and four-second forcing clock: {\"order\":[52.75,53.55,61.5,65.5],\"nearBefore\":0} (target ordered arrival→exit→atDoors→open;4s force;0 infected within40m; PASS); high/controlled-fixture door order and four-second forcing clock: {\"order\":[52.75,53.55,61.5,65.5],\"nearBefore\":0} (target ordered arrival→exit→atDoors→open;4s force;0 infected within40m; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
@@ -4965,67 +4934,7 @@
         "evidence": [],
         "method": "NEXT: Extend the existing L2 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: Order truckArrived → crewExit → atDoors → doorsOpen; no infected within 40 m before doors open; doors forced in 4 s."
       },
-      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "reviewDecision": {
-        "row": "L2-04",
-        "status": "PASS",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-27",
-        "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
-        "clauses": [
-          {
-            "clause": "Truck arrival → crew exit → at doors → doors open",
-            "verdict": "PASS",
-            "note": "Both tiers and both policies: ticks 3131, 3179, 3656, 3896 in order; independent fixtures show 52.75, 53.55, 61.5, 65.5 s."
-          },
-          {
-            "clause": "No infected within 40 m before doors open",
-            "verdict": "PASS",
-            "note": "Both tiers and policies: 3895 pre-open samples have no living infected; fixtures record zero near before opening."
-          },
-          {
-            "clause": "Doors forced in four seconds",
-            "verdict": "PASS",
-            "note": "Both tiers and policies: 240 ticks = 4 s; independent fixture likewise 61.5 → 65.5 s."
-          }
-        ],
-        "evidence": [
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-low-complete.json",
-            "sha256": "895045b320e0aecd89cd4126bd41f75ce39169cc31548340ff97471ea0f1d9d4",
-            "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-low-stationary.json",
-            "sha256": "c30c0cae27b9d02b74ccc440280724bbc1f77590ecf61ed1334a1e8de76bcc50",
-            "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-complete.json",
-            "sha256": "ba8146c2529f98c547c4f6fc8aa18f8e96ec1b6dd7fc314d5909f103c4871781",
-            "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
-            "sha256": "2bddf595c5f71adbb4d20bcdb633c3a99864f11c9a2d5b33fec339b0728c2c3e",
-            "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-            "sha256": "82acfac52f2ad41a35e8ccab8ea648715c0841a06c2826b5611822c960340e6c",
-            "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
-            "sha256": "02c421402d8193a7a326de1019cf40d079c7055e7550d7e1d31840e89141c281",
-            "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
-          }
-        ],
-        "notes": "Current-head both-tier native acceptance refresh; real-input visual ride evidence is not required by this row. New main 233eab9: all row check values/statuses identical to previous receipts; evidence hashes refreshed. Main 4d3932b: native checks identical to prior head; receipt hashes refreshed. Any visual captures predate this L9-only change.",
-        "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
-      }
+      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure."
     },
     {
       "id": "L2-05",
@@ -5216,7 +5125,7 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -5498,22 +5407,20 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
       "id": "L2-07",
       "status": "PASS",
       "currentStatus": "PASS",
-      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":45.06666666666667,\"playerWindups\":14,\"groupWindups\":0,\"attacksPerMinute\":18.63905325443787} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 18.63905325443787 (target 4 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":90,\"playerWindups\":1178,\"groupWindups\":0,\"attacksPerMinute\":785.3333333333334} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":2.9166666666666665,\"windowSeconds\":90} (target ≤15 s; PASS); low/stationary real player/group windups per minute: 785.3333333333334 (target 4 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary stationary first player attack from actual doors-open clock: {\"ticks\":7201,\"playerAttacks\":678,\"groupAttacks\":0,\"firstAttackSeconds\":3.3333333333333335} (target first attack ≤15 s; PASS); low/stationary stationary player windups/min after doors open: 338.9529232051104 (target 4 ≤ value ≤ Infinity; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":12.933333333333334,\"playerWindups\":7,\"groupWindups\":0,\"attacksPerMinute\":32.47422680412371} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 32.47422680412371 (target 4 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":90,\"playerWindups\":1654,\"groupWindups\":0,\"attacksPerMinute\":1102.6666666666667} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":2.683333333333333,\"windowSeconds\":90} (target ≤15 s; PASS); high/stationary real player/group windups per minute: 1102.6666666666667 (target 4 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 96.36363636363636 (target 90 ≤ value ≤ 100; PASS); high/stationary stationary first player attack from actual doors-open clock: {\"ticks\":7201,\"playerAttacks\":775,\"groupAttacks\":0,\"firstAttackSeconds\":3.1333333333333333} (target first attack ≤15 s; PASS); high/stationary stationary player windups/min after doors open: 387.44618802944035 (target 4 ≤ value ≤ Infinity; PASS) Manual review PASS (Codex/v2-l2l4): Low/high minimum bounded reachability 100%/96.36%; first actual doors-open attack 3.333/3.133 s (≤15); passive player windups 338.95/387.45 per minute (≥4). Protected stationary player; complete route reachability 100% both.",
+      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":45.06666666666667,\"playerWindups\":14,\"groupWindups\":0,\"attacksPerMinute\":18.63905325443787} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 18.63905325443787 (target 4 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":90,\"playerWindups\":1178,\"groupWindups\":0,\"attacksPerMinute\":785.3333333333334} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":2.9166666666666665,\"windowSeconds\":90} (target ≤15 s; PASS); low/stationary real player/group windups per minute: 785.3333333333334 (target 4 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary stationary first player attack from actual doors-open clock: {\"ticks\":7201,\"playerAttacks\":678,\"groupAttacks\":0,\"firstAttackSeconds\":3.3333333333333335} (target first attack ≤15 s; PASS); low/stationary stationary player windups/min after doors open: 338.9529232051104 (target 4 ≤ value ≤ Infinity; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":12.933333333333334,\"playerWindups\":7,\"groupWindups\":0,\"attacksPerMinute\":32.47422680412371} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 32.47422680412371 (target 4 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":90,\"playerWindups\":1654,\"groupWindups\":0,\"attacksPerMinute\":1102.6666666666667} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":2.683333333333333,\"windowSeconds\":90} (target ≤15 s; PASS); high/stationary real player/group windups per minute: 1102.6666666666667 (target 4 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 96.36363636363636 (target 90 ≤ value ≤ 100; PASS); high/stationary stationary first player attack from actual doors-open clock: {\"ticks\":7201,\"playerAttacks\":775,\"groupAttacks\":0,\"firstAttackSeconds\":3.1333333333333333} (target first attack ≤15 s; PASS); high/stationary stationary player windups/min after doors open: 387.44618802944035 (target 4 ≤ value ≤ Infinity; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
         "docs/reports/fix51-verify/receipts/L2-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L2-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
-        "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L2-high-stationary.json"
       ],
       "expected": "combat: reachable ≥ 90 %; passive first attack ≤ 15 s (measured 3.3 s); passive attacks ≥ 4/min (tune).",
       "checks": [
@@ -5762,63 +5669,13 @@
         ],
         "method": "Current native window inspected; its SHORT WINDOW label is not a full acceptance pass. NEXT: hold a stationary passive courier at the open doors >=15 s and measure real windups/rate."
       },
-      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "reviewDecision": {
-        "row": "L2-07",
-        "status": "PASS",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-28",
-        "commit": "233eab905766440b4092ce718aa2191370de2b3c",
-        "clauses": [
-          {
-            "clause": "Combat reachability and passive attacks",
-            "verdict": "PASS",
-            "note": "Low/high minimum bounded reachability 100%/96.36%; first actual doors-open attack 3.333/3.133 s (≤15); passive player windups 338.95/387.45 per minute (≥4). Protected stationary player; complete route reachability 100% both."
-          }
-        ],
-        "evidence": [
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-low-complete.json",
-            "sha256": "895045b320e0aecd89cd4126bd41f75ce39169cc31548340ff97471ea0f1d9d4",
-            "what": "Current low-complete native receipt. Low/high minimum bounded reachability 100%/96.36%; first actual doors-open attack 3.333/3.133 s (≤15); passive player windups 338.95/387.45 per minute (≥4). Protected stationary player; complete route reachability 100% both."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-low-stationary.json",
-            "sha256": "c30c0cae27b9d02b74ccc440280724bbc1f77590ecf61ed1334a1e8de76bcc50",
-            "what": "Current low-stationary native receipt. Low/high minimum bounded reachability 100%/96.36%; first actual doors-open attack 3.333/3.133 s (≤15); passive player windups 338.95/387.45 per minute (≥4). Protected stationary player; complete route reachability 100% both."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-complete.json",
-            "sha256": "ba8146c2529f98c547c4f6fc8aa18f8e96ec1b6dd7fc314d5909f103c4871781",
-            "what": "Current high-complete native receipt. Low/high minimum bounded reachability 100%/96.36%; first actual doors-open attack 3.333/3.133 s (≤15); passive player windups 338.95/387.45 per minute (≥4). Protected stationary player; complete route reachability 100% both."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
-            "sha256": "2bddf595c5f71adbb4d20bcdb633c3a99864f11c9a2d5b33fec339b0728c2c3e",
-            "what": "Current high-stationary native receipt. Low/high minimum bounded reachability 100%/96.36%; first actual doors-open attack 3.333/3.133 s (≤15); passive player windups 338.95/387.45 per minute (≥4). Protected stationary player; complete route reachability 100% both."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-            "sha256": "82acfac52f2ad41a35e8ccab8ea648715c0841a06c2826b5611822c960340e6c",
-            "what": "Current low-fixtures native receipt. Low/high minimum bounded reachability 100%/96.36%; first actual doors-open attack 3.333/3.133 s (≤15); passive player windups 338.95/387.45 per minute (≥4). Protected stationary player; complete route reachability 100% both."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
-            "sha256": "02c421402d8193a7a326de1019cf40d079c7055e7550d7e1d31840e89141c281",
-            "what": "Current high-fixtures native receipt. Low/high minimum bounded reachability 100%/96.36%; first actual doors-open attack 3.333/3.133 s (≤15); passive player windups 338.95/387.45 per minute (≥4). Protected stationary player; complete route reachability 100% both."
-          }
-        ],
-        "notes": "Current-main both-tier native receipt. Observed numeric clauses are listed above. Main 4d3932b: native checks identical to prior head; receipt hashes refreshed. Any visual captures predate this L9-only change.",
-        "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
-      }
+      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure."
     },
     {
       "id": "L2-08",
       "status": "PASS",
       "currentStatus": "PASS",
-      "value": "low/controlled-fixture idle snowball live infected census: {\"at60\":{\"all\":29,\"rescue\":21},\"at120\":{\"all\":30,\"rescue\":18},\"protected\":true} (target ≥20 at+60s;≥30 at+120s; PASS); low/controlled-fixture idle firefighter combat and turns: {\"hits\":19,\"turnedBy90\":2,\"turns\":[{\"id\":124,\"seconds\":2.9833333333333334,\"sameAsset\":true},{\"id\":122,\"seconds\":3.4833333333333334,\"sameAsset\":true}]} (target ≥1 firefighter hit;≥2 turn by90s; PASS); low/controlled-fixture idle every firefighter has no story immunity after doors open: [{\"id\":121,\"samples\":621,\"protectedTicks\":0},{\"id\":122,\"samples\":426,\"protectedTicks\":0},{\"id\":123,\"samples\":689,\"protectedTicks\":0},{\"id\":124,\"samples\":438,\"protectedTicks\":0},{\"id\":125,\"samples\":542,\"protectedTicks\":0},{\"id\":126,\"samples\":580,\"protectedTicks\":0}] (target all6 crew observed alive after opening; zero protected ticks; PASS); high/controlled-fixture idle snowball live infected census: {\"at60\":{\"all\":60,\"rescue\":25},\"at120\":{\"all\":59,\"rescue\":25},\"protected\":true} (target ≥20 at+60s;≥30 at+120s; PASS); high/controlled-fixture idle firefighter combat and turns: {\"hits\":46,\"turnedBy90\":2,\"turns\":[{\"id\":124,\"seconds\":3.2333333333333334,\"sameAsset\":true},{\"id\":126,\"seconds\":3.183333333333333,\"sameAsset\":true}]} (target ≥1 firefighter hit;≥2 turn by90s; PASS); high/controlled-fixture idle every firefighter has no story immunity after doors open: [{\"id\":121,\"samples\":812,\"protectedTicks\":0},{\"id\":122,\"samples\":652,\"protectedTicks\":0},{\"id\":123,\"samples\":833,\"protectedTicks\":0},{\"id\":124,\"samples\":549,\"protectedTicks\":0},{\"id\":125,\"samples\":693,\"protectedTicks\":0},{\"id\":126,\"samples\":552,\"protectedTicks\":0}] (target all6 crew observed alive after opening; zero protected ticks; PASS) Manual review PASS (Codex/v2-l2l4): At +60/+120 s low has 29/30 living, high 60/59; ≥20/30 required. Two firefighters turn by +90 s in each tier; firefighters land 19/46 hits and all six have zero protected ticks in sampled time. Courier protected for the idle census.",
+      "value": "low/controlled-fixture idle snowball live infected census: {\"at60\":{\"all\":29,\"rescue\":21},\"at120\":{\"all\":30,\"rescue\":18},\"protected\":true} (target ≥20 at+60s;≥30 at+120s; PASS); low/controlled-fixture idle firefighter combat and turns: {\"hits\":19,\"turnedBy90\":2,\"turns\":[{\"id\":124,\"seconds\":2.9833333333333334,\"sameAsset\":true},{\"id\":122,\"seconds\":3.4833333333333334,\"sameAsset\":true}]} (target ≥1 firefighter hit;≥2 turn by90s; PASS); low/controlled-fixture idle every firefighter has no story immunity after doors open: [{\"id\":121,\"samples\":621,\"protectedTicks\":0},{\"id\":122,\"samples\":426,\"protectedTicks\":0},{\"id\":123,\"samples\":689,\"protectedTicks\":0},{\"id\":124,\"samples\":438,\"protectedTicks\":0},{\"id\":125,\"samples\":542,\"protectedTicks\":0},{\"id\":126,\"samples\":580,\"protectedTicks\":0}] (target all6 crew observed alive after opening; zero protected ticks; PASS); high/controlled-fixture idle snowball live infected census: {\"at60\":{\"all\":60,\"rescue\":25},\"at120\":{\"all\":59,\"rescue\":25},\"protected\":true} (target ≥20 at+60s;≥30 at+120s; PASS); high/controlled-fixture idle firefighter combat and turns: {\"hits\":46,\"turnedBy90\":2,\"turns\":[{\"id\":124,\"seconds\":3.2333333333333334,\"sameAsset\":true},{\"id\":126,\"seconds\":3.183333333333333,\"sameAsset\":true}]} (target ≥1 firefighter hit;≥2 turn by90s; PASS); high/controlled-fixture idle every firefighter has no story immunity after doors open: [{\"id\":121,\"samples\":812,\"protectedTicks\":0},{\"id\":122,\"samples\":652,\"protectedTicks\":0},{\"id\":123,\"samples\":833,\"protectedTicks\":0},{\"id\":124,\"samples\":549,\"protectedTicks\":0},{\"id\":125,\"samples\":693,\"protectedTicks\":0},{\"id\":126,\"samples\":552,\"protectedTicks\":0}] (target all6 crew observed alive after opening; zero protected ticks; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
@@ -6013,37 +5870,7 @@
         "evidence": [],
         "method": "NEXT: Hold a stationary native observer at the opened doors for 120 seconds; census at +60/+120 s and record firefighter turns/attacks with persistent IDs."
       },
-      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "reviewDecision": {
-        "row": "L2-08",
-        "status": "PASS",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-27",
-        "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
-        "clauses": [
-          {
-            "clause": "Idle snowball and firefighter combat",
-            "verdict": "PASS",
-            "note": "At +60/+120 s low has 29/30 living, high 60/59; ≥20/30 required. Two firefighters turn by +90 s in each tier; firefighters land 19/46 hits and all six have zero protected ticks in sampled time. Courier protected for the idle census."
-          }
-        ],
-        "evidence": [
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-            "sha256": "82acfac52f2ad41a35e8ccab8ea648715c0841a06c2826b5611822c960340e6c",
-            "what": "Current low-fixtures receipt: At +60/+120 s low has 29/30 living, high 60/59; ≥20/30 required. Two firefighters turn by +90 s in each tier; firefighters land 19/46 hits and all six have zero protected ticks in sampled time. Courier protected for the idle census."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
-            "sha256": "02c421402d8193a7a326de1019cf40d079c7055e7550d7e1d31840e89141c281",
-            "what": "Current high-fixtures receipt: At +60/+120 s low has 29/30 living, high 60/59; ≥20/30 required. Two firefighters turn by +90 s in each tier; firefighters land 19/46 hits and all six have zero protected ticks in sampled time. Courier protected for the idle census."
-          }
-        ],
-        "notes": "Both-tier current-head native acceptance evidence. New main 233eab9: all row check values/statuses identical to previous receipts; evidence hashes refreshed. Main 4d3932b: native checks identical to prior head; receipt hashes refreshed. Any visual captures predate this L9-only change.",
-        "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
-      }
+      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure."
     },
     {
       "id": "L2-09",
@@ -6251,14 +6078,14 @@
         "notes": "Numeric-only criterion; all evaluator clauses measured at both qualities on the frozen runtime source. No visual or route-readability inference.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
       "id": "L2-10",
       "status": "PASS",
       "currentStatus": "PASS",
-      "value": "low/controlled-fixture axe single/roundhouse target selection: [{\"count\":1,\"style\":\"single\",\"hitIds\":[2],\"pushes\":[{\"id\":2,\"metres\":0.3999999999999999}],\"setup\":\"native AI update; walking speed fixed to0 to distinguish shove from walking\"},{\"count\":2,\"style\":\"single\",\"hitIds\":[2,3],\"pushes\":[{\"id\":2,\"metres\":0.4},{\"id\":3,\"metres\":0.4}],\"setup\":\"native AI update; walking speed fixed to0 to distinguish shove from walking\"},{\"count\":3,\"style\":\"roundhouse\",\"hitId… (full values in JSON) (target single swing with1–2 nearby; roundhouse hits all3; PASS); low/controlled-fixture axe measured roundhouse displacement: [{\"id\":2,\"metres\":2.5},{\"id\":3,\"metres\":2.5000000000000018},{\"id\":4,\"metres\":2.5}] (target each of3 targets pushed≥2 m; PASS); high/controlled-fixture axe single/roundhouse target selection: [{\"count\":1,\"style\":\"single\",\"hitIds\":[2],\"pushes\":[{\"id\":2,\"metres\":0.3999999999999999}],\"setup\":\"native AI update; walking speed fixed to0 to distinguish shove from walking\"},{\"count\":2,\"style\":\"single\",\"hitIds\":[2,3],\"pushes\":[{\"id\":2,\"metres\":0.4},{\"id\":3,\"metres\":0.4}],\"setup\":\"native AI update; walking speed fixed to0 to distinguish shove from walking\"},{\"count\":3,\"style\":\"roundhouse\",\"hitId… (full values in JSON) (target single swing with1–2 nearby; roundhouse hits all3; PASS); high/controlled-fixture axe measured roundhouse displacement: [{\"id\":2,\"metres\":2.5},{\"id\":3,\"metres\":2.5000000000000018},{\"id\":4,\"metres\":2.5}] (target each of3 targets pushed≥2 m; PASS) Manual review PASS (Codex/v2-l2l4): Both tiers: 1 and 2 targets select single; 3 select roundhouse and all three move 2.5 m (≥2 m). Fixture sets walking speed to zero to isolate knockback.",
+      "value": "low/controlled-fixture axe single/roundhouse target selection: [{\"count\":1,\"style\":\"single\",\"hitIds\":[2],\"pushes\":[{\"id\":2,\"metres\":0.3999999999999999}],\"setup\":\"native AI update; walking speed fixed to0 to distinguish shove from walking\"},{\"count\":2,\"style\":\"single\",\"hitIds\":[2,3],\"pushes\":[{\"id\":2,\"metres\":0.4},{\"id\":3,\"metres\":0.4}],\"setup\":\"native AI update; walking speed fixed to0 to distinguish shove from walking\"},{\"count\":3,\"style\":\"roundhouse\",\"hitId… (full values in JSON) (target single swing with1–2 nearby; roundhouse hits all3; PASS); low/controlled-fixture axe measured roundhouse displacement: [{\"id\":2,\"metres\":2.5},{\"id\":3,\"metres\":2.5000000000000018},{\"id\":4,\"metres\":2.5}] (target each of3 targets pushed≥2 m; PASS); high/controlled-fixture axe single/roundhouse target selection: [{\"count\":1,\"style\":\"single\",\"hitIds\":[2],\"pushes\":[{\"id\":2,\"metres\":0.3999999999999999}],\"setup\":\"native AI update; walking speed fixed to0 to distinguish shove from walking\"},{\"count\":2,\"style\":\"single\",\"hitIds\":[2,3],\"pushes\":[{\"id\":2,\"metres\":0.4},{\"id\":3,\"metres\":0.4}],\"setup\":\"native AI update; walking speed fixed to0 to distinguish shove from walking\"},{\"count\":3,\"style\":\"roundhouse\",\"hitId… (full values in JSON) (target single swing with1–2 nearby; roundhouse hits all3; PASS); high/controlled-fixture axe measured roundhouse displacement: [{\"id\":2,\"metres\":2.5},{\"id\":3,\"metres\":2.5000000000000018},{\"id\":4,\"metres\":2.5}] (target each of3 targets pushed≥2 m; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
@@ -6461,37 +6288,7 @@
         "evidence": [],
         "method": "NEXT: Extend the existing axe fixture in tools/qa/release-ab-weapons.mjs: compare 1-2 versus >=3 in-range infected, native hit counts and resolved push distance."
       },
-      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "reviewDecision": {
-        "row": "L2-10",
-        "status": "PASS",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-27",
-        "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
-        "clauses": [
-          {
-            "clause": "Axe target selection and roundhouse push",
-            "verdict": "PASS",
-            "note": "Both tiers: 1 and 2 targets select single; 3 select roundhouse and all three move 2.5 m (≥2 m). Fixture sets walking speed to zero to isolate knockback."
-          }
-        ],
-        "evidence": [
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-            "sha256": "82acfac52f2ad41a35e8ccab8ea648715c0841a06c2826b5611822c960340e6c",
-            "what": "Current low-fixtures receipt: Both tiers: 1 and 2 targets select single; 3 select roundhouse and all three move 2.5 m (≥2 m). Fixture sets walking speed to zero to isolate knockback."
-          },
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
-            "sha256": "02c421402d8193a7a326de1019cf40d079c7055e7550d7e1d31840e89141c281",
-            "what": "Current high-fixtures receipt: Both tiers: 1 and 2 targets select single; 3 select roundhouse and all three move 2.5 m (≥2 m). Fixture sets walking speed to zero to isolate knockback."
-          }
-        ],
-        "notes": "Both-tier current-head native acceptance evidence. New main 233eab9: all row check values/statuses identical to previous receipts; evidence hashes refreshed. Main 4d3932b: native checks identical to prior head; receipt hashes refreshed. Any visual captures predate this L9-only change.",
-        "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
-      }
+      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure."
     },
     {
       "id": "L2-11",
@@ -6662,14 +6459,14 @@
         ],
         "notes": "All measured row clauses are covered by fresh current-source native acceptance evidence.",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
       "id": "L2-12",
       "status": "FAIL",
       "currentStatus": "FAIL",
-      "value": "high/complete competent bridge player attack rate: 31.377551020408163 (target 2 ≤ value ≤ 30; FAIL) Manual review FAIL (Codex/v2-l2l4): Current high/complete native route measured 31.377551 attacks/min against the accepted maximum 30/min. Repro: npm run qa:accept -- --level L2 --skip-browser --reuse; inspect high/complete bridge-phase attack-rate check.",
+      "value": "high/complete competent bridge player attack rate: 31.377551020408163 (target 2 ≤ value ≤ 30; FAIL)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
@@ -6831,32 +6628,7 @@
         ],
         "method": "Current-head complete policy, bridge-phase actual infected.attack rate; the skilled diagnostic is not a gating flag but still fails this absolute target."
       },
-      "remaining": "Current-head complete policy, bridge-phase actual infected.attack rate; the skilled diagnostic is not a gating flag but still fails this absolute target.",
-      "reviewDecision": {
-        "row": "L2-12",
-        "status": "FAIL",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-27",
-        "commit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d",
-        "clauses": [
-          {
-            "clause": "Competent bridge player attack rate",
-            "verdict": "FAIL",
-            "note": "Current high/complete native route measured 31.377551 attacks/min against the accepted maximum 30/min. Repro: npm run qa:accept -- --level L2 --skip-browser --reuse; inspect high/complete bridge-phase attack-rate check."
-          }
-        ],
-        "evidence": [
-          {
-            "file": "docs/reports/fix51-verify/receipts/L2-high-complete.json",
-            "sha256": "ba8146c2529f98c547c4f6fc8aa18f8e96ec1b6dd7fc314d5909f103c4871781",
-            "what": "Current-head native receipt containing the measured L2-12 counterexample described in the clause."
-          }
-        ],
-        "notes": "Fresh current-head measurement. Prior report recorded low 13.6788/min and high 26.5223/min as passing; current high run crosses the ceiling. New main 233eab9: all row check values/statuses identical to previous receipts; evidence hashes refreshed. Main 4d3932b: native checks identical to prior head; receipt hashes refreshed. Any visual captures predate this L9-only change.",
-        "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
-      }
+      "remaining": "Current-head complete policy, bridge-phase actual infected.attack rate; the skilled diagnostic is not a gating flag but still fails this absolute target."
     },
     {
       "id": "L2-13",
@@ -7067,7 +6839,7 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -7254,7 +7026,7 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
@@ -7505,18 +7277,16 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     },
     {
       "id": "L2-16",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "Manual review P (Codex/v2-l2l4): PO: compare the eight matched opening frames (tiers high/low, actual zooms 1/1.5) and the two L2 street frames (actual zoom 1). L1 appears warmer; the sampled L2 street looks intact and tidy. L2 street zoom 1.5 and other locations remain unverified.",
+      "value": "",
       "automatedComplete": false,
-      "receipt": [
-        "docs/reports/v2-l2l4/L2-16-light-review.json"
-      ],
+      "receipt": [],
       "expected": "Light reads clearly harder/higher than L1; streets \"wounded, but still standing\".",
       "checks": [],
       "historical": {
@@ -7561,8 +7331,8 @@
         ],
         "notes": "PO taste judgment requested; bounded opening and one street view per tier, not full-level visual coverage.",
         "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a72c2770a3de8aa82a94bad3d4f1cad92341d29d"
+        "freshness": "STALE",
+        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
       }
     }
   ]

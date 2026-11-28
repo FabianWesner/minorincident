@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L10",
   "tier": "low",
-  "sourceHash": "88c98c862abb33c1438d5f47c207dd447a0bade85ae4ad1cac459300d027b26b",
-  "fixtureHash": "b1d21037dcdd47fd9664409506d4e63ee758deb71dea4828192990773b8b86c6",
+  "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
+  "fixtureHash": "08bb0ce032dd609a0feceb9291f4e3f68a3b823a933dffd11e5f187508faf628",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
     {
@@ -15,7 +15,7 @@
       "value": {
         "checkpoint": "cure-crash",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "4be00829368b0ccd246d0915a9a907b3359f8d1846c130ed909b1bab3bc4ee72",
+        "snapshotSha256": "603432f18ea2010c56cbbbe82e24d9000b46d6b8ad4846967849c61d1849074c",
         "damage": 100,
         "expected": {
           "id": "cure-crash",
@@ -79,7 +79,7 @@
       "value": {
         "checkpoint": "cure-crash",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "4be00829368b0ccd246d0915a9a907b3359f8d1846c130ed909b1bab3bc4ee72",
+        "snapshotSha256": "603432f18ea2010c56cbbbe82e24d9000b46d6b8ad4846967849c61d1849074c",
         "damage": 100,
         "expected": {
           "id": "cure-crash",
@@ -143,7 +143,7 @@
       "value": {
         "checkpoint": "cure-crash",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "4be00829368b0ccd246d0915a9a907b3359f8d1846c130ed909b1bab3bc4ee72",
+        "snapshotSha256": "603432f18ea2010c56cbbbe82e24d9000b46d6b8ad4846967849c61d1849074c",
         "damage": 100,
         "expected": {
           "id": "cure-crash",
@@ -207,7 +207,7 @@
       "value": {
         "checkpoint": "cure-residential",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "14e2fd4276dd47162322cf7972245b06bcc90c248cd38c9ee96e703cbe2e75ec",
+        "snapshotSha256": "79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322",
         "damage": 100,
         "expected": {
           "id": "cure-residential",
@@ -278,7 +278,7 @@
       "value": {
         "checkpoint": "cure-residential",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "14e2fd4276dd47162322cf7972245b06bcc90c248cd38c9ee96e703cbe2e75ec",
+        "snapshotSha256": "79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322",
         "damage": 100,
         "expected": {
           "id": "cure-residential",
@@ -349,7 +349,7 @@
       "value": {
         "checkpoint": "cure-residential",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "14e2fd4276dd47162322cf7972245b06bcc90c248cd38c9ee96e703cbe2e75ec",
+        "snapshotSha256": "79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322",
         "damage": 100,
         "expected": {
           "id": "cure-residential",
@@ -420,7 +420,7 @@
       "value": {
         "checkpoint": "cure-industrial",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "38d3dd93292f2feb8fde8417816480e403ec8e171b65f6286c9adf04194a24f4",
+        "snapshotSha256": "14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682",
         "damage": 100,
         "expected": {
           "id": "cure-industrial",
@@ -493,7 +493,7 @@
       "value": {
         "checkpoint": "cure-industrial",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "38d3dd93292f2feb8fde8417816480e403ec8e171b65f6286c9adf04194a24f4",
+        "snapshotSha256": "14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682",
         "damage": 100,
         "expected": {
           "id": "cure-industrial",
@@ -566,7 +566,7 @@
       "value": {
         "checkpoint": "cure-industrial",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "38d3dd93292f2feb8fde8417816480e403ec8e171b65f6286c9adf04194a24f4",
+        "snapshotSha256": "14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682",
         "damage": 100,
         "expected": {
           "id": "cure-industrial",
@@ -639,7 +639,7 @@
       "value": {
         "checkpoint": "cure-military",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "4e071333d12ac82f954d2e147406291a7143222b667453ece227d6a0fc246478",
+        "snapshotSha256": "66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91",
         "damage": 100,
         "expected": {
           "id": "cure-military",
@@ -664,8 +664,8 @@
           },
           "followers": [],
           "pickups": [
-            241,
-            253
+            242,
+            254
           ],
           "removedPickups": [],
           "cure": false,
@@ -714,7 +714,7 @@
       "value": {
         "checkpoint": "cure-military",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "4e071333d12ac82f954d2e147406291a7143222b667453ece227d6a0fc246478",
+        "snapshotSha256": "66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91",
         "damage": 100,
         "expected": {
           "id": "cure-military",
@@ -739,8 +739,8 @@
           },
           "followers": [],
           "pickups": [
-            241,
-            253
+            242,
+            254
           ],
           "removedPickups": [],
           "cure": false,
@@ -789,7 +789,7 @@
       "value": {
         "checkpoint": "cure-military",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "4e071333d12ac82f954d2e147406291a7143222b667453ece227d6a0fc246478",
+        "snapshotSha256": "66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91",
         "damage": 100,
         "expected": {
           "id": "cure-military",
@@ -814,8 +814,8 @@
           },
           "followers": [],
           "pickups": [
-            241,
-            253
+            242,
+            254
           ],
           "removedPickups": [],
           "cure": false,
@@ -864,7 +864,7 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "95565322b884a27033f921db68aacb4818f0be653aa9029a94d8feaca281f5fb",
+        "snapshotSha256": "5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
@@ -938,7 +938,7 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "95565322b884a27033f921db68aacb4818f0be653aa9029a94d8feaca281f5fb",
+        "snapshotSha256": "5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
@@ -1012,7 +1012,7 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "95565322b884a27033f921db68aacb4818f0be653aa9029a94d8feaca281f5fb",
+        "snapshotSha256": "5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
@@ -1086,15 +1086,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "1f37ee6e81f97d0527483b4c5fc7747ef7e54f2b418e6809b8179978d2ed63eb",
+        "snapshotSha256": "50421e612e3c783ff05075a6bfe9889327a4a01db0b2fd096ebb13183dc21126",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3986.76708984375,
-            "y": 0.9857088923454285,
-            "z": -7.584262371063232,
-            "yaw": -0.16903344801308662
+            "x": 3998.94384765625,
+            "y": 0.7099999785423279,
+            "z": -20.27383804321289,
+            "yaw": 0.9372294265466976
           },
           "gates": {},
           "racks": {
@@ -1124,8 +1124,8 @@
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3986.76708984375,
-            "z": -7.584262371063232
+            "x": 3998.94384765625,
+            "z": -20.27383804321289
           },
           "gates": {},
           "racks": {
@@ -1149,8 +1149,8 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": false,
-          "bossMode": "dead",
-          "bossHp": 0
+          "bossMode": "close",
+          "bossHp": 1116
         },
         "positionError": 0,
         "gateMatch": true,
@@ -1168,15 +1168,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "1f37ee6e81f97d0527483b4c5fc7747ef7e54f2b418e6809b8179978d2ed63eb",
+        "snapshotSha256": "50421e612e3c783ff05075a6bfe9889327a4a01db0b2fd096ebb13183dc21126",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3986.76708984375,
-            "y": 0.9857088923454285,
-            "z": -7.584262371063232,
-            "yaw": -0.16903344801308662
+            "x": 3998.94384765625,
+            "y": 0.7099999785423279,
+            "z": -20.27383804321289,
+            "yaw": 0.9372294265466976
           },
           "gates": {},
           "racks": {
@@ -1206,8 +1206,8 @@
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3986.76708984375,
-            "z": -7.584262371063232
+            "x": 3998.94384765625,
+            "z": -20.27383804321289
           },
           "gates": {},
           "racks": {
@@ -1231,8 +1231,8 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": false,
-          "bossMode": "dead",
-          "bossHp": 0
+          "bossMode": "close",
+          "bossHp": 1116
         },
         "positionError": 0,
         "gateMatch": true,
@@ -1246,19 +1246,19 @@
       "clause": "cure and boss HP/death snapshot at cure-disperse-ready",
       "tier": "low",
       "policy": "checkpoint-death-fixture",
-      "status": "FAIL",
+      "status": "PASS",
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "1f37ee6e81f97d0527483b4c5fc7747ef7e54f2b418e6809b8179978d2ed63eb",
+        "snapshotSha256": "50421e612e3c783ff05075a6bfe9889327a4a01db0b2fd096ebb13183dc21126",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3986.76708984375,
-            "y": 0.9857088923454285,
-            "z": -7.584262371063232,
-            "yaw": -0.16903344801308662
+            "x": 3998.94384765625,
+            "y": 0.7099999785423279,
+            "z": -20.27383804321289,
+            "yaw": 0.9372294265466976
           },
           "gates": {},
           "racks": {
@@ -1288,8 +1288,8 @@
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3986.76708984375,
-            "z": -7.584262371063232
+            "x": 3998.94384765625,
+            "z": -20.27383804321289
           },
           "gates": {},
           "racks": {
@@ -1313,8 +1313,8 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": false,
-          "bossMode": "dead",
-          "bossHp": 0
+          "bossMode": "close",
+          "bossHp": 1116
         },
         "positionError": 0,
         "gateMatch": true,
@@ -1332,8 +1332,8 @@
     "cure-complex: TypeError: Cannot read properties of undefined (reading 'id')"
   ],
   "control": {
-    "observed": "057fea60",
-    "control": "057fea60",
+    "observed": "d88907e5",
+    "control": "d88907e5",
     "identical": true
   }
 }

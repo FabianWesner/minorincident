@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L10",
   "tier": "high",
-  "sourceHash": "88c98c862abb33c1438d5f47c207dd447a0bade85ae4ad1cac459300d027b26b",
-  "fixtureHash": "b1d21037dcdd47fd9664409506d4e63ee758deb71dea4828192990773b8b86c6",
+  "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
+  "fixtureHash": "08bb0ce032dd609a0feceb9291f4e3f68a3b823a933dffd11e5f187508faf628",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
     {
@@ -15,7 +15,7 @@
       "value": {
         "checkpoint": "cure-crash",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "fdb718a3a6b21ead501a222eed4ebc32d203deea17c9f3bb4f12434bd1990825",
+        "snapshotSha256": "12b082cf2c53bed63ce845f377b652a1d056017366c5f7940185986d78e7902a",
         "damage": 100,
         "expected": {
           "id": "cure-crash",
@@ -79,7 +79,7 @@
       "value": {
         "checkpoint": "cure-crash",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "fdb718a3a6b21ead501a222eed4ebc32d203deea17c9f3bb4f12434bd1990825",
+        "snapshotSha256": "12b082cf2c53bed63ce845f377b652a1d056017366c5f7940185986d78e7902a",
         "damage": 100,
         "expected": {
           "id": "cure-crash",
@@ -143,7 +143,7 @@
       "value": {
         "checkpoint": "cure-crash",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "fdb718a3a6b21ead501a222eed4ebc32d203deea17c9f3bb4f12434bd1990825",
+        "snapshotSha256": "12b082cf2c53bed63ce845f377b652a1d056017366c5f7940185986d78e7902a",
         "damage": 100,
         "expected": {
           "id": "cure-crash",
@@ -207,7 +207,7 @@
       "value": {
         "checkpoint": "cure-residential",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "7842b61ba2b0dff104cd3686d2f2d732475b866490a462ec0b9601b72a210522",
+        "snapshotSha256": "46c6b98c7e62a67eb0867c93be7131ba6449ff87b589058f9f93633062f3ffa2",
         "damage": 100,
         "expected": {
           "id": "cure-residential",
@@ -279,7 +279,7 @@
       "value": {
         "checkpoint": "cure-residential",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "7842b61ba2b0dff104cd3686d2f2d732475b866490a462ec0b9601b72a210522",
+        "snapshotSha256": "46c6b98c7e62a67eb0867c93be7131ba6449ff87b589058f9f93633062f3ffa2",
         "damage": 100,
         "expected": {
           "id": "cure-residential",
@@ -351,7 +351,7 @@
       "value": {
         "checkpoint": "cure-residential",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "7842b61ba2b0dff104cd3686d2f2d732475b866490a462ec0b9601b72a210522",
+        "snapshotSha256": "46c6b98c7e62a67eb0867c93be7131ba6449ff87b589058f9f93633062f3ffa2",
         "damage": 100,
         "expected": {
           "id": "cure-residential",
@@ -423,7 +423,7 @@
       "value": {
         "checkpoint": "cure-industrial",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "6f63a23ff63385c7bc8c7d5f7c4411d7e414a9118d64b45b8e1655b718a4a6b8",
+        "snapshotSha256": "c2fc2e3589ba050ef57dce5ac5a1bdbf4742a6c00d61a87d3b9ec15c47f2c7c2",
         "damage": 100,
         "expected": {
           "id": "cure-industrial",
@@ -497,7 +497,7 @@
       "value": {
         "checkpoint": "cure-industrial",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "6f63a23ff63385c7bc8c7d5f7c4411d7e414a9118d64b45b8e1655b718a4a6b8",
+        "snapshotSha256": "c2fc2e3589ba050ef57dce5ac5a1bdbf4742a6c00d61a87d3b9ec15c47f2c7c2",
         "damage": 100,
         "expected": {
           "id": "cure-industrial",
@@ -571,7 +571,7 @@
       "value": {
         "checkpoint": "cure-industrial",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "6f63a23ff63385c7bc8c7d5f7c4411d7e414a9118d64b45b8e1655b718a4a6b8",
+        "snapshotSha256": "c2fc2e3589ba050ef57dce5ac5a1bdbf4742a6c00d61a87d3b9ec15c47f2c7c2",
         "damage": 100,
         "expected": {
           "id": "cure-industrial",
@@ -645,15 +645,15 @@
       "value": {
         "checkpoint": "cure-military",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "f2da97ba48fb094683f587af0b34673781873ed2630bc667a815435339154cd3",
+        "snapshotSha256": "ffde81b1a1065c0ec7eb62a283ae05e46b6d7abd7913c8010d5fcbd1654fdff8",
         "damage": 100,
         "expected": {
           "id": "cure-military",
           "anchor": {
-            "x": 1837.0435791015625,
+            "x": 1837.0133056640625,
             "y": 0.7099999785423279,
-            "z": 16.51117706298828,
-            "yaw": -0.40218317179331176
+            "z": 16.504608154296875,
+            "yaw": -0.40191598172659504
           },
           "gates": {},
           "racks": {
@@ -664,24 +664,25 @@
               "weapon.kick",
               "weapon.machete",
               "weapon.hunting-rifle",
-              "weapon.molotov"
+              "weapon.molotov",
+              "weapon.nail-gun"
             ]
           },
           "followers": [],
           "pickups": [
-            285,
-            298
+            268,
+            281
           ],
           "removedPickups": [],
           "cure": false,
           "bossHp": 3000,
-          "bossMode": "coarse"
+          "bossMode": "detailed"
         },
         "observed": {
           "id": "cure-military",
           "position": {
-            "x": 1837.0435791015625,
-            "z": 16.51117706298828
+            "x": 1837.0133056640625,
+            "z": 16.504608154296875
           },
           "gates": {},
           "racks": {
@@ -692,14 +693,15 @@
               "weapon.kick",
               "weapon.machete",
               "weapon.hunting-rifle",
-              "weapon.molotov"
+              "weapon.molotov",
+              "weapon.nail-gun"
             ]
           },
           "followerMismatches": [],
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": false,
-          "bossMode": "coarse",
+          "bossMode": "detailed",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -718,15 +720,15 @@
       "value": {
         "checkpoint": "cure-military",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "f2da97ba48fb094683f587af0b34673781873ed2630bc667a815435339154cd3",
+        "snapshotSha256": "ffde81b1a1065c0ec7eb62a283ae05e46b6d7abd7913c8010d5fcbd1654fdff8",
         "damage": 100,
         "expected": {
           "id": "cure-military",
           "anchor": {
-            "x": 1837.0435791015625,
+            "x": 1837.0133056640625,
             "y": 0.7099999785423279,
-            "z": 16.51117706298828,
-            "yaw": -0.40218317179331176
+            "z": 16.504608154296875,
+            "yaw": -0.40191598172659504
           },
           "gates": {},
           "racks": {
@@ -737,24 +739,25 @@
               "weapon.kick",
               "weapon.machete",
               "weapon.hunting-rifle",
-              "weapon.molotov"
+              "weapon.molotov",
+              "weapon.nail-gun"
             ]
           },
           "followers": [],
           "pickups": [
-            285,
-            298
+            268,
+            281
           ],
           "removedPickups": [],
           "cure": false,
           "bossHp": 3000,
-          "bossMode": "coarse"
+          "bossMode": "detailed"
         },
         "observed": {
           "id": "cure-military",
           "position": {
-            "x": 1837.0435791015625,
-            "z": 16.51117706298828
+            "x": 1837.0133056640625,
+            "z": 16.504608154296875
           },
           "gates": {},
           "racks": {
@@ -765,14 +768,15 @@
               "weapon.kick",
               "weapon.machete",
               "weapon.hunting-rifle",
-              "weapon.molotov"
+              "weapon.molotov",
+              "weapon.nail-gun"
             ]
           },
           "followerMismatches": [],
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": false,
-          "bossMode": "coarse",
+          "bossMode": "detailed",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -791,15 +795,15 @@
       "value": {
         "checkpoint": "cure-military",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "f2da97ba48fb094683f587af0b34673781873ed2630bc667a815435339154cd3",
+        "snapshotSha256": "ffde81b1a1065c0ec7eb62a283ae05e46b6d7abd7913c8010d5fcbd1654fdff8",
         "damage": 100,
         "expected": {
           "id": "cure-military",
           "anchor": {
-            "x": 1837.0435791015625,
+            "x": 1837.0133056640625,
             "y": 0.7099999785423279,
-            "z": 16.51117706298828,
-            "yaw": -0.40218317179331176
+            "z": 16.504608154296875,
+            "yaw": -0.40191598172659504
           },
           "gates": {},
           "racks": {
@@ -810,24 +814,25 @@
               "weapon.kick",
               "weapon.machete",
               "weapon.hunting-rifle",
-              "weapon.molotov"
+              "weapon.molotov",
+              "weapon.nail-gun"
             ]
           },
           "followers": [],
           "pickups": [
-            285,
-            298
+            268,
+            281
           ],
           "removedPickups": [],
           "cure": false,
           "bossHp": 3000,
-          "bossMode": "coarse"
+          "bossMode": "detailed"
         },
         "observed": {
           "id": "cure-military",
           "position": {
-            "x": 1837.0435791015625,
-            "z": 16.51117706298828
+            "x": 1837.0133056640625,
+            "z": 16.504608154296875
           },
           "gates": {},
           "racks": {
@@ -838,14 +843,15 @@
               "weapon.kick",
               "weapon.machete",
               "weapon.hunting-rifle",
-              "weapon.molotov"
+              "weapon.molotov",
+              "weapon.nail-gun"
             ]
           },
           "followerMismatches": [],
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": false,
-          "bossMode": "coarse",
+          "bossMode": "detailed",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -864,15 +870,15 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "b32a925bccc9b9f9285bc45ef4962196a4dbdee2fabb70b6d84fb448718f91ab",
+        "snapshotSha256": "290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
           "anchor": {
             "x": 2706.58154296875,
             "y": 0.7099999785423279,
-            "z": 57.051963806152344,
-            "yaw": 4.923923174206863
+            "z": 57.05187225341797,
+            "yaw": -1.3592714302209803
           },
           "gates": {},
           "racks": {
@@ -884,12 +890,13 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle"
             ]
           },
           "followers": [],
           "pickups": [
-            459
+            454
           ],
           "removedPickups": [],
           "cure": false,
@@ -900,7 +907,7 @@
           "id": "cure-research-entry",
           "position": {
             "x": 2706.58154296875,
-            "z": 57.051963806152344
+            "z": 57.05187225341797
           },
           "gates": {},
           "racks": {
@@ -912,6 +919,7 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle"
             ]
           },
@@ -938,15 +946,15 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "b32a925bccc9b9f9285bc45ef4962196a4dbdee2fabb70b6d84fb448718f91ab",
+        "snapshotSha256": "290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
           "anchor": {
             "x": 2706.58154296875,
             "y": 0.7099999785423279,
-            "z": 57.051963806152344,
-            "yaw": 4.923923174206863
+            "z": 57.05187225341797,
+            "yaw": -1.3592714302209803
           },
           "gates": {},
           "racks": {
@@ -958,12 +966,13 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle"
             ]
           },
           "followers": [],
           "pickups": [
-            459
+            454
           ],
           "removedPickups": [],
           "cure": false,
@@ -974,7 +983,7 @@
           "id": "cure-research-entry",
           "position": {
             "x": 2706.58154296875,
-            "z": 57.051963806152344
+            "z": 57.05187225341797
           },
           "gates": {},
           "racks": {
@@ -986,6 +995,7 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle"
             ]
           },
@@ -1012,15 +1022,15 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "b32a925bccc9b9f9285bc45ef4962196a4dbdee2fabb70b6d84fb448718f91ab",
+        "snapshotSha256": "290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
           "anchor": {
             "x": 2706.58154296875,
             "y": 0.7099999785423279,
-            "z": 57.051963806152344,
-            "yaw": 4.923923174206863
+            "z": 57.05187225341797,
+            "yaw": -1.3592714302209803
           },
           "gates": {},
           "racks": {
@@ -1032,12 +1042,13 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle"
             ]
           },
           "followers": [],
           "pickups": [
-            459
+            454
           ],
           "removedPickups": [],
           "cure": false,
@@ -1048,7 +1059,7 @@
           "id": "cure-research-entry",
           "position": {
             "x": 2706.58154296875,
-            "z": 57.051963806152344
+            "z": 57.05187225341797
           },
           "gates": {},
           "racks": {
@@ -1060,6 +1071,7 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle"
             ]
           },
@@ -1086,15 +1098,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "68467dd8b6b9c014df813a1af91baba1c99ed94fd749aa138609595c6afcadaa",
+        "snapshotSha256": "54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3975.138427734375,
+            "x": 3989.4677734375,
             "y": 0.7099999785423279,
-            "z": -7.812593936920166,
-            "yaw": 0.025128583083078703
+            "z": -22.817399978637695,
+            "yaw": -0.9969331639741618
           },
           "gates": {},
           "racks": {
@@ -1105,10 +1117,10 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle",
               "weapon.handgun",
               "weapon.shotgun",
-              "weapon.nail-gun",
               "weapon.flamethrower",
               "weapon.rocket-launcher",
               "weapon.pipe-bomb"
@@ -1118,14 +1130,14 @@
           "pickups": [],
           "removedPickups": [],
           "cure": false,
-          "bossHp": 1072.8151487356931,
+          "bossHp": 1108.65,
           "bossMode": "close"
         },
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3975.138427734375,
-            "z": -7.812593936920166
+            "x": 3989.4677734375,
+            "z": -22.817399978637695
           },
           "gates": {},
           "racks": {
@@ -1136,10 +1148,10 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle",
               "weapon.handgun",
               "weapon.shotgun",
-              "weapon.nail-gun",
               "weapon.flamethrower",
               "weapon.rocket-launcher",
               "weapon.pipe-bomb"
@@ -1149,8 +1161,8 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": false,
-          "bossMode": "dead",
-          "bossHp": 0
+          "bossMode": "close",
+          "bossHp": 1108.65
         },
         "positionError": 0,
         "gateMatch": true,
@@ -1168,15 +1180,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "68467dd8b6b9c014df813a1af91baba1c99ed94fd749aa138609595c6afcadaa",
+        "snapshotSha256": "54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3975.138427734375,
+            "x": 3989.4677734375,
             "y": 0.7099999785423279,
-            "z": -7.812593936920166,
-            "yaw": 0.025128583083078703
+            "z": -22.817399978637695,
+            "yaw": -0.9969331639741618
           },
           "gates": {},
           "racks": {
@@ -1187,10 +1199,10 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle",
               "weapon.handgun",
               "weapon.shotgun",
-              "weapon.nail-gun",
               "weapon.flamethrower",
               "weapon.rocket-launcher",
               "weapon.pipe-bomb"
@@ -1200,14 +1212,14 @@
           "pickups": [],
           "removedPickups": [],
           "cure": false,
-          "bossHp": 1072.8151487356931,
+          "bossHp": 1108.65,
           "bossMode": "close"
         },
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3975.138427734375,
-            "z": -7.812593936920166
+            "x": 3989.4677734375,
+            "z": -22.817399978637695
           },
           "gates": {},
           "racks": {
@@ -1218,10 +1230,10 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle",
               "weapon.handgun",
               "weapon.shotgun",
-              "weapon.nail-gun",
               "weapon.flamethrower",
               "weapon.rocket-launcher",
               "weapon.pipe-bomb"
@@ -1231,8 +1243,8 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": false,
-          "bossMode": "dead",
-          "bossHp": 0
+          "bossMode": "close",
+          "bossHp": 1108.65
         },
         "positionError": 0,
         "gateMatch": true,
@@ -1246,19 +1258,19 @@
       "clause": "cure and boss HP/death snapshot at cure-disperse-ready",
       "tier": "high",
       "policy": "checkpoint-death-fixture",
-      "status": "FAIL",
+      "status": "PASS",
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "68467dd8b6b9c014df813a1af91baba1c99ed94fd749aa138609595c6afcadaa",
+        "snapshotSha256": "54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3975.138427734375,
+            "x": 3989.4677734375,
             "y": 0.7099999785423279,
-            "z": -7.812593936920166,
-            "yaw": 0.025128583083078703
+            "z": -22.817399978637695,
+            "yaw": -0.9969331639741618
           },
           "gates": {},
           "racks": {
@@ -1269,10 +1281,10 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle",
               "weapon.handgun",
               "weapon.shotgun",
-              "weapon.nail-gun",
               "weapon.flamethrower",
               "weapon.rocket-launcher",
               "weapon.pipe-bomb"
@@ -1282,14 +1294,14 @@
           "pickups": [],
           "removedPickups": [],
           "cure": false,
-          "bossHp": 1072.8151487356931,
+          "bossHp": 1108.65,
           "bossMode": "close"
         },
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3975.138427734375,
-            "z": -7.812593936920166
+            "x": 3989.4677734375,
+            "z": -22.817399978637695
           },
           "gates": {},
           "racks": {
@@ -1300,10 +1312,10 @@
               "weapon.machete",
               "weapon.hunting-rifle",
               "weapon.molotov",
+              "weapon.nail-gun",
               "weapon.assault-rifle",
               "weapon.handgun",
               "weapon.shotgun",
-              "weapon.nail-gun",
               "weapon.flamethrower",
               "weapon.rocket-launcher",
               "weapon.pipe-bomb"
@@ -1313,8 +1325,8 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": false,
-          "bossMode": "dead",
-          "bossHp": 0
+          "bossMode": "close",
+          "bossHp": 1108.65
         },
         "positionError": 0,
         "gateMatch": true,
@@ -1332,8 +1344,8 @@
     "cure-complex: TypeError: Cannot read properties of undefined (reading 'id')"
   ],
   "control": {
-    "observed": "f888020e",
-    "control": "f888020e",
+    "observed": "4ca7ceaf",
+    "control": "4ca7ceaf",
     "identical": true
   }
 }
