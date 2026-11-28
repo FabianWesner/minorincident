@@ -64,6 +64,16 @@ export const l8Route: readonly L8RouteStage[] = [
   { id: 'elephant', zone: { x0: 82, z0: 39, x1: 110, z1: 67 }, entry: null, exit: null,
     nodes: [{ x: 82, z: -32 }, { x: 96, z: -30 }, { x: 96, z: 40 }, { x: 96, z: 43 }], text: 'Enter the elephant yard', clearedLine: 'L8.route-elephant' },
 ];
+/** Enclosure footprints (habitat plus its fence line) in world metres: layout dressing and the threat audit's sealed-pen proof. */
+export const l8EnclosureFootprints = [
+  { id: 'lion', x0: -82, z0: -54, x1: -38, z1: -10 },
+  { id: 'flamingo', x0: -16, z0: -54, x1: 16, z1: -10 },
+  { id: 'zebra', x0: 38, z0: 10, x1: 82, z1: 54 },
+  { id: 'gorilla', x0: 38, z0: -54, x1: 82, z1: -10 },
+  { id: 'monkey', x0: -22, z0: 4, x1: 10, z1: 36 },
+  { id: 'elephant', x0: -82, z0: 10, x1: -38, z1: 54 },
+  { id: 'elephant-arena', x0: 82, z0: 39, x1: 110, z1: 67 },
+] as const;
 /** The plaza's three doors shut once the group stands inside the plaza cell after the breach hold. */
 export const l8PlazaGates = {
   w: { x: -14, z: 0, halfX: .25, halfZ: 3 }, e: { x: 14, z: 0, halfX: .25, halfZ: 3 }, s: { x: 24, z: 12, halfX: 2.5, halfZ: .25 },

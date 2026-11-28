@@ -1,19 +1,11 @@
 import { worldAssets } from '../../assets/worldDefinitions';
-import { l8BossArenas } from '../../data/l8Bosses';
+import { l8BossArenas, l8EnclosureFootprints } from '../../data/l8Bosses';
 import type { DistrictLayout, Placement } from '../districts/types';
 /** Encounter cover is installed before physics/destruction assembly, with the same stable IDs on both tiers. */
 export function levelEightLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   return structuredClone(layouts).map(layout => {
     if (layout.district !== 'D-ZOO' || layout.placements.some(p => p.id === 'l8-gorilla-pillar-0')) return layout;
-    const cages = [
-      { id: 'lion', x0: -82, z0: -54, x1: -38, z1: -10 },
-      { id: 'flamingo', x0: -16, z0: -54, x1: 16, z1: -10 },
-      { id: 'zebra', x0: 38, z0: 10, x1: 82, z1: 54 },
-      { id: 'gorilla', x0: 38, z0: -54, x1: 82, z1: -10 },
-      { id: 'monkey', x0: -22, z0: 4, x1: 10, z1: 36 },
-      { id: 'elephant', x0: -82, z0: 10, x1: -38, z1: 54 },
-      { id: 'elephant-arena', x0: 82, z0: 39, x1: 110, z1: 67 },
-    ];
+    const cages = l8EnclosureFootprints;
     const insideCage = (p: Placement) => cages.some(c => p.position[0] >= c.x0 && p.position[0] <= c.x1 && p.position[2] >= c.z0 && p.position[2] <= c.z1);
     // Generic plaza dressing in a cage makes the habitats read as public parks.
     // Remove those fittings before adding the authored enclosure dressing below.

@@ -1,0 +1,1068 @@
+{
+ "tool": "tools/qa/diag/l8-elephant-pen-proof.ts",
+ "pass": true,
+ "rows": [
+  {
+   "tier": "low",
+   "clearance": 0.35,
+   "label": "elephant spawn",
+   "at": {
+    "x": -45,
+    "z": 14
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -45.8,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -41.5,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -49,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -42,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -48.7,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.35,
+   "label": "negative control: flamingo pen with route gates open",
+   "cells": 225076,
+   "bbox": {
+    "x0": -149.25,
+    "z0": -119.25,
+    "x1": 149.25,
+    "z1": 119.25
+   },
+   "footprint": {
+    "id": "flamingo",
+    "x0": -16,
+    "z0": -54,
+    "x1": 16,
+    "z1": -10
+   },
+   "insideFootprint": false,
+   "observerSealed": false
+  },
+  {
+   "tier": "low",
+   "clearance": 0.65,
+   "label": "elephant spawn",
+   "at": {
+    "x": -45,
+    "z": 14
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -45.8,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -41.5,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -49,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -42,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -48.7,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 0.65,
+   "label": "negative control: flamingo pen with route gates open",
+   "cells": 207086,
+   "bbox": {
+    "x0": -149.25,
+    "z0": -119.25,
+    "x1": 149.25,
+    "z1": 119.25
+   },
+   "footprint": {
+    "id": "flamingo",
+    "x0": -16,
+    "z0": -54,
+    "x1": 16,
+    "z1": -10
+   },
+   "insideFootprint": false,
+   "observerSealed": false
+  },
+  {
+   "tier": "low",
+   "clearance": 1.2,
+   "label": "elephant spawn",
+   "at": {
+    "x": -45,
+    "z": 14
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -45.8,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -41.5,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -49,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -42,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -48.7,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "low",
+   "clearance": 1.2,
+   "label": "negative control: flamingo pen with route gates open",
+   "cells": 164563,
+   "bbox": {
+    "x0": -148.25,
+    "z0": -118.25,
+    "x1": 148.25,
+    "z1": 118.25
+   },
+   "footprint": {
+    "id": "flamingo",
+    "x0": -16,
+    "z0": -54,
+    "x1": 16,
+    "z1": -10
+   },
+   "insideFootprint": false,
+   "observerSealed": false
+  },
+  {
+   "tier": "high",
+   "clearance": 0.35,
+   "label": "elephant spawn",
+   "at": {
+    "x": -45,
+    "z": 14
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -45.8,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -41.5,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -49,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -42,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.35,
+   "label": "worst sample",
+   "at": {
+    "x": -48.7,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6608,
+   "bbox": {
+    "x0": -81.25,
+    "z0": 12.75,
+    "x1": -38.75,
+    "z1": 51.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.35,
+   "label": "negative control: flamingo pen with route gates open",
+   "cells": 225076,
+   "bbox": {
+    "x0": -149.25,
+    "z0": -119.25,
+    "x1": 149.25,
+    "z1": 119.25
+   },
+   "footprint": {
+    "id": "flamingo",
+    "x0": -16,
+    "z0": -54,
+    "x1": 16,
+    "z1": -10
+   },
+   "insideFootprint": false,
+   "observerSealed": false
+  },
+  {
+   "tier": "high",
+   "clearance": 0.65,
+   "label": "elephant spawn",
+   "at": {
+    "x": -45,
+    "z": 14
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -45.8,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -41.5,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -49,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -42,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.65,
+   "label": "worst sample",
+   "at": {
+    "x": -48.7,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 6208,
+   "bbox": {
+    "x0": -80.75,
+    "z0": 13.25,
+    "x1": -39.25,
+    "z1": 50.75
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 0.65,
+   "label": "negative control: flamingo pen with route gates open",
+   "cells": 207086,
+   "bbox": {
+    "x0": -149.25,
+    "z0": -119.25,
+    "x1": 149.25,
+    "z1": 119.25
+   },
+   "footprint": {
+    "id": "flamingo",
+    "x0": -16,
+    "z0": -54,
+    "x1": 16,
+    "z1": -10
+   },
+   "insideFootprint": false,
+   "observerSealed": false
+  },
+  {
+   "tier": "high",
+   "clearance": 1.2,
+   "label": "elephant spawn",
+   "at": {
+    "x": -45,
+    "z": 14
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -45.8,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -41.5,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -49,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -42,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 1.2,
+   "label": "worst sample",
+   "at": {
+    "x": -48.7,
+    "z": 13.7
+   },
+   "elephantRadius": 1.2,
+   "cells": 5718,
+   "bbox": {
+    "x0": -80.25,
+    "z0": 13.75,
+    "x1": -39.75,
+    "z1": 50.25
+   },
+   "footprint": {
+    "id": "elephant",
+    "x0": -82,
+    "z0": 10,
+    "x1": -38,
+    "z1": 54
+   },
+   "insideFootprint": true,
+   "observerSealed": true
+  },
+  {
+   "tier": "high",
+   "clearance": 1.2,
+   "label": "negative control: flamingo pen with route gates open",
+   "cells": 164563,
+   "bbox": {
+    "x0": -148.25,
+    "z0": -118.25,
+    "x1": 148.25,
+    "z1": 118.25
+   },
+   "footprint": {
+    "id": "flamingo",
+    "x0": -16,
+    "z0": -54,
+    "x1": 16,
+    "z1": -10
+   },
+   "insideFootprint": false,
+   "observerSealed": false
+  }
+ ]
+}
