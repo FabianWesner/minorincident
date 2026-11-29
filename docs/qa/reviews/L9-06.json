@@ -1,43 +1,33 @@
 {
   "row": "L9-06",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
   "clauses": [
     {
-      "clause": "APC cannot wedge off-road before the bridge; no giant flat arrow over it; HUD bar matches durability.",
+      "clause": "HUD bar matches durability",
       "verdict": "PASS",
-      "note": "Both physical normal-damage WASD routes contact and escape all three tent/bus/checkpoint obstacles using ordinary reverse/steering. Escape speeds5.8784–5.9231m/s, durability980/970/930low and980/970/910high. Twelve personally reviewed escaped-view frames at both tiers and zoom0.5/1.5 show matching HUD text and bar fill, and no giant flat world arrow. Dense input/event ledgers cover each recovery; no relocation, cheats or route skip."
+      "note": "Bar fill matches the number in every frame (1000 full green, 760 ~3/4, 410 amber, 150/200 red CRITICAL)."
+    },
+    {
+      "clause": "No giant flat arrow over the APC",
+      "verdict": "PASS",
+      "note": "None over the APC in 14 L9 frames; a road-direction decal arrow lies beside the route at the evacuation gate (t10832 countryside, t8128) - separate from the vehicle."
+    },
+    {
+      "clause": "APC cannot wedge off-road before the bridge",
+      "verdict": "P",
+      "note": "No wedge happened in 10 runs (no off-road stuck flags, max no-progress 10.5 s); deliberate off-road driving was not tried."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L9-06/low-physical.json.gz",
-      "sha256": "6177f5822fa3cc2962017981444ce8db60b0f0e94618273443b0da846da43384",
-      "what": "Both physical normal-damage WASD routes contact and escape all three tent/bus/checkpoint obstacles using ordinary reverse/steering. Escape speeds5.8784–5.9231m/s, durability980/970/930low and980/970/910high. Twelve personally reviewed escaped-view frames at both tiers and zoom0.5/1.5 show matching HUD text and bar fill, and no giant flat world arrow. Dense input/event ledgers cover each recovery; no relocation, cheats or route skip."
-    },
-    {
-      "file": "docs/reports/final-c/L9-06/high-physical.json.gz",
-      "sha256": "0537a8209bee1ab7f9414e84e855a6dd1c0619d5931919de797aa2d8e6092ff6",
-      "what": "Both physical normal-damage WASD routes contact and escape all three tent/bus/checkpoint obstacles using ordinary reverse/steering. Escape speeds5.8784–5.9231m/s, durability980/970/930low and980/970/910high. Twelve personally reviewed escaped-view frames at both tiers and zoom0.5/1.5 show matching HUD text and bar fill, and no giant flat world arrow. Dense input/event ledgers cover each recovery; no relocation, cheats or route skip."
-    },
-    {
-      "file": "docs/reports/final-c/L9-06/wedge-producer.mjs",
-      "sha256": "0d638319b9321cee8713f94ad3e6b5f60ad422d3068330b08fb64f0e766d6d76",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L9-06/sweep-c5-l9-wedge-producer.ts",
-      "sha256": "7ccf806698e1dffc920a9a6457767af12e2853a152067f607f3a159796889c2f",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L9-06/capture-review.json",
-      "sha256": "f21398a8e02641bb6e42185050f791bbbdba78bab0d5c32ea15fba016b38ae04",
-      "what": "Both physical normal-damage WASD routes contact and escape all three tent/bus/checkpoint obstacles using ordinary reverse/steering. Escape speeds5.8784–5.9231m/s, durability980/970/930low and980/970/910high. Twelve personally reviewed escaped-view frames at both tiers and zoom0.5/1.5 show matching HUD text and bar fill, and no giant flat world arrow. Dense input/event ledgers cover each recovery; no relocation, cheats or route skip."
+      "file": "docs/reports/c7-l8l9/sheets/L9-06.jpg",
+      "what": "L9 high t5414: APC armor 150/1000 CRITICAL bar, smoke",
+      "sha256": "51a139ffa03259fb1d1f1d162a0470cbc958ee12b3b3628db27ea1155c36ff82"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51"
+  "notes": "P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
 }

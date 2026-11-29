@@ -1,0 +1,28 @@
+{
+  "row": "L9-12",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Barricades break/stop; road tanker+overpass choice, countryside fire line, shortcut zebra stampede and ditch jump; same bridgehead",
+      "verdict": "P",
+      "note": "All three routes completed at both tiers to the same bridgehead (6/6 finished, 1 death). Seen: sandbag pallets and burning wrecks on the countryside dirt road (t5418), an infected zebra beside the shortcut APC (t5419), barricades and a school bus at the gate. Tanker/overpass choice, fire line timing, stampede and ditch jump were not individually verified."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/c7-l8l9/sheets/L9-12.jpg",
+      "what": "L9 high countryside t5418: dirt road, sandbag pallets, wrecks, APC 790/1000",
+      "sha256": "57be215991bcfaaf3e91c94a5a7ff29595606905deb1ff2d88d806a071f77358"
+    },
+    {
+      "file": "docs/reports/c7-l8l9/runs/c7-L9-high-dry-shortcut-summary.json",
+      "what": "shortcut run finished at tick 14635, 0 deaths",
+      "sha256": "22ebf3f2fb54cce9e69e6dd70d1abd9b1f762b71e1a5ffb631c149122f16454d"
+    }
+  ],
+  "notes": "P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+}

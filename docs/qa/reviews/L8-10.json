@@ -1,63 +1,33 @@
 {
   "row": "L8-10",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
   "clauses": [
     {
-      "clause": "L8 → L9 handover ≤ 6 s inside the same APC (durability kept).",
-      "verdict": "PASS",
-      "note": "Current production continueCampaign completes in3.7427s low/3.6644s high, both<=6s. Actual native production transport preserves sameAPC721/466 and durability990/1000. Outgoing L8 fullyresident6s; timer includes teardown/clone/load/settings/first L9 frame. Exclusive pool/quiet preflight passed; foreign one-CPU L4 native runner explicitly disclosed, so no pristine-idle claim. Earlier shared-load diagnostics excluded; no best-of replacement."
+      "clause": "L8 to L9 handover <= 6 s inside the same APC",
+      "verdict": "P",
+      "note": "Fixture continueCampaign(8)->(9) from this head's L8 completion save: 4617 ms (low) and 4481 ms (high, low save), vehicle id 425 kept, HP 1000/1000 kept, 25 passengers. The driver's own frame log shows the L9 load at 1283 ms. Measured while other lanes may load the Mac (row is tagged perf-quiet-window) and only at full APC HP, so durability carry-over of a damaged hull is not shown."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L8-10/quiet-arrival-producer.ts",
-      "sha256": "a30ff8dc6d94277f3a3cde744515e7410dcea2da46edfda1045800d5c7a18d71",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+      "file": "docs/reports/c7-l8l9/runs/handover-low.json",
+      "what": "result.ms 4617, carId 425, hp 1000, passengers 25",
+      "sha256": "128b3c4373203cb42bee8c7e07bb0a65b67f91e0260cd836a526ddf64589851e"
     },
     {
-      "file": "docs/reports/final-c/L8-10/high-handover.json.gz",
-      "sha256": "d19bfa5a800ba767cc1591ebca5b08dcf5f1bcb3b9295fffa44ff091f7ef3f80",
-      "what": "Current production continueCampaign completes in3.7427s low/3.6644s high, both<=6s. Actual native production transport preserves sameAPC721/466 and durability990/1000. Outgoing L8 fullyresident6s; timer includes teardown/clone/load/settings/first L9 frame. Exclusive pool/quiet preflight passed; foreign one-CPU L4 native runner explicitly disclosed, so no pristine-idle claim. Earlier shared-load diagnostics excluded; no best-of replacement."
+      "file": "docs/reports/c7-l8l9/runs/handover-high.json",
+      "what": "result.ms 4481",
+      "sha256": "9840da6a84babed9c2eabf08ea83c44b6ad8ed6990bd5cf8e971e76b6c9872be"
     },
     {
-      "file": "docs/reports/final-c/L8-10/low-handover.json.gz",
-      "sha256": "8afd1a43b56c4899a263a70d7beb84fbfb1313c6a15e97dfe40061a80d88ca15",
-      "what": "Current production continueCampaign completes in3.7427s low/3.6644s high, both<=6s. Actual native production transport preserves sameAPC721/466 and durability990/1000. Outgoing L8 fullyresident6s; timer includes teardown/clone/load/settings/first L9 frame. Exclusive pool/quiet preflight passed; foreign one-CPU L4 native runner explicitly disclosed, so no pristine-idle claim. Earlier shared-load diagnostics excluded; no best-of replacement."
-    },
-    {
-      "file": "docs/reports/final-c/L8-10/coverage.json",
-      "sha256": "e1cc96524c0a34b91cab2ed3488535d250f113ab9302be0b0843b14bf3ba8192",
-      "what": "Current production continueCampaign completes in3.7427s low/3.6644s high, both<=6s. Actual native production transport preserves sameAPC721/466 and durability990/1000. Outgoing L8 fullyresident6s; timer includes teardown/clone/load/settings/first L9 frame. Exclusive pool/quiet preflight passed; foreign one-CPU L4 native runner explicitly disclosed, so no pristine-idle claim. Earlier shared-load diagnostics excluded; no best-of replacement."
-    },
-    {
-      "file": "docs/reports/final-c/L8-10/exclusive-admission.log",
-      "sha256": "cef90c450ab1ffde414176defb91f3b4cbae53147c314a80a5649b668d781eb6",
-      "what": "Current production continueCampaign completes in3.7427s low/3.6644s high, both<=6s. Actual native production transport preserves sameAPC721/466 and durability990/1000. Outgoing L8 fullyresident6s; timer includes teardown/clone/load/settings/first L9 frame. Exclusive pool/quiet preflight passed; foreign one-CPU L4 native runner explicitly disclosed, so no pristine-idle claim. Earlier shared-load diagnostics excluded; no best-of replacement."
-    },
-    {
-      "file": "docs/reports/final-c/L8-10/capture-review.json",
-      "sha256": "4539174594fddb0f4d46c34989e5816a93026fe6ad0a13c687f4d9fb3e48b4d1",
-      "what": "Current production continueCampaign completes in3.7427s low/3.6644s high, both<=6s. Actual native production transport preserves sameAPC721/466 and durability990/1000. Outgoing L8 fullyresident6s; timer includes teardown/clone/load/settings/first L9 frame. Exclusive pool/quiet preflight passed; foreign one-CPU L4 native runner explicitly disclosed, so no pristine-idle claim. Earlier shared-load diagnostics excluded; no best-of replacement."
-    },
-    {
-      "file": "docs/reports/final-c/campaign/L9-low-transport-campaign.json.gz",
-      "sha256": "e6fdcb495e05d0f84cc4df11ac18a02633e4679ee367da41d4486ee4fd1c2e58",
-      "what": "Current production continueCampaign completes in3.7427s low/3.6644s high, both<=6s. Actual native production transport preserves sameAPC721/466 and durability990/1000. Outgoing L8 fullyresident6s; timer includes teardown/clone/load/settings/first L9 frame. Exclusive pool/quiet preflight passed; foreign one-CPU L4 native runner explicitly disclosed, so no pristine-idle claim. Earlier shared-load diagnostics excluded; no best-of replacement."
-    },
-    {
-      "file": "docs/reports/final-c/campaign/L9-high-transport-campaign.json.gz",
-      "sha256": "af824d96c409f254222c0933dc5dbb60e8fa8a32095a672fbf784126e9cc90da",
-      "what": "Current production continueCampaign completes in3.7427s low/3.6644s high, both<=6s. Actual native production transport preserves sameAPC721/466 and durability990/1000. Outgoing L8 fullyresident6s; timer includes teardown/clone/load/settings/first L9 frame. Exclusive pool/quiet preflight passed; foreign one-CPU L4 native runner explicitly disclosed, so no pristine-idle claim. Earlier shared-load diagnostics excluded; no best-of replacement."
-    },
-    {
-      "file": "docs/reports/final-c/campaign/transport-boundaries.json",
-      "sha256": "3581d1cde566ca104afb55f95e21c312e5f52bebd35368ba97773a7e509449cf",
-      "what": "Current production continueCampaign completes in3.7427s low/3.6644s high, both<=6s. Actual native production transport preserves sameAPC721/466 and durability990/1000. Outgoing L8 fullyresident6s; timer includes teardown/clone/load/settings/first L9 frame. Exclusive pool/quiet preflight passed; foreign one-CPU L4 native runner explicitly disclosed, so no pristine-idle claim. Earlier shared-load diagnostics excluded; no best-of replacement."
+      "file": "docs/reports/c7-l8l9/sheets/L8-10.jpg",
+      "what": "Level 9 loading card captured at the handover",
+      "sha256": "7759f0c11f76a7df9662102a5225db102045e3eb8cacd9b9730f991d3879cc0f"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "3f346fc1f0af18cb190b29844498febc36a720450de65904caad638582d717b9"
+  "notes": "Margin 1.4 s to the limit; re-time in a quiet window.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
 }

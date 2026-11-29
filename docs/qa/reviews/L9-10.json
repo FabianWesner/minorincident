@@ -1,0 +1,23 @@
+{
+  "row": "L9-10",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Moving mixed infected admitted >= 100 m from the APC, outside the zoom-0.5 frame, never first appear idle",
+      "verdict": "P",
+      "note": "Not measured. Frames at zoom 1.5 show infected already at the APC after the first minute; admission distance needs the native ledger plus a zoom-0.5 strip."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/c7-l8l9/sheets/L9-11.jpg",
+      "what": "L9 high t2709: first boarder on the hull, packs on the minimap",
+      "sha256": "8592abce4f7c21458a70d5cbbc77b167d90f6d74926ffc58675c3b09bc51df49"
+    }
+  ],
+  "notes": "P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+}

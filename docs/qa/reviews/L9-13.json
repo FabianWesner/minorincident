@@ -1,0 +1,23 @@
+{
+  "row": "L9-13",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Repair only while E held in the bay, +300 over 20 s, hatch fight, skippable",
+      "verdict": "P",
+      "note": "Not reached: the ordinary routes skip the optional bay (native 0 held ticks) and the driver never stops there."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/c7-l8l9/runs/c7-L9-low-summary.json",
+      "what": "default low run summary (no pit-stop step)",
+      "sha256": "84837d93ededa757968c4c64794eba367a3b78ccf660e7b487201eb4b15f03ce"
+    }
+  ],
+  "notes": "Needs a pit-stop fixture.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+}

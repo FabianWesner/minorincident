@@ -1,0 +1,23 @@
+{
+  "row": "L9-11",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Hull boarders: 3 s climb, 10 HP per second, shaken off by steering/scrape/handbrake; low durability opens extra slots",
+      "verdict": "P",
+      "note": "Boarders ('Leaper on the hull - swerve hard or handbrake (Space) to throw it off', 'Shake off boarders') appear on every route and tier with a health bar over the figure (high t2709, low t4219); the drain is visible in the HUD. Climb time, damage cadence and shake-off were not measured."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/c7-l8l9/sheets/L9-11.jpg",
+      "what": "L9 high t2709: infected on the hull, objective text with handbrake hint, APC 760/1000",
+      "sha256": "8592abce4f7c21458a70d5cbbc77b167d90f6d74926ffc58675c3b09bc51df49"
+    }
+  ],
+  "notes": "P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+}

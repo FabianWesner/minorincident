@@ -1,43 +1,33 @@
 {
   "row": "L8-07",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
   "clauses": [
     {
-      "clause": "≥ 2 escape paths ≥ 2.5 m wide from each enclosure; marker points at the APC (fixed).",
+      "clause": "Route through six enclosures with per-leg marker text, no later arena reachable early",
       "verdict": "PASS",
-      "note": "All five enclosures at both tiers have distinct north/south interior-to-gate and onward APC paths with production NavGrid clearance radius1.25m (diameter2.5m). All20 explicit gate crossings and both endpoint/path checks pass; inserted gate-width slabs reject each crossing. Current ordinary native marker observations hold exit at(96.71,76.275), zero displacement across2063low/2346high marked escape ticks. No route steering or nearest-entrance substitution is inferred."
+      "note": "Low run walked the whole chain with real input: flamingo (tick 4651-5844), lion (6596-7122), monkey (8265-8839), zebra (11403-14239), gorilla (15122-22587), elephant (24294-25019), APC; HUD leg text at every step ('Enter the flamingo pond', 'Enter the lion habitat', 'Enter the primate yard', 'Enter the zebra paddock', 'Enter the gorilla house', 'Enter the elephant yard', 'Lead the group to the armored vehicle'). High run walked the same chain up to the gorilla. No fence-crossing marker seen."
+    },
+    {
+      "clause": "Two gates >= 2.5 m per enclosure (one in, one out); exit opens on clear, entry shuts",
+      "verdict": "P",
+      "note": "Only the one route path was walked; gate widths and the second path were not measured in the browser (native paths receipt exists). Entry shutting is visible in the gorilla arena: the escorted group is no longer in frame (high t27106)."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L8-07/paths.json",
-      "sha256": "88952aa84715b0e66ca48caccb7266685a3e4e3c67bf5059728698223c6ef4ab",
-      "what": "All five enclosures at both tiers have distinct north/south interior-to-gate and onward APC paths with production NavGrid clearance radius1.25m (diameter2.5m). All20 explicit gate crossings and both endpoint/path checks pass; inserted gate-width slabs reject each crossing. Current ordinary native marker observations hold exit at(96.71,76.275), zero displacement across2063low/2346high marked escape ticks. No route steering or nearest-entrance substitution is inferred."
+      "file": "docs/reports/c7-l8l9/sheets/L8-07.jpg",
+      "what": "L8 low t8148: escorted group in the fenced boulevard, marker ring ahead 'Enter the primate yard 5 m'",
+      "sha256": "40411efac619de8c75a46726ce2626fc4c8a34a41770a1e527f7a67ee0cbd3bf"
     },
     {
-      "file": "docs/reports/final-c/L8-07/producer.ts",
-      "sha256": "d4ffa162622a847fe1501aee6476efdc0f3a3721159bccdac7be392631ccedf4",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L8-07/markers.json",
-      "sha256": "1851b9274856354e5e476f4b9715c5d8cf3ff60042037e68ab60c727e7f41e59",
-      "what": "All five enclosures at both tiers have distinct north/south interior-to-gate and onward APC paths with production NavGrid clearance radius1.25m (diameter2.5m). All20 explicit gate crossings and both endpoint/path checks pass; inserted gate-width slabs reject each crossing. Current ordinary native marker observations hold exit at(96.71,76.275), zero displacement across2063low/2346high marked escape ticks. No route steering or nearest-entrance substitution is inferred."
-    },
-    {
-      "file": "docs/reports/final-c/native/L8-low-complete.json.gz",
-      "sha256": "96688fdb8d814fe11ac0659a042df65e0712b4d29036c71660281328d7bf593f",
-      "what": "All five enclosures at both tiers have distinct north/south interior-to-gate and onward APC paths with production NavGrid clearance radius1.25m (diameter2.5m). All20 explicit gate crossings and both endpoint/path checks pass; inserted gate-width slabs reject each crossing. Current ordinary native marker observations hold exit at(96.71,76.275), zero displacement across2063low/2346high marked escape ticks. No route steering or nearest-entrance substitution is inferred."
-    },
-    {
-      "file": "docs/reports/final-c/native/L8-high-complete.json.gz",
-      "sha256": "f8a12416068c3832b60c87e347766e4ce6c6f8491a4eb313c097d64976a8519a",
-      "what": "All five enclosures at both tiers have distinct north/south interior-to-gate and onward APC paths with production NavGrid clearance radius1.25m (diameter2.5m). All20 explicit gate crossings and both endpoint/path checks pass; inserted gate-width slabs reject each crossing. Current ordinary native marker observations hold exit at(96.71,76.275), zero displacement across2063low/2346high marked escape ticks. No route steering or nearest-entrance substitution is inferred."
+      "file": "docs/reports/c7-l8l9/runs/c7-L8-low-summary.json",
+      "what": "low run completed the six arenas, 1 death",
+      "sha256": "a2c68aa3b683b3156ae16fd359d5d349d20c65a7295126458568325a39082bc2"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "3f346fc1f0af18cb190b29844498febc36a720450de65904caad638582d717b9"
+  "notes": "Per-leg route PASS; alternate-path/width clause stays P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
 }

@@ -1,0 +1,23 @@
+{
+  "row": "L9-18",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Evacuees already accounted for at the bridgehead; L10 starts with the courier alone + corgi + axe; Sam's radio",
+      "verdict": "P",
+      "note": "All runs end at reach-outskirts (courier on foot with the corgi, 0 evacuees in frame: t10836); the L9-to-L10 handover itself was not played by the driver."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/c7-l8l9/sheets/L9-07.jpg",
+      "what": "L9 high road t10836: courier and corgi alone at the crash site",
+      "sha256": "eb58adbbc39d50d73fa84914ca8ee5e33f897d06cbf4436a621250dcb78f294e"
+    }
+  ],
+  "notes": "P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+}

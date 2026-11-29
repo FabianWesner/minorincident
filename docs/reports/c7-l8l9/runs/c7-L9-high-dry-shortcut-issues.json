@@ -1,0 +1,30 @@
+[
+  {
+    "level": "L9",
+    "tick": 7124,
+    "x": 378.7,
+    "z": 11.3,
+    "severity": "P2",
+    "kind": "enemy-frozen",
+    "text": "Infected #846 in state attack 1.8 m away has not moved for ~5 s",
+    "captures": [
+      "captures/campaign-L9-7124-enemy-frozen.jpg"
+    ],
+    "step": "approach",
+    "objective": "Engine stalled — hold out (0:12) [■■■■■■····] · shoot boarders · E climb out and fight · 79 m"
+  },
+  {
+    "level": "L9",
+    "tick": 7164,
+    "x": 378.7,
+    "z": 11.3,
+    "severity": "P2",
+    "kind": "enemy-frozen",
+    "text": "Infected #875 in state chase 2.5 m away has not moved for ~5 s",
+    "captures": [
+      "captures/campaign-L9-7164-enemy-frozen.jpg"
+    ],
+    "step": "approach",
+    "objective": "Engine stalled — hold out (0:12) [■■■■■■····] · shoot boarders · E climb out and fight · 79 m"
+  }
+]

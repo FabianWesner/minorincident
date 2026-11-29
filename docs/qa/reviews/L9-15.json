@@ -1,0 +1,23 @@
+{
+  "row": "L9-15",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Gate closes after 60 s; late arrival breaks the fence at a cost; passengers disembark and reach the trucks; Sam and the corgi stay",
+      "verdict": "P",
+      "note": "Countdown 'Reach the evacuation gate - 41 s' seen; hatch defence '0/4 -> 3/4 at the trucks' then 'Defense complete' with the bridge phase starting while 3/4 had arrived (the fourth arrives later; native ledger has 4); 'Survivors sprint to the trucks 1/4' shows evacuees leaving the APC (countryside t10832). Late-arrival fence break not exercised."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/c7-l8l9/sheets/L9-15.jpg",
+      "what": "L9 high t8121: hatch defence 25 s, 0/4 at the trucks, infected zebra at the APC",
+      "sha256": "ce0b5eb09038535f238a33042533d6e07f9a77ae7b4c6e8f67a6a937c1de54d7"
+    }
+  ],
+  "notes": "P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+}

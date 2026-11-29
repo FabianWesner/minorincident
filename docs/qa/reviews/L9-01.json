@@ -1,78 +1,43 @@
 {
   "row": "L9-01",
   "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
   "clauses": [
     {
-      "clause": "Driving control ≤ 0.5 s after load; roster + durability carried; corgi never inside the hull; rider's legs inside the cab.",
+      "clause": "Driving control <= 0.5 s after load",
       "verdict": "PASS",
-      "note": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
+      "note": "Fixture: first W key after load; APC speed > 0.05 on the first tick after the key down (both tiers); 4.49 m/s at tick 30, 17.2 m/s at 4 s."
+    },
+    {
+      "clause": "Roster + durability carried",
+      "verdict": "PASS",
+      "note": "Same vehicle id 425, 1000/1000 armor, 25 passengers, HUD 'APC armor 1000 / 1000'."
+    },
+    {
+      "clause": "Corgi never inside the hull; rider's legs inside the cab",
+      "verdict": "PASS",
+      "note": "Corgi flag hidden=true, HUD 'Corgi hiding', no corgi mesh in 6 frames; courier's torso at the window and sneakers visible inside the open cab side (high arrival z1.5, low drive close view), nothing protruding."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L9-01/excluded-default.json",
-      "sha256": "552fc9a09affa8f9d9b586c37966fac8692bfd4eec60b9c6836b141bbc42ba8b",
-      "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
+      "file": "docs/reports/c7-l8l9/sheets/L9-01.jpg",
+      "what": "L9 high arrival (carried from L8), zoom 1.5: APC with courier in the cab, HUD 1000/1000, 'Corgi hiding'",
+      "sha256": "1a2087913301d2b7fb9f23a1ad2a55a1381537c35e959873aedc92c4dd200881"
     },
     {
-      "file": "docs/reports/final-c/L9-01/sweep-c5-l9-arrival-producer.ts",
-      "sha256": "cfa8f487d29c95676a2cb884151b47a2658a80f61e95b26bd259861387eeb6ff",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+      "file": "docs/reports/c7-l8l9/sheets/L9-01b.jpg",
+      "what": "L9 low close view at 4 s of driving: legs and shoes inside the cab",
+      "sha256": "00dbc4f0806053492df83556eeee60437ea278c321e094d4e5e7253898328dad"
     },
     {
-      "file": "docs/reports/final-c/L9-01/high-handover.json.gz",
-      "sha256": "3a1cefea69f8de0cf8601fe46e3d99a693bc563567a6959c43c4d267f3d7c889",
-      "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-    },
-    {
-      "file": "docs/reports/final-c/L9-01/low-handover.json.gz",
-      "sha256": "f1ae4463c52a6da99fa16fbc8cfb6063adb411d2fac9b6b78427271c9989faf8",
-      "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-    },
-    {
-      "file": "docs/reports/final-c/L9-01/coverage.json",
-      "sha256": "0ec58c1505f68689e39e02b43468c5c688da5e709784eb61a6890074c3ef81fd",
-      "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-    },
-    {
-      "file": "docs/reports/final-c/L9-01/excluded-default-producer.ts",
-      "sha256": "0633e088e8ac0082cfcf43e0a7fd5064c55e27ce1adec4369911858c3aa380dc",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L9-01/excluded-default-low.json.gz",
-      "sha256": "75ce76e85685866f50de0b3e968ba35ff90ff63b987f4a26890b14898327d609",
-      "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-    },
-    {
-      "file": "docs/reports/final-c/L9-01/excluded-default-high.json.gz",
-      "sha256": "c080517a737ad5d42b10b9d924d1eb64832e0e89662d03ffd70a19fc652fd210",
-      "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-    },
-    {
-      "file": "docs/reports/final-c/campaign/transport-boundaries.json",
-      "sha256": "3581d1cde566ca104afb55f95e21c312e5f52bebd35368ba97773a7e509449cf",
-      "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-    },
-    {
-      "file": "docs/reports/final-c/campaign/transport-producer.ts",
-      "sha256": "e1c6f8afb9b5371c7c3d0f5afd900136a32bfd70a252925c995a5f85b0265715",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/campaign/L9-low-transport-campaign.json.gz",
-      "sha256": "e6fdcb495e05d0f84cc4df11ac18a02633e4679ee367da41d4486ee4fd1c2e58",
-      "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-    },
-    {
-      "file": "docs/reports/final-c/campaign/L9-high-transport-campaign.json.gz",
-      "sha256": "af824d96c409f254222c0933dc5dbb60e8fa8a32095a672fbf784126e9cc90da",
-      "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
+      "file": "docs/reports/c7-l8l9/runs/handover-high.json",
+      "what": "samples[0..30] speed, inputs, companions hidden",
+      "sha256": "9840da6a84babed9c2eabf08ea83c44b6ad8ed6990bd5cf8e971e76b6c9872be"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51"
+  "notes": "Both tiers, from this head's own L8 completion save.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
 }

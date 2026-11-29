@@ -1,73 +1,23 @@
 {
   "row": "L8-04",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
   "clauses": [
     {
-      "clause": "Breach at 60 s ± 1 tick at ≥ 3 tunnel outlets ≥ 20 m apart within 1 s; **6 / 3 per point** (≥ 18 / ≥ 9); no pop-in.",
-      "verdict": "PASS",
-      "note": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
+      "clause": "Breach at >=3 entry points >=20 m apart within 1 s, 6/3 per point, no pop-in",
+      "verdict": "P",
+      "note": "Not reached: no entrance frame strip was captured. The generic driver stays at the plaza ring; the t2716 frame shows the first wave arriving (corpses, blood). Native breach clock 1200 and 4 outlets already PASS."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L8-04/low-2-physical.json.gz",
-      "sha256": "70ba2b69b59816807929d21272379f2522449d9a57950b32f438d20c59f6688c",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-04/high-3-physical.json.gz",
-      "sha256": "c2dc39a5e6ca6afc76f28678db2e96632e2a9fde035605dd2eb70c78adbaa2b5",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-04/low-3-physical.json.gz",
-      "sha256": "32d4a037949c78a0a98f2b5223fd5047f433356a5950a8f56331783598074780",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-04/high-2-physical.json.gz",
-      "sha256": "ef0c42165f65ea3489f1ef9590e49ff5c617f57068dc12cf060c968681ed3d88",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-04/sweep-c5-l8-breach-producer.ts",
-      "sha256": "75353f0df156b20ab3acf6b8df0446a8abb8c08e3be5173480e62845e6c6e417",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L8-04/high-1-physical.json.gz",
-      "sha256": "6b10b46d1ba9b71ff3ea037d7b0b317566dd46f81bf1ddb2452109707cd46466",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-04/low-0-physical.json.gz",
-      "sha256": "527439463cdff3aa8a47eda3ee465a36e5e8e4b5ea5787cbe8ce16050e83b475",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-04/coverage.json",
-      "sha256": "5548ef8b073b4d3c798e20e0f3e57fa420f24f6f86ea1fa09feac92de7a78c0b",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-04/high-0-physical.json.gz",
-      "sha256": "2c25c6f64b6258961eec36efc9a607d0dceddcf412517c36558c960a1759a263",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-04/low-1-physical.json.gz",
-      "sha256": "9cc71e0a26772f90c76c13555e20299fb2e68975e6a5fa09dc5d89f5efa45af9",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/shared-l8/native.json.gz",
-      "sha256": "c103e65df509435bc174568c6e1fe086708e3a09833b830b225a959096b9de9b",
-      "what": "Current native routes breach at tick3600/60s through4spatially separated actual tunnel outlets. Eight physical WASD mouth approaches (all4outlets×bothtiers) record3tick body/door/admission ledgers through3840: first drawn bodies3low/6high per outlet all within0.901m of a mouth, emerging normally rather than popping into open ground. All8runs complete with0errors; sixteen3600/3630panels inspected. Native admits the actual sequential6high/3low local waves; production source and independent canonical hashes unchanged."
+      "file": "docs/reports/c7-l8l9/sheets/L8-04.jpg",
+      "what": "L8 high t5439: group and courier heading for the flamingo pond after the seal; route text 'Enter the flamingo pond 17 m'",
+      "sha256": "dfe90ffe360020f0d8115407260389beb93603ffca6d053bb4c6725114663e2b"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "3f346fc1f0af18cb190b29844498febc36a720450de65904caad638582d717b9"
+  "notes": "P: needs sweep-c5-l8-breach style entrance strips (their seed save is hash-bound).",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
 }
