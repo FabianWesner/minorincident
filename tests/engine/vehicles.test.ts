@@ -100,6 +100,7 @@ test('enter, drive and exit: door dwell, input ownership (no attacks while drivi
   expect(await vehicleShovesProps(), 'vehicle-to-prop simulation repeats exactly').toEqual(shoved);
   await bikeMountIntent();
   await motorbikeRide();
+  await motorbikeRackReplacedWhileRiding();
   await roadblockFaceInteraction();
   await zooParkedBoarding();
   await zooCheckpointHandoff();
@@ -1077,8 +1078,6 @@ async function bikeMountIntent(): Promise<void> {
     expect(bike.riding, 'E dismounts').toBe(false);
   } finally { world.dispose(); }
 }
-
-test('motorbike dismount after the rack was replaced mid-ride keeps a valid selection (L10-15 checkpoint death)', () => motorbikeRackReplacedWhileRiding());
 
 async function motorbikeRackReplacedWhileRiding(): Promise<void> {
   // L10-15 (2026-11-29): a mortal death on the motorbike leg dismounts after the checkpoint restored a

@@ -628,7 +628,7 @@ test('rewards: a saved reward screen round-trips at each phase and cannot be cla
   expect(epilogueSurvivorLines(undefined)).toEqual([]);
 });
 
-test('L10 roadblocks open when the admitted cohort is down on both tiers', async () => {
+test('L10 roadblocks open when the admitted cohort is down on both tiers; death-retry survivors respect the respawn ring', async () => {
   const groups = ['setpiece-quarantine-gate', 'setpiece-burning-convoy', 'setpiece-dark-underpass', 'setpiece-field-hospital'];
   for (const tier of ['high', 'low'] as const) {
     const world = await loadLevel('L10', 1, undefined, 0, { quality: tier });
@@ -669,9 +669,11 @@ test('L10 roadblocks open when the admitted cohort is down on both tiers', async
       }
     } finally { world.dispose(); }
   }
+  await l10CarriedRetry();
 });
 
-test('L10 death retry: carried killers return to their authored slot and nothing re-enters the respawn ring before its delay', async () => {
+/** L10 death retry: carried killers return to their authored slot and nothing re-enters the respawn ring before its delay. */
+async function l10CarriedRetry(): Promise<void> {
   // 2026-11-29 (c8): survivors re-admitted where they stood camped the death spot at full health (31 high deaths
   // in a row at x 3065) and re-entered the 150 m mercy ring 0.1 s after the clear (low, l10-quarantine-gate).
   const world = await loadLevel('L10', 1, undefined, 0, { quality: 'high' });
@@ -707,4 +709,4 @@ test('L10 death retry: carried killers return to their authored slot and nothing
     expect(stays, 'unengaged survivor re-admitted after the delay').toBeDefined();
     expect(Math.hypot(stays.transform.x - stood.x, stays.transform.z - stood.z), 'an unengaged survivor resumes where it stood').toBeLessThan(.1);
   } finally { vi.restoreAllMocks(); world.dispose(); }
-});
+}
