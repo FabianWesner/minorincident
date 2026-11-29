@@ -4,6 +4,8 @@ Head reviewed: `8e75b41a` (batch210). No game code changed (src/, public/, layou
 
 Method: real-input playtests (`tools/playtest/play.ts`, HIGH then LOW, zoom 1.5, one browser at a time through the pool, ports 5421/5422) for the fairness numbers, plus Scene Lab producers (complete bot, god mode only where stated, fixed-tick photographs) for each row. Every cited capture was opened; contact sheets under `test-results/v3/` (git-ignored, hashes in the review JSON), small receipts under this directory.
 
+Tracker after the final `qa:accept` run (L1 / L2 / L3): PASS 10 / 10 / 10 (was 5 / 4 / 5 at the start of the lane), FAIL 0 / 1 / 2, NOT CHECKED 7 / 5 / 4. Fresh reviews written: 16 PASS, 7 P, 5 FAIL (reviews of rows the tracker cannot close, see D8, count as FRESH but the row stays NOT CHECKED).
+
 ## Row verdicts (tracker after the final qa:accept run)
 
 PASS = native clauses PASS on this source and the exact-clause review FRESH PASS. P = needs the PO (exact frames named in the review JSON note). FAIL = fresh numbers + repro. "stale" = not re-reviewed in this lane.
@@ -36,7 +38,7 @@ PASS = native clauses PASS on this source and the exact-clause review FRESH PASS
 | L2-13/14 | stale (PASS 11-07) | L2-14 native side approach PASS (13 cluster, 6 killed = 46 % low), alarm approach NOT qualified in both tiers (high bot killed 49) | | |
 | L2-15 | PASS | 4 officers (shot sources 131-134), 8 civilians, 3 lit police vehicles, gate closes 0.6 s after crossing, 4 cells | L2-checkpoint receipt | crossing latency D3 |
 | L2-16 | P | matched-zoom L1 vs L2 sheet | L2-16 sheet | harder/higher sun reads; "wounded streets" is mostly the scene, not the facades |
-| L3-01 | see below | handgun at tick 267 (4.45 s) at the armory (0.46 m), native 2-hit specimen PASS | armory-location.json | 600-shot clause: see section "L3-01 / L3-15" |
+| L3-01 | PASS | handgun at tick 267 (4.45 s) at the armory (0.46 m), native 2-hit specimen PASS; handgun magazine 0 / reload 0 in the catalog, HUD prints counts only for magazine weapons | armory-location.json, tour | the 600-shot browser trial was attempted and failed (scripted input never fired the weapon), so "no ammo UI over 600 shots" rests on the data definition + frames |
 | L3-02 | PASS review, tracker NOT CHECKED | 5.0 s after pickup, waves 15/25/35, 20 % police, opening wave 5/15 on screen within 2 s, 5 directions | tour receipt | tooling gap D8 |
 | L3-03/04/08/09/11 | PASS | native, regenerated | | |
 | L3-05 | PASS | camera 19.0 > 28.4-28.5 (x 1.5) during the yard attack, both tiers | tour | |
@@ -46,7 +48,7 @@ PASS = native clauses PASS on this source and the exact-clause review FRESH PASS
 | L3-12 | PASS review, tracker NOT CHECKED | HUD distance equals straight-line distance to (225,0) in 26 of 26 frames; ring fixed | tour | tooling gap D8 |
 | L3-13 | P | continuous deck, both tiers; hairlines near ramp 1 (x 144-156) | L3-13 sheets | frames high-x144/x150-z0.5, low-x150/x156-z0.5 |
 | L3-14 | PASS | 9 soldiers, rest ledger 301 ticks clean, evacuation 900 ticks = 15 s, ring in pull-back (62.7) | native-rest ledger, tour | |
-| L3-15 | see below | | | |
+| L3-15 | P | courier visible at the edge of ~39 infected (high x75) and in front of 58 in view on the ramp (high x150); no extra outline; literal 80-in-view not reached (peak 58 high / 19 low) | tour frames | high-t8580-route-x75.png, high-t9630-route-x150.png |
 | L3-16 | FAIL | alley stretch x -15: <= 1 smoke column in 4 of 4 cells | smoke sheets | repro below |
 
 ## Fairness (mortal real-input driver, same driver as the previous sweep)
@@ -74,7 +76,7 @@ L3 high doubled its deaths (4 > 8); low improved. One run per cell, so the sprea
 
 ## Not refreshed (still stale in the tracker)
 
-L1-11 (steer/dismount), L1-12 (alley passage), L1-16 (Luna route), L2-09, L2-13, L2-14 (alarm approach not qualified natively), L3-01 and L3-15 if the 600-shot trial below did not complete. They need hand-routed physical-input harnesses, the Luna lane, or the older producers that were not retained.
+L1-11 (steer/dismount), L1-12 (alley passage), L1-16 (Luna route), L2-09, L2-13, L2-14 (alarm approach not qualified natively). They need hand-routed physical-input harnesses, the Luna lane, or the older producers that were not retained. The 600-shot handgun/horde trial (`tools/qa/v3-l3-shots.ts`) is broken: the scripted input never fires the weapon (0 shots in 24000 ticks); not debugged further.
 
 ## Files
 

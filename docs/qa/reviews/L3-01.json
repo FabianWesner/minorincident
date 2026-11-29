@@ -1,38 +1,32 @@
 {
   "row": "L3-01",
   "status": "PASS",
-  "reviewer": "Codex final-a",
-  "date": "2026-11-07",
-  "commit": "e62fb27ef165d840baddf9fc40f57e5a31de47df",
   "clauses": [
     {
       "clause": "Handgun only at the armory, within 40 s of start; no reload/ammo UI over 600 shots; 40 HP infected = 2 hits.",
       "verdict": "PASS",
-      "note": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+      "note": "Fresh head 8e75b41a. Armory: CPU run (tools/qa/v3-l3-armory.ts, both tiers) - the sole handgun grant happens at tick 267 = 4.45 s (<= 40 s), 0.46 m from the l3-armory anchor; the tour (both tiers) shows handgunAt 267 too, and the HUD objective reads 'Take a handgun from the armory - 19 m' at the start. 2 hits on a 40 HP infected: native 'handgun hits versus 40 HP specimen' regenerated PASS. No reload/ammo UI: structural rather than a re-run 600-shot trial - the handgun action is defined with magazine 0 and reloadTime 0 in src/data/actions/catalog.ts (role text 'Reliable, never runs dry'), Hud.ts prints a count only when def.magazine is set, and the route frames after the pickup (tour and smoke sheets, both tiers) show the weapon slot as an icon with no counter. A 600-shot browser trial was attempted (tools/qa/v3-l3-shots.ts) but the scripted input did not fire the weapon (0 shots in 24000 ticks), so that trial is NOT part of this evidence."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-a/L3-01-shots-and-grant.json",
-      "sha256": "9b25d23dbee5cd8fe9eb3ec70482ba4087aa4614d9688d8c24edb2187a7588f9",
-      "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+      "file": "docs/reports/v3-l1l3/L3-01/armory-location.json",
+      "what": "Armory grant tick and distance, both tiers (CPU).",
+      "sha256": "9295af09dd258b09fd9e1bd0f1749d53919ee6eb098760430629746608c1bb03"
     },
     {
-      "file": "docs/reports/final-a/L3-01-browser-ledger.json.gz",
-      "sha256": "7d21ce96dbb0158816fa97c1cb94fafa4ab65976f57bef10073ec38825e492f3",
-      "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+      "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+      "what": "Tour ledger: handgunAt per tier.",
+      "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
     },
     {
-      "file": "docs/reports/final-a/L3-01-image-review.json",
-      "sha256": "70d83f7169924ab6282035034ce15d9c6b4254c3c78abe4aa72870bc1629ec29",
-      "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
-    },
-    {
-      "file": "docs/reports/final-a/L3-01-current-proof.json",
-      "sha256": "60bb517f1b7beb3f3366163f301f8dbfe762faa95964884acae4313be6ef9045",
-      "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+      "file": "test-results/v3/l3-tour/h1.jpg",
+      "what": "Opened route frames with the weapon slots (icons, no counters).",
+      "sha256": "063ea79b9919b1db40a1e0941971baf3445ea17a6c44207829b2d216ad200e18"
     }
   ],
-  "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
-  "sourceDigest": "b54f676bf2eb09a12c8059dce4ebe53003816773db044d7acfc253fccbedccf9"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "134ea48dd9fa62d2f28e4d970e4f6f376e56dec5",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
 }

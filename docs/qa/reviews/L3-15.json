@@ -1,38 +1,27 @@
 {
   "row": "L3-15",
-  "status": "PASS",
-  "reviewer": "Codex final-a",
-  "date": "2026-11-07",
-  "commit": "a4dcba471b9e0016878ef7e2675d3bdcbe517308",
+  "status": "P",
   "clauses": [
     {
       "clause": "Player visible inside the 80-infected horde (silhouette/outline).",
-      "verdict": "PASS",
-      "note": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
+      "verdict": "P",
+      "note": "PO frames from the fresh complete-bot tour on head 8e75b41a (zoom 1): test-results/v3/l3-tour/captures/high-t8580-route-x75.png (about 39 infected in view, red attack ring, courier with bat and backpack at the horde's edge) and high-t9630-route-x150.png (58 in view on the ramp, courier clearly distinct in front of the crowd). The courier reads as the only figure with a bright backpack and red bat and is never lost, but there is no extra outline/silhouette in these frames. The tours peak at 58 infected in view (high) / 19 (low), 139 / 95 living in total, so the literal '80-infected horde' on screen was not reached in this run; the earlier PASS (84 low / 187 high living in a 600-shot trial) was not repeated because the 600-shot input harness did not fire (see L3-01)."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-a/L3-15-horde-proof.json",
-      "sha256": "eb6b0150e7e7d35b7b57dd11954ffa555bcebb9b41ea2f3786b8837021217e5d",
-      "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
+      "file": "test-results/v3/l3-tour/captures/high-t8580-route-x75.png",
+      "what": "Opened: courier at the edge of a ~39-infected crowd.",
+      "sha256": "3879d1cc56b1a683c78c8be4c349b9eb6916dd5d673c89436cd8324267d47433"
     },
     {
-      "file": "docs/reports/final-a/L3-01-shots-and-grant.json",
-      "sha256": "9b25d23dbee5cd8fe9eb3ec70482ba4087aa4614d9688d8c24edb2187a7588f9",
-      "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
-    },
-    {
-      "file": "docs/reports/final-a/L3-01-browser-ledger.json.gz",
-      "sha256": "7d21ce96dbb0158816fa97c1cb94fafa4ab65976f57bef10073ec38825e492f3",
-      "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
-    },
-    {
-      "file": "docs/reports/final-a/L3-01-image-review.json",
-      "sha256": "70d83f7169924ab6282035034ce15d9c6b4254c3c78abe4aa72870bc1629ec29",
-      "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
+      "file": "test-results/v3/l3-tour/captures/high-t9630-route-x150.png",
+      "what": "Opened: courier on the ramp with 58 infected in view.",
+      "sha256": "71a263536d6df8eec2ddbd1482bfd3030bf636cd27856f545a63b6244bcfe80f"
     }
   ],
-  "notes": "Fresh source4e570db. Shared ordinary-input handgun setup, not spawned horde; no performance or mortal-survival inference.",
-  "sourceDigest": "b54f676bf2eb09a12c8059dce4ebe53003816773db044d7acfc253fccbedccf9"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "134ea48dd9fa62d2f28e4d970e4f6f376e56dec5",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
 }

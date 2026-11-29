@@ -1,3 +1,4 @@
+// KNOWN BROKEN (v3-l1l3): the scripted attack input never fires the handgun (0 shots); kept for the next lane to debug.
 /** v3 L3 shots: bot to the armory handgun, then the courier holds the attack in the yard for 600 handgun shots (damage protected for observation). Frames each 100 shots, HUD ammo/reload probe, horde visibility counts. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -22,7 +23,7 @@ try { for (const tier of ['high', 'low'] as const) {
       (window as unknown as { __shots: number }).__shots = 0;
       w.events.on('combat.attack', (e: { sourceId: number; actionId: string }) => { if (e.sourceId === 1 && e.actionId === 'weapon.handgun') (window as unknown as { __shots: number }).__shots++; });
     }, tier);
-    const frames = []; let hudHits: string[] = [];
+    const frames = []; const hudHits: string[] = [];
     let lastShotCount = -1, guard = 0;
     while (guard++ < 4000) {
       const sample = await session.page.evaluate(async () => {

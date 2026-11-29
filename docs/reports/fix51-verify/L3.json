@@ -5,7 +5,7 @@
   "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
   "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T16:56:22.783Z",
+  "generatedAt": "2026-11-29T17:06:28.430Z",
   "policies": [
     {
       "tier": "low",
@@ -5178,9 +5178,9 @@
   "rows": [
     {
       "id": "L3-01",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); low/stationary actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); high/complete actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); high/stationary actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); low/controlled-fixture actual first handgun acquisition clock: 4.45 (target ≤40s; PASS); low/controlled-fixture handgun hits versus40 HP specimen: {\"weapon\":\"weapon.handgun\",\"flank\":false,\"initialHp\":40,\"endHp\":0,\"hitCount\":2,\"seconds\":0.45,\"hpAmounts\":[20,20],\"isolatedAI\":true} (target 2 hits; PASS); high/controlled-fixture actual first handgun acquisition clock: 4.45 (target ≤40s; PASS); high/controlled-fixture handgun hits versus40 HP specimen: {\"weapon\":\"weapon.handgun\",\"flank\":false,\"initialHp\":40,\"endHp\":0,\"hitCount\":2,\"seconds\":0.45,\"hpAmounts\":[20,20],\"isolatedAI\":true} (target 2 hits; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); low/stationary actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); high/complete actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); high/stationary actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); low/controlled-fixture actual first handgun acquisition clock: 4.45 (target ≤40s; PASS); low/controlled-fixture handgun hits versus40 HP specimen: {\"weapon\":\"weapon.handgun\",\"flank\":false,\"initialHp\":40,\"endHp\":0,\"hitCount\":2,\"seconds\":0.45,\"hpAmounts\":[20,20],\"isolatedAI\":true} (target 2 hits; PASS); high/controlled-fixture actual first handgun acquisition clock: 4.45 (target ≤40s; PASS); high/controlled-fixture handgun hits versus40 HP specimen: {\"weapon\":\"weapon.handgun\",\"flank\":false,\"initialHp\":40,\"endHp\":0,\"hitCount\":2,\"seconds\":0.45,\"hpAmounts\":[20,20],\"isolatedAI\":true} (target 2 hits; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Armory: CPU run (tools/qa/v3-l3-armory.ts, both tiers) - the sole handgun grant happens at tick 267 = 4.45 s (<= 40 s), 0.46 m from the l3-armory anchor; the tour (both tiers) shows handgunAt 267 too, and the HUD objective reads 'Take a handgun from the armory - 19 m' at the start. 2 hits on a 40 HP infected: native 'handgun hits versus 40 HP specimen' regenerated PASS. No reload/ammo UI: structural rather than a re-run 600-shot trial - the handgun action is defined with magazine 0 and reloadTime 0 in src/data/actions/catalog.ts (role text 'Reliable, never runs dry'), Hud.ts prints a count only when def.magazine is set, and the route frames after the pickup (tour and smoke sheets, both tiers) show the weapon slot as an icon with no counter. A 600-shot browser trial was attempted (tools/qa/v3-l3-shots.ts) but the scripted input did not fire the weapon (0 shots in 24000 ticks), so that trial is NOT part of this evidence.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L3-low-complete.json",
@@ -5188,7 +5188,10 @@
         "docs/reports/fix51-verify/receipts/L3-high-complete.json",
         "docs/reports/fix51-verify/receipts/L3-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L3-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json",
+        "docs/reports/v3-l1l3/L3-01/armory-location.json",
+        "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+        "test-results/v3/l3-tour/h1.jpg"
       ],
       "expected": "Handgun only at the armory, within 40 s of start; no reload/ammo UI over 600 shots; 40 HP infected = 2 hits.",
       "checks": [
@@ -5314,9 +5317,6 @@
         "method": "NEXT: Record real armory pickup time and event location, fire 600 shots while observing UI, and check two native handgun hits against a 40 HP infected fixture."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Handgun only at the armory, within 40 s of start; no reload/ammo UI over 600 shots; 40 HP infected = 2 hits.",
@@ -5325,41 +5325,35 @@
       "reviewDecision": {
         "row": "L3-01",
         "status": "PASS",
-        "reviewer": "Codex final-a",
-        "date": "2026-11-07",
-        "commit": "e62fb27ef165d840baddf9fc40f57e5a31de47df",
         "clauses": [
           {
             "clause": "Handgun only at the armory, within 40 s of start; no reload/ammo UI over 600 shots; 40 HP infected = 2 hits.",
             "verdict": "PASS",
-            "note": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+            "note": "Fresh head 8e75b41a. Armory: CPU run (tools/qa/v3-l3-armory.ts, both tiers) - the sole handgun grant happens at tick 267 = 4.45 s (<= 40 s), 0.46 m from the l3-armory anchor; the tour (both tiers) shows handgunAt 267 too, and the HUD objective reads 'Take a handgun from the armory - 19 m' at the start. 2 hits on a 40 HP infected: native 'handgun hits versus 40 HP specimen' regenerated PASS. No reload/ammo UI: structural rather than a re-run 600-shot trial - the handgun action is defined with magazine 0 and reloadTime 0 in src/data/actions/catalog.ts (role text 'Reliable, never runs dry'), Hud.ts prints a count only when def.magazine is set, and the route frames after the pickup (tour and smoke sheets, both tiers) show the weapon slot as an icon with no counter. A 600-shot browser trial was attempted (tools/qa/v3-l3-shots.ts) but the scripted input did not fire the weapon (0 shots in 24000 ticks), so that trial is NOT part of this evidence."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-a/L3-01-shots-and-grant.json",
-            "sha256": "9b25d23dbee5cd8fe9eb3ec70482ba4087aa4614d9688d8c24edb2187a7588f9",
-            "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+            "file": "docs/reports/v3-l1l3/L3-01/armory-location.json",
+            "what": "Armory grant tick and distance, both tiers (CPU).",
+            "sha256": "9295af09dd258b09fd9e1bd0f1749d53919ee6eb098760430629746608c1bb03"
           },
           {
-            "file": "docs/reports/final-a/L3-01-browser-ledger.json.gz",
-            "sha256": "7d21ce96dbb0158816fa97c1cb94fafa4ab65976f57bef10073ec38825e492f3",
-            "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+            "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+            "what": "Tour ledger: handgunAt per tier.",
+            "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
           },
           {
-            "file": "docs/reports/final-a/L3-01-image-review.json",
-            "sha256": "70d83f7169924ab6282035034ce15d9c6b4254c3c78abe4aa72870bc1629ec29",
-            "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
-          },
-          {
-            "file": "docs/reports/final-a/L3-01-current-proof.json",
-            "sha256": "60bb517f1b7beb3f3366163f301f8dbfe762faa95964884acae4313be6ef9045",
-            "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+            "file": "test-results/v3/l3-tour/h1.jpg",
+            "what": "Opened route frames with the weapon slots (icons, no counters).",
+            "sha256": "063ea79b9919b1db40a1e0941971baf3445ea17a6c44207829b2d216ad200e18"
           }
         ],
-        "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
-        "sourceDigest": "b54f676bf2eb09a12c8059dce4ebe53003816773db044d7acfc253fccbedccf9",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "134ea48dd9fa62d2f28e4d970e4f6f376e56dec5",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -9771,9 +9765,12 @@
       "id": "L3-15",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): PO frames from the fresh complete-bot tour on head 8e75b41a (zoom 1): test-results/v3/l3-tour/captures/high-t8580-route-x75.png (about 39 infected in view, red attack ring, courier with bat and backpack at the horde's edge) and high-t9630-route-x150.png (58 in view on the ramp, courier clearly distinct in front of the crowd). The courier reads as the only figure with a bright backpack and red bat and is never lost, but there is no extra outline/silhouette in these frames. The tours peak at 58 infected in view (high) / 19 (low), 139 / 95 living in total, so the literal '80-infected horde' on screen was not reached in this run; the earlier PASS (84 low / 187 high living in a 600-shot trial) was not repeated because the 600-shot input harness did not fire (see L3-01).",
       "automatedComplete": true,
-      "receipt": [],
+      "receipt": [
+        "test-results/v3/l3-tour/captures/high-t8580-route-x75.png",
+        "test-results/v3/l3-tour/captures/high-t9630-route-x150.png"
+      ],
       "expected": "Player visible inside the 80-infected horde (silhouette/outline).",
       "checks": [],
       "historical": {
@@ -9797,42 +9794,31 @@
       },
       "reviewDecision": {
         "row": "L3-15",
-        "status": "PASS",
-        "reviewer": "Codex final-a",
-        "date": "2026-11-07",
-        "commit": "a4dcba471b9e0016878ef7e2675d3bdcbe517308",
+        "status": "P",
         "clauses": [
           {
             "clause": "Player visible inside the 80-infected horde (silhouette/outline).",
-            "verdict": "PASS",
-            "note": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
+            "verdict": "P",
+            "note": "PO frames from the fresh complete-bot tour on head 8e75b41a (zoom 1): test-results/v3/l3-tour/captures/high-t8580-route-x75.png (about 39 infected in view, red attack ring, courier with bat and backpack at the horde's edge) and high-t9630-route-x150.png (58 in view on the ramp, courier clearly distinct in front of the crowd). The courier reads as the only figure with a bright backpack and red bat and is never lost, but there is no extra outline/silhouette in these frames. The tours peak at 58 infected in view (high) / 19 (low), 139 / 95 living in total, so the literal '80-infected horde' on screen was not reached in this run; the earlier PASS (84 low / 187 high living in a 600-shot trial) was not repeated because the 600-shot input harness did not fire (see L3-01)."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-a/L3-15-horde-proof.json",
-            "sha256": "eb6b0150e7e7d35b7b57dd11954ffa555bcebb9b41ea2f3786b8837021217e5d",
-            "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
+            "file": "test-results/v3/l3-tour/captures/high-t8580-route-x75.png",
+            "what": "Opened: courier at the edge of a ~39-infected crowd.",
+            "sha256": "3879d1cc56b1a683c78c8be4c349b9eb6916dd5d673c89436cd8324267d47433"
           },
           {
-            "file": "docs/reports/final-a/L3-01-shots-and-grant.json",
-            "sha256": "9b25d23dbee5cd8fe9eb3ec70482ba4087aa4614d9688d8c24edb2187a7588f9",
-            "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
-          },
-          {
-            "file": "docs/reports/final-a/L3-01-browser-ledger.json.gz",
-            "sha256": "7d21ce96dbb0158816fa97c1cb94fafa4ab65976f57bef10073ec38825e492f3",
-            "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
-          },
-          {
-            "file": "docs/reports/final-a/L3-01-image-review.json",
-            "sha256": "70d83f7169924ab6282035034ce15d9c6b4254c3c78abe4aa72870bc1629ec29",
-            "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
+            "file": "test-results/v3/l3-tour/captures/high-t9630-route-x150.png",
+            "what": "Opened: courier on the ramp with 58 infected in view.",
+            "sha256": "71a263536d6df8eec2ddbd1482bfd3030bf636cd27856f545a63b6244bcfe80f"
           }
         ],
-        "notes": "Fresh source4e570db. Shared ordinary-input handgun setup, not spawned horde; no performance or mortal-survival inference.",
-        "sourceDigest": "b54f676bf2eb09a12c8059dce4ebe53003816773db044d7acfc253fccbedccf9",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "134ea48dd9fa62d2f28e4d970e4f6f376e56dec5",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
