@@ -642,6 +642,8 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
     w.chunks!.update();
     expect(w.entities.get(assault), 'the reserved assault member stays simulated').toBeDefined();
     expect(w.entities.get(ambient), 'excess ambient pressure yields its slot').toBeUndefined();
+    // L10-04: the route budget counts that sleeper, since it wakes as soon as the count allows.
+    expect(w.chunks!.sleepingInfectedNear(player.transform), 'a trimmed sleeper near the courier still counts').toBeGreaterThanOrEqual(1);
   }
 
   const w = await arena();
@@ -656,6 +658,14 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
   step(assault, 90);
   expect(entrantEntity.transform.x, 'a pressed finale entrant closes from outside hearing range').toBeGreaterThan(startX + 1);
   expect(entrantEntity.infected!.pressureTarget?.id).toBe(1);
+  // L10 roadblocks: a chaser that cannot reach the courier (shut gate) waits 15 ticks before its next A* request,
+  // so it cannot spend the shared budget every tick ahead of a reachable member (low: hazmat stood 19 min in 'chase').
+  for (const [i, wall] of [{ x: 0, z: 4, halfX: 4.5, halfZ: .5 }, { x: 0, z: -4, halfX: 4.5, halfZ: .5 }, { x: 4, z: 0, halfX: .5, halfZ: 4.5 }, { x: -4, z: 0, halfX: .5, halfZ: 4.5 }].entries())
+    assault.infected!.setInfectedBlocker(990_000 + i, { ...wall, y: 1, halfY: 1 }, true);
+  const walled = assault.entities.get(assault.infected!.spawn('infected.firefighter', { x: 25, z: 0 }, { state: 'chase' }))!;
+  walled.infected!.heardTargetId = 1;
+  step(assault, 2);
+  expect(walled.infected!.pathRetryAt ?? 0, 'an unreachable courier route yields the budget').toBeGreaterThan(assault.tick);
   // r31-aggro (PO 11-10): a courier hit outranks a director assignment (it used to be ignored while the infected was pressed at a survivor).
   const pressed = spawn(w, 'runner', 4);
   pressed.infected!.pressureTarget = { id: 999, until: w.tick + 600 };

@@ -2240,6 +2240,11 @@ export class InfectedSystem {
   seek(e: EntitySnapshot, target: { x: number; y?: number; z: number }, specialSpeed?: number): void {
     const grid = this.navigation.district(e.transform), b = e.infected!;
     const armyApproach = !!b.l4ArmyApproach || this.world.scenario === 'L4' && !!b.breachApproach;
+    // L10 roadblocks: a member on the far side of a shut gate cannot reach the courier and re-ran a full 2,000-cell
+    // request every tick, ahead of a near-side member in the active order, which then saw a spent budget forever
+    // (low/stationary: hazmat 246 stood in 'chase' at 2986.7,73.7 for 19 minutes while firefighter 243, 80 m past the
+    // quarantine gate, failed each tick). Failed requests wait like the L4 army approach and L1 pedestrian routes do.
+    const yieldsFailedRoute = armyApproach || this.world.scenario === 'L10';
     if (b.pathGrid !== grid) { b.pathGrid = grid; b.goal = -1; b.path.length = 0; }
     const districtNav = this.navigation.grid(e.transform), nav = this.wideNav && districtNav === this.navigation.fallback && e.combat!.radius > InfectedSystem.wideBodyRadius && this.world.tick >= (b.wideFallbackUntil ?? 0) ? this.wideNav : districtNav, heightGoal = this.world.districts ? heightRouteWaypoint(this.world.districts, e, target) : undefined;
     target = this.navigation.target(e.transform, heightGoal ?? target);
@@ -2275,12 +2280,12 @@ export class InfectedSystem {
       if (useFlow) next = nav.flowWaypoint(from, e.transform, e.combat!.radius);
       else {
         const wide = nav === this.wideNav;
-        if ((b.goal !== to || b.pathIndex >= b.path.length) && (wide ? this.wideBudget > 0 : this.budget > 0) && (!armyApproach || this.world.tick >= (b.pathRetryAt ?? 0))) {
+        if ((b.goal !== to || b.pathIndex >= b.path.length) && (wide ? this.wideBudget > 0 : this.budget > 0) && (!yieldsFailedRoute || this.world.tick >= (b.pathRetryAt ?? 0))) {
           let found = nav.path(from, to, b.path, wide ? this.wideBudget : this.budget); if (wide) this.wideBudget -= nav.expansions; else this.budget -= nav.expansions;
           if (!found && wide) { found = this.reachableWideGoal(nav, from, x, z, b.path, Math.max(this.wideBudget, 0)); this.wideBudget -= nav.expansions; } b.pathIndex = 0; b.goal = to;
           // A distant failed request must yield the shared search budget to
           // later native archetypes, just as pedestrian searches already do.
-          if (!found && armyApproach) b.pathRetryAt = this.world.tick + 15;
+          if (!found && yieldsFailedRoute) b.pathRetryAt = this.world.tick + 15;
         }
         if (b.pathIndex < b.path.length) {
           while (b.pathIndex + 1 < b.path.length) {

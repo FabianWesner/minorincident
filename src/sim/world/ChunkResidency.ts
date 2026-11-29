@@ -20,6 +20,8 @@ export class ChunkResidency {
   private readonly inactive = new Map<string, string>();
   private readonly cureChecked = new Map<string, string>();
   private readonly inactiveCounts = new Map<string, number>();
+  /** Living (or recovering) ordinary infected held in each chunk's sleeping records; derived, never serialized. */
+  private readonly inactiveLiving = new Map<string, number>();
   private readonly waiting = new Set<string>();
   private readonly colliders: OwnedCollider[] = [];
   private readonly cells = new Map<string, TerrainChunk>();
@@ -156,7 +158,7 @@ export class ChunkResidency {
       if (e.infected && !e.corpse) this.world.infected?.release(e);
       this.world.entities.delete(e.id); this.world.spatial.delete(e.id);
     }
-    for (const [id, batch] of batches) { this.inactive.set(id, JSON.stringify(batch)); this.inactiveCounts.set(id, batch.length); this.waiting.delete(id); }
+    for (const [id, batch] of batches) { this.store(id, batch); this.waiting.delete(id); }
   }
   private wakeInside(): void {
     const w = this.world, ai = w.infected;
@@ -172,7 +174,7 @@ export class ChunkResidency {
         if (record.prop) w.props!.loadChunk(e.id, record.prop);
         if (e.infected && !e.corpse) { ai!.pool.pop(); ai!.active.push(e); }
       }
-      if (waiting.length) { this.inactive.set(id, JSON.stringify(waiting)); this.inactiveCounts.set(id, waiting.length); this.waiting.add(id); } else { this.inactive.delete(id); this.inactiveCounts.delete(id); this.waiting.delete(id); }
+      if (waiting.length) { this.store(id, waiting); this.waiting.add(id); } else { this.inactive.delete(id); this.inactiveCounts.delete(id); this.inactiveLiving.delete(id); this.waiting.delete(id); }
     }
   }
   private shiftTimers(e: EntitySnapshot, delta: number): void {
@@ -235,13 +237,13 @@ export class ChunkResidency {
     const saved = structuredClone(value) as ChunkSnapshot;
     for (const p of [...this.world.props?.items ?? []]) if (!this.world.entities.get(p.entityId)) this.world.props!.unloadChunk(p.entityId);
     const consumed = new Set(this.consumedPickups());
-    this.inactive.clear(); this.cureChecked.clear(); this.inactiveCounts.clear(); this.waiting.clear();
+    this.inactive.clear(); this.cureChecked.clear(); this.inactiveCounts.clear(); this.inactiveLiving.clear(); this.waiting.clear();
     // Keep each record in its capture clock. Wake shifts once from that clock to the current tick;
     // pre-shifting on save reload can turn a future recovery into the -1/no-recovery sentinel range.
     for (const [id, json] of saved.inactive) {
       const records = JSON.parse(json) as SleepingEntity[];
       for (const r of records) if (consumed.has(r.entity.id) && r.entity.pickup && 'kind' in r.entity.pickup) r.entity.pickup.collected = true;
-      this.inactive.set(id, JSON.stringify(records)); this.inactiveCounts.set(id, records.length);
+      this.store(id, records);
       this.world.entities.reserveIds(records.map(r => r.entity.id));
     }
     if (saved.tier === this.tier) this.activate(saved.resident.map(id => this.lookup.get(id)!).filter(Boolean));
@@ -253,6 +255,24 @@ export class ChunkResidency {
     }
     this.sleepOutside(); this.wakeInside();
   }
+  private store(id: string, records: SleepingEntity[]): void {
+    this.inactive.set(id, JSON.stringify(records)); this.inactiveCounts.set(id, records.length);
+    let living = 0;
+    for (const { entity: e } of records) if (e.infected && !e.corpse && !e.infected.pursuit && (e.health.current > 0 || (e.infected.recoverAt ?? -1) >= 0)) living++;
+    if (living) this.inactiveLiving.set(id, living); else this.inactiveLiving.delete(id);
+  }
+  /** Living ordinary infected asleep within one chunk ring beyond the residency window around `at`. The director trims
+   * bodies for cap room, and the prefetch lead drops the chunk behind a moving courier and loads it again when she
+   * stops; either way they wake as soon as the count allows, so a population budget that ignores them overfills (L10-04). */
+  sleepingInfectedNear(at: { x: number; z: number }): number {
+    const reach = (this.tier === 'high' ? 2 : 1) + 1, cx = Math.floor((at.x - this.min[0]) / this.size), cz = Math.floor((at.z - this.min[1]) / this.size);
+    let n = 0;
+    for (const [id, living] of this.inactiveLiving) {
+      const c = this.lookup.get(id); if (!c) continue;
+      if (Math.abs(Math.round((c.origin[0] - this.min[0]) / this.size) - cx) <= reach && Math.abs(Math.round((c.origin[1] - this.min[1]) / this.size) - cz) <= reach) n += living;
+    }
+    return n;
+  }
   stats() { return { resident: this.loaded.size, queued: [...this.loaded].reduce((n, id) => n + (this.inactiveCounts.get(id) ?? 0), 0), unloaded: this.chunks.length - this.loaded.size, inactive: this.inactive.size, colliders: this.colliders.filter(c => c.handle !== undefined).length, navCells: this.world.infected?.nav.blocked.length ?? 0 }; }
-  dispose(): void { for (const c of this.colliders) if (c.handle !== undefined) this.world.physics.removeBlocker(c.handle); this.loaded.clear(); this.inactive.clear(); this.cureChecked.clear(); this.inactiveCounts.clear(); this.waiting.clear(); }
+  dispose(): void { for (const c of this.colliders) if (c.handle !== undefined) this.world.physics.removeBlocker(c.handle); this.loaded.clear(); this.inactive.clear(); this.cureChecked.clear(); this.inactiveCounts.clear(); this.inactiveLiving.clear(); this.waiting.clear(); }
 }
