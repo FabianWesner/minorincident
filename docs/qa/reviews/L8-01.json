@@ -1,33 +1,23 @@
 {
   "row": "L8-01",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "L7 roster arrives; companions at full health; no weapon pickup in L8",
-      "verdict": "P",
-      "note": "Not shown by a real L7-to-L8 handover: the generic driver enters L8 through the debug entry (summary entry=debug), not a carried L7 save, so roster IDs/HP are not compared. HUD at t12 (high): courier 100/100, corgi following, group of ~17 civilians and soldiers beside her. No pickup transaction in the run (native receipts already PASS)."
-    },
-    {
-      "clause": "Authored rack axe, handgun, MG, shotgun, rocket; handgun selected",
-      "verdict": "P",
-      "note": "weaponsStart of both runs lists SIX weapons: axe, handgun, MG, shotgun, assault-rifle, rocket (criterion names five, no assault rifle). Selected weapon at t12 is the handgun (slot 2 highlighted); the low run shows the rocket selected at tick 678 and the MG selected later (bot choice). Slot 9 (rocket) is gone from the hot bar after the first fights in both tiers (used), so the 'armory takes the rocket' path was not distinguished from a start-rack rocket."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L8-01.jpg",
-      "what": "L8 high t12 (zoom 1.5): hot bar with six slots incl. 9, handgun selected, corgi following, 100/100",
-      "sha256": "97a1a80df3df57602e5079d92fd9b6d6474ff4fd119d03b9e3aef5e3a4444595"
-    },
-    {
-      "file": "docs/reports/c7-l8l9/runs/c7-L8-high-summary.json",
-      "what": "weaponsStart/weaponsEnd of the high run, entry=debug",
-      "sha256": "8b81921cba0f462ab5d308c7235688abc143461860368ace2f7f9b500d8c37c2"
+      "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+      "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+      "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
     }
   ],
-  "notes": "P: needs the real carried L7 save (fix51-r10c L7 carried save is a source-hash-bound receipt that no longer matches head). Open point for the PO/orchestrator: assault-rifle in the L8 start rack.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Start rack: axe, handgun, MG, shotgun, rocket carried from L7",
+      "verdict": "P",
+      "note": "Debug entry, not a carried L7 save; start rack has 6 weapons incl. weapon.assault-rifle (criterion lists 5). Needs a carried save to settle."
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

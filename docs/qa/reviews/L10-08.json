@@ -1,83 +1,28 @@
 {
   "row": "L10-08",
   "status": "P",
-  "reviewer": "Codex v1-l1l10",
-  "date": "2026-11-28",
-  "commit": "4d3932b0bd4aaa5c21cf941662a3acfcf2da479b",
-  "clauses": [
-    {
-      "clause": "Road regions framed ×1.3 (verges/fields in frame), base × max zoom ≤ 2.0; not in the finale.",
-      "verdict": "PASS",
-      "note": "Five progressed road locations at both tiers report scale 1.3; bridge verges and farm fields visible. Actual finale scale 1.0. Production rig capability: 28/28 location/weapon/tier cases pass, maximum combined 2.0."
-    },
-    {
-      "clause": "Suit crowds readable at night.",
-      "verdict": "P",
-      "note": "PO: are the identified suit and nearby infected sufficiently distinct in high road2 at ticks 120/180 and low road5 at ticks 120/180, at zoom 1 and 1.5? High group overlaps near the house; low suit stands close to courier under a dim scene. Identified natural suit variants are IDs 143 and 379; protected focused approaches, not a full mortal route."
-    },
-    {
-      "clause": "Slam telegraph is a ground effect.",
-      "verdict": "PASS",
-      "note": "Both-tier natural boss slam at 0/6/12 ticks shows red floor rings; own boss attack radius 3 is linked in the telegraph ledger."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L10-08/road-summary.json",
-      "sha256": "d1e35f3f68c9d628e91051df82f4a4f3e84a68c4da531eb0fe59c5a143659a87",
-      "what": "Measured road-summary.json; exact paths and methods are recorded in the summary."
+      "file": "docs/reports/v3-l8l10/v3-L10-high-summary.json",
+      "what": "L10 high run: 0 deaths, 264 s, bot aborted cannot-finish in farmstead (P0 bot flag)",
+      "sha256": "06d401a2ef2a5b39fde282d6b0022c6f0f668a637fcf2ce43a3d511cde53e327"
     },
     {
-      "file": "docs/reports/v1-l1l10/L10-08/finale-summary.json",
-      "sha256": "cd0a956f425ce752222d763f12c0987bbfb3f26ce3973720a2ce0b86ff2cbb78",
-      "what": "Measured finale-summary.json; exact paths and methods are recorded in the summary."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-08/suit-summary.json",
-      "sha256": "7e6bb2e1d2f64ff00ad57e63278d050c4d33246ed088ffc2aa43932eb9275b2b",
-      "what": "Measured suit-summary.json; exact paths and methods are recorded in the summary."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-08-suits/approach-high-1795825851523/road2-suit-approach-120-z1.jpg",
-      "sha256": "7c5aaabca2d5db47fb2acaa239cbdff6abe91cf53dd995e6128a4708c119dd31",
-      "what": "high road2, suit-approach-120, zoom 1; naturally spawned identified suit and neighbouring infected, inspect for night readability."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-08-suits/approach-high-1795825851523/road2-suit-approach-120-z1.5.jpg",
-      "sha256": "dfa78ef4ac015070f3d3884341d42d1cf0c39401e754df0a66249c8f54bb6724",
-      "what": "high road2, suit-approach-120, zoom 1.5; naturally spawned identified suit and neighbouring infected, inspect for night readability."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-08-suits/approach-high-1795825851523/road2-suit-approach-180-z1.jpg",
-      "sha256": "7a1ffc10f78f12a4ae13eae8bff34bf4fc4156ae781bf6abfa73fd49a553211c",
-      "what": "high road2, suit-approach-180, zoom 1; naturally spawned identified suit and neighbouring infected, inspect for night readability."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-08-suits/approach-high-1795825851523/road2-suit-approach-180-z1.5.jpg",
-      "sha256": "2964cfe219db865caafacb66140bf901cdf34206409944f868509f578105ec43",
-      "what": "high road2, suit-approach-180, zoom 1.5; naturally spawned identified suit and neighbouring infected, inspect for night readability."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-08-suits/approach-low-1795825894545/road5-suit-approach-120-z1.jpg",
-      "sha256": "b0cf712ce9e584f57f277b712208210329ebdfadb575817f70f3a81c11b20577",
-      "what": "low road5, suit-approach-120, zoom 1; naturally spawned identified suit and neighbouring infected, inspect for night readability."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-08-suits/approach-low-1795825894545/road5-suit-approach-120-z1.5.jpg",
-      "sha256": "eff704432bea87eeeea299b601d8f111f8efc81bd2dcee188c3c5d0d65fe765b",
-      "what": "low road5, suit-approach-120, zoom 1.5; naturally spawned identified suit and neighbouring infected, inspect for night readability."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-08-suits/approach-low-1795825894545/road5-suit-approach-180-z1.jpg",
-      "sha256": "2ba7e26645cd7e2b923bed16a19c1a0cbca66319238de1514001886d367dc399",
-      "what": "low road5, suit-approach-180, zoom 1; naturally spawned identified suit and neighbouring infected, inspect for night readability."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-08-suits/approach-low-1795825894545/road5-suit-approach-180-z1.5.jpg",
-      "sha256": "622a3f62d44dae5aa25b83df0b180a97c4785c21cd20736e837a73f980f86a32",
-      "what": "low road5, suit-approach-180, zoom 1.5; naturally spawned identified suit and neighbouring infected, inspect for night readability."
+      "file": "docs/reports/v3-l8l10/v3-L10-low-summary.json",
+      "what": "L10 low run: 0 deaths, 306 s, bot aborted cannot-finish in farmstead (P0 bot flag)",
+      "sha256": "173f99b90a6262606eb56a0b11261fe955ea6573293a46b313153e0f091bc5ae"
     }
   ],
-  "notes": "Taste judgment remains for PO. Native progressed snapshots and protected physical input; finale prefix compared against previous canonical final state; intervening main change only affects L9 driving.",
-  "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Browser clause",
+      "verdict": "P",
+      "note": "Not exercised on this head: real-input runs on both tiers stop in the farmstead (D7). The v1 FAIL verdict was from native clauses since fixed (tracker shows them PASS on batch210); needs a checkpoint preset run."
+    }
+  ],
+  "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b"
 }

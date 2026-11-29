@@ -1,28 +1,28 @@
 {
   "row": "L9-12",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "Barricades break/stop; road tanker+overpass choice, countryside fire line, shortcut zebra stampede and ditch jump; same bridgehead",
-      "verdict": "P",
-      "note": "All three routes completed at both tiers to the same bridgehead (6/6 finished, 1 death). Seen: sandbag pallets and burning wrecks on the countryside dirt road (t5418), an infected zebra beside the shortcut APC (t5419), barricades and a school bus at the gate. Tanker/overpass choice, fire line timing, stampede and ditch jump were not individually verified."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L9-12.jpg",
-      "what": "L9 high countryside t5418: dirt road, sandbag pallets, wrecks, APC 790/1000",
-      "sha256": "57be215991bcfaaf3e91c94a5a7ff29595606905deb1ff2d88d806a071f77358"
+      "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+      "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+      "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
     },
     {
-      "file": "docs/reports/c7-l8l9/runs/c7-L9-high-dry-shortcut-summary.json",
-      "what": "shortcut run finished at tick 14635, 0 deaths",
-      "sha256": "22ebf3f2fb54cce9e69e6dd70d1abd9b1f762b71e1a5ffb631c149122f16454d"
+      "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+      "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+      "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
     }
   ],
-  "notes": "P.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Browser clause",
+      "verdict": "P",
+      "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+    }
+  ],
+  "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478"
 }

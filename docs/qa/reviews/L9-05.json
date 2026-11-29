@@ -1,23 +1,23 @@
 {
   "row": "L9-05",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "0 HP never breaks down: speed 60 %, heavy smoke, still drivable",
-      "verdict": "P",
-      "note": "No run reached 0 HP (lowest seen 150/1000 'CRITICAL' with a smoke trail, t5414 high / 200 low); 'APC barely functional' at 20-40 HP in later frames and the APC still drives. The 0 HP speed plateau was not measured."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L9-05.jpg",
-      "what": "L9 low t5420: APC armor 200/1000 CRITICAL, smoke trail, still driving",
-      "sha256": "b4024d27256a4cb0c8ae8c77824af554adf64c6789086cd854d0eaea9e2094a1"
+      "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+      "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+      "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
     }
   ],
-  "notes": "Needs sweep-c5-l9-zero style fixture.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "0 HP never breaks down",
+      "verdict": "P",
+      "note": "Low tier reached \"APC barely functional\" (t13876) and still finished; a 0 HP run was not forced."
+    }
+  ],
+  "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478"
 }

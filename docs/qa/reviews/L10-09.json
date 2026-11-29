@@ -1,88 +1,28 @@
 {
   "row": "L10-09",
-  "status": "FAIL",
-  "reviewer": "Codex v1-l1l10",
-  "date": "2026-11-28",
-  "commit": "233eab905766440b4092ce718aa2191370de2b3c",
-  "clauses": [
-    {
-      "clause": "Sealed hangar is a safe space with Dr. Elena Voss, Sgt. Ruiz, researchers, Sam (Private Reyes if Sam died) and two guards; lab containers, quarantine tents, generators and emergency lights. Cure handoff is indoors. Voss explains that the sample came from the campus, the container failed, and the dispersal complex is two kilometres east. No infected spawn inside. The hangar issues machete, handgun, shotgun, assault rifle, hunting rifle, nail gun, flamethrower, rocket launcher, molotov and pipe bomb. The canister stays a visible zero-slot backpack item with no movement penalty.",
-      "verdict": "FAIL",
-      "note": "At both tiers the runtime hangar placement census finds 0 assets named as containers, 1 quarantine tent, 1 generator and 1 emergency light (45 placement origins in bounds); inspection views show a largely empty floor, one tent-like shelter, console, people and a generator-like machine, with no separate lab containers visible. Repro: restore a naturally reached research snapshot and inspect the hangar west/east/entry views; enumerate D-CURE runtime placements inside cureHangar bounds. This is a missing environmental dressing counterexample; asset-name search counts placement origins, and the cure canister pedestal itself is present. Both-tier native cast/ten distinct weapons and protected physical handoff/cure restore are recorded separately. Full mortal physical campaign remains incomplete."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L10-09/hangar-inventory.json",
-      "sha256": "9c357482219660124b43b1dc5fe903331c956c868e16209b88933da4452352bb",
-      "what": "Runtime inventory, native/physical handoff or camera evidence as identified by file."
+      "file": "docs/reports/v3-l8l10/v3-L10-high-summary.json",
+      "what": "L10 high run: 0 deaths, 264 s, bot aborted cannot-finish in farmstead (P0 bot flag)",
+      "sha256": "06d401a2ef2a5b39fde282d6b0022c6f0f668a637fcf2ce43a3d511cde53e327"
     },
     {
-      "file": "docs/reports/v1-l1l10/L10-09/cure-proof.json",
-      "sha256": "bcc4906614db7327d4cb13fc4ed228c706d0bf7f17f747224cca008546d94a0e",
-      "what": "Runtime inventory, native/physical handoff or camera evidence as identified by file."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-09/physical-summary.json",
-      "sha256": "ba159b9cd4ba430f88283dcf0169c9c68ed5b753fea868dc18315483dde85153",
-      "what": "Runtime inventory, native/physical handoff or camera evidence as identified by file."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-09/mortal-summary.json",
-      "sha256": "a6fcefb637bf9eed40ec129f5de9877814f0a1779c515a0dc669f6115aef2d31",
-      "what": "Runtime inventory, native/physical handoff or camera evidence as identified by file."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-12/story-probe.json",
-      "sha256": "49ebeaae1fa354684b9b7b84609b89022acc1b693f58d4f0cd8760ca6200ddbc",
-      "what": "Runtime inventory, native/physical handoff or camera evidence as identified by file."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-09-hangar/receipt.json",
-      "sha256": "47272dbefc781471e0ddd681c625fa2c0989919e826f8475b1c753683712a54c",
-      "what": "Runtime inventory, native/physical handoff or camera evidence as identified by file."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-09-hangar/high-west.png",
-      "sha256": "7ed1ad1fc11aa2e51b756877a687068cd28c5f71291134d1d9494304bb51d88f",
-      "what": "high fixed inspection view west: Lit terminal, one tent-like shelter, Voss, courier and corgi; wide dark floor."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-09-hangar/high-east.png",
-      "sha256": "27478958af305115684a46970c992ab112d142778aeee8f33ec3fae9afedcd29",
-      "what": "high fixed inspection view east: Two uniformed figures, a researcher and one dark generator-like machine on a largely empty floor."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-09-hangar/high-north.png",
-      "sha256": "a05130d0e81b41f8f21acf9649a0ade45ccbe431cd82e29d6d8f59b58b165eec",
-      "what": "high fixed inspection view north: Partial terminal, tent edge and large empty floor; black triangular cutaway at left."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-09-hangar/high-entry.png",
-      "sha256": "9c5ea567c70503a0fb8113e2180af2f78d9b55193bdd52f507ffa25fbdeeeb53",
-      "what": "high fixed inspection view entry: Two guards along wall and courier at entrance; no distinct lab containers visible."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-09-hangar/low-west.png",
-      "sha256": "439977eab8c138f5762e3302765716ffc3139b3836264cd4fa0985f2a068b3c3",
-      "what": "low fixed inspection view west: Lit terminal, one tent-like shelter, Voss, courier and corgi; wide dark floor."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-09-hangar/low-east.png",
-      "sha256": "f6ae0ebea597d2291e31ca4ac6c54fcd941f41e2d6f5c1957764097a7e2c7608",
-      "what": "low fixed inspection view east: Two uniformed figures, a researcher and one dark generator-like machine on a largely empty floor."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-09-hangar/low-north.png",
-      "sha256": "29dd584a290c005aa858a3fe2ebd0e3effc28cd9550d9a20b8ae094d3d96eabf",
-      "what": "low fixed inspection view north: Partial terminal, tent edge and large empty floor; black triangular cutaway at left."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-09-hangar/low-entry.png",
-      "sha256": "ffbd180760051b1dab752d075dbd00192abafe5f7f4d68307d1a6734ad0bb2d8",
-      "what": "low fixed inspection view entry: Two guards along wall and courier at entrance; no distinct lab containers visible."
+      "file": "docs/reports/v3-l8l10/v3-L10-low-summary.json",
+      "what": "L10 low run: 0 deaths, 306 s, bot aborted cannot-finish in farmstead (P0 bot flag)",
+      "sha256": "173f99b90a6262606eb56a0b11261fe955ea6573293a46b313153e0f091bc5ae"
     }
   ],
-  "notes": "Missing distinct lab containers in observed interior; remaining clauses have bounded evidence, not an exhaustive full-campaign pass.",
-  "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Browser clause",
+      "verdict": "P",
+      "note": "Not exercised on this head: real-input runs on both tiers stop in the farmstead (D7). The v1 FAIL verdict was from native clauses since fixed (tracker shows them PASS on batch210); needs a checkpoint preset run."
+    }
+  ],
+  "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b"
 }

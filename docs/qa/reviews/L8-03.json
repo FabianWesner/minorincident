@@ -1,28 +1,23 @@
 {
   "row": "L8-03",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "Population census (>=20 civilians, >=6 soldiers, >=8 animals, 7 species)",
-      "verdict": "P",
-      "note": "Native census already PASS (38/8/23/7). In the browser the plaza shows ~17 civilians/soldiers (t12); infected flamingos at the pond, zebras, gorilla, elephant, lion corpses seen later; healthy animals before the breach were not framed because the guided tour is skipped (PO 2026-11-26) and the calm is 20 s."
-    },
-    {
-      "clause": "Ambience / broadcast in the calm; nobody idle > 3 s",
-      "verdict": "P",
-      "note": "Audio muted in headless; idle time not measured."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L8-03.jpg",
-      "what": "L8 low t5424: infected flamingo pond arena (post-breach), keepers' fence and the escorted group at left",
-      "sha256": "4fc3a3ab46e4a464a0588cb2c697a8b4383067a0592fa1d8b8a5cbb7b8d56c77"
+      "file": "docs/reports/v3-l8l10/L8-hold-ring-high-t2721.jpg",
+      "what": "L8 high t2721: group of ~15 survivors/soldiers on the plaza, yellow ring at the courier feet and pin drawn, HUD \"Protect the group! 0 m\"",
+      "sha256": "6caf9b37406b76ea8668580a6eb1f05464c9b555b6c34352dd80594d784761cf"
     }
   ],
-  "notes": "P: the calm is now 20 s; healthy-animal visibility needs a dedicated tour-route capture.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Tour population readable",
+      "verdict": "P",
+      "note": "Group of ~15 on the plaza at t2721; no tour-route capture of healthy animals this run. Native census PASS."
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

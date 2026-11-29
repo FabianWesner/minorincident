@@ -1,38 +1,28 @@
 {
   "row": "L8-09",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "Every living group member boards",
-      "verdict": "PASS",
-      "note": "Low run: 0/25 at tick 25348, 25/25 'Board the armored vehicle' at 28021 then depart; handover save has 25 passengers (ids carried into L9)."
-    },
-    {
-      "clause": "Missing survivors visible or marked during the wait",
-      "verdict": "P",
-      "note": "No straggler occurred; guidance for a late member was not exercised."
-    },
-    {
-      "clause": "APC has no gun",
-      "verdict": "PASS",
-      "note": "Low t27095: cab with courier cut-away, roof hatch and louvre, no gun mount; HUD 'APC armor 1000/1000'."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L8-09.jpg",
-      "what": "L8 low t27095: 'Cover the survivors while they board 16/25 aboard', APC, survivors queueing",
-      "sha256": "30df45961f276bc4c1bdc2c44066becff9f73e4282e03ed12a257b9252fb4131"
+      "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+      "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+      "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
     },
     {
-      "file": "docs/reports/c7-l8l9/runs/c7-L8-low-summary.json",
-      "what": "run finished=true",
-      "sha256": "a2c68aa3b683b3156ae16fd359d5d349d20c65a7295126458568325a39082bc2"
+      "file": "docs/reports/v3-l8l10/v3-L8-low-summary.json",
+      "what": "L8 low run: 5 deaths, not finished at the 8 min cap, P2 stuck-at-ring tick 23299",
+      "sha256": "7f1bb12a05aa05eebf5cb003a4072d1d16826866b420ae4b86e8d6a707aa6db9"
     }
   ],
-  "notes": "High run did not reach the APC (stuck in the gorilla arena, see defect D1).",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Every follower boards, late guidance, APC has no gun",
+      "verdict": "P",
+      "note": "Not reached on this head: both runs died repeatedly in the gorilla arena and hit the 8 min cap. c7 low run (056624f1) recorded 25/25 aboard and no APC gun."
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

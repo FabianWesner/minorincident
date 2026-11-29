@@ -1,0 +1,30 @@
+[
+  {
+    "level": "L10",
+    "tick": 11635,
+    "x": 1323.9,
+    "z": -15.1,
+    "severity": "P2",
+    "kind": "stuck-navigating",
+    "text": "20 s without objective progress (distance 159.0 m, no marker: false); HUD: \"Find a way through the farms · 159 m\"",
+    "captures": [
+      "captures/campaign-L10-11635-stuck-navigating.jpg"
+    ],
+    "step": "farmstead",
+    "objective": "Find a way through the farms · 159 m"
+  },
+  {
+    "level": "L10",
+    "tick": 15839,
+    "x": 1629.2,
+    "z": -22.4,
+    "severity": "P0",
+    "kind": "cannot-finish",
+    "text": "No visible progress for 90.2 s; stopping without advancing the objective",
+    "captures": [
+      "captures/campaign-L10-15839-cannot-finish.jpg"
+    ],
+    "step": "farmstead",
+    "objective": "Find a way through the farms · 464 m"
+  }
+]

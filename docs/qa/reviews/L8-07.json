@@ -1,33 +1,33 @@
 {
   "row": "L8-07",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "Route through six enclosures with per-leg marker text, no later arena reachable early",
-      "verdict": "PASS",
-      "note": "Low run walked the whole chain with real input: flamingo (tick 4651-5844), lion (6596-7122), monkey (8265-8839), zebra (11403-14239), gorilla (15122-22587), elephant (24294-25019), APC; HUD leg text at every step ('Enter the flamingo pond', 'Enter the lion habitat', 'Enter the primate yard', 'Enter the zebra paddock', 'Enter the gorilla house', 'Enter the elephant yard', 'Lead the group to the armored vehicle'). High run walked the same chain up to the gorilla. No fence-crossing marker seen."
-    },
-    {
-      "clause": "Two gates >= 2.5 m per enclosure (one in, one out); exit opens on clear, entry shuts",
-      "verdict": "P",
-      "note": "Only the one route path was walked; gate widths and the second path were not measured in the browser (native paths receipt exists). Entry shutting is visible in the gorilla arena: the escorted group is no longer in frame (high t27106)."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L8-07.jpg",
-      "what": "L8 low t8148: escorted group in the fenced boulevard, marker ring ahead 'Enter the primate yard 5 m'",
-      "sha256": "40411efac619de8c75a46726ce2626fc4c8a34a41770a1e527f7a67ee0cbd3bf"
+      "file": "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+      "what": "L8 high t13564: four infected zebras (red wounds, splayed legs on the downed ones) in the paddock, courier with MG, group behind the fence, HUD \"Kill zebras 3/4 10 m\"",
+      "sha256": "363ad52626e34672ac88a9f3f5aef910a2fce4580ab3ef800c974ccf2b5d95ce"
     },
     {
-      "file": "docs/reports/c7-l8l9/runs/c7-L8-low-summary.json",
-      "what": "low run completed the six arenas, 1 death",
-      "sha256": "a2c68aa3b683b3156ae16fd359d5d349d20c65a7295126458568325a39082bc2"
+      "file": "docs/reports/v3-l8l10/v3-L8-low-summary.json",
+      "what": "L8 low run: 5 deaths, not finished at the 8 min cap, P2 stuck-at-ring tick 23299",
+      "sha256": "7f1bb12a05aa05eebf5cb003a4072d1d16826866b420ae4b86e8d6a707aa6db9"
     }
   ],
-  "notes": "Per-leg route PASS; alternate-path/width clause stays P.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Per-leg marker text through the arenas",
+      "verdict": "PASS",
+      "note": "Both tiers walked flamingo, lion, primate, zebra and entered the gorilla house with per-leg HUD text (\"Kill zebras 3/4 10 m\", \"Enter the gorilla house 45 m\", \"Kill gorilla 0/1 11 m\"); no marker across a fence seen."
+    },
+    {
+      "clause": "Two gates >= 2.5 m per enclosure, exit opens on clear, entry shuts",
+      "verdict": "P",
+      "note": "Second path and gate widths not walked; native path receipt only."
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

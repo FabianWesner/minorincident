@@ -1,23 +1,43 @@
 {
   "row": "L8-11",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "Frames: strong sanctuary, then mixed battle; Opus 'is it stunning?' pass",
-      "verdict": "P",
-      "note": "Sanctuary (t12 high): warm lamp, bench, group in lit street, corgi: good. Battle: flamingo pond (dark red, readable), zebra paddock with sun stripes (best looking), elephant at the plaza (good). Weak: the gorilla and monkey arenas are nearly black and empty, the escorted group vanishes in arenas, HP bars crowd the hot bar in fights; mixed human/infected battle at the plaza was not captured by this driver. Verdict: 7/10, P for the PO."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L8-11.jpg",
-      "what": "L8 low t24386: elephant yard with the escorted group at the fence",
-      "sha256": "4f43ce7855b1634a2839568fb96869f863fd54a44853ba32efed0bf7fddf4b05"
+      "file": "docs/reports/v3-l8l10/L8-hold-ring-high-t2721.jpg",
+      "what": "L8 high t2721: group of ~15 survivors/soldiers on the plaza, yellow ring at the courier feet and pin drawn, HUD \"Protect the group! 0 m\"",
+      "sha256": "6caf9b37406b76ea8668580a6eb1f05464c9b555b6c34352dd80594d784761cf"
+    },
+    {
+      "file": "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+      "what": "L8 high t13564: four infected zebras (red wounds, splayed legs on the downed ones) in the paddock, courier with MG, group behind the fence, HUD \"Kill zebras 3/4 10 m\"",
+      "sha256": "363ad52626e34672ac88a9f3f5aef910a2fce4580ab3ef800c974ccf2b5d95ce"
+    },
+    {
+      "file": "docs/reports/v3-l8l10/L8-gorilla-low-t23299.jpg",
+      "what": "L8 low t23299: gorilla arena lit orange, courier 12/100 HP on the \"Kill gorilla 0/1 0 m\" ring, gorilla beside her; stuck-at-ring P2",
+      "sha256": "97edf31f8d324c8453a35782077d8feaa24db6773280bc2f6144f0dcb58292ee"
+    },
+    {
+      "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+      "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+      "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
+    },
+    {
+      "file": "docs/reports/v3-l8l10/v3-L8-low-summary.json",
+      "what": "L8 low run: 5 deaths, not finished at the 8 min cap, P2 stuck-at-ring tick 23299",
+      "sha256": "7f1bb12a05aa05eebf5cb003a4072d1d16826866b420ae4b86e8d6a707aa6db9"
     }
   ],
-  "notes": "Taste frames: high t12 (sanctuary), high t8150, high t13563, low t24386, high t27106 (dark arena).",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Strong sanctuary then mixed battle; stunning pass",
+      "verdict": "P",
+      "note": "Plaza (t12, t2721) and pond (t5422) are strong; paddock t13564 good; gorilla arena now lit orange and readable (t23299). Fairness: 5 deaths on both tiers, never finished in 8 min (gorilla stands in chase state next to the ring); defect D1."
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

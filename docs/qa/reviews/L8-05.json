@@ -1,38 +1,28 @@
 {
   "row": "L8-05",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "Animal turns 2.5-3.5 s, keeper and flamingo at the pond",
-      "verdict": "P",
-      "note": "Infected flamingos with wounds visible in both tiers (low t5424); turn timing not measured."
-    },
-    {
-      "clause": "0-3 route Alphas, caps",
-      "verdict": "P",
-      "note": "No Alpha seen in either run (matches native 0)."
-    },
-    {
-      "clause": "Mega over the north wall at the boarding hold; Hale line; 'Something is following you.'",
-      "verdict": "P",
-      "note": "Hale line 'Hollow Creek. Get them out.' shown at t24386 (low). Boarding hold took tick 25348 to 28021 with no enemy within the observer's range and no Mega frame; departure and caption not captured because the driver hands over at once."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L8-05.jpg",
-      "what": "L8 high t8150: corridor to the primate yard, 4/100 HP, Nadia hint, lion corpses behind the fence",
-      "sha256": "38f3e1dc045ecc5f26515b4d2b5edf6bff94688fee440759e9d79cce94ff1a49"
+      "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+      "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+      "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
     },
     {
-      "file": "docs/reports/c7-l8l9/runs/c7-L8-low-summary.json",
-      "what": "low run finished=true, deaths 1",
-      "sha256": "a2c68aa3b683b3156ae16fd359d5d349d20c65a7295126458568325a39082bc2"
+      "file": "docs/reports/v3-l8l10/v3-L8-low-summary.json",
+      "what": "L8 low run: 5 deaths, not finished at the 8 min cap, P2 stuck-at-ring tick 23299",
+      "sha256": "7f1bb12a05aa05eebf5cb003a4072d1d16826866b420ae4b86e8d6a707aa6db9"
     }
   ],
-  "notes": "P: the Mega boarding-hold beat is unobserved by the real-input driver.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "No Alpha before boarding hold; Hale; Mega",
+      "verdict": "P",
+      "note": "No Alpha seen in either run; boarding hold not reached (both runs died at the gorilla)."
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

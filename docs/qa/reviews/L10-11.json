@@ -1,33 +1,28 @@
 {
   "row": "L10-11",
-  "status": "FAIL",
-  "reviewer": "Codex v1-l1l10",
-  "date": "2026-11-28",
-  "commit": "233eab905766440b4092ce718aa2191370de2b3c",
-  "clauses": [
-    {
-      "clause": "Final assault only: at most 22 high / 14 low, small waves from three directions with breathers living ordinary infected; stationary ground policy: reachable ≥ 90 %, infected attacks on player ≥ 8/min. Reinforcements continue through charging and the Mega fight. The same stalker walks into the arena; no replacement or teleport.",
-      "verdict": "FAIL",
-      "note": "Both 240s protected stationary holds: all living infected peak 21 high/13 low; bounded-path minimum 100% both; hold player attacks 338.87/303.57 per minute. Persistent id 115 in both, already within 25m on charge activation, but same ID moved 313.957m high at tick 43140 / 291.781m low at tick 43547 in one tick during earlier overpass staging. Independent complete-route audit identifies staging without death or restore, and source directly assigns the Mega position beside the player. Thus it does not continuously walk the journey into the arena. Small-wave directions, breathers and reinforcement continuity remain unmeasured; this is a counterexample, not a complete positive review. No physical L10 run reached finale."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L10-11/hold.json",
-      "sha256": "d3f0325d5d04c1751c3fdd0d0793c3d422d941ee14b369deafe2cc3d76383e86",
-      "what": "240-second stationary assault windows, both tiers, including same-ID trajectory from introduction."
+      "file": "docs/reports/v3-l8l10/v3-L10-high-summary.json",
+      "what": "L10 high run: 0 deaths, 264 s, bot aborted cannot-finish in farmstead (P0 bot flag)",
+      "sha256": "06d401a2ef2a5b39fde282d6b0022c6f0f668a637fcf2ce43a3d511cde53e327"
     },
     {
-      "file": "docs/reports/v1-l1l10/L10-07/jump-audit.json",
-      "sha256": "3f0eec1f3648f9d60f92a19a6afd11dcf586407bb174a57b4b9411548fbaade0",
-      "what": "Independent native complete route records same overpass teleport without restore."
-    },
-    {
-      "file": "src/sim/missions/LevelTenStory.ts",
-      "sha256": "b335092a0926283d486a952ae29f8a7753029d5efc5b088a7010a8f6a84ac71a",
-      "what": "Overpass spectacle assigns existing pursuing Mega a position near the player."
+      "file": "docs/reports/v3-l8l10/v3-L10-low-summary.json",
+      "what": "L10 low run: 0 deaths, 306 s, bot aborted cannot-finish in farmstead (P0 bot flag)",
+      "sha256": "173f99b90a6262606eb56a0b11261fe955ea6573293a46b313153e0f091bc5ae"
     }
   ],
-  "notes": "The continuity failure is shared with L10-07; route/hold use native input and the hold suppresses player damage. Independent current stationary state-hash control was unavailable.",
-  "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Browser clause",
+      "verdict": "P",
+      "note": "Not exercised on this head: real-input runs on both tiers stop in the farmstead (D7). The v1 FAIL verdict was from native clauses since fixed (tracker shows them PASS on batch210); needs a checkpoint preset run."
+    }
+  ],
+  "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b"
 }

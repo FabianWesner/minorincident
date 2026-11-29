@@ -5,7 +5,7 @@
   "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
   "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T15:01:59.562Z",
+  "generatedAt": "2026-11-29T16:14:23.996Z",
   "policies": [
     {
       "tier": "low",
@@ -9404,13 +9404,14 @@
       "id": "L8-01",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete observed route weapon pickup transactions: 0 (target 0 ≤ value ≤ 0; PASS); low/complete new weapon pickup census: 0 (target 0 ≤ value ≤ 0; PASS); low/stationary observed route weapon pickup transactions: 0 (target 0 ≤ value ≤ 0; PASS); low/stationary new weapon pickup census: 0 (target 0 ≤ value ≤ 0; PASS); high/complete observed route weapon pickup transactions: 0 (target 0 ≤ value ≤ 0; PASS); high/complete new weapon pickup census: 0 (target 0 ≤ value ≤ 0; PASS); high/stationary observed route weapon pickup transactions: 0 (target 0 ≤ value ≤ 0; PASS); high/stationary new weapon pickup census: 0 (target 0 ≤ value ≤ 0; PASS)",
+      "value": "low/complete observed route weapon pickup transactions: 0 (target 0 ≤ value ≤ 0; PASS); low/complete new weapon pickup census: 0 (target 0 ≤ value ≤ 0; PASS); low/stationary observed route weapon pickup transactions: 0 (target 0 ≤ value ≤ 0; PASS); low/stationary new weapon pickup census: 0 (target 0 ≤ value ≤ 0; PASS); high/complete observed route weapon pickup transactions: 0 (target 0 ≤ value ≤ 0; PASS); high/complete new weapon pickup census: 0 (target 0 ≤ value ≤ 0; PASS); high/stationary observed route weapon pickup transactions: 0 (target 0 ≤ value ≤ 0; PASS); high/stationary new weapon pickup census: 0 (target 0 ≤ value ≤ 0; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Debug entry, not a carried L7 save; start rack has 6 weapons incl. weapon.assault-rifle (criterion lists 5). Needs a carried save to settle.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L8-low-complete.json",
         "docs/reports/fix51-verify/receipts/L8-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L8-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L8-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L8-high-stationary.json",
+        "docs/reports/v3-l8l10/v3-L8-high-summary.json"
       ],
       "expected": "L7 roster arrives; companions at full health; no weapon pickup in L8. The authored L8 rack starts with axe, handgun, MG, shotgun and rocket, selected handgun; the armory takes only the rocket (PO 2026-11-19 s190).",
       "checks": [
@@ -9518,50 +9519,42 @@
       "reviewDecision": {
         "row": "L8-01",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "L7 roster arrives; companions at full health; no weapon pickup in L8",
-            "verdict": "P",
-            "note": "Not shown by a real L7-to-L8 handover: the generic driver enters L8 through the debug entry (summary entry=debug), not a carried L7 save, so roster IDs/HP are not compared. HUD at t12 (high): courier 100/100, corgi following, group of ~17 civilians and soldiers beside her. No pickup transaction in the run (native receipts already PASS)."
-          },
-          {
-            "clause": "Authored rack axe, handgun, MG, shotgun, rocket; handgun selected",
-            "verdict": "P",
-            "note": "weaponsStart of both runs lists SIX weapons: axe, handgun, MG, shotgun, assault-rifle, rocket (criterion names five, no assault rifle). Selected weapon at t12 is the handgun (slot 2 highlighted); the low run shows the rocket selected at tick 678 and the MG selected later (bot choice). Slot 9 (rocket) is gone from the hot bar after the first fights in both tiers (used), so the 'armory takes the rocket' path was not distinguished from a start-rack rocket."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L8-01.jpg",
-            "what": "L8 high t12 (zoom 1.5): hot bar with six slots incl. 9, handgun selected, corgi following, 100/100",
-            "sha256": "97a1a80df3df57602e5079d92fd9b6d6474ff4fd119d03b9e3aef5e3a4444595"
-          },
-          {
-            "file": "docs/reports/c7-l8l9/runs/c7-L8-high-summary.json",
-            "what": "weaponsStart/weaponsEnd of the high run, entry=debug",
-            "sha256": "8b81921cba0f462ab5d308c7235688abc143461860368ace2f7f9b500d8c37c2"
+            "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+            "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+            "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
           }
         ],
-        "notes": "P: needs the real carried L7 save (fix51-r10c L7 carried save is a source-hash-bound receipt that no longer matches head). Open point for the PO/orchestrator: assault-rifle in the L8 start rack.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Start rack: axe, handgun, MG, shotgun, rocket carried from L7",
+            "verdict": "P",
+            "note": "Debug entry, not a carried L7 save; start rack has 6 weapons incl. weapon.assault-rifle (criterion lists 5). Needs a carried save to settle."
+          }
+        ],
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L8-02",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete native calm marker and infected attack event state (HUD text requires browser): {\"ticks\":1199,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":1199,\"expectedBreachTicks\":1200} (target calm of max(3600 ticks, guided-tour arrival + 900 ticks) ±1 (the breach waits for the tour, never before 60 s); destination marker present on every observable calm tick; zero combat events; zero infected; PASS); low/complete guided-tour marker, markerless protect hold, then APC route: {\"tour\":{\"tick\":1,\"step\":\"sanctuary\",\"marker\":\"l8-route\",\"x\":0,\"z\":70},\"hold\":{\"tick\":1200,\"step\":\"escape\",\"marker\":null},\"apc\":{\"tick\":18946,\"step\":\"escape\",\"marker\":\"exit\",\"x\":93.27499990460524,\"z\":74.70999963387216},\"noEarlyExit\":true} (target l8-route marker follows Nadia from the first observable tick; markerless protect hold for the 30 s (plus away pauses) after the breach; exit marker only in the escape step after the hold and the plaza rendezvous (complete policy); PASS); low/stationary native calm marker and infected attack event state (HUD text requires browser): {\"ticks\":1199,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":1199,\"expectedBreachTicks\":1200} (target calm of max(3600 ticks, guided-tour arrival + 900 ticks) ±1 (the breach waits for the tour, never before 60 s); destination marker present on every observable calm tick; zero combat events; zero infected; PASS); low/stationary guided-tour marker, markerless protect hold, then APC route: {\"tour\":{\"tick\":1,\"step\":\"sanctuary\",\"marker\":\"l8-route\",\"x\":0,\"z\":70},\"hold\":{\"tick\":1200,\"step\":\"escape\",\"marker\":null},\"noEarlyExit\":true} (target l8-route marker follows Nadia from the first observable tick; markerless protect hold for the 30 s (plus away pauses) after the breach; exit marker only in the escape step after the hold and the plaza rendezvous (complete policy); PASS); high/complete native calm marker and infected attack event state (HUD text requires browser): {\"ticks\":1199,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":1199,\"expectedBreachTicks\":1200} (target calm of max(3600 ticks, guided-tour arrival + 900 ticks) ±1 (the breach waits for the tour, never before 60 s); destination marker present on every observable calm tick; zero combat events; zero infected; PASS); high/complete guided-tour marker, markerless protect hold, then APC route: {\"tour\":{\"tick\":1,\"step\":\"sanctuary\",\"marker\":\"l8-route\",\"x\":0,\"z\":70},\"hold\":{\"tick\":1200,\"step\":\"escape\",\"marker\":null},\"apc\":{\"tick\":19187,\"step\":\"escape\",\"marker\":\"exit\",\"x\":93.27499990460524,\"z\":74.70999963387216},\"noEarlyExit\":true} (target l8-route marker follows Nadia from the first observable tick; markerless protect hold for the 30 s (plus away pauses) after the breach; exit marker only in the escape step after the hold and the plaza rendezvous (complete policy); PASS); high/stationary native calm marker and infected attack event state (HUD text requires browser): {\"ticks\":1199,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":1199,\"expectedBreachTicks\":1200} (target calm of max(3600 ticks, guided-tour arrival + 900 ticks) ±1 (the breach waits for the tour, never before 60 s); destination marker present on every observable calm tick; zero combat events; zero infected; PASS); high/stationary guided-tour marker, markerless protect hold, then APC route: {\"tour\":{\"tick\":1,\"step\":\"sanctuary\",\"marker\":\"l8-route\",\"x\":0,\"z\":70},\"hold\":{\"tick\":1200,\"step\":\"escape\",\"marker\":null},\"noEarlyExit\":true} (target l8-route marker follows Nadia from the first observable tick; markerless protect hold for the 30 s (plus away pauses) after the breach; exit marker only in the escape step after the hold and the plaza rendezvous (complete policy); PASS)",
+      "status": "FAIL",
+      "currentStatus": "FAIL",
+      "value": "low/complete native calm marker and infected attack event state (HUD text requires browser): {\"ticks\":1199,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":1199,\"expectedBreachTicks\":1200} (target calm of max(3600 ticks, guided-tour arrival + 900 ticks) ±1 (the breach waits for the tour, never before 60 s); destination marker present on every observable calm tick; zero combat events; zero infected; PASS); low/complete guided-tour marker, markerless protect hold, then APC route: {\"tour\":{\"tick\":1,\"step\":\"sanctuary\",\"marker\":\"l8-route\",\"x\":0,\"z\":70},\"hold\":{\"tick\":1200,\"step\":\"escape\",\"marker\":null},\"apc\":{\"tick\":18946,\"step\":\"escape\",\"marker\":\"exit\",\"x\":93.27499990460524,\"z\":74.70999963387216},\"noEarlyExit\":true} (target l8-route marker follows Nadia from the first observable tick; markerless protect hold for the 30 s (plus away pauses) after the breach; exit marker only in the escape step after the hold and the plaza rendezvous (complete policy); PASS); low/stationary native calm marker and infected attack event state (HUD text requires browser): {\"ticks\":1199,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":1199,\"expectedBreachTicks\":1200} (target calm of max(3600 ticks, guided-tour arrival + 900 ticks) ±1 (the breach waits for the tour, never before 60 s); destination marker present on every observable calm tick; zero combat events; zero infected; PASS); low/stationary guided-tour marker, markerless protect hold, then APC route: {\"tour\":{\"tick\":1,\"step\":\"sanctuary\",\"marker\":\"l8-route\",\"x\":0,\"z\":70},\"hold\":{\"tick\":1200,\"step\":\"escape\",\"marker\":null},\"noEarlyExit\":true} (target l8-route marker follows Nadia from the first observable tick; markerless protect hold for the 30 s (plus away pauses) after the breach; exit marker only in the escape step after the hold and the plaza rendezvous (complete policy); PASS); high/complete native calm marker and infected attack event state (HUD text requires browser): {\"ticks\":1199,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":1199,\"expectedBreachTicks\":1200} (target calm of max(3600 ticks, guided-tour arrival + 900 ticks) ±1 (the breach waits for the tour, never before 60 s); destination marker present on every observable calm tick; zero combat events; zero infected; PASS); high/complete guided-tour marker, markerless protect hold, then APC route: {\"tour\":{\"tick\":1,\"step\":\"sanctuary\",\"marker\":\"l8-route\",\"x\":0,\"z\":70},\"hold\":{\"tick\":1200,\"step\":\"escape\",\"marker\":null},\"apc\":{\"tick\":19187,\"step\":\"escape\",\"marker\":\"exit\",\"x\":93.27499990460524,\"z\":74.70999963387216},\"noEarlyExit\":true} (target l8-route marker follows Nadia from the first observable tick; markerless protect hold for the 30 s (plus away pauses) after the breach; exit marker only in the escape step after the hold and the plaza rendezvous (complete policy); PASS); high/stationary native calm marker and infected attack event state (HUD text requires browser): {\"ticks\":1199,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":1199,\"expectedBreachTicks\":1200} (target calm of max(3600 ticks, guided-tour arrival + 900 ticks) ±1 (the breach waits for the tour, never before 60 s); destination marker present on every observable calm tick; zero combat events; zero infected; PASS); high/stationary guided-tour marker, markerless protect hold, then APC route: {\"tour\":{\"tick\":1,\"step\":\"sanctuary\",\"marker\":\"l8-route\",\"x\":0,\"z\":70},\"hold\":{\"tick\":1200,\"step\":\"escape\",\"marker\":null},\"noEarlyExit\":true} (target l8-route marker follows Nadia from the first observable tick; markerless protect hold for the 30 s (plus away pauses) after the breach; exit marker only in the escape step after the hold and the plaza rendezvous (complete policy); PASS) Manual review FAIL (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Ring at the courier feet and pin drawn at t12 (HUD \"Clear the zoo 0 m\") and again at t2721 (\"Protect the group! 0 m\"); summary steps record pinVisible true at ticks 12 and 1212 on high and low. The ring may be the intended stay-here cue; the criterion says no marker.; Native receipt PASS",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L8-low-complete.json",
         "docs/reports/fix51-verify/receipts/L8-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L8-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L8-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L8-high-stationary.json",
+        "docs/reports/v3-l8l10/L8-hold-ring-high-t2721.jpg",
+        "docs/reports/v3-l8l10/v3-L8-high-summary.json"
       ],
       "expected": "**PO 2026-11-08:** from control return, the tracker names the objective and shows its distance; during the calm the destination marker/edge arrow and minimap target follow Nadia's guided tour and are present on every observable calm tick. The calm keeps zero combat events and zero infected; **PO 2026-11-26** (\"Just skip these non-sense first 2 minutes\"): no guided tour; the breach fires 1200 ticks (20 s) after arrival (target updated with PO approval 2026-11-27; was max(3600 ticks, tour arrival + 900 ticks)). The breach begins a 30 s ‘Protect the group!’ hold with no destination marker while the courier holds the plaza (‘Back to the plaza!’ shows the plaza whenever she leaves, PO 2026-11-18); the APC route and its markers appear only after that hold and the plaza rendezvous; the APC cannot be boarded/driven and survivors cannot queue there before that transition. No scripted attack/conversion/breach begins early, and movement/weapon selection stay available. Pause and sanctuary restore preserve the tour and remaining calm time. (Was: fixed 60 active-second calm with the central-plaza marker from tick 1; changed 2026-11-19 per the guided-tour rework, s168/s171.)",
       "checks": [
@@ -9757,48 +9750,39 @@
         "method": "NEXT: Use the real-input threat/handover observer for 60 active seconds: require no objective text, tracker, world/HUD/minimap marker or scripted attack."
       },
       "remaining": "NEXT: Use the real-input threat/handover observer for 60 active seconds: require no objective text, tracker, world/HUD/minimap marker or scripted attack.",
-      "checkKinds": [
-        "browser-visual",
-        "browser-input"
-      ],
       "reviewDecision": {
         "row": "L8-02",
         "status": "FAIL",
-        "clauses": [
-          {
-            "clause": "Breach hold: 30 s 'Protect the group!' with no destination marker while the courier holds the plaza",
-            "verdict": "FAIL",
-            "note": "Real-input browser run, high: the yellow plaza ring and the downward pin are drawn under the courier during the whole hold (frame t2716 'Protect the group! 0 m', ring + pin visible; summary.json step 'escape' tick 1200 records marker anchor l8-route, ring (0,0,70), pinVisible=true). The native ledger reports marker null at tick 1200, so the browser draws a marker the native receipt says is absent. It reads as a 'stay here' ring, which may be the intended plaza cue; the criterion text says no destination marker. Taste/intent call for the PO if the ring is wanted."
-          },
-          {
-            "clause": "Breach fires 1200 ticks after arrival",
-            "verdict": "PASS",
-            "note": "Step escape at tick 1200 in both tiers; first Protect text at 1244/1247 (high/low)."
-          },
-          {
-            "clause": "Tracker text during hold",
-            "verdict": "P",
-            "note": "HUD text flips between 'Stay with the group' and 'Protect the group!' every ~5-7 s from tick 1244 to 3010 (high), at 0 m; harmless but noisy."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L8-02.jpg",
-            "what": "L8 high t2716: 'Protect the group! 0 m' with the plaza ring and pin drawn under the courier during the hold",
-            "sha256": "089461680b9b43e9ec393f1c00358713b4a7d5817fca5bfe0fdb9cb46b761b0a"
+            "file": "docs/reports/v3-l8l10/L8-hold-ring-high-t2721.jpg",
+            "what": "L8 high t2721: group of ~15 survivors/soldiers on the plaza, yellow ring at the courier feet and pin drawn, HUD \"Protect the group! 0 m\"",
+            "sha256": "6caf9b37406b76ea8668580a6eb1f05464c9b555b6c34352dd80594d784761cf"
           },
           {
-            "file": "docs/reports/c7-l8l9/runs/c7-L8-high-summary.json",
-            "what": "steps[1] escape tick 1200 marker.pinVisible true anchor l8-route",
-            "sha256": "8b81921cba0f462ab5d308c7235688abc143461860368ace2f7f9b500d8c37c2"
+            "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+            "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+            "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
           }
         ],
-        "notes": "Repro: L8 from the start, wait 20 s (tick 1200), observe the ring/pin at the courier's feet until tick ~3000.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Calm plaza hold: no marker",
+            "verdict": "FAIL",
+            "note": "Ring at the courier feet and pin drawn at t12 (HUD \"Clear the zoo 0 m\") and again at t2721 (\"Protect the group! 0 m\"); summary steps record pinVisible true at ticks 12 and 1212 on high and low. The ring may be the intended stay-here cue; the criterion says no marker."
+          },
+          {
+            "clause": "Native calm and event state",
+            "verdict": "PASS",
+            "note": "Native receipt PASS"
+          }
+        ],
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -9806,13 +9790,14 @@
       "id": "L8-03",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete initial human civilians excluding soldiers and animals: 38 (target 20 ≤ value ≤ Infinity; PASS); low/complete initial soldiers: 8 (target 6 ≤ value ≤ Infinity; PASS); low/complete initial zoo animals: 23 (target 8 ≤ value ≤ Infinity; PASS); low/complete initial animal species: 7 (target 7 ≤ value ≤ 7; PASS); low/complete initial zebras: 4 (target 2 ≤ value ≤ Infinity; PASS); low/complete initial flamingos: 8 (target 3 ≤ value ≤ Infinity; PASS); low/stationary initial human civilians excluding soldiers and animals: 38 (target 20 ≤ value ≤ Infinity; PASS); low/stationary initial soldiers: 8 (target 6 ≤ value ≤ Infinity; PASS); low/stationary initial zoo animals: 23 (target 8 ≤ value ≤ Infinity; PASS); low/stationary initial animal species: 7 (target 7 ≤ value ≤ 7; PASS); low/stationary initial zebras: 4 (target 2 ≤ value ≤ Infinity; PASS); low/stationary initial flamingos: 8 (target 3 ≤ value ≤ Infinity; PASS); high/complete initial human civilians excluding soldiers and animals: 38 (target 20 ≤ value ≤ Infinity; PASS); high/complete initial soldiers: 8 (target 6 ≤ value ≤ Infinity; PASS); high/complete initial zoo animals: 23 (target 8 ≤ value ≤ Infinity; PASS); high/complete initial animal species: 7 (target 7 ≤ value ≤ 7; PASS); high/complete initial zebras: 4 (target 2 ≤ value ≤ Infinity; PASS); high/complete initial flamingos: 8 (target 3 ≤ value ≤ Infinity; PASS); high/stationary initial human civilians excluding soldiers and animals: 38 (target 20 ≤ value ≤ Infinity; PASS); high/stationary initial soldiers: 8 (target 6 ≤ value ≤ Infinity; PASS); high/stationary initial zoo animals: 23 (target 8 ≤ value ≤ Infinity; PASS); high/stationary initial animal species: 7 (target 7 ≤ value ≤ 7; PASS); high/stationary initial zebras: 4 (target 2 ≤ value ≤ Infinity; PASS); high/stationary initial flamingos: 8 (target 3 ≤ value ≤ Infinity; PASS)",
+      "value": "low/complete initial human civilians excluding soldiers and animals: 38 (target 20 ≤ value ≤ Infinity; PASS); low/complete initial soldiers: 8 (target 6 ≤ value ≤ Infinity; PASS); low/complete initial zoo animals: 23 (target 8 ≤ value ≤ Infinity; PASS); low/complete initial animal species: 7 (target 7 ≤ value ≤ 7; PASS); low/complete initial zebras: 4 (target 2 ≤ value ≤ Infinity; PASS); low/complete initial flamingos: 8 (target 3 ≤ value ≤ Infinity; PASS); low/stationary initial human civilians excluding soldiers and animals: 38 (target 20 ≤ value ≤ Infinity; PASS); low/stationary initial soldiers: 8 (target 6 ≤ value ≤ Infinity; PASS); low/stationary initial zoo animals: 23 (target 8 ≤ value ≤ Infinity; PASS); low/stationary initial animal species: 7 (target 7 ≤ value ≤ 7; PASS); low/stationary initial zebras: 4 (target 2 ≤ value ≤ Infinity; PASS); low/stationary initial flamingos: 8 (target 3 ≤ value ≤ Infinity; PASS); high/complete initial human civilians excluding soldiers and animals: 38 (target 20 ≤ value ≤ Infinity; PASS); high/complete initial soldiers: 8 (target 6 ≤ value ≤ Infinity; PASS); high/complete initial zoo animals: 23 (target 8 ≤ value ≤ Infinity; PASS); high/complete initial animal species: 7 (target 7 ≤ value ≤ 7; PASS); high/complete initial zebras: 4 (target 2 ≤ value ≤ Infinity; PASS); high/complete initial flamingos: 8 (target 3 ≤ value ≤ Infinity; PASS); high/stationary initial human civilians excluding soldiers and animals: 38 (target 20 ≤ value ≤ Infinity; PASS); high/stationary initial soldiers: 8 (target 6 ≤ value ≤ Infinity; PASS); high/stationary initial zoo animals: 23 (target 8 ≤ value ≤ Infinity; PASS); high/stationary initial animal species: 7 (target 7 ≤ value ≤ 7; PASS); high/stationary initial zebras: 4 (target 2 ≤ value ≤ Infinity; PASS); high/stationary initial flamingos: 8 (target 3 ≤ value ≤ Infinity; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Group of ~15 on the plaza at t2721; no tour-route capture of healthy animals this run. Native census PASS.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L8-low-complete.json",
         "docs/reports/fix51-verify/receipts/L8-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L8-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L8-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L8-high-stationary.json",
+        "docs/reports/v3-l8l10/L8-hold-ring-high-t2721.jpg"
       ],
       "expected": "**PO 2026-11-08:** ≥ 20 civilians, ≥ 6 soldiers, ≥ 4 staff, ≥ 8 healthy animals (all 7 species — lion, lioness, gorilla, elephant, zebra, flamingo, monkey — ≥ 2 zebras, ≥ 3 flamingos); Nadia's route passes public-facing lit enclosures so all seven species are visible before the breach; zoo ambience and the command-post counter-agent / Hollow Creek bridge-at-dawn broadcast play during the calm; outside-wall infected cannot cross; nobody idle > 3 s. (Was: all 5 species; raised to 7 on 2026-11-19 for the monkey/lioness arenas the PO accepted on 11-09/11-10 and the elephant boss; zebra/flamingo minimums unchanged, s168/s171.)",
       "checks": [
@@ -10104,31 +10089,26 @@
       "reviewDecision": {
         "row": "L8-03",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Population census (>=20 civilians, >=6 soldiers, >=8 animals, 7 species)",
-            "verdict": "P",
-            "note": "Native census already PASS (38/8/23/7). In the browser the plaza shows ~17 civilians/soldiers (t12); infected flamingos at the pond, zebras, gorilla, elephant, lion corpses seen later; healthy animals before the breach were not framed because the guided tour is skipped (PO 2026-11-26) and the calm is 20 s."
-          },
-          {
-            "clause": "Ambience / broadcast in the calm; nobody idle > 3 s",
-            "verdict": "P",
-            "note": "Audio muted in headless; idle time not measured."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L8-03.jpg",
-            "what": "L8 low t5424: infected flamingo pond arena (post-breach), keepers' fence and the escorted group at left",
-            "sha256": "4fc3a3ab46e4a464a0588cb2c697a8b4383067a0592fa1d8b8a5cbb7b8d56c77"
+            "file": "docs/reports/v3-l8l10/L8-hold-ring-high-t2721.jpg",
+            "what": "L8 high t2721: group of ~15 survivors/soldiers on the plaza, yellow ring at the courier feet and pin drawn, HUD \"Protect the group! 0 m\"",
+            "sha256": "6caf9b37406b76ea8668580a6eb1f05464c9b555b6c34352dd80594d784761cf"
           }
         ],
-        "notes": "P: the calm is now 20 s; healthy-animal visibility needs a dedicated tour-route capture.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Tour population readable",
+            "verdict": "P",
+            "note": "Group of ~15 on the plaza at t2721; no tour-route capture of healthy animals this run. Native census PASS."
+          }
+        ],
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10136,13 +10116,14 @@
       "id": "L8-04",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete breach active-sim clock: 1200 (target 1200 ≤ value ≤ 1200; PASS); low/complete distinct tunnel outlets: 4 (target 3 ≤ value ≤ Infinity; PASS); low/stationary breach active-sim clock: 1200 (target 1200 ≤ value ≤ 1200; PASS); low/stationary distinct tunnel outlets: 4 (target 3 ≤ value ≤ Infinity; PASS); high/complete breach active-sim clock: 1200 (target 1200 ≤ value ≤ 1200; PASS); high/complete distinct tunnel outlets: 4 (target 3 ≤ value ≤ Infinity; PASS); high/stationary breach active-sim clock: 1200 (target 1200 ≤ value ≤ 1200; PASS); high/stationary distinct tunnel outlets: 4 (target 3 ≤ value ≤ Infinity; PASS)",
+      "value": "low/complete breach active-sim clock: 1200 (target 1200 ≤ value ≤ 1200; PASS); low/complete distinct tunnel outlets: 4 (target 3 ≤ value ≤ Infinity; PASS); low/stationary breach active-sim clock: 1200 (target 1200 ≤ value ≤ 1200; PASS); low/stationary distinct tunnel outlets: 4 (target 3 ≤ value ≤ Infinity; PASS); high/complete breach active-sim clock: 1200 (target 1200 ≤ value ≤ 1200; PASS); high/complete distinct tunnel outlets: 4 (target 3 ≤ value ≤ Infinity; PASS); high/stationary breach active-sim clock: 1200 (target 1200 ≤ value ≤ 1200; PASS); high/stationary distinct tunnel outlets: 4 (target 3 ≤ value ≤ Infinity; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not reached in a window with a capture; entrance strips still needed. Native breach clock PASS.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L8-low-complete.json",
         "docs/reports/fix51-verify/receipts/L8-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L8-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L8-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L8-high-stationary.json",
+        "docs/reports/v3-l8l10/v3-L8-high-summary.json"
       ],
       "expected": "Breach 1200 ticks (20 s) after arrival ± 1 tick (PO 2026-11-26 tour skipped) at ≥ 3 entry points ≥ 20 m apart within 1 s — perimeter gates per PO 2026-11-21 \"they should come from the outer of the zoo\" (targets updated with PO approval 2026-11-27; was tour-gated tunnel outlets); **6 / 3 per point** (≥ 18 / ≥ 9); no pop-in.",
       "checks": [
@@ -10257,26 +10238,26 @@
       "reviewDecision": {
         "row": "L8-04",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Breach at >=3 entry points >=20 m apart within 1 s, 6/3 per point, no pop-in",
-            "verdict": "P",
-            "note": "Not reached: no entrance frame strip was captured. The generic driver stays at the plaza ring; the t2716 frame shows the first wave arriving (corpses, blood). Native breach clock 1200 and 4 outlets already PASS."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L8-04.jpg",
-            "what": "L8 high t5439: group and courier heading for the flamingo pond after the seal; route text 'Enter the flamingo pond 17 m'",
-            "sha256": "dfe90ffe360020f0d8115407260389beb93603ffca6d053bb4c6725114663e2b"
+            "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+            "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+            "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
           }
         ],
-        "notes": "P: needs sweep-c5-l8-breach style entrance strips (their seed save is hash-bound).",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Breach / tunnel entrances visible",
+            "verdict": "P",
+            "note": "Not reached in a window with a capture; entrance strips still needed. Native breach clock PASS."
+          }
+        ],
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10284,13 +10265,15 @@
       "id": "L8-05",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete actual admitted Alphas over observed route: 0 (target 0 ≤ value ≤ 3; PASS); low/complete concurrent cap: 51 (target 0 ≤ value ≤ 100; PASS); low/stationary concurrent cap: 55 (target 0 ≤ value ≤ 100; PASS); high/complete actual admitted Alphas over observed route: 0 (target 0 ≤ value ≤ 3; PASS); high/complete concurrent cap: 67 (target 0 ≤ value ≤ 200; PASS); high/stationary concurrent cap: 64 (target 0 ≤ value ≤ 200; PASS)",
+      "value": "low/complete actual admitted Alphas over observed route: 0 (target 0 ≤ value ≤ 3; PASS); low/complete concurrent cap: 51 (target 0 ≤ value ≤ 100; PASS); low/stationary concurrent cap: 55 (target 0 ≤ value ≤ 100; PASS); high/complete actual admitted Alphas over observed route: 0 (target 0 ≤ value ≤ 3; PASS); high/complete concurrent cap: 67 (target 0 ≤ value ≤ 200; PASS); high/stationary concurrent cap: 64 (target 0 ≤ value ≤ 200; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): No Alpha seen in either run; boarding hold not reached (both runs died at the gorilla).",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L8-low-complete.json",
         "docs/reports/fix51-verify/receipts/L8-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L8-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L8-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L8-high-stationary.json",
+        "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L8-low-summary.json"
       ],
       "expected": "**PO 2026-11-08:** Attacks hit civilians, soldiers, staff and animals; animals turn in 2.5–3.5 s keeping id/species; the opening tunnel wave includes turned army K9s; at the flamingo pond a keeper is pulled down and a flamingo is bitten and visibly turns with the same id/species in 2.5–3.5 s; **0–3 route-region Alphas** over the run — the outbreak is carried by the six animal arenas (flamingo → lion → monkey → zebra → gorilla → elephant; was 3–5 Alphas, changed 2026-11-19, s168/s171); concurrent ≤ 200 / 100. At the completed APC boarding hold, the Mega comes over the north wall and soldiers cannot stop it. Hale gives the Hollow Creek line and dies at the APC (no close gore); on departure the Mega chases the APC and the caption reads “Something is following you.”",
       "checks": [
@@ -10376,41 +10359,31 @@
       "reviewDecision": {
         "row": "L8-05",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Animal turns 2.5-3.5 s, keeper and flamingo at the pond",
-            "verdict": "P",
-            "note": "Infected flamingos with wounds visible in both tiers (low t5424); turn timing not measured."
-          },
-          {
-            "clause": "0-3 route Alphas, caps",
-            "verdict": "P",
-            "note": "No Alpha seen in either run (matches native 0)."
-          },
-          {
-            "clause": "Mega over the north wall at the boarding hold; Hale line; 'Something is following you.'",
-            "verdict": "P",
-            "note": "Hale line 'Hollow Creek. Get them out.' shown at t24386 (low). Boarding hold took tick 25348 to 28021 with no enemy within the observer's range and no Mega frame; departure and caption not captured because the driver hands over at once."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L8-05.jpg",
-            "what": "L8 high t8150: corridor to the primate yard, 4/100 HP, Nadia hint, lion corpses behind the fence",
-            "sha256": "38f3e1dc045ecc5f26515b4d2b5edf6bff94688fee440759e9d79cce94ff1a49"
+            "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+            "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+            "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
           },
           {
-            "file": "docs/reports/c7-l8l9/runs/c7-L8-low-summary.json",
-            "what": "low run finished=true, deaths 1",
-            "sha256": "a2c68aa3b683b3156ae16fd359d5d349d20c65a7295126458568325a39082bc2"
+            "file": "docs/reports/v3-l8l10/v3-L8-low-summary.json",
+            "what": "L8 low run: 5 deaths, not finished at the 8 min cap, P2 stuck-at-ring tick 23299",
+            "sha256": "7f1bb12a05aa05eebf5cb003a4072d1d16826866b420ae4b86e8d6a707aa6db9"
           }
         ],
-        "notes": "P: the Mega boarding-hold beat is unobserved by the real-input driver.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "No Alpha before boarding hold; Hale; Mega",
+            "verdict": "P",
+            "note": "No Alpha seen in either run; boarding hold not reached (both runs died at the gorilla)."
+          }
+        ],
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10670,9 +10643,12 @@
       "id": "L8-07",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both tiers walked flamingo, lion, primate, zebra and entered the gorilla house with per-leg HUD text (\"Kill zebras 3/4 10 m\", \"Enter the gorilla house 45 m\", \"Kill gorilla 0/1 11 m\"); no marker across a fence seen.; Second path and gate widths not walked; native path receipt only.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+        "docs/reports/v3-l8l10/v3-L8-low-summary.json"
+      ],
       "expected": "r33-l8route: each enclosure has two gates ≥ 2.5 m wide (one in, one out); the exit opens when its arena clears, the entry shuts behind the group when the fight starts. The marker always points at the next gate of the route (per-leg text), never across a fence; no later arena or the yard is reachable before the current one is cleared.",
       "checks": [],
       "historical": {
@@ -10695,36 +10671,36 @@
       "reviewDecision": {
         "row": "L8-07",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Route through six enclosures with per-leg marker text, no later arena reachable early",
-            "verdict": "PASS",
-            "note": "Low run walked the whole chain with real input: flamingo (tick 4651-5844), lion (6596-7122), monkey (8265-8839), zebra (11403-14239), gorilla (15122-22587), elephant (24294-25019), APC; HUD leg text at every step ('Enter the flamingo pond', 'Enter the lion habitat', 'Enter the primate yard', 'Enter the zebra paddock', 'Enter the gorilla house', 'Enter the elephant yard', 'Lead the group to the armored vehicle'). High run walked the same chain up to the gorilla. No fence-crossing marker seen."
-          },
-          {
-            "clause": "Two gates >= 2.5 m per enclosure (one in, one out); exit opens on clear, entry shuts",
-            "verdict": "P",
-            "note": "Only the one route path was walked; gate widths and the second path were not measured in the browser (native paths receipt exists). Entry shutting is visible in the gorilla arena: the escorted group is no longer in frame (high t27106)."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L8-07.jpg",
-            "what": "L8 low t8148: escorted group in the fenced boulevard, marker ring ahead 'Enter the primate yard 5 m'",
-            "sha256": "40411efac619de8c75a46726ce2626fc4c8a34a41770a1e527f7a67ee0cbd3bf"
+            "file": "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+            "what": "L8 high t13564: four infected zebras (red wounds, splayed legs on the downed ones) in the paddock, courier with MG, group behind the fence, HUD \"Kill zebras 3/4 10 m\"",
+            "sha256": "363ad52626e34672ac88a9f3f5aef910a2fce4580ab3ef800c974ccf2b5d95ce"
           },
           {
-            "file": "docs/reports/c7-l8l9/runs/c7-L8-low-summary.json",
-            "what": "low run completed the six arenas, 1 death",
-            "sha256": "a2c68aa3b683b3156ae16fd359d5d349d20c65a7295126458568325a39082bc2"
+            "file": "docs/reports/v3-l8l10/v3-L8-low-summary.json",
+            "what": "L8 low run: 5 deaths, not finished at the 8 min cap, P2 stuck-at-ring tick 23299",
+            "sha256": "7f1bb12a05aa05eebf5cb003a4072d1d16826866b420ae4b86e8d6a707aa6db9"
           }
         ],
-        "notes": "Per-leg route PASS; alternate-path/width clause stays P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Per-leg marker text through the arenas",
+            "verdict": "PASS",
+            "note": "Both tiers walked flamingo, lion, primate, zebra and entered the gorilla house with per-leg HUD text (\"Kill zebras 3/4 10 m\", \"Enter the gorilla house 45 m\", \"Kill gorilla 0/1 11 m\"); no marker across a fence seen."
+          },
+          {
+            "clause": "Two gates >= 2.5 m per enclosure, exit opens on clear, entry shuts",
+            "verdict": "P",
+            "note": "Second path and gate widths not walked; native path receipt only."
+          }
+        ],
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10732,9 +10708,12 @@
       "id": "L8-08",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Flamingos (t5422) and zebras (t13564) show red wounds and read infected; gorilla reads infected with a red chest wound (t23299).; Downed zebras in t13564 have splayed, sheared-looking legs; taste call for the PO at frame high t13564.; Live lion not framed in either run.; Readable in all arena frames; rim light subtle at the farthest zoom.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+        "docs/reports/v3-l8l10/L8-gorilla-low-t23299.jpg"
+      ],
       "expected": "Infected animals read as enemies (lion snarl, wounds visible from the iso camera); zebra legs clean at PO zooms; player readable at night (rim/accents).",
       "checks": [],
       "historical": {
@@ -10759,36 +10738,46 @@
       "reviewDecision": {
         "row": "L8-08",
         "status": "P",
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+        "evidence": [
+          {
+            "file": "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+            "what": "L8 high t13564: four infected zebras (red wounds, splayed legs on the downed ones) in the paddock, courier with MG, group behind the fence, HUD \"Kill zebras 3/4 10 m\"",
+            "sha256": "363ad52626e34672ac88a9f3f5aef910a2fce4580ab3ef800c974ccf2b5d95ce"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/L8-gorilla-low-t23299.jpg",
+            "what": "L8 low t23299: gorilla arena lit orange, courier 12/100 HP on the \"Kill gorilla 0/1 0 m\" ring, gorilla beside her; stuck-at-ring P2",
+            "sha256": "97edf31f8d324c8453a35782077d8feaa24db6773280bc2f6144f0dcb58292ee"
+          }
+        ],
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
         "clauses": [
           {
-            "clause": "Infected animals read as enemies (lion snarl, wounds visible from the iso camera)",
-            "verdict": "P",
-            "note": "Flamingos (low t5424), zebras (high t13563), elephant (low t24386: red wound patch and red trunk) and gorilla (red-lit body, high t16270) read as infected at zoom 1.5. Lion alive was never framed (only corpses at the lion fence, high t8150), so the snarl is unchecked."
+            "clause": "Infected animals read as enemies from the iso camera",
+            "verdict": "PASS",
+            "note": "Flamingos (t5422) and zebras (t13564) show red wounds and read infected; gorilla reads infected with a red chest wound (t23299)."
           },
           {
             "clause": "Zebra legs clean at PO zooms",
             "verdict": "P",
-            "note": "Standing zebras at t13563 high/low look clean; dead zebras lie with legs splayed at odd angles (t13565 low) - acceptable but not examined at zoom 0.5."
+            "note": "Downed zebras in t13564 have splayed, sheared-looking legs; taste call for the PO at frame high t13564."
           },
           {
-            "clause": "Player readable at night (rim/accents)",
-            "verdict": "PASS",
-            "note": "Courier is readable in every arena frame; the gorilla and elephant arenas are very dark and low contrast (taste)."
-          }
-        ],
-        "evidence": [
+            "clause": "Live lion snarl",
+            "verdict": "P",
+            "note": "Live lion not framed in either run."
+          },
           {
-            "file": "docs/reports/c7-l8l9/sheets/L8-08.jpg",
-            "what": "L8 high t13563: zebra arena, two infected zebras with wounds, dead zebra at left",
-            "sha256": "d9d547dfd800a0142307b82f65df232c06f880d9baec2c4ea718455b6ff22232"
+            "clause": "Player readable at night",
+            "verdict": "P",
+            "note": "Readable in all arena frames; rim light subtle at the farthest zoom."
           }
         ],
-        "notes": "P with exact frames: high t13563, low t13565, low t24386, high t16270.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10796,9 +10785,12 @@
       "id": "L8-09",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not reached on this head: both runs died repeatedly in the gorilla arena and hit the 8 min cap. c7 low run (056624f1) recorded 25/25 aboard and no APC gun.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L8-low-summary.json"
+      ],
       "expected": "Every living group member boards; missing survivors visible or marked during the wait; APC has no gun.",
       "checks": [],
       "historical": {
@@ -10824,41 +10816,31 @@
       "reviewDecision": {
         "row": "L8-09",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Every living group member boards",
-            "verdict": "PASS",
-            "note": "Low run: 0/25 at tick 25348, 25/25 'Board the armored vehicle' at 28021 then depart; handover save has 25 passengers (ids carried into L9)."
-          },
-          {
-            "clause": "Missing survivors visible or marked during the wait",
-            "verdict": "P",
-            "note": "No straggler occurred; guidance for a late member was not exercised."
-          },
-          {
-            "clause": "APC has no gun",
-            "verdict": "PASS",
-            "note": "Low t27095: cab with courier cut-away, roof hatch and louvre, no gun mount; HUD 'APC armor 1000/1000'."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L8-09.jpg",
-            "what": "L8 low t27095: 'Cover the survivors while they board 16/25 aboard', APC, survivors queueing",
-            "sha256": "30df45961f276bc4c1bdc2c44066becff9f73e4282e03ed12a257b9252fb4131"
+            "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+            "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+            "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
           },
           {
-            "file": "docs/reports/c7-l8l9/runs/c7-L8-low-summary.json",
-            "what": "run finished=true",
-            "sha256": "a2c68aa3b683b3156ae16fd359d5d349d20c65a7295126458568325a39082bc2"
+            "file": "docs/reports/v3-l8l10/v3-L8-low-summary.json",
+            "what": "L8 low run: 5 deaths, not finished at the 8 min cap, P2 stuck-at-ring tick 23299",
+            "sha256": "7f1bb12a05aa05eebf5cb003a4072d1d16826866b420ae4b86e8d6a707aa6db9"
           }
         ],
-        "notes": "High run did not reach the APC (stuck in the gorilla arena, see defect D1).",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Every follower boards, late guidance, APC has no gun",
+            "verdict": "P",
+            "note": "Not reached on this head: both runs died repeatedly in the gorilla arena and hit the 8 min cap. c7 low run (056624f1) recorded 25/25 aboard and no APC gun."
+          }
+        ],
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10866,9 +10848,11 @@
       "id": "L8-10",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not re-run (L8 not completed). Earlier fixture 4.5 s high / 4.6 s low, id 425, 1000/1000; not a quiet window.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json"
+      ],
       "expected": "L8 → L9 handover ≤ 6 s inside the same APC (durability kept).",
       "checks": [],
       "historical": {
@@ -10893,46 +10877,26 @@
       "reviewDecision": {
         "row": "L8-10",
         "status": "P",
-        "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
         "date": "2026-11-29",
-        "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
-        "clauses": [
-          {
-            "clause": "[perf-quiet 2026-11-29, head 1f665b32] L8 -> L9 handover <= 6 s",
-            "verdict": "PASS",
-            "note": "3875 ms (WebGPU low) to 4209 ms (WebGL2 high)"
-          },
-          {
-            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Same APC, durability kept (damaged hull)",
-            "verdict": "P",
-            "note": "only full-HP APC exercised"
-          }
-        ],
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/runs/handover-low.json",
-            "what": "result.ms 4617, carId 425, hp 1000, passengers 25",
-            "sha256": "128b3c4373203cb42bee8c7e07bb0a65b67f91e0260cd836a526ddf64589851e"
-          },
-          {
-            "file": "docs/reports/c7-l8l9/runs/handover-high.json",
-            "what": "result.ms 4481",
-            "sha256": "9840da6a84babed9c2eabf08ea83c44b6ad8ed6990bd5cf8e971e76b6c9872be"
-          },
-          {
-            "file": "docs/reports/c7-l8l9/sheets/L8-10.jpg",
-            "what": "Level 9 loading card captured at the handover",
-            "sha256": "7759f0c11f76a7df9662102a5225db102045e3eb8cacd9b9730f991d3879cc0f"
-          },
-          {
-            "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
-            "sha256": "25983c428299120c715b5bff025bdf411de8ef3bd22496a34d0acd2ab40cf202",
-            "what": "[perf-quiet 2026-11-29, head 1f665b32] 36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
           }
         ],
-        "notes": "Margin 1.4 s to the limit; re-time in a quiet window.\n[perf-quiet 2026-11-29, head 1f665b32] L8>L9 timed 3875-4209 ms on all four configs from the L8-default preset save; durability and vehicle identity were not exercised on a damaged hull in this run (an earlier run kept id 425 at 1000/1000 HP).",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "L8 to L9 handover <= 6 s, id and durability kept",
+            "verdict": "P",
+            "note": "Not re-run (L8 not completed). Earlier fixture 4.5 s high / 4.6 s low, id 425, 1000/1000; not a quiet window."
+          }
+        ],
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10940,9 +10904,15 @@
       "id": "L8-11",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Plaza (t12, t2721) and pond (t5422) are strong; paddock t13564 good; gorilla arena now lit orange and readable (t23299). Fairness: 5 deaths on both tiers, never finished in 8 min (gorilla stands in chase state next to the ring); defect D1.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/L8-hold-ring-high-t2721.jpg",
+        "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+        "docs/reports/v3-l8l10/L8-gorilla-low-t23299.jpg",
+        "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L8-low-summary.json"
+      ],
       "expected": "Frames: strong sanctuary, then mixed battle; Opus \"is it stunning?\" pass.",
       "checks": [],
       "historical": {
@@ -10967,26 +10937,46 @@
       "reviewDecision": {
         "row": "L8-11",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Frames: strong sanctuary, then mixed battle; Opus 'is it stunning?' pass",
-            "verdict": "P",
-            "note": "Sanctuary (t12 high): warm lamp, bench, group in lit street, corgi: good. Battle: flamingo pond (dark red, readable), zebra paddock with sun stripes (best looking), elephant at the plaza (good). Weak: the gorilla and monkey arenas are nearly black and empty, the escorted group vanishes in arenas, HP bars crowd the hot bar in fights; mixed human/infected battle at the plaza was not captured by this driver. Verdict: 7/10, P for the PO."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L8-11.jpg",
-            "what": "L8 low t24386: elephant yard with the escorted group at the fence",
-            "sha256": "4f43ce7855b1634a2839568fb96869f863fd54a44853ba32efed0bf7fddf4b05"
+            "file": "docs/reports/v3-l8l10/L8-hold-ring-high-t2721.jpg",
+            "what": "L8 high t2721: group of ~15 survivors/soldiers on the plaza, yellow ring at the courier feet and pin drawn, HUD \"Protect the group! 0 m\"",
+            "sha256": "6caf9b37406b76ea8668580a6eb1f05464c9b555b6c34352dd80594d784761cf"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+            "what": "L8 high t13564: four infected zebras (red wounds, splayed legs on the downed ones) in the paddock, courier with MG, group behind the fence, HUD \"Kill zebras 3/4 10 m\"",
+            "sha256": "363ad52626e34672ac88a9f3f5aef910a2fce4580ab3ef800c974ccf2b5d95ce"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/L8-gorilla-low-t23299.jpg",
+            "what": "L8 low t23299: gorilla arena lit orange, courier 12/100 HP on the \"Kill gorilla 0/1 0 m\" ring, gorilla beside her; stuck-at-ring P2",
+            "sha256": "97edf31f8d324c8453a35782077d8feaa24db6773280bc2f6144f0dcb58292ee"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+            "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+            "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L8-low-summary.json",
+            "what": "L8 low run: 5 deaths, not finished at the 8 min cap, P2 stuck-at-ring tick 23299",
+            "sha256": "7f1bb12a05aa05eebf5cb003a4072d1d16826866b420ae4b86e8d6a707aa6db9"
           }
         ],
-        "notes": "Taste frames: high t12 (sanctuary), high t8150, high t13563, low t24386, high t27106 (dark arena).",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Strong sanctuary then mixed battle; stunning pass",
+            "verdict": "P",
+            "note": "Plaza (t12, t2721) and pond (t5422) are strong; paddock t13564 good; gorilla arena now lit orange and readable (t23299). Fairness: 5 deaths on both tiers, never finished in 8 min (gorilla stands in chase state next to the ring); defect D1."
+          }
+        ],
+        "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     }

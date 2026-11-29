@@ -1,0 +1,30 @@
+[
+  {
+    "level": "L9",
+    "tick": 4579,
+    "x": 292.1,
+    "z": 0,
+    "severity": "P1",
+    "kind": "ally-passive",
+    "text": "Ally vehicle#667 (undefined) stands still with an infected attacking it for ~4 s (hp 300/1000)",
+    "captures": [
+      "captures/campaign-L9-4579-ally-passive.jpg"
+    ],
+    "step": "approach",
+    "objective": "Leaper on the hull · swerve hard or handbrake (Space) to throw it off · 165 m"
+  },
+  {
+    "level": "L9",
+    "tick": 13876,
+    "x": 478,
+    "z": 0.1,
+    "severity": "P2",
+    "kind": "stuck-navigating",
+    "text": "20 s without objective progress (distance 17.0 m, no marker: false); HUD: \"Drive onto the bridge · 17 m\"",
+    "captures": [
+      "captures/campaign-L9-13876-stuck-navigating.jpg"
+    ],
+    "step": "approach",
+    "objective": "Drive onto the bridge · 17 m"
+  }
+]
