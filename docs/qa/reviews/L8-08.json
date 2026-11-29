@@ -1,33 +1,43 @@
 {
   "row": "L8-08",
   "status": "P",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+      "what": "L8 high t13564: four infected zebras (red wounds, splayed legs on the downed ones) in the paddock, courier with MG, group behind the fence, HUD \"Kill zebras 3/4 10 m\"",
+      "sha256": "363ad52626e34672ac88a9f3f5aef910a2fce4580ab3ef800c974ccf2b5d95ce"
+    },
+    {
+      "file": "docs/reports/v3-l8l10/L8-gorilla-low-t23299.jpg",
+      "what": "L8 low t23299: gorilla arena lit orange, courier 12/100 HP on the \"Kill gorilla 0/1 0 m\" ring, gorilla beside her; stuck-at-ring P2",
+      "sha256": "97edf31f8d324c8453a35782077d8feaa24db6773280bc2f6144f0dcb58292ee"
+    }
+  ],
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
   "clauses": [
     {
-      "clause": "Infected animals read as enemies (lion snarl, wounds visible from the iso camera)",
-      "verdict": "P",
-      "note": "Flamingos (low t5424), zebras (high t13563), elephant (low t24386: red wound patch and red trunk) and gorilla (red-lit body, high t16270) read as infected at zoom 1.5. Lion alive was never framed (only corpses at the lion fence, high t8150), so the snarl is unchecked."
+      "clause": "Infected animals read as enemies from the iso camera",
+      "verdict": "PASS",
+      "note": "Flamingos (t5422) and zebras (t13564) show red wounds and read infected; gorilla reads infected with a red chest wound (t23299)."
     },
     {
       "clause": "Zebra legs clean at PO zooms",
       "verdict": "P",
-      "note": "Standing zebras at t13563 high/low look clean; dead zebras lie with legs splayed at odd angles (t13565 low) - acceptable but not examined at zoom 0.5."
+      "note": "Downed zebras in t13564 have splayed, sheared-looking legs; taste call for the PO at frame high t13564."
     },
     {
-      "clause": "Player readable at night (rim/accents)",
-      "verdict": "PASS",
-      "note": "Courier is readable in every arena frame; the gorilla and elephant arenas are very dark and low contrast (taste)."
-    }
-  ],
-  "evidence": [
+      "clause": "Live lion snarl",
+      "verdict": "P",
+      "note": "Live lion not framed in either run."
+    },
     {
-      "file": "docs/reports/c7-l8l9/sheets/L8-08.jpg",
-      "what": "L8 high t13563: zebra arena, two infected zebras with wounds, dead zebra at left",
-      "sha256": "d9d547dfd800a0142307b82f65df232c06f880d9baec2c4ea718455b6ff22232"
+      "clause": "Player readable at night",
+      "verdict": "P",
+      "note": "Readable in all arena frames; rim light subtle at the farthest zoom."
     }
   ],
-  "notes": "P with exact frames: high t13563, low t13565, low t24386, high t16270.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

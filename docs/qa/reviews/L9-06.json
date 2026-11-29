@@ -1,33 +1,33 @@
 {
   "row": "L9-06",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "HUD bar matches durability",
-      "verdict": "PASS",
-      "note": "Bar fill matches the number in every frame (1000 full green, 760 ~3/4, 410 amber, 150/200 red CRITICAL)."
-    },
-    {
-      "clause": "No giant flat arrow over the APC",
-      "verdict": "PASS",
-      "note": "None over the APC in 14 L9 frames; a road-direction decal arrow lies beside the route at the evacuation gate (t10832 countryside, t8128) - separate from the vehicle."
-    },
-    {
-      "clause": "APC cannot wedge off-road before the bridge",
-      "verdict": "P",
-      "note": "No wedge happened in 10 runs (no off-road stuck flags, max no-progress 10.5 s); deliberate off-road driving was not tried."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L9-06.jpg",
-      "what": "L9 high t5414: APC armor 150/1000 CRITICAL bar, smoke",
-      "sha256": "51a139ffa03259fb1d1f1d162a0470cbc958ee12b3b3628db27ea1155c36ff82"
+      "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+      "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+      "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+    },
+    {
+      "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+      "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+      "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
     }
   ],
-  "notes": "P.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "HUD APC bar matches the hull",
+      "verdict": "PASS",
+      "note": "APC armor bar text 280/1000 matches the damaged hull (t5414); low shows \"APC barely functional\"."
+    },
+    {
+      "clause": "Wedge handling",
+      "verdict": "P",
+      "note": "Low tier sat 20 s among wrecks at tick 13876 (P2 stuck-navigating) before getting free."
+    }
+  ],
+  "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478"
 }

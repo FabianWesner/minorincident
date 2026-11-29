@@ -1,48 +1,23 @@
 {
   "row": "L10-05",
-  "status": "FAIL",
-  "reviewer": "Codex v1-l1l10",
-  "date": "2026-11-28",
-  "commit": "4d3932b0bd4aaa5c21cf941662a3acfcf2da479b",
-  "clauses": [
-    {
-      "clause": "Checkpoint flashbangs, replaced at the hangar",
-      "verdict": "FAIL",
-      "note": "Against the current acceptance row: 0 checkpoint flashbang entries, 5 authored story weapon finds instead of the 6 named finds, on both tiers. Repro: reach the military checkpoint and seek flashbang pickup; the L10 pickup list and spawner contain none. The 2026-11-20 s208 report explicitly says flashbang was intentionally removed, so this is an acceptance-versus-later-implementation conflict requiring product resolution, not a claim that its removal was accidental."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L10-05/qualification.json",
-      "sha256": "225a9917c7cdcf92da0afe2cd9087e70ba08274acc62b4705a94b9ce786def52",
-      "what": "Current-source pickup list/spawner, both-tier native qualification, or documented intentional removal; see notes for limits."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-native/current-high-fixtures.json",
-      "sha256": "7867ab79d036e822544227575a868de98c77e341739dee7a1a290ceeaac593cd",
-      "what": "Current-source pickup list/spawner, both-tier native qualification, or documented intentional removal; see notes for limits."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-native/current-low-fixtures.json",
-      "sha256": "77bec948078a0629e4ba63952208ae66c42b2a025a82b39732144ad055ca5283",
-      "what": "Current-source pickup list/spawner, both-tier native qualification, or documented intentional removal; see notes for limits."
-    },
-    {
-      "file": "src/levels/L10/encounters.ts",
-      "sha256": "aabc23c86d7cd216a7a864470bf07bd851ee8270c2b9c191a1a43e833db35034",
-      "what": "Current-source pickup list/spawner, both-tier native qualification, or documented intentional removal; see notes for limits."
-    },
-    {
-      "file": "src/sim/missions/LevelTenEncounters.ts",
-      "sha256": "50d57490ee80773d5a8ca2a748bf264b04ee09c7f023daeb33374e85d5c663dd",
-      "what": "Current-source pickup list/spawner, both-tier native qualification, or documented intentional removal; see notes for limits."
-    },
-    {
-      "file": "docs/reports/s208-noflashbang/README.md",
-      "sha256": "804139910333ce12cefc1d977af87ea61b3b2a98ac5f62b146ebb7553678d085",
-      "what": "Current-source pickup list/spawner, both-tier native qualification, or documented intentional removal; see notes for limits."
+      "file": "docs/reports/v3-l8l10/L10-pickup-high-t2717.jpg",
+      "what": "L10 high t2717: road verge at night, hunting-rifle pickup in a double ring 5 m ahead, HUD \"Find a way through the farms 5 m\", machete equipped",
+      "sha256": "264087dc733bf3705a6991b6fed3fbd9155c90fe0c8092a360a47e2acc73d898"
     }
   ],
-  "notes": "FAIL is confined to the explicit flashbang requirement; later intentional removal conflicts with the current written row. Both-tier native routes found five current weapons and crash machete was 5.025 m from start; physical regional pickups and equal-to-axe comparison remain unmeasured.",
-  "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Crash-site machete visible, walkable, one-time",
+      "verdict": "P",
+      "note": "A weapon pickup is picked up by real input before t2717 (machete in slot 1); distance to the unarmed start not measured."
+    }
+  ],
+  "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b"
 }

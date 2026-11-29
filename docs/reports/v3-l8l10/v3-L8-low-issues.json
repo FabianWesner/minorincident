@@ -1,0 +1,30 @@
+[
+  {
+    "level": "L8",
+    "tick": 23299,
+    "x": 59.7,
+    "z": -31.8,
+    "severity": "P2",
+    "kind": "stuck-at-ring",
+    "text": "20 s without objective progress standing at the ring (0.0 m); HUD: \"Kill gorilla 0/1 · 0 m\"",
+    "captures": [
+      "captures/campaign-L8-23299-stuck-at-ring.jpg"
+    ],
+    "step": "escape",
+    "objective": "Kill gorilla 0/1 · 0 m"
+  },
+  {
+    "level": "L8",
+    "tick": 28628,
+    "x": 60,
+    "z": -23.7,
+    "severity": "P3",
+    "kind": "sample-cap",
+    "text": "Stopped at the configured 8 minute playtest cap on step escape (objective: \"Kill gorilla 0/1 · 8 m\")",
+    "captures": [
+      "captures/campaign-L8-28628-sample-cap.jpg"
+    ],
+    "step": "escape",
+    "objective": "Kill gorilla 0/1 · 8 m"
+  }
+]

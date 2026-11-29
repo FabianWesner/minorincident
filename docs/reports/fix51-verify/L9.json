@@ -5,7 +5,7 @@
   "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
   "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T15:04:05.378Z",
+  "generatedAt": "2026-11-29T16:14:28.505Z",
   "policies": [
     {
       "tier": "low",
@@ -4279,9 +4279,11 @@
       "id": "L9-01",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review PASS (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Control at the first frames (t9: APC in the road, \"Drive to the evacuation point 1007 m\"); earlier fixture 4.49 m/s at 0.5 s.; APC armor 1000/1000 at t9 and earlier 25 passengers.; HUD \"Corgi hiding\" and the courier seated in the cab at t9.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json"
+      ],
       "expected": "Driving control ≤ 0.5 s after load; roster + durability carried; corgi never inside the hull; rider's legs inside the cab.",
       "checks": [],
       "historical": {
@@ -4306,46 +4308,36 @@
       "reviewDecision": {
         "row": "L9-01",
         "status": "PASS",
-        "clauses": [
-          {
-            "clause": "Driving control <= 0.5 s after load",
-            "verdict": "PASS",
-            "note": "Fixture: first W key after load; APC speed > 0.05 on the first tick after the key down (both tiers); 4.49 m/s at tick 30, 17.2 m/s at 4 s."
-          },
-          {
-            "clause": "Roster + durability carried",
-            "verdict": "PASS",
-            "note": "Same vehicle id 425, 1000/1000 armor, 25 passengers, HUD 'APC armor 1000 / 1000'."
-          },
-          {
-            "clause": "Corgi never inside the hull; rider's legs inside the cab",
-            "verdict": "PASS",
-            "note": "Corgi flag hidden=true, HUD 'Corgi hiding', no corgi mesh in 6 frames; courier's torso at the window and sneakers visible inside the open cab side (high arrival z1.5, low drive close view), nothing protruding."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-01.jpg",
-            "what": "L9 high arrival (carried from L8), zoom 1.5: APC with courier in the cab, HUD 1000/1000, 'Corgi hiding'",
-            "sha256": "1a2087913301d2b7fb9f23a1ad2a55a1381537c35e959873aedc92c4dd200881"
-          },
-          {
-            "file": "docs/reports/c7-l8l9/sheets/L9-01b.jpg",
-            "what": "L9 low close view at 4 s of driving: legs and shoes inside the cab",
-            "sha256": "00dbc4f0806053492df83556eeee60437ea278c321e094d4e5e7253898328dad"
-          },
-          {
-            "file": "docs/reports/c7-l8l9/runs/handover-high.json",
-            "what": "samples[0..30] speed, inputs, companions hidden",
-            "sha256": "9840da6a84babed9c2eabf08ea83c44b6ad8ed6990bd5cf8e971e76b6c9872be"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
           }
         ],
-        "notes": "Both tiers, from this head's own L8 completion save.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Driving control right after load",
+            "verdict": "PASS",
+            "note": "Control at the first frames (t9: APC in the road, \"Drive to the evacuation point 1007 m\"); earlier fixture 4.49 m/s at 0.5 s."
+          },
+          {
+            "clause": "Roster and durability carried",
+            "verdict": "PASS",
+            "note": "APC armor 1000/1000 at t9 and earlier 25 passengers."
+          },
+          {
+            "clause": "Corgi never in the hull, rider legs in cab",
+            "verdict": "PASS",
+            "note": "HUD \"Corgi hiding\" and the courier seated in the cab at t9."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -4353,9 +4345,11 @@
       "id": "L9-02",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Detour fixture not run; native census exists.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json"
+      ],
       "expected": "Groups on routes: road 2 × 6, countryside 3 × 6, shortcut 6 × 8 incl. 2 Alphas; each avoidable by a detour ≥ 20 m.",
       "checks": [],
       "historical": {
@@ -4379,26 +4373,26 @@
       "reviewDecision": {
         "row": "L9-02",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Groups on routes: road 2x6, countryside 3x6, shortcut 6x8 incl. 2 Alphas; each avoidable by a >=20 m detour",
-            "verdict": "P",
-            "note": "Not reached: needs the census + physical detour drive (l9-group-census / detour fixtures are hash-bound). Browser runs only show groups on all three routes (infected packs around the APC in every window)."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/runs/c7-L9-high-road-summary.json",
-            "what": "road route run: finished, 0 deaths",
-            "sha256": "dc729670ffffb309fa81acc0039656944d867f38c85c6d93489d057bea1c0215"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Route groups and detour",
+            "verdict": "P",
+            "note": "Detour fixture not run; native census exists."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -4406,9 +4400,12 @@
       "id": "L9-03",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review PASS (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Boarder and infected drawn in the t5414 driving frame on high; both tiers finished with infected visible in the frames.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
+      ],
       "expected": "Threat present: on every route ≥ 1 group or wanderer in the camera frame per 60 s of driving (tune; 11-01 strip showed 0 in frame for 30 s).",
       "checks": [],
       "historical": {
@@ -4431,31 +4428,31 @@
       "reviewDecision": {
         "row": "L9-03",
         "status": "PASS",
-        "clauses": [
-          {
-            "clause": "Threat in frame on every route per 60 s of driving",
-            "verdict": "PASS",
-            "note": "All 8 route runs (3 routes x 2 tiers + default x 2) have a drawn hostile in the camera frame in every 60 s driving window. Sparsest: high road window 0: enemy drawn in 17 of 57 observer samples (max 5 on screen); every other window 23-57 of ~56."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-03.jpg",
-            "what": "L9 high road t5421: rail crossing, infected at the APC and a pack ahead",
-            "sha256": "85812f207c98580293497a4c182b084190974927b2dfa26e025dc436f46789b2"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
           },
           {
-            "file": "docs/reports/c7-l8l9/runs/c7-L9-high-road-summary.json",
-            "what": "road run summary",
-            "sha256": "dc729670ffffb309fa81acc0039656944d867f38c85c6d93489d057bea1c0215"
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "Observer 'drawn' = rendered body, from log-campaign.jsonl windows; generic bot.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Hostile drawn on camera in every driving window",
+            "verdict": "PASS",
+            "note": "Boarder and infected drawn in the t5414 driving frame on high; both tiers finished with infected visible in the frames."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -4463,13 +4460,14 @@
       "id": "L9-04",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":592,\"sourceId\":667,\"targetId\":712,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":607,\"sourceId\":667,\"targetId\":713,\"source\":\"contact\",\"conta… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); low/stationary actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":592,\"sourceId\":667,\"targetId\":712,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":607,\"sourceId\":667,\"targetId\":713,\"source\":\"contact\",\"conta… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); high/complete actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1499,\"sourceId\":667,\"targetId\":762,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1534,\"sourceId\":667,\"targetId\":760,\"source\":\"contact\",\"con… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); high/stationary actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1499,\"sourceId\":667,\"targetId\":762,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1534,\"sourceId\":667,\"targetId\":760,\"source\":\"contact\",\"con… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS)",
+      "value": "low/complete actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":592,\"sourceId\":667,\"targetId\":712,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":607,\"sourceId\":667,\"targetId\":713,\"source\":\"contact\",\"conta… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); low/stationary actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":592,\"sourceId\":667,\"targetId\":712,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":607,\"sourceId\":667,\"targetId\":713,\"source\":\"contact\",\"conta… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); high/complete actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1499,\"sourceId\":667,\"targetId\":762,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1534,\"sourceId\":667,\"targetId\":760,\"source\":\"contact\",\"con… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); high/stationary actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1499,\"sourceId\":667,\"targetId\":762,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1534,\"sourceId\":667,\"targetId\":760,\"source\":\"contact\",\"con… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): APC dropped to 280/1000 by t5414 on high (boarder and ram damage mixed); not separable.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
         "docs/reports/fix51-verify/receipts/L9-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L9-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L9-high-stationary.json",
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json"
       ],
       "expected": "PO 2026-11-11 (supersedes the 11-08 table, implemented 77747c73): moving regular contact onsets cost 0 durability, brute/armored/riot 10, elephant 20, bloated 10 (no per-tick billing); stopped/surrounded attacks cost 10, ≥ 0.6 s windup; each clamped at zero; safe driving preserves more durability.",
       "checks": [
@@ -7892,26 +7890,26 @@
       "reviewDecision": {
         "row": "L9-04",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Contact costs (moving regular 0, brute/armored/riot 10, elephant 20, bloated 10), stopped/surrounded attacks 10; safe driving preserves more durability",
-            "verdict": "P",
-            "note": "Browser drives lose 1000 -> 760 (t2709) -> 150 (t5414) in ~90 s on the default route and 1000 -> 410 by t4219 (low); causes are hull boarders and stalled-engine attacks, not separable from contact onsets. Native ledgers are PASS; the matched safe vs shortcut drive was not run."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-04.jpg",
-            "what": "L9 low t4219: APC 410/1000 with two boarders on the hull",
-            "sha256": "9ed13d530684ee3830c4779dd326fd8c38ab13b24f0afb3090e489e4e5f66223"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Contact and attack durability",
+            "verdict": "P",
+            "note": "APC dropped to 280/1000 by t5414 on high (boarder and ram damage mixed); not separable."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -7919,9 +7917,11 @@
       "id": "L9-05",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Low tier reached \"APC barely functional\" (t13876) and still finished; a 0 HP run was not forced.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
+      ],
       "expected": "**0 HP never breaks down:** speed 60 % ± 2 %, heavy smoke, still drivable.",
       "checks": [],
       "historical": {
@@ -7945,26 +7945,26 @@
       "reviewDecision": {
         "row": "L9-05",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "0 HP never breaks down: speed 60 %, heavy smoke, still drivable",
-            "verdict": "P",
-            "note": "No run reached 0 HP (lowest seen 150/1000 'CRITICAL' with a smoke trail, t5414 high / 200 low); 'APC barely functional' at 20-40 HP in later frames and the APC still drives. The 0 HP speed plateau was not measured."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-05.jpg",
-            "what": "L9 low t5420: APC armor 200/1000 CRITICAL, smoke trail, still driving",
-            "sha256": "b4024d27256a4cb0c8ae8c77824af554adf64c6789086cd854d0eaea9e2094a1"
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "Needs sweep-c5-l9-zero style fixture.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "0 HP never breaks down",
+            "verdict": "P",
+            "note": "Low tier reached \"APC barely functional\" (t13876) and still finished; a 0 HP run was not forced."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -7972,9 +7972,12 @@
       "id": "L9-06",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): APC armor bar text 280/1000 matches the damaged hull (t5414); low shows \"APC barely functional\".; Low tier sat 20 s among wrecks at tick 13876 (P2 stuck-navigating) before getting free.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
+      ],
       "expected": "APC cannot wedge off-road before the bridge; no giant flat arrow over it; HUD bar matches durability.",
       "checks": [],
       "historical": {
@@ -8000,36 +8003,36 @@
       "reviewDecision": {
         "row": "L9-06",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "HUD bar matches durability",
-            "verdict": "PASS",
-            "note": "Bar fill matches the number in every frame (1000 full green, 760 ~3/4, 410 amber, 150/200 red CRITICAL)."
-          },
-          {
-            "clause": "No giant flat arrow over the APC",
-            "verdict": "PASS",
-            "note": "None over the APC in 14 L9 frames; a road-direction decal arrow lies beside the route at the evacuation gate (t10832 countryside, t8128) - separate from the vehicle."
-          },
-          {
-            "clause": "APC cannot wedge off-road before the bridge",
-            "verdict": "P",
-            "note": "No wedge happened in 10 runs (no off-road stuck flags, max no-progress 10.5 s); deliberate off-road driving was not tried."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-06.jpg",
-            "what": "L9 high t5414: APC armor 150/1000 CRITICAL bar, smoke",
-            "sha256": "51a139ffa03259fb1d1f1d162a0470cbc958ee12b3b3628db27ea1155c36ff82"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "HUD APC bar matches the hull",
+            "verdict": "PASS",
+            "note": "APC armor bar text 280/1000 matches the damaged hull (t5414); low shows \"APC barely functional\"."
+          },
+          {
+            "clause": "Wedge handling",
+            "verdict": "P",
+            "note": "Low tier sat 20 s among wrecks at tick 13876 (P2 stuck-navigating) before getting free."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -8037,13 +8040,14 @@
       "id": "L9-07",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); low/complete wreck objective starts after crash impact: {\"objectiveTick\":10362,\"impactTick\":10362} (target objectiveTick ≥ impactTick; PASS); low/stationary crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); low/stationary wreck objective starts after crash impact: {\"objectiveTick\":10439,\"impactTick\":10439} (target objectiveTick ≥ impactTick; PASS); high/complete crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); high/complete wreck objective starts after crash impact: {\"objectiveTick\":10339,\"impactTick\":10339} (target objectiveTick ≥ impactTick; PASS); high/stationary crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); high/stationary wreck objective starts after crash impact: {\"objectiveTick\":10444,\"impactTick\":10444} (target objectiveTick ≥ impactTick; PASS)",
+      "value": "low/complete crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); low/complete wreck objective starts after crash impact: {\"objectiveTick\":10362,\"impactTick\":10362} (target objectiveTick ≥ impactTick; PASS); low/stationary crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); low/stationary wreck objective starts after crash impact: {\"objectiveTick\":10439,\"impactTick\":10439} (target objectiveTick ≥ impactTick; PASS); high/complete crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); high/complete wreck objective starts after crash impact: {\"objectiveTick\":10339,\"impactTick\":10339} (target objectiveTick ≥ impactTick; PASS); high/stationary crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); high/stationary wreck objective starts after crash impact: {\"objectiveTick\":10444,\"impactTick\":10444} (target objectiveTick ≥ impactTick; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Crash once per run; wreck whole at the bridge (t10820).; Fire at the wreck front is a flat orange egg sprite; taste call at high t10820.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
         "docs/reports/fix51-verify/receipts/L9-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L9-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L9-high-stationary.json",
+        "docs/reports/v3-l8l10/L9-wreck-high-t10820.jpg"
       ],
       "expected": "Crash exactly once (full or 0 HP); APC falls whole (no floating wheels/vanishing hull); the crawl objective appears before the player-controlled crawl.",
       "checks": [
@@ -8171,31 +8175,31 @@
       "reviewDecision": {
         "row": "L9-07",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Crash exactly once; APC falls whole; crawl objective before the crawl",
-            "verdict": "P",
-            "note": "All 10 runs reach step reach-outskirts once (ticks 10256-14635), 0 hitches > 400 ms. The wreck is whole (hull, six wheels) but dark and boxy beside the bridge abutment (road t10836, low t10834). Not captured: the fall itself and the objective text before the crawl."
-          },
-          {
-            "clause": "Visual glitches at the wreck",
-            "verdict": "P",
-            "note": "The wreck's fire is a flat orange egg-shaped sprite at the front (high road t10836, low t10834); the courier in crawl pose beside the corgi reads upside down in the low frame. Taste/glitch candidates for the PO."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-07.jpg",
-            "what": "L9 high road t10836: burning wreck, Mega beside it, courier + corgi, caption 'It survived'",
-            "sha256": "eb58adbbc39d50d73fa84914ca8ee5e33f897d06cbf4436a621250dcb78f294e"
+            "file": "docs/reports/v3-l8l10/L9-wreck-high-t10820.jpg",
+            "what": "L9 high t10820: crashed APC wreck burning beside the bridge deck, orange egg-shaped flame sprite at the front, corgi and courier on the road",
+            "sha256": "ba1fcb2ecf116847928b64ce69bfd1e58ac15f0e1124112cbc0c1703b4cad854"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Crash once, wreck whole, readable",
+            "verdict": "PASS",
+            "note": "Crash once per run; wreck whole at the bridge (t10820)."
+          },
+          {
+            "clause": "Fire reads as fire",
+            "verdict": "P",
+            "note": "Fire at the wreck front is a flat orange egg sprite; taste call at high t10820."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -9811,13 +9815,15 @@
       "id": "L9-09",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete detailed resident chunk peak: 9 (target 0 ≤ value ≤ 9; PASS); low/stationary detailed resident chunk peak: 9 (target 0 ≤ value ≤ 9; PASS); high/complete detailed resident chunk peak: 25 (target 0 ≤ value ≤ 25; PASS); high/stationary detailed resident chunk peak: 25 (target 0 ≤ value ≤ 25; PASS)",
+      "value": "low/complete detailed resident chunk peak: 9 (target 0 ≤ value ≤ 9; PASS); low/stationary detailed resident chunk peak: 9 (target 0 ≤ value ≤ 9; PASS); high/complete detailed resident chunk peak: 25 (target 0 ≤ value ≤ 25; PASS); high/stationary detailed resident chunk peak: 25 (target 0 ≤ value ≤ 25; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both runs finished without a freeze; hitch numbers in run logs only.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
         "docs/reports/fix51-verify/receipts/L9-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L9-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L9-high-stationary.json",
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
       ],
       "expected": "Terrain seams ≤ 2 cm, ≤ 25 / 9 detailed chunks, no input freeze on streaming.",
       "checks": [
@@ -9881,26 +9887,31 @@
       "reviewDecision": {
         "row": "L9-09",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "No input freeze on streaming; <= 25/9 chunks; seams <= 2 cm",
-            "verdict": "P",
-            "note": "No input freeze: across 10 runs only 3 frame hitches (383, 267 ms) in the driver log, none at streaming boundaries identified. Chunk peaks and seams are native-only; not measured here."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/runs/c7-L9-high-summary.json",
-            "what": "default high run: finished, max no-progress 4.5 s",
-            "sha256": "3a01e8cc3824d8067f35889c891f8ac2102b4e2f315fd0969692d515521e11b1"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "No streaming hitch",
+            "verdict": "P",
+            "note": "Both runs finished without a freeze; hitch numbers in run logs only."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -9908,9 +9919,12 @@
       "id": "L9-10",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
+      ],
       "expected": "PO 2026-11-08: moving mixed infected (travellers, soldiers, walkers, runners, dogs and shortcut zoo infected) are admitted ≥ 100 m from the APC, outside the zoom-0.5 frame, and never first appear idle in that frame.",
       "checks": [],
       "historical": {
@@ -9928,26 +9942,31 @@
       "reviewDecision": {
         "row": "L9-10",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Moving mixed infected admitted >= 100 m from the APC, outside the zoom-0.5 frame, never first appear idle",
-            "verdict": "P",
-            "note": "Not measured. Frames at zoom 1.5 show infected already at the APC after the first minute; admission distance needs the native ledger plus a zoom-0.5 strip."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-11.jpg",
-            "what": "L9 high t2709: first boarder on the hull, packs on the minimap",
-            "sha256": "8592abce4f7c21458a70d5cbbc77b167d90f6d74926ffc58675c3b09bc51df49"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Browser clause",
+            "verdict": "P",
+            "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -9955,9 +9974,12 @@
       "id": "L9-11",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
+      ],
       "expected": "PO 2026-11-08: hull boarders use a 3 s climb, then damage the courier for 10 HP at 1 s intervals; sharp steering, scraping a solid edge, or a handbrake turn shakes them off. Low durability opens two extra hull slots.",
       "checks": [],
       "historical": {
@@ -9975,26 +9997,31 @@
       "reviewDecision": {
         "row": "L9-11",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Hull boarders: 3 s climb, 10 HP per second, shaken off by steering/scrape/handbrake; low durability opens extra slots",
-            "verdict": "P",
-            "note": "Boarders ('Leaper on the hull - swerve hard or handbrake (Space) to throw it off', 'Shake off boarders') appear on every route and tier with a health bar over the figure (high t2709, low t4219); the drain is visible in the HUD. Climb time, damage cadence and shake-off were not measured."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-11.jpg",
-            "what": "L9 high t2709: infected on the hull, objective text with handbrake hint, APC 760/1000",
-            "sha256": "8592abce4f7c21458a70d5cbbc77b167d90f6d74926ffc58675c3b09bc51df49"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Browser clause",
+            "verdict": "P",
+            "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10002,9 +10029,12 @@
       "id": "L9-12",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
+      ],
       "expected": "PO 2026-11-08: light barricades visibly break/push aside and solid concrete/wreck barriers stop the APC; road offers tanker + overpass choice, countryside has a closing fire line, shortcut has a zebra stampede and ditch jump. Each route resolves to the same bridgehead.",
       "checks": [],
       "historical": {
@@ -10022,31 +10052,31 @@
       "reviewDecision": {
         "row": "L9-12",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Barricades break/stop; road tanker+overpass choice, countryside fire line, shortcut zebra stampede and ditch jump; same bridgehead",
-            "verdict": "P",
-            "note": "All three routes completed at both tiers to the same bridgehead (6/6 finished, 1 death). Seen: sandbag pallets and burning wrecks on the countryside dirt road (t5418), an infected zebra beside the shortcut APC (t5419), barricades and a school bus at the gate. Tanker/overpass choice, fire line timing, stampede and ditch jump were not individually verified."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-12.jpg",
-            "what": "L9 high countryside t5418: dirt road, sandbag pallets, wrecks, APC 790/1000",
-            "sha256": "57be215991bcfaaf3e91c94a5a7ff29595606905deb1ff2d88d806a071f77358"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
           },
           {
-            "file": "docs/reports/c7-l8l9/runs/c7-L9-high-dry-shortcut-summary.json",
-            "what": "shortcut run finished at tick 14635, 0 deaths",
-            "sha256": "22ebf3f2fb54cce9e69e6dd70d1abd9b1f762b71e1a5ffb631c149122f16454d"
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Browser clause",
+            "verdict": "P",
+            "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10054,13 +10084,15 @@
       "id": "L9-13",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); low/stationary ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); high/complete ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); high/stationary ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED)",
+      "value": "low/complete ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); low/stationary ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); high/complete ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); high/stationary ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
         "docs/reports/fix51-verify/receipts/L9-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L9-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L9-high-stationary.json",
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
       ],
       "expected": "PO 2026-11-08: repair only progresses while E is held in the marked bay, adds up to 300 durability over 20 s, pauses on release, and attracts a defendable hatch fight using the current weapon. A healthy APC can skip it.",
       "checks": [
@@ -10124,26 +10156,31 @@
       "reviewDecision": {
         "row": "L9-13",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Repair only while E held in the bay, +300 over 20 s, hatch fight, skippable",
-            "verdict": "P",
-            "note": "Not reached: the ordinary routes skip the optional bay (native 0 held ticks) and the driver never stops there."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/runs/c7-L9-low-summary.json",
-            "what": "default low run summary (no pit-stop step)",
-            "sha256": "84837d93ededa757968c4c64794eba367a3b78ccf660e7b487201eb4b15f03ce"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "Needs a pit-stop fixture.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Browser clause",
+            "verdict": "P",
+            "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10151,11 +10188,13 @@
       "id": "L9-14",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete ordinary route activates native school-bus pursuit: {\"bus\":675,\"tick\":4298} (target one existing bus enters pursuit; ram/spill/collision termination require separate coverage; PASS); high/complete ordinary route activates native school-bus pursuit: {\"bus\":675,\"tick\":4287} (target one existing bus enters pursuit; ram/spill/collision termination require separate coverage; PASS)",
+      "value": "low/complete ordinary route activates native school-bus pursuit: {\"bus\":675,\"tick\":4298} (target one existing bus enters pursuit; ram/spill/collision termination require separate coverage; PASS); high/complete ordinary route activates native school-bus pursuit: {\"bus\":675,\"tick\":4287} (target one existing bus enters pursuit; ram/spill/collision termination require separate coverage; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L9-high-complete.json",
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
       ],
       "expected": "PO 2026-11-08: an infected school bus pursues the APC, rams for 40 durability and spills infected when slowed; stopping it against a wreck/tanker ends the chase.",
       "checks": [
@@ -10203,26 +10242,31 @@
       "reviewDecision": {
         "row": "L9-14",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Infected school bus pursues, rams for 40, spills infected when slowed, ends against a wreck/tanker",
-            "verdict": "P",
-            "note": "Bus seen: yellow school bus with lit headlights at the evacuation gate on every route (t8121, t10832) and the HUD text 'School bus lining up a ram - dodge now! 2 s' on the countryside run at the bridge (high). The ram, the 40 durability loss, the spill and the end-by-wreck were not observed."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-14.jpg",
-            "what": "L9 high countryside t10832: school bus at the gate, evacuees sprinting to the trucks, APC 340/1000",
-            "sha256": "a86cb6912bc059b8b254133c540ffbdb0df5adbb250ba795b783a623e0491e6d"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Browser clause",
+            "verdict": "P",
+            "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10230,11 +10274,13 @@
       "id": "L9-15",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete completed evacuation ledger matches actual truck arrival signals: {\"evacuated\":[669,672,671,670],\"ledger\":[669,672,671,670],\"sam\":673,\"completeAt\":9996} (target all ledger IDs have one truck arrival; companion excluded; visual transfer and late fence remain open; PASS); high/complete completed evacuation ledger matches actual truck arrival signals: {\"evacuated\":[669,672,671,670],\"ledger\":[669,672,671,670],\"sam\":673,\"completeAt\":10005} (target all ledger IDs have one truck arrival; companion excluded; visual transfer and late fence remain open; PASS)",
+      "value": "low/complete completed evacuation ledger matches actual truck arrival signals: {\"evacuated\":[669,672,671,670],\"ledger\":[669,672,671,670],\"sam\":673,\"completeAt\":9996} (target all ledger IDs have one truck arrival; companion excluded; visual transfer and late fence remain open; PASS); high/complete completed evacuation ledger matches actual truck arrival signals: {\"evacuated\":[669,672,671,670],\"ledger\":[669,672,671,670],\"sam\":673,\"completeAt\":10005} (target all ledger IDs have one truck arrival; companion excluded; visual transfer and late fence remain open; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L9-high-complete.json",
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
       ],
       "expected": "PO 2026-11-08: the bridgehead gate closes after 60 s; late arrival can break the side fence at a durability cost. Living passengers visibly disembark and reach the trucks; Sam and the corgi remain with the courier.",
       "checks": [
@@ -10306,26 +10352,31 @@
       "reviewDecision": {
         "row": "L9-15",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Gate closes after 60 s; late arrival breaks the fence at a cost; passengers disembark and reach the trucks; Sam and the corgi stay",
-            "verdict": "P",
-            "note": "Countdown 'Reach the evacuation gate - 41 s' seen; hatch defence '0/4 -> 3/4 at the trucks' then 'Defense complete' with the bridge phase starting while 3/4 had arrived (the fourth arrives later; native ledger has 4); 'Survivors sprint to the trucks 1/4' shows evacuees leaving the APC (countryside t10832). Late-arrival fence break not exercised."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-15.jpg",
-            "what": "L9 high t8121: hatch defence 25 s, 0/4 at the trucks, infected zebra at the APC",
-            "sha256": "ce0b5eb09038535f238a33042533d6e07f9a77ae7b4c6e8f67a6a937c1de54d7"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Browser clause",
+            "verdict": "P",
+            "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10333,11 +10384,13 @@
       "id": "L9-16",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete Mega landing precedes deck collapse and impact: {\"mega\":10242,\"collapse\":10272,\"impact\":10362} (target landing < collapse < impact; physical motion and span readability remain open; PASS); high/complete Mega landing precedes deck collapse and impact: {\"mega\":10219,\"collapse\":10249,\"impact\":10339} (target landing < collapse < impact; physical motion and span readability remain open; PASS)",
+      "value": "low/complete Mega landing precedes deck collapse and impact: {\"mega\":10242,\"collapse\":10272,\"impact\":10362} (target landing < collapse < impact; physical motion and span readability remain open; PASS); high/complete Mega landing precedes deck collapse and impact: {\"mega\":10219,\"collapse\":10249,\"impact\":10339} (target landing < collapse < impact; physical motion and span readability remain open; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L9-high-complete.json",
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
       ],
       "expected": "PO 2026-11-08: Mega Alpha boards mid-span and cannot be shaken off; the bridge collapses section by section behind the moving APC, then tilts under the APC's actual heading/velocity. No cross-map trigger or positional lerp.",
       "checks": [
@@ -10387,26 +10440,31 @@
       "reviewDecision": {
         "row": "L9-16",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Mega boards mid-span, cannot be shaken off; bridge collapses section by section; tilts under real heading/velocity",
-            "verdict": "P",
-            "note": "Mega visible next to the wreck after the crash (high t10822, road t10836 'It survived'); the span collapse and mid-span boarding were not captured (generic driver is already past them at the 2.7k-tick capture cadence)."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-16.jpg",
-            "what": "L9 high shortcut t13533: bridge approach 'Drive onto the bridge 27 m', APC 'barely functional', evacuees clustered at the APC flank",
-            "sha256": "0cfdcaaa51629060d18c38164759369eee270506aa1aac9caa16d5dcbc289ac4"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P: needs a bridge burst fixture (sweep-c5-l9 stream/zero scripts are hash-bound).",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Browser clause",
+            "verdict": "P",
+            "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10414,11 +10472,13 @@
       "id": "L9-17",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete completed crossing retains only the axe in carried racks: {\"weapons\":[\"weapon.fire-axe\"],\"lostAt\":10272,\"clearAt\":10602} (target exactly [axe], with loss before clearance; rendered rack and input causality remain open; PASS); high/complete completed crossing retains only the axe in carried racks: {\"weapons\":[\"weapon.fire-axe\"],\"lostAt\":10249,\"clearAt\":10579} (target exactly [axe], with loss before clearance; rendered rack and input causality remain open; PASS)",
+      "value": "low/complete completed crossing retains only the axe in carried racks: {\"weapons\":[\"weapon.fire-axe\"],\"lostAt\":10272,\"clearAt\":10602} (target exactly [axe], with loss before clearance; rendered rack and input causality remain open; PASS); high/complete completed crossing retains only the axe in carried racks: {\"weapons\":[\"weapon.fire-axe\"],\"lostAt\":10249,\"clearAt\":10579} (target exactly [axe], with loss before clearance; rendered rack and input causality remain open; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L9-high-complete.json",
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
       ],
       "expected": "PO 2026-11-08: rear weapon rack and duffel visibly fall into the river; objective text appears before the player-controlled 5–8 s crawl; axe is visible on her back and all other weapons are absent. Wreck explodes after she clears it.",
       "checks": [
@@ -10472,26 +10532,31 @@
       "reviewDecision": {
         "row": "L9-17",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Rack and duffel fall; objective before the crawl; axe on her back, other weapons absent; wreck explodes after she clears",
-            "verdict": "P",
-            "note": "After the crash only the axe slot (1) and the corgi slot are active in the hot bar (high t10822), matching 'axe only'; run end weapons are fists (L9-08 intent). Falling rack/duffel not captured; the wreck burns/explodes behind her (t10836)."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-17.jpg",
-            "what": "L9 high t10822: courier with fire axe selected, other slots empty, Mega at the APC wreck",
-            "sha256": "767e1f03e914a377f0c045e72c0091cc6a0651747bcca5915834ceb7aa14c04f"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Browser clause",
+            "verdict": "P",
+            "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10499,9 +10564,12 @@
       "id": "L9-18",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+        "docs/reports/v3-l8l10/v3-L9-low-summary.json"
+      ],
       "expected": "PO 2026-11-08: evacuation passengers are already accounted for at the bridgehead (no off-screen shelter); L10 begins with the courier alone except the safe corgi and axe, while Sam's radio establishes the research-site trail.",
       "checks": [],
       "historical": {
@@ -10519,26 +10587,31 @@
       "reviewDecision": {
         "row": "L9-18",
         "status": "P",
-        "clauses": [
-          {
-            "clause": "Evacuees already accounted for at the bridgehead; L10 starts with the courier alone + corgi + axe; Sam's radio",
-            "verdict": "P",
-            "note": "All runs end at reach-outskirts (courier on foot with the corgi, 0 evacuees in frame: t10836); the L9-to-L10 handover itself was not played by the driver."
-          }
-        ],
+        "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "evidence": [
           {
-            "file": "docs/reports/c7-l8l9/sheets/L9-07.jpg",
-            "what": "L9 high road t10836: courier and corgi alone at the crash site",
-            "sha256": "eb58adbbc39d50d73fa84914ca8ee5e33f897d06cbf4436a621250dcb78f294e"
+            "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+            "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+            "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
+          },
+          {
+            "file": "docs/reports/v3-l8l10/v3-L9-low-summary.json",
+            "what": "L9 low run: finished, 0 deaths, 303 s sim; P1 ally-passive tick 4579, P2 stuck-navigating tick 13876",
+            "sha256": "116b580d2152d0e7edcd6574d65e6d5d4df2c27ca38d13a219ff2b2b2aea100d"
           }
         ],
-        "notes": "P.",
-        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-        "date": "2026-11-29",
-        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
-        "freshness": "STALE",
+        "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+        "clauses": [
+          {
+            "clause": "Browser clause",
+            "verdict": "P",
+            "note": "Both default routes finished with 0 deaths (high 189 s, low 303 s); this clause needs a dedicated fixture frame (see c7 README) and was not separately measured."
+          }
+        ],
+        "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     }

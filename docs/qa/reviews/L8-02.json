@@ -1,38 +1,33 @@
 {
   "row": "L8-02",
   "status": "FAIL",
-  "clauses": [
-    {
-      "clause": "Breach hold: 30 s 'Protect the group!' with no destination marker while the courier holds the plaza",
-      "verdict": "FAIL",
-      "note": "Real-input browser run, high: the yellow plaza ring and the downward pin are drawn under the courier during the whole hold (frame t2716 'Protect the group! 0 m', ring + pin visible; summary.json step 'escape' tick 1200 records marker anchor l8-route, ring (0,0,70), pinVisible=true). The native ledger reports marker null at tick 1200, so the browser draws a marker the native receipt says is absent. It reads as a 'stay here' ring, which may be the intended plaza cue; the criterion text says no destination marker. Taste/intent call for the PO if the ring is wanted."
-    },
-    {
-      "clause": "Breach fires 1200 ticks after arrival",
-      "verdict": "PASS",
-      "note": "Step escape at tick 1200 in both tiers; first Protect text at 1244/1247 (high/low)."
-    },
-    {
-      "clause": "Tracker text during hold",
-      "verdict": "P",
-      "note": "HUD text flips between 'Stay with the group' and 'Protect the group!' every ~5-7 s from tick 1244 to 3010 (high), at 0 m; harmless but noisy."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L8-02.jpg",
-      "what": "L8 high t2716: 'Protect the group! 0 m' with the plaza ring and pin drawn under the courier during the hold",
-      "sha256": "089461680b9b43e9ec393f1c00358713b4a7d5817fca5bfe0fdb9cb46b761b0a"
+      "file": "docs/reports/v3-l8l10/L8-hold-ring-high-t2721.jpg",
+      "what": "L8 high t2721: group of ~15 survivors/soldiers on the plaza, yellow ring at the courier feet and pin drawn, HUD \"Protect the group! 0 m\"",
+      "sha256": "6caf9b37406b76ea8668580a6eb1f05464c9b555b6c34352dd80594d784761cf"
     },
     {
-      "file": "docs/reports/c7-l8l9/runs/c7-L8-high-summary.json",
-      "what": "steps[1] escape tick 1200 marker.pinVisible true anchor l8-route",
-      "sha256": "8b81921cba0f462ab5d308c7235688abc143461860368ace2f7f9b500d8c37c2"
+      "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+      "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+      "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
     }
   ],
-  "notes": "Repro: L8 from the start, wait 20 s (tick 1200), observe the ring/pin at the courier's feet until tick ~3000.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Calm plaza hold: no marker",
+      "verdict": "FAIL",
+      "note": "Ring at the courier feet and pin drawn at t12 (HUD \"Clear the zoo 0 m\") and again at t2721 (\"Protect the group! 0 m\"); summary steps record pinVisible true at ticks 12 and 1212 on high and low. The ring may be the intended stay-here cue; the criterion says no marker."
+    },
+    {
+      "clause": "Native calm and event state",
+      "verdict": "PASS",
+      "note": "Native receipt PASS"
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

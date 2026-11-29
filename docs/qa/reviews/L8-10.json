@@ -1,43 +1,23 @@
 {
   "row": "L8-10",
   "status": "P",
-  "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
   "date": "2026-11-29",
-  "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
-  "clauses": [
-    {
-      "clause": "[perf-quiet 2026-11-29, head 1f665b32] L8 -> L9 handover <= 6 s",
-      "verdict": "PASS",
-      "note": "3875 ms (WebGPU low) to 4209 ms (WebGL2 high)"
-    },
-    {
-      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Same APC, durability kept (damaged hull)",
-      "verdict": "P",
-      "note": "only full-HP APC exercised"
-    }
-  ],
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/runs/handover-low.json",
-      "what": "result.ms 4617, carId 425, hp 1000, passengers 25",
-      "sha256": "128b3c4373203cb42bee8c7e07bb0a65b67f91e0260cd836a526ddf64589851e"
-    },
-    {
-      "file": "docs/reports/c7-l8l9/runs/handover-high.json",
-      "what": "result.ms 4481",
-      "sha256": "9840da6a84babed9c2eabf08ea83c44b6ad8ed6990bd5cf8e971e76b6c9872be"
-    },
-    {
-      "file": "docs/reports/c7-l8l9/sheets/L8-10.jpg",
-      "what": "Level 9 loading card captured at the handover",
-      "sha256": "7759f0c11f76a7df9662102a5225db102045e3eb8cacd9b9730f991d3879cc0f"
-    },
-    {
-      "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
-      "sha256": "25983c428299120c715b5bff025bdf411de8ef3bd22496a34d0acd2ab40cf202",
-      "what": "[perf-quiet 2026-11-29, head 1f665b32] 36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
+      "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+      "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+      "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
     }
   ],
-  "notes": "Margin 1.4 s to the limit; re-time in a quiet window.\n[perf-quiet 2026-11-29, head 1f665b32] L8>L9 timed 3875-4209 ms on all four configs from the L8-default preset save; durability and vehicle identity were not exercised on a damaged hull in this run (an earlier run kept id 425 at 1000/1000 HP).",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "L8 to L9 handover <= 6 s, id and durability kept",
+      "verdict": "P",
+      "note": "Not re-run (L8 not completed). Earlier fixture 4.5 s high / 4.6 s low, id 425, 1000/1000; not a quiet window."
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

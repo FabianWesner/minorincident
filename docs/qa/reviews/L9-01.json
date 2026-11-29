@@ -1,43 +1,33 @@
 {
   "row": "L9-01",
   "status": "PASS",
-  "clauses": [
-    {
-      "clause": "Driving control <= 0.5 s after load",
-      "verdict": "PASS",
-      "note": "Fixture: first W key after load; APC speed > 0.05 on the first tick after the key down (both tiers); 4.49 m/s at tick 30, 17.2 m/s at 4 s."
-    },
-    {
-      "clause": "Roster + durability carried",
-      "verdict": "PASS",
-      "note": "Same vehicle id 425, 1000/1000 armor, 25 passengers, HUD 'APC armor 1000 / 1000'."
-    },
-    {
-      "clause": "Corgi never inside the hull; rider's legs inside the cab",
-      "verdict": "PASS",
-      "note": "Corgi flag hidden=true, HUD 'Corgi hiding', no corgi mesh in 6 frames; courier's torso at the window and sneakers visible inside the open cab side (high arrival z1.5, low drive close view), nothing protruding."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L9-01.jpg",
-      "what": "L9 high arrival (carried from L8), zoom 1.5: APC with courier in the cab, HUD 1000/1000, 'Corgi hiding'",
-      "sha256": "1a2087913301d2b7fb9f23a1ad2a55a1381537c35e959873aedc92c4dd200881"
-    },
-    {
-      "file": "docs/reports/c7-l8l9/sheets/L9-01b.jpg",
-      "what": "L9 low close view at 4 s of driving: legs and shoes inside the cab",
-      "sha256": "00dbc4f0806053492df83556eeee60437ea278c321e094d4e5e7253898328dad"
-    },
-    {
-      "file": "docs/reports/c7-l8l9/runs/handover-high.json",
-      "what": "samples[0..30] speed, inputs, companions hidden",
-      "sha256": "9840da6a84babed9c2eabf08ea83c44b6ad8ed6990bd5cf8e971e76b6c9872be"
+      "file": "docs/reports/v3-l8l10/v3-L9-high-summary.json",
+      "what": "L9 high run: finished, 0 deaths, 189 s sim, 0 issues",
+      "sha256": "8d80008177f2f50f4e9863d2ec1628f09d5241e94fdda0339644265fe5592318"
     }
   ],
-  "notes": "Both tiers, from this head's own L8 completion save.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Driving control right after load",
+      "verdict": "PASS",
+      "note": "Control at the first frames (t9: APC in the road, \"Drive to the evacuation point 1007 m\"); earlier fixture 4.49 m/s at 0.5 s."
+    },
+    {
+      "clause": "Roster and durability carried",
+      "verdict": "PASS",
+      "note": "APC armor 1000/1000 at t9 and earlier 25 passengers."
+    },
+    {
+      "clause": "Corgi never in the hull, rider legs in cab",
+      "verdict": "PASS",
+      "note": "HUD \"Corgi hiding\" and the courier seated in the cab at t9."
+    }
+  ],
+  "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478"
 }

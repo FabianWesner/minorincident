@@ -1,0 +1,16 @@
+[
+  {
+    "level": "L8",
+    "tick": 28608,
+    "x": 57.3,
+    "z": -21.4,
+    "severity": "P3",
+    "kind": "sample-cap",
+    "text": "Stopped at the configured 8 minute playtest cap on step escape (objective: \"Kill gorilla 0/1 · 11 m\")",
+    "captures": [
+      "captures/campaign-L8-28608-sample-cap.jpg"
+    ],
+    "step": "escape",
+    "objective": "Kill gorilla 0/1 · 11 m"
+  }
+]

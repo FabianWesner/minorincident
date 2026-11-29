@@ -1,23 +1,23 @@
 {
   "row": "L8-04",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "Breach at >=3 entry points >=20 m apart within 1 s, 6/3 per point, no pop-in",
-      "verdict": "P",
-      "note": "Not reached: no entrance frame strip was captured. The generic driver stays at the plaza ring; the t2716 frame shows the first wave arriving (corpses, blood). Native breach clock 1200 and 4 outlets already PASS."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L8-04.jpg",
-      "what": "L8 high t5439: group and courier heading for the flamingo pond after the seal; route text 'Enter the flamingo pond 17 m'",
-      "sha256": "dfe90ffe360020f0d8115407260389beb93603ffca6d053bb4c6725114663e2b"
+      "file": "docs/reports/v3-l8l10/v3-L8-high-summary.json",
+      "what": "L8 high run: 5 deaths, not finished at the 8 min cap (gorilla arena)",
+      "sha256": "d96dd5840c396521cb2403420ac91111ba57649ad538d99f95c541fbf1bdbb26"
     }
   ],
-  "notes": "P: needs sweep-c5-l8-breach style entrance strips (their seed save is hash-bound).",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Breach / tunnel entrances visible",
+      "verdict": "P",
+      "note": "Not reached in a window with a capture; entrance strips still needed. Native breach clock PASS."
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
 }

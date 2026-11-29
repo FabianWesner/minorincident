@@ -1,88 +1,23 @@
 {
   "row": "L10-01",
   "status": "P",
-  "reviewer": "Codex v1-l1l10",
-  "date": "2026-11-27",
-  "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
-  "clauses": [
-    {
-      "clause": "First minute ≤ 8 regulars, no dogs/Alphas; the opening reads as a wreck beside dry corn, broken farm buildings and dead livestock.",
-      "verdict": "P",
-      "note": "Native first 3600 ticks: peak regulars 8 high / 7 low; dogs and Alphas 0 both. Four physical samples cover 83–84 simulation seconds each, but their driver logs do not provide a complete per-tick census. PO: inspect the eight cited start and ~45 s frames at both qualities and requested zooms. Initial views show courier/corgi on a broad grey surface, cropped truck and dark angular shapes; the wreck, corn, broken farms and livestock do not read together. Later views show sparse ground, corn at edge or barriers; judge whether the opening communicates the intended setting."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L10-native/current-high-complete.json",
-      "sha256": "7e0f512e52066f73dde20f45eeb230113edc5e4ad71117e35b184dc11aeea7a6",
-      "what": "Current native census or physical input sample summary."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-native/current-low-complete.json",
-      "sha256": "1a3c1759588a07dad74a05d401b50e030f658138ea44074b685866538a3a7051",
-      "what": "Current native census or physical input sample summary."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-01/high-z1-summary.json",
-      "sha256": "3b6a53353c6f7abf6a6dbc3c21f8c2fe3d70eda8c901170e8fe0e2631b3f5098",
-      "what": "Current native census or physical input sample summary."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-01/high-z15-summary.json",
-      "sha256": "af3a0895c8a605ab9b2f226b75047fe1208c8f8116a81794937926866274e15c",
-      "what": "Current native census or physical input sample summary."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-01/low-z1-summary.json",
-      "sha256": "e0723ab238b5e91d626b3088f025aed98f952fdd8ba822029bd466164cf87905",
-      "what": "Current native census or physical input sample summary."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L10-01/low-z15-summary.json",
-      "sha256": "9d9fca54915fd05b192a8d2726ecace4fffb3d1368b54ff070b44569e5481eb8",
-      "what": "Current native census or physical input sample summary."
-    },
-    {
-      "file": "test-results/v1-l1l10/l10-open-high-z1-90/captures/campaign-L10-t9.jpg",
-      "sha256": "4a2006d0ac3c0d0b3209c51560a0506f9686963ce06ce6439961c1145a933aaa",
-      "what": "Personally inspected opening frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l10-open-high-z1-90/captures/campaign-L10-t2718.jpg",
-      "sha256": "d87fd58fcac4d972039a5f16bfe8a1b425486e495fd2007d7d89641d6892de99",
-      "what": "Personally inspected opening frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l10-open-high-z15-90/captures/campaign-L10-t9.jpg",
-      "sha256": "809c5ed2e8e3d5559da12fcf9414936231486f9438e44e9c66c069fa38f319a7",
-      "what": "Personally inspected opening frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l10-open-high-z15-90/captures/campaign-L10-t2768.jpg",
-      "sha256": "add6469b34725614cab70b624785c9591baba21c18a9c3b2f872460ae8fc2a1b",
-      "what": "Personally inspected opening frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l10-open-low-z1-90/captures/campaign-L10-t9.jpg",
-      "sha256": "d24899628354a77de80d5a4df41e937785a02ea8c44baa7fe2e2f71f5ccd8241",
-      "what": "Personally inspected opening frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l10-open-low-z1-90/captures/campaign-L10-t2713.jpg",
-      "sha256": "6042cdaa074267fa9b09af99228f6e7274af037b2c05d610d3446bb5f35ee6cc",
-      "what": "Personally inspected opening frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l10-open-low-z15-90/captures/campaign-L10-t10.jpg",
-      "sha256": "7de8c38f52e1908a3eba2c6b4ff05143a0dc60207c6c7cb2143041f45b5938c0",
-      "what": "Personally inspected opening frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l10-open-low-z15-90/captures/campaign-L10-t2711.jpg",
-      "sha256": "71ee6110ef2d0e3da9f217e542191410881c17f83b6e2ad4f8ee9485ba10036e",
-      "what": "Personally inspected opening frame."
+      "file": "docs/reports/v3-l8l10/L10-pickup-high-t2717.jpg",
+      "what": "L10 high t2717: road verge at night, hunting-rifle pickup in a double ring 5 m ahead, HUD \"Find a way through the farms 5 m\", machete equipped",
+      "sha256": "264087dc733bf3705a6991b6fed3fbd9155c90fe0c8092a360a47e2acc73d898"
     }
   ],
-  "notes": "P reserved for opening visual composition; native census measured, physical samples are not per-tick population ledgers.",
-  "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "First minute readable, no dogs/Alphas, unarmed start",
+      "verdict": "P",
+      "note": "Fresh run: unarmed fists at t9 with Reyes radio line; machete picked up before t2717; no dog or Alpha seen. Night road is dark; stunning verdict for the PO."
+    }
+  ],
+  "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b"
 }

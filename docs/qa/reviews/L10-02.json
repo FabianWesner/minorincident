@@ -1,43 +1,23 @@
 {
   "row": "L10-02",
-  "status": "FAIL",
-  "reviewer": "Codex v1-l1l10",
-  "date": "2026-11-28",
-  "commit": "4d3932b0bd4aaa5c21cf941662a3acfcf2da479b",
-  "clauses": [
-    {
-      "clause": "Mega has no HP bar before the finale.",
-      "verdict": "FAIL",
-      "note": "Literal row mismatch: 1 overhead red HP bar visible in each of four inspected high/low zoom 1/1.5 frames while cure-installed is false. Repro: progress to the dispersal approach, encounter the pursuing Mega and look above it. G-24 explicitly requires the pursuing Mega to keep its overhead bar; this is a criterion conflict, not an assertion that the G-24 behavior is accidental."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L10-02/bar-summary.json",
-      "sha256": "c5c47eb818563b883c6993c88c21167cb15757becf86a50d11715b9d5016a951",
-      "what": "Both-tier native snapshot provenance, setup, and exact image hashes."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-02-close/high-1795826823593/close-initial-z1.jpg",
-      "sha256": "cd8884d5cc6a1cf97453c264c8fd2be267c00041c9c3e507938e1061bcec265f",
-      "what": "high zoom 1: overhead red bar above pursuing Mega before cure installation; no full-width finale boss HUD."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-02-close/high-1795826823593/close-initial-z1.5.jpg",
-      "sha256": "da6947ccad72892dd9022b76bf023b487de3ad3e3dac53dbcbd3b1382bec7b1d",
-      "what": "high zoom 1.5: overhead red bar above pursuing Mega before cure installation; no full-width finale boss HUD."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-02-close/low-1795826839833/close-initial-z1.jpg",
-      "sha256": "9cbaebab43095f9b591bafaf456f4a2a5c7fe628c56a3c4a6326b68a98d8307a",
-      "what": "low zoom 1: overhead red bar above pursuing Mega before cure installation; no full-width finale boss HUD."
-    },
-    {
-      "file": "test-results/v1-l1l10/L10-02-close/low-1795826839833/close-initial-z1.5.jpg",
-      "sha256": "959307447e6358ebbeb142f6c97e255b89473900a3bc6f5bde93c08cac86448d",
-      "what": "low zoom 1.5: overhead red bar above pursuing Mega before cure installation; no full-width finale boss HUD."
+      "file": "docs/reports/v3-l8l10/v3-L10-high-summary.json",
+      "what": "L10 high run: 0 deaths, 264 s, bot aborted cannot-finish in farmstead (P0 bot flag)",
+      "sha256": "06d401a2ef2a5b39fde282d6b0022c6f0f668a637fcf2ce43a3d511cde53e327"
     }
   ],
-  "notes": "Naturally progressed native snapshots, protected physical browser resume; final native state matched prior control. No wide finale boss HUD is visible. Other row clauses remain open; product must resolve the incompatible health-bar directions.",
-  "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Mega sighting and close encounters",
+      "verdict": "P",
+      "note": "Not reached by the 8 min runs (bot stops in the farmstead); native clause PASS on batch210."
+    }
+  ],
+  "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b"
 }

@@ -1,28 +1,28 @@
 {
   "row": "L9-07",
   "status": "P",
-  "clauses": [
-    {
-      "clause": "Crash exactly once; APC falls whole; crawl objective before the crawl",
-      "verdict": "P",
-      "note": "All 10 runs reach step reach-outskirts once (ticks 10256-14635), 0 hitches > 400 ms. The wreck is whole (hull, six wheels) but dark and boxy beside the bridge abutment (road t10836, low t10834). Not captured: the fall itself and the objective text before the crawl."
-    },
-    {
-      "clause": "Visual glitches at the wreck",
-      "verdict": "P",
-      "note": "The wreck's fire is a flat orange egg-shaped sprite at the front (high road t10836, low t10834); the courier in crawl pose beside the corgi reads upside down in the low frame. Taste/glitch candidates for the PO."
-    }
-  ],
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
   "evidence": [
     {
-      "file": "docs/reports/c7-l8l9/sheets/L9-07.jpg",
-      "what": "L9 high road t10836: burning wreck, Mega beside it, courier + corgi, caption 'It survived'",
-      "sha256": "eb58adbbc39d50d73fa84914ca8ee5e33f897d06cbf4436a621250dcb78f294e"
+      "file": "docs/reports/v3-l8l10/L9-wreck-high-t10820.jpg",
+      "what": "L9 high t10820: crashed APC wreck burning beside the bridge deck, orange egg-shaped flame sprite at the front, corgi and courier on the road",
+      "sha256": "ba1fcb2ecf116847928b64ce69bfd1e58ac15f0e1124112cbc0c1703b4cad854"
     }
   ],
-  "notes": "P.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Crash once, wreck whole, readable",
+      "verdict": "PASS",
+      "note": "Crash once per run; wreck whole at the bridge (t10820)."
+    },
+    {
+      "clause": "Fire reads as fire",
+      "verdict": "P",
+      "note": "Fire at the wreck front is a flat orange egg sprite; taste call at high t10820."
+    }
+  ],
+  "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478"
 }
