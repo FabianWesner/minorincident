@@ -921,9 +921,11 @@ async function zooParkedBoarding(): Promise<void> {
     missionControls(world).teleport(1, mission.def.anchors['zoo-gate']); advance(1);
     expect(mission.state.steps.sanctuary.status).toBe('completed');
     expect(mission.state.steps.escape.status).toBe('active');
-    expect(mission.state.marker, 'the opening defence points to the arrival group').toBe('l8-route');
+    // L8-02 (2026-11-29): no destination marker while she holds the group's spot; the ring returns once she leaves it.
+    expect(mission.state.marker, 'no marker while holding the arrival group').toBeNull();
     expect(['Stay with the group', 'Protect the group!']).toContain(objectiveText(mission, mission.def.steps[1].text));
     missionControls(world).teleport(1, mission.def.anchors['central-plaza']); advance(1);
+    expect(mission.state.marker, 'away from the group the ring calls her back').toBe('l8-route');
     world.tick = zoo.state.breachedAt + (zoo.state.protectAway ?? 0) + 1800; advance(1);
     // r33-l8route: the marker is the route node (back to the plaza until the doors shut, then the pond gate), never an arena across a fence.
     expect(mission.state.marker).toBe('l8-route');
