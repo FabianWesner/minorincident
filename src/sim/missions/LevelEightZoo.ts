@@ -607,10 +607,11 @@ export class LevelEightZoo {
     else if(seated)this.mission.state.marker=null;
     // PO 2026-11-18: "Back to the plaza!" must show the plaza on the radar, whichever step is active.
     else if(this.protecting()) {
-      // L8-02: no destination marker while she holds the plaza; the plaza ring returns only once she leaves the cell.
-      const arrival = this.mission.def.anchors.arrival;
+      // L8-02: no destination marker while she holds the group's spot (the arrival plaza where the breach catches them, not the
+      // sealed central plaza cell); the ring returns only once she leaves it (PO 2026-11-18 'Back to the plaza!').
+      const arrival = this.mission.def.anchors.arrival, at = this.w.entities.get(1)!.transform;
       Object.assign(this.mission.def.anchors['l8-route'], { x: arrival.x, z: arrival.z });
-      this.mission.state.marker = inRect(this.w.entities.get(1)!.transform, l8PlazaCell) ? null : 'l8-route';
+      this.mission.state.marker = Math.hypot(at.x - arrival.x, at.z - arrival.z) <= 12 ? null : 'l8-route';
     }
     else if(this.mission.state.steps.escape.status==='active'||this.mission.state.steps.depart.status==='active') {
       const next = s.arenas.find(a => a.phase !== 3);
