@@ -108,6 +108,8 @@ export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = t
   const l10RetryMercy = world.scenario === 'L10' && ['l10-quarantine-gate', 'l10-convoy-7', 'cure-complex', 'cure-disperse-ready'].includes(checkpoint ?? '')
     ? { clearM: 150, pursueM: 160, delayS: 15 } : undefined;
   clearThreat(world, anchor, l10RetryMercy);
+  // L10 death-retry survivors are re-admitted after this clear; they must respect the same ring and delay.
+  world.l10Encounters?.holdCarried(anchor, l10RetryMercy?.pursueM ?? respawnRule.pursueM, ticks(l10RetryMercy?.delayS ?? respawnRule.delayS));
   if (player.survivor) player.survivor.invulnerableUntil = world.tick + ticks(respawnRule.graceS);
   if (world.missions?.l9?.state.phase === 'driving' && world.vehicles?.active != null) {
     // The checkpoint restored the occupied APC. An on-foot admission at the

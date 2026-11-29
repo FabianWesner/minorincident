@@ -26,7 +26,7 @@ import { surrenderHeavyWeapons } from '../../src/sim/missions/L8Gate';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../src/levels/districts/validate';
 import { cureEvacuationLane } from '../../src/levels/L10/vignettes';
-import { cureEncounterSlots, cureEncounters, curePaceEncounters } from '../../src/levels/L10/encounters';
+import { cureEncounterSlots, cureEncounterSpot, cureEncounters, curePaceEncounters } from '../../src/levels/L10/encounters';
 
 const result = { time: 1, kills: 0, knockdowns: 0, damage: 0, deaths: 0, rescued: 0, optionalObjectives: [] };
 function legacyL10PaceCheckpointsMigrate(): void {
@@ -669,4 +669,42 @@ test('L10 roadblocks open when the admitted cohort is down on both tiers', async
       }
     } finally { world.dispose(); }
   }
+});
+
+test('L10 death retry: carried killers return to their authored slot and nothing re-enters the respawn ring before its delay', async () => {
+  // 2026-11-29 (c8): survivors re-admitted where they stood camped the death spot at full health (31 high deaths
+  // in a row at x 3065) and re-entered the 150 m mercy ring 0.1 s after the clear (low, l10-quarantine-gate).
+  const world = await loadLevel('L10', 1, undefined, 0, { quality: 'high' });
+  try {
+    const encounters = world.l10Encounters!, ai = world.infected!, player = world.entities.get(1)!;
+    vi.spyOn(world.chunks!, 'resident').mockReturnValue(true);
+    vi.spyOn(ai.director, 'safe').mockImplementation((_id, at) => Math.hypot(at.x - player.transform.x, at.z - player.transform.z) >= 18);
+    // Nav is resident only near the crash site at load, so the rule is exercised on the first road group.
+    const group = cureEncounters.find(g => g.id === 'crash-bend')!;
+    const [killerSlot, bystanderSlot] = cureEncounterSlots(group, 'high');
+    const lane = (encounters.state.laneOffsets ?? {})[group.id] ?? 0, slot = { x: killerSlot.x, z: killerSlot.z + lane };
+    const onNav = (x: number, z: number, archetype: string) => cureEncounterSpot(ai.nav, { x, z, archetype }, undefined, 33)!;
+    const died = onNav(slot.x + 10, slot.z, killerSlot.archetype);
+    Object.assign(player.transform, { x: died.x, z: died.z });
+    const killer = ai.spawn(killerSlot.archetype, onNav(died.x + 2, died.z, killerSlot.archetype));
+    const stood = onNav(slot.x - 40, slot.z, bystanderSlot.archetype), bystander = ai.spawn(bystanderSlot.archetype, stood);
+    encounters.state.spawned[`${killerSlot.key}:0`] = killer; encounters.state.spawned[`${bystanderSlot.key}:0`] = bystander;
+    world.events.emit({ type: 'player.died', tick: world.tick, id: 1 });
+    for (const id of [killer, bystander]) ai.release(world.entities.get(id)!);
+    const anchor = { x: slot.x - 80, z: slot.z };
+    Object.assign(player.transform, anchor);
+    encounters.holdCarried(anchor, 160, 900);
+    const admit = () => (encounters as unknown as { admitCarried(reserve: number): void }).admitCarried(1);
+    const admitted = (key: string) => { const id = encounters.state.spawned[key]; return id !== killer && id !== bystander && id >= 0 ? world.entities.get(id) : undefined; };
+    admit();
+    expect(admitted(`${killerSlot.key}:0`), 'no killer inside the respawn ring during the delay').toBeUndefined();
+    expect(admitted(`${bystanderSlot.key}:0`), 'no bystander inside the respawn ring during the delay').toBeUndefined();
+    world.tick += 901;
+    admit();
+    const back = admitted(`${killerSlot.key}:0`)!, stays = admitted(`${bystanderSlot.key}:0`)!;
+    expect(back, 'killer re-admitted after the delay').toBeDefined();
+    expect(Math.hypot(back.transform.x - slot.x, back.transform.z - slot.z), 'killer returns to its authored slot, not to the death spot').toBeLessThan(6.5);
+    expect(stays, 'unengaged survivor re-admitted after the delay').toBeDefined();
+    expect(Math.hypot(stays.transform.x - stood.x, stays.transform.z - stood.z), 'an unengaged survivor resumes where it stood').toBeLessThan(.1);
+  } finally { vi.restoreAllMocks(); world.dispose(); }
 });
