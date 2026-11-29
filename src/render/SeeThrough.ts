@@ -1,5 +1,5 @@
 import { Vector2, Vector3, type Box3, type Camera, type Node } from 'three/webgpu';
-import { dot, fract, mix, normalWorld, positionView, positionWorld, screenCoordinate, screenSize, screenUV, smoothstep, uniform, renderGroup, vec2, vec4 } from 'three/tsl';
+import { dot, fract, mix, normalWorld, positionView, positionWorld, screenCoordinate, screenSize, screenUV, smoothstep, uniform, renderGroup, vec2 } from 'three/tsl';
 
 /** One player see-through hole shared by every occluder (leaf crowns, buildings, roofs, poles, props).
  * Foliage writes the projected centre/depth/radius each frame; DistrictView projects the complete subject before every render. Screen UV has a top-left origin. */
@@ -101,13 +101,6 @@ export const seeThroughKeepHull = () => {
   const own = screenUV.sub(seeThrough.hullCenter).mul(vec2(screenSize.x.div(screenSize.y), 1)).length();
   const clean = positionView.z.lessThanEqual(seeThrough.hullDepth).or(own.greaterThan(seeThrough.hullRadius)).or(seeThrough.strength.lessThan(.5));
   return positionWorld.y.lessThanEqual(seeThrough.floor.add(.08)).or(seeThrough.hullClean.greaterThan(.5).select(clean, retained.greaterThan(noise)));
-};
-
-/** Seated L2 crew cutaway (vqa-1 P2): the hull above a horizontal plane over the occupied seats is removed, like a cutaway
- * drawing with its roof off. World position goes into the chassis frame through one matrix; no dither, no screen disc. */
-export const seeThroughKeepCutaway = (inverse: Node<'mat4'>, min: Node<'vec3'>, max: Node<'vec3'>) => {
-  const local = inverse.mul(vec4(positionWorld, 1)).xyz;
-  return local.x.lessThan(min.x).or(local.x.greaterThan(max.x)).or(local.z.lessThan(min.z)).or(local.z.greaterThan(max.z)).or(local.y.lessThan(min.y)).or(local.y.greaterThan(max.y));
 };
 
 /** Mega Alpha dither (same noise as solid occluders): only boss fragments nearer the lens than the courier's far body point and inside a small

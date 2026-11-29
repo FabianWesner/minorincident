@@ -3,7 +3,7 @@ import { GroundField } from '../../src/render/GroundField';
 // GPU-limit ground truth is tests/e2e/crowd-gpu-limits.spec.ts; these node tests pin the CPU-side layouts and math it relies on.
 import { BufferAttribute, Float32BufferAttribute, BufferGeometry, BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, Color, DataTexture, FloatType, Frustum, InstancedBufferAttribute, InstancedInterleavedBuffer, InterleavedBufferAttribute, Matrix4, OrthographicCamera, Quaternion, RGBAFormat, Vector3 } from 'three';
 import { Box3, MeshLambertNodeMaterial, NodeFrame, PerspectiveCamera, Scene, TextureNode, type InstancedMesh } from 'three/webgpu';
-import { float, vec3 } from 'three/tsl';
+import { float, uniform, vec3 } from 'three/tsl';
 import { expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -372,6 +372,25 @@ async function checkSeatedBodyFrame(): Promise<void> {
       expect(load.mock.calls.map(call => call[2]), 'transport warms the human escape cast, never seated zoo animals').toEqual(['char.courier-female', 'npc.civilian-man-a']);
       restore?.();
     } finally { load.mockRestore(); view.dispose(); }
+    // PO 11-29 "No roof" (P1, L2 fire engine "convertible" since 11-08): riders stay under the closed roof. Neither the seated L2
+    // ride nor the crew left aboard at arrival may switch the truck's reveal into a roof cut (any `on` other than 0/1 cuts geometry).
+    const truck = new Group(); truck.userData.assetId = 'veh.fire-engine';
+    const truckParent = new Group(); truckParent.add(truck);
+    const rider = Object.assign(new Group(), { actorId: 2 }); truck.add(rider);
+    const crewAboard = new Map([[1, { id: 1, hidden: true }], [2, { id: 2, passengerOf: 9 }]]);
+    for (const phase of ['ride', 'arrived'] as const) {
+      const l2 = { truckId: 9, phase, seated: phase === 'ride', crewIds: [2] };
+      const rideWorld = { entities: { get: (id: number) => crewAboard.get(id) }, vehicles: { cars: new Map() }, missions: { state: { l2 } }, scenario: 'L2' } as unknown as SimWorld;
+      const rideView = new VehicleView(rideWorld, materials, {} as ConstructorParameters<typeof VehicleView>[2]);
+      const internals = rideView as unknown as { records: Map<number, unknown>; reveal: Map<number, { on: { value: number } }>; occupants: Map<number, unknown> };
+      internals.records.set(9, { model: truck, parent: truckParent, bounds: new Box3(new Vector3(-4, 0, -1.3), new Vector3(4, 3, 1.3)) });
+      // Cut uniforms stay supplied so a reintroduced cut path fails on the assertion, not on a missing uniform.
+      internals.reveal.set(9, { on: uniform(0), mask: float(1), cutInverse: uniform(new Matrix4()), cutMin: uniform(new Vector3()), cutMax: uniform(new Vector3()) } as never); internals.occupants.set(2, rider);
+      try {
+        rideView.updateReveal();
+        expect(internals.reveal.get(9)!.on.value, `${phase}: occupied fire engine keeps its roof`).toBe(0);
+      } finally { internals.records.clear(); internals.occupants.clear(); rideView.dispose(); }
+    }
   } finally { occupant.dispose(); materials.dispose(); lighting.dispose(); }
 }
 
