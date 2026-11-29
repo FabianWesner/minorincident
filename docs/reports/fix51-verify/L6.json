@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L6",
-  "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
-  "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
-  "fixtureHash": "08bb0ce032dd609a0feceb9291f4e3f68a3b823a933dffd11e5f187508faf628",
+  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
+  "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
+  "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-28T21:13:25.600Z",
+  "generatedAt": "2026-11-29T01:45:41.882Z",
   "policies": [
     {
       "tier": "low",
@@ -136,7 +136,7 @@
         "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -348,7 +348,7 @@
         "notes": "PO: inspect low-L7-east-perimeter-z0.5.png at player center and the retained L1 Annex doorstep frame. Decide whether the stride/overlap reads as a coherent body. This is a visual-readability P, not a claim of a measured detached limb.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -417,7 +417,7 @@
         "notes": "The silhouette mechanism is directly measured and visibly reviewed. Pose-camera duplicate zoom requests and rejected APC fixture are excluded from additional coverage claims.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -846,7 +846,7 @@
         "notes": "PO decision: should the Kill-the-Mega objective ring follow the physically moving boss, or stay at the dispersal arena under the fixed-destination rule? Exact thing: cure-mega in L10/mega, source LevelTenFinale.update;510.898m observed span. L6 handoffs use fixed actionable gate spots, with the exit-platform fallback. This P concerns the moving target design, not missing performance evidence.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -903,7 +903,7 @@
         "notes": "PO: approve native story-camera zoom clamping and temporary direction-pin suppression while destination text remains. Retained exact full-size frames: L1-high/captures/accept-L1-deliver-t1030-high-z1.jpg (actual1.5) and accept-L1-escape-t5237-high-z1.jpg (actual1). Original firestation photo was inspected and then archived during raw cleanup; its digest/state remain in the receipt. No full five-step zoom1 PASS is claimed. Additional current-observer complete low repeat retains firestation-t6608-low-z1.jpg: requested zoom1, actual camera zoom/targetZoom1.5 at tick6609, fixed story framing. This supplies a new exact fire-station PO comparison; it does not claim unclamped zoom1 coverage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1395,7 +1395,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1566,7 +1566,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1660,7 +1660,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3184,7 +3184,7 @@
         "notes": "Fresh complete native low/high, seeds1–3. Strict measured individual speed failures establish the global FAIL; no large visible babysitting or causal waiting failure is inferred from pace or stationary upper bounds.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3296,7 +3296,7 @@
         "notes": "Fresh visual counterexample, not a PO taste deferral. No pile-height PASS is inferred from placement lift alone.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3349,7 +3349,7 @@
         "notes": "Production courier/input/attack systems in an explicit isolated presentation fixture. Physical Playwright keys and pointer only; no injected input frames. Aim assist disabled for the test.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3466,7 +3466,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3526,7 +3526,7 @@
         "notes": "PO: judge whether woman-B aftermath wander reads as a walking infected or an exaggerated crouch. Exact evidence: test-results/final-g/G-17/body-strips.jpg, wander0–7 against chase0–7; original wander4 retained. The prior setup rejected a high-page→low-tier swap and is excluded from qualification.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3583,7 +3583,7 @@
         "notes": "Explicit isolated perception fixtures, with courier/escort placement and paused director disclosed. Not a damage/difficulty or full-campaign console qualification. Prior finite-focus counterexample is freshly retested.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3747,7 +3747,7 @@
         "notes": "PASS applies to measured health/target/bar/clearance/closure clauses. Hidden seated passengers are intentional and do not render embedded in the hull. No new game code or geometry fixes. Earlier APC setup rejection does not qualify boarding; actual production route provides that evidence. Later low L10 follow lag is separately recorded under G27; exact full-footprint static query remains clear despite nav blockage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3849,7 +3849,7 @@
         "notes": "Fixture setup is explicit; full campaign routes are separate. The cap-safe L5 producer is retained; the original setup errors remain in the first receipt.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5438,7 +5438,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5619,7 +5619,7 @@
         "notes": "Fresh measured FAIL; exact current native counterexample.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5687,20 +5687,20 @@
         "notes": "PO: exact low-L7-east-perimeter-z1.5.png, dark area outside and alongside the raised wall. Judge boundary finish/readability, with its zero-failure physical sweep as context.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "G-24",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"pursuing Mega far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infec… (full values in JSON) (target PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS); high/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"pursuing Mega far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infec… (full values in JSON) (target PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS)",
+      "value": "low/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infected.gorilla\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"infected.runner far/healthy unengaged\",\"arc… (full values in JSON) (target PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS); high/controlled-fixture production enemy-bar eligibility at interaction boundaries: [{\"label\":\"alpha far/healthy\",\"archetype\":\"infected.alpha\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"shielded riot infected far/healthy\",\"archetype\":\"infected.riot\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"engaged arena boss far/healthy\",\"archetype\":\"infected.gorilla\",\"distance\":40,\"expected\":true,\"eligible\":true},{\"label\":\"infected.runner far/healthy unengaged\",\"arc… (full values in JSON) (target PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L6-low-fixtures.json",
         "docs/reports/fix51-verify/receipts/L6-high-fixtures.json"
       ],
-      "expected": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
+      "expected": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
       "checks": [
         {
           "id": "G-24",
@@ -5716,13 +5716,6 @@
             {
               "label": "shielded riot infected far/healthy",
               "archetype": "infected.riot",
-              "distance": 40,
-              "expected": true,
-              "eligible": true
-            },
-            {
-              "label": "pursuing Mega far/healthy",
-              "archetype": "infected.alpha",
               "distance": 40,
               "expected": true,
               "eligible": true
@@ -5936,9 +5929,23 @@
               "distance": 3,
               "expected": false,
               "eligible": false
+            },
+            {
+              "label": "pursuing Mega before cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": false,
+              "eligible": false
+            },
+            {
+              "label": "pursuing Mega after cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": true,
+              "eligible": true
             }
           ],
-          "target": "PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
+          "target": "PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
           "status": "PASS",
           "tier": "low",
           "policy": "controlled-fixture",
@@ -5964,13 +5971,6 @@
               "eligible": true
             },
             {
-              "label": "pursuing Mega far/healthy",
-              "archetype": "infected.alpha",
-              "distance": 40,
-              "expected": true,
-              "eligible": true
-            },
-            {
               "label": "engaged arena boss far/healthy",
               "archetype": "infected.gorilla",
               "distance": 40,
@@ -6179,9 +6179,23 @@
               "distance": 3,
               "expected": false,
               "eligible": false
+            },
+            {
+              "label": "pursuing Mega before cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": false,
+              "eligible": false
+            },
+            {
+              "label": "pursuing Mega after cure installation",
+              "archetype": "infected.alpha",
+              "distance": 40,
+              "expected": true,
+              "eligible": true
             }
           ],
-          "target": "PO 2026-11-10: shielded riot, Alpha, pursuing Mega and engaged arena bosses always on (far/healthy incl.); every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
+          "target": "PO approved 2026-11-28: shielded riot, Alpha and engaged arena bosses always on; pursuing Mega bar hidden before cure installation and shown after; every other infected bar only after a player hit or targeting within ~6 m (6 m in, 6.01 m out); dead ones and healthy animals off",
           "status": "PASS",
           "tier": "high",
           "policy": "controlled-fixture",
@@ -6203,8 +6217,8 @@
       ],
       "review": {
         "tag": "O",
-        "instruction": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
-        "clause": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas, the pursuing Mega and engaged arena bosses always keep the bar; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)"
+        "instruction": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)",
+        "clause": "Health bars (PO 2026-11-10 rule: \"Zombies: always show health bar when I shot at them; but hide for Zombies that are not in direct interaction with me\"): shielded riot infected, Alphas and engaged arena bosses always keep the bar; the pursuing L10 Mega hides its bar until the cure is installed, then keeps it; every other infected (incl. infected zoo animals) shows it after a player hit or while targeting the player within ~6 m; dead ones show none; healthy animals none. PO approved 2026-11-28. (Was: damaged or ≤ 15 m; changed 2026-11-19, s166.)"
       },
       "reviewDecision": {
         "row": "G-24",
@@ -6239,7 +6253,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -6389,7 +6403,7 @@
         "notes": "All20 level/quality cells complete by physical keyboard/mouse with zero console/page errors and zero objective skips; source and console observer hashes match. L10 low/high each use validated contiguous actual production Resume saves. High L9 uses the explicitly identified existing countryside route after the original road driver orbited; original incomplete trials remain archived. Protected player mode measures console stability, not mortal combat balance.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -6461,7 +6475,7 @@
         "notes": "Current source, both render tiers, native-sized original images opened. Representative authored human/prop/hat/seat fixtures plus the explicit heroine/adult comparison; not an exhaustive census of every campaign frame.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -6533,7 +6547,7 @@
         "notes": "Measured Codex blocking babysitting finding; required Opus/PO taste signoff is separate and is not claimed. This is a failure of one ordinary tested boarding position, not a claim that every human route stalls.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -6586,14 +6600,13 @@
       "id": "L6-01",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); low/complete initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); low/stationary initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); low/stationary initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); high/complete initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); high/complete initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); high/stationary initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); high/stationary initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS) Manual review P (Claude Sonnet 5.5 c4-l5l7): High and low t12: about 24 occupants in the shelter (minimap blue cluster) sitting on benches, lying down, each with a bar; no gun on seated or lying people. Idle time not measured.",
+      "value": "low/complete initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); low/complete initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); low/stationary initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); low/stationary initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); high/complete initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); high/complete initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS); high/stationary initial shelter occupant identities: 29 (target 24 ≤ value ≤ 29; PASS); high/stationary initial shelter roster full health: [{\"id\":16,\"hp\":60,\"maxHp\":60},{\"id\":17,\"hp\":60,\"maxHp\":60},{\"id\":18,\"hp\":60,\"maxHp\":60},{\"id\":19,\"hp\":60,\"maxHp\":60},{\"id\":20,\"hp\":60,\"maxHp\":60},{\"id\":21,\"hp\":60,\"maxHp\":60},{\"id\":22,\"hp\":60,\"maxHp\":60},{\"id\":23,\"hp\":60,\"maxHp\":60},{\"id\":24,\"hp\":60,\"maxHp\":60},{\"id\":25,\"hp\":60,\"maxHp\":60},{\"id\":26,\"hp\":60,\"maxHp\":60},{\"id\":27,\"hp\":60,\"maxHp\":60},{\"id\":28,\"hp\":60,\"maxHp\":60},{\"id\":29,\"hp\":60,\"maxH… (full values in JSON) (target every resident starts full health; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L6-low-complete.json",
         "docs/reports/fix51-verify/receipts/L6-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L6-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L6-high-stationary.json",
-        "test-results/playtest/c4-L6-high/captures/campaign-L6-t12.jpg"
+        "docs/reports/fix51-verify/receipts/L6-high-stationary.json"
       ],
       "expected": "24 occupants + 0–5 L5 survivors (same ids, full health); routines sit/talk/treat/rest/share; nobody idle > 3 s; no gun on seated/lying people.",
       "checks": [
@@ -7310,8 +7323,8 @@
           }
         ],
         "notes": "Idle > 3 s needs the ledger; PO says L6 is good.",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "freshness": "STALE",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -9247,7 +9260,7 @@
       "id": "L6-05",
       "status": "PASS",
       "currentStatus": "PASS",
-      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":25,\"playerWindups\":6,\"groupWindups\":11,\"attacksPerMinute\":14.4} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 14.4 (target 4 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":21.016666666666666,\"playerWindups\":61,\"groupWindups\":47,\"attacksPerMinute\":174.14750198255354} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":4.35,\"windowSeconds\":21.016666666666666} (target ≤15 s; PASS); low/stationary real player/group windups per minute: 174.14750198255354 (target 4 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); low/stationary stationary first attack after l6.breach1: 4.35 (target player windup≤15s after this breach caption; PASS); low/stationary stationary first attack after l6.breach2: 5.516666666666667 (target player windup≤15s after this breach caption; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":25,\"playerWindups\":6,\"groupWindups\":11,\"attacksPerMinute\":14.4} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 14.4 (target 4 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":21.016666666666666,\"playerWindups\":61,\"groupWindups\":47,\"attacksPerMinute\":174.14750198255354} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":4.35,\"windowSeconds\":21.016666666666666} (target ≤15 s; PASS); high/stationary real player/group windups per minute: 174.14750198255354 (target 4 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); high/stationary stationary first attack after l6.breach1: 4.35 (target player windup≤15s after this breach caption; PASS); high/stationary stationary first attack after l6.breach2: 5.516666666666667 (target player windup≤15s after this breach caption; PASS)",
+      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":25,\"playerWindups\":6,\"groupWindups\":11,\"attacksPerMinute\":14.4} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 14.4 (target 4 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":21.016666666666666,\"playerWindups\":61,\"groupWindups\":47,\"attacksPerMinute\":174.14750198255354} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":4.35,\"windowSeconds\":21.016666666666666} (target ≤15 s after Mia is found; PASS); low/stationary real player/group windups per minute: 174.14750198255354 (target 4 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); low/stationary stationary first attack after l6.breach1: 4.35 (target player windup≤15s after this breach caption; PASS); low/stationary stationary first attack after l6.breach2: 5.516666666666667 (target player windup≤15s after this breach caption; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":25,\"playerWindups\":6,\"groupWindups\":11,\"attacksPerMinute\":14.4} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 14.4 (target 4 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":21.016666666666666,\"playerWindups\":61,\"groupWindups\":47,\"attacksPerMinute\":174.14750198255354} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":4.35,\"windowSeconds\":21.016666666666666} (target ≤15 s after Mia is found; PASS); high/stationary real player/group windups per minute: 174.14750198255354 (target 4 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 95 ≤ value ≤ 100; PASS); high/stationary stationary first attack after l6.breach1: 4.35 (target player windup≤15s after this breach caption; PASS); high/stationary stationary first attack after l6.breach2: 5.516666666666667 (target player windup≤15s after this breach caption; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L6-low-complete.json",
@@ -9322,7 +9335,7 @@
             "seconds": 4.35,
             "windowSeconds": 21.016666666666666
           },
-          "target": "≤15 s",
+          "target": "≤15 s after Mia is found",
           "receipt": "docs/reports/fix51-verify/receipts/L6-low-stationary.json"
         },
         {
@@ -9434,7 +9447,7 @@
             "seconds": 4.35,
             "windowSeconds": 21.016666666666666
           },
-          "target": "≤15 s",
+          "target": "≤15 s after Mia is found",
           "receipt": "docs/reports/fix51-verify/receipts/L6-high-stationary.json"
         },
         {
@@ -9656,20 +9669,18 @@
         "notes": "PO 2026-11-08 numeric rail-pressure target. Physical-input and rendered ending review remain separate.",
         "sourceDigest": "384a1fc24b4eac5ebdf401e87c673f4320c4ee82baf250c058d5bd183fe6fe83",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "L6-08",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete observed human follower pace versus phase group median: [{\"phase\":\"step/retreat\",\"id\":16,\"samples\":193,\"median\":2.2111102707104298,\"groupMedian\":2.208319624163013,\"ratio\":1.0012636968475406},{\"phase\":\"step/retreat\",\"id\":17,\"samples\":159,\"median\":2.2083571328683838,\"groupMedian\":2.208319624163013,\"ratio\":1.0000169851795728},{\"phase\":\"step/retreat\",\"id\":19,\"samples\":193,\"median\":2.2201303449278527,\"groupMedian\":2.208319624163013,\"ratio\":1.005348284114133… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; PASS); high/complete observed human follower pace versus phase group median: [{\"phase\":\"step/retreat\",\"id\":16,\"samples\":193,\"median\":2.2111102707104298,\"groupMedian\":2.208319624163013,\"ratio\":1.0012636968475406},{\"phase\":\"step/retreat\",\"id\":17,\"samples\":159,\"median\":2.2083571328683838,\"groupMedian\":2.208319624163013,\"ratio\":1.0000169851795728},{\"phase\":\"step/retreat\",\"id\":19,\"samples\":193,\"median\":2.2201303449278527,\"groupMedian\":2.208319624163013,\"ratio\":1.005348284114133… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; PASS) Manual review P (Claude Sonnet 5.5 c4-l5l7): High t10846 and low t13547/t16254: every follower has a cyan bar, group tight beside the tracks.; Speed not measured here; Rejoin Sam / Rejoin Marcus banners (high t16274, low cap frame) show the courier separated from the group; 17 deaths.",
+      "value": "low/complete observed human follower pace versus phase group median: [{\"phase\":\"step/retreat\",\"id\":16,\"samples\":193,\"median\":2.2111102707104298,\"groupMedian\":2.208319624163013,\"ratio\":1.0012636968475406},{\"phase\":\"step/retreat\",\"id\":17,\"samples\":159,\"median\":2.2083571328683838,\"groupMedian\":2.208319624163013,\"ratio\":1.0000169851795728},{\"phase\":\"step/retreat\",\"id\":19,\"samples\":193,\"median\":2.2201303449278527,\"groupMedian\":2.208319624163013,\"ratio\":1.005348284114133… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; PASS); high/complete observed human follower pace versus phase group median: [{\"phase\":\"step/retreat\",\"id\":16,\"samples\":193,\"median\":2.2111102707104298,\"groupMedian\":2.208319624163013,\"ratio\":1.0012636968475406},{\"phase\":\"step/retreat\",\"id\":17,\"samples\":159,\"median\":2.2083571328683838,\"groupMedian\":2.208319624163013,\"ratio\":1.0000169851795728},{\"phase\":\"step/retreat\",\"id\":19,\"samples\":193,\"median\":2.2201303449278527,\"groupMedian\":2.208319624163013,\"ratio\":1.005348284114133… (full values in JSON) (target every ratio≥0.95; bar pixels and absolute formation remain open; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L6-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L6-high-complete.json",
-        "test-results/playtest/c4-L6-high/captures/campaign-L6-t10846.jpg",
-        "test-results/playtest/c4-L6-high/captures/campaign-L6-t16274.jpg"
+        "docs/reports/fix51-verify/receipts/L6-high-complete.json"
       ],
       "expected": "Group walks at 2.2 m/s; **injured survivors at group speed** (no single straggler that needs babysitting); every follower's bar visible.",
       "checks": [
@@ -10354,8 +10365,8 @@
           }
         ],
         "notes": "",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "freshness": "STALE",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -10865,12 +10876,9 @@
       "id": "L6-11",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "Manual review P (Claude Sonnet 5.5 c4-l5l7): Real-input generic bot, not the native complete policy: 17 courier deaths in 473 s on high and 17 on low, objective never past the retreat step (233-239 m to go), Survivor lost! banner at tick 13547 low with courier at 10 hp. Not comparable to the seeds 1-3 native ledger; reported as the player-fairness number.",
+      "value": "",
       "automatedComplete": false,
-      "receipt": [
-        "test-results/playtest/c4-L6-high/summary.json",
-        "test-results/playtest/c4-L6-low/captures/campaign-L6-t13547.jpg"
-      ],
+      "receipt": [],
       "expected": "PO 2026-11-08: covering matters: `evade-only` ≤ 30 % out; `complete` exits with **≥ 22/29 (76 %) survivors** and ≤ 3 courier deaths on seeds 1–3, low + high. Measured: 22–26/29 out, 1–3 deaths.",
       "checks": [],
       "historical": {
@@ -10916,8 +10924,8 @@
           }
         ],
         "notes": "Fairness call for the orchestrator; PO reports L6 good on PROD batch201.",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "freshness": "STALE",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -11341,9 +11349,9 @@
               ]
             },
             "maneuver": {
-              "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
-              "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
-              "revision": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8",
+              "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
+              "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
+              "revision": "056624f13c67ca895b841fd5f2dc26595ee798a7",
               "tier": "low",
               "setup": "Only unarmed campaign racks at load; mortal courier; ordinary move/aim/fist inputs; no actor/health/clock changes or objective skips.",
               "completed": true,
@@ -17359,9 +17367,9 @@
               ]
             },
             "maneuver": {
-              "sourceHash": "1185e730d3d9b9e971213cbc702207c610fe042bb1e21cb47600d21fe44b07c9",
-              "observerHash": "6e1c5fac87d42bf2bed53fb2a9887cf45d9c828eceb5c7ff039c24c6acab9da6",
-              "revision": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8",
+              "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
+              "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
+              "revision": "056624f13c67ca895b841fd5f2dc26595ee798a7",
               "tier": "high",
               "setup": "Only unarmed campaign racks at load; mortal courier; ordinary move/aim/fist inputs; no actor/health/clock changes or objective skips.",
               "completed": true,

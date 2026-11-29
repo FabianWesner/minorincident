@@ -2,7 +2,7 @@
   "version": 1,
   "level": "L10",
   "tier": "high",
-  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checks": [
     {
@@ -151,12 +151,12 @@
           "policy": "complete",
           "seed": 1,
           "completed": true,
-          "time": 1293.0166666666667,
-          "deaths": 2,
+          "time": 1215.6666666666667,
+          "deaths": 3,
           "kills": 27,
-          "damageTaken": 832.3213333333254,
+          "damageTaken": 912.3663333333134,
           "failures": {
-            "player-died": 2
+            "player-died": 3
           },
           "objectiveTimeline": [
             {
@@ -205,23 +205,23 @@
             },
             {
               "id": "hold",
-              "t": 1227.5833333333333
+              "t": 1049.0166666666667
             },
             {
               "id": "mega",
-              "t": 1227.6
+              "t": 1148.5
             },
             {
               "id": "release",
-              "t": 1228.0166666666667
+              "t": 1150.6666666666667
             },
             {
               "id": "epilogue",
-              "t": 1293.0166666666667
+              "t": 1215.6666666666667
             },
             {
               "id": "credits",
-              "t": 1394.0166666666667
+              "t": 1316.6666666666667
             }
           ],
           "furthestObjective": "credits",
@@ -298,21 +298,21 @@
             },
             {
               "id": "dispersal-complex",
-              "seconds": 385.0666666666451,
+              "seconds": 307.71666666671547,
               "travelSeconds": 63.033333333331036,
-              "combatSeconds": 13.483333333333583,
+              "combatSeconds": 15.23333333333367,
               "interactionSeconds": 0.5666666666666668,
-              "holdSeconds": 242.98333333341884,
+              "holdSeconds": 163.8833333333559,
               "epilogueSeconds": 64.9999999999976,
               "otherSeconds": 0,
-              "metres": 1027.5021309068325
+              "metres": 1096.1595189227419
             }
           ],
           "maxConcurrentInfected": 70,
           "collision": {
             "failures": 0,
             "pending": 0,
-            "admitted": 700,
+            "admitted": 714,
             "deferred": 0,
             "requests": [],
             "offenders": []
@@ -1261,12 +1261,12 @@
         "policy": "complete",
         "seed": 1,
         "completed": true,
-        "time": 1293.0166666666667,
-        "deaths": 2,
+        "time": 1215.6666666666667,
+        "deaths": 3,
         "kills": 27,
-        "damageTaken": 832.3213333333254,
+        "damageTaken": 912.3663333333134,
         "failures": {
-          "player-died": 2
+          "player-died": 3
         },
         "objectiveTimeline": [
           {
@@ -1315,23 +1315,23 @@
           },
           {
             "id": "hold",
-            "t": 1227.5833333333333
+            "t": 1049.0166666666667
           },
           {
             "id": "mega",
-            "t": 1227.6
+            "t": 1148.5
           },
           {
             "id": "release",
-            "t": 1228.0166666666667
+            "t": 1150.6666666666667
           },
           {
             "id": "epilogue",
-            "t": 1293.0166666666667
+            "t": 1215.6666666666667
           },
           {
             "id": "credits",
-            "t": 1394.0166666666667
+            "t": 1316.6666666666667
           }
         ],
         "furthestObjective": "credits",
@@ -1408,21 +1408,21 @@
           },
           {
             "id": "dispersal-complex",
-            "seconds": 385.0666666666451,
+            "seconds": 307.71666666671547,
             "travelSeconds": 63.033333333331036,
-            "combatSeconds": 13.483333333333583,
+            "combatSeconds": 15.23333333333367,
             "interactionSeconds": 0.5666666666666668,
-            "holdSeconds": 242.98333333341884,
+            "holdSeconds": 163.8833333333559,
             "epilogueSeconds": 64.9999999999976,
             "otherSeconds": 0,
-            "metres": 1027.5021309068325
+            "metres": 1096.1595189227419
           }
         ],
         "maxConcurrentInfected": 70,
         "collision": {
           "failures": 0,
           "pending": 0,
-          "admitted": 700,
+          "admitted": 714,
           "deferred": 0,
           "requests": [],
           "offenders": []

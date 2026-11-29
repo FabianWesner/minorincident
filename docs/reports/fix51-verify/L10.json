@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L10",
-  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
-  "observerHash": "0e12b6aa6622f4e4587361e0129d9be05324c50953352a0a6f364cc094578aa7",
+  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
+  "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
   "fixtureHash": "92c8c4dbd27db2b7dd03df5289fc530a85fd20da6035f4f296a61ec08d88a9e3",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-28T21:42:02.985Z",
+  "generatedAt": "2026-11-29T01:55:02.468Z",
   "policies": [
     {
       "tier": "low",
@@ -76,6 +76,20 @@
       "outcome": "fixture-error",
       "error": "cure-research: TypeError: Cannot read properties of undefined (reading 'id'); cure-corridor: TypeError: Cannot read properties of undefined (reading 'id'); l10-quarantine-gate: TypeError: Cannot read properties of undefined (reading 'id'); l10-field-hospital: TypeError: Cannot read properties of undefined (reading 'id'); cure-complex: TypeError: Cannot read properties of undefined (reading 'id')",
       "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "tier": "low",
+      "policy": "real-input-browser",
+      "outcome": "incomplete",
+      "error": null,
+      "receipt": "docs/reports/fix51-verify/receipts/L10-low-framing-browser.json"
+    },
+    {
+      "tier": "high",
+      "policy": "real-input-browser",
+      "outcome": "incomplete",
+      "error": null,
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-framing-browser.json"
     }
   ],
   "globals": [
@@ -150,7 +164,7 @@
         "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -362,7 +376,7 @@
         "notes": "PO: inspect low-L7-east-perimeter-z0.5.png at player center and the retained L1 Annex doorstep frame. Decide whether the stride/overlap reads as a coherent body. This is a visual-readability P, not a claim of a measured detached limb.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -431,7 +445,7 @@
         "notes": "The silhouette mechanism is directly measured and visibly reviewed. Pose-camera duplicate zoom requests and rejected APC fixture are excluded from additional coverage claims.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -531,7 +545,7 @@
                 "id": "cure-console",
                 "x": 4002,
                 "z": -27,
-                "samples": 8870,
+                "samples": 3950,
                 "maxDisplacement": 0
               }
             ],
@@ -614,31 +628,31 @@
                 "z": -27
               },
               {
-                "tick": 74481,
+                "tick": 69394,
                 "step": "mega",
                 "marker": null,
                 "x": 4002,
                 "z": -27
               },
               {
-                "tick": 74482,
+                "tick": 69395,
                 "step": "release",
                 "marker": "cure-console",
                 "x": 4002,
                 "z": -27
               },
               {
-                "tick": 74521,
+                "tick": 69601,
                 "step": "epilogue",
                 "marker": null
               },
               {
-                "tick": 78421,
+                "tick": 73501,
                 "step": "credits",
                 "marker": null
               },
               {
-                "tick": 84481,
+                "tick": 79561,
                 "step": "",
                 "marker": null
               }
@@ -907,7 +921,7 @@
                 "id": "cure-console",
                 "x": 4002,
                 "z": -27,
-                "samples": 14603,
+                "samples": 3994,
                 "maxDisplacement": 0
               }
             ],
@@ -1004,31 +1018,31 @@
                 "z": -27
               },
               {
-                "tick": 73655,
+                "tick": 62941,
                 "step": "mega",
                 "marker": null,
                 "x": 4002,
                 "z": -27
               },
               {
-                "tick": 73656,
+                "tick": 68910,
                 "step": "release",
                 "marker": "cure-console",
                 "x": 4002,
                 "z": -27
               },
               {
-                "tick": 73681,
+                "tick": 69040,
                 "step": "epilogue",
                 "marker": null
               },
               {
-                "tick": 77581,
+                "tick": 72940,
                 "step": "credits",
                 "marker": null
               },
               {
-                "tick": 83641,
+                "tick": 79000,
                 "step": "",
                 "marker": null
               }
@@ -1247,7 +1261,7 @@
         "notes": "PO decision: should the Kill-the-Mega objective ring follow the physically moving boss, or stay at the dispersal arena under the fixed-destination rule? Exact thing: cure-mega in L10/mega, source LevelTenFinale.update;510.898m observed span. L6 handoffs use fixed actionable gate spots, with the exit-platform fallback. This P concerns the moving target design, not missing performance evidence.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1304,7 +1318,7 @@
         "notes": "PO: approve native story-camera zoom clamping and temporary direction-pin suppression while destination text remains. Retained exact full-size frames: L1-high/captures/accept-L1-deliver-t1030-high-z1.jpg (actual1.5) and accept-L1-escape-t5237-high-z1.jpg (actual1). Original firestation photo was inspected and then archived during raw cleanup; its digest/state remain in the receipt. No full five-step zoom1 PASS is claimed. Additional current-observer complete low repeat retains firestation-t6608-low-z1.jpg: requested zoom1, actual camera zoom/targetZoom1.5 at tick6609, fixed story framing. This supplies a new exact fire-station PO comparison; it does not claim unclamped zoom1 coverage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1706,7 +1720,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1877,7 +1891,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1971,7 +1985,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2068,7 +2082,7 @@
               },
               {
                 "key": "step/hold",
-                "escortTicks": 8831,
+                "escortTicks": 3744,
                 "stationaryFarTicks": 0,
                 "arenaWaitTicks": 0
               },
@@ -2080,7 +2094,7 @@
               },
               {
                 "key": "step/release",
-                "escortTicks": 39,
+                "escortTicks": 206,
                 "stationaryFarTicks": 0,
                 "arenaWaitTicks": 0
               },
@@ -2097,14 +2111,14 @@
                 "arenaWaitTicks": 0
               }
             ],
-            "escortTicks": 63418,
+            "escortTicks": 58498,
             "stationaryFarTicks": 0,
             "arenaWaitTicks": 0,
             "upperBoundPercent": 0,
             "followers": [
               {
                 "id": 99,
-                "escortTicks": 63418,
+                "escortTicks": 58498,
                 "stationaryFarTicks": 0
               }
             ],
@@ -2232,10 +2246,10 @@
               },
               {
                 "key": "step/hold",
-                "samples": 294,
-                "p50GapM": 1.7342015352491724,
-                "p90GapM": 2.55366170332132,
-                "maxGapM": 7.535946212788605,
+                "samples": 125,
+                "p50GapM": 1.2546547907629433,
+                "p90GapM": 2.9241813079015566,
+                "maxGapM": 5.111912103505354,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
                 "stuckFollowers": []
@@ -2252,10 +2266,10 @@
               },
               {
                 "key": "step/release",
-                "samples": 2,
-                "p50GapM": 1.3634309797863626,
-                "p90GapM": 1.528299787673054,
-                "maxGapM": 1.528299787673054,
+                "samples": 7,
+                "p50GapM": 2.602769396055014,
+                "p90GapM": 4.1130298047512355,
+                "maxGapM": 4.1130298047512355,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
                 "stuckFollowers": []
@@ -2263,9 +2277,9 @@
               {
                 "key": "step/epilogue",
                 "samples": 16,
-                "p50GapM": 1.985053479416343,
-                "p90GapM": 2.7911560974931016,
-                "maxGapM": 2.9381681523113734,
+                "p50GapM": 1.8266024581454137,
+                "p90GapM": 2.569326955556498,
+                "maxGapM": 2.8029736661668636,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
                 "stuckFollowers": []
@@ -2372,19 +2386,19 @@
               },
               {
                 "key": "step/hold",
-                "escortTicks": 14578,
+                "escortTicks": 3864,
                 "stationaryFarTicks": 0,
                 "arenaWaitTicks": 0
               },
               {
                 "key": "step/mega",
-                "escortTicks": 1,
+                "escortTicks": 5969,
                 "stationaryFarTicks": 0,
                 "arenaWaitTicks": 0
               },
               {
                 "key": "step/release",
-                "escortTicks": 25,
+                "escortTicks": 130,
                 "stationaryFarTicks": 0,
                 "arenaWaitTicks": 0
               },
@@ -2401,14 +2415,14 @@
                 "arenaWaitTicks": 0
               }
             ],
-            "escortTicks": 60407,
+            "escortTicks": 55766,
             "stationaryFarTicks": 0,
             "arenaWaitTicks": 0,
             "upperBoundPercent": 0,
             "followers": [
               {
                 "id": 99,
-                "escortTicks": 60407,
+                "escortTicks": 55766,
                 "stationaryFarTicks": 0
               }
             ],
@@ -2529,30 +2543,30 @@
               },
               {
                 "key": "step/hold",
-                "samples": 486,
-                "p50GapM": 1.7954734888322281,
-                "p90GapM": 2.490406359277725,
-                "maxGapM": 7.162160858813963,
+                "samples": 129,
+                "p50GapM": 2.3545915252012573,
+                "p90GapM": 2.6481587008819214,
+                "maxGapM": 3.4630707675996524,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
                 "stuckFollowers": []
               },
               {
                 "key": "step/mega",
-                "samples": 0,
-                "p50GapM": null,
-                "p90GapM": null,
-                "maxGapM": null,
+                "samples": 199,
+                "p50GapM": 1.9322263183586244,
+                "p90GapM": 2.432029744070546,
+                "maxGapM": 3.9378791016147474,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
                 "stuckFollowers": []
               },
               {
                 "key": "step/release",
-                "samples": 1,
-                "p50GapM": 1.2649999999999222,
-                "p90GapM": 1.2649999999999222,
-                "maxGapM": 1.2649999999999222,
+                "samples": 4,
+                "p50GapM": 1.9527832646378893,
+                "p90GapM": 2.861271389340882,
+                "maxGapM": 2.861271389340882,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
                 "stuckFollowers": []
@@ -2560,9 +2574,9 @@
               {
                 "key": "step/epilogue",
                 "samples": 16,
-                "p50GapM": 1.264999999999927,
-                "p90GapM": 2.394424576192417,
-                "maxGapM": 2.8763805721057945,
+                "p50GapM": 2.181870593024688,
+                "p90GapM": 4.300019091170207,
+                "maxGapM": 5.4567215837862335,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
                 "stuckFollowers": []
@@ -2646,7 +2660,7 @@
         "notes": "Fresh complete native low/high, seeds1–3. Strict measured individual speed failures establish the global FAIL; no large visible babysitting or causal waiting failure is inferred from pace or stationary upper bounds.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2758,7 +2772,7 @@
         "notes": "Fresh visual counterexample, not a PO taste deferral. No pile-height PASS is inferred from placement lift alone.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2811,7 +2825,7 @@
         "notes": "Production courier/input/attack systems in an explicit isolated presentation fixture. Physical Playwright keys and pointer only; no injected input frames. Aim assist disabled for the test.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2908,7 +2922,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2968,7 +2982,7 @@
         "notes": "PO: judge whether woman-B aftermath wander reads as a walking infected or an exaggerated crouch. Exact evidence: test-results/final-g/G-17/body-strips.jpg, wander0–7 against chase0–7; original wander4 retained. The prior setup rejected a high-page→low-tier swap and is excluded from qualification.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3025,14 +3039,14 @@
         "notes": "Explicit isolated perception fixtures, with courier/escort placement and paused director disclosed. Not a damage/difficulty or full-campaign console qualification. Prior finite-focus counterexample is freshly retested.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "G-19",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete corgi health and real infected attack targets: {\"ids\":[99],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":84481} (target health fraction=1; zero target windups and damaging hits; PASS); low/stationary corgi health and real infected attack targets: {\"ids\":[99],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":69340} (target health fraction=1; zero target windups and damaging hits; PASS); high/complete corgi health and real infected attack targets: {\"ids\":[99],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":83641} (target health fraction=1; zero target windups and damaging hits; PASS); high/stationary corgi health and real infected attack targets: {\"ids\":[99],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":70061} (target health fraction=1; zero target windups and damaging hits; PASS)",
+      "value": "low/complete corgi health and real infected attack targets: {\"ids\":[99],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":79561} (target health fraction=1; zero target windups and damaging hits; PASS); low/stationary corgi health and real infected attack targets: {\"ids\":[99],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":69340} (target health fraction=1; zero target windups and damaging hits; PASS); high/complete corgi health and real infected attack targets: {\"ids\":[99],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":79000} (target health fraction=1; zero target windups and damaging hits; PASS); high/stationary corgi health and real infected attack targets: {\"ids\":[99],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":70061} (target health fraction=1; zero target windups and damaging hits; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
@@ -3056,7 +3070,7 @@
             "targeted": 0,
             "hit": 0,
             "minimumHealthFraction": 1,
-            "samples": 84481
+            "samples": 79561
           },
           "target": "health fraction=1; zero target windups and damaging hits",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-complete.json"
@@ -3094,7 +3108,7 @@
             "targeted": 0,
             "hit": 0,
             "minimumHealthFraction": 1,
-            "samples": 83641
+            "samples": 79000
           },
           "target": "health fraction=1; zero target windups and damaging hits",
           "receipt": "docs/reports/fix51-verify/receipts/L10-high-complete.json"
@@ -3189,7 +3203,7 @@
         "notes": "PASS applies to measured health/target/bar/clearance/closure clauses. Hidden seated passengers are intentional and do not render embedded in the hull. No new game code or geometry fixes. Earlier APC setup rejection does not qualify boarding; actual production route provides that evidence. Later low L10 follow lag is separately recorded under G27; exact full-footprint static query remains clear despite nav blockage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3291,14 +3305,14 @@
         "notes": "Fixture setup is explicit; full campaign routes are separate. The cap-safe L5 producer is retained; the original setup errors remain in the first receipt.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "G-21",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-crash: {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"603432f18ea2010c56cbbbe82e24d9000b46d6b8ad4846967849c61d1849074c\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-residential: {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":-0.16086266446463085},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-industrial: {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.0140380859375,\"y\":0.7099999785423279,\"z\":-3.18896222114563,\"yaw\":0.5915834729521774},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapo… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-military: {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0672607421875,\"y\":0.7099999785423279,\"z\":16.526260375976562,\"yaw\":-0.40197041052541266},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-research-entry: {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.59912109375,\"y\":0.7099999785423279,\"z\":57.08039474487305,\"yaw\":-1.3648976748846897},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-disperse-ready: {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"50421e612e3c783ff05075a6bfe9889327a4a01db0b2fd096ebb13183dc21126\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":3998.94384765625,\"y\":0.7099999785423279,\"z\":-20.27383804321289,\"yaw\":0.9372294265466976},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.hun… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-crash: {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"12b082cf2c53bed63ce845f377b652a1d056017366c5f7940185986d78e7902a\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-residential: {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"46c6b98c7e62a67eb0867c93be7131ba6449ff87b589058f9f93633062f3ffa2\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":6.1223226427149555},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hunt… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-industrial: {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"c2fc2e3589ba050ef57dce5ac5a1bdbf4742a6c00d61a87d3b9ec15c47f2c7c2\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.044921875,\"y\":0.7099999785423279,\"z\":-9.626155853271484,\"yaw\":2.939982159470707},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-military: {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"ffde81b1a1065c0ec7eb62a283ae05e46b6d7abd7913c8010d5fcbd1654fdff8\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0133056640625,\"y\":0.7099999785423279,\"z\":16.504608154296875,\"yaw\":-0.40191598172659504},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-research-entry: {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.58154296875,\"y\":0.7099999785423279,\"z\":57.05187225341797,\"yaw\":-1.3592714302209803},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-disperse-ready: {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":3989.4677734375,\"y\":0.7099999785423279,\"z\":-22.817399978637695,\"yaw\":-0.9969331639741618},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS)",
+      "value": "low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-crash: {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"603432f18ea2010c56cbbbe82e24d9000b46d6b8ad4846967849c61d1849074c\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-residential: {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":-0.16086266446463085},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-industrial: {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.0140380859375,\"y\":0.7099999785423279,\"z\":-3.18896222114563,\"yaw\":0.5915834729521774},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapo… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-military: {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0672607421875,\"y\":0.7099999785423279,\"z\":16.526260375976562,\"yaw\":-0.40197041052541266},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-research-entry: {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.59912109375,\"y\":0.7099999785423279,\"z\":57.08039474487305,\"yaw\":-1.3648976748846897},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L10/cure-disperse-ready: {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"3f3cd69d708de9c31fab0080def92b2ba9eee7dd5ae6c978ba483d7879bc3d60\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":3989.22607421875,\"y\":3.7799999713897705,\"z\":-33.097129821777344,\"yaw\":-0.12484775130834926},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-crash: {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"12b082cf2c53bed63ce845f377b652a1d056017366c5f7940185986d78e7902a\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-residential: {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"46c6b98c7e62a67eb0867c93be7131ba6449ff87b589058f9f93633062f3ffa2\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":6.1223226427149555},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hunt… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-industrial: {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"c2fc2e3589ba050ef57dce5ac5a1bdbf4742a6c00d61a87d3b9ec15c47f2c7c2\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.044921875,\"y\":0.7099999785423279,\"z\":-9.626155853271484,\"yaw\":2.939982159470707},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-military: {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"ffde81b1a1065c0ec7eb62a283ae05e46b6d7abd7913c8010d5fcbd1654fdff8\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0133056640625,\"y\":0.7099999785423279,\"z\":16.504608154296875,\"yaw\":-0.40191598172659504},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-research-entry: {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.58154296875,\"y\":0.7099999785423279,\"z\":57.05187225341797,\"yaw\":-1.3592714302209803},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L10/cure-disperse-ready: {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":4012.91796875,\"y\":0.7099999785423279,\"z\":-55.752315521240234,\"yaw\":-2.164758328038088},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.hunti… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-checkpoints.json",
@@ -3677,15 +3691,15 @@
           "value": {
             "checkpoint": "cure-disperse-ready",
             "contract": "checkpoint snapshot restored",
-            "snapshotSha256": "50421e612e3c783ff05075a6bfe9889327a4a01db0b2fd096ebb13183dc21126",
+            "snapshotSha256": "3f3cd69d708de9c31fab0080def92b2ba9eee7dd5ae6c978ba483d7879bc3d60",
             "damage": 100,
             "expected": {
               "id": "cure-disperse-ready",
               "anchor": {
-                "x": 3998.94384765625,
-                "y": 0.7099999785423279,
-                "z": -20.27383804321289,
-                "yaw": 0.9372294265466976
+                "x": 3989.22607421875,
+                "y": 3.7799999713897705,
+                "z": -33.097129821777344,
+                "yaw": -0.12484775130834926
               },
               "gates": {},
               "racks": {
@@ -3709,14 +3723,14 @@
               "pickups": [],
               "removedPickups": [],
               "cure": false,
-              "bossHp": 1116,
+              "bossHp": 1050.0000000000027,
               "bossMode": "close"
             },
             "observed": {
               "id": "cure-disperse-ready",
               "position": {
-                "x": 3998.94384765625,
-                "z": -20.27383804321289
+                "x": 3989.22607421875,
+                "z": -33.097129821777344
               },
               "gates": {},
               "racks": {
@@ -3741,7 +3755,7 @@
               "unexpectedPickups": [],
               "cure": false,
               "bossMode": "close",
-              "bossHp": 1116
+              "bossHp": 1050.0000000000027
             },
             "positionError": 0,
             "gateMatch": true,
@@ -4126,15 +4140,15 @@
           "value": {
             "checkpoint": "cure-disperse-ready",
             "contract": "checkpoint snapshot restored",
-            "snapshotSha256": "54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37",
+            "snapshotSha256": "e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2",
             "damage": 100,
             "expected": {
               "id": "cure-disperse-ready",
               "anchor": {
-                "x": 3989.4677734375,
+                "x": 4012.91796875,
                 "y": 0.7099999785423279,
-                "z": -22.817399978637695,
-                "yaw": -0.9969331639741618
+                "z": -55.752315521240234,
+                "yaw": -2.164758328038088
               },
               "gates": {},
               "racks": {
@@ -4158,14 +4172,14 @@
               "pickups": [],
               "removedPickups": [],
               "cure": false,
-              "bossHp": 1108.65,
+              "bossHp": 1116,
               "bossMode": "close"
             },
             "observed": {
               "id": "cure-disperse-ready",
               "position": {
-                "x": 3989.4677734375,
-                "z": -22.817399978637695
+                "x": 4012.91796875,
+                "z": -55.752315521240234
               },
               "gates": {},
               "racks": {
@@ -4190,7 +4204,7 @@
               "unexpectedPickups": [],
               "cure": false,
               "bossMode": "close",
-              "bossHp": 1108.65
+              "bossHp": 1116
             },
             "positionError": 0,
             "gateMatch": true,
@@ -4236,14 +4250,14 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "G-22",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete announcement cohort dispersal-assault: {\"seconds\":226.66666666666666,\"spawned\":13,\"firstAttackSeconds\":7.033333333333333,\"flags\":[]} (target ≥3 admitted cohort members; real player windup within20 s; PASS); low/stationary announcement cohort dispersal-assault: {\"seconds\":239.98333333333332,\"spawned\":12,\"firstAttackSeconds\":0,\"flags\":[]} (target ≥3 admitted cohort members; real player windup within20 s; PASS); high/complete announcement cohort dispersal-assault: {\"seconds\":226.43333333333334,\"spawned\":21,\"firstAttackSeconds\":1.0833333333333333,\"flags\":[]} (target ≥3 admitted cohort members; real player windup within20 s; PASS); high/stationary announcement cohort dispersal-assault: {\"seconds\":239.98333333333332,\"spawned\":20,\"firstAttackSeconds\":0.6,\"flags\":[]} (target ≥3 admitted cohort members; real player windup within20 s; PASS)",
+      "value": "low/complete announcement cohort dispersal-assault: {\"seconds\":229.45,\"spawned\":13,\"firstAttackSeconds\":0.23333333333333334,\"flags\":[]} (target ≥3 admitted cohort members; real player windup within20 s; PASS); low/stationary announcement cohort dispersal-assault: {\"seconds\":239.98333333333332,\"spawned\":12,\"firstAttackSeconds\":0,\"flags\":[]} (target ≥3 admitted cohort members; real player windup within20 s; PASS); high/complete announcement cohort dispersal-assault: {\"seconds\":329.65,\"spawned\":33,\"firstAttackSeconds\":0.3,\"flags\":[]} (target ≥3 admitted cohort members; real player windup within20 s; PASS); high/stationary announcement cohort dispersal-assault: {\"seconds\":239.98333333333332,\"spawned\":20,\"firstAttackSeconds\":0.6,\"flags\":[]} (target ≥3 admitted cohort members; real player windup within20 s; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
@@ -4261,9 +4275,9 @@
           "policy": "complete",
           "status": "PASS",
           "value": {
-            "seconds": 226.66666666666666,
+            "seconds": 229.45,
             "spawned": 13,
-            "firstAttackSeconds": 7.033333333333333,
+            "firstAttackSeconds": 0.23333333333333334,
             "flags": []
           },
           "target": "≥3 admitted cohort members; real player windup within20 s",
@@ -4293,9 +4307,9 @@
           "policy": "complete",
           "status": "PASS",
           "value": {
-            "seconds": 226.43333333333334,
-            "spawned": 21,
-            "firstAttackSeconds": 1.0833333333333333,
+            "seconds": 329.65,
+            "spawned": 33,
+            "firstAttackSeconds": 0.3,
             "flags": []
           },
           "target": "≥3 admitted cohort members; real player windup within20 s",
@@ -4353,7 +4367,7 @@
         "notes": "Fresh measured FAIL; exact current native counterexample.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -4421,7 +4435,7 @@
         "notes": "PO: exact low-L7-east-perimeter-z1.5.png, dark area outside and alongside the raised wall. Judge boundary finish/readability, with its zero-failure physical sweep as context.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -4987,7 +5001,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5137,7 +5151,7 @@
         "notes": "All20 level/quality cells complete by physical keyboard/mouse with zero console/page errors and zero objective skips; source and console observer hashes match. L10 low/high each use validated contiguous actual production Resume saves. High L9 uses the explicitly identified existing countryside route after the original road driver orbited; original incomplete trials remain archived. Protected player mode measures console stability, not mortal combat balance.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5209,7 +5223,7 @@
         "notes": "Current source, both render tiers, native-sized original images opened. Representative authored human/prop/hat/seat fixtures plus the explicit heroine/adult comparison; not an exhaustive census of every campaign frame.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5281,7 +5295,7 @@
         "notes": "Measured Codex blocking babysitting finding; required Opus/PO taste signoff is separate and is not claimed. This is a failure of one ordinary tested boarding position, not a claim that every human route stalls.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5578,7 +5592,7 @@
         "notes": "P reserved for opening visual composition; native census measured, physical samples are not per-tick population ledgers.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5788,14 +5802,14 @@
         "notes": "Naturally progressed native snapshots, protected physical browser resume; final native state matched prior control. No wide finale boss HUD is visible. Other row clauses remain open; product must resolve the incompatible health-bar directions.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "L10-03",
       "status": "FAIL",
       "currentStatus": "FAIL",
-      "value": "low/complete route duration near fifteen-minute target: 1307.0166666666667 (target 600 ≤ value ≤ 1200; FAIL); high/complete route duration near fifteen-minute target: 1293.0166666666667 (target 600 ≤ value ≤ 1200; FAIL); low/complete same-tick regional count and species composition: {\"fresh\":false,\"regions\":[{\"region\":\"residential-fringe\",\"intervals\":true,\"witness\":true,\"upperViolations\":0,\"sample\":{\"tick\":6602,\"count\":8,\"regular\":8,\"dogs\":2,\"alphas\":0,\"ids\":[110,112,114,115,116,118,120,121,122,123],\"specialActors\":[{\"id\":115,\"archetype\":\"infected.dog\",\"x\":840.1366259766182,\"z\":73.30163809946414,\"cureRegion\":\"residential-fringe\",\"hidden\":false},{\"id\":116,\"archetype\":\"infected… (full values in JSON) (target Every region has one joint count/dog/Alpha witness; every local tick preserves authored upper bounds; canonical final state identical.; FAIL); low/complete residential dogs follow actual handgun pickup: {\"tier\":\"low\",\"pickupTick\":3497,\"firstDogTick\":4950,\"prematureTicks\":0,\"nativeStateHash\":\"edf01875\",\"controlIdentical\":true} (target Actual handgun pickup observed; first admitted fringe dog at or after pickup; zero premature ticks; canonical control identical.; FAIL); high/complete same-tick regional count and species composition: {\"fresh\":false,\"regions\":[{\"region\":\"residential-fringe\",\"intervals\":true,\"witness\":true,\"upperViolations\":0,\"sample\":{\"tick\":6590,\"count\":14,\"regular\":14,\"dogs\":1,\"alphas\":0,\"ids\":[110,111,112,113,116,118,119,120,121,123,124,125,126,127,128],\"specialActors\":[{\"id\":116,\"archetype\":\"infected.dog\",\"x\":860.533785946076,\"z\":77.64429300970967,\"cureRegion\":\"residential-fringe\",\"hidden\":false}]}},{\"regio… (full values in JSON) (target Every region has one joint count/dog/Alpha witness; every local tick preserves authored upper bounds; canonical final state identical.; FAIL); high/complete residential dogs follow actual handgun pickup: {\"tier\":\"high\",\"pickupTick\":3497,\"firstDogTick\":4950,\"prematureTicks\":0,\"nativeStateHash\":\"586d721c\",\"controlIdentical\":true} (target Actual handgun pickup observed; first admitted fringe dog at or after pickup; zero premature ticks; canonical control identical.; FAIL)",
+      "value": "low/complete route duration near fifteen-minute target: 1225.0166666666667 (target 600 ≤ value ≤ 1200; FAIL); high/complete route duration near fifteen-minute target: 1215.6666666666667 (target 600 ≤ value ≤ 1200; FAIL); low/complete same-tick regional count and species composition: {\"fresh\":false,\"regions\":[{\"region\":\"residential-fringe\",\"intervals\":true,\"witness\":true,\"upperViolations\":0,\"sample\":{\"tick\":6602,\"count\":8,\"regular\":8,\"dogs\":2,\"alphas\":0,\"ids\":[110,112,114,115,116,118,120,121,122,123],\"specialActors\":[{\"id\":115,\"archetype\":\"infected.dog\",\"x\":840.1366259766182,\"z\":73.30163809946414,\"cureRegion\":\"residential-fringe\",\"hidden\":false},{\"id\":116,\"archetype\":\"infected… (full values in JSON) (target Every region has one joint count/dog/Alpha witness; every local tick preserves authored upper bounds; canonical final state identical.; FAIL); low/complete residential dogs follow actual handgun pickup: {\"tier\":\"low\",\"pickupTick\":3497,\"firstDogTick\":4950,\"prematureTicks\":0,\"nativeStateHash\":\"edf01875\",\"controlIdentical\":true} (target Actual handgun pickup observed; first admitted fringe dog at or after pickup; zero premature ticks; canonical control identical.; FAIL); high/complete same-tick regional count and species composition: {\"fresh\":false,\"regions\":[{\"region\":\"residential-fringe\",\"intervals\":true,\"witness\":true,\"upperViolations\":0,\"sample\":{\"tick\":6590,\"count\":14,\"regular\":14,\"dogs\":1,\"alphas\":0,\"ids\":[110,111,112,113,116,118,119,120,121,123,124,125,126,127,128],\"specialActors\":[{\"id\":116,\"archetype\":\"infected.dog\",\"x\":860.533785946076,\"z\":77.64429300970967,\"cureRegion\":\"residential-fringe\",\"hidden\":false}]}},{\"regio… (full values in JSON) (target Every region has one joint count/dog/Alpha witness; every local tick preserves authored upper bounds; canonical final state identical.; FAIL); high/complete residential dogs follow actual handgun pickup: {\"tier\":\"high\",\"pickupTick\":3497,\"firstDogTick\":4950,\"prematureTicks\":0,\"nativeStateHash\":\"586d721c\",\"controlIdentical\":true} (target Actual handgun pickup observed; first admitted fringe dog at or after pickup; zero premature ticks; canonical control identical.; FAIL)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
@@ -5818,7 +5832,7 @@
             "policy": "complete",
             "seed": 1,
             "completed": true,
-            "time": 1307.0166666666667,
+            "time": 1225.0166666666667,
             "deaths": 1,
             "kills": 23,
             "damageTaken": 660.4153333333397,
@@ -5868,23 +5882,23 @@
               },
               {
                 "id": "hold",
-                "t": 1241.35
+                "t": 1156.5666666666666
               },
               {
                 "id": "mega",
-                "t": 1241.3666666666666
+                "t": 1156.5833333333333
               },
               {
                 "id": "release",
-                "t": 1242.0166666666667
+                "t": 1160.0166666666667
               },
               {
                 "id": "epilogue",
-                "t": 1307.0166666666667
+                "t": 1225.0166666666667
               },
               {
                 "id": "credits",
-                "t": 1408.0166666666667
+                "t": 1326.0166666666667
               }
             ],
             "furthestObjective": "credits",
@@ -5961,14 +5975,14 @@
               },
               {
                 "id": "dispersal-complex",
-                "seconds": 288.1500000000666,
-                "travelSeconds": 62.03333333333109,
-                "combatSeconds": 12.683333333333543,
-                "interactionSeconds": 0.9833333333333347,
-                "holdSeconds": 147.20000000000928,
+                "seconds": 206.1500000000562,
+                "travelSeconds": 64.78333333333094,
+                "combatSeconds": 13.350000000000243,
+                "interactionSeconds": 0.6000000000000002,
+                "holdSeconds": 62.416666666664405,
                 "epilogueSeconds": 64.9999999999976,
-                "otherSeconds": 0.24999999999999997,
-                "metres": 670.9872056008949
+                "otherSeconds": 0,
+                "metres": 463.14145983775745
               }
             ],
             "maxConcurrentInfected": 44,
@@ -5991,7 +6005,7 @@
           "tier": "low",
           "policy": "complete",
           "status": "FAIL",
-          "value": 1307.0166666666667,
+          "value": 1225.0166666666667,
           "target": "600 ≤ value ≤ 1200",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-complete.json"
         },
@@ -6208,12 +6222,12 @@
             "policy": "complete",
             "seed": 1,
             "completed": true,
-            "time": 1293.0166666666667,
-            "deaths": 2,
+            "time": 1215.6666666666667,
+            "deaths": 3,
             "kills": 27,
-            "damageTaken": 832.3213333333254,
+            "damageTaken": 912.3663333333134,
             "failures": {
-              "player-died": 2
+              "player-died": 3
             },
             "objectiveTimeline": [
               {
@@ -6262,23 +6276,23 @@
               },
               {
                 "id": "hold",
-                "t": 1227.5833333333333
+                "t": 1049.0166666666667
               },
               {
                 "id": "mega",
-                "t": 1227.6
+                "t": 1148.5
               },
               {
                 "id": "release",
-                "t": 1228.0166666666667
+                "t": 1150.6666666666667
               },
               {
                 "id": "epilogue",
-                "t": 1293.0166666666667
+                "t": 1215.6666666666667
               },
               {
                 "id": "credits",
-                "t": 1394.0166666666667
+                "t": 1316.6666666666667
               }
             ],
             "furthestObjective": "credits",
@@ -6355,21 +6369,21 @@
               },
               {
                 "id": "dispersal-complex",
-                "seconds": 385.0666666666451,
+                "seconds": 307.71666666671547,
                 "travelSeconds": 63.033333333331036,
-                "combatSeconds": 13.483333333333583,
+                "combatSeconds": 15.23333333333367,
                 "interactionSeconds": 0.5666666666666668,
-                "holdSeconds": 242.98333333341884,
+                "holdSeconds": 163.8833333333559,
                 "epilogueSeconds": 64.9999999999976,
                 "otherSeconds": 0,
-                "metres": 1027.5021309068325
+                "metres": 1096.1595189227419
               }
             ],
             "maxConcurrentInfected": 70,
             "collision": {
               "failures": 0,
               "pending": 0,
-              "admitted": 700,
+              "admitted": 714,
               "deferred": 0,
               "requests": [],
               "offenders": []
@@ -6385,7 +6399,7 @@
           "tier": "high",
           "policy": "complete",
           "status": "FAIL",
-          "value": 1293.0166666666667,
+          "value": 1215.6666666666667,
           "target": "600 ≤ value ≤ 1200",
           "receipt": "docs/reports/fix51-verify/receipts/L10-high-complete.json"
         },
@@ -8035,11 +8049,11 @@
               7,
               8
             ],
-            "seen": 353,
+            "seen": 354,
             "idleEntries": [],
             "fullArsenal": true,
             "outsideAssaultPeak": 43,
-            "assaultPeak": 7
+            "assaultPeak": 11
           },
           "target": "nonempty observed census; zero first-entry idle actors",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-complete.json"
@@ -8101,14 +8115,14 @@
             "closeSections": [
               1,
               6,
-              7,
-              8
+              8,
+              7
             ],
-            "seen": 492,
+            "seen": 497,
             "idleEntries": [],
             "fullArsenal": true,
             "outsideAssaultPeak": 69,
-            "assaultPeak": 12
+            "assaultPeak": 18
           },
           "target": "nonempty observed census; zero first-entry idle actors",
           "receipt": "docs/reports/fix51-verify/receipts/L10-high-complete.json"
@@ -8197,7 +8211,7 @@
         "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
         "sourceDigest": "75720d4df4ad59ad1814e1cda498bc4620d28edfa0298106dd53315c5f2fba05",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -8361,7 +8375,7 @@
               "policy": "complete",
               "seed": 1,
               "completed": true,
-              "time": 1307.0166666666667,
+              "time": 1225.0166666666667,
               "deaths": 1,
               "kills": 23,
               "damageTaken": 660.4153333333397,
@@ -8411,23 +8425,23 @@
                 },
                 {
                   "id": "hold",
-                  "t": 1241.35
+                  "t": 1156.5666666666666
                 },
                 {
                   "id": "mega",
-                  "t": 1241.3666666666666
+                  "t": 1156.5833333333333
                 },
                 {
                   "id": "release",
-                  "t": 1242.0166666666667
+                  "t": 1160.0166666666667
                 },
                 {
                   "id": "epilogue",
-                  "t": 1307.0166666666667
+                  "t": 1225.0166666666667
                 },
                 {
                   "id": "credits",
-                  "t": 1408.0166666666667
+                  "t": 1326.0166666666667
                 }
               ],
               "furthestObjective": "credits",
@@ -8504,14 +8518,14 @@
                 },
                 {
                   "id": "dispersal-complex",
-                  "seconds": 288.1500000000666,
-                  "travelSeconds": 62.03333333333109,
-                  "combatSeconds": 12.683333333333543,
-                  "interactionSeconds": 0.9833333333333347,
-                  "holdSeconds": 147.20000000000928,
+                  "seconds": 206.1500000000562,
+                  "travelSeconds": 64.78333333333094,
+                  "combatSeconds": 13.350000000000243,
+                  "interactionSeconds": 0.6000000000000002,
+                  "holdSeconds": 62.416666666664405,
                   "epilogueSeconds": 64.9999999999976,
-                  "otherSeconds": 0.24999999999999997,
-                  "metres": 670.9872056008949
+                  "otherSeconds": 0,
+                  "metres": 463.14145983775745
                 }
               ],
               "maxConcurrentInfected": 44,
@@ -8776,12 +8790,12 @@
               "policy": "complete",
               "seed": 1,
               "completed": true,
-              "time": 1293.0166666666667,
-              "deaths": 2,
+              "time": 1215.6666666666667,
+              "deaths": 3,
               "kills": 27,
-              "damageTaken": 832.3213333333254,
+              "damageTaken": 912.3663333333134,
               "failures": {
-                "player-died": 2
+                "player-died": 3
               },
               "objectiveTimeline": [
                 {
@@ -8830,23 +8844,23 @@
                 },
                 {
                   "id": "hold",
-                  "t": 1227.5833333333333
+                  "t": 1049.0166666666667
                 },
                 {
                   "id": "mega",
-                  "t": 1227.6
+                  "t": 1148.5
                 },
                 {
                   "id": "release",
-                  "t": 1228.0166666666667
+                  "t": 1150.6666666666667
                 },
                 {
                   "id": "epilogue",
-                  "t": 1293.0166666666667
+                  "t": 1215.6666666666667
                 },
                 {
                   "id": "credits",
-                  "t": 1394.0166666666667
+                  "t": 1316.6666666666667
                 }
               ],
               "furthestObjective": "credits",
@@ -8923,21 +8937,21 @@
                 },
                 {
                   "id": "dispersal-complex",
-                  "seconds": 385.0666666666451,
+                  "seconds": 307.71666666671547,
                   "travelSeconds": 63.033333333331036,
-                  "combatSeconds": 13.483333333333583,
+                  "combatSeconds": 15.23333333333367,
                   "interactionSeconds": 0.5666666666666668,
-                  "holdSeconds": 242.98333333341884,
+                  "holdSeconds": 163.8833333333559,
                   "epilogueSeconds": 64.9999999999976,
                   "otherSeconds": 0,
-                  "metres": 1027.5021309068325
+                  "metres": 1096.1595189227419
                 }
               ],
               "maxConcurrentInfected": 70,
               "collision": {
                 "failures": 0,
                 "pending": 0,
-                "admitted": 700,
+                "admitted": 714,
                 "deferred": 0,
                 "requests": [],
                 "offenders": []
@@ -9374,14 +9388,14 @@
         "notes": "Current controlled fixture; visual clause remains open.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "L10-07",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete continuous Mega maximum step: 0.3333333333334325 (target 0 ≤ value ≤ 1; PASS); low/stationary continuous Mega maximum step: 0.3333333333334117 (target 0 ≤ value ≤ 1; PASS); high/complete continuous Mega maximum step: 0.33333333333333576 (target 0 ≤ value ≤ 1; PASS); high/stationary continuous Mega maximum step: 0.3197093525182497 (target 0 ≤ value ≤ 1; PASS)",
+      "value": "low/complete continuous Mega maximum step: 0.33333333333349235 (target 0 ≤ value ≤ 1; PASS); low/stationary continuous Mega maximum step: 0.3333333333334117 (target 0 ≤ value ≤ 1; PASS); high/complete continuous Mega maximum step: 0.3681663670700318 (target 0 ≤ value ≤ 1; PASS); high/stationary continuous Mega maximum step: 0.3197093525182497 (target 0 ≤ value ≤ 1; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
@@ -9398,7 +9412,7 @@
           "tier": "low",
           "policy": "complete",
           "status": "PASS",
-          "value": 0.3333333333334325,
+          "value": 0.33333333333349235,
           "target": "0 ≤ value ≤ 1",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-complete.json"
         },
@@ -9420,7 +9434,7 @@
           "tier": "high",
           "policy": "complete",
           "status": "PASS",
-          "value": 0.33333333333333576,
+          "value": 0.3681663670700318,
           "target": "0 ≤ value ≤ 1",
           "receipt": "docs/reports/fix51-verify/receipts/L10-high-complete.json"
         },
@@ -9459,11 +9473,107 @@
       "id": "L10-08",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "low/physical-framing physical five-region road framing matrix: {\"valid\":false,\"roadMatrix\":true} (target Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.; NOT CHECKED); low/physical-framing production road and finale maximal zoom clamp: {\"cap\":false,\"cells\":14,\"maximum\":2} (target Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.; NOT CHECKED); low/physical-framing reviewed night road verges clothing and natural ground-slam telegraph: {\"slam\":true,\"seen\":false,\"firstSlamTick\":453,\"startDistance\":3.4142223699859016} (target Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.; NOT CHECKED); high/physical-framing physical five-region road framing matrix: {\"valid\":false,\"roadMatrix\":true} (target Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.; NOT CHECKED); high/physical-framing production road and finale maximal zoom clamp: {\"cap\":false,\"cells\":14,\"maximum\":2} (target Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.; NOT CHECKED); high/physical-framing reviewed night road verges clothing and natural ground-slam telegraph: {\"slam\":true,\"seen\":false,\"firstSlamTick\":327,\"startDistance\":3.1659447726581975} (target Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.; NOT CHECKED)",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/sweep-c6/L10-08/low-physical.json.gz",
+        "docs/reports/sweep-c6/L10-08/camera-capability.json",
+        "docs/reports/sweep-c6/L10-08/review.json",
+        "docs/reports/sweep-c6/L10-08/high-physical.json.gz"
+      ],
       "expected": "Road regions framed ×1.3 (verges/fields in frame), base × max zoom ≤ 2.0; not in the finale. Suit crowds readable at night, slam telegraph is a ground effect.",
-      "checks": [],
+      "checks": [
+        {
+          "id": "L10-08",
+          "clause": "physical five-region road framing matrix",
+          "tier": "low",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "valid": false,
+            "roadMatrix": true
+          },
+          "target": "Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.",
+          "receipt": "docs/reports/sweep-c6/L10-08/low-physical.json.gz",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "production road and finale maximal zoom clamp",
+          "tier": "low",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "cap": false,
+            "cells": 14,
+            "maximum": 2
+          },
+          "target": "Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.",
+          "receipt": "docs/reports/sweep-c6/L10-08/camera-capability.json",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "reviewed night road verges clothing and natural ground-slam telegraph",
+          "tier": "low",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "slam": true,
+            "seen": false,
+            "firstSlamTick": 453,
+            "startDistance": 3.4142223699859016
+          },
+          "target": "Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.",
+          "receipt": "docs/reports/sweep-c6/L10-08/review.json",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "physical five-region road framing matrix",
+          "tier": "high",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "valid": false,
+            "roadMatrix": true
+          },
+          "target": "Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.",
+          "receipt": "docs/reports/sweep-c6/L10-08/high-physical.json.gz",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "production road and finale maximal zoom clamp",
+          "tier": "high",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "cap": false,
+            "cells": 14,
+            "maximum": 2
+          },
+          "target": "Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.",
+          "receipt": "docs/reports/sweep-c6/L10-08/camera-capability.json",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "reviewed night road verges clothing and natural ground-slam telegraph",
+          "tier": "high",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "slam": true,
+            "seen": false,
+            "firstSlamTick": 327,
+            "startDistance": 3.1659447726581975
+          },
+          "target": "Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.",
+          "receipt": "docs/reports/sweep-c6/L10-08/review.json",
+          "level": "L10"
+        }
+      ],
       "historical": {
         "id": "L10-08",
         "level": "L10",
@@ -9567,7 +9677,7 @@
         "notes": "Taste judgment remains for PO. Native progressed snapshots and protected physical input; finale prefix compared against previous canonical final state; intervening main change only affects L9 driving.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -9731,14 +9841,14 @@
         "notes": "Missing distinct lab containers in observed interior; remaining clauses have bounded evidence, not an exhaustive full-campaign pass.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "L10-10",
       "status": "PASS",
       "currentStatus": "PASS",
-      "value": "low/complete actual eligible charge ticks and increments: {\"eligibleTicks\":3600,\"incrementTicks\":3600,\"invalidIncrements\":0,\"outsideTicks\":0,\"deadTicks\":0,\"maximum\":3600,\"activeTicks\":3600} (target charge reaches3600; one increment per eligible tick across attempts; no invalid increment; PASS); low/stationary actual eligible charge ticks and increments: {\"eligibleTicks\":3600,\"incrementTicks\":3600,\"invalidIncrements\":0,\"outsideTicks\":0,\"deadTicks\":0,\"maximum\":3600,\"activeTicks\":3600} (target charge reaches3600; one increment per eligible tick across attempts; no invalid increment; PASS); high/complete actual eligible charge ticks and increments: {\"eligibleTicks\":3600,\"incrementTicks\":3600,\"invalidIncrements\":0,\"outsideTicks\":0,\"deadTicks\":0,\"maximum\":3600,\"activeTicks\":3600} (target charge reaches3600; one increment per eligible tick across attempts; no invalid increment; PASS); high/stationary actual eligible charge ticks and increments: {\"eligibleTicks\":3600,\"incrementTicks\":3600,\"invalidIncrements\":0,\"outsideTicks\":0,\"deadTicks\":0,\"maximum\":3600,\"activeTicks\":3600} (target charge reaches3600; one increment per eligible tick across attempts; no invalid increment; PASS); low/controlled-fixture charge inside/outside/dead/resume boundary and pause instruction: {\"inside\":1,\"outside\":1,\"dead\":1,\"resumed\":2,\"instruction\":\"Back to the dispersal console · Charge paused · 0/60 s\"} (target 1/1/1/2 ticks; outside instruction says Charge paused; PASS); low/controlled-fixture minigun rounds and heat per full-speed second: {\"rounds\":20,\"heat\":0.12500000000000017} (target 20 rounds; heat+0.125; PASS); low/controlled-fixture minigun overheat lock: {\"heat\":1,\"locked\":true} (target locked at100%; PASS); low/controlled-fixture minigun unlock threshold: {\"lockedAt40\":true,\"afterCooling\":{\"heat\":0.39666666666666667,\"locked\":false}} (target still locked at40%, unlock below40%; PASS); high/controlled-fixture charge inside/outside/dead/resume boundary and pause instruction: {\"inside\":1,\"outside\":1,\"dead\":1,\"resumed\":2,\"instruction\":\"Back to the dispersal console · Charge paused · 0/60 s\"} (target 1/1/1/2 ticks; outside instruction says Charge paused; PASS); high/controlled-fixture minigun rounds and heat per full-speed second: {\"rounds\":20,\"heat\":0.12500000000000017} (target 20 rounds; heat+0.125; PASS); high/controlled-fixture minigun overheat lock: {\"heat\":1,\"locked\":true} (target locked at100%; PASS); high/controlled-fixture minigun unlock threshold: {\"lockedAt40\":true,\"afterCooling\":{\"heat\":0.39666666666666667,\"locked\":false}} (target still locked at40%, unlock below40%; PASS)",
+      "value": "low/complete actual eligible charge ticks and increments: {\"eligibleTicks\":3600,\"incrementTicks\":3600,\"invalidIncrements\":0,\"outsideTicks\":0,\"deadTicks\":0,\"maximum\":3600,\"activeTicks\":3600} (target charge reaches3600; one increment per eligible tick across attempts; no invalid increment; PASS); low/stationary actual eligible charge ticks and increments: {\"eligibleTicks\":3600,\"incrementTicks\":3600,\"invalidIncrements\":0,\"outsideTicks\":0,\"deadTicks\":0,\"maximum\":3600,\"activeTicks\":3600} (target charge reaches3600; one increment per eligible tick across attempts; no invalid increment; PASS); high/complete actual eligible charge ticks and increments: {\"eligibleTicks\":3600,\"incrementTicks\":3600,\"invalidIncrements\":0,\"outsideTicks\":0,\"deadTicks\":120,\"maximum\":3600,\"activeTicks\":3720} (target charge reaches3600; one increment per eligible tick across attempts; no invalid increment; PASS); high/stationary actual eligible charge ticks and increments: {\"eligibleTicks\":3600,\"incrementTicks\":3600,\"invalidIncrements\":0,\"outsideTicks\":0,\"deadTicks\":0,\"maximum\":3600,\"activeTicks\":3600} (target charge reaches3600; one increment per eligible tick across attempts; no invalid increment; PASS); low/controlled-fixture charge inside/outside/dead/resume boundary and pause instruction: {\"inside\":1,\"outside\":1,\"dead\":1,\"resumed\":2,\"instruction\":\"Back to the dispersal console · Charge paused · 0/60 s\"} (target 1/1/1/2 ticks; outside instruction says Charge paused; PASS); low/controlled-fixture minigun rounds and heat per full-speed second: {\"rounds\":20,\"heat\":0.12500000000000017} (target 20 rounds; heat+0.125; PASS); low/controlled-fixture minigun overheat lock: {\"heat\":1,\"locked\":true} (target locked at100%; PASS); low/controlled-fixture minigun unlock threshold: {\"lockedAt40\":true,\"afterCooling\":{\"heat\":0.39666666666666667,\"locked\":false}} (target still locked at40%, unlock below40%; PASS); high/controlled-fixture charge inside/outside/dead/resume boundary and pause instruction: {\"inside\":1,\"outside\":1,\"dead\":1,\"resumed\":2,\"instruction\":\"Back to the dispersal console · Charge paused · 0/60 s\"} (target 1/1/1/2 ticks; outside instruction says Charge paused; PASS); high/controlled-fixture minigun rounds and heat per full-speed second: {\"rounds\":20,\"heat\":0.12500000000000017} (target 20 rounds; heat+0.125; PASS); high/controlled-fixture minigun overheat lock: {\"heat\":1,\"locked\":true} (target locked at100%; PASS); high/controlled-fixture minigun unlock threshold: {\"lockedAt40\":true,\"afterCooling\":{\"heat\":0.39666666666666667,\"locked\":false}} (target still locked at40%, unlock below40%; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
@@ -9800,9 +9910,9 @@
             "incrementTicks": 3600,
             "invalidIncrements": 0,
             "outsideTicks": 0,
-            "deadTicks": 0,
+            "deadTicks": 120,
             "maximum": 3600,
-            "activeTicks": 3600
+            "activeTicks": 3720
           },
           "target": "charge reaches3600; one increment per eligible tick across attempts; no invalid increment",
           "receipt": "docs/reports/fix51-verify/receipts/L10-high-complete.json"
@@ -9998,14 +10108,14 @@
         "notes": "Native routes and controlled boundary/minigun fixtures; no browser timing claim.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "L10-11",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":147.18333333333334,\"playerWindups\":42,\"groupWindups\":0,\"attacksPerMinute\":17.121503793454874} (target nonzero player windups in each combat policy; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/complete bounded final assault crowd peak: null (target 1 ≤ value ≤ 14; NOT CHECKED); low/stationary combat hard rule on actual player windups: {\"seconds\":63.03333333333333,\"playerWindups\":268,\"groupWindups\":0,\"attacksPerMinute\":255.10312004230565} (target nonzero player windups in each combat policy; PASS); low/stationary real player/group windups per minute: 255.10312004230565 (target 8 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary hold player windups per minute: 255.10312004230565 (target 8 ≤ value ≤ Infinity; PASS); low/stationary hold bounded-path reachable share: 100 (target 90 ≤ value ≤ 100; PASS); low/stationary bounded final assault crowd peak: 12 (target 1 ≤ value ≤ 14; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":242.96666666666667,\"playerWindups\":66,\"groupWindups\":0,\"attacksPerMinute\":16.298532034572645} (target nonzero player windups in each combat policy; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/complete bounded final assault crowd peak: null (target 1 ≤ value ≤ 22; NOT CHECKED); high/stationary combat hard rule on actual player windups: {\"seconds\":63.05,\"playerWindups\":396,\"groupWindups\":0,\"attacksPerMinute\":376.84377478191914} (target nonzero player windups in each combat policy; PASS); high/stationary real player/group windups per minute: 376.84377478191914 (target 8 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/stationary hold player windups per minute: 376.84377478191914 (target 8 ≤ value ≤ Infinity; PASS); high/stationary hold bounded-path reachable share: 100 (target 90 ≤ value ≤ 100; PASS); high/stationary bounded final assault crowd peak: 20 (target 1 ≤ value ≤ 22; PASS)",
+      "status": "FAIL",
+      "currentStatus": "FAIL",
+      "value": "low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 80 (target 90 ≤ value ≤ 100; FAIL)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
@@ -10023,10 +10133,10 @@
           "policy": "complete",
           "status": "PASS",
           "value": {
-            "seconds": 147.18333333333334,
-            "playerWindups": 42,
+            "seconds": 62.4,
+            "playerWindups": 15,
             "groupWindups": 0,
-            "attacksPerMinute": 17.121503793454874
+            "attacksPerMinute": 14.423076923076923
           },
           "target": "nonzero player windups in each combat policy",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-complete.json"
@@ -10037,8 +10147,8 @@
           "level": "L10",
           "tier": "low",
           "policy": "complete",
-          "status": "PASS",
-          "value": 100,
+          "status": "FAIL",
+          "value": 80,
           "target": "90 ≤ value ≤ 100",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-complete.json"
         },
@@ -10132,10 +10242,10 @@
           "policy": "complete",
           "status": "PASS",
           "value": {
-            "seconds": 242.96666666666667,
-            "playerWindups": 66,
+            "seconds": 64.4,
+            "playerWindups": 16,
             "groupWindups": 0,
-            "attacksPerMinute": 16.298532034572645
+            "attacksPerMinute": 14.906832298136646
           },
           "target": "nonzero player windups in each combat policy",
           "receipt": "docs/reports/fix51-verify/receipts/L10-high-complete.json"
@@ -10244,10 +10354,7 @@
         ],
         "method": "Current native hold probe. NEXT: both-tier full assault census and actual Mega arena-arrival tick, beyond the current capped hold window. Apply the acceptance document literally rather than equating zero audit flags with all criteria passing. Positive passive contact remains evidence of potential threat, not proof of competent-route compliance. NEXT: qualify both policies/tiers; if zero skilled contact is intentionally allowed, obtain a PO criterion clarification before closing the row."
       },
-      "remaining": "Current native hold probe. NEXT: both-tier full assault census and actual Mega arena-arrival tick, beyond the current capped hold window. Apply the acceptance document literally rather than equating zero audit flags with all criteria passing. Positive passive contact remains evidence of potential threat, not proof of competent-route compliance. NEXT: qualify both policies/tiers; if zero skilled contact is intentionally allowed, obtain a PO criterion clarification before closing the row.",
-      "checkKinds": [
-        "browser-input"
-      ]
+      "remaining": "Current native hold probe. NEXT: both-tier full assault census and actual Mega arena-arrival tick, beyond the current capped hold window. Apply the acceptance document literally rather than equating zero audit flags with all criteria passing. Positive passive contact remains evidence of potential threat, not proof of competent-route compliance. NEXT: qualify both policies/tiers; if zero skilled contact is intentionally allowed, obtain a PO criterion clarification before closing the row."
     },
     {
       "id": "L10-12",
@@ -10501,14 +10608,14 @@
         "notes": "Naturally progressed native snapshots, protected physical browser resume; final native state matched prior control. No wide finale boss HUD is visible. Other row clauses remain open; product must resolve the incompatible health-bar directions.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "L10-13",
       "status": "PASS",
       "currentStatus": "PASS",
-      "value": "low/complete release transaction observed prerequisites: {\"tick\":74521,\"charge\":3600,\"installed\":true,\"dead\":true,\"distance\":0.697220132910894} (target charge3600 + installed + Mega dead + player at console; PASS); low/stationary release transaction observed prerequisites: null (target charge3600 + installed + Mega dead + player at console; NOT CHECKED); high/complete release transaction observed prerequisites: {\"tick\":73681,\"charge\":3600,\"installed\":true,\"dead\":true,\"distance\":0.8214091285296894} (target charge3600 + installed + Mega dead + player at console; PASS); high/stationary release transaction observed prerequisites: null (target charge3600 + installed + Mega dead + player at console; NOT CHECKED); low/controlled-fixture release predicate missing-prerequisite matrix: [{\"missing\":\"none\",\"released\":true,\"expected\":true,\"consoleRadius\":2},{\"missing\":\"charge\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"installed\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"boss\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"console\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"input\",\"released\":false,… (full values in JSON) (target release only with charge3600, installed cure, dead Mega, console range and fresh E; PASS); high/controlled-fixture release predicate missing-prerequisite matrix: [{\"missing\":\"none\",\"released\":true,\"expected\":true,\"consoleRadius\":2},{\"missing\":\"charge\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"installed\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"boss\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"console\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"input\",\"released\":false,… (full values in JSON) (target release only with charge3600, installed cure, dead Mega, console range and fresh E; PASS)",
+      "value": "low/complete release transaction observed prerequisites: {\"tick\":69601,\"charge\":3600,\"installed\":true,\"dead\":true,\"distance\":1.7176199455306973} (target charge3600 + installed + Mega dead + player at console; PASS); low/stationary release transaction observed prerequisites: null (target charge3600 + installed + Mega dead + player at console; NOT CHECKED); high/complete release transaction observed prerequisites: {\"tick\":69040,\"charge\":3600,\"installed\":true,\"dead\":true,\"distance\":1.939533305035398} (target charge3600 + installed + Mega dead + player at console; PASS); high/stationary release transaction observed prerequisites: null (target charge3600 + installed + Mega dead + player at console; NOT CHECKED); low/controlled-fixture release predicate missing-prerequisite matrix: [{\"missing\":\"none\",\"released\":true,\"expected\":true,\"consoleRadius\":2},{\"missing\":\"charge\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"installed\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"boss\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"console\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"input\",\"released\":false,… (full values in JSON) (target release only with charge3600, installed cure, dead Mega, console range and fresh E; PASS); high/controlled-fixture release predicate missing-prerequisite matrix: [{\"missing\":\"none\",\"released\":true,\"expected\":true,\"consoleRadius\":2},{\"missing\":\"charge\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"installed\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"boss\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"console\",\"released\":false,\"expected\":false,\"consoleRadius\":2},{\"missing\":\"input\",\"released\":false,… (full values in JSON) (target release only with charge3600, installed cure, dead Mega, console range and fresh E; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
@@ -10528,11 +10635,11 @@
           "policy": "complete",
           "status": "PASS",
           "value": {
-            "tick": 74521,
+            "tick": 69601,
             "charge": 3600,
             "installed": true,
             "dead": true,
-            "distance": 0.697220132910894
+            "distance": 1.7176199455306973
           },
           "target": "charge3600 + installed + Mega dead + player at console",
           "receipt": "docs/reports/fix51-verify/receipts/L10-low-complete.json"
@@ -10556,11 +10663,11 @@
           "policy": "complete",
           "status": "PASS",
           "value": {
-            "tick": 73681,
+            "tick": 69040,
             "charge": 3600,
             "installed": true,
             "dead": true,
-            "distance": 0.8214091285296894
+            "distance": 1.939533305035398
           },
           "target": "charge3600 + installed + Mega dead + player at console",
           "receipt": "docs/reports/fix51-verify/receipts/L10-high-complete.json"
@@ -10750,7 +10857,7 @@
         "notes": "Low initial attempt used a pre-charge seed and correctly did not release; corrected producer snapshots active release with charge 3600. Four cited images opened.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -11088,14 +11195,14 @@
         "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
         "sourceDigest": "75720d4df4ad59ad1814e1cda498bc4620d28edfa0298106dd53315c5f2fba05",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
       "id": "L10-15",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/checkpoint-death-fixture mortal regional checkpoint cure-crash (cure/boss comparison still partial): {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"603432f18ea2010c56cbbbe82e24d9000b46d6b8ad4846967849c61d1849074c\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-crash: {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"603432f18ea2010c56cbbbe82e24d9000b46d6b8ad4846967849c61d1849074c\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-residential (cure/boss comparison still partial): {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":-0.16086266446463085},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-residential: {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":-0.16086266446463085},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-industrial (cure/boss comparison still partial): {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.0140380859375,\"y\":0.7099999785423279,\"z\":-3.18896222114563,\"yaw\":0.5915834729521774},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapo… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-industrial: {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.0140380859375,\"y\":0.7099999785423279,\"z\":-3.18896222114563,\"yaw\":0.5915834729521774},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapo… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-military (cure/boss comparison still partial): {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0672607421875,\"y\":0.7099999785423279,\"z\":16.526260375976562,\"yaw\":-0.40197041052541266},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-military: {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0672607421875,\"y\":0.7099999785423279,\"z\":16.526260375976562,\"yaw\":-0.40197041052541266},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-research-entry (cure/boss comparison still partial): {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.59912109375,\"y\":0.7099999785423279,\"z\":57.08039474487305,\"yaw\":-1.3648976748846897},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-research-entry: {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.59912109375,\"y\":0.7099999785423279,\"z\":57.08039474487305,\"yaw\":-1.3648976748846897},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-disperse-ready (cure/boss comparison still partial): {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"50421e612e3c783ff05075a6bfe9889327a4a01db0b2fd096ebb13183dc21126\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":3998.94384765625,\"y\":0.7099999785423279,\"z\":-20.27383804321289,\"yaw\":0.9372294265466976},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.hun… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-disperse-ready: {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"50421e612e3c783ff05075a6bfe9889327a4a01db0b2fd096ebb13183dc21126\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":3998.94384765625,\"y\":0.7099999785423279,\"z\":-20.27383804321289,\"yaw\":0.9372294265466976},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.hun… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-crash (cure/boss comparison still partial): {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"12b082cf2c53bed63ce845f377b652a1d056017366c5f7940185986d78e7902a\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-crash: {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"12b082cf2c53bed63ce845f377b652a1d056017366c5f7940185986d78e7902a\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-residential (cure/boss comparison still partial): {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"46c6b98c7e62a67eb0867c93be7131ba6449ff87b589058f9f93633062f3ffa2\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":6.1223226427149555},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hunt… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-residential: {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"46c6b98c7e62a67eb0867c93be7131ba6449ff87b589058f9f93633062f3ffa2\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":6.1223226427149555},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hunt… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-industrial (cure/boss comparison still partial): {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"c2fc2e3589ba050ef57dce5ac5a1bdbf4742a6c00d61a87d3b9ec15c47f2c7c2\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.044921875,\"y\":0.7099999785423279,\"z\":-9.626155853271484,\"yaw\":2.939982159470707},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-industrial: {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"c2fc2e3589ba050ef57dce5ac5a1bdbf4742a6c00d61a87d3b9ec15c47f2c7c2\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.044921875,\"y\":0.7099999785423279,\"z\":-9.626155853271484,\"yaw\":2.939982159470707},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-military (cure/boss comparison still partial): {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"ffde81b1a1065c0ec7eb62a283ae05e46b6d7abd7913c8010d5fcbd1654fdff8\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0133056640625,\"y\":0.7099999785423279,\"z\":16.504608154296875,\"yaw\":-0.40191598172659504},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-military: {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"ffde81b1a1065c0ec7eb62a283ae05e46b6d7abd7913c8010d5fcbd1654fdff8\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0133056640625,\"y\":0.7099999785423279,\"z\":16.504608154296875,\"yaw\":-0.40191598172659504},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-research-entry (cure/boss comparison still partial): {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.58154296875,\"y\":0.7099999785423279,\"z\":57.05187225341797,\"yaw\":-1.3592714302209803},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-research-entry: {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.58154296875,\"y\":0.7099999785423279,\"z\":57.05187225341797,\"yaw\":-1.3592714302209803},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-disperse-ready (cure/boss comparison still partial): {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":3989.4677734375,\"y\":0.7099999785423279,\"z\":-22.817399978637695,\"yaw\":-0.9969331639741618},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-disperse-ready: {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":3989.4677734375,\"y\":0.7099999785423279,\"z\":-22.817399978637695,\"yaw\":-0.9969331639741618},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.hu… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS)",
+      "value": "low/checkpoint-death-fixture mortal regional checkpoint cure-crash (cure/boss comparison still partial): {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"603432f18ea2010c56cbbbe82e24d9000b46d6b8ad4846967849c61d1849074c\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-crash: {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"603432f18ea2010c56cbbbe82e24d9000b46d6b8ad4846967849c61d1849074c\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-residential (cure/boss comparison still partial): {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":-0.16086266446463085},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-residential: {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":-0.16086266446463085},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-industrial (cure/boss comparison still partial): {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.0140380859375,\"y\":0.7099999785423279,\"z\":-3.18896222114563,\"yaw\":0.5915834729521774},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapo… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-industrial: {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.0140380859375,\"y\":0.7099999785423279,\"z\":-3.18896222114563,\"yaw\":0.5915834729521774},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapo… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-military (cure/boss comparison still partial): {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0672607421875,\"y\":0.7099999785423279,\"z\":16.526260375976562,\"yaw\":-0.40197041052541266},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-military: {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0672607421875,\"y\":0.7099999785423279,\"z\":16.526260375976562,\"yaw\":-0.40197041052541266},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-research-entry (cure/boss comparison still partial): {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.59912109375,\"y\":0.7099999785423279,\"z\":57.08039474487305,\"yaw\":-1.3648976748846897},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-research-entry: {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.59912109375,\"y\":0.7099999785423279,\"z\":57.08039474487305,\"yaw\":-1.3648976748846897},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); low/checkpoint-death-fixture mortal regional checkpoint cure-disperse-ready (cure/boss comparison still partial): {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"3f3cd69d708de9c31fab0080def92b2ba9eee7dd5ae6c978ba483d7879bc3d60\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":3989.22607421875,\"y\":3.7799999713897705,\"z\":-33.097129821777344,\"yaw\":-0.12484775130834926},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); low/checkpoint-death-fixture cure and boss HP/death snapshot at cure-disperse-ready: {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"3f3cd69d708de9c31fab0080def92b2ba9eee7dd5ae6c978ba483d7879bc3d60\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":3989.22607421875,\"y\":3.7799999713897705,\"z\":-33.097129821777344,\"yaw\":-0.12484775130834926},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-crash (cure/boss comparison still partial): {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"12b082cf2c53bed63ce845f377b652a1d056017366c5f7940185986d78e7902a\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-crash: {\"checkpoint\":\"cure-crash\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"12b082cf2c53bed63ce845f377b652a1d056017366c5f7940185986d78e7902a\",\"damage\":100,\"expected\":{\"id\":\"cure-crash\",\"anchor\":{\"x\":547,\"y\":0.705,\"z\":0,\"yaw\":0.3205919885488634},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickups\":[],\"removedPickups\":[],\"cure\":false,\"bossHp\":3000,… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-residential (cure/boss comparison still partial): {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"46c6b98c7e62a67eb0867c93be7131ba6449ff87b589058f9f93633062f3ffa2\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":6.1223226427149555},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hunt… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-residential: {\"checkpoint\":\"cure-residential\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"46c6b98c7e62a67eb0867c93be7131ba6449ff87b589058f9f93633062f3ffa2\",\"damage\":100,\"expected\":{\"id\":\"cure-residential\",\"anchor\":{\"x\":740.015625,\"y\":0.7099999785423279,\"z\":30.99859046936035,\"yaw\":6.1223226427149555},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hunt… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-industrial (cure/boss comparison still partial): {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"c2fc2e3589ba050ef57dce5ac5a1bdbf4742a6c00d61a87d3b9ec15c47f2c7c2\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.044921875,\"y\":0.7099999785423279,\"z\":-9.626155853271484,\"yaw\":2.939982159470707},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-industrial: {\"checkpoint\":\"cure-industrial\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"c2fc2e3589ba050ef57dce5ac5a1bdbf4742a6c00d61a87d3b9ec15c47f2c7c2\",\"damage\":100,\"expected\":{\"id\":\"cure-industrial\",\"anchor\":{\"x\":1237.044921875,\"y\":0.7099999785423279,\"z\":-9.626155853271484,\"yaw\":2.939982159470707},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon.hu… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-military (cure/boss comparison still partial): {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"ffde81b1a1065c0ec7eb62a283ae05e46b6d7abd7913c8010d5fcbd1654fdff8\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0133056640625,\"y\":0.7099999785423279,\"z\":16.504608154296875,\"yaw\":-0.40191598172659504},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-military: {\"checkpoint\":\"cure-military\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"ffde81b1a1065c0ec7eb62a283ae05e46b6d7abd7913c8010d5fcbd1654fdff8\",\"damage\":100,\"expected\":{\"id\":\"cure-military\",\"anchor\":{\"x\":1837.0133056640625,\"y\":0.7099999785423279,\"z\":16.504608154296875,\"yaw\":-0.40191598172659504},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\",\"weapon… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-research-entry (cure/boss comparison still partial): {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.58154296875,\"y\":0.7099999785423279,\"z\":57.05187225341797,\"yaw\":-1.3592714302209803},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-research-entry: {\"checkpoint\":\"cure-research-entry\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e\",\"damage\":100,\"expected\":{\"id\":\"cure-research-entry\",\"anchor\":{\"x\":2706.58154296875,\"y\":0.7099999785423279,\"z\":57.05187225341797,\"yaw\":-1.3592714302209803},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\",\"weapon.machete\"… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS); high/checkpoint-death-fixture mortal regional checkpoint cure-disperse-ready (cure/boss comparison still partial): {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":4012.91796875,\"y\":0.7099999785423279,\"z\":-55.752315521240234,\"yaw\":-2.164758328038088},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.hunti… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored; PASS); high/checkpoint-death-fixture cure and boss HP/death snapshot at cure-disperse-ready: {\"checkpoint\":\"cure-disperse-ready\",\"contract\":\"checkpoint snapshot restored\",\"snapshotSha256\":\"e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2\",\"damage\":100,\"expected\":{\"id\":\"cure-disperse-ready\",\"anchor\":{\"x\":4012.91796875,\"y\":0.7099999785423279,\"z\":-55.752315521240234,\"yaw\":-2.164758328038088},\"gates\":{},\"racks\":{\"LEFT\":[\"weapon.machete\"],\"RIGHT\":[\"weapon.machete\",\"weapon.hunti… (full values in JSON) (target captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-checkpoints.json",
@@ -11836,15 +11943,15 @@
           "value": {
             "checkpoint": "cure-disperse-ready",
             "contract": "checkpoint snapshot restored",
-            "snapshotSha256": "50421e612e3c783ff05075a6bfe9889327a4a01db0b2fd096ebb13183dc21126",
+            "snapshotSha256": "3f3cd69d708de9c31fab0080def92b2ba9eee7dd5ae6c978ba483d7879bc3d60",
             "damage": 100,
             "expected": {
               "id": "cure-disperse-ready",
               "anchor": {
-                "x": 3998.94384765625,
-                "y": 0.7099999785423279,
-                "z": -20.27383804321289,
-                "yaw": 0.9372294265466976
+                "x": 3989.22607421875,
+                "y": 3.7799999713897705,
+                "z": -33.097129821777344,
+                "yaw": -0.12484775130834926
               },
               "gates": {},
               "racks": {
@@ -11868,14 +11975,14 @@
               "pickups": [],
               "removedPickups": [],
               "cure": false,
-              "bossHp": 1116,
+              "bossHp": 1050.0000000000027,
               "bossMode": "close"
             },
             "observed": {
               "id": "cure-disperse-ready",
               "position": {
-                "x": 3998.94384765625,
-                "z": -20.27383804321289
+                "x": 3989.22607421875,
+                "z": -33.097129821777344
               },
               "gates": {},
               "racks": {
@@ -11900,7 +12007,7 @@
               "unexpectedPickups": [],
               "cure": false,
               "bossMode": "close",
-              "bossHp": 1116
+              "bossHp": 1050.0000000000027
             },
             "positionError": 0,
             "gateMatch": true,
@@ -11919,15 +12026,15 @@
           "value": {
             "checkpoint": "cure-disperse-ready",
             "contract": "checkpoint snapshot restored",
-            "snapshotSha256": "50421e612e3c783ff05075a6bfe9889327a4a01db0b2fd096ebb13183dc21126",
+            "snapshotSha256": "3f3cd69d708de9c31fab0080def92b2ba9eee7dd5ae6c978ba483d7879bc3d60",
             "damage": 100,
             "expected": {
               "id": "cure-disperse-ready",
               "anchor": {
-                "x": 3998.94384765625,
-                "y": 0.7099999785423279,
-                "z": -20.27383804321289,
-                "yaw": 0.9372294265466976
+                "x": 3989.22607421875,
+                "y": 3.7799999713897705,
+                "z": -33.097129821777344,
+                "yaw": -0.12484775130834926
               },
               "gates": {},
               "racks": {
@@ -11951,14 +12058,14 @@
               "pickups": [],
               "removedPickups": [],
               "cure": false,
-              "bossHp": 1116,
+              "bossHp": 1050.0000000000027,
               "bossMode": "close"
             },
             "observed": {
               "id": "cure-disperse-ready",
               "position": {
-                "x": 3998.94384765625,
-                "z": -20.27383804321289
+                "x": 3989.22607421875,
+                "z": -33.097129821777344
               },
               "gates": {},
               "racks": {
@@ -11983,7 +12090,7 @@
               "unexpectedPickups": [],
               "cure": false,
               "bossMode": "close",
-              "bossHp": 1116
+              "bossHp": 1050.0000000000027
             },
             "positionError": 0,
             "gateMatch": true,
@@ -12734,15 +12841,15 @@
           "value": {
             "checkpoint": "cure-disperse-ready",
             "contract": "checkpoint snapshot restored",
-            "snapshotSha256": "54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37",
+            "snapshotSha256": "e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2",
             "damage": 100,
             "expected": {
               "id": "cure-disperse-ready",
               "anchor": {
-                "x": 3989.4677734375,
+                "x": 4012.91796875,
                 "y": 0.7099999785423279,
-                "z": -22.817399978637695,
-                "yaw": -0.9969331639741618
+                "z": -55.752315521240234,
+                "yaw": -2.164758328038088
               },
               "gates": {},
               "racks": {
@@ -12766,14 +12873,14 @@
               "pickups": [],
               "removedPickups": [],
               "cure": false,
-              "bossHp": 1108.65,
+              "bossHp": 1116,
               "bossMode": "close"
             },
             "observed": {
               "id": "cure-disperse-ready",
               "position": {
-                "x": 3989.4677734375,
-                "z": -22.817399978637695
+                "x": 4012.91796875,
+                "z": -55.752315521240234
               },
               "gates": {},
               "racks": {
@@ -12798,7 +12905,7 @@
               "unexpectedPickups": [],
               "cure": false,
               "bossMode": "close",
-              "bossHp": 1108.65
+              "bossHp": 1116
             },
             "positionError": 0,
             "gateMatch": true,
@@ -12817,15 +12924,15 @@
           "value": {
             "checkpoint": "cure-disperse-ready",
             "contract": "checkpoint snapshot restored",
-            "snapshotSha256": "54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37",
+            "snapshotSha256": "e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2",
             "damage": 100,
             "expected": {
               "id": "cure-disperse-ready",
               "anchor": {
-                "x": 3989.4677734375,
+                "x": 4012.91796875,
                 "y": 0.7099999785423279,
-                "z": -22.817399978637695,
-                "yaw": -0.9969331639741618
+                "z": -55.752315521240234,
+                "yaw": -2.164758328038088
               },
               "gates": {},
               "racks": {
@@ -12849,14 +12956,14 @@
               "pickups": [],
               "removedPickups": [],
               "cure": false,
-              "bossHp": 1108.65,
+              "bossHp": 1116,
               "bossMode": "close"
             },
             "observed": {
               "id": "cure-disperse-ready",
               "position": {
-                "x": 3989.4677734375,
-                "z": -22.817399978637695
+                "x": 4012.91796875,
+                "z": -55.752315521240234
               },
               "gates": {},
               "racks": {
@@ -12881,7 +12988,7 @@
               "unexpectedPickups": [],
               "cure": false,
               "bossMode": "close",
-              "bossHp": 1108.65
+              "bossHp": 1116
             },
             "positionError": 0,
             "gateMatch": true,
@@ -12932,7 +13039,7 @@
         "notes": "Measured boss-state mismatch; other regional coverage incomplete. Receipts produced at a72c2770; intervening main changes only reports, with no src, public, layouts or acceptance-tool changes.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     }
   ]

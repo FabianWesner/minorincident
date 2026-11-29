@@ -2,7 +2,7 @@
   "version": 1,
   "level": "L5",
   "tier": "high",
-  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checks": [
     {
@@ -22,7 +22,7 @@
           "policy": "complete",
           "seed": 1,
           "completed": true,
-          "time": 63.9,
+          "time": 64.41666666666667,
           "deaths": 0,
           "kills": 0,
           "damageTaken": 0,
@@ -38,7 +38,7 @@
             },
             {
               "id": "metro",
-              "t": 58.9
+              "t": 59.416666666666664
             }
           ],
           "furthestObjective": "metro",
@@ -55,9 +55,9 @@
           }
         },
         "result": {
-          "time": 63.9,
+          "time": 64.41666666666667,
           "kills": 0,
-          "knockdowns": 19,
+          "knockdowns": 18,
           "damage": 0,
           "deaths": 0,
           "rescued": 0,
@@ -2988,10 +2988,10 @@
           "policy": "complete",
           "seed": 1,
           "completed": true,
-          "time": 232.11666666666667,
+          "time": 220.65,
           "deaths": 0,
           "kills": 0,
-          "damageTaken": 30,
+          "damageTaken": 35,
           "failures": {},
           "objectiveTimeline": [
             {
@@ -3000,11 +3000,11 @@
             },
             {
               "id": "look",
-              "t": 171.16666666666666
+              "t": 172.63333333333333
             },
             {
               "id": "metro",
-              "t": 232.11666666666667
+              "t": 220.65
             }
           ],
           "furthestObjective": "metro",
@@ -3049,7 +3049,7 @@
             }
           ]
         },
-        "finalHash": "c67cb79a"
+        "finalHash": "36894bea"
       },
       "target": "at least2 living Alphas; every actual body has a legal path to the street courier",
       "status": "PASS",
@@ -3207,7 +3207,7 @@
         "policy": "complete",
         "seed": 1,
         "completed": true,
-        "time": 63.9,
+        "time": 64.41666666666667,
         "deaths": 0,
         "kills": 0,
         "damageTaken": 0,
@@ -3223,7 +3223,7 @@
           },
           {
             "id": "metro",
-            "t": 58.9
+            "t": 59.416666666666664
           }
         ],
         "furthestObjective": "metro",
@@ -3240,9 +3240,9 @@
         }
       },
       "result": {
-        "time": 63.9,
+        "time": 64.41666666666667,
         "kills": 0,
-        "knockdowns": 19,
+        "knockdowns": 18,
         "damage": 0,
         "deaths": 0,
         "rescued": 0,

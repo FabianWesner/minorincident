@@ -2,7 +2,7 @@
   "version": 1,
   "level": "L10",
   "tier": "low",
-  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checks": [
     {
@@ -151,7 +151,7 @@
           "policy": "complete",
           "seed": 1,
           "completed": true,
-          "time": 1307.0166666666667,
+          "time": 1225.0166666666667,
           "deaths": 1,
           "kills": 23,
           "damageTaken": 660.4153333333397,
@@ -201,23 +201,23 @@
             },
             {
               "id": "hold",
-              "t": 1241.35
+              "t": 1156.5666666666666
             },
             {
               "id": "mega",
-              "t": 1241.3666666666666
+              "t": 1156.5833333333333
             },
             {
               "id": "release",
-              "t": 1242.0166666666667
+              "t": 1160.0166666666667
             },
             {
               "id": "epilogue",
-              "t": 1307.0166666666667
+              "t": 1225.0166666666667
             },
             {
               "id": "credits",
-              "t": 1408.0166666666667
+              "t": 1326.0166666666667
             }
           ],
           "furthestObjective": "credits",
@@ -294,14 +294,14 @@
             },
             {
               "id": "dispersal-complex",
-              "seconds": 288.1500000000666,
-              "travelSeconds": 62.03333333333109,
-              "combatSeconds": 12.683333333333543,
-              "interactionSeconds": 0.9833333333333347,
-              "holdSeconds": 147.20000000000928,
+              "seconds": 206.1500000000562,
+              "travelSeconds": 64.78333333333094,
+              "combatSeconds": 13.350000000000243,
+              "interactionSeconds": 0.6000000000000002,
+              "holdSeconds": 62.416666666664405,
               "epilogueSeconds": 64.9999999999976,
-              "otherSeconds": 0.24999999999999997,
-              "metres": 670.9872056008949
+              "otherSeconds": 0,
+              "metres": 463.14145983775745
             }
           ],
           "maxConcurrentInfected": 44,
@@ -1252,7 +1252,7 @@
         "policy": "complete",
         "seed": 1,
         "completed": true,
-        "time": 1307.0166666666667,
+        "time": 1225.0166666666667,
         "deaths": 1,
         "kills": 23,
         "damageTaken": 660.4153333333397,
@@ -1302,23 +1302,23 @@
           },
           {
             "id": "hold",
-            "t": 1241.35
+            "t": 1156.5666666666666
           },
           {
             "id": "mega",
-            "t": 1241.3666666666666
+            "t": 1156.5833333333333
           },
           {
             "id": "release",
-            "t": 1242.0166666666667
+            "t": 1160.0166666666667
           },
           {
             "id": "epilogue",
-            "t": 1307.0166666666667
+            "t": 1225.0166666666667
           },
           {
             "id": "credits",
-            "t": 1408.0166666666667
+            "t": 1326.0166666666667
           }
         ],
         "furthestObjective": "credits",
@@ -1395,14 +1395,14 @@
           },
           {
             "id": "dispersal-complex",
-            "seconds": 288.1500000000666,
-            "travelSeconds": 62.03333333333109,
-            "combatSeconds": 12.683333333333543,
-            "interactionSeconds": 0.9833333333333347,
-            "holdSeconds": 147.20000000000928,
+            "seconds": 206.1500000000562,
+            "travelSeconds": 64.78333333333094,
+            "combatSeconds": 13.350000000000243,
+            "interactionSeconds": 0.6000000000000002,
+            "holdSeconds": 62.416666666664405,
             "epilogueSeconds": 64.9999999999976,
-            "otherSeconds": 0.24999999999999997,
-            "metres": 670.9872056008949
+            "otherSeconds": 0,
+            "metres": 463.14145983775745
           }
         ],
         "maxConcurrentInfected": 44,

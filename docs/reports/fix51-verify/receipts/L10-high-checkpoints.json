@@ -2,7 +2,7 @@
   "version": 1,
   "level": "L10",
   "tier": "high",
-  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
+  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
@@ -1098,15 +1098,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37",
+        "snapshotSha256": "e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3989.4677734375,
+            "x": 4012.91796875,
             "y": 0.7099999785423279,
-            "z": -22.817399978637695,
-            "yaw": -0.9969331639741618
+            "z": -55.752315521240234,
+            "yaw": -2.164758328038088
           },
           "gates": {},
           "racks": {
@@ -1130,14 +1130,14 @@
           "pickups": [],
           "removedPickups": [],
           "cure": false,
-          "bossHp": 1108.65,
+          "bossHp": 1116,
           "bossMode": "close"
         },
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3989.4677734375,
-            "z": -22.817399978637695
+            "x": 4012.91796875,
+            "z": -55.752315521240234
           },
           "gates": {},
           "racks": {
@@ -1162,7 +1162,7 @@
           "unexpectedPickups": [],
           "cure": false,
           "bossMode": "close",
-          "bossHp": 1108.65
+          "bossHp": 1116
         },
         "positionError": 0,
         "gateMatch": true,
@@ -1180,15 +1180,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37",
+        "snapshotSha256": "e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3989.4677734375,
+            "x": 4012.91796875,
             "y": 0.7099999785423279,
-            "z": -22.817399978637695,
-            "yaw": -0.9969331639741618
+            "z": -55.752315521240234,
+            "yaw": -2.164758328038088
           },
           "gates": {},
           "racks": {
@@ -1212,14 +1212,14 @@
           "pickups": [],
           "removedPickups": [],
           "cure": false,
-          "bossHp": 1108.65,
+          "bossHp": 1116,
           "bossMode": "close"
         },
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3989.4677734375,
-            "z": -22.817399978637695
+            "x": 4012.91796875,
+            "z": -55.752315521240234
           },
           "gates": {},
           "racks": {
@@ -1244,7 +1244,7 @@
           "unexpectedPickups": [],
           "cure": false,
           "bossMode": "close",
-          "bossHp": 1108.65
+          "bossHp": 1116
         },
         "positionError": 0,
         "gateMatch": true,
@@ -1262,15 +1262,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "54f48180fda07daa007a3ee604187963a886be224afc15ae6665e686c7246f37",
+        "snapshotSha256": "e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3989.4677734375,
+            "x": 4012.91796875,
             "y": 0.7099999785423279,
-            "z": -22.817399978637695,
-            "yaw": -0.9969331639741618
+            "z": -55.752315521240234,
+            "yaw": -2.164758328038088
           },
           "gates": {},
           "racks": {
@@ -1294,14 +1294,14 @@
           "pickups": [],
           "removedPickups": [],
           "cure": false,
-          "bossHp": 1108.65,
+          "bossHp": 1116,
           "bossMode": "close"
         },
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3989.4677734375,
-            "z": -22.817399978637695
+            "x": 4012.91796875,
+            "z": -55.752315521240234
           },
           "gates": {},
           "racks": {
@@ -1326,7 +1326,7 @@
           "unexpectedPickups": [],
           "cure": false,
           "bossMode": "close",
-          "bossHp": 1108.65
+          "bossHp": 1116
         },
         "positionError": 0,
         "gateMatch": true,
@@ -1344,8 +1344,8 @@
     "cure-complex: TypeError: Cannot read properties of undefined (reading 'id')"
   ],
   "control": {
-    "observed": "4ca7ceaf",
-    "control": "4ca7ceaf",
+    "observed": "9335b867",
+    "control": "9335b867",
     "identical": true
   }
 }

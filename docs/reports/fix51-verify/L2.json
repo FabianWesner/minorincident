@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L2",
-  "sourceHash": "bd8f91464a972c1cc12a1dc161ea4a73e543521be06aeb0be4fdfac345e07557",
-  "observerHash": "0e12b6aa6622f4e4587361e0129d9be05324c50953352a0a6f364cc094578aa7",
+  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
+  "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-28T21:25:18.728Z",
+  "generatedAt": "2026-11-29T01:59:23.319Z",
   "policies": [
     {
       "tier": "low",
@@ -136,7 +136,7 @@
         "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -348,7 +348,7 @@
         "notes": "PO: inspect low-L7-east-perimeter-z0.5.png at player center and the retained L1 Annex doorstep frame. Decide whether the stride/overlap reads as a coherent body. This is a visual-readability P, not a claim of a measured detached limb.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -417,7 +417,7 @@
         "notes": "The silhouette mechanism is directly measured and visibly reviewed. Pose-camera duplicate zoom requests and rejected APC fixture are excluded from additional coverage claims.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -772,7 +772,7 @@
         "notes": "PO decision: should the Kill-the-Mega objective ring follow the physically moving boss, or stay at the dispersal arena under the fixed-destination rule? Exact thing: cure-mega in L10/mega, source LevelTenFinale.update;510.898m observed span. L6 handoffs use fixed actionable gate spots, with the exit-platform fallback. This P concerns the moving target design, not missing performance evidence.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -829,7 +829,7 @@
         "notes": "PO: approve native story-camera zoom clamping and temporary direction-pin suppression while destination text remains. Retained exact full-size frames: L1-high/captures/accept-L1-deliver-t1030-high-z1.jpg (actual1.5) and accept-L1-escape-t5237-high-z1.jpg (actual1). Original firestation photo was inspected and then archived during raw cleanup; its digest/state remain in the receipt. No full five-step zoom1 PASS is claimed. Additional current-observer complete low repeat retains firestation-t6608-low-z1.jpg: requested zoom1, actual camera zoom/targetZoom1.5 at tick6609, fixed story framing. This supplies a new exact fire-station PO comparison; it does not claim unclamped zoom1 coverage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -991,7 +991,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1162,7 +1162,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1256,7 +1256,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1784,7 +1784,7 @@
         "notes": "Fresh complete native low/high, seeds1–3. Strict measured individual speed failures establish the global FAIL; no large visible babysitting or causal waiting failure is inferred from pace or stationary upper bounds.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1896,7 +1896,7 @@
         "notes": "Fresh visual counterexample, not a PO taste deferral. No pile-height PASS is inferred from placement lift alone.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -1949,7 +1949,7 @@
         "notes": "Production courier/input/attack systems in an explicit isolated presentation fixture. Physical Playwright keys and pointer only; no injected input frames. Aim assist disabled for the test.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2054,7 +2054,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2114,7 +2114,7 @@
         "notes": "PO: judge whether woman-B aftermath wander reads as a walking infected or an exaggerated crouch. Exact evidence: test-results/final-g/G-17/body-strips.jpg, wander0–7 against chase0–7; original wander4 retained. The prior setup rejected a high-page→low-tier swap and is excluded from qualification.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2171,7 +2171,7 @@
         "notes": "Explicit isolated perception fixtures, with courier/escort placement and paused director disclosed. Not a damage/difficulty or full-campaign console qualification. Prior finite-focus counterexample is freshly retested.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2335,7 +2335,7 @@
         "notes": "PASS applies to measured health/target/bar/clearance/closure clauses. Hidden seated passengers are intentional and do not render embedded in the hull. No new game code or geometry fixes. Earlier APC setup rejection does not qualify boarding; actual production route provides that evidence. Later low L10 follow lag is separately recorded under G27; exact full-footprint static query remains clear despite nav blockage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -2445,7 +2445,7 @@
         "notes": "Fixture setup is explicit; full campaign routes are separate. The cap-safe L5 producer is retained; the original setup errors remain in the first receipt.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3046,7 +3046,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3163,7 +3163,7 @@
         "notes": "Fresh measured FAIL; exact current native counterexample.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3231,7 +3231,7 @@
         "notes": "PO: exact low-L7-east-perimeter-z1.5.png, dark area outside and alongside the raised wall. Judge boundary finish/readability, with its zero-failure physical sweep as context.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3797,7 +3797,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -3947,7 +3947,7 @@
         "notes": "All20 level/quality cells complete by physical keyboard/mouse with zero console/page errors and zero objective skips; source and console observer hashes match. L10 low/high each use validated contiguous actual production Resume saves. High L9 uses the explicitly identified existing countryside route after the original road driver orbited; original incomplete trials remain archived. Protected player mode measures console stability, not mortal combat balance.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -4019,7 +4019,7 @@
         "notes": "Current source, both render tiers, native-sized original images opened. Representative authored human/prop/hat/seat fixtures plus the explicit heroine/adult comparison; not an exhaustive census of every campaign frame.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -4091,7 +4091,7 @@
         "notes": "Measured Codex blocking babysitting finding; required Opus/PO taste signoff is separate and is not claimed. This is a failure of one ordinary tested boarding position, not a claim that every human route stalls.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -4478,7 +4478,7 @@
         "notes": "Current frozen runtime source4e570db; pooled headless browsers, private port4783; screenshots remain under test-results. No runtime edits.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -4718,7 +4718,7 @@
         "notes": "Repro: run the v2-l2-light-L2-high/low opening capture command in docs/reports/v2-l2l4/README.md and inspect the doors-t...-z1 original frame before the crew-exit timestamp. Actual zoom 1.5 during this scene and continuous ride visibility remain open; frame is a counterexample to the visibility clause.",
         "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5139,7 +5139,7 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -5421,7 +5421,7 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -6092,7 +6092,7 @@
         "notes": "Numeric-only criterion; all evaluator clauses measured at both qualities on the frozen runtime source. No visual or route-readability inference.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -6473,7 +6473,7 @@
         ],
         "notes": "All measured row clauses are covered by fresh current-source native acceptance evidence.",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -6853,7 +6853,7 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -7040,7 +7040,7 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -7291,7 +7291,7 @@
         "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
         "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
     {
@@ -7346,7 +7346,7 @@
         "notes": "PO taste judgment requested; bounded opening and one street view per tier, not full-level visual coverage.",
         "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
         "freshness": "STALE",
-        "latestRelevantCommit": "ffe3508cab91de0ca43a2e8f75b309c6fcd048b8"
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     }
   ]
