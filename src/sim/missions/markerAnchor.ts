@@ -46,10 +46,12 @@ export function markerAnchor(mission: (Pick<Mission, 'state' | 'def'> & { world?
   const marker = mission?.state.marker;
   if (!mission || !marker) return null;
   if (mission.def.id === 'L10') {
-    const farm = mission.state.steps.farmstead?.status === 'active';
+    const farm = mission.state.steps.farmstead?.status === 'active', courierX = mission.world?.entities.get(1)?.transform.x;
     const restricted = mission.state.steps['restricted-zone']?.status === 'active';
     const next = (farm ? cureWeaponPickups.slice(0, 4) : restricted ? cureWeaponPickups.slice(4) : [])
-      .find(p => !mission.state.states[`found-${p.id}`]);
+      // v3-l8l10 D7: a find she has already walked past (the route runs east) no longer pulls the ring back behind her;
+      // guidance moves on to the next find ahead, then to the step's own destination.
+      .find(p => !mission.state.states[`found-${p.id}`] && !(courierX !== undefined && (mission.def.anchors[p.anchor]?.x ?? Infinity) < courierX - 15));
     if (next && mission.def.anchors[next.anchor]) return mission.def.anchors[next.anchor];
   }
   // The Mega is a combat target, not a destination. Keep the ring at the
