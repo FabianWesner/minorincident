@@ -451,8 +451,13 @@ export class Bicycle {
     if (b.motorbike) stopEngine(this.world, bike.id);
     if (b.motorbike) this.unboardCorgi(bike);
     if (b.motorbike && player.weapons && b.previousWeaponSelection) {
-      player.weapons.LEFT.index = b.previousWeaponSelection.left; player.weapons.RIGHT.index = b.previousWeaponSelection.right;
-      player.weapons.selectedSide = b.previousWeaponSelection.selectedSide; delete b.previousWeaponSelection;
+      // The rack can be replaced while she rides (a checkpoint restore or a mission loadout): an index
+      // from the old rack would select nothing and crash the next input, so it only returns when it still exists.
+      const w = player.weapons, saved = b.previousWeaponSelection, valid = (side: 'LEFT' | 'RIGHT', index: number) => index === -1 ? side === 'LEFT' : index >= 0 && index < w[side].rack.length;
+      if (valid('LEFT', saved.left)) w.LEFT.index = saved.left;
+      if (valid('RIGHT', saved.right)) w.RIGHT.index = saved.right;
+      if (valid('LEFT', saved.left) && valid('RIGHT', saved.right)) w.selectedSide = saved.selectedSide;
+      delete b.previousWeaponSelection;
     }
     delete player.riding;
     const x = at?.x ?? player.transform.x, z = at?.z ?? player.transform.z;

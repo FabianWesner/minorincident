@@ -1078,6 +1078,39 @@ async function bikeMountIntent(): Promise<void> {
   } finally { world.dispose(); }
 }
 
+test('motorbike dismount after the rack was replaced mid-ride keeps a valid selection (L10-15 checkpoint death)', () => motorbikeRackReplacedWhileRiding());
+
+async function motorbikeRackReplacedWhileRiding(): Promise<void> {
+  // L10-15 (2026-11-29): a mortal death on the motorbike leg dismounts after the checkpoint restored a
+  // smaller rack; the pre-ride selection index pointed past it and the next input threw in Loadout.input.
+  const world = new SimWorld(); await world.init(); world.loadScenario('combat-arena', 1);
+  try {
+    const bike = world.vehicles!.bicycle, player = world.entities.get(1)!;
+    world.combat!.setLoadout(['weapon.bat', 'weapon.shotgun', 'weapon.handgun'], ['weapon.kick', 'weapon.crowbar']);
+    player.weapons!.LEFT.index = 1; player.weapons!.RIGHT.index = 1; player.weapons!.selectedSide = 'RIGHT';
+    bike.spawnMotorbike({ x: player.transform.x + 1, z: player.transform.z }, Math.PI / 2);
+    world.setInput({ interact: true }); world.update(); world.setInput({ interact: false });
+    expect(bike.riding).toBe(true);
+    expect(player.weapons!.LEFT.index, 'mounting selects the handgun').toBe(2);
+    world.combat!.setLoadout(['weapon.fists'], ['weapon.kick']);
+    world.setInput({ interact: true }); world.update(); world.setInput({ interact: false });
+    expect(bike.riding, 'E dismounts').toBe(false);
+    for (const side of ['LEFT', 'RIGHT'] as const) expect(player.weapons![side].index, `${side} index stays inside the replaced rack`).toBeLessThan(player.weapons![side].rack.length);
+    expect(() => { for (let i = 0; i < 5; i++) { world.setInput({ selectedWeaponKey: 1 }); world.update(); } }).not.toThrow();
+    // An unchanged rack still gets the pre-ride selection back.
+    world.combat!.setLoadout(['weapon.bat', 'weapon.shotgun', 'weapon.handgun'], ['weapon.kick', 'weapon.crowbar']);
+    player.weapons!.LEFT.index = 1; player.weapons!.RIGHT.index = 1; player.weapons!.selectedSide = 'RIGHT';
+    world.tick += 30;
+    Object.assign(bike.entity!.transform, { x: player.transform.x + 1, z: player.transform.z });
+    bike.entity!.bicycle!.lockUntil = 0;
+    world.setInput({ interact: true }); world.update(); world.setInput({ interact: false });
+    expect(bike.riding).toBe(true);
+    world.setInput({ interact: true }); world.update(); world.setInput({ interact: false });
+    expect(bike.riding).toBe(false);
+    expect([player.weapons!.selectedSide, player.weapons!.LEFT.index, player.weapons!.RIGHT.index]).toEqual(['RIGHT', 1, 1]);
+  } finally { world.dispose(); }
+}
+
 async function motorbikeRide(): Promise<void> {
   const world = new SimWorld(); await world.init(); world.loadScenario('combat-arena', 1);
   try {
