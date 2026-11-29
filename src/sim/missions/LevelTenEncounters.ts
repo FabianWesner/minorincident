@@ -26,6 +26,12 @@ const pacedSetPieces = ['corn-field-horde', 'farmhouse-defense', 'shed-field-cro
 const pacedWaveSize = 5;
 /** A wave also opens once at most this many living members remain anywhere in the cohort. */
 const pacedWaveLiving = 2;
+/** PO 2026-11-08 route budget: ordinary infected alive at once outside the finale assault. */
+export const cureRouteBudget = 15;
+/** Budget left free by cohort admissions for the farm scares and story beats that admit on their own clocks. */
+const cureBeatHeadroom = 2;
+/** Replacement pressure tops up only to this many, so authored cohorts keep their headroom in the budget. */
+const curePressureBudget = 10;
 /** The charge gets a fresh escalation beat every four seconds. */
 const assaultWavePeriod = 240;
 /** The staged opening cohort gets one full half-minute to meet the courier before charging. */
@@ -131,6 +137,12 @@ export class LevelTenEncounters {
     });
     world.events.on('sim.tick', event => { if (event.type === 'sim.tick') this.pressure(event.tick); });
   }
+  /** Living (or recoverable) ordinary infected, excluding the Mega: the L10-04 route budget's measure. */
+  private ordinaryAlive(): number {
+    let n = 0;
+    for (const e of this.world.infected!.active) if (!e.corpse && !e.infected?.pursuit && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)) n++;
+    return n;
+  }
   snapshot(): CureEncounterState { return structuredClone({ ...this.state, pressureTick: this.world.tick }); }
   restore(value: unknown): void {
     const heldEntrySlot = this.state.finaleEntrySlot ? 1 : 0;
@@ -223,7 +235,8 @@ export class LevelTenEncounters {
     for (const e of ai.active) if (e.health.current > 0 && e.infected && !e.infected.cureRegion && !e.infected.pursuit &&
         Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 60) hunting++;
     if (hunting >= 3) return;
-    const room = () => ai.pool.length > 0 && ai.director.count < ai.director.cap - ai.director.reserved - ai.director.pendingTurns - 1;
+    let ordinary = this.ordinaryAlive();
+    const room = () => ai.pool.length > 0 && ai.director.count < ai.director.cap - ai.director.reserved - ai.director.pendingTurns - 1 && ordinary < curePressureBudget;
     if (!room() || !chunks.resident(at.x, at.z)) return;
     for (const offset of ai.director.tier === 'low' ? [-7, -5, -3, -1, 1, 3, 5, 7] : [-11, -9, -7, -5, -3, -1, 1, 3, 5, 7, 9, 11]) {
       if (!room()) break;
@@ -231,7 +244,7 @@ export class LevelTenEncounters {
         (x, z) => !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe('infected.sprinter', { x, z }), 33);
       if (!point) continue;
       const id = ai.spawn('infected.sprinter', point, { state: 'chase' });
-      ai.pursueTarget(id, 1);
+      ai.pursueTarget(id, 1); ordinary++;
     }
   }
   update(): void {
@@ -400,6 +413,20 @@ export class LevelTenEncounters {
     for (const kit of cureMedkits) {
       if (this.state.medkits[kit.id] || !chunks.resident(...kit.at)) continue;
       this.state.medkits[kit.id] = w.pickups!.spawn('medkit', { x: kit.at[0], z: kit.at[1] });
+    }
+    // A closed roadblock opens only once its whole cohort is down. While the courier fights on foot at the
+    // barrier, members hanging back (the quarantine hazmat 50–70 m behind her in 'alerted', the hospital nurse)
+    // are re-sent at her live position every 5 s, so the gate fight ends as a fight instead of a 2–3 minute
+    // wait at a shut gate (low/complete trace: 180 s at the field hospital; one hazmat holding the quarantine gate).
+    if (w.tick % 300 === 0) for (const group of curePaceEncounters) {
+      const gateId = this.state.roadblockGates?.[group.id], gate = gateId === undefined ? undefined : w.entities.get(gateId);
+      if (!gate?.interactable || gate.interactable.open || !this.state.roadblockDismounted?.[group.id]) continue;
+      if (Math.hypot(gate.transform.x - player.transform.x, gate.transform.z - player.transform.z) > 40) continue;
+      for (const slot of cureEncounterSlots(group, ai.director.tier)) {
+        const id = this.state.spawned[`${slot.key}:0`], e = id === undefined || id === RETIRED_SLOT ? undefined : w.entities.get(id);
+        if (e && e.health.current > 0 && !e.corpse && !e.emerging && Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 25)
+          ai.press(e.id, 1, w.tick + 600, undefined, true);
+      }
     }
     // Authored groups retain ordinary attacks, but never lapse into an idle line ahead of an approaching courier.
     for (const e of ai.active) if (e.health.current > 0 && e.infected?.cureRegion && !e.infected.pursuit &&
@@ -571,6 +598,10 @@ export class LevelTenEncounters {
         // Keep one journey slot available before the next warning, otherwise
         // old hunters fill the cap and every later authored ambush is starved.
         const scareReserve = assault ? pendingScares : Math.max(1, pendingScares);
+        // L10-04 route budget: an authored cohort member defers (its stable slot waits) while the route already holds
+        // the budgeted number of ordinary infected. The assault's opening wave staged before the console press shares
+        // the same budget; once the charge runs, the assault keeps its own reserved finale crowd.
+        if ((!assault || !mission.state.states['charge-active']) && this.ordinaryAlive() >= cureRouteBudget - cureBeatHeadroom) continue;
         if (this.state.spawned[key] || !ai.pool.length || ai.director.count >= ai.director.cap - ai.director.reserved + (assault ? this.assaultReservation : 0) - ai.director.pendingTurns - scareReserve) continue;
         if (slot.archetype === 'infected.dog' && ai.active.filter(e => e.archetype === slot.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= (assault ? 4 : 2)) continue;
         if (assault && slot.archetype === 'infected.brute' && ai.active.filter(e => e.archetype === slot.archetype && e.health.current > 0).length >= 2) continue;
