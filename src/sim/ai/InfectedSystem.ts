@@ -17,7 +17,7 @@ import { noise } from '../../data/noise';
 import { INFECTED_TOUGHNESS, infectedHumanBite, infectedSpecialMoves, infectedSpecialRecoveryTicks, type InfectedSpecialMove, infectedDef, infectedRecovery, l1ReactionS, l1SpeedTier, l1TierSpeed, validateInfected, type InfectedSpeedTier } from '../../data/infected';
 import { l1v2 } from '../../data/l1v2';
 import { l3 } from '../../data/l3';
-import { l4InfectedArchetypes } from '../../data/l4';
+import { l4, l4InfectedArchetypes } from '../../data/l4';
 import { isOutbreakDistrict } from '../../levels/districts/types';
 import type { DistractionEvent, HumanTarget, HumanTargetQuery } from '../outbreak/types';
 import { Perception, WorldHumans } from './Perception';
@@ -1100,8 +1100,13 @@ export class InfectedSystem {
     const b = e.infected!, c = e.combat!, tick = this.world.tick, getUp = Math.round(infectedRecovery.getUpS * 60);
     // L4 low (downed excluded from the living cap): a get-up is an admission and waits for a free living slot.
     if (this.director.downedExcluded && !this.director.recoveryRoom()) { b.recoverAt = tick + 30; return; }
-    // Tent residents wait for a clear footprint before visibly standing back up.
-    if (this.world.scenario === 'L4' && e.emerging && !this.world.solids.clear(e.transform, e.combat!.radius, e.id)) return;
+    // Tent residents (and, 11-29, any L4 body: a sprinter got up inside a passing butcher) wait for a clear footprint
+    // before visibly standing back up. Inside the plaza perimeter a body still covered 2 s past its get-up shifts to a
+    // clear spot within 1 m (a crowd standing on it must not keep the L4-06 horde down for good); outside, by the
+    // perimeter walls and breach mouths, it keeps waiting (a shifted body there can lose its entrance route).
+    const per = l4.perimeter, plaza = e.transform.x >= per.x0 && e.transform.x <= per.x1 && e.transform.z >= per.z0 && e.transform.z <= per.z1;
+    if (this.world.scenario === 'L4' && !this.world.solids.clear(e.transform, e.combat!.radius, e.id)
+      && (e.emerging || !plaza || tick < b.recoverAt + 120 || !this.world.solids.relocate(e, { ...e.transform }, 'infected.recover', 1))) return;
     e.health.current = e.health.max; b.recoverAt = -1; b.downedAt = undefined; b.deadAt = -1; b.grabUntil = 0; b.until = 0; b.cooldown = tick + getUp; b.targetId = 0; b.heardTargetId = 0;
     // The risen body now holds a living slot: shrink the elastic low-tier reservations to keep the caps.
     if (this.director.downedExcluded) this.director.clampReserved();
@@ -1166,7 +1171,6 @@ export class InfectedSystem {
   private l1Rng: Rng | null = null;
   private readonly tierStart = { frail: 0, average: 0, athletic: 0 };
   private readonly tierCount = { frail: 0, average: 0, athletic: 0 };
-  private readonly recentTurns: number[] = [];
   /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
   configureL1v2(humans?: HumanTargetQuery): Perception {
     if (!this.l1) {
@@ -1525,8 +1529,10 @@ export class InfectedSystem {
   /** A normal melee hit on a following L3 squad officer (Damage ignores civilians): same damage as on the courier; the last hit kills. */
   private hitL3Officer(e: EntitySnapshot, target: EntitySnapshot, amount: number): void {
     const prev = target.health.current; target.health.current = Math.max(0, prev - amount);
-    if (target.health.current <= 0 && target.civilian) { target.civilian.state = 'finished'; target.civilian.entered = this.world.tick; target.civilian.story = null; }
-    this.world.events.emit({ type: 'infected.attack', tick: this.world.tick, sourceId: e.id, attackId: e.infected!.attackId, targetId: target.id, special: e.infected!.special, amount: prev - target.health.current });
+    const amountDealt = prev - target.health.current;
+    // PO 11-29: the last hit turns him like a bite (fatalByInfected); he only stays dead where turning is impossible.
+    if (target.health.current <= 0 && target.civilian && !this.world.npcs?.civilians.outbreak?.fatalByInfected(target, e.id)) { target.civilian.state = 'finished'; target.civilian.entered = this.world.tick; target.civilian.story = null; }
+    this.world.events.emit({ type: 'infected.attack', tick: this.world.tick, sourceId: e.id, attackId: e.infected!.attackId, targetId: target.id, special: e.infected!.special, amount: amountDealt });
   }
   private woundL3Officer(target: EntitySnapshot, biter: EntitySnapshot): boolean {
     const squad = this.world.scenario === 'L3' ? this.world.missions?.state.l3?.squad : undefined;
@@ -1565,21 +1571,9 @@ export class InfectedSystem {
     if (bitten && victim && target && this.world.l7Encounters?.woundFollower(target, e)) bitten = false;
     if (bitten && victim && target && this.woundL3Officer(target, e)) bitten = false;
     if (bitten && victim && (!target || !isCorgi(target) && !storyProtected(this.world, target))) {
-      while (this.recentTurns.length && tick - this.recentTurns[0] > l1Ticks(l1v2.civilians.transformS + l1v2.civilians.transformJitterS)) this.recentTurns.shift();
-      // At the cap a bite kills instead of turning (L1 section 5.9): L1/L2 60 high / 30 low; a strict level cap (L3: 80 / 40).
-      const cap = this.director.strict || target?.civilian?.zooAnimal ? this.director.cap : this.director.tier === 'low' ? l1v2.director.capLow : l1v2.director.capHigh;
-      const l2 = this.world.missions?.state.l2;
-      const rescueTurns = !!l2?.doorsOpenAt && tick - l2.doorsOpenAt <= 90 * 60;
-      const crewTurns = rescueTurns ? l2!.crewIds.filter(id => {
-        const crew = this.world.entities.get(id); return !!crew?.infection || !!crew?.infected;
-      }).length : 2;
-      const crewSlots = rescueTurns ? Math.max(0, 2 - crewTurns) : 0;
-      const isFirefighter = rescueTurns && l2!.crewIds.includes(victimId);
-      const reserved = rescueTurns && isFirefighter ? 0 : this.director.reserved + crewSlots;
-      const turns = this.director.count + this.recentTurns.length < cap - reserved;
-      if (turns) this.recentTurns.push(tick);
       if (this.l1!.humans instanceof WorldHumans) this.l1!.humans.bitten.add(victimId);
-      this.world.events.emit({ type: 'outbreak.bite', tick, sourceId: e.id, targetId: victimId, position: { x: victim.x, z: victim.z }, turns });
+      this.world.events.emit({ type: 'outbreak.bite', tick, sourceId: e.id, targetId: victimId, position: { x: victim.x, z: victim.z }, turns: true });
+      // PO 11-29: every bite turns; at a full infected cap the body waits for a free slot (Outbreak.transform).
     }
     // Back to the closest visible human at once (switch back to the player after a bite); else look around.
     brain.mode = 'wander'; b.state = 'wander'; brain.targetId = 0; brain.hasGoal = false;

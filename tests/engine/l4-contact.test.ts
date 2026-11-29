@@ -360,6 +360,29 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
         origin: { x: e.transform.x + 3, z: e.transform.z }, direction: { x: -1, z: 0 }, base: 1, multiplier: 1, type: 'bullet', knockback: 0, stagger: 0 }), `converted ${model} takes flank damage`).toBeGreaterThan(0);
       ai.release(e);
     }
+    {
+      // PO 11-29: an infected blow that empties a human turns it (same entity) instead of leaving a body; at a full
+      // cap the body waits down with open eyes and rises once a slot frees.
+      const human = world.entities.get(outbreak.spawnPedestrian({ x: -16, z: 3 }, { model: 'npc.civilian-man-a' }))!;
+      const brute = world.entities.get(ai.spawn('infected.brute', { x: -18, z: 3 }))!;
+      const tick0 = world.tick;
+      human.health.current = 5;
+      world.combat!.damage.apply({ attackId: 912_001, actionId: 'infected.charge', sourceId: brute.id, targetId: human.id, origin: brute.transform,
+        direction: { x: 1, z: 0 }, base: 30, multiplier: 1, type: 'melee', knockback: 0, stagger: 0, knockdownTicks: 72 });
+      expect(human.infection, 'a fatal infected hit starts the turn').toBeDefined();
+      expect(human.civilian!.state).not.toBe('finished');
+      ai.release(brute);
+      const slot = vi.spyOn(outbreak as unknown as { riseSlot(e: EntitySnapshot): boolean }, 'riseSlot').mockReturnValue(false);
+      try {
+        for (let i = 0; i < 300; i++) { outbreak.update(); world.tick++; }
+        expect(human.infection?.phase, 'no slot: the body waits with open eyes').toBe('eyes');
+        expect(human.infection?.holdUntil).toBeGreaterThan(world.tick);
+      } finally { slot.mockRestore(); }
+      for (let i = 0; i < 120 && !human.infected; i++) { outbreak.update(); world.tick++; }
+      expect(human.infected, 'a freed slot lets the waiting body rise').toBeDefined();
+      ai.release(human);
+      world.tick = tick0;
+    }
     const soldier = world.entities.get(mission.state.l4!.soldierIds[1])!;
     Object.assign(soldier.transform, { x: -15, z: 5 });
     // A healthy shielded threat stays eligible beyond the ordinary 15 m

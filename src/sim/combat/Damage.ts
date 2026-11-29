@@ -211,6 +211,8 @@ export class Damage {
       else if (this.world.tick < (brain.staggerReady ?? 0)) hit = { ...hit, stagger: 0, knockback: 0, knockdown: false, knockdownTicks: 0 };
       else brain.staggerReady = this.world.tick + (heavy ? 90 : 48);
     }
+    // PO 11-29: a human already turning is one of them; an infected blow must not "finish" the body on the ground.
+    if (target.infection && source.infected) return 0;
     const alphaSoldierHit = source.archetype === 'infected.alpha' && target.civilian?.ally?.role === 'soldier';
     if (target.civilian && !alphaSoldierHit && !hardHit && !hit.knockdownTicks && !(hit.stagger > 0 && hit.actionId.startsWith('infected.'))) { this.world.npcs?.civilians.hit(target, hit.type); if (hit.type === 'explosive' && hit.knockback > 0) this.world.npcs?.moveStep(target, hit.direction.x * hit.knockback, hit.direction.z * hit.knockback); return 0; }
     if (target.companion) { this.world.npcs?.companion.hit(target, hit.base * hit.multiplier); return 0; }
@@ -275,6 +277,9 @@ export class Damage {
     const event = { tick: this.world.tick, attackId: hit.attackId, actionId: hit.actionId, sourceId: hit.sourceId, targetId: hit.targetId, position: { ...target.transform }, direction: { ...hit.direction }, knockback, amount, damageType: hit.type, ...((hit.type === 'vehicle' || hit.type === 'prop') ? { cause: hit.type } : {}) };
     this.world.events.emit({ ...event, type: 'combat.hit', ...(shieldBlocked ? { blocked: true } : {}), ...(shieldGlance ? { shieldGlance: true } : {}), ...(shieldBreak ? { shieldBreak: true } : {}) });
     if (amount > 0 || megaReact) {
+      // PO 11-29: a human an infected hits to 0 HP turns (same entity, ~3 s) instead of dying; fatalByInfected
+      // leaves it at 1 HP, so none of the 'finished' branches below apply.
+      if (target.civilian && target.health.current === 0 && source.infected) this.world.npcs?.civilians.outbreak?.fatalByInfected(target, source.id);
       const megaDowned = !!source.infected?.pursuit && (target.survivor?.knockdown?.until ?? 0) > this.world.tick;
       if (hit.knockdownTicks && target.survivor && !megaDowned) target.survivor.knockdown = { started: this.world.tick, until: Math.max(target.survivor.knockdown?.until ?? 0, this.world.tick + hit.knockdownTicks) };
       if ((hit.knockdownTicks || hit.knockdown) && target.combat && !megaDowned) target.combat.staggerUntil = Math.max(target.combat.staggerUntil, this.world.tick + (hit.knockdownTicks ?? 90));

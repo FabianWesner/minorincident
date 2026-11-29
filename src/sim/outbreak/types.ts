@@ -36,6 +36,9 @@ export interface InfectionState {
   startedTick: number;
   endsTick: number;
   biteSourceId: number;
+  /** PO 11-29: set when the body is ready to rise but the infected cap is full; it waits (down, eyes open) for a
+   * free slot and stays dead only if none frees before this tick. */
+  holdUntil?: number;
 }
 export type SpeedTier = 'frail' | 'average' | 'athletic';
 
