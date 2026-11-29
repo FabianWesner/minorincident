@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { runLevel, type RunnerLevel, type LevelReport } from '../../sim-runner/levels';
 import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
+import { l5 } from '../../../src/data/l5';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { ThreatObserver } from '../threat/observer';
@@ -69,7 +70,7 @@ export async function probeLevel(level: RunnerLevel, tier: Tier, policy: NativeR
           world.applyInput = (frame, scheme) => {
             const m = world.missions!, s = m.state;
             const stop = level === 'L1' ? s.l1?.phase === 'spread' : level === 'L2' ? !!s.l2?.doorsOpenAt : level === 'L3' ? s.l3?.phase === 'attack' : level === 'L4' ? s.l4?.phase === 'war'
-              : level === 'L5' ? s.l5?.phase === 'search' : level === 'L6' ? s.l6?.phase === 'first' || s.l6?.phase === 'fails' : level === 'L7' ? !!world.l7Encounters?.state.started
+              : level === 'L5' ? !!s.l5?.survivors.some(r => r.key === l5.firstRescue.route[0] && r.status !== 'hidden') : level === 'L6' ? s.l6?.phase === 'first' || s.l6?.phase === 'fails' : level === 'L7' ? !!world.l7Encounters?.state.started
                 : level === 'L8' ? !!m.l8?.state.breachedAt : level === 'L10' ? !!s.states['charge-active'] : false;
             applyInput(stop ? emptyInput() : frame, scheme);
           };
