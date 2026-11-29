@@ -60,9 +60,8 @@ export function objectiveText(mission: Mission, fallback: string): string {
   if (mission.def.l8) {
     const zoo=mission.l8!, seated=w.vehicles!.active===zoo.state.carId;
     if (zoo.protecting()) {
-      const group = [w.entities.get(1)!, ...zoo.followers()];
-      const threatened = w.infected!.active.some(e => e.health.current > 0 && !e.hidden && group.some(member => Math.hypot(e.transform.x - member.transform.x, e.transform.z - member.transform.z) < 15));
-      return threatened ? 'Protect the group!' : 'Stay with the group';
+      // c8-D3: one stable message for the whole hold (it used to flip with the nearest-infected distance every 5-7 s).
+      return 'Protect the group!';
     }
     if (l8SanctuaryResting(mission)) return 'Rest at the plaza with the group';
     if (zoo.state.departureFrom) return 'Something is following you.';

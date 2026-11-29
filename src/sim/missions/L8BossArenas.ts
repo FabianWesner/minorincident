@@ -401,6 +401,7 @@ export class L8BossArenas {
         if (!stuck || distance(e.transform, stuck) > .25) boss.approachProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
         else if (w.tick - stuck.at >= 90) {
           delete boss.approachProgress; b.path.length = 0; b.goal = -1;
+          if (arena.id === 'gorilla' && w.solids.sweep(e, { x: (p.transform.x - e.transform.x) / (gap || 1), z: (p.transform.z - e.transform.z) / (gap || 1) }, 2, e.combat!.radius, false, false) < .3 && this.unwedge(e, p.transform)) return true;
           if (gap <= radius + 2) { delete boss.approach; this.start(e, move, 40, 0, radius + 2); return true; }
           delete boss.approach;
           if (w.infected!.props.nearestObject(e, 25, true)) { boss.barrage = 3; this.scavenge(e); } else this.start(e, move, 40, 0, radius);
@@ -435,7 +436,7 @@ export class L8BossArenas {
           // rather than spending the whole phase trying to walk through cover.
           delete boss.scavengeId; delete boss.scavengeProgress; boss.barrage = 0;
           b.path.length = 0; b.goal = -1;
-          if (arena.id === 'gorilla') boss.approach = 'gorilla.pound';
+          if (arena.id === 'gorilla') { this.unwedge(e, p.transform); boss.approach = 'gorilla.pound'; }
           else this.start(e, 'monkey.grab', 48, 10, .8);
           return true;
         }
@@ -595,7 +596,28 @@ export class L8BossArenas {
     this.w.solids.wrote(e, 'l8.monkey-roof');
     Object.assign(e.transform, { x: t.from.x + (t.to.x - t.from.x) * f, y: t.from.y + (t.to.y - t.from.y) * f + Math.sin(Math.PI * f) * 2, z: t.from.z + (t.to.z - t.from.z) * f });
     this.w.spatial.set(e.id, e.transform.x, e.transform.z);
-    if (f === 1) { boss.roof = t.roof; e.infected!.perched = t.roof; delete boss.traversal; }
+    if (f === 1) {
+      boss.roof = t.roof; e.infected!.perched = t.roof; delete boss.traversal;
+      // c8-D1: the descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
+      // for minutes. Settle on the nearest clear floor instead.
+      if (!t.roof) this.w.solids.relocate(e, { x: t.to.x, y: .7, z: t.to.z }, 'l8.gorilla-landing', 6);
+    }
+  }
+  /** c8-D1: a body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
+   * with a free line toward the courier, at most 4.5 m away, so the fight always advances. */
+  private unwedge(e: EntitySnapshot, goal: { x: number; z: number }): boolean {
+    const w = this.w, r = actorRadius(e), i = e.infected!; i.path.length = 0; i.goal = -1;
+    const gx = goal.x - e.transform.x, gz = goal.z - e.transform.z, gd = Math.hypot(gx, gz) || 1;
+    let best: { x: number; z: number } | null = null, bestScore = -Infinity;
+    for (const ring of [1.5, 2.5, 3.5, 4.5]) for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, c = { x: e.transform.x + Math.cos(a) * ring, z: e.transform.z + Math.sin(a) * ring };
+      if (!w.solids.clear({ x: c.x, y: .7, z: c.z }, r + .15, e.id, false)) continue;
+      const dx = goal.x - c.x, dz = goal.z - c.z, d = Math.hypot(dx, dz) || 1, probe = { ...e, transform: { ...e.transform, x: c.x, z: c.z } } as EntitySnapshot;
+      const free = w.solids.sweep(probe, { x: dx / d, z: dz / d }, Math.min(3, d), r, false, false);
+      const score = Math.min(free, 3) * 2 + (gd - d) - ring * .3;
+      if (free >= 1.5 && score > bestScore) { best = c; bestScore = score; }
+    }
+    return !!best && w.solids.relocate(e, { x: best.x, y: .7, z: best.z }, 'l8.gorilla-unwedge', .5);
   }
   private scavenge(e: EntitySnapshot): void {
     const object = this.w.infected!.props.nearestObject(e, 25, (e.infected!.arenaBoss!.barrage ?? 0) > 0);
