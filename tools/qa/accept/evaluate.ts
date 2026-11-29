@@ -31,6 +31,22 @@ const attackRows: Record<string, { id: string; phase: string; first?: number; ra
 
 /** Each clause states its limited scope. Passing a subset never closes a compound source row. */
 export function evaluate(receipt: NativeReceipt, path: string): Clause[] {
+  const base = evaluateSeed(receipt, path);
+  if (receipt.level !== 'L5' || !receipt.seedReceipts?.length) return base;
+  // PO 2026-11-29 ("Yes, 2-of-3 seeds"): the L5 combat, route-density, follower-formation and rescue clauses keep their unchanged
+  // targets and pass when 2 of 3 valid seeds (1 = this receipt, 2 and 3 = seedReceipts) meet them. A seed is valid when the clause was measured.
+  const extras = receipt.seedReceipts.map(extra => ({ seed: extra.seed, checks: evaluateSeed({ ...extra, seedReceipts: undefined }, path) }));
+  const voted = (check: Clause) => check.id === 'L5-05' || check.id === 'L5-09' || check.id === 'L5-08' && /^(non-combat follower share|calm straight-walk)/.test(check.clause);
+  return base.map(check => {
+    if (!voted(check)) return check;
+    const rows = [{ seed: receipt.seed, check }, ...extras.map(extra => ({ seed: extra.seed, check: extra.checks.find(other => other.id === check.id && other.clause === check.clause) }))];
+    const vote = l3SeedVerdict(rows.map(row => ({ seed: row.seed, valid: !!row.check && row.check.status !== 'NOT CHECKED', pass: !row.check || row.check.status === 'NOT CHECKED' ? null : row.check.status === 'PASS' })));
+    return { ...check, status: vote.pass === undefined ? 'NOT CHECKED' : vote.pass ? 'PASS' : 'FAIL',
+      value: { vote: `${vote.within}/${vote.measured}`, seeds: rows.map(row => ({ seed: row.seed, status: row.check?.status ?? 'NOT CHECKED', value: row.check?.value ?? null })) },
+      target: `${check.target}; 3 seeds, 2 of 3 valid seeds pass (PO 2026-11-29)` } as Clause;
+  });
+}
+function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
   const checks: Clause[] = [];
   const add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined, evidencePath = path) => {
     checks.push({ id, clause, level: receipt.level, tier: receipt.tier, policy: receipt.policy, status: pass === undefined ? 'NOT CHECKED' : pass ? 'PASS' : 'FAIL', value, target, receipt: evidencePath });

@@ -24,6 +24,8 @@ export interface NativeReceipt {
   /** L3-06 army line over seeds 1–3 (complete policy only; tools/qa/threat/l3ArmyLine.ts). */
   l3Army?: ArmyLineVerdict;
   followerPaceSeeds?: FollowerPaceSeed[];
+  /** L5 only (PO 2026-11-29: combat/follower/reach rows pass on 2 of 3 seeds): full receipts of seeds 2 and 3 under the same policy. */
+  seedReceipts?: NativeReceipt[];
 }
 function hashFiles(paths: string[]): string {
   const hash = createHash('sha256');
@@ -44,14 +46,14 @@ function sourceRevision(): string {
 
 /** Ordinary production bots, plus a separately labelled survival-protected stationary policy.
  * The stationary policy reaches its phase by ordinary input and then releases all controls. */
-export async function probeLevel(level: RunnerLevel, tier: Tier, policy: NativeReceipt['policy'], identity = provenance()): Promise<NativeReceipt> {
-  const receipt: NativeReceipt = { version: 2, level, tier, policy, seed: 1, ...identity, generatedAt: new Date().toISOString(), run: null, observation: null, threat: null, nativeStateHash: null, error: null };
+export async function probeLevel(level: RunnerLevel, tier: Tier, policy: NativeReceipt['policy'], identity = provenance(), seed = 1): Promise<NativeReceipt> {
+  const receipt: NativeReceipt = { version: 2, level, tier, policy, seed, ...identity, generatedAt: new Date().toISOString(), run: null, observation: null, threat: null, nativeStateHash: null, error: null };
   const campaign = level === 'L1' ? newCampaign('female', 1) : preset(`${level}-default` as ProgressionPreset);
-  campaign.settings.quality = tier;
+  campaign.settings.quality = tier; if (seed !== 1) campaign.seed = seed;
   let acceptance: AcceptanceObserver | undefined, threat: ThreatObserver | undefined, hold: L4HoldCensus | undefined;
   const maxSeconds: Partial<Record<RunnerLevel, number>> = { L1: 360, L2: 240, L3: 90, L4: 250, L5: 240, L6: 360, L7: 240, L8: 180, L10: 1800 };
   try {
-    receipt.run = await runLevel(level, 'complete', 1, policy === 'stationary' ? maxSeconds[level] : undefined, 'auto', campaign, undefined, 0, {
+    receipt.run = await runLevel(level, 'complete', seed, policy === 'stationary' ? maxSeconds[level] : undefined, 'auto', campaign, undefined, 0, {
       quality: tier, passive: policy === 'stationary', passiveHoldSeconds: level === 'L10' ? 240 : undefined,
       beforeBegin: world => {
         if (level === 'L8' && process.env.L8_NATIVE_PROGRESS) world.events.on('sim.tick', () => { if (world.tick % 1800 === 0) console.log(JSON.stringify({ nativeProgress: policy, tier, tick: world.tick, at: world.entities.get(1)!.transform, hp: world.entities.get(1)!.health.current, arenas: world.missions!.l8!.state.arenas.map(a => ({ id: a.id, phase: a.phase, turned: a.ids.filter(id => !!world.entities.get(id)?.infected).length, living: a.ids.filter(id => (world.entities.get(id)?.health.current ?? 0) > 0).length })) })); });
@@ -80,6 +82,7 @@ export async function probeLevel(level: RunnerLevel, tier: Tier, policy: NativeR
       },
     });
   } catch (error) { receipt.error = error instanceof Error ? error.stack ?? error.message : String(error); }
+  if (level === 'L5' && seed === 1) { receipt.seedReceipts = []; for (const extra of [2, 3]) receipt.seedReceipts.push(await probeLevel(level, tier, policy, identity, extra)); }
   if (level === 'L3' && policy === 'complete') {
     const army = receipt.threat?.l3Squad?.army ?? null;
     const checkpoint = receipt.threat?.phases.find(phase => phase.key === 'step/checkpoint');
