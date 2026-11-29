@@ -347,8 +347,8 @@ export class LevelOneOutbreak {
     return e.id;
   }
 
-  private pendingTurns(): number {
-    let n = 0; for (const e of this.mission.world.entities.iterate()) if (e.infection) n++; return n;
+  private pendingTurns(waiting = true): number {
+    let n = 0; for (const e of this.mission.world.entities.iterate()) if (e.infection && (waiting || e.infection.holdUntil === undefined)) n++; return n;
   }
 
   /** Small, fixed street groups (PO 10-10), using L3's off-screen population and wander leash.
@@ -403,7 +403,10 @@ export class LevelOneOutbreak {
     // A checkpoint load keeps the door open (the world map is not part of the mission snapshot).
     if (house.ids.length) world.openDoor(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick - 60);
     for (const id of walkResidents(world, house, tick)) ai.rush(id, { x: p.x, z: p.z }, tick + story.exitSearchS * TICKS);
-    if (house.ids.length >= h.count || tick < house.next || !ai.pool.length || ai.director.count + this.pendingTurns() >= ai.director.cap) return;
+    if (house.ids.length >= h.count || tick < house.next || !ai.pool.length) return;
+    // L1-14: the residents outrank bodies turning or waiting to rise (they wait, Outbreak.transform); at a full cap (turns may have used the
+    // reservation before the house was picked) a downed or idle off-screen street infected makes room. Cap unchanged.
+    if (ai.director.count >= ai.director.cap && !(ai.director.count - 1 < ai.director.cap && outbreak?.makeRoom())) return;
     const rng = new Rng(world.seed, `l1-house-${house.ids.length}`);
     emergeResident(world, house, tick);
     ai.director.reserved = Math.max(0, h.count - house.ids.length);

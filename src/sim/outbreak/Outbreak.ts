@@ -636,10 +636,15 @@ export class Outbreak {
     // L2 reserves two of the already-authored rescue arrivals for firefighter
     // conversions. Other pedestrians cannot consume that headroom first.
     const crewSlots = rescueTurns ? Math.max(0, 2 - crewTurns) : 0;
-    const reserved = rescueTurns && l2!.crewIds.includes(victim.id) ? 0 : crewSlots;
+    // L1: once the garage house is picked, its residents (L1-14) keep their reserved slots; before that a turn may use them.
+    const houseSlots = this.world.scenario === 'L1' && this.world.missions?.state.l1?.house?.house ? ai.director.reserved : 0;
+    const reserved = (rescueTurns && l2!.crewIds.includes(victim.id) ? 0 : crewSlots) + houseSlots;
     if (!ai.pool.length) return false;
-    const count = ai.director.count;
-    return count < ai.director.cap - reserved || count - 1 < ai.director.cap - reserved && this.yieldDownedSlot();
+    const count = ai.director.count, limit = ai.director.cap - reserved;
+    if (count < limit) return true;
+    if (count - 1 < limit && this.yieldDownedSlot()) return true;
+    // L1 streets: swap with an idle street infected far off-screen (the count stays where it is).
+    return count <= limit && this.retireForTurn();
   }
   /** Strict levels keep a slot for every downed infected until it gets up, so a full cap rarely frees one. A turned
    * human outranks that get-up: the ordinary downed body that would get up last stays down for good (corpses persist),
@@ -654,6 +659,25 @@ export class Outbreak {
     }
     if (!pick) return false;
     pick.infected!.recoverAt = -1; return true;
+  }
+  /** A free slot for an authored arrival at a full cap: a downed body stays down, else (L1) an idle off-screen street infected retires. */
+  makeRoom(): boolean { return this.yieldDownedSlot() || this.retireForTurn(); }
+  private retireForTurn(): boolean {
+    const ai = this.world.infected!; let pick: EntitySnapshot | undefined;
+    // L1 streets: a street infected far off-screen and not hunting anyone gives way to the human turning in view (L4/L6 retire their
+    // distant fillers for authored cohorts the same way). The living count and the cap stay unchanged.
+    if (this.world.scenario !== 'L1') return false;
+    const player = this.world.entities.get(1)?.transform; if (!player) return false;
+    let far = 0;
+    for (const a of ai.active) {
+      const b = a.infected, d = player ? Math.hypot(a.transform.x - player.x, a.transform.z - player.z) : 0;
+      if (!b || a.health.current <= 0 || a.hidden || a.emerging || a.corpse || a.pendingAdmission || b.scripted || b.arenaBoss || b.pursuit || b.specialAttack || a.combat?.attacking
+        || a.archetype === 'infected.alpha' || ['chase', 'attack', 'bite', 'grab'].includes(b.state) || ['chase', 'bite'].includes(b.l1?.mode ?? '') || d <= 30 || d <= far
+        || !ai.director.offscreen(a.transform, a.transform.y - .7)) continue;
+      far = d; pick = a;
+    }
+    if (!pick) return false;
+    ai.release(pick); return true;
   }
   private bite(e: EntitySnapshot, attacker: EntitySnapshot): void {
     if (!combatHeightReachable(attacker, e)) { this.rescued(e); return; }
