@@ -536,7 +536,8 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       number('L10-01', 'first-minute dog peak', first.ticks >= 3599 ? first.dogPeak : null, 0, 0);
       number('L10-01', 'first-minute ordinary Alpha peak', first.ticks >= 3599 ? first.alphaPeak : null, 0, 0);
       number('L10-02', 'Mega first widest-frame sighting', story?.firstMegaVisibleSeconds, 0, 180);
-      number('L10-02', 'distinct route sections with close Mega encounters', story?.closeSections.length, 3, Infinity);
+      // Close encounters "across the journey" need a player who travels it: scored on the complete route only (the row's required policy).
+      number('L10-02', 'distinct route sections with close Mega encounters', competent ? story?.closeSections.length : null, 3, Infinity);
       add('L10-03', 'native story route reaches credits', receipt.run, 'unprotected ordinary-input completion', competent ? !!receipt.run?.completed : undefined);
       // PO 2026-11-29: the clock runs from level start to the cure release; the post-release epilogue (like the credits) is story, not route.
       number('L10-03', 'route duration near fifteen-minute target', competent && receipt.run?.completed ? (observation.release ? observation.release.tick / 60 : receipt.run.time) : null, 600, 1200);

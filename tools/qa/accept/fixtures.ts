@@ -342,7 +342,16 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         let hitSequence = 0;
         const hit = (actionId: string, base: number, rocket = false) => world.combat!.damage.apply({ attackId: ++hitSequence, actionId, sourceId: 1, targetId: id, origin: { x: 547, z: -12.5 }, direction: { x: 1, z: 0 }, base, multiplier: 1, type: rocket ? 'explosive' : 'bullet', knockback: 0, stagger: 0, direct: rocket });
         for (let i = 0; i < 20; i++) hit('weapon.rocket-launcher', 99999, true);
-        add('L10-02', 'walk Mega immunity including direct rockets', { hp, remaining: entity.health.current }, 'zero HP loss before installation', entity.health.current === hp);
+        // PO 2026-11-29 (restating 11-12 "I can hurt it, but it recovers very fast, so I cannot kill it"): before the cure the Mega can
+        // be hurt but never killed — it stays alive at or above its 50 % floor under overwhelming fire and is back to full within 20 s.
+        const afterRockets = entity.health.current;
+        for (let i = 0; i < 200; i++) hit('weapon.rocket-launcher', 99999, true);
+        const floorHp = entity.health.current, alive = floorHp > 0 && !world.missions!.state.states['mega-dead'];
+        step(world, 20 * 60);
+        const recovered = entity.health.current;
+        add('L10-02', 'walk Mega immunity including direct rockets', { hp, afterRockets, floorHp, recovered },
+          'before installation: alive, never below 50% HP under overwhelming fire, back to full within 20 s (PO 2026-11-29)', alive && floorHp >= hp * .5 && recovered >= hp);
+        entity.health.current = hp;
         world.missions!.state.states['cure-installed'] = true;
         const barAfterCure = barEligible(entity, courier, true, !!world.missions!.state.states['cure-installed']);
         add('L10-12', 'Mega world bar shown after cure installation', barAfterCure, 'pursuing Mega bar shown after cure', barAfterCure);
