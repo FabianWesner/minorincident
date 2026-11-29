@@ -36,6 +36,7 @@ Remaining thin margin: high/complete 91.7 % (1 of 12 blocked: runner 856 of grou
 - `node --import tsx/esm tools/qa/threat-audit.ts --levels L7,L4`: 1 flag, PARTIAL_LEVEL_SELECTION only. L4 high/low hold: first breach 51.1 s, first attack 8.2/8.5 s, three directions.
 - `tests/engine/director-pressure.test.ts` + `tests/engine/l4-contact.test.ts`: 4/4 pass.
 - `tests/qa/invariants/waves.test.ts` (nightly): 3 failures (L10 evacuee advance 129.96 < 130; L4 alarm low 35/36) identical on main 8e75b41a source, so pre-existing.
+- `tests/nightly/content-invariants.test.ts` (remote): 3 failures — placement vs solids (9 offenders, identical on main source), LOD fidelity and asset inventory (asset-only checks, untouched by this lane). `tests/engine/infected-ai.test.ts`, `missions.test.ts`, `combat.test.ts`, `npcs.test.ts`: pass.
 - `npm run typecheck`, eslint on changed files: clean. No tests added (budget full).
 
 ## Browser QA needed
