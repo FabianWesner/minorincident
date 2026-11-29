@@ -17,11 +17,23 @@ export class FieldFire {
     for (const cell of this.cells) this.byId.set(cell.id, cell);
     const buckets = this.buckets, key = (x: number, z: number) => `${Math.floor(x / 16)},${Math.floor(z / 16)}`;
     for (const cell of this.cells) { const k = key(cell.x, cell.z), list = buckets.get(k) ?? []; list.push(cell); buckets.set(k, list); }
-    for (const cell of this.cells) {
-      const around: FieldCell[] = [];
-      for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) around.push(...(buckets.get(`${Math.floor(cell.x / 16) + x},${Math.floor(cell.z / 16) + z}`) ?? []));
-      this.neighbors.set(cell.id, around.filter(other => other !== cell && Math.hypot(other.x - cell.x, other.z - cell.z) <= (cell.halfX !== undefined || other.halfX !== undefined ? 8 : 16) && !this.blocked(cell, other)));
-    }
+    // Neighbour lists and the (expensive, pure) `blocked` test are resolved lazily: a cell only needs them once a source nearby burns.
+  }
+  private readonly pairBlocked = new Map<string, boolean>();
+  private neighborsOf(cell: FieldCell): FieldCell[] {
+    let list = this.neighbors.get(cell.id);
+    if (list) return list;
+    const around: FieldCell[] = [];
+    for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) around.push(...(this.buckets.get(`${Math.floor(cell.x / 16) + x},${Math.floor(cell.z / 16) + z}`) ?? []));
+    list = around.filter(other => other !== cell && Math.hypot(other.x - cell.x, other.z - cell.z) <= (cell.halfX !== undefined || other.halfX !== undefined ? 8 : 16));
+    this.neighbors.set(cell.id, list);
+    return list;
+  }
+  private pathBlocked(cell: FieldCell, other: FieldCell): boolean {
+    const key = `${cell.id}\u0000${other.id}`;
+    let blocked = this.pairBlocked.get(key);
+    if (blocked === undefined) { blocked = this.blocked(cell, other); this.pairBlocked.set(key, blocked); }
+    return blocked;
   }
   ignite(position: Vec2, tick: number, radius = 5): number {
     let count = 0;
@@ -33,11 +45,13 @@ export class FieldFire {
     return count;
   }
   update(tick: number): void {
+    // Nothing burns, so nothing can scorch or spread.
+    if (this.burningCount === 0) return;
     const ignite: FieldCell[] = [];
     for (const cell of this.cells) {
       if (cell.state === 'burning' && tick - cell.ignitedAt >= 420) { cell.state = 'scorched'; this.burningCount--; }
       if (cell.state !== 'intact') continue;
-      for (const source of this.neighbors.get(cell.id) ?? []) if (source.state === 'burning') {
+      for (const source of this.neighborsOf(cell)) if (source.state === 'burning' && !this.pathBlocked(cell, source)) {
         const distance = Math.hypot(cell.x - source.x, cell.z - source.z);
         const initialReach = cell.halfX !== undefined || source.halfX !== undefined ? 0 : 9;
         if (distance <= initialReach + Math.max(0, (tick - source.ignitedAt) / 60)) { ignite.push(cell); break; }
