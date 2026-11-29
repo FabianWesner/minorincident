@@ -38,13 +38,22 @@ try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, u
     if (e.type !== 'combat.hit' || e.targetId !== 1 || e.amount <= 0 || !engagedAt || done) return;
     const s = w.entities.get(e.sourceId), key = `${s?.archetype ?? 'none'} ${e.actionId}`;
     dmg.set(key, (dmg.get(key) ?? 0) + e.amount);
-    if (process.env.HITS) console.log(`hit t${e.tick} +${((e.tick - attemptAt) / 60).toFixed(1)}s ${key} ${e.amount | 0} hp->${w.entities.get(1)!.health.current | 0} src y=${s?.transform.y.toFixed(1)}${s?.infected?.arenaBoss?.roof ? ' LEDGE' : ''} d=${s ? Math.hypot(s.transform.x - w.entities.get(1)!.transform.x, s.transform.z - w.entities.get(1)!.transform.z).toFixed(1) : '?'}`);
+    if (process.env.HITS) console.log(`hit t${e.tick} +${((e.tick - attemptAt) / 60).toFixed(1)}s ${key} ${e.amount | 0} hp->${w.entities.get(1)!.health.current | 0} src y=${s?.transform.y.toFixed(1)}${s?.infected?.arenaBoss?.roof ? ' LEDGE' : ''} d=${s ? Math.hypot(s.transform.x - w.entities.get(1)!.transform.x, s.transform.z - w.entities.get(1)!.transform.z).toFixed(1) : '?'}${arenaId === 'elephant' ? ` hale-keys=${!!w.missions!.state.states['hale-keys']}` : ''}`);
   });
   w.events.on('mission.signal', e => {
     if (e.type !== 'mission.signal') return;
-    if (e.name === `l8.arena.${arenaId}.engaged` && !engagedAt) { engagedAt = attemptAt = w.tick; console.log('engaged t', w.tick, hpLeft()); }
+    if (e.name === 'l8.elephant-wall-breach') console.log('wall breach t', e.tick);
+    if (e.name === `l8.arena.${arenaId}.engaged` && !engagedAt) {
+      engagedAt = attemptAt = w.tick;
+      // ENTRY_HP=<hp>: the courier enters the engagement with that much health (the browser runs arrive at 25-30 HP).
+      if (process.env.ENTRY_HP) w.entities.get(1)!.health.current = Number(process.env.ENTRY_HP);
+      console.log('engaged t', w.tick, hpLeft(), 'courier hp', w.entities.get(1)!.health.current | 0);
+    }
+    // ARRIVE_HP=<hp>: the courier leaves the previous arena with that much health (browser-like arrival); KIT=1 logs pickups.
+    if (process.env.ARRIVE_HP && !engagedAt && e.name.startsWith('l8.arena.') && e.name.endsWith('.cleared')) { w.entities.get(1)!.health.current = Number(process.env.ARRIVE_HP); console.log('arrive hp set', e.name, w.tick); }
     if (e.name === `l8.arena.${arenaId}.cleared` && engagedAt) { console.log('CLEARED after', ((w.tick - engagedAt) / 60).toFixed(0), 's'); done = true; }
   });
+  w.events.on('pickup.collected', e => { if (e.type === 'pickup.collected' && 'kind' in e) console.log('pickup', e.kind, 't', e.tick, 'courier hp', w.entities.get(1)!.health.current | 0, 'at', w.entities.get(1)!.transform.x.toFixed(1), w.entities.get(1)!.transform.z.toFixed(1)); });
   w.events.on('player.died', e => { if (!engagedAt || done) return; deaths.push(`t${e.tick} attempt ${((e.tick - attemptAt) / 60).toFixed(0)}s phase=${arenaOf().phase} ${hpLeft()}`); attemptAt = e.tick; });
   if (process.env.RESTORE) w.events.on('mission.checkpoint.restored' as never, () => console.log('restored', hpLeft()));
 } }); } catch (error) { if (!String(error).includes('stopped')) throw error; }
