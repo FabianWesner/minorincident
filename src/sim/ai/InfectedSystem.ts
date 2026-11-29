@@ -2272,7 +2272,15 @@ export class InfectedSystem {
         if (!nav.visible(e.transform, this.waypoint, e.combat!.radius)) { b.path.length = 0; b.goal = -1; }
       }
       let next = from;
-      if (useFlow) next = nav.flowWaypoint(from, e.transform, e.combat!.radius);
+      if (from < 0) {
+        // Separation or a shove can push a wide body into a slot narrower than its own clearance (the strip
+        // between a rear-yard privacy fence and the houses behind it). With no start cell visible at its
+        // radius it stood there for the rest of the level (L7-05: an Alpha in 'chase' for 120 s). Walk out
+        // to the nearest open cell first, like the L1 brain's pocket escape, then route normally.
+        const out = nav.escapeCell(e.transform, e.combat!.radius * .6, 6, false);
+        if (out < 0) return;
+        next = out;
+      } else if (useFlow) next = nav.flowWaypoint(from, e.transform, e.combat!.radius);
       else {
         const wide = nav === this.wideNav;
         if ((b.goal !== to || b.pathIndex >= b.path.length) && (wide ? this.wideBudget > 0 : this.budget > 0) && (!armyApproach || this.world.tick >= (b.pathRetryAt ?? 0))) {
