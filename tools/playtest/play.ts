@@ -10,6 +10,8 @@ import type { Issue, LevelRun, SessionOptions } from './session';
  *
  *   E2E_PORT=4761 npm run playtest -- --levels L1-L10 --quality low [--mode campaign|continue] [--heroine female|male]
  *                                       [--zoom 1.5] [--weapon weapon.army-mg] [--level-minutes 25] [--out test-results/playtest/<name>]
+ *   --checkpoint <id> | --checkpoints a,b,c (single level): each segment starts at that mission checkpoint through the game's own restore path
+ *   (loadLevel checkpoint + the level's campaign preset; mortal, real input) and runs --session-seconds (default 240) per segment. --list-checkpoints prints the ids.
  *   Long single-level campaigns: --session-seconds 480 releases the pool reservation,
  *   persists the profile and resumes the normal checkpoint save through the menu.
  *
@@ -27,6 +29,7 @@ const { values } = parseArgs({ options: {
   'session-seconds': { type: 'string' },
   'l9-route': { type: 'string' }, 'capture-zooms': { type: 'string' },
   'route-only': { type: 'boolean', default: false }, immortal: { type: 'boolean', default: false }, 'scream-captures': { type: 'boolean', default: false },
+  checkpoint: { type: 'string' }, checkpoints: { type: 'string' }, 'list-checkpoints': { type: 'boolean', default: false },
   out: { type: 'string' }, entry: { type: 'string' }, 'keep-profile': { type: 'boolean', default: false },
 } });
 const range = (spec: string): string[] => {
@@ -34,6 +37,9 @@ const range = (spec: string): string[] => {
   return spec.split(',').flatMap(part => { const [a, b] = part.split('-'); const i = all.indexOf(a), j = all.indexOf(b ?? a); if (i < 0 || j < 0) throw new Error(`Bad level range ${part}`); return all.slice(i, j + 1); });
 };
 const levels = range(values.levels!);
+if (values['list-checkpoints']) { const { listCheckpoints } = await import('./list-checkpoints'); console.log(JSON.stringify(await listCheckpoints(), null, 1)); process.exit(0); }
+const checkpointList = (values.checkpoints ?? values.checkpoint)?.split(',').map(x => x.trim()).filter(Boolean);
+if (checkpointList && (levels.length !== 1 || (values.mode ?? 'campaign') !== 'campaign')) throw new Error('--checkpoint(s) requires a single-level campaign');
 const l9Route = values['l9-route'];
 if (l9Route && (!['road', 'countryside', 'dry-shortcut'].includes(l9Route) || !levels.includes('L9'))) throw new Error('--l9-route requires L9 and road, countryside or dry-shortcut');
 const quality = values.quality === 'high' ? 'high' : 'low';
@@ -42,6 +48,7 @@ const captureZooms = values['capture-zooms']?.split(',').map(Number);
 if (captureZooms && (!captureZooms.length || captureZooms.some(z => !Number.isFinite(z) || z < .5 || z > 2))) throw new Error('--capture-zooms requires comma-separated zooms between 0.5 and 2');
 const mode = values.mode === 'continue' ? 'continue' : 'campaign';
 const sessionSeconds = values['session-seconds'] === undefined ? undefined : Number(values['session-seconds']);
+if (checkpointList && sessionSeconds === undefined) throw new Error('--checkpoint(s) requires --session-seconds (60–480)');
 if (sessionSeconds !== undefined && (!Number.isFinite(sessionSeconds) || sessionSeconds < 60 || sessionSeconds > 480 || levels.length !== 1 || mode !== 'campaign')) throw new Error('--session-seconds requires a single-level campaign and 60–480 seconds');
 const out = resolve(values.out ?? `test-results/playtest/${mode}-${quality}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}`);
 mkdirSync(out, { recursive: true });
@@ -75,7 +82,15 @@ const session = (options: SessionOptions): boolean => {
 };
 const base = { origin, out, quality, captureZooms, zoom: Number(values.zoom), weapon: values.weapon, heroine: (values.heroine === 'male' ? 'male' : 'female') as 'female' | 'male', profile, levelMinutes: Number(values['level-minutes']), noSkip: values['no-skip'], l9Route: l9Route as SessionOptions['l9Route'], routeOnly: values['route-only'] || values.immortal, immortal: values.immortal, screamCaptures: values['scream-captures'] } as const;
 try {
-  if (mode === 'campaign') {
+  if (checkpointList) {
+    const { ensureSnapshots } = await import('./checkpoint-snapshots');
+    const snapshots = await ensureSnapshots(levels[0], checkpointList);
+    for (const [i, checkpoint] of checkpointList.entries()) {
+    // One short mortal segment per checkpoint: the first run of the session, no handover into the next level.
+    session({ ...base, levels, entry: 'debug', checkpoint, stopAfterLevel: true, tag: `cp-${i + 1}-${checkpoint}`, sampleSeconds: sessionSeconds, checkpointFixture: snapshots[checkpoint] });
+    }
+  }
+  else if (mode === 'campaign') {
     const deadline = Date.now() + base.levelMinutes * 60_000;
     for (let segment = 0; ; segment++) {
       const ok = session({ ...base, levels, entry: segment ? 'continue' : (values.entry as SessionOptions['entry']) ?? (levels[0] === 'L1' ? 'new' : 'debug'), stopAfterLevel: false, tag: segment ? `campaign-${segment + 1}` : 'campaign', sampleSeconds: sessionSeconds, saveOnYield: sessionSeconds !== undefined && levels.length === 1 && levels[0] === 'L10' });
@@ -88,7 +103,9 @@ try {
     session({ ...base, levels: [level], entry, stopAfterLevel: true, tag: `continue-${level}` });
   }
 } finally { server?.kill(); }
-const summary = { mode, acceptanceMode: base.immortal ? 'IMMORTAL / ROUTE ONLY' : base.routeOnly ? 'ROUTE ONLY' : 'STANDARD', immortal: base.immortal, routeOnly: base.routeOnly, quality, heroine: base.heroine, zoom: base.zoom, levels, runs, issues: issues.length, bySeverity: Object.fromEntries(['P0', 'P1', 'P2', 'P3'].map(s => [s, issues.filter(x => x.severity === s).length])) };
+const checkpointIds = await (await import('./list-checkpoints')).listCheckpoints();
+const segments = checkpointList ? runs.map(r => ({ checkpoint: r.checkpoint, level: r.level, deaths: r.deaths, finished: r.finished, wallSeconds: r.wallSeconds, simSeconds: r.simSeconds, steps: r.steps.map(s => s.id) })) : undefined;
+const summary = { mode, checkpointIds, segments, acceptanceMode: base.immortal ? 'IMMORTAL / ROUTE ONLY' : base.routeOnly ? 'ROUTE ONLY' : 'STANDARD', immortal: base.immortal, routeOnly: base.routeOnly, quality, heroine: base.heroine, zoom: base.zoom, levels, runs, issues: issues.length, bySeverity: Object.fromEntries(['P0', 'P1', 'P2', 'P3'].map(s => [s, issues.filter(x => x.severity === s).length])) };
 writeFileSync(join(out, 'summary.json'), JSON.stringify(summary, null, 2));
 if (!values['keep-profile']) rmSync(profile, { recursive: true, force: true });
 console.log(`playtest ${mode}: ${runs.filter(r => r.finished).length}/${levels.length} levels finished; issues ${JSON.stringify(summary.bySeverity)} → ${out}`);

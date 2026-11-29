@@ -44,9 +44,11 @@ export interface SessionOptions {
   l9Route?: 'road' | 'countryside' | 'dry-shortcut';
   l9Waypoints?: [number, number][];
   routeOnly?: boolean; immortal?: boolean; screamCaptures?: boolean; captureZooms?: number[];
+  /** Start the single level at this mission checkpoint (Game.loadLevel checkpoint restore + the level's campaign preset); mortal, real input afterwards. */
+  checkpoint?: string; checkpointFixture?: string;
 }
 export interface Issue { level: string; tick: number; x: number; z: number; severity: 'P0' | 'P1' | 'P2' | 'P3'; kind: string; text: string; captures: string[]; step: string | null; objective: string }
-export interface LevelRun { level: string; entry: string; heroine: string; finished: boolean; skipped: string[]; wallSeconds: number; simSeconds: number; maxNoProgressSeconds: number; deaths: number; assists: number; attacks: Record<string, number>; weaponsStart: string[]; weaponsEnd: string[]; steps: { id: string; text: string; tick: number; marker: unknown }[] }
+export interface LevelRun { checkpoint?: string; level: string; entry: string; heroine: string; finished: boolean; skipped: string[]; wallSeconds: number; simSeconds: number; maxNoProgressSeconds: number; deaths: number; assists: number; attacks: Record<string, number>; weaponsStart: string[]; weaponsEnd: string[]; steps: { id: string; text: string; tick: number; marker: unknown }[] }
 
 const hold = (ms: number) => new Promise(r => setTimeout(r, ms));
 // Explore the public street grid until a sign-of-life ping supplies a discovery
@@ -666,6 +668,15 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       }) });
     }
     await page.evaluate(z => { window.__SS__!.camera.zoom(z); window.__SS__!.resume(); }, o.zoom);
+  } else if (o.checkpoint) {
+    // --checkpoint: the checkpoint's retry record (tools/playtest/checkpoint-snapshots.ts) restored through the game's own mission-resume path with the
+    // level's campaign preset, as a Continue/death retry does. Mortal (god off); every input afterwards is real.
+    if (o.levels.length !== 1 || !o.checkpointFixture) throw new Error('--checkpoint requires a single level and its snapshot');
+    const { readFixture } = await import('../qa/fixture-io');
+    const { loadFixtureInPage } = await import('../qa/load-fixture');
+    const state = await loadFixtureInPage(page, readFixture(o.checkpointFixture));
+    log({ checkpointStart: { requested: o.checkpoint, ...state } });
+    await page.evaluate(z => { window.__SS__!.cheats.god(false); window.__SS__!.camera.zoom(z); window.__SS__!.resume(); }, o.zoom);
   } else await page.getByTestId(`level-${first}`).click({ timeout: 60_000, force: o.entry === 'debug' });
   log({ session: o.tag, entry: o.entry, levels: o.levels, quality: o.quality, heroine: o.heroine });
   if (o.routeOnly || o.immortal) log({ acceptanceMode: o.immortal ? 'IMMORTAL / ROUTE ONLY' : 'ROUTE ONLY', immortal: !!o.immortal, routeOnly: !!o.routeOnly });
@@ -738,7 +749,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     cureConsole = null; lastE = lastClick = 0;
     escortClearance = new EscortClearance();
     if(process.env.PLAYTEST_GOD==='1'){await page.evaluate(()=>window.__SS__!.cheats.god(true));log({fixture:'god-mode',level:e.level});}
-    run = { level: e.level!, entry: o.entry, heroine: o.heroine, finished: false, skipped: [], wallSeconds: 0, simSeconds: 0, maxNoProgressSeconds: 0, deaths: 0, assists: 0, attacks: {}, weaponsStart: e.player?.weapons ?? [], weaponsEnd: [], steps: [] };
+    run = { checkpoint: o.checkpoint, level: e.level!, entry: o.entry, heroine: o.heroine, finished: false, skipped: [], wallSeconds: 0, simSeconds: 0, maxNoProgressSeconds: 0, deaths: 0, assists: 0, attacks: {}, weaponsStart: e.player?.weapons ?? [], weaponsEnd: [], steps: [] };
     await page.evaluate(({ audit, companionTrace }) => {
       const observation = window as unknown as { __playtestAttacks: Record<string, number>; __playtestCompleted?: unknown[]; __playtestDamage: unknown[] };
       observation.__playtestAttacks = {};
