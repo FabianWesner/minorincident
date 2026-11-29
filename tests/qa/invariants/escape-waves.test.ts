@@ -46,7 +46,8 @@ for (const tier of ['high', 'low'] as const) test(`5 L2 escape ${tier}: every st
   } finally { vi.restoreAllMocks(); w.dispose(); }
 }, 240_000);
 
-for (const tier of ['high', 'low'] as const) test(`5 L2 checkpoint ${tier}: standing on the marked ring registers the crossing at once, even before the radio call`, async () => {
+test('5 L2 checkpoint high+low: standing on the marked ring registers the crossing at once, even before the radio call', async () => {
+  for (const tier of ['high', 'low'] as const) {
   const w = await loadLevel('L2', 1, tier);
   try {
     const s = w.missions!.state.l2!;
@@ -57,6 +58,7 @@ for (const tier of ['high', 'low'] as const) test(`5 L2 checkpoint ${tier}: stan
     w.spatial.set(1, at.x, at.z);
     w.physics.playerBody!.setTranslation(player.transform, true); w.physics.playerBody!.setNextKinematicTranslation(player.transform);
     for (let i = 0; i < 90 && !s.crossedAt; i++) w.update();
-    expect({ radio: s.radioAt > 0, crossed: s.crossedAt > 0 }).toEqual({ radio: true, crossed: true });
+    expect({ tier, radio: s.radioAt > 0, crossed: s.crossedAt > 0 }).toEqual({ tier, radio: true, crossed: true });
   } finally { vi.restoreAllMocks(); w.dispose(); }
-}, 120_000);
+  }
+}, 240_000);
