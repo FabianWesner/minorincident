@@ -18,8 +18,8 @@ Base: main 67174978, then merged main fe527451 (bite-turn change). All final num
 
 ## Fixes (no animal or infected stat changed)
 1. `src/sim/missions/Mission.ts` `restore()`: the v3-D1 gorilla rule now holds for every L8 arena checkpoint (`arena-<id>`):
-   each animal keeps its wounds and an animal she already killed stays dead (its live body is kept). The first attempt is
-   still the full fight; any other checkpoint restores the animals whole.
+   each living animal keeps its wounds (an animal she killed comes back at its checkpoint HP; see the softlock note). The
+   first attempt is still the full fight; any other checkpoint restores the animals whole.
 2. `src/sim/missions/L8BossArenas.ts`:
    - one zebra stampede tramples her once (siblings' hit lists are marked when one zebra hits);
    - the herd kicks one at a time, at least 4 s apart (`arena.graceAt`), and no rear kick lands in the 4 s after a stampede hit;
@@ -41,7 +41,24 @@ Other variants during tuning: zebra stand 9 m 0-1 deaths, DODGE 0 both tiers; go
 on a static courier, see Open). The zebra/gorilla per-variant results move by about one death with any timing change.
 
 ## Real-input browser runs (pool, headless, one browser each, ports 5471/5472)
-REAL_INPUT_TABLE
+Deaths per arena from the respawn events in each session log (`--session-seconds 480`: every segment restarts L8 from the
+start, so each segment is its own sample; deaths are per segment).
+
+| Run | Build | Lion | Monkey | Zebra | Gorilla | Elephant | Reached |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| low before (595 s session) | main 67174978 | 0 | 1 | 0 | 5 (cleared) | 6 (one every ~13.5 s, charge 70 + swipe 55) | elephant |
+| low after, seg 1 | merged, interim (dead-body retry clone) | 0 | 0 | 1 | 4 (cleared) | - | cleared-gorilla |
+| low after, seg 2 | same | 0 | 0 | 1 | 3 | - | gorilla |
+| high after, seg 1 + 2 | same | 0 | 1 | 1, then **P1 softlock "Kill zebras 2/4"** (two zebras never came back, 200+ s) | - | - | zebra |
+| high after2, seg 1 | final (b39ddefe) | 0 | 0 | 2 (cleared, no softlock) | 3 (not cleared at 480 s) | - | gorilla |
+| high after2, seg 2 (stopped at the time box) | final | 1 | 0 | 1 | 1 | - | gorilla |
+
+Gorilla deaths in the browser come from the ledge barrage: the courier stands on the "Kill gorilla" ring at (60, -32) and
+takes 17-18 HP throws every ~4 s with no enemy listed (the playtest eyes cannot see or target the gorilla on its shelf).
+The softlock in the interim build appeared after a zebra death; the interim retry kept a killed animal's live body. That
+part was removed (b39ddefe: retries keep living wounds only), and the final high run cleared the zebras after its zebra
+deaths. The removal is precautionary: I did not reproduce the softlock natively (forced and natural zebra deaths with the
+clone cleared in the native probe), so the root cause is not proven.
 
 ## L8-06 high: infected #451 at (37.4, -42.4), tick 17640
 Trace: `tools/qa/diag/l8-451-trace.ts high 451` (canonical complete route, seed 1, L8-default).
@@ -59,14 +76,19 @@ Trace: `tools/qa/diag/l8-451-trace.ts high 451` (canonical complete route, seed 
   returns.
 
 ## Rows (QA_ACCEPT_ROOT=test-results/accept-l811b, `--skip-browser`, both tiers, merged head)
-ROWS_TEXT
+- L8: L8-06 PASS (main: PASS; the tick-17640 high sample no longer occurs, #451 is recycled at ~4440); L8-02 FAIL on main ->
+  NOT CHECKED (from main's own L8-02 change, not this lane); the other 9 rows NOT CHECKED -> NOT CHECKED. `0 fresh failing rows`.
+  Measured on the merged head before b39ddefe; b39ddefe only changes what a death restores and the native complete route
+  does not die, so the rows are unaffected.
 
 ## Validation
 - `npx tsc --noEmit` clean; eslint on changed files clean.
 - `tests/engine/save-progression.test.ts` (remote runner): 7/7 pass; extended with the zebra wound-retry check.
-- Threat audit: THREAT_TEXT
+- Threat audit: `[qa:threat] L8: skilled complete, passive tick-budget, 0 passive flags`; only fail flag PARTIAL_LEVEL_SELECTION.
 
 ## Open
+- **Target not met for the gorilla in the browser**: 3-4 deaths per attempt (native stand-and-shoot: 2 per tier). The elephant
+  was not reached in the after runs (480 s segments), so its browser numbers after the swipe grace are unmeasured.
 - Gorilla ledge barrage: on its shelf the gorilla is nearly unhittable from the floor (v3-d1d5: 0-6 HP in 3 s), so a static
   courier only bleeds there (18 HP per throw). Spacing reduced the chains, but a stand-still courier at 9 m still dies 3 times
   in the native probe. Next step: make the shelf gorilla hittable (shot height vs the rock top at y 3) or give the shelf
