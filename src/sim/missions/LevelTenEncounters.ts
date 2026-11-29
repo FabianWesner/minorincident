@@ -137,9 +137,11 @@ export class LevelTenEncounters {
     });
     world.events.on('sim.tick', event => { if (event.type === 'sim.tick') this.pressure(event.tick); });
   }
-  /** Living (or recoverable) ordinary infected, excluding the Mega: the L10-04 route budget's measure. */
+  /** Living (or recoverable) ordinary infected, excluding the Mega: the L10-04 route budget's measure. Includes the
+   * bodies asleep in the chunks around the courier; they wake as soon as the count allows, so leaving them out let
+   * cohorts and pressure refill the budget first (low: six slept 150 m behind her, woke at once at 2699,65: 10 -> 16). */
   private ordinaryAlive(): number {
-    let n = 0;
+    let n = this.world.chunks?.sleepingInfectedNear(this.world.entities.get(1)!.transform) ?? 0;
     for (const e of this.world.infected!.active) if (!e.corpse && !e.infected?.pursuit && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)) n++;
     return n;
   }
