@@ -1,0 +1,51 @@
+/** L8-11 fairness probe, generalised from l8-gorilla-standshoot.ts: the native complete bot plays L8 up to ARENA's engagement; from then on
+ * a "browser-like" courier holds WEAPON on the nearest live arena animal from ~STAND m (no dodging, like tools/playtest's ranged loop;
+ * DODGE=1 sidesteps telegraphs). Reports deaths (with the arena's HP left), damage per source move, and the clear time.
+ * Usage: ARENA=lion TIER=high node --import tsx/esm tools/qa/diag/l8-arena-standshoot.ts [seed] */
+import { runLevel } from '../../sim-runner/levels';
+import { emptyInput } from '../../../src/input/InputFrame';
+const seed = Number(process.argv[2] ?? 1808), tier = (process.env.TIER ?? 'low') as 'low' | 'high', arenaId = process.env.ARENA ?? 'lion';
+const weapon = process.env.WEAPON ?? 'weapon.army-mg', stand = Number(process.env.STAND ?? 4), dodge = process.env.DODGE === '1';
+const capSeconds = Number(process.env.CAP ?? 360);
+const dmg = new Map<string, number>(), deaths: string[] = [];
+let report: Awaited<ReturnType<typeof runLevel>> | undefined;
+let engagedAt = 0, attemptAt = 0, done = false;
+try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, undefined, 0, { quality: tier, stopWhen: w => done || (engagedAt > 0 && w.tick - engagedAt > capSeconds * 60), beforeBegin: w => {
+  const apply = w.applyInput.bind(w);
+  const arenaOf = () => w.missions!.l8!.state.arenas.find(a => a.id === arenaId)!;
+  const hpLeft = () => arenaOf().ids.map(id => w.entities.get(id)).map(e => `${e?.archetype?.replace('infected.', '') ?? '?'}:${Math.max(0, e?.health.current ?? 0) | 0}`).join(' ');
+  w.applyInput = (frame, scheme) => {
+    const arena = arenaOf();
+    if (!engagedAt || arena.phase === 3) { apply(frame, scheme); return; }
+    const p = w.entities.get(1)!;
+    if (p.health.current <= 0) { apply(emptyInput(), scheme); return; }
+    const live = arena.ids.map(id => w.entities.get(id)!).filter(e => e?.infected && e.health.current > 0)
+      .sort((a, b) => Math.hypot(a.transform.x - p.transform.x, a.transform.z - p.transform.z) - Math.hypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z));
+    const g = live[0]; if (!g) { apply(frame, scheme); return; }
+    const f = emptyInput(), dx = g.transform.x - p.transform.x, dz = g.transform.z - p.transform.z, d = Math.hypot(dx, dz) || 1;
+    const slot = w.combat!.runner.loadout.activeEntries().find(entry => entry.id === weapon);
+    if (slot) { f.selectedSlot = slot; f[slot.side === 'LEFT' ? 'left' : 'right'].held = true; }
+    f.aim = { x: dx / d, z: dz / d }; f.aimPoint = { x: g.transform.x, z: g.transform.z }; f.aimSource = 'pointer'; f.strafe = true;
+    const threat = live.find(e => e.infected!.specialAttack?.stage === 'telegraph');
+    if (dodge && threat) { const tx = threat.transform.x - p.transform.x, tz = threat.transform.z - p.transform.z, td = Math.hypot(tx, tz) || 1; if (td < threat.infected!.specialAttack!.area.radius + 4) f.move = { x: -tz / td, z: tx / td }; }
+    else if (d > stand + 1) f.move = { x: dx / d, z: dz / d };
+    apply(f, scheme);
+  };
+  w.events.on('combat.hit', e => {
+    if (e.type !== 'combat.hit' || e.targetId !== 1 || e.amount <= 0 || !engagedAt || done) return;
+    const s = w.entities.get(e.sourceId), key = `${s?.archetype ?? 'none'} ${e.actionId}`;
+    dmg.set(key, (dmg.get(key) ?? 0) + e.amount);
+    if (process.env.HITS) console.log(`hit t${e.tick} +${((e.tick - attemptAt) / 60).toFixed(1)}s ${key} ${e.amount | 0} hp->${w.entities.get(1)!.health.current | 0}`);
+  });
+  w.events.on('mission.signal', e => {
+    if (e.type !== 'mission.signal') return;
+    if (e.name === `l8.arena.${arenaId}.engaged` && !engagedAt) { engagedAt = attemptAt = w.tick; console.log('engaged t', w.tick, hpLeft()); }
+    if (e.name === `l8.arena.${arenaId}.cleared` && engagedAt) { console.log('CLEARED after', ((w.tick - engagedAt) / 60).toFixed(0), 's'); done = true; }
+  });
+  w.events.on('player.died', e => { if (!engagedAt || done) return; deaths.push(`t${e.tick} attempt ${((e.tick - attemptAt) / 60).toFixed(0)}s phase=${arenaOf().phase} ${hpLeft()}`); attemptAt = e.tick; });
+  if (process.env.RESTORE) w.events.on('mission.checkpoint.restored' as never, () => console.log('restored', hpLeft()));
+} }); } catch (error) { if (!String(error).includes('stopped')) throw error; }
+console.log('arena', arenaId, 'tier', tier, 'outcome', report?.outcome, 'deaths', deaths.length);
+console.log(deaths.join('\n'));
+console.log([...dmg.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v.toFixed(0).padStart(5)} ${k}`).join('\n'));
+process.exit(0);
