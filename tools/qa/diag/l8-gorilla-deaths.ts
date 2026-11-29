@@ -17,6 +17,11 @@ const report = await runLevel('L8', 'complete', seed, Number(process.env.SECONDS
 }, onTick: w => {
   const zoo = w.missions!.l8!, g = zoo.state.arenas.find(a => a.id === 'gorilla')!;
   inArena = g.phase > 0 && g.phase < 3;
+  const probe = Number(process.env.PROBE_ID ?? 0);
+  if (probe && w.tick % 60 === 0 && w.tick >= Number(process.env.PROBE_FROM ?? 0) && w.tick <= Number(process.env.PROBE_TO ?? 1e9)) {
+    const e = w.entities.get(probe), p = w.entities.get(1)!.transform;
+    console.log(`probe t${w.tick} #${probe} ${e?.archetype} ${e?.transform.x.toFixed(1)},${e?.transform.z.toFixed(1)} hp${e?.health.current | 0} st=${e?.infected?.state} boss=${e?.infected?.arenaBoss?.arena ?? '-'} sp=${e?.infected?.specialAttack?.move ?? '-'} | p ${p.x.toFixed(1)},${p.z.toFixed(1)} elephant=${zoo.state.arenas.find(a => a.id === 'elephant')!.phase}`);
+  }
   if (inArena && w.tick % 120 === 0 && process.env.TRACE) {
     const e = w.entities.get(g.ids[0])!, p = w.entities.get(1)!, B = e.infected?.arenaBoss;
     console.log(`t${w.tick} ph${g.phase} cyc${g.cycle} g ${e.transform.x.toFixed(1)},${e.transform.z.toFixed(1)} hp${e.health.current | 0} st=${e.infected?.state} sp=${e.infected?.specialAttack?.move ?? '-'}/${e.infected?.specialAttack?.stage ?? ''} appr=${B?.approach ?? '-'} cov=${!!B?.cover} barr=${B?.barrage ?? 0} scav=${B?.scavengeId ?? '-'} ledge=${!!B?.ledgeThrow} roof=${!!B?.roof} | p ${p.transform.x.toFixed(1)},${p.transform.z.toFixed(1)} hp${p.health.current | 0} d=${Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z).toFixed(1)} inf=${[...w.infected!.active].filter(i => i.health.current > 0 && !i.infected?.arenaBoss && Math.hypot(i.transform.x - p.transform.x, i.transform.z - p.transform.z) < 12).length}`);
