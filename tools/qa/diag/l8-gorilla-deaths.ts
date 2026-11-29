@@ -24,7 +24,7 @@ const report = await runLevel('L8', 'complete', seed, Number(process.env.SECONDS
   const probe = Number(process.env.PROBE_ID ?? 0);
   if (probe && w.tick % 60 === 0 && w.tick >= Number(process.env.PROBE_FROM ?? 0) && w.tick <= Number(process.env.PROBE_TO ?? 1e9)) {
     const e = w.entities.get(probe), p = w.entities.get(1)!.transform;
-    console.log(`probe t${w.tick} #${probe} ${e?.archetype} ${e?.transform.x.toFixed(1)},${e?.transform.z.toFixed(1)} hp${e?.health.current | 0} st=${e?.infected?.state} boss=${e?.infected?.arenaBoss?.arena ?? '-'} sp=${e?.infected?.specialAttack?.move ?? '-'} | p ${p.x.toFixed(1)},${p.z.toFixed(1)} elephant=${zoo.state.arenas.find(a => a.id === 'elephant')!.phase}`);
+    console.log(`probe t${w.tick} #${probe} ${e?.archetype} ${e?.transform.x.toFixed(1)},${e?.transform.z.toFixed(1)} hp${(e?.health.current ?? 0) | 0} st=${e?.infected?.state} boss=${e?.infected?.arenaBoss?.arena ?? '-'} sp=${e?.infected?.specialAttack?.move ?? '-'} | p ${p.x.toFixed(1)},${p.z.toFixed(1)} elephant=${zoo.state.arenas.find(a => a.id === 'elephant')!.phase}`);
   }
   if (inArena && w.tick % 120 === 0 && process.env.TRACE) {
     const e = w.entities.get(g.ids[0])!, p = w.entities.get(1)!, B = e.infected?.arenaBoss;
