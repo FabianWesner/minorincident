@@ -29,13 +29,17 @@ export const l7StreetDamage: readonly Point[] = [[232, 15], [194, 15], [156, 15]
 /** Rear-yard fences that closed the west alley: its inner row and the two end rows (the outer edge fence stays). */
 const westYardFence = ({ position: [x, , z] }: Placement) => x > -84 && x < -64 && z > -36 && z < 42 &&
   (Math.abs(x + 73.2) < .1 || Math.abs(z + 34.6) < .1 || Math.abs(z - 40.6) < .1);
+/** L7-05: the same z 40.6 rear-yard row along the Lakeshore corridor's south verge (x -52..-26) is down too. It
+ * sealed the yard lot behind it from the corridor: a final-horde runner 4 m from the courier walked 18 m round its
+ * west end, and an Alpha's charge left it wedged in the strip between the fence and a parked sedan. */
+const corridorYardFence = ({ position: [x, , z] }: Placement) => Math.abs(z - 40.6) < .1 && x > -53 && x < -25;
 
 export function levelSevenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   return levelFiveLayouts(layouts).map(layout => {
     if (layout.district !== 'D-FAIR') return layout;
     // Explicit W5 retention: keep city shells, road furniture, rubble, wrecks and
     // their colliders. The underground concourse and signs of rescue expire.
-    const remove = new Set(layout.placements.filter(p => p.id === 'l5-station' || p.id.startsWith('l5-cue-') || p.assetId === 'prop.hmg-nest' || p.assetId === 'int.basement-cellar' || (p.assetId === 'prop.privacy-fence' && (p.position[0] > 80 || westYardFence(p)))).map(p => p.id));
+    const remove = new Set(layout.placements.filter(p => p.id === 'l5-station' || p.id.startsWith('l5-cue-') || p.assetId === 'prop.hmg-nest' || p.assetId === 'int.basement-cellar' || (p.assetId === 'prop.privacy-fence' && (p.position[0] > 80 || westYardFence(p) || corridorYardFence(p)))).map(p => p.id));
     // Q-291: the lake-side strip remains playable in W6. Remove its inherited
     // continuous wall from both the baked scene and collision, opening it onto
     // the corridor instead of sending the objective arrow across a long detour.

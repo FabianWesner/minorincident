@@ -401,7 +401,11 @@ export class InfectedSystem {
     // cleared them. They investigate the heard point, then acquire a human
     // through ordinary perception; an existing chase/bite keeps its target.
     if (this.l1 && !l1v2.infected.hearsPlayer && ['L1', 'L3', 'L5'].includes(this.world.scenario ?? '')) return;
-    for (const e of this.active) if (e.health.current > 0 && Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= radius) {
+    // L7-05: a rocket's 60 m report pulled the next junction's staged lanes down the parallel street behind a
+    // building row (Kessler/supermarket block), 12 m from the courier's road but a 35 m walk around it. L7
+    // packs answer reports within the launcher's own 35 m range and otherwise hold their authored road lanes.
+    const heard = this.world.scenario === 'L7' ? Math.min(radius, 35) : radius;
+    for (const e of this.active) if (e.health.current > 0 && Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
       if (sourceId !== undefined && this.world.combat?.effects.inSmoke(e.transform)) continue;
       if (sourceId !== undefined && (e.infected!.state === 'idle' || e.infected!.state === 'wander')) this.alerted(e, sourceId, 'noise');
       if (loud && e.archetype === 'infected.crow') { e.infected!.state = 'scatter'; e.infected!.scatterUntil = this.world.tick + 300; }
