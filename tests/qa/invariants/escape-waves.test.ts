@@ -45,3 +45,18 @@ for (const tier of ['high', 'low'] as const) test(`5 L2 escape ${tier}: every st
     expect({ admitted: admitted.size, reached: reached.size }, 'waves invariant: every authored escape arrival').toEqual({ admitted: expected, reached: expected });
   } finally { vi.restoreAllMocks(); w.dispose(); }
 }, 240_000);
+
+for (const tier of ['high', 'low'] as const) test(`5 L2 checkpoint ${tier}: standing on the marked ring registers the crossing at once, even before the radio call`, async () => {
+  const w = await loadLevel('L2', 1, tier);
+  try {
+    const s = w.missions!.state.l2!;
+    w.combat!.damage.god = true; w.update();
+    s.phase = 'collapse'; s.doorsOpenAt = w.tick; s.crewExitAt ||= w.tick; s.atDoorsAt ||= w.tick; s.radioAt = 0;
+    const player = w.entities.get(1)!, at = { x: 78.2, z: 30.9 };
+    Object.assign(player.transform, at, { y: w.districts!.groundHeight(at.x, at.z) + .7 });
+    w.spatial.set(1, at.x, at.z);
+    w.physics.playerBody!.setTranslation(player.transform, true); w.physics.playerBody!.setNextKinematicTranslation(player.transform);
+    for (let i = 0; i < 90 && !s.crossedAt; i++) w.update();
+    expect({ radio: s.radioAt > 0, crossed: s.crossedAt > 0 }).toEqual({ radio: true, crossed: true });
+  } finally { vi.restoreAllMocks(); w.dispose(); }
+}, 120_000);
