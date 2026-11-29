@@ -1,0 +1,32 @@
+{
+  "row": "L3-14",
+  "status": "PASS",
+  "clauses": [
+    {
+      "clause": "Army compound: ≥ 8 soldiers, ≥ 2 military vehicles, ≥ 2 buses with civilians; no active infected in the 5 s rest; ring visible during the camera pull-back; evacuation wait **15 s**.",
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a. Native: 9 soldier identities (both tiers/policies). CPU every-tick ledger (tools/qa/v3-l3-compound.ts, complete input, count-only courier protection): 301 rest ticks per tier with no living infected inside the compound or within the near band; crossing to done = 900 ticks = 15 s. Tour frames opened (high and low): at compound entry the camera pulls back to 62.7 with the green ring under the courier, two EVAC buses with civilians beside them, military jeeps/trucks, soldiers on the watchtowers and on the line; barrier closes at +1.5 s; rest and evacuation HUD ('Evacuation in 15/11/10 s')."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+      "what": "Tour compound frames and camera distances.",
+      "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
+    },
+    {
+      "file": "docs/reports/v3-l1l3/L3-14/native-rest.json.gz",
+      "what": "Every-tick 5 s rest ledger and 900-tick evacuation, both tiers.",
+      "sha256": "d006eb7a5a67c86345710c7e9bb441cfa114b0f81c27804ac8a4d102c1304319"
+    },
+    {
+      "file": "test-results/v3/l3-tour/h3.jpg",
+      "what": "Opened high compound sheet.",
+      "sha256": "409b130867ea5f332c61ee9f71e633b958d1a8548300045c78a1aaba9939a89d"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
+}

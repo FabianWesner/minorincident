@@ -3,7 +3,7 @@
   "status": "PASS",
   "clauses": [
     {
-      "clause": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry.",
+      "clause": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry; shutter closes with the corgi inside.",
       "verdict": "PASS",
       "note": "Fresh head 8e75b41a (tools/qa/sweep-a2-bay.ts, physical WASD final bay entry via read-only trigger guidance, WebGPU, zoom 1 and zoom 1.5, high then low). 'Get in!' calls at ticks 6408, 6648, 6888 in all four runs; live infected before entry 50-57 high / 25-30 low (stay live and attacking on the apron in every frame); entry and gate close at tick 7107 in all four runs; corgi 1.6 m inside the bay (x -77.0 vs door x -75.4) at closure. Frames opened (9 per run): the red slatted shutter descends over the right bay and is fully down in the settled frame, facade, sign and roof intact, infected remain outside. Low tier shows the same shutter more clearly than high."
     }
@@ -32,6 +32,6 @@
   ],
   "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
   "date": "2026-11-29",
-  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
   "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
 }
