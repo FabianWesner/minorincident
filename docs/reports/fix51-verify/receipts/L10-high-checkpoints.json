@@ -2,7 +2,7 @@
   "version": 1,
   "level": "L10",
   "tier": "high",
-  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
+  "sourceHash": "222106e9c08ff0a3bc7bf436ba887bd334dedaa54ed5e029fdd1abb9f14ba4ff",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
@@ -870,15 +870,15 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e",
+        "snapshotSha256": "d2f56e009036b3a46d4759d7f69c0250d2c98b8edb39f5b35acc1a6c91402754",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
           "anchor": {
-            "x": 2706.58154296875,
+            "x": 2706.581787109375,
             "y": 0.7099999785423279,
-            "z": 57.05187225341797,
-            "yaw": -1.3592714302209803
+            "z": 57.052093505859375,
+            "yaw": -1.3592489604928266
           },
           "gates": {},
           "racks": {
@@ -896,7 +896,7 @@
           },
           "followers": [],
           "pickups": [
-            454
+            469
           ],
           "removedPickups": [],
           "cure": false,
@@ -906,8 +906,8 @@
         "observed": {
           "id": "cure-research-entry",
           "position": {
-            "x": 2706.58154296875,
-            "z": 57.05187225341797
+            "x": 2706.581787109375,
+            "z": 57.052093505859375
           },
           "gates": {},
           "racks": {
@@ -946,15 +946,15 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e",
+        "snapshotSha256": "d2f56e009036b3a46d4759d7f69c0250d2c98b8edb39f5b35acc1a6c91402754",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
           "anchor": {
-            "x": 2706.58154296875,
+            "x": 2706.581787109375,
             "y": 0.7099999785423279,
-            "z": 57.05187225341797,
-            "yaw": -1.3592714302209803
+            "z": 57.052093505859375,
+            "yaw": -1.3592489604928266
           },
           "gates": {},
           "racks": {
@@ -972,7 +972,7 @@
           },
           "followers": [],
           "pickups": [
-            454
+            469
           ],
           "removedPickups": [],
           "cure": false,
@@ -982,8 +982,8 @@
         "observed": {
           "id": "cure-research-entry",
           "position": {
-            "x": 2706.58154296875,
-            "z": 57.05187225341797
+            "x": 2706.581787109375,
+            "z": 57.052093505859375
           },
           "gates": {},
           "racks": {
@@ -1022,15 +1022,15 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "290d5a7068f1bbfb7817ddee10c1276d5c5aa384c7dc9ab6fec49d5dc1d20a5e",
+        "snapshotSha256": "d2f56e009036b3a46d4759d7f69c0250d2c98b8edb39f5b35acc1a6c91402754",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
           "anchor": {
-            "x": 2706.58154296875,
+            "x": 2706.581787109375,
             "y": 0.7099999785423279,
-            "z": 57.05187225341797,
-            "yaw": -1.3592714302209803
+            "z": 57.052093505859375,
+            "yaw": -1.3592489604928266
           },
           "gates": {},
           "racks": {
@@ -1048,7 +1048,7 @@
           },
           "followers": [],
           "pickups": [
-            454
+            469
           ],
           "removedPickups": [],
           "cure": false,
@@ -1058,8 +1058,8 @@
         "observed": {
           "id": "cure-research-entry",
           "position": {
-            "x": 2706.58154296875,
-            "z": 57.05187225341797
+            "x": 2706.581787109375,
+            "z": 57.052093505859375
           },
           "gates": {},
           "racks": {
@@ -1091,6 +1091,1248 @@
     },
     {
       "id": "G-21",
+      "clause": "mortal checkpoint restore at L10/cure-research",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "cure-research",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "9bc952d8218e893e2afd598f18682c73bd9f71a49118fb2a9d4d445fa11f1f3d",
+        "damage": 100,
+        "expected": {
+          "id": "cure-research",
+          "anchor": {
+            "x": 2805.134521484375,
+            "y": 0.7099999785423279,
+            "z": 45.15525436401367,
+            "yaw": 0.0590525330709988
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [
+            469
+          ],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "detailed"
+        },
+        "observed": {
+          "id": "cure-research",
+          "position": {
+            "x": 2805.134521484375,
+            "z": 45.15525436401367
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "detailed",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "mortal regional checkpoint cure-research (cure/boss comparison still partial)",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "cure-research",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "9bc952d8218e893e2afd598f18682c73bd9f71a49118fb2a9d4d445fa11f1f3d",
+        "damage": 100,
+        "expected": {
+          "id": "cure-research",
+          "anchor": {
+            "x": 2805.134521484375,
+            "y": 0.7099999785423279,
+            "z": 45.15525436401367,
+            "yaw": 0.0590525330709988
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [
+            469
+          ],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "detailed"
+        },
+        "observed": {
+          "id": "cure-research",
+          "position": {
+            "x": 2805.134521484375,
+            "z": 45.15525436401367
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "detailed",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "cure and boss HP/death snapshot at cure-research",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "cure-research",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "9bc952d8218e893e2afd598f18682c73bd9f71a49118fb2a9d4d445fa11f1f3d",
+        "damage": 100,
+        "expected": {
+          "id": "cure-research",
+          "anchor": {
+            "x": 2805.134521484375,
+            "y": 0.7099999785423279,
+            "z": 45.15525436401367,
+            "yaw": 0.0590525330709988
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [
+            469
+          ],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "detailed"
+        },
+        "observed": {
+          "id": "cure-research",
+          "position": {
+            "x": 2805.134521484375,
+            "z": 45.15525436401367
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "detailed",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "G-21",
+      "clause": "mortal checkpoint restore at L10/cure-corridor",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "cure-corridor",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "da0d3d8ce281534f49bc9d1ece984f96796777f81184d250e6b9985b00c81e6a",
+        "damage": 100,
+        "expected": {
+          "id": "cure-corridor",
+          "anchor": {
+            "x": 2935.86865234375,
+            "y": 0.7099999785423279,
+            "z": -3.3897111415863037,
+            "yaw": 1.1145745717752435
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [
+            469
+          ],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "cure-corridor",
+          "position": {
+            "x": 2935.86865234375,
+            "z": -3.3897111415863037
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "mortal regional checkpoint cure-corridor (cure/boss comparison still partial)",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "cure-corridor",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "da0d3d8ce281534f49bc9d1ece984f96796777f81184d250e6b9985b00c81e6a",
+        "damage": 100,
+        "expected": {
+          "id": "cure-corridor",
+          "anchor": {
+            "x": 2935.86865234375,
+            "y": 0.7099999785423279,
+            "z": -3.3897111415863037,
+            "yaw": 1.1145745717752435
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [
+            469
+          ],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "cure-corridor",
+          "position": {
+            "x": 2935.86865234375,
+            "z": -3.3897111415863037
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "cure and boss HP/death snapshot at cure-corridor",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "cure-corridor",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "da0d3d8ce281534f49bc9d1ece984f96796777f81184d250e6b9985b00c81e6a",
+        "damage": 100,
+        "expected": {
+          "id": "cure-corridor",
+          "anchor": {
+            "x": 2935.86865234375,
+            "y": 0.7099999785423279,
+            "z": -3.3897111415863037,
+            "yaw": 1.1145745717752435
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [
+            469
+          ],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "cure-corridor",
+          "position": {
+            "x": 2935.86865234375,
+            "z": -3.3897111415863037
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "G-21",
+      "clause": "mortal checkpoint restore at L10/l10-quarantine-gate",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "l10-quarantine-gate",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "c2359c7ac6ceff1b8104685a5fa3a3361ebfdf7ab673990c362ee43729a9a4d7",
+        "damage": 100,
+        "expected": {
+          "id": "l10-quarantine-gate",
+          "anchor": {
+            "x": 3400.19873046875,
+            "y": 0.7099999785423279,
+            "z": 74.49192810058594,
+            "yaw": 0.08382052172112643
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "l10-quarantine-gate",
+          "position": {
+            "x": 3400.19873046875,
+            "z": 74.49192810058594
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "mortal regional checkpoint l10-quarantine-gate (cure/boss comparison still partial)",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "l10-quarantine-gate",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "c2359c7ac6ceff1b8104685a5fa3a3361ebfdf7ab673990c362ee43729a9a4d7",
+        "damage": 100,
+        "expected": {
+          "id": "l10-quarantine-gate",
+          "anchor": {
+            "x": 3400.19873046875,
+            "y": 0.7099999785423279,
+            "z": 74.49192810058594,
+            "yaw": 0.08382052172112643
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "l10-quarantine-gate",
+          "position": {
+            "x": 3400.19873046875,
+            "z": 74.49192810058594
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "cure and boss HP/death snapshot at l10-quarantine-gate",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "l10-quarantine-gate",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "c2359c7ac6ceff1b8104685a5fa3a3361ebfdf7ab673990c362ee43729a9a4d7",
+        "damage": 100,
+        "expected": {
+          "id": "l10-quarantine-gate",
+          "anchor": {
+            "x": 3400.19873046875,
+            "y": 0.7099999785423279,
+            "z": 74.49192810058594,
+            "yaw": 0.08382052172112643
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "l10-quarantine-gate",
+          "position": {
+            "x": 3400.19873046875,
+            "z": 74.49192810058594
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "G-21",
+      "clause": "mortal checkpoint restore at L10/l10-field-hospital",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "l10-field-hospital",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "97d30ff587edd6a2d3a3e1b2a27a18f235a10e8516701a6c13fbc19f340c1f2c",
+        "damage": 100,
+        "expected": {
+          "id": "l10-field-hospital",
+          "anchor": {
+            "x": 3530.034423828125,
+            "y": 0.7099999785423279,
+            "z": 90.48028564453125,
+            "yaw": 0.18440299931319926
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "l10-field-hospital",
+          "position": {
+            "x": 3530.034423828125,
+            "z": 90.48028564453125
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "mortal regional checkpoint l10-field-hospital (cure/boss comparison still partial)",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "l10-field-hospital",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "97d30ff587edd6a2d3a3e1b2a27a18f235a10e8516701a6c13fbc19f340c1f2c",
+        "damage": 100,
+        "expected": {
+          "id": "l10-field-hospital",
+          "anchor": {
+            "x": 3530.034423828125,
+            "y": 0.7099999785423279,
+            "z": 90.48028564453125,
+            "yaw": 0.18440299931319926
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "l10-field-hospital",
+          "position": {
+            "x": 3530.034423828125,
+            "z": 90.48028564453125
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "cure and boss HP/death snapshot at l10-field-hospital",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "l10-field-hospital",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "97d30ff587edd6a2d3a3e1b2a27a18f235a10e8516701a6c13fbc19f340c1f2c",
+        "damage": 100,
+        "expected": {
+          "id": "l10-field-hospital",
+          "anchor": {
+            "x": 3530.034423828125,
+            "y": 0.7099999785423279,
+            "z": 90.48028564453125,
+            "yaw": 0.18440299931319926
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "l10-field-hospital",
+          "position": {
+            "x": 3530.034423828125,
+            "z": 90.48028564453125
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "G-21",
+      "clause": "mortal checkpoint restore at L10/cure-complex",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "cure-complex",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "3529a2530b44ec69d92a9b7959d169e6e35766ddb56758e51fcbbd624c37f618",
+        "damage": 100,
+        "expected": {
+          "id": "cure-complex",
+          "anchor": {
+            "x": 3695.103271484375,
+            "y": 0.7099999785423279,
+            "z": -25.085275650024414,
+            "yaw": -0.04499864173932756
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "cure-complex",
+          "position": {
+            "x": 3695.103271484375,
+            "z": -25.085275650024414
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "mortal regional checkpoint cure-complex (cure/boss comparison still partial)",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "cure-complex",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "3529a2530b44ec69d92a9b7959d169e6e35766ddb56758e51fcbbd624c37f618",
+        "damage": 100,
+        "expected": {
+          "id": "cure-complex",
+          "anchor": {
+            "x": 3695.103271484375,
+            "y": 0.7099999785423279,
+            "z": -25.085275650024414,
+            "yaw": -0.04499864173932756
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "cure-complex",
+          "position": {
+            "x": 3695.103271484375,
+            "z": -25.085275650024414
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "L10-15",
+      "clause": "cure and boss HP/death snapshot at cure-complex",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "cure-complex",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "3529a2530b44ec69d92a9b7959d169e6e35766ddb56758e51fcbbd624c37f618",
+        "damage": 100,
+        "expected": {
+          "id": "cure-complex",
+          "anchor": {
+            "x": 3695.103271484375,
+            "y": 0.7099999785423279,
+            "z": -25.085275650024414,
+            "yaw": -0.04499864173932756
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followers": [],
+          "pickups": [],
+          "removedPickups": [],
+          "cure": true,
+          "bossHp": 3000,
+          "bossMode": "coarse"
+        },
+        "observed": {
+          "id": "cure-complex",
+          "position": {
+            "x": 3695.103271484375,
+            "z": -25.085275650024414
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.machete"
+            ],
+            "RIGHT": [
+              "weapon.machete",
+              "weapon.hunting-rifle",
+              "weapon.molotov",
+              "weapon.nail-gun",
+              "weapon.assault-rifle",
+              "weapon.handgun",
+              "weapon.shotgun",
+              "weapon.flamethrower",
+              "weapon.rocket-launcher",
+              "weapon.pipe-bomb"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": true,
+          "bossMode": "coarse",
+          "bossHp": 3000
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death",
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "id": "G-21",
       "clause": "mortal checkpoint restore at L10/cure-disperse-ready",
       "tier": "high",
       "policy": "checkpoint-death-fixture",
@@ -1098,15 +2340,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2",
+        "snapshotSha256": "6f5e1d50772ad57e363fb0372b10a248480f4c1bc3962d1d9d31f4b0a8807de5",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 4012.91796875,
+            "x": 3977.35009765625,
             "y": 0.7099999785423279,
-            "z": -55.752315521240234,
-            "yaw": -2.164758328038088
+            "z": -40.463321685791016,
+            "yaw": -1.310406162873794
           },
           "gates": {},
           "racks": {
@@ -1136,8 +2378,8 @@
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 4012.91796875,
-            "z": -55.752315521240234
+            "x": 3977.35009765625,
+            "z": -40.463321685791016
           },
           "gates": {},
           "racks": {
@@ -1180,15 +2422,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2",
+        "snapshotSha256": "6f5e1d50772ad57e363fb0372b10a248480f4c1bc3962d1d9d31f4b0a8807de5",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 4012.91796875,
+            "x": 3977.35009765625,
             "y": 0.7099999785423279,
-            "z": -55.752315521240234,
-            "yaw": -2.164758328038088
+            "z": -40.463321685791016,
+            "yaw": -1.310406162873794
           },
           "gates": {},
           "racks": {
@@ -1218,8 +2460,8 @@
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 4012.91796875,
-            "z": -55.752315521240234
+            "x": 3977.35009765625,
+            "z": -40.463321685791016
           },
           "gates": {},
           "racks": {
@@ -1262,15 +2504,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "e82db418706fff0488ed8856524393dff8886b0489a2d9716aca18e4d54675e2",
+        "snapshotSha256": "6f5e1d50772ad57e363fb0372b10a248480f4c1bc3962d1d9d31f4b0a8807de5",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 4012.91796875,
+            "x": 3977.35009765625,
             "y": 0.7099999785423279,
-            "z": -55.752315521240234,
-            "yaw": -2.164758328038088
+            "z": -40.463321685791016,
+            "yaw": -1.310406162873794
           },
           "gates": {},
           "racks": {
@@ -1300,8 +2542,8 @@
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 4012.91796875,
-            "z": -55.752315521240234
+            "x": 3977.35009765625,
+            "z": -40.463321685791016
           },
           "gates": {},
           "racks": {
@@ -1336,16 +2578,10 @@
       "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
     }
   ],
-  "errors": [
-    "cure-research: TypeError: Cannot read properties of undefined (reading 'id')",
-    "cure-corridor: TypeError: Cannot read properties of undefined (reading 'id')",
-    "l10-quarantine-gate: TypeError: Cannot read properties of undefined (reading 'id')",
-    "l10-field-hospital: TypeError: Cannot read properties of undefined (reading 'id')",
-    "cure-complex: TypeError: Cannot read properties of undefined (reading 'id')"
-  ],
+  "errors": [],
   "control": {
-    "observed": "9335b867",
-    "control": "9335b867",
+    "observed": "6989bab0",
+    "control": "6989bab0",
     "identical": true
   }
 }

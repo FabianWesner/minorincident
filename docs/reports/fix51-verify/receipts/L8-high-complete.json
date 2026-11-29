@@ -4,16 +4,16 @@
   "tier": "high",
   "policy": "complete",
   "seed": 1,
-  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
+  "sourceHash": "222106e9c08ff0a3bc7bf436ba887bd334dedaa54ed5e029fdd1abb9f14ba4ff",
   "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
-  "revision": "056624f13c67ca895b841fd5f2dc26595ee798a7",
-  "generatedAt": "2026-11-29T01:33:57.136Z",
+  "revision": "086295e3374a1ca994af831401a4157381bcd058",
+  "generatedAt": "2026-11-29T04:58:19.992Z",
   "run": {
     "level": "L8",
     "policy": "complete",
     "seed": 1,
     "completed": true,
-    "time": 370.8666666666667,
+    "time": 374.01666666666665,
     "deaths": 0,
     "kills": 23,
     "damageTaken": 10,
@@ -25,11 +25,11 @@
       },
       {
         "id": "escape",
-        "t": 362.8666666666667
+        "t": 366.01666666666665
       },
       {
         "id": "depart",
-        "t": 370.8666666666667
+        "t": 374.01666666666665
       }
     ],
     "furthestObjective": "depart",
@@ -1541,7 +1541,7 @@
       ]
     },
     "final": {
-      "tick": 22252,
+      "tick": 22441,
       "mission": {
         "id": "L8",
         "phase": "progression",
@@ -1605,15 +1605,18 @@
               400,
               419,
               418,
+              1720079182,
+              1686523944,
+              1736856801,
               398,
               399,
               507,
-              506,
               509,
-              508
+              508,
+              506
             ],
             "events": {
-              "combat.kill:*": 62,
+              "combat.kill:*": 65,
               "civilian.saved:*": 2,
               "l8.arena.flamingo.engaged:*": 1,
               "l8.arena.flamingo.phase-2:*": 1,
@@ -1629,6 +1632,7 @@
               "l8.arena.zebra.cleared:*": 1,
               "l8.arena.gorilla.engaged:*": 1,
               "l8.arena.gorilla.phase-2:*": 1,
+              "prop.broken:*": 3,
               "l8.arena.gorilla.cleared:*": 1,
               "l8.arena.elephant.engaged:*": 1,
               "l8.arena.elephant.phase-2:*": 1,
@@ -1642,7 +1646,7 @@
           },
           "depart": {
             "status": "completed",
-            "started": 21772,
+            "started": 21961,
             "kills": [],
             "events": {},
             "interaction": 0
@@ -1689,7 +1693,7 @@
         "cinematic": null,
         "failure": null,
         "stats": {
-          "time": 370.8666666666667,
+          "time": 374.01666666666665,
           "kills": 23,
           "knockdowns": 33,
           "damage": 10,
@@ -1698,7 +1702,7 @@
           "optionalObjectives": []
         },
         "result": {
-          "time": 370.8666666666667,
+          "time": 374.01666666666665,
           "kills": 23,
           "knockdowns": 33,
           "damage": 10,
@@ -1789,7 +1793,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 11,
+                "pathIndex": 3,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -1803,7 +1807,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19343
+                  "start": 19572
                 },
                 "survivor": {
                   "key": "zoo-carried-0",
@@ -1814,10 +1818,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19343,
-                  "restAt": 19344
+                  "briskAt": 19572,
+                  "restAt": 19573
                 },
-                "hold": 1,
+                "hold": 0,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -1854,7 +1858,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 639.0022198312475
+                "distance": 636.9937419455454
               },
               "passengerOf": 425
             },
@@ -1916,7 +1920,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 2,
+                "pathIndex": 1,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -1931,7 +1935,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19450
+                  "start": 19681
                 },
                 "survivor": {
                   "key": "zoo-carried-1",
@@ -1942,8 +1946,8 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19450,
-                  "restAt": 19451
+                  "briskAt": 19681,
+                  "restAt": 19682
                 },
                 "hold": 0,
                 "dangerUntil": 8850,
@@ -1983,7 +1987,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 633.2788189346086
+                "distance": 631.29047485049
               },
               "passengerOf": 425
             },
@@ -2045,7 +2049,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 12,
+                "pathIndex": 6,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -2059,7 +2063,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19545
+                  "start": 19788
                 },
                 "survivor": {
                   "key": "zoo-carried-2",
@@ -2070,10 +2074,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19545,
-                  "restAt": 19546
+                  "briskAt": 19788,
+                  "restAt": 19789
                 },
-                "hold": 0,
+                "hold": 2,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -2110,7 +2114,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 658.6400859715516
+                "distance": 659.7303558338002
               },
               "passengerOf": 425
             },
@@ -2186,7 +2190,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19669
+                  "start": 19901
                 },
                 "survivor": {
                   "key": "zoo-carried-3",
@@ -2197,10 +2201,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19669,
-                  "restAt": 19670
+                  "briskAt": 19901,
+                  "restAt": 19902
                 },
-                "hold": 2,
+                "hold": 0,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -2237,7 +2241,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 639.8537593702082
+                "distance": 642.8920518096094
               },
               "passengerOf": 425
             },
@@ -2299,7 +2303,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 10,
+                "pathIndex": 4,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -2313,7 +2317,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19779
+                  "start": 20011
                 },
                 "survivor": {
                   "key": "zoo-carried-4",
@@ -2324,8 +2328,8 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19779,
-                  "restAt": 19780
+                  "briskAt": 20011,
+                  "restAt": 20012
                 },
                 "hold": 2,
                 "floorY": 0.5254342842102053
@@ -2364,7 +2368,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 650.2863456363632
+                "distance": 647.9923238639436
               },
               "passengerOf": 425
             },
@@ -2426,7 +2430,7 @@
                 },
                 "path": [],
                 "goal": 226087,
-                "pathIndex": 10,
+                "pathIndex": 14,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -2440,7 +2444,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19890
+                  "start": 20119
                 },
                 "survivor": {
                   "key": "zoo-carried-5",
@@ -2451,10 +2455,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19890,
-                  "restAt": 19891
+                  "briskAt": 20119,
+                  "restAt": 20120
                 },
-                "hold": 0,
+                "hold": 2,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -2491,7 +2495,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 675.0902448090383
+                "distance": 671.113599116716
               },
               "passengerOf": 425
             },
@@ -2553,7 +2557,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 15,
+                "pathIndex": 7,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -2567,7 +2571,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19988
+                  "start": 20229
                 },
                 "survivor": {
                   "key": "zoo-carried-6",
@@ -2578,10 +2582,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19988,
-                  "restAt": 19989
+                  "briskAt": 20229,
+                  "restAt": 20230
                 },
-                "hold": 1,
+                "hold": 0,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -2618,7 +2622,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 682.0727653910018
+                "distance": 681.7275589268344
               },
               "passengerOf": 425
             },
@@ -2680,7 +2684,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 11,
+                "pathIndex": 6,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -2694,7 +2698,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20096
+                  "start": 20334
                 },
                 "survivor": {
                   "key": "zoo-carried-8",
@@ -2705,8 +2709,8 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 20096,
-                  "restAt": 20097
+                  "briskAt": 20334,
+                  "restAt": 20335
                 },
                 "hold": 0,
                 "floorY": 0.5254342842102053
@@ -2745,7 +2749,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 675.655419098726
+                "distance": 673.385723478757
               },
               "passengerOf": 425
             },
@@ -2807,7 +2811,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 41,
+                "pathIndex": 40,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -2821,7 +2825,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20204
+                  "start": 20442
                 },
                 "survivor": {
                   "key": "zoo-carried-9",
@@ -2832,10 +2836,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 20204,
-                  "restAt": 20205
+                  "briskAt": 20442,
+                  "restAt": 20443
                 },
-                "hold": 0,
+                "hold": 1,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -2872,7 +2876,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 680.5255364864257
+                "distance": 681.9126996163063
               },
               "passengerOf": 425
             },
@@ -2933,7 +2937,7 @@
                   "z": 63.4
                 },
                 "path": [],
-                "goal": -1,
+                "goal": 224887,
                 "pathIndex": 4,
                 "gore": false,
                 "knockedUntil": 0,
@@ -2948,7 +2952,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20304
+                  "start": 20542
                 },
                 "survivor": {
                   "key": "zoo-carried-10",
@@ -2959,10 +2963,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 20304,
-                  "restAt": 20305
+                  "briskAt": 20542,
+                  "restAt": 20543
                 },
-                "hold": 2,
+                "hold": 1,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -2999,7 +3003,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 699.142335591073
+                "distance": 701.5602615277454
               },
               "passengerOf": 425
             },
@@ -3123,14 +3127,14 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 6,
-                  "briskAt": 20413,
-                  "restAt": 20414
+                  "briskAt": 20651,
+                  "restAt": 20652
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20413
+                  "start": 20651
                 },
-                "hold": 2,
+                "hold": 1,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -3158,7 +3162,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 675.0320277990079
+                "distance": 675.0431211089727
               },
               "locomotion": {
                 "vx": 0,
@@ -3305,12 +3309,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 1530,
-                  "briskAt": 20521,
-                  "restAt": 20522
+                  "briskAt": 20764,
+                  "restAt": 20765
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20521
+                  "start": 20764
                 },
                 "floorY": 0.5254342842102053
               },
@@ -3339,7 +3343,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 727.6981348637796
+                "distance": 731.2543797492873
               },
               "locomotion": {
                 "vx": 0,
@@ -3433,7 +3437,7 @@
                 },
                 "path": [],
                 "goal": 216486,
-                "pathIndex": 35,
+                "pathIndex": 32,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -3494,12 +3498,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 1602,
-                  "briskAt": 20632,
-                  "restAt": 20633
+                  "briskAt": 20846,
+                  "restAt": 20847
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20632
+                  "start": 20846
                 },
                 "floorY": 0.5254342842102053
               },
@@ -3528,7 +3532,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 737.5175640117134
+                "distance": 734.6101606697732
               },
               "locomotion": {
                 "vx": 0,
@@ -3622,7 +3626,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 7,
+                "pathIndex": 6,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -3673,7 +3677,7 @@
                   "stepAfter": 8643,
                   "blockedAt": 8585
                 },
-                "hold": 2,
+                "hold": 3,
                 "survivor": {
                   "key": "zoo-resident-388",
                   "slot": 16,
@@ -3683,12 +3687,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 2568,
-                  "briskAt": 20744,
-                  "restAt": 20745
+                  "briskAt": 20958,
+                  "restAt": 20959
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20744
+                  "start": 20958
                 },
                 "floorY": 0.5254342842102053
               },
@@ -3717,7 +3721,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 802.7504379606987
+                "distance": 799.8034710450864
               },
               "locomotion": {
                 "vx": 0,
@@ -3811,7 +3815,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 5,
+                "pathIndex": 6,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -3861,7 +3865,7 @@
                   "stepAfter": 8775,
                   "strikeTarget": 501
                 },
-                "hold": 2,
+                "hold": 1,
                 "survivor": {
                   "key": "zoo-resident-392",
                   "slot": 17,
@@ -3871,12 +3875,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 2826,
-                  "briskAt": 20827,
-                  "restAt": 20828
+                  "briskAt": 21063,
+                  "restAt": 21064
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20827
+                  "start": 21063
                 },
                 "floorY": 0.5254342842102053
               },
@@ -3905,7 +3909,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 828.4829424742816
+                "distance": 829.8895352588976
               },
               "locomotion": {
                 "vx": 0,
@@ -3999,7 +4003,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 12,
+                "pathIndex": 41,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -4052,12 +4056,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 2916,
-                  "briskAt": 20937,
-                  "restAt": 20938
+                  "briskAt": 21142,
+                  "restAt": 21143
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20937
+                  "start": 21142
                 },
                 "floorY": 0.5254342842102053
               },
@@ -4086,7 +4090,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 829.6421077668185
+                "distance": 827.1977488452902
               },
               "locomotion": {
                 "vx": 0,
@@ -4204,12 +4208,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 3252,
-                  "briskAt": 21042,
-                  "restAt": 21043
+                  "briskAt": 21249,
+                  "restAt": 21250
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21042
+                  "start": 21249
                 },
                 "hold": 3,
                 "floorY": 0.5254342842102053
@@ -4239,7 +4243,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 664.0758247443734
+                "distance": 666.6330201004254
               },
               "locomotion": {
                 "vx": 0,
@@ -4330,8 +4334,8 @@
                   "z": 64
                 },
                 "path": [],
-                "goal": -1,
-                "pathIndex": 35,
+                "goal": 223087,
+                "pathIndex": 31,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -4357,12 +4361,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 3288,
-                  "briskAt": 21151,
-                  "restAt": 21152
+                  "briskAt": 21354,
+                  "restAt": 21355
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21151
+                  "start": 21354
                 },
                 "hold": 0,
                 "floorY": 0.5254342842102053
@@ -4392,7 +4396,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 742.3187238879087
+                "distance": 744.4716148087585
               },
               "locomotion": {
                 "vx": 0,
@@ -4484,7 +4488,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 12,
+                "pathIndex": 13,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -4510,14 +4514,14 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11892,
-                  "briskAt": 21261,
-                  "restAt": 21262
+                  "briskAt": 21464,
+                  "restAt": 21465
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21261
+                  "start": 21464
                 },
-                "hold": 2,
+                "hold": 3,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -4545,7 +4549,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 366.9382404678792
+                "distance": 367.0996586092788
               },
               "locomotion": {
                 "vx": 0,
@@ -4637,7 +4641,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 40,
+                "pathIndex": 41,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -4663,12 +4667,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11910,
-                  "briskAt": 21371,
-                  "restAt": 21372
+                  "briskAt": 21577,
+                  "restAt": 21578
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21371
+                  "start": 21577
                 },
                 "hold": 2,
                 "floorY": 0.5254342842102053
@@ -4698,7 +4702,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 378.95147509432604
+                "distance": 372.73366988822124
               },
               "locomotion": {
                 "vx": 0,
@@ -4790,7 +4794,7 @@
                 },
                 "path": [],
                 "goal": 221889,
-                "pathIndex": 9,
+                "pathIndex": 11,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -4816,12 +4820,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11910,
-                  "briskAt": 21474,
-                  "restAt": 21475
+                  "briskAt": 21688,
+                  "restAt": 21689
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21474
+                  "start": 21688
                 },
                 "hold": 1,
                 "floorY": 0.5254342842102053
@@ -4851,7 +4855,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 361.85532812828706
+                "distance": 364.4862974119999
               },
               "locomotion": {
                 "vx": 0,
@@ -4942,8 +4946,8 @@
                   "z": 0
                 },
                 "path": [],
-                "goal": 221887,
-                "pathIndex": 1,
+                "goal": -1,
+                "pathIndex": 23,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -4969,14 +4973,14 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11916,
-                  "briskAt": 21585,
-                  "restAt": 21586
+                  "briskAt": 21804,
+                  "restAt": 21805
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21585
+                  "start": 21804
                 },
-                "hold": 3,
+                "hold": 1,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -5004,7 +5008,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 355.04330561683673
+                "distance": 356.1539541332778
               },
               "locomotion": {
                 "vx": 0,
@@ -5098,7 +5102,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 16,
+                "pathIndex": 15,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -5124,14 +5128,14 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11952,
-                  "briskAt": 21694,
-                  "restAt": 21695
+                  "briskAt": 21883,
+                  "restAt": 21884
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21694
+                  "start": 21883
                 },
-                "hold": 0,
+                "hold": 3,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -5161,7 +5165,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 385.8261175232094
+                "distance": 383.3101775118256
               },
               "locomotion": {
                 "vx": 0,
@@ -5229,27 +5233,27 @@
           "variant": "female",
           "gearTier": 4,
           "animation": "run",
-          "animationTick": 21768,
+          "animationTick": 21959,
           "velocity": {
             "x": 0,
             "z": 0
           },
           "grounded": false,
-          "invulnerableUntil": 19058,
+          "invulnerableUntil": 19290,
           "checkpoint": {
-            "x": 93.80184936523438,
+            "x": 93.78829193115234,
             "y": 0.8399999737739563,
-            "z": 62.77688217163086,
-            "yaw": 3.0896110049172685
+            "z": 62.768104553222656,
+            "yaw": 2.9183111142132865
           },
           "diedAt": null,
           "attack": {
             "actionId": "weapon.army-mg",
             "combo": 0,
-            "started": 21767,
-            "activeAt": 21767,
-            "recoveryAt": 21768,
-            "endsAt": 21768
+            "started": 21958,
+            "activeAt": 21958,
+            "recoveryAt": 21959,
+            "endsAt": 21959
           }
         },
         "weapons": {
@@ -5292,7 +5296,7 @@
                 "charges": 0,
                 "nextCharge": 0,
                 "reloadUntil": 0,
-                "readyAt": 21773
+                "readyAt": 21964
               },
               {
                 "id": "weapon.shotgun",
@@ -5315,12 +5319,12 @@
             ],
             "index": 1,
             "aim": {
-              "x": 0.08873023881205243,
-              "z": -0.996055693583625
+              "x": -0.05275812139369183,
+              "z": -0.9986073205354588
             },
             "aimPoint": {
-              "x": 93.54997427134836,
-              "z": 62.00804414850455
+              "x": 91.94478720377349,
+              "z": 62.05809585672548
             },
             "swapUntil": 0
           },
@@ -5457,8 +5461,8 @@
         {
           "id": 362,
           "archetype": "infected.runner",
-          "x": 3.3618525955773726,
-          "z": 24.309166131377136,
+          "x": -4.465534320921062,
+          "z": 18.01808724294861,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5513,8 +5517,8 @@
         {
           "id": 366,
           "archetype": "infected.runner",
-          "x": -4.345084904559814,
-          "z": 22.23890806976333,
+          "x": 2.118948521881513,
+          "z": 25.225603398420464,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5527,7 +5531,7 @@
         {
           "id": 367,
           "archetype": "npc.cashier",
-          "x": -62.49658657275642,
+          "x": -62.49555805308662,
           "z": 11.324968544044424,
           "hp": 100,
           "maxHp": 100,
@@ -5625,8 +5629,8 @@
         {
           "id": 377,
           "archetype": "npc.cashier",
-          "x": -62.4859541013171,
-          "z": 10.61434880632672,
+          "x": -62.480599663315154,
+          "z": 10.614401808331253,
           "hp": 100,
           "maxHp": 100,
           "civilian": true,
@@ -5653,8 +5657,8 @@
         {
           "id": 380,
           "archetype": "npc.cashier",
-          "x": -43.05013942643799,
-          "z": 65.94986057356208,
+          "x": -44.922015305287836,
+          "z": 64.07798469471211,
           "hp": 100,
           "maxHp": 100,
           "civilian": true,
@@ -5667,7 +5671,7 @@
         {
           "id": 382,
           "archetype": "npc.cashier",
-          "x": -62.49720137720144,
+          "x": -62.483758371144695,
           "z": -2.918436255460955,
           "hp": 100,
           "maxHp": 100,
@@ -5695,8 +5699,8 @@
         {
           "id": 385,
           "archetype": "npc.child",
-          "x": -43.614414182949425,
-          "z": 64.08558581705056,
+          "x": -42.72925145893423,
+          "z": 64.9707485410658,
           "hp": 100,
           "maxHp": 100,
           "civilian": true,
@@ -5751,8 +5755,8 @@
         {
           "id": 389,
           "archetype": "npc.soldier",
-          "x": 115.7662776504558,
-          "z": 79.69827347698386,
+          "x": 115.00689916384322,
+          "z": 80.4720103730277,
           "hp": 100,
           "maxHp": 100,
           "civilian": true,
@@ -5821,8 +5825,8 @@
         {
           "id": 395,
           "archetype": "npc.groundskeeper",
-          "x": -41.032963459026,
-          "z": 64.06703654097404,
+          "x": -41.03449393426132,
+          "z": 64.06550606573872,
           "hp": 100,
           "maxHp": 100,
           "civilian": true,
@@ -5849,8 +5853,8 @@
         {
           "id": 422,
           "archetype": "npc.soldier",
-          "x": 96.12829281387884,
-          "z": 33.97981448058987,
+          "x": 96.1233934980368,
+          "z": 34.12262133061347,
           "hp": 0,
           "maxHp": 100,
           "civilian": true,
@@ -5905,8 +5909,8 @@
         {
           "id": 451,
           "archetype": "infected.dog",
-          "x": 3.7361059455189864,
-          "z": -51.24187470500765,
+          "x": 3.725012290009364,
+          "z": -49.269897715840344,
           "hp": 45,
           "maxHp": 45,
           "civilian": false,
@@ -6059,8 +6063,8 @@
         {
           "id": 500,
           "archetype": "infected.runner",
-          "x": 3.7461300565634326,
-          "z": 26.98456151747787,
+          "x": 4.109768927779097,
+          "z": 19.320850804450295,
           "hp": 49.2,
           "maxHp": 60,
           "civilian": false,
@@ -6073,8 +6077,8 @@
         {
           "id": 501,
           "archetype": "infected.runner",
-          "x": -4.553530322485481,
-          "z": 19.82137090286362,
+          "x": 0.7855800281706193,
+          "z": 17.94009828877086,
           "hp": 55,
           "maxHp": 60,
           "civilian": false,
@@ -6241,8 +6245,8 @@
         {
           "id": 398,
           "archetype": "infected.gorilla",
-          "x": 67.75575551483485,
-          "z": -34.8095873295526,
+          "x": 59.3710544866934,
+          "z": -28.200612145155933,
           "hp": 0,
           "maxHp": 1200,
           "civilian": false,
@@ -6255,8 +6259,8 @@
         {
           "id": 506,
           "archetype": "infected.runner",
-          "x": 93.66114622588022,
-          "z": 62.391876097629456,
+          "x": 93.60412075393403,
+          "z": 61.91012394411656,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6269,8 +6273,8 @@
         {
           "id": 507,
           "archetype": "infected.runner",
-          "x": 95.43289771614347,
-          "z": 68.6638886688652,
+          "x": 92.07490800275411,
+          "z": 67.37891666729418,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6283,9 +6287,9 @@
         {
           "id": 508,
           "archetype": "infected.runner",
-          "x": 93.01265989964033,
-          "z": 70.16059776343364,
-          "hp": 4,
+          "x": 92.78395937503211,
+          "z": 62.43345586840626,
+          "hp": 0,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -6297,9 +6301,9 @@
         {
           "id": 509,
           "archetype": "infected.runner",
-          "x": 92.73677404762442,
-          "z": 62.64698721048808,
-          "hp": 0,
+          "x": 93.78252225782627,
+          "z": 78.85712762976411,
+          "hp": 60,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -6311,7 +6315,7 @@
         {
           "id": 399,
           "archetype": "infected.elephant",
-          "x": 100.8039381807172,
+          "x": 100.80326414841687,
           "z": 65.475,
           "hp": 0,
           "maxHp": 1200,
@@ -6454,19 +6458,19 @@
             "carrier": 0,
             "phase": 3,
             "startedAt": 12351,
-            "endedAt": 17078,
-            "nextAt": 17185,
+            "endedAt": 17266,
+            "nextAt": 17544,
             "cycle": 13,
             "wallHits": 0,
             "grabs": 0,
             "counters": 3,
             "track": {
-              "x": 68.81958770751953,
-              "z": -30.08329963684082,
-              "vx": -0.001373291015625,
-              "vz": 3.0310821533203125,
-              "turn": -0.21505152599686683,
-              "at": 17077
+              "x": 66.05958557128906,
+              "z": -33.788021087646484,
+              "vx": 0,
+              "vz": 0,
+              "turn": -4.0450810199281745e-14,
+              "at": 17265
             },
             "armed": true
           },
@@ -6477,23 +6481,23 @@
             ],
             "carrier": 0,
             "phase": 3,
-            "startedAt": 18325,
-            "endedAt": 18959,
-            "nextAt": 19765,
+            "startedAt": 18553,
+            "endedAt": 19187,
+            "nextAt": 19993,
             "cycle": 1,
             "wallHits": 1,
             "grabs": 0,
             "counters": 1,
             "armed": true,
             "track": {
-              "x": 91.90259552001953,
-              "z": 57.721675872802734,
+              "x": 91.90557861328125,
+              "z": 57.734344482421875,
               "vx": 0,
               "vz": 0,
-              "turn": 3.035987701252686e-11,
-              "at": 18958
+              "turn": 3.4111800595818044e-11,
+              "at": 19186
             },
-            "breachAt": 18752,
+            "breachAt": 18980,
             "wallContacts": [
               "D-ZOO/prop.crowd-fence:2030"
             ]
@@ -6819,25 +6823,25 @@
           {
             "id": 506,
             "outlet": 3,
-            "tick": 17259,
+            "tick": 17485,
             "alpha": false
           },
           {
             "id": 507,
             "outlet": 3,
-            "tick": 17259,
+            "tick": 17485,
             "alpha": false
           },
           {
             "id": 508,
             "outlet": 3,
-            "tick": 17259,
+            "tick": 17485,
             "alpha": false
           },
           {
             "id": 509,
             "outlet": 3,
-            "tick": 17259,
+            "tick": 17485,
             "alpha": false
           }
         ],
@@ -6851,8 +6855,8 @@
         "greetingAt": 0,
         "lionSpoken": false,
         "haleGreetingAt": 0,
-        "departureAt": 21772,
-        "chaseAt": 21772,
+        "departureAt": 21961,
+        "chaseAt": 21961,
         "departureFrom": {
           "x": 96,
           "z": 74,
@@ -7034,7 +7038,7 @@
           "id": "cleared-gorilla",
           "position": [
             74,
-            0.7099999785423279,
+            0.7049999833106995,
             -32
           ]
         },
@@ -7049,19 +7053,19 @@
         {
           "id": "escape-route",
           "position": [
-            93.80184936523438,
+            93.78829193115234,
             0.8399999737739563,
-            62.77688217163086
+            62.768104553222656
           ]
         }
       ]
     },
     "eventCounts": {
-      "world.blocker.changed": 180,
+      "world.blocker.changed": 193,
       "objective.started": 3,
       "checkpoint.set": 15,
       "level.started": 1,
-      "sim.tick": 22252,
+      "sim.tick": 22441,
       "dialogue.line": 30,
       "weather.gust": 74,
       "vfx.effect": 17,
@@ -7071,15 +7075,15 @@
       "outbreak.infection": 170,
       "civilian.eyes": 34,
       "civilian.turned": 34,
-      "corgi.warn": 44,
-      "ai.alerted": 159,
-      "telegraph": 94,
+      "corgi.warn": 45,
+      "ai.alerted": 156,
+      "telegraph": 97,
       "loadout.switched": 3,
-      "infected.special": 254,
-      "combat.attack": 1665,
-      "noise": 1665,
-      "combat.hit": 1493,
-      "combat.kill": 62,
+      "infected.special": 261,
+      "combat.attack": 1697,
+      "noise": 1697,
+      "combat.hit": 1533,
+      "combat.kill": 65,
       "ally.attack": 28,
       "civilian.grabbed": 19,
       "civilian.saved": 8,
@@ -7087,7 +7091,8 @@
       "infected.groan": 39,
       "infected.recovered": 38,
       "outbreak.bite": 11,
-      "infected.prop-thrown": 9,
+      "infected.prop-thrown": 13,
+      "prop.broken": 3,
       "cinematic.started": 1,
       "cinematic.completed": 1,
       "player.damaged": 1,
@@ -7406,95 +7411,95 @@
       },
       {
         "type": "mission.signal",
-        "tick": 17078,
+        "tick": 17266,
         "name": "l8.arena.gorilla.cleared"
       },
       {
         "type": "checkpoint.set",
         "id": "cleared-gorilla",
-        "tick": 17078
+        "tick": 17266
       },
       {
         "type": "dialogue.line",
         "id": "L8.route-elephant",
         "text": "Nadia: East gate's open. Down the service lane to the armored vehicle!",
-        "tick": 17078
+        "tick": 17266
       },
       {
         "type": "checkpoint.set",
         "id": "arena-elephant",
-        "tick": 18325
+        "tick": 18553
       },
       {
         "type": "mission.signal",
-        "tick": 18325,
+        "tick": 18553,
         "name": "l8.arena.elephant.engaged"
       },
       {
         "type": "dialogue.line",
         "id": "L8.nadia-elephant",
         "text": "Nadia: Not him. Not the old one…",
-        "tick": 18325
+        "tick": 18553
       },
       {
         "type": "dialogue.line",
         "id": "L8.hale-dying",
         "text": "Hale: Hollow Creek. Get them out.",
-        "tick": 18325
+        "tick": 18553
       },
       {
         "type": "mission.signal",
-        "tick": 18527,
+        "tick": 18755,
         "name": "l8.arena.elephant.phase-2"
       },
       {
         "type": "mission.signal",
-        "tick": 18752,
+        "tick": 18980,
         "name": "l8.elephant-wall-breach",
         "actorId": 399
       },
       {
         "type": "mission.signal",
-        "tick": 18959,
+        "tick": 19187,
         "name": "l8.arena.elephant.cleared"
       },
       {
         "type": "dialogue.line",
         "id": "L8.courier-elephant",
         "text": "I'm sorry.",
-        "tick": 18959
+        "tick": 19187
       },
       {
         "type": "checkpoint.set",
         "id": "escape-route",
-        "tick": 19048
+        "tick": 19279
       },
       {
         "type": "dialogue.line",
         "id": "L8.departure",
         "text": "The APC engine roars as the survivors pull away.",
-        "tick": 21772
+        "tick": 21961
       },
       {
         "type": "objective.completed",
         "id": "escape",
-        "tick": 21772
+        "tick": 21961
       },
       {
         "type": "objective.started",
         "id": "depart",
-        "tick": 21772
+        "tick": 21961
       },
       {
         "type": "objective.completed",
         "id": "depart",
-        "tick": 22252
+        "tick": 22441
       },
       {
         "type": "level.completed",
         "id": "L8",
         "result": {
-          "time": 370.8666666666667,
+          "time": 374.01666666666665,
           "kills": 23,
           "knockdowns": 33,
           "damage": 10,
@@ -7585,7 +7590,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 11,
+                "pathIndex": 3,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -7599,7 +7604,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19343
+                  "start": 19572
                 },
                 "survivor": {
                   "key": "zoo-carried-0",
@@ -7610,10 +7615,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19343,
-                  "restAt": 19344
+                  "briskAt": 19572,
+                  "restAt": 19573
                 },
-                "hold": 1,
+                "hold": 0,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -7650,7 +7655,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 639.0022198312475
+                "distance": 636.9937419455454
               },
               "passengerOf": 425
             },
@@ -7712,7 +7717,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 2,
+                "pathIndex": 1,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -7727,7 +7732,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19450
+                  "start": 19681
                 },
                 "survivor": {
                   "key": "zoo-carried-1",
@@ -7738,8 +7743,8 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19450,
-                  "restAt": 19451
+                  "briskAt": 19681,
+                  "restAt": 19682
                 },
                 "hold": 0,
                 "dangerUntil": 8850,
@@ -7779,7 +7784,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 633.2788189346086
+                "distance": 631.29047485049
               },
               "passengerOf": 425
             },
@@ -7841,7 +7846,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 12,
+                "pathIndex": 6,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -7855,7 +7860,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19545
+                  "start": 19788
                 },
                 "survivor": {
                   "key": "zoo-carried-2",
@@ -7866,10 +7871,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19545,
-                  "restAt": 19546
+                  "briskAt": 19788,
+                  "restAt": 19789
                 },
-                "hold": 0,
+                "hold": 2,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -7906,7 +7911,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 658.6400859715516
+                "distance": 659.7303558338002
               },
               "passengerOf": 425
             },
@@ -7982,7 +7987,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19669
+                  "start": 19901
                 },
                 "survivor": {
                   "key": "zoo-carried-3",
@@ -7993,10 +7998,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19669,
-                  "restAt": 19670
+                  "briskAt": 19901,
+                  "restAt": 19902
                 },
-                "hold": 2,
+                "hold": 0,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -8033,7 +8038,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 639.8537593702082
+                "distance": 642.8920518096094
               },
               "passengerOf": 425
             },
@@ -8095,7 +8100,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 10,
+                "pathIndex": 4,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -8109,7 +8114,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19779
+                  "start": 20011
                 },
                 "survivor": {
                   "key": "zoo-carried-4",
@@ -8120,8 +8125,8 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19779,
-                  "restAt": 19780
+                  "briskAt": 20011,
+                  "restAt": 20012
                 },
                 "hold": 2,
                 "floorY": 0.5254342842102053
@@ -8160,7 +8165,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 650.2863456363632
+                "distance": 647.9923238639436
               },
               "passengerOf": 425
             },
@@ -8222,7 +8227,7 @@
                 },
                 "path": [],
                 "goal": 226087,
-                "pathIndex": 10,
+                "pathIndex": 14,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -8236,7 +8241,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19890
+                  "start": 20119
                 },
                 "survivor": {
                   "key": "zoo-carried-5",
@@ -8247,10 +8252,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19890,
-                  "restAt": 19891
+                  "briskAt": 20119,
+                  "restAt": 20120
                 },
-                "hold": 0,
+                "hold": 2,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -8287,7 +8292,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 675.0902448090383
+                "distance": 671.113599116716
               },
               "passengerOf": 425
             },
@@ -8349,7 +8354,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 15,
+                "pathIndex": 7,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -8363,7 +8368,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 19988
+                  "start": 20229
                 },
                 "survivor": {
                   "key": "zoo-carried-6",
@@ -8374,10 +8379,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 19988,
-                  "restAt": 19989
+                  "briskAt": 20229,
+                  "restAt": 20230
                 },
-                "hold": 1,
+                "hold": 0,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -8414,7 +8419,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 682.0727653910018
+                "distance": 681.7275589268344
               },
               "passengerOf": 425
             },
@@ -8476,7 +8481,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 11,
+                "pathIndex": 6,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -8490,7 +8495,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20096
+                  "start": 20334
                 },
                 "survivor": {
                   "key": "zoo-carried-8",
@@ -8501,8 +8506,8 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 20096,
-                  "restAt": 20097
+                  "briskAt": 20334,
+                  "restAt": 20335
                 },
                 "hold": 0,
                 "floorY": 0.5254342842102053
@@ -8541,7 +8546,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 675.655419098726
+                "distance": 673.385723478757
               },
               "passengerOf": 425
             },
@@ -8603,7 +8608,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 41,
+                "pathIndex": 40,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -8617,7 +8622,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20204
+                  "start": 20442
                 },
                 "survivor": {
                   "key": "zoo-carried-9",
@@ -8628,10 +8633,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 20204,
-                  "restAt": 20205
+                  "briskAt": 20442,
+                  "restAt": 20443
                 },
-                "hold": 0,
+                "hold": 1,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -8668,7 +8673,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 680.5255364864257
+                "distance": 681.9126996163063
               },
               "passengerOf": 425
             },
@@ -8729,7 +8734,7 @@
                   "z": 63.4
                 },
                 "path": [],
-                "goal": -1,
+                "goal": 224887,
                 "pathIndex": 4,
                 "gore": false,
                 "knockedUntil": 0,
@@ -8744,7 +8749,7 @@
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20304
+                  "start": 20542
                 },
                 "survivor": {
                   "key": "zoo-carried-10",
@@ -8755,10 +8760,10 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 0,
-                  "briskAt": 20304,
-                  "restAt": 20305
+                  "briskAt": 20542,
+                  "restAt": 20543
                 },
-                "hold": 2,
+                "hold": 1,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -8795,7 +8800,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 699.142335591073
+                "distance": 701.5602615277454
               },
               "passengerOf": 425
             },
@@ -8919,14 +8924,14 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 6,
-                  "briskAt": 20413,
-                  "restAt": 20414
+                  "briskAt": 20651,
+                  "restAt": 20652
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20413
+                  "start": 20651
                 },
-                "hold": 2,
+                "hold": 1,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -8954,7 +8959,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 675.0320277990079
+                "distance": 675.0431211089727
               },
               "locomotion": {
                 "vx": 0,
@@ -9101,12 +9106,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 1530,
-                  "briskAt": 20521,
-                  "restAt": 20522
+                  "briskAt": 20764,
+                  "restAt": 20765
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20521
+                  "start": 20764
                 },
                 "floorY": 0.5254342842102053
               },
@@ -9135,7 +9140,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 727.6981348637796
+                "distance": 731.2543797492873
               },
               "locomotion": {
                 "vx": 0,
@@ -9229,7 +9234,7 @@
                 },
                 "path": [],
                 "goal": 216486,
-                "pathIndex": 35,
+                "pathIndex": 32,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -9290,12 +9295,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 1602,
-                  "briskAt": 20632,
-                  "restAt": 20633
+                  "briskAt": 20846,
+                  "restAt": 20847
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20632
+                  "start": 20846
                 },
                 "floorY": 0.5254342842102053
               },
@@ -9324,7 +9329,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 737.5175640117134
+                "distance": 734.6101606697732
               },
               "locomotion": {
                 "vx": 0,
@@ -9418,7 +9423,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 7,
+                "pathIndex": 6,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -9469,7 +9474,7 @@
                   "stepAfter": 8643,
                   "blockedAt": 8585
                 },
-                "hold": 2,
+                "hold": 3,
                 "survivor": {
                   "key": "zoo-resident-388",
                   "slot": 16,
@@ -9479,12 +9484,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 2568,
-                  "briskAt": 20744,
-                  "restAt": 20745
+                  "briskAt": 20958,
+                  "restAt": 20959
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20744
+                  "start": 20958
                 },
                 "floorY": 0.5254342842102053
               },
@@ -9513,7 +9518,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 802.7504379606987
+                "distance": 799.8034710450864
               },
               "locomotion": {
                 "vx": 0,
@@ -9607,7 +9612,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 5,
+                "pathIndex": 6,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -9657,7 +9662,7 @@
                   "stepAfter": 8775,
                   "strikeTarget": 501
                 },
-                "hold": 2,
+                "hold": 1,
                 "survivor": {
                   "key": "zoo-resident-392",
                   "slot": 17,
@@ -9667,12 +9672,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 2826,
-                  "briskAt": 20827,
-                  "restAt": 20828
+                  "briskAt": 21063,
+                  "restAt": 21064
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20827
+                  "start": 21063
                 },
                 "floorY": 0.5254342842102053
               },
@@ -9701,7 +9706,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 828.4829424742816
+                "distance": 829.8895352588976
               },
               "locomotion": {
                 "vx": 0,
@@ -9795,7 +9800,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 12,
+                "pathIndex": 41,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -9848,12 +9853,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 2916,
-                  "briskAt": 20937,
-                  "restAt": 20938
+                  "briskAt": 21142,
+                  "restAt": 21143
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 20937
+                  "start": 21142
                 },
                 "floorY": 0.5254342842102053
               },
@@ -9882,7 +9887,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 829.6421077668185
+                "distance": 827.1977488452902
               },
               "locomotion": {
                 "vx": 0,
@@ -10000,12 +10005,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 3252,
-                  "briskAt": 21042,
-                  "restAt": 21043
+                  "briskAt": 21249,
+                  "restAt": 21250
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21042
+                  "start": 21249
                 },
                 "hold": 3,
                 "floorY": 0.5254342842102053
@@ -10035,7 +10040,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 664.0758247443734
+                "distance": 666.6330201004254
               },
               "locomotion": {
                 "vx": 0,
@@ -10126,8 +10131,8 @@
                   "z": 64
                 },
                 "path": [],
-                "goal": -1,
-                "pathIndex": 35,
+                "goal": 223087,
+                "pathIndex": 31,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -10153,12 +10158,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 3288,
-                  "briskAt": 21151,
-                  "restAt": 21152
+                  "briskAt": 21354,
+                  "restAt": 21355
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21151
+                  "start": 21354
                 },
                 "hold": 0,
                 "floorY": 0.5254342842102053
@@ -10188,7 +10193,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 742.3187238879087
+                "distance": 744.4716148087585
               },
               "locomotion": {
                 "vx": 0,
@@ -10280,7 +10285,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 12,
+                "pathIndex": 13,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -10306,14 +10311,14 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11892,
-                  "briskAt": 21261,
-                  "restAt": 21262
+                  "briskAt": 21464,
+                  "restAt": 21465
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21261
+                  "start": 21464
                 },
-                "hold": 2,
+                "hold": 3,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -10341,7 +10346,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 366.9382404678792
+                "distance": 367.0996586092788
               },
               "locomotion": {
                 "vx": 0,
@@ -10433,7 +10438,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 40,
+                "pathIndex": 41,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -10459,12 +10464,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11910,
-                  "briskAt": 21371,
-                  "restAt": 21372
+                  "briskAt": 21577,
+                  "restAt": 21578
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21371
+                  "start": 21577
                 },
                 "hold": 2,
                 "floorY": 0.5254342842102053
@@ -10494,7 +10499,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 378.95147509432604
+                "distance": 372.73366988822124
               },
               "locomotion": {
                 "vx": 0,
@@ -10586,7 +10591,7 @@
                 },
                 "path": [],
                 "goal": 221889,
-                "pathIndex": 9,
+                "pathIndex": 11,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -10612,12 +10617,12 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11910,
-                  "briskAt": 21474,
-                  "restAt": 21475
+                  "briskAt": 21688,
+                  "restAt": 21689
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21474
+                  "start": 21688
                 },
                 "hold": 1,
                 "floorY": 0.5254342842102053
@@ -10647,7 +10652,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 361.85532812828706
+                "distance": 364.4862974119999
               },
               "locomotion": {
                 "vx": 0,
@@ -10738,8 +10743,8 @@
                   "z": 0
                 },
                 "path": [],
-                "goal": 221887,
-                "pathIndex": 1,
+                "goal": -1,
+                "pathIndex": 23,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -10765,14 +10770,14 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11916,
-                  "briskAt": 21585,
-                  "restAt": 21586
+                  "briskAt": 21804,
+                  "restAt": 21805
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21585
+                  "start": 21804
                 },
-                "hold": 3,
+                "hold": 1,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -10800,7 +10805,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 355.04330561683673
+                "distance": 356.1539541332778
               },
               "locomotion": {
                 "vx": 0,
@@ -10894,7 +10899,7 @@
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 16,
+                "pathIndex": 15,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -10920,14 +10925,14 @@
                   "injured": false,
                   "waitAt": 0,
                   "foundAt": 11952,
-                  "briskAt": 21694,
-                  "restAt": 21695
+                  "briskAt": 21883,
+                  "restAt": 21884
                 },
                 "story": {
                   "clip": "npc-sit-down",
-                  "start": 21694
+                  "start": 21883
                 },
-                "hold": 0,
+                "hold": 3,
                 "floorY": 0.5254342842102053
               },
               "combat": {
@@ -10957,7 +10962,7 @@
                 },
                 "speed": 0,
                 "moving": false,
-                "distance": 385.8261175232094
+                "distance": 383.3101775118256
               },
               "locomotion": {
                 "vx": 0,
@@ -10972,7 +10977,7 @@
             }
           ]
         },
-        "tick": 22252
+        "tick": 22441
       }
     ],
     "pickups": [],
@@ -10990,14 +10995,14 @@
         "id": "l8-route",
         "x": 0,
         "z": 70,
-        "samples": 18957,
+        "samples": 19185,
         "maxDisplacement": 118.33849753989611
       },
       {
         "id": "exit",
         "x": 93.27499990460524,
         "z": 74.70999963387216,
-        "samples": 2813,
+        "samples": 2774,
         "maxDisplacement": 0
       }
     ],
@@ -11022,19 +11027,19 @@
         "z": 70
       },
       {
-        "tick": 18959,
+        "tick": 19187,
         "step": "escape",
         "marker": "exit",
         "x": 93.27499990460524,
         "z": 74.70999963387216
       },
       {
-        "tick": 21772,
+        "tick": 21961,
         "step": "depart",
         "marker": null
       },
       {
-        "tick": 22252,
+        "tick": 22441,
         "step": "",
         "marker": null
       }
@@ -11055,7 +11060,7 @@
       "targeted": 0,
       "hit": 0,
       "minimumHealthFraction": 1,
-      "samples": 22252
+      "samples": 22441
     },
     "phaseStarts": [
       {
@@ -11088,9 +11093,9 @@
     "birthLedger": [],
     "speed": {
       "regularMax": 5.801164742442429,
-      "fasterThanPlayer": 5104,
-      "regularSamples": 5332,
-      "sprinters": 5332
+      "fasterThanPlayer": 5129,
+      "regularSamples": 5357,
+      "sprinters": 5357
     },
     "runOut": null,
     "regions": {},
@@ -11154,7 +11159,7 @@
     }
   },
   "threat": {
-    "ticks": 22252,
+    "ticks": 22441,
     "totalSpawned": 79,
     "peakConcurrentInfected": 67,
     "followerWait": {
@@ -11217,40 +11222,48 @@
           "key": "escort/gorilla",
           "escortTicks": 802,
           "stationaryFarTicks": 0,
-          "arenaWaitTicks": 118175
+          "arenaWaitTicks": 122875
         },
         {
           "key": "escort/elephant",
-          "escortTicks": 1247,
-          "stationaryFarTicks": 0,
-          "arenaWaitTicks": 15336
+          "escortTicks": 1287,
+          "stationaryFarTicks": 1,
+          "arenaWaitTicks": 15336,
+          "first": {
+            "tick": 17266,
+            "playerX": 66.05958557128906,
+            "playerZ": -33.788021087646484,
+            "followerId": 354,
+            "followerX": 59.93566902583096,
+            "followerZ": -16.355686987211058
+          }
         },
         {
           "key": "escort/apc-approach",
-          "escortTicks": 89,
+          "escortTicks": 92,
           "stationaryFarTicks": 1,
           "arenaWaitTicks": 0,
           "first": {
-            "tick": 18959,
-            "playerX": 91.90259552001953,
-            "playerZ": 57.721675872802734,
+            "tick": 19187,
+            "playerX": 91.90557861328125,
+            "playerZ": 57.734344482421875,
             "followerId": 354,
-            "followerX": 96.0117061974511,
-            "followerZ": 37.381066593330466
+            "followerX": 96.01495354871895,
+            "followerZ": 37.35734282055006
           }
         },
         {
           "key": "boarding",
-          "escortTicks": 2646,
-          "stationaryFarTicks": 317,
+          "escortTicks": 2604,
+          "stationaryFarTicks": 194,
           "arenaWaitTicks": 0,
           "first": {
-            "tick": 19187,
-            "playerX": 92.06098175048828,
-            "playerZ": 72.31575775146484,
-            "followerId": 354,
-            "followerX": 95.80128305289523,
-            "followerZ": 62.444516494555394
+            "tick": 19431,
+            "playerX": 92.02010345458984,
+            "playerZ": 72.32649230957031,
+            "followerId": 355,
+            "followerX": 94.23264584522475,
+            "followerZ": 58.13639025336643
           }
         },
         {
@@ -11260,50 +11273,50 @@
           "arenaWaitTicks": 0
         }
       ],
-      "escortTicks": 10662,
-      "stationaryFarTicks": 321,
-      "arenaWaitTicks": 230643,
-      "upperBoundPercent": 3.0106921778277997,
+      "escortTicks": 10663,
+      "stationaryFarTicks": 199,
+      "arenaWaitTicks": 235343,
+      "upperBoundPercent": 1.8662665291193847,
       "followers": [
         {
           "id": 354,
-          "escortTicks": 8213,
-          "stationaryFarTicks": 9
+          "escortTicks": 8253,
+          "stationaryFarTicks": 5
         },
         {
           "id": 355,
-          "escortTicks": 8311,
-          "stationaryFarTicks": 61
+          "escortTicks": 8352,
+          "stationaryFarTicks": 47
         },
         {
           "id": 356,
-          "escortTicks": 8385,
-          "stationaryFarTicks": 49
+          "escortTicks": 8428,
+          "stationaryFarTicks": 35
         },
         {
           "id": 357,
-          "escortTicks": 8513,
-          "stationaryFarTicks": 66
+          "escortTicks": 8568,
+          "stationaryFarTicks": 52
         },
         {
           "id": 358,
-          "escortTicks": 8637,
-          "stationaryFarTicks": 85
+          "escortTicks": 8681,
+          "stationaryFarTicks": 71
         },
         {
           "id": 359,
-          "escortTicks": 8747,
-          "stationaryFarTicks": 53
+          "escortTicks": 8791,
+          "stationaryFarTicks": 38
         },
         {
           "id": 360,
-          "escortTicks": 8858,
-          "stationaryFarTicks": 163
+          "escortTicks": 8899,
+          "stationaryFarTicks": 153
         },
         {
           "id": 361,
-          "escortTicks": 8956,
-          "stationaryFarTicks": 86
+          "escortTicks": 9009,
+          "stationaryFarTicks": 70
         },
         {
           "id": 362,
@@ -11312,18 +11325,18 @@
         },
         {
           "id": 363,
-          "escortTicks": 9064,
-          "stationaryFarTicks": 79
+          "escortTicks": 9114,
+          "stationaryFarTicks": 65
         },
         {
           "id": 364,
-          "escortTicks": 9172,
-          "stationaryFarTicks": 87
+          "escortTicks": 9222,
+          "stationaryFarTicks": 71
         },
         {
           "id": 365,
-          "escortTicks": 9272,
-          "stationaryFarTicks": 83
+          "escortTicks": 9322,
+          "stationaryFarTicks": 199
         },
         {
           "id": 366,
@@ -11332,43 +11345,43 @@
         },
         {
           "id": 422,
-          "escortTicks": 7927,
-          "stationaryFarTicks": 3
+          "escortTicks": 7967,
+          "stationaryFarTicks": 4
         },
         {
           "id": 423,
-          "escortTicks": 9381,
-          "stationaryFarTicks": 201
+          "escortTicks": 9431,
+          "stationaryFarTicks": 185
         },
         {
           "id": 391,
-          "escortTicks": 9159,
-          "stationaryFarTicks": 118
+          "escortTicks": 9214,
+          "stationaryFarTicks": 104
         },
         {
           "id": 390,
-          "escortTicks": 9198,
-          "stationaryFarTicks": 98
+          "escortTicks": 9224,
+          "stationaryFarTicks": 85
         },
         {
           "id": 388,
-          "escortTicks": 8344,
-          "stationaryFarTicks": 90
+          "escortTicks": 8370,
+          "stationaryFarTicks": 75
         },
         {
           "id": 392,
-          "escortTicks": 8169,
-          "stationaryFarTicks": 116
+          "escortTicks": 8217,
+          "stationaryFarTicks": 101
         },
         {
           "id": 387,
-          "escortTicks": 8189,
-          "stationaryFarTicks": 127
+          "escortTicks": 8206,
+          "stationaryFarTicks": 103
         },
         {
           "id": 376,
-          "escortTicks": 7958,
-          "stationaryFarTicks": 135
+          "escortTicks": 7977,
+          "stationaryFarTicks": 115
         },
         {
           "id": 371,
@@ -11377,8 +11390,8 @@
         },
         {
           "id": 386,
-          "escortTicks": 8031,
-          "stationaryFarTicks": 321
+          "escortTicks": 8046,
+          "stationaryFarTicks": 179
         },
         {
           "id": 381,
@@ -11387,28 +11400,28 @@
         },
         {
           "id": 368,
-          "escortTicks": 4008,
-          "stationaryFarTicks": 135
+          "escortTicks": 4023,
+          "stationaryFarTicks": 118
         },
         {
           "id": 373,
-          "escortTicks": 4100,
+          "escortTicks": 4118,
           "stationaryFarTicks": 132
         },
         {
           "id": 383,
-          "escortTicks": 4203,
-          "stationaryFarTicks": 192
+          "escortTicks": 4229,
+          "stationaryFarTicks": 156
         },
         {
           "id": 378,
-          "escortTicks": 4308,
-          "stationaryFarTicks": 154
+          "escortTicks": 4339,
+          "stationaryFarTicks": 111
         },
         {
           "id": 393,
-          "escortTicks": 4381,
-          "stationaryFarTicks": 153
+          "escortTicks": 4382,
+          "stationaryFarTicks": 136
         }
       ],
       "paceWindows": [
@@ -12103,171 +12116,171 @@
         },
         {
           "key": "escort/elephant",
-          "samples": 1025,
-          "p50GapM": 11.183947563550225,
-          "p90GapM": 19.497662756378304,
-          "maxGapM": 24.907523363613734,
-          "waitingTicks": 0,
+          "samples": 1075,
+          "p50GapM": 9.425084811819467,
+          "p90GapM": 18.021589618296808,
+          "maxGapM": 27.410080561656343,
+          "waitingTicks": 1,
           "backtrackTicks": 0,
           "stuckFollowers": [
             {
               "id": 354,
-              "maxSeconds": 0.05,
+              "maxSeconds": 0.03333333333333333,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
               "id": 355,
-              "maxSeconds": 0.35,
+              "maxSeconds": 0.3333333333333333,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
               "id": 356,
-              "maxSeconds": 0.16666666666666666,
-              "geometryContactTicks": 1,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 357,
               "maxSeconds": 0.15,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
-              "id": 358,
-              "maxSeconds": 0.45,
-              "geometryContactTicks": 2,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 359,
-              "maxSeconds": 0.16666666666666666,
-              "geometryContactTicks": 0,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 360,
-              "maxSeconds": 0.2833333333333333,
-              "geometryContactTicks": 0,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 361,
-              "maxSeconds": 0.31666666666666665,
-              "geometryContactTicks": 2,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 363,
+              "id": 357,
               "maxSeconds": 0.13333333333333333,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
-              "id": 364,
-              "maxSeconds": 0.4,
+              "id": 358,
+              "maxSeconds": 0.43333333333333335,
               "geometryContactTicks": 1,
-              "bodyContactTicks": 1
-            },
-            {
-              "id": 365,
-              "maxSeconds": 0.23333333333333334,
-              "geometryContactTicks": 4,
               "bodyContactTicks": 0
             },
             {
-              "id": 368,
-              "maxSeconds": 0.2,
+              "id": 359,
+              "maxSeconds": 0.15,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
-              "id": 373,
+              "id": 360,
+              "maxSeconds": 0.26666666666666666,
+              "geometryContactTicks": 0,
+              "bodyContactTicks": 0
+            },
+            {
+              "id": 361,
+              "maxSeconds": 0.3,
+              "geometryContactTicks": 8,
+              "bodyContactTicks": 0
+            },
+            {
+              "id": 363,
               "maxSeconds": 0.11666666666666667,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
+              "id": 364,
+              "maxSeconds": 0.38333333333333336,
+              "geometryContactTicks": 12,
+              "bodyContactTicks": 0
+            },
+            {
+              "id": 365,
+              "maxSeconds": 0.21666666666666667,
+              "geometryContactTicks": 7,
+              "bodyContactTicks": 1
+            },
+            {
+              "id": 368,
+              "maxSeconds": 0.18333333333333332,
+              "geometryContactTicks": 0,
+              "bodyContactTicks": 0
+            },
+            {
+              "id": 373,
+              "maxSeconds": 0.1,
+              "geometryContactTicks": 0,
+              "bodyContactTicks": 0
+            },
+            {
               "id": 376,
-              "maxSeconds": 0.45,
-              "geometryContactTicks": 1,
+              "maxSeconds": 0.43333333333333335,
+              "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
               "id": 378,
               "maxSeconds": 0.16666666666666666,
-              "geometryContactTicks": 0,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 383,
-              "maxSeconds": 0.16666666666666666,
-              "geometryContactTicks": 14,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 386,
-              "maxSeconds": 0.2833333333333333,
-              "geometryContactTicks": 9,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 387,
-              "maxSeconds": 0.15,
-              "geometryContactTicks": 5,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 388,
-              "maxSeconds": 0.1,
-              "geometryContactTicks": 0,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 390,
-              "maxSeconds": 0.18333333333333332,
-              "geometryContactTicks": 34,
-              "bodyContactTicks": 0
-            },
-            {
-              "id": 391,
-              "maxSeconds": 0.4,
               "geometryContactTicks": 3,
               "bodyContactTicks": 0
             },
             {
+              "id": 383,
+              "maxSeconds": 0.21666666666666667,
+              "geometryContactTicks": 9,
+              "bodyContactTicks": 0
+            },
+            {
+              "id": 386,
+              "maxSeconds": 0.26666666666666666,
+              "geometryContactTicks": 0,
+              "bodyContactTicks": 1
+            },
+            {
+              "id": 387,
+              "maxSeconds": 0.13333333333333333,
+              "geometryContactTicks": 0,
+              "bodyContactTicks": 1
+            },
+            {
+              "id": 388,
+              "maxSeconds": 0.08333333333333333,
+              "geometryContactTicks": 5,
+              "bodyContactTicks": 0
+            },
+            {
+              "id": 390,
+              "maxSeconds": 0.15,
+              "geometryContactTicks": 13,
+              "bodyContactTicks": 0
+            },
+            {
+              "id": 391,
+              "maxSeconds": 0.38333333333333336,
+              "geometryContactTicks": 9,
+              "bodyContactTicks": 0
+            },
+            {
               "id": 392,
-              "maxSeconds": 0.1,
-              "geometryContactTicks": 1,
-              "bodyContactTicks": 4
+              "maxSeconds": 0.08333333333333333,
+              "geometryContactTicks": 0,
+              "bodyContactTicks": 0
             },
             {
               "id": 393,
-              "maxSeconds": 0.35,
+              "maxSeconds": 0.3333333333333333,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
               "id": 422,
-              "maxSeconds": 0.25,
+              "maxSeconds": 0.23333333333333334,
               "geometryContactTicks": 0,
-              "bodyContactTicks": 1
+              "bodyContactTicks": 0
             },
             {
               "id": 423,
-              "maxSeconds": 0.31666666666666665,
+              "maxSeconds": 0.3,
               "geometryContactTicks": 0,
-              "bodyContactTicks": 0
+              "bodyContactTicks": 1
             }
           ]
         },
         {
           "key": "escort/apc-approach",
           "samples": 72,
-          "p50GapM": 26.022207682636623,
-          "p90GapM": 29.659320049372838,
-          "maxGapM": 31.75155034340158,
+          "p50GapM": 25.995415467665048,
+          "p90GapM": 29.798378098674984,
+          "maxGapM": 31.779981295303113,
           "waitingTicks": 0,
           "backtrackTicks": 0,
           "stuckFollowers": [
@@ -12419,17 +12432,17 @@
         },
         {
           "key": "boarding",
-          "samples": 1144,
-          "p50GapM": 6.6700603831054055,
-          "p90GapM": 19.855415401437686,
-          "maxGapM": 35.99284253912355,
-          "waitingTicks": 317,
+          "samples": 1132,
+          "p50GapM": 6.672060404127496,
+          "p90GapM": 18.280668563886785,
+          "maxGapM": 32.4953879567283,
+          "waitingTicks": 194,
           "backtrackTicks": 0,
           "stuckFollowers": [
             {
               "id": 386,
-              "maxSeconds": 0.85,
-              "geometryContactTicks": 38,
+              "maxSeconds": 0.36666666666666664,
+              "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
@@ -12527,58 +12540,58 @@
         "label": "escape: Lead the group to the armored vehicle",
         "threat": true,
         "startSeconds": 20,
-        "seconds": 342.8666666666667,
+        "seconds": 346.01666666666665,
         "spawned": 54,
         "initial": 25,
         "observed": 79,
         "reachableEver": 79,
-        "within2_5m": 14,
-        "attacks": 94,
-        "attacksPerMinute": 16.449543068248104,
+        "within2_5m": 13,
+        "attacks": 97,
+        "attacksPerMinute": 16.81999903665527,
         "firstAttackSeconds": 8,
         "groupAttacks": 6,
-        "groupAttacksPerMinute": 1.0499708341434961,
+        "groupAttacksPerMinute": 1.0404123115456867,
         "firstGroupAttackSeconds": 122.96666666666667,
         "followerSpeeds": [
           {
             "id": 354,
-            "samples": 208,
-            "median": 5.414542112874312
+            "samples": 210,
+            "median": 5.378116514786736
           },
           {
             "id": 355,
-            "samples": 210,
-            "median": 5.039997511229542
+            "samples": 212,
+            "median": 5.0354555367396605
           },
           {
             "id": 356,
-            "samples": 205,
-            "median": 5.039649906734495
+            "samples": 207,
+            "median": 4.990280694587318
           },
           {
             "id": 357,
-            "samples": 211,
-            "median": 5.0399911830845845
+            "samples": 213,
+            "median": 5.039990395821707
           },
           {
             "id": 358,
-            "samples": 210,
-            "median": 5.090095911333117
+            "samples": 212,
+            "median": 5.089246807067033
           },
           {
             "id": 359,
-            "samples": 211,
-            "median": 5.012318712901731
+            "samples": 213,
+            "median": 4.980225806172596
           },
           {
             "id": 360,
-            "samples": 211,
-            "median": 5.058886715921172
+            "samples": 213,
+            "median": 5.037828003303976
           },
           {
             "id": 361,
-            "samples": 210,
-            "median": 5.180022575960843
+            "samples": 212,
+            "median": 5.040276884585486
           },
           {
             "id": 362,
@@ -12587,18 +12600,18 @@
           },
           {
             "id": 363,
-            "samples": 211,
-            "median": 5.084553178693045
+            "samples": 213,
+            "median": 5.049933752807662
           },
           {
             "id": 364,
-            "samples": 211,
-            "median": 5.049432228517164
+            "samples": 213,
+            "median": 5.013892785741121
           },
           {
             "id": 365,
-            "samples": 207,
-            "median": 4.940155209489254
+            "samples": 209,
+            "median": 4.84692962281121
           },
           {
             "id": 366,
@@ -12607,38 +12620,38 @@
           },
           {
             "id": 387,
-            "samples": 211,
+            "samples": 213,
             "median": 5.071234202746331
           },
           {
             "id": 388,
-            "samples": 209,
-            "median": 5.049245061359501
+            "samples": 211,
+            "median": 4.989536461558642
           },
           {
             "id": 390,
-            "samples": 210,
-            "median": 5.023354827362785
+            "samples": 212,
+            "median": 4.961833125651154
           },
           {
             "id": 391,
-            "samples": 211,
+            "samples": 213,
             "median": 5.194895276807886
           },
           {
             "id": 392,
-            "samples": 208,
-            "median": 4.979804614382456
+            "samples": 210,
+            "median": 5.019810716372964
           },
           {
             "id": 422,
-            "samples": 203,
-            "median": 5.0399990437222995
+            "samples": 205,
+            "median": 5.039996936215092
           },
           {
             "id": 423,
-            "samples": 211,
-            "median": 4.839912033942208
+            "samples": 213,
+            "median": 4.800457563843733
           },
           {
             "id": 371,
@@ -12647,13 +12660,13 @@
           },
           {
             "id": 376,
-            "samples": 203,
-            "median": 5.097078251409425
+            "samples": 205,
+            "median": 5.042781451263731
           },
           {
             "id": 386,
-            "samples": 198,
-            "median": 4.989814262319518
+            "samples": 200,
+            "median": 4.942604243526507
           },
           {
             "id": 381,
@@ -12662,70 +12675,69 @@
           },
           {
             "id": 368,
-            "samples": 64,
-            "median": 5.387433212293715
+            "samples": 66,
+            "median": 5.371960992696277
           },
           {
             "id": 373,
-            "samples": 64,
-            "median": 5.403402598227371
+            "samples": 66,
+            "median": 5.250436636037575
           },
           {
             "id": 383,
-            "samples": 64,
-            "median": 5.193100953839327
+            "samples": 66,
+            "median": 5.3090631166009725
           },
           {
             "id": 378,
-            "samples": 63,
-            "median": 5.13344560647479
+            "samples": 65,
+            "median": 5.128692482663474
           },
           {
             "id": 393,
-            "samples": 62,
-            "median": 5.381787595859818
+            "samples": 64,
+            "median": 5.3244653990679325
           }
         ],
-        "followerMin": 4.800600740634893,
-        "followerMedian": 5.058886715921172,
+        "followerMin": 4.800457563843733,
+        "followerMedian": 5.039996936215092,
         "boundedPaths": {
-          "samples": 53,
+          "samples": 51,
           "minimumPercent": 100,
-          "worstTick": 21720,
-          "nearby": 2,
-          "reachable": 2,
+          "worstTick": 21960,
+          "nearby": 1,
+          "reachable": 1,
           "blockedIds": [],
           "blockedPositions": []
         },
-        "maxBlockedSeconds": 130,
+        "maxBlockedSeconds": 132,
         "blockedEvidence": {
-          "tick": 17040,
+          "tick": 17160,
           "alive": 1,
           "reachable": 0,
-          "playerX": 68.84776306152344,
-          "playerZ": -30.53350830078125,
+          "playerX": 66.05958557128906,
+          "playerZ": -33.788021087646484,
           "positions": [
             {
               "identity": "451@25",
               "id": 451,
-              "x": 13.297357581656364,
-              "z": -48.75121048116947,
-              "playerX": 68.84776306152344,
-              "playerZ": -30.53350830078125
+              "x": 12.436934473292345,
+              "z": -46.62503628184318,
+              "playerX": 66.05958557128906,
+              "playerZ": -33.788021087646484
             }
           ]
         },
         "last": {
-          "tick": 21720,
-          "alive": 3,
-          "reachable": 3,
-          "playerX": 92.06098175048828,
-          "playerZ": 72.31575775146484,
+          "tick": 21960,
+          "alive": 2,
+          "reachable": 2,
+          "playerX": 92.56998443603516,
+          "playerZ": 73.19740295410156,
           "positions": []
         },
         "flags": [
-          "UNREACHABLE_SHARE_OVER_30_PERCENT_FOR_OVER_20_SECONDS",
-          "SLOW_FOLLOWER:362"
+          "UNREACHABLE_SHARE_OVER_30_PERCENT_FOR_OVER_20_SECONDS"
         ]
       },
       {
@@ -12733,58 +12745,58 @@
         "label": "controller: breached",
         "threat": false,
         "startSeconds": 20,
-        "seconds": 342.8666666666667,
+        "seconds": 346.01666666666665,
         "spawned": 54,
         "initial": 25,
         "observed": 79,
         "reachableEver": 79,
-        "within2_5m": 14,
-        "attacks": 94,
-        "attacksPerMinute": 16.449543068248104,
+        "within2_5m": 13,
+        "attacks": 97,
+        "attacksPerMinute": 16.81999903665527,
         "firstAttackSeconds": 8,
         "groupAttacks": 6,
-        "groupAttacksPerMinute": 1.0499708341434961,
+        "groupAttacksPerMinute": 1.0404123115456867,
         "firstGroupAttackSeconds": 122.96666666666667,
         "followerSpeeds": [
           {
             "id": 354,
-            "samples": 208,
-            "median": 5.414542112874312
+            "samples": 210,
+            "median": 5.378116514786736
           },
           {
             "id": 355,
-            "samples": 210,
-            "median": 5.039997511229542
+            "samples": 212,
+            "median": 5.0354555367396605
           },
           {
             "id": 356,
-            "samples": 205,
-            "median": 5.039649906734495
+            "samples": 207,
+            "median": 4.990280694587318
           },
           {
             "id": 357,
-            "samples": 211,
-            "median": 5.0399911830845845
+            "samples": 213,
+            "median": 5.039990395821707
           },
           {
             "id": 358,
-            "samples": 210,
-            "median": 5.090095911333117
+            "samples": 212,
+            "median": 5.089246807067033
           },
           {
             "id": 359,
-            "samples": 211,
-            "median": 5.012318712901731
+            "samples": 213,
+            "median": 4.980225806172596
           },
           {
             "id": 360,
-            "samples": 211,
-            "median": 5.058886715921172
+            "samples": 213,
+            "median": 5.037828003303976
           },
           {
             "id": 361,
-            "samples": 210,
-            "median": 5.180022575960843
+            "samples": 212,
+            "median": 5.040276884585486
           },
           {
             "id": 362,
@@ -12793,18 +12805,18 @@
           },
           {
             "id": 363,
-            "samples": 211,
-            "median": 5.084553178693045
+            "samples": 213,
+            "median": 5.049933752807662
           },
           {
             "id": 364,
-            "samples": 211,
-            "median": 5.049432228517164
+            "samples": 213,
+            "median": 5.013892785741121
           },
           {
             "id": 365,
-            "samples": 207,
-            "median": 4.940155209489254
+            "samples": 209,
+            "median": 4.84692962281121
           },
           {
             "id": 366,
@@ -12813,38 +12825,38 @@
           },
           {
             "id": 387,
-            "samples": 211,
+            "samples": 213,
             "median": 5.071234202746331
           },
           {
             "id": 388,
-            "samples": 209,
-            "median": 5.049245061359501
+            "samples": 211,
+            "median": 4.989536461558642
           },
           {
             "id": 390,
-            "samples": 210,
-            "median": 5.023354827362785
+            "samples": 212,
+            "median": 4.961833125651154
           },
           {
             "id": 391,
-            "samples": 211,
+            "samples": 213,
             "median": 5.194895276807886
           },
           {
             "id": 392,
-            "samples": 208,
-            "median": 4.979804614382456
+            "samples": 210,
+            "median": 5.019810716372964
           },
           {
             "id": 422,
-            "samples": 203,
-            "median": 5.0399990437222995
+            "samples": 205,
+            "median": 5.039996936215092
           },
           {
             "id": 423,
-            "samples": 211,
-            "median": 4.839912033942208
+            "samples": 213,
+            "median": 4.800457563843733
           },
           {
             "id": 371,
@@ -12853,13 +12865,13 @@
           },
           {
             "id": 376,
-            "samples": 203,
-            "median": 5.097078251409425
+            "samples": 205,
+            "median": 5.042781451263731
           },
           {
             "id": 386,
-            "samples": 198,
-            "median": 4.989814262319518
+            "samples": 200,
+            "median": 4.942604243526507
           },
           {
             "id": 381,
@@ -12868,81 +12880,79 @@
           },
           {
             "id": 368,
-            "samples": 64,
-            "median": 5.387433212293715
+            "samples": 66,
+            "median": 5.371960992696277
           },
           {
             "id": 373,
-            "samples": 64,
-            "median": 5.403402598227371
+            "samples": 66,
+            "median": 5.250436636037575
           },
           {
             "id": 383,
-            "samples": 64,
-            "median": 5.193100953839327
+            "samples": 66,
+            "median": 5.3090631166009725
           },
           {
             "id": 378,
-            "samples": 63,
-            "median": 5.13344560647479
+            "samples": 65,
+            "median": 5.128692482663474
           },
           {
             "id": 393,
-            "samples": 62,
-            "median": 5.381787595859818
+            "samples": 64,
+            "median": 5.3244653990679325
           }
         ],
-        "followerMin": 4.800600740634893,
-        "followerMedian": 5.058886715921172,
+        "followerMin": 4.800457563843733,
+        "followerMedian": 5.039996936215092,
         "boundedPaths": {
-          "samples": 53,
+          "samples": 51,
           "minimumPercent": 100,
-          "worstTick": 21720,
-          "nearby": 2,
-          "reachable": 2,
+          "worstTick": 21960,
+          "nearby": 1,
+          "reachable": 1,
           "blockedIds": [],
           "blockedPositions": []
         },
-        "maxBlockedSeconds": 130,
+        "maxBlockedSeconds": 132,
         "blockedEvidence": {
-          "tick": 17040,
+          "tick": 17160,
           "alive": 1,
           "reachable": 0,
-          "playerX": 68.84776306152344,
-          "playerZ": -30.53350830078125,
+          "playerX": 66.05958557128906,
+          "playerZ": -33.788021087646484,
           "positions": [
             {
               "identity": "451@25",
               "id": 451,
-              "x": 13.297357581656364,
-              "z": -48.75121048116947,
-              "playerX": 68.84776306152344,
-              "playerZ": -30.53350830078125
+              "x": 12.436934473292345,
+              "z": -46.62503628184318,
+              "playerX": 66.05958557128906,
+              "playerZ": -33.788021087646484
             }
           ]
         },
         "last": {
-          "tick": 21720,
-          "alive": 3,
-          "reachable": 3,
-          "playerX": 92.06098175048828,
-          "playerZ": 72.31575775146484,
+          "tick": 21960,
+          "alive": 2,
+          "reachable": 2,
+          "playerX": 92.56998443603516,
+          "playerZ": 73.19740295410156,
           "positions": []
         },
-        "flags": [
-          "SLOW_FOLLOWER:362"
-        ]
+        "flags": []
       },
       {
         "key": "step/depart",
         "label": "depart: Cover the survivors while they board",
         "threat": false,
-        "startSeconds": 362.8666666666667,
+        "startSeconds": 366.01666666666665,
         "seconds": 8,
         "spawned": 0,
         "initial": 6,
         "observed": 8,
-        "reachableEver": 4,
+        "reachableEver": 3,
         "within2_5m": 0,
         "attacks": 0,
         "attacksPerMinute": 0,
@@ -12956,90 +12966,90 @@
         "boundedPaths": {
           "samples": 4,
           "minimumPercent": 100,
-          "worstTick": 22132,
-          "nearby": 3,
-          "reachable": 3,
+          "worstTick": 22321,
+          "nearby": 2,
+          "reachable": 2,
           "blockedIds": [],
           "blockedPositions": []
         },
         "maxBlockedSeconds": 6,
         "blockedEvidence": {
-          "tick": 22132,
-          "alive": 8,
-          "reachable": 4,
+          "tick": 22321,
+          "alive": 7,
+          "reachable": 3,
           "playerX": 95.99999892512929,
           "playerZ": 81.99999999999993,
           "positions": [
             {
               "identity": "500@70",
               "id": 500,
-              "x": 3.732704089780473,
-              "z": 27.330477329090446,
+              "x": 3.6289450897525537,
+              "z": 17.33672275996683,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "501@71",
               "id": 501,
-              "x": -4.0256968021099455,
-              "z": 18.66982014887938,
+              "x": -1.0538394636869521,
+              "z": 17.143082560383945,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "366@73",
               "id": 366,
-              "x": -2.5320120966986943,
-              "z": 23.24499694539161,
+              "x": 3.2625539536343893,
+              "z": 26.699799925946966,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "362@75",
               "id": 362,
-              "x": 4.183832807771895,
-              "z": 24.390878165230404,
+              "x": -3.049507167158872,
+              "z": 16.863660591719828,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             }
           ]
         },
         "last": {
-          "tick": 22132,
-          "alive": 8,
-          "reachable": 4,
+          "tick": 22321,
+          "alive": 7,
+          "reachable": 3,
           "playerX": 95.99999892512929,
           "playerZ": 81.99999999999993,
           "positions": [
             {
               "identity": "500@70",
               "id": 500,
-              "x": 3.732704089780473,
-              "z": 27.330477329090446,
+              "x": 3.6289450897525537,
+              "z": 17.33672275996683,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "501@71",
               "id": 501,
-              "x": -4.0256968021099455,
-              "z": 18.66982014887938,
+              "x": -1.0538394636869521,
+              "z": 17.143082560383945,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "366@73",
               "id": 366,
-              "x": -2.5320120966986943,
-              "z": 23.24499694539161,
+              "x": 3.2625539536343893,
+              "z": 26.699799925946966,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "362@75",
               "id": 362,
-              "x": 4.183832807771895,
-              "z": 24.390878165230404,
+              "x": -3.049507167158872,
+              "z": 16.863660591719828,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             }
@@ -13051,7 +13061,7 @@
         "key": "phase/boarding",
         "label": "controller: boarding",
         "threat": false,
-        "startSeconds": 362.8666666666667,
+        "startSeconds": 366.01666666666665,
         "seconds": 8,
         "spawned": 0,
         "initial": 6,
@@ -13070,7 +13080,7 @@
         "boundedPaths": {
           "samples": 5,
           "minimumPercent": 100,
-          "worstTick": 22252,
+          "worstTick": 22441,
           "nearby": 3,
           "reachable": 3,
           "blockedIds": [],
@@ -13078,7 +13088,7 @@
         },
         "maxBlockedSeconds": 8,
         "blockedEvidence": {
-          "tick": 22252,
+          "tick": 22441,
           "alive": 8,
           "reachable": 4,
           "playerX": 95.99999892512929,
@@ -13087,39 +13097,39 @@
             {
               "identity": "500@70",
               "id": 500,
-              "x": 3.7461300565634326,
-              "z": 26.98456151747787,
+              "x": 4.109768927779097,
+              "z": 19.320850804450295,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "501@71",
               "id": 501,
-              "x": -4.553530322485481,
-              "z": 19.82137090286362,
+              "x": 0.7855800281706193,
+              "z": 17.94009828877086,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "366@73",
               "id": 366,
-              "x": -4.345084904559814,
-              "z": 22.23890806976333,
+              "x": 2.118948521881513,
+              "z": 25.225603398420464,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "362@75",
               "id": 362,
-              "x": 3.3618525955773726,
-              "z": 24.309166131377136,
+              "x": -4.465534320921062,
+              "z": 18.01808724294861,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             }
           ]
         },
         "last": {
-          "tick": 22252,
+          "tick": 22441,
           "alive": 8,
           "reachable": 4,
           "playerX": 95.99999892512929,
@@ -13128,32 +13138,32 @@
             {
               "identity": "500@70",
               "id": 500,
-              "x": 3.7461300565634326,
-              "z": 26.98456151747787,
+              "x": 4.109768927779097,
+              "z": 19.320850804450295,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "501@71",
               "id": 501,
-              "x": -4.553530322485481,
-              "z": 19.82137090286362,
+              "x": 0.7855800281706193,
+              "z": 17.94009828877086,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "366@73",
               "id": 366,
-              "x": -4.345084904559814,
-              "z": 22.23890806976333,
+              "x": 2.118948521881513,
+              "z": 25.225603398420464,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             },
             {
               "identity": "362@75",
               "id": 362,
-              "x": 3.3618525955773726,
-              "z": 24.309166131377136,
+              "x": -4.465534320921062,
+              "z": 18.01808724294861,
               "playerX": 95.99999892512929,
               "playerZ": 81.99999999999993
             }
@@ -13167,7 +13177,7 @@
         "key": "tunnel-breach",
         "source": "L8 breachedAt/story.say",
         "startSeconds": 20,
-        "observedSeconds": 350.8666666666667,
+        "observedSeconds": 354.01666666666665,
         "expected": 24,
         "spawned": 25,
         "firstAttackSeconds": null,
@@ -13227,7 +13237,7 @@
         "key": "tunnel-reinforcement@1800",
         "source": "L8 nextWave clock",
         "startSeconds": 30,
-        "observedSeconds": 340.8666666666667,
+        "observedSeconds": 344.01666666666665,
         "expected": 0,
         "spawned": 4,
         "firstAttackSeconds": null,
@@ -13246,7 +13256,7 @@
         "key": "tunnel-reinforcement@1920",
         "source": "L8 reinforcement clock",
         "startSeconds": 32,
-        "observedSeconds": 338.8666666666667,
+        "observedSeconds": 342.01666666666665,
         "expected": 0,
         "spawned": 4,
         "firstAttackSeconds": null,
@@ -13265,7 +13275,7 @@
         "key": "tunnel-reinforcement@2640",
         "source": "L8 reinforcement clock",
         "startSeconds": 44,
-        "observedSeconds": 326.8666666666667,
+        "observedSeconds": 330.01666666666665,
         "expected": 0,
         "spawned": 4,
         "firstAttackSeconds": null,
@@ -13284,7 +13294,7 @@
         "key": "tunnel-reinforcement@7019",
         "source": "L8 reinforcement clock",
         "startSeconds": 116.98333333333333,
-        "observedSeconds": 253.88333333333333,
+        "observedSeconds": 257.03333333333336,
         "expected": 0,
         "spawned": 4,
         "firstAttackSeconds": 3.283333333333333,
@@ -13300,13 +13310,13 @@
         "spawnedWithinEighteenSeconds": 4
       },
       {
-        "key": "tunnel-reinforcement@17259",
+        "key": "tunnel-reinforcement@17485",
         "source": "L8 reinforcement clock",
-        "startSeconds": 287.65,
-        "observedSeconds": 83.21666666666667,
+        "startSeconds": 291.4166666666667,
+        "observedSeconds": 82.6,
         "expected": 0,
         "spawned": 4,
-        "firstAttackSeconds": 28.766666666666666,
+        "firstAttackSeconds": 28.816666666666666,
         "members": [
           "506@76",
           "507@77",
@@ -13320,6 +13330,6 @@
       }
     ]
   },
-  "nativeStateHash": "9b912ec1",
+  "nativeStateHash": "4b30ea37",
   "error": null
 }

@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L9",
-  "sourceHash": "877639a623bb5aa19125af8e69d30f0e33c62eae25e4b709c6f7686267ca1081",
+  "sourceHash": "222106e9c08ff0a3bc7bf436ba887bd334dedaa54ed5e029fdd1abb9f14ba4ff",
   "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T02:04:12.505Z",
+  "generatedAt": "2026-11-29T05:03:53.915Z",
   "policies": [
     {
       "tier": "low",
@@ -4099,9 +4099,13 @@
       "id": "L9-01",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review PASS (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Fixture: first W key after load; APC speed > 0.05 on the first tick after the key down (both tiers); 4.49 m/s at tick 30, 17.2 m/s at 4 s.; Same vehicle id 425, 1000/1000 armor, 25 passengers, HUD 'APC armor 1000 / 1000'.; Corgi flag hidden=true, HUD 'Corgi hiding', no corgi mesh in 6 frames; courier's torso at the window and sneakers visible inside the open cab side (high arrival z1.5, low drive close view), nothing protruding.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/c7-l8l9/sheets/L9-01.jpg",
+        "docs/reports/c7-l8l9/sheets/L9-01b.jpg",
+        "docs/reports/c7-l8l9/runs/handover-high.json"
+      ],
       "expected": "Driving control ≤ 0.5 s after load; roster + durability carried; corgi never inside the hull; rider's legs inside the cab.",
       "checks": [],
       "historical": {
@@ -4126,81 +4130,46 @@
       "reviewDecision": {
         "row": "L9-01",
         "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
         "clauses": [
           {
-            "clause": "Driving control ≤ 0.5 s after load; roster + durability carried; corgi never inside the hull; rider's legs inside the cab.",
+            "clause": "Driving control <= 0.5 s after load",
             "verdict": "PASS",
-            "note": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
+            "note": "Fixture: first W key after load; APC speed > 0.05 on the first tick after the key down (both tiers); 4.49 m/s at tick 30, 17.2 m/s at 4 s."
+          },
+          {
+            "clause": "Roster + durability carried",
+            "verdict": "PASS",
+            "note": "Same vehicle id 425, 1000/1000 armor, 25 passengers, HUD 'APC armor 1000 / 1000'."
+          },
+          {
+            "clause": "Corgi never inside the hull; rider's legs inside the cab",
+            "verdict": "PASS",
+            "note": "Corgi flag hidden=true, HUD 'Corgi hiding', no corgi mesh in 6 frames; courier's torso at the window and sneakers visible inside the open cab side (high arrival z1.5, low drive close view), nothing protruding."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L9-01/excluded-default.json",
-            "sha256": "552fc9a09affa8f9d9b586c37966fac8692bfd4eec60b9c6836b141bbc42ba8b",
-            "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
+            "file": "docs/reports/c7-l8l9/sheets/L9-01.jpg",
+            "what": "L9 high arrival (carried from L8), zoom 1.5: APC with courier in the cab, HUD 1000/1000, 'Corgi hiding'",
+            "sha256": "1a2087913301d2b7fb9f23a1ad2a55a1381537c35e959873aedc92c4dd200881"
           },
           {
-            "file": "docs/reports/final-c/L9-01/sweep-c5-l9-arrival-producer.ts",
-            "sha256": "cfa8f487d29c95676a2cb884151b47a2658a80f61e95b26bd259861387eeb6ff",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+            "file": "docs/reports/c7-l8l9/sheets/L9-01b.jpg",
+            "what": "L9 low close view at 4 s of driving: legs and shoes inside the cab",
+            "sha256": "00dbc4f0806053492df83556eeee60437ea278c321e094d4e5e7253898328dad"
           },
           {
-            "file": "docs/reports/final-c/L9-01/high-handover.json.gz",
-            "sha256": "3a1cefea69f8de0cf8601fe46e3d99a693bc563567a6959c43c4d267f3d7c889",
-            "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-          },
-          {
-            "file": "docs/reports/final-c/L9-01/low-handover.json.gz",
-            "sha256": "f1ae4463c52a6da99fa16fbc8cfb6063adb411d2fac9b6b78427271c9989faf8",
-            "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-          },
-          {
-            "file": "docs/reports/final-c/L9-01/coverage.json",
-            "sha256": "0ec58c1505f68689e39e02b43468c5c688da5e709784eb61a6890074c3ef81fd",
-            "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-          },
-          {
-            "file": "docs/reports/final-c/L9-01/excluded-default-producer.ts",
-            "sha256": "0633e088e8ac0082cfcf43e0a7fd5064c55e27ce1adec4369911858c3aa380dc",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-01/excluded-default-low.json.gz",
-            "sha256": "75ce76e85685866f50de0b3e968ba35ff90ff63b987f4a26890b14898327d609",
-            "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-          },
-          {
-            "file": "docs/reports/final-c/L9-01/excluded-default-high.json.gz",
-            "sha256": "c080517a737ad5d42b10b9d924d1eb64832e0e89662d03ffd70a19fc652fd210",
-            "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-          },
-          {
-            "file": "docs/reports/final-c/campaign/transport-boundaries.json",
-            "sha256": "3581d1cde566ca104afb55f95e21c312e5f52bebd35368ba97773a7e509449cf",
-            "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-          },
-          {
-            "file": "docs/reports/final-c/campaign/transport-producer.ts",
-            "sha256": "e1c6f8afb9b5371c7c3d0f5afd900136a32bfd70a252925c995a5f85b0265715",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/campaign/L9-low-transport-campaign.json.gz",
-            "sha256": "e6fdcb495e05d0f84cc4df11ac18a02633e4679ee367da41d4486ee4fd1c2e58",
-            "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
-          },
-          {
-            "file": "docs/reports/final-c/campaign/L9-high-transport-campaign.json.gz",
-            "sha256": "af824d96c409f254222c0933dc5dbb60e8fa8a32095a672fbf784126e9cc90da",
-            "what": "Correct production transport saves preserve APC IDs721low/466high, durability990/1000 and every24/25non-driver occupant ID. Actual physicalW acceptedtick0; meaningful traction>0.5m/s bytick4/0.0667s, below0.5s. Across181snapshots per tier corgi is deliberately hidden and absent from drawn vehicle meshes; eight reviewed arrival/steering panels show seated courier legs within the open cab. Earlier omitted-transport/default runs are excluded explicitly. Shared load clocks9.174s/5.171s are not used as quiet L8-10 timing qualification."
+            "file": "docs/reports/c7-l8l9/runs/handover-high.json",
+            "what": "samples[0..30] speed, inputs, companions hidden",
+            "sha256": "9840da6a84babed9c2eabf08ea83c44b6ad8ed6990bd5cf8e971e76b6c9872be"
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51",
-        "freshness": "STALE",
+        "notes": "Both tiers, from this head's own L8 completion save.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
         "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
@@ -4208,9 +4177,11 @@
       "id": "L9-02",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Not reached: needs the census + physical detour drive (l9-group-census / detour fixtures are hash-bound). Browser runs only show groups on all three routes (infected packs around the APC in every window).",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/c7-l8l9/runs/c7-L9-high-road-summary.json"
+      ],
       "expected": "Groups on routes: road 2 × 6, countryside 3 × 6, shortcut 6 × 8 incl. 2 Alphas; each avoidable by a detour ≥ 20 m.",
       "checks": [],
       "historical": {
@@ -4233,82 +4204,27 @@
       },
       "reviewDecision": {
         "row": "L9-02",
-        "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+        "status": "P",
         "clauses": [
           {
-            "clause": "Groups on routes: road 2 × 6, countryside 3 × 6, shortcut 6 × 8 incl. 2 Alphas; each avoidable by a detour ≥ 20 m.",
-            "verdict": "PASS",
-            "note": "Actual native first admissions at both tiers confirm road2×6, countryside3×6 and shortcut6×8 including exactly2Alphas; independent observer-free final hashes match. Six complete real WASD detours (no god/teleport/actor changes) measure every trajectory segment: nearest group-anchor clearance24.5185m road,24.4233m countryside,30.0738m shortcut at each tier, all>=20m. Dense12tick samples reach scripted bridge approach. This is path offset around authored cohorts, not a claim that moving wanderers never contact the car."
+            "clause": "Groups on routes: road 2x6, countryside 3x6, shortcut 6x8 incl. 2 Alphas; each avoidable by a >=20 m detour",
+            "verdict": "P",
+            "note": "Not reached: needs the census + physical detour drive (l9-group-census / detour fixtures are hash-bound). Browser runs only show groups on all three routes (infected packs around the APC in every window)."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L9-02/detours.json",
-            "sha256": "111055b6307f6bb7a2b33d100e29969ad25574866f8d533d19467adb8970ea0b",
-            "what": "Actual native first admissions at both tiers confirm road2×6, countryside3×6 and shortcut6×8 including exactly2Alphas; independent observer-free final hashes match. Six complete real WASD detours (no god/teleport/actor changes) measure every trajectory segment: nearest group-anchor clearance24.5185m road,24.4233m countryside,30.0738m shortcut at each tier, all>=20m. Dense12tick samples reach scripted bridge approach. This is path offset around authored cohorts, not a claim that moving wanderers never contact the car."
-          },
-          {
-            "file": "docs/reports/final-c/L9-02/detour-producer.ts",
-            "sha256": "625a9899a435a9a49567244b32db9efc52c09ebbcba50e8744634ffdc06a2e85",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-02/producer.ts",
-            "sha256": "5708f804ea6b928a3e7ab53bc3f43f451c02e45b00427d2c60108f62c982c56f",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-02/census.json",
-            "sha256": "e58bcbc10d7e99daac0bd300db37643a86474bc6c7ce107f4aa3b4ade5d7bb89",
-            "what": "Actual native first admissions at both tiers confirm road2×6, countryside3×6 and shortcut6×8 including exactly2Alphas; independent observer-free final hashes match. Six complete real WASD detours (no god/teleport/actor changes) measure every trajectory segment: nearest group-anchor clearance24.5185m road,24.4233m countryside,30.0738m shortcut at each tier, all>=20m. Dense12tick samples reach scripted bridge approach. This is path offset around authored cohorts, not a claim that moving wanderers never contact the car."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-road-z0.5-physical.json.gz",
-            "sha256": "679a80993f489a636a1c8cbeba1d678252ff86527c00874069e2ff926d30e3b3",
-            "what": "Actual native first admissions at both tiers confirm road2×6, countryside3×6 and shortcut6×8 including exactly2Alphas; independent observer-free final hashes match. Six complete real WASD detours (no god/teleport/actor changes) measure every trajectory segment: nearest group-anchor clearance24.5185m road,24.4233m countryside,30.0738m shortcut at each tier, all>=20m. Dense12tick samples reach scripted bridge approach. This is path offset around authored cohorts, not a claim that moving wanderers never contact the car."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-countryside-z0.5-physical.json.gz",
-            "sha256": "2449b30a3f8dd3200570f6f84b55f1be476d1ec9c168ce9715168eb63089457b",
-            "what": "Actual native first admissions at both tiers confirm road2×6, countryside3×6 and shortcut6×8 including exactly2Alphas; independent observer-free final hashes match. Six complete real WASD detours (no god/teleport/actor changes) measure every trajectory segment: nearest group-anchor clearance24.5185m road,24.4233m countryside,30.0738m shortcut at each tier, all>=20m. Dense12tick samples reach scripted bridge approach. This is path offset around authored cohorts, not a claim that moving wanderers never contact the car."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-dry-shortcut-z0.5-physical.json.gz",
-            "sha256": "8534196bcb25d662832a0772ef0ad01be4b4b01da2d057d44058b0d0ff10645f",
-            "what": "Actual native first admissions at both tiers confirm road2×6, countryside3×6 and shortcut6×8 including exactly2Alphas; independent observer-free final hashes match. Six complete real WASD detours (no god/teleport/actor changes) measure every trajectory segment: nearest group-anchor clearance24.5185m road,24.4233m countryside,30.0738m shortcut at each tier, all>=20m. Dense12tick samples reach scripted bridge approach. This is path offset around authored cohorts, not a claim that moving wanderers never contact the car."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-road-z0.5-physical.json.gz",
-            "sha256": "cd3ca7cf426ccb4711f24924acba8a78d04833adadb53462e68b7e16e387257e",
-            "what": "Actual native first admissions at both tiers confirm road2×6, countryside3×6 and shortcut6×8 including exactly2Alphas; independent observer-free final hashes match. Six complete real WASD detours (no god/teleport/actor changes) measure every trajectory segment: nearest group-anchor clearance24.5185m road,24.4233m countryside,30.0738m shortcut at each tier, all>=20m. Dense12tick samples reach scripted bridge approach. This is path offset around authored cohorts, not a claim that moving wanderers never contact the car."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-countryside-z0.5-physical.json.gz",
-            "sha256": "4675433da9f9378b7b09c543bc769c20edd31e5b18a783f1cae851a0d073c995",
-            "what": "Actual native first admissions at both tiers confirm road2×6, countryside3×6 and shortcut6×8 including exactly2Alphas; independent observer-free final hashes match. Six complete real WASD detours (no god/teleport/actor changes) measure every trajectory segment: nearest group-anchor clearance24.5185m road,24.4233m countryside,30.0738m shortcut at each tier, all>=20m. Dense12tick samples reach scripted bridge approach. This is path offset around authored cohorts, not a claim that moving wanderers never contact the car."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-dry-shortcut-z0.5-physical.json.gz",
-            "sha256": "91fae96b5b5754ef33a3c3c3fdc8db39d7e52484003293b666fe69ac9abeb55d",
-            "what": "Actual native first admissions at both tiers confirm road2×6, countryside3×6 and shortcut6×8 including exactly2Alphas; independent observer-free final hashes match. Six complete real WASD detours (no god/teleport/actor changes) measure every trajectory segment: nearest group-anchor clearance24.5185m road,24.4233m countryside,30.0738m shortcut at each tier, all>=20m. Dense12tick samples reach scripted bridge approach. This is path offset around authored cohorts, not a claim that moving wanderers never contact the car."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/initial-stream-producer.ts",
-            "sha256": "d33389e1555069a6ae7f37750e4d15ecc85193e00030ce3988bbe628509b1255",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/sweep-c5-l9-stream-photos-producer.ts",
-            "sha256": "4ff980dc16dfbbaac20adb242ee2436a732a818b8963b6bb933644bb4a91eb90",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+            "file": "docs/reports/c7-l8l9/runs/c7-L9-high-road-summary.json",
+            "what": "road route run: finished, 0 deaths",
+            "sha256": "dc729670ffffb309fa81acc0039656944d867f38c85c6d93489d057bea1c0215"
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51",
-        "freshness": "STALE",
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
         "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
@@ -4316,9 +4232,12 @@
       "id": "L9-03",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review PASS (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): All 8 route runs (3 routes x 2 tiers + default x 2) have a drawn hostile in the camera frame in every 60 s driving window. Sparsest: high road window 0: enemy drawn in 17 of 57 observer samples (max 5 on screen); every other window 23-57 of ~56.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/c7-l8l9/sheets/L9-03.jpg",
+        "docs/reports/c7-l8l9/runs/c7-L9-high-road-summary.json"
+      ],
       "expected": "Threat present: on every route ≥ 1 group or wanderer in the camera frame per 60 s of driving (tune; 11-01 strip showed 0 in frame for 30 s).",
       "checks": [],
       "historical": {
@@ -4341,136 +4260,31 @@
       "reviewDecision": {
         "row": "L9-03",
         "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
         "clauses": [
           {
-            "clause": "Threat present: on every route ≥ 1 group or wanderer in the camera frame per 60 s of driving (tune; 11-01 strip showed 0 in frame for 30 s).",
+            "clause": "Threat in frame on every route per 60 s of driving",
             "verdict": "PASS",
-            "note": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
+            "note": "All 8 route runs (3 routes x 2 tiers + default x 2) have a drawn hostile in the camera frame in every 60 s driving window. Sparsest: high road window 0: enemy drawn in 17 of 57 observer samples (max 5 on screen); every other window 23-57 of ~56."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L9-03/qualification-producer.py",
-            "sha256": "577684b7f7fd47e3b78c2905cd33b7dd2d541b998bec9e9e7b004dc8e2ad9cbb",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
+            "file": "docs/reports/c7-l8l9/sheets/L9-03.jpg",
+            "what": "L9 high road t5421: rail crossing, infected at the APC and a pack ahead",
+            "sha256": "85812f207c98580293497a4c182b084190974927b2dfa26e025dc436f46789b2"
           },
           {
-            "file": "docs/reports/final-c/L9-03/coverage.json",
-            "sha256": "ca9d5d3820d009b795242047d6e6811083edaa84f92f432eba379007e0dfe4b1",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-03/capture-review.json",
-            "sha256": "238d0e8b319bfa73349f5fcebd4aad28174b13821ce0a34e86dbb27e111646f0",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-road-z1.5-physical.json.gz",
-            "sha256": "8888f73a5cfbff740f416e5e51b82f68541768f4cb218041d15fe25289cec790",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/photo-only-low-road-z1.5-physical.json.gz",
-            "sha256": "7132803d4c1ffc73946ab3ba0bc55f6c9056ae95b3b966d5a8df801f2a702c42",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-countryside-z1.5-physical.json.gz",
-            "sha256": "eab81d7af6757774f267b588dcda3923eb0813d10e2318d28622e802b0fe36de",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-road-z1.5-physical.json.gz",
-            "sha256": "41e09336df33854833a32d172b748724d9cfd2da60d200f8990bde4b18c78e14",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-dry-shortcut-z1.5-physical.json.gz",
-            "sha256": "09a5371c50dcacf75b0dd7ad5c739dba080a2f1317f7d35397a6ae25760c81bd",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-dry-shortcut-z1.5-physical.json.gz",
-            "sha256": "3091f807efb0c775ea340156a5bd43f7d5ab82ed088f2b9a2c30de61613d1162",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/photo-only-low-countryside-z0.5-physical.json.gz",
-            "sha256": "b3146d1d1c526e76e240fbe43956abc8689bc68ae1d50996fd3006b651d359f3",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-countryside-z1.5-physical.json.gz",
-            "sha256": "ec2240acc196af29e5fcc7b7a8d50a85ab02e8ae144db3f7caaab83fd7aa6abb",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/photo-only-low-countryside-z1.5-physical.json.gz",
-            "sha256": "ba02bd07ee072d7b76e99df3a29b9fa2aa12f8823fad35cf2b6a511f95256cda",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-countryside-z0.5-physical.json.gz",
-            "sha256": "4675433da9f9378b7b09c543bc769c20edd31e5b18a783f1cae851a0d073c995",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-road-z0.5-physical.json.gz",
-            "sha256": "cd3ca7cf426ccb4711f24924acba8a78d04833adadb53462e68b7e16e387257e",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-countryside-z0.5-physical.json.gz",
-            "sha256": "2449b30a3f8dd3200570f6f84b55f1be476d1ec9c168ce9715168eb63089457b",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-dry-shortcut-z0.5-physical.json.gz",
-            "sha256": "8534196bcb25d662832a0772ef0ad01be4b4b01da2d057d44058b0d0ff10645f",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-dry-shortcut-z0.5-physical.json.gz",
-            "sha256": "91fae96b5b5754ef33a3c3c3fdc8db39d7e52484003293b666fe69ac9abeb55d",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-road-z0.5-physical.json.gz",
-            "sha256": "679a80993f489a636a1c8cbeba1d678252ff86527c00874069e2ff926d30e3b3",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/photo-only-low-road-z0.5-physical.json.gz",
-            "sha256": "438153e54ea71c1c3534e9553d3f4c0a6292a1a59119d2566a989d1ce3ee58af",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/initial-stream-producer.ts",
-            "sha256": "d33389e1555069a6ae7f37750e4d15ecc85193e00030ce3988bbe628509b1255",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/sweep-c5-l9-stream-photos-producer.ts",
-            "sha256": "4ff980dc16dfbbaac20adb242ee2436a732a818b8963b6bb933644bb4a91eb90",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-07/low-physical.json.gz",
-            "sha256": "02e8bf8baf222cfba25d6729da89244bd7580770c1e5a13247bd3de8624c66e1",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-          },
-          {
-            "file": "docs/reports/final-c/L9-07/high-physical.json.gz",
-            "sha256": "8cd71140b7b5e83bbc6aa5e5f9fd5729d0ed9fc62cbc4b7dbdef99045939fe1c",
-            "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
+            "file": "docs/reports/c7-l8l9/runs/c7-L9-high-road-summary.json",
+            "what": "road run summary",
+            "sha256": "dc729670ffffb309fa81acc0039656944d867f38c85c6d93489d057bea1c0215"
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51",
-        "freshness": "STALE",
+        "notes": "Observer 'drawn' = rendered body, from log-campaign.jsonl windows; generic bot.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
         "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
@@ -4478,13 +4292,14 @@
       "id": "L9-04",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":592,\"sourceId\":667,\"targetId\":712,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":607,\"sourceId\":667,\"targetId\":713,\"source\":\"contact\",\"conta… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); low/stationary actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":592,\"sourceId\":667,\"targetId\":712,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":607,\"sourceId\":667,\"targetId\":713,\"source\":\"contact\",\"conta… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); high/complete actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1499,\"sourceId\":667,\"targetId\":762,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1534,\"sourceId\":667,\"targetId\":760,\"source\":\"contact\",\"con… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); high/stationary actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1499,\"sourceId\":667,\"targetId\":762,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1534,\"sourceId\":667,\"targetId\":760,\"source\":\"contact\",\"con… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS)",
+      "value": "low/complete actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":592,\"sourceId\":667,\"targetId\":712,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":607,\"sourceId\":667,\"targetId\":713,\"source\":\"contact\",\"conta… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); low/stationary actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":592,\"sourceId\":667,\"targetId\":712,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":607,\"sourceId\":667,\"targetId\":713,\"source\":\"contact\",\"conta… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); high/complete actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1499,\"sourceId\":667,\"targetId\":762,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1534,\"sourceId\":667,\"targetId\":760,\"source\":\"contact\",\"con… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS); high/stationary actual contact/attack durability transactions: [{\"type\":\"vehicle.durability-hit\",\"tick\":372,\"sourceId\":667,\"targetId\":698,\"source\":\"obstacle\",\"contactId\":1,\"attackId\":null,\"before\":1000,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1499,\"sourceId\":667,\"targetId\":762,\"source\":\"contact\",\"contactId\":2,\"attackId\":null,\"before\":990,\"after\":990},{\"type\":\"vehicle.durability-hit\",\"tick\":1534,\"sourceId\":667,\"targetId\":760,\"source\":\"contact\",\"con… (full values in JSON) (target PO 2026-11-11 (implemented 77747c73): moving regular contact 0; brute/armored/riot contact 10; elephant 20; bloated 10; stopped/surround attack 10; each clamped at zero; PASS) Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Browser drives lose 1000 -> 760 (t2709) -> 150 (t5414) in ~90 s on the default route and 1000 -> 410 by t4219 (low); causes are hull boarders and stalled-engine attacks, not separable from contact onsets. Native ledgers are PASS; the matched safe vs shortcut drive was not run.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
         "docs/reports/fix51-verify/receipts/L9-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L9-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L9-high-stationary.json",
+        "docs/reports/c7-l8l9/sheets/L9-04.jpg"
       ],
       "expected": "PO 2026-11-11 (supersedes the 11-08 table, implemented 77747c73): moving regular contact onsets cost 0 durability, brute/armored/riot 10, elephant 20, bloated 10 (no per-tick billing); stopped/surrounded attacks cost 10, ≥ 0.6 s windup; each clamped at zero; safe driving preserves more durability.",
       "checks": [
@@ -7906,52 +7721,27 @@
       ],
       "reviewDecision": {
         "row": "L9-04",
-        "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+        "status": "P",
         "clauses": [
           {
-            "clause": "Every contact onset −10 durability (no per-tick billing); stopped/surrounded attacks 10 dmg, ≥ 0.6 s windup; safe route ends with more HP than the shortcut.",
-            "verdict": "PASS",
-            "note": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
+            "clause": "Contact costs (moving regular 0, brute/armored/riot 10, elephant 20, bloated 10), stopped/surrounded attacks 10; safe driving preserves more durability",
+            "verdict": "P",
+            "note": "Browser drives lose 1000 -> 760 (t2709) -> 150 (t5414) in ~90 s on the default route and 1000 -> 410 by t4219 (low); causes are hull boarders and stalled-engine attacks, not separable from contact onsets. Native ledgers are PASS; the matched safe vs shortcut drive was not run."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L9-04/coverage.json",
-            "sha256": "dd8d7e8335b69d98d941641339feeec934bfd677f97f1511ea72315d4dceca21",
-            "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
-          },
-          {
-            "file": "docs/reports/final-c/L9-04/low-physical.json.gz",
-            "sha256": "7bb939f5052526e66fba292117245d00955b5dcbe3a7f7098f136cb38d2cdd84",
-            "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
-          },
-          {
-            "file": "docs/reports/final-c/L9-04/high-physical.json.gz",
-            "sha256": "40a4ef5f279db36b9c78f2e5436b91855fc3c5cddb21392ce3b6da295a8f2ab0",
-            "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
-          },
-          {
-            "file": "docs/reports/final-c/L9-04/routes-producer.mjs",
-            "sha256": "58faebac925766c024aa60d07d1c0758db4aa8ad0243a3d4f33fc7c409497dfa",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-04/stopped-contact.json.gz",
-            "sha256": "58fdc9303c76a1dcb73aeffbb24696200475b90325250af7ea3207537abe0455",
-            "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
-          },
-          {
-            "file": "docs/reports/final-c/L9-04/sweep-c3-l9-contact.ts",
-            "sha256": "eccfd3fa56ba517ddfe3291e956645e8f652b4c530b2878b12f17bef7e71912f",
-            "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
+            "file": "docs/reports/c7-l8l9/sheets/L9-04.jpg",
+            "what": "L9 low t4219: APC 410/1000 with two boarders on the hull",
+            "sha256": "9ed13d530684ee3830c4779dd326fd8c38ab13b24f0afb3090e489e4e5f66223"
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51",
-        "freshness": "STALE",
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
         "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
@@ -7959,9 +7749,11 @@
       "id": "L9-05",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): No run reached 0 HP (lowest seen 150/1000 'CRITICAL' with a smoke trail, t5414 high / 200 low); 'APC barely functional' at 20-40 HP in later frames and the APC still drives. The 0 HP speed plateau was not measured.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/c7-l8l9/sheets/L9-05.jpg"
+      ],
       "expected": "**0 HP never breaks down:** speed 60 % ± 2 %, heavy smoke, still drivable.",
       "checks": [],
       "historical": {
@@ -7984,47 +7776,27 @@
       },
       "reviewDecision": {
         "row": "L9-05",
-        "status": "PASS",
-        "reviewer": "Codex rr-b",
-        "date": "2026-11-07",
-        "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
+        "status": "P",
         "clauses": [
           {
-            "clause": "**0 HP never breaks down:** speed 60 % ± 2 %, heavy smoke, still drivable.",
-            "verdict": "PASS",
-            "note": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
+            "clause": "0 HP never breaks down: speed 60 %, heavy smoke, still drivable",
+            "verdict": "P",
+            "note": "No run reached 0 HP (lowest seen 150/1000 'CRITICAL' with a smoke trail, t5414 high / 200 low); 'APC barely functional' at 20-40 HP in later frames and the APC still drives. The 0 HP speed plateau was not measured."
           }
         ],
         "evidence": [
           {
-            "file": "test-results/rr-b/L9-05-speed-analysis.json",
-            "sha256": "7e7dea1349f5f1eb7c87de5dd008e54ec1c90faad7028aae20997662788d3553",
-            "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
-          },
-          {
-            "file": "test-results/rr-b/L9-05-low-speed-physical.json",
-            "sha256": "dabe3c5febbd4625a5fd37704f6b211a5fc26de0c29463c5b556fec622d85874",
-            "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
-          },
-          {
-            "file": "test-results/rr-b/L9-05-low-smoke.json",
-            "sha256": "63f6ac4c1f8c9c1ccaf27bc2ef208e97f28cba787bc01def0157788bfe945d50",
-            "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
-          },
-          {
-            "file": "test-results/rr-b/L9-05-high-speed-physical.json",
-            "sha256": "4454c4f48412af815f4b339291aa94b50002394b1ebb5256e2ade8b8f8b81cb5",
-            "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
-          },
-          {
-            "file": "test-results/rr-b/L9-05-high-smoke.json",
-            "sha256": "2403f9714dcc226856ea01f3e19f0b6d1e11165fab96fbb633fdefbd592ccf99",
-            "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
+            "file": "docs/reports/c7-l8l9/sheets/L9-05.jpg",
+            "what": "L9 low t5420: APC armor 200/1000 CRITICAL, smoke trail, still driving",
+            "sha256": "b4024d27256a4cb0c8ae8c77824af554adf64c6789086cd854d0eaea9e2094a1"
           }
         ],
-        "notes": "Speed compares physically measured cruising plateaus, not medians mixed with acceleration/cornering. Native low/high acceptance was run earlier in this lane. Fresh smoke views opened at original resolution.",
-        "sourceDigest": "2174198c4b163adf8baf91afc0acf4cc1a38391b95130403d586e92ae57abe4c",
-        "freshness": "STALE",
+        "notes": "Needs sweep-c5-l9-zero style fixture.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
         "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
@@ -8032,9 +7804,11 @@
       "id": "L9-06",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Bar fill matches the number in every frame (1000 full green, 760 ~3/4, 410 amber, 150/200 red CRITICAL).; None over the APC in 14 L9 frames; a road-direction decal arrow lies beside the route at the evacuation gate (t10832 countryside, t8128) - separate from the vehicle.; No wedge happened in 10 runs (no off-road stuck flags, max no-progress 10.5 s); deliberate off-road driving was not tried.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/c7-l8l9/sheets/L9-06.jpg"
+      ],
       "expected": "APC cannot wedge off-road before the bridge; no giant flat arrow over it; HUD bar matches durability.",
       "checks": [],
       "historical": {
@@ -8059,47 +7833,37 @@
       },
       "reviewDecision": {
         "row": "L9-06",
-        "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+        "status": "P",
         "clauses": [
           {
-            "clause": "APC cannot wedge off-road before the bridge; no giant flat arrow over it; HUD bar matches durability.",
+            "clause": "HUD bar matches durability",
             "verdict": "PASS",
-            "note": "Both physical normal-damage WASD routes contact and escape all three tent/bus/checkpoint obstacles using ordinary reverse/steering. Escape speeds5.8784–5.9231m/s, durability980/970/930low and980/970/910high. Twelve personally reviewed escaped-view frames at both tiers and zoom0.5/1.5 show matching HUD text and bar fill, and no giant flat world arrow. Dense input/event ledgers cover each recovery; no relocation, cheats or route skip."
+            "note": "Bar fill matches the number in every frame (1000 full green, 760 ~3/4, 410 amber, 150/200 red CRITICAL)."
+          },
+          {
+            "clause": "No giant flat arrow over the APC",
+            "verdict": "PASS",
+            "note": "None over the APC in 14 L9 frames; a road-direction decal arrow lies beside the route at the evacuation gate (t10832 countryside, t8128) - separate from the vehicle."
+          },
+          {
+            "clause": "APC cannot wedge off-road before the bridge",
+            "verdict": "P",
+            "note": "No wedge happened in 10 runs (no off-road stuck flags, max no-progress 10.5 s); deliberate off-road driving was not tried."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L9-06/low-physical.json.gz",
-            "sha256": "6177f5822fa3cc2962017981444ce8db60b0f0e94618273443b0da846da43384",
-            "what": "Both physical normal-damage WASD routes contact and escape all three tent/bus/checkpoint obstacles using ordinary reverse/steering. Escape speeds5.8784–5.9231m/s, durability980/970/930low and980/970/910high. Twelve personally reviewed escaped-view frames at both tiers and zoom0.5/1.5 show matching HUD text and bar fill, and no giant flat world arrow. Dense input/event ledgers cover each recovery; no relocation, cheats or route skip."
-          },
-          {
-            "file": "docs/reports/final-c/L9-06/high-physical.json.gz",
-            "sha256": "0537a8209bee1ab7f9414e84e855a6dd1c0619d5931919de797aa2d8e6092ff6",
-            "what": "Both physical normal-damage WASD routes contact and escape all three tent/bus/checkpoint obstacles using ordinary reverse/steering. Escape speeds5.8784–5.9231m/s, durability980/970/930low and980/970/910high. Twelve personally reviewed escaped-view frames at both tiers and zoom0.5/1.5 show matching HUD text and bar fill, and no giant flat world arrow. Dense input/event ledgers cover each recovery; no relocation, cheats or route skip."
-          },
-          {
-            "file": "docs/reports/final-c/L9-06/wedge-producer.mjs",
-            "sha256": "0d638319b9321cee8713f94ad3e6b5f60ad422d3068330b08fb64f0e766d6d76",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-06/sweep-c5-l9-wedge-producer.ts",
-            "sha256": "7ccf806698e1dffc920a9a6457767af12e2853a152067f607f3a159796889c2f",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-06/capture-review.json",
-            "sha256": "f21398a8e02641bb6e42185050f791bbbdba78bab0d5c32ea15fba016b38ae04",
-            "what": "Both physical normal-damage WASD routes contact and escape all three tent/bus/checkpoint obstacles using ordinary reverse/steering. Escape speeds5.8784–5.9231m/s, durability980/970/930low and980/970/910high. Twelve personally reviewed escaped-view frames at both tiers and zoom0.5/1.5 show matching HUD text and bar fill, and no giant flat world arrow. Dense input/event ledgers cover each recovery; no relocation, cheats or route skip."
+            "file": "docs/reports/c7-l8l9/sheets/L9-06.jpg",
+            "what": "L9 high t5414: APC armor 150/1000 CRITICAL bar, smoke",
+            "sha256": "51a139ffa03259fb1d1f1d162a0470cbc958ee12b3b3628db27ea1155c36ff82"
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51",
-        "freshness": "STALE",
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
         "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
@@ -8107,13 +7871,14 @@
       "id": "L9-07",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); low/complete wreck objective starts after crash impact: {\"objectiveTick\":10362,\"impactTick\":10362} (target objectiveTick ≥ impactTick; PASS); low/stationary crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); low/stationary wreck objective starts after crash impact: {\"objectiveTick\":10439,\"impactTick\":10439} (target objectiveTick ≥ impactTick; PASS); high/complete crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); high/complete wreck objective starts after crash impact: {\"objectiveTick\":10339,\"impactTick\":10339} (target objectiveTick ≥ impactTick; PASS); high/stationary crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); high/stationary wreck objective starts after crash impact: {\"objectiveTick\":10444,\"impactTick\":10444} (target objectiveTick ≥ impactTick; PASS)",
+      "value": "low/complete crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); low/complete wreck objective starts after crash impact: {\"objectiveTick\":10362,\"impactTick\":10362} (target objectiveTick ≥ impactTick; PASS); low/stationary crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); low/stationary wreck objective starts after crash impact: {\"objectiveTick\":10439,\"impactTick\":10439} (target objectiveTick ≥ impactTick; PASS); high/complete crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); high/complete wreck objective starts after crash impact: {\"objectiveTick\":10339,\"impactTick\":10339} (target objectiveTick ≥ impactTick; PASS); high/stationary crash impact count on ordinary route: 1 (target 1 ≤ value ≤ 1; PASS); high/stationary wreck objective starts after crash impact: {\"objectiveTick\":10444,\"impactTick\":10444} (target objectiveTick ≥ impactTick; PASS) Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): All 10 runs reach step reach-outskirts once (ticks 10256-14635), 0 hitches > 400 ms. The wreck is whole (hull, six wheels) but dark and boxy beside the bridge abutment (road t10836, low t10834). Not captured: the fall itself and the objective text before the crawl.; The wreck's fire is a flat orange egg-shaped sprite at the front (high road t10836, low t10834); the courier in crawl pose beside the corgi reads upside down in the low frame. Taste/glitch candidates for the PO.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
         "docs/reports/fix51-verify/receipts/L9-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L9-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L9-high-stationary.json",
+        "docs/reports/c7-l8l9/sheets/L9-07.jpg"
       ],
       "expected": "Crash exactly once (full or 0 HP); APC falls whole (no floating wheels/vanishing hull); the crawl objective appears before the player-controlled crawl.",
       "checks": [
@@ -8240,37 +8005,32 @@
       },
       "reviewDecision": {
         "row": "L9-07",
-        "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+        "status": "P",
         "clauses": [
           {
-            "clause": "Crash exactly once (full or 0 HP); APC falls whole (no floating wheels/vanishing hull); \"Get clear of the wreck\" appears only after the crash.",
-            "verdict": "PASS",
-            "note": "Four actual WASD approaches (both tiers×healthy/0HP) trigger exactly1scripted impact each; Get clear/reach-outskirts starts on impact tick7305healthy,15086lowzero/10603highzero, never before. Twenty-four current beginning/middle/end fall panels at both zooms show whole APC hull and attached wheels. Exact0HP remains driveable to its crash. Healthy starts1000HP, naturally arrives820low/650high; not mislabelled1000at trigger."
+            "clause": "Crash exactly once; APC falls whole; crawl objective before the crawl",
+            "verdict": "P",
+            "note": "All 10 runs reach step reach-outskirts once (ticks 10256-14635), 0 hitches > 400 ms. The wreck is whole (hull, six wheels) but dark and boxy beside the bridge abutment (road t10836, low t10834). Not captured: the fall itself and the objective text before the crawl."
+          },
+          {
+            "clause": "Visual glitches at the wreck",
+            "verdict": "P",
+            "note": "The wreck's fire is a flat orange egg-shaped sprite at the front (high road t10836, low t10834); the courier in crawl pose beside the corgi reads upside down in the low frame. Taste/glitch candidates for the PO."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L9-07/low-physical.json.gz",
-            "sha256": "02e8bf8baf222cfba25d6729da89244bd7580770c1e5a13247bd3de8624c66e1",
-            "what": "Four actual WASD approaches (both tiers×healthy/0HP) trigger exactly1scripted impact each; Get clear/reach-outskirts starts on impact tick7305healthy,15086lowzero/10603highzero, never before. Twenty-four current beginning/middle/end fall panels at both zooms show whole APC hull and attached wheels. Exact0HP remains driveable to its crash. Healthy starts1000HP, naturally arrives820low/650high; not mislabelled1000at trigger."
-          },
-          {
-            "file": "docs/reports/final-c/L9-07/high-physical.json.gz",
-            "sha256": "8cd71140b7b5e83bbc6aa5e5f9fd5729d0ed9fc62cbc4b7dbdef99045939fe1c",
-            "what": "Four actual WASD approaches (both tiers×healthy/0HP) trigger exactly1scripted impact each; Get clear/reach-outskirts starts on impact tick7305healthy,15086lowzero/10603highzero, never before. Twenty-four current beginning/middle/end fall panels at both zooms show whole APC hull and attached wheels. Exact0HP remains driveable to its crash. Healthy starts1000HP, naturally arrives820low/650high; not mislabelled1000at trigger."
-          },
-          {
-            "file": "docs/reports/final-c/L9-07/capture-review.json",
-            "sha256": "23709318fbf588444eb7844888c5d38c77d3d716e69af17c4d2db0205966e3e5",
-            "what": "Four actual WASD approaches (both tiers×healthy/0HP) trigger exactly1scripted impact each; Get clear/reach-outskirts starts on impact tick7305healthy,15086lowzero/10603highzero, never before. Twenty-four current beginning/middle/end fall panels at both zooms show whole APC hull and attached wheels. Exact0HP remains driveable to its crash. Healthy starts1000HP, naturally arrives820low/650high; not mislabelled1000at trigger."
+            "file": "docs/reports/c7-l8l9/sheets/L9-07.jpg",
+            "what": "L9 high road t10836: burning wreck, Mega beside it, courier + corgi, caption 'It survived'",
+            "sha256": "eb58adbbc39d50d73fa84914ca8ee5e33f897d06cbf4436a621250dcb78f294e"
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51",
-        "freshness": "STALE",
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
         "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
@@ -9886,13 +9646,14 @@
       "id": "L9-09",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete detailed resident chunk peak: 9 (target 0 ≤ value ≤ 9; PASS); low/stationary detailed resident chunk peak: 9 (target 0 ≤ value ≤ 9; PASS); high/complete detailed resident chunk peak: 25 (target 0 ≤ value ≤ 25; PASS); high/stationary detailed resident chunk peak: 25 (target 0 ≤ value ≤ 25; PASS)",
+      "value": "low/complete detailed resident chunk peak: 9 (target 0 ≤ value ≤ 9; PASS); low/stationary detailed resident chunk peak: 9 (target 0 ≤ value ≤ 9; PASS); high/complete detailed resident chunk peak: 25 (target 0 ≤ value ≤ 25; PASS); high/stationary detailed resident chunk peak: 25 (target 0 ≤ value ≤ 25; PASS) Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): No input freeze: across 10 runs only 3 frame hitches (383, 267 ms) in the driver log, none at streaming boundaries identified. Chunk peaks and seams are native-only; not measured here.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
         "docs/reports/fix51-verify/receipts/L9-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L9-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L9-high-stationary.json",
+        "docs/reports/c7-l8l9/runs/c7-L9-high-summary.json"
       ],
       "expected": "Terrain seams ≤ 2 cm, ≤ 25 / 9 detailed chunks, no input freeze on streaming.",
       "checks": [
@@ -9955,112 +9716,27 @@
       ],
       "reviewDecision": {
         "row": "L9-09",
-        "status": "PASS",
-        "reviewer": "Codex final-c",
-        "date": "2026-11-07",
-        "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+        "status": "P",
         "clauses": [
           {
-            "clause": "Terrain seams ≤ 2 cm, ≤ 25 / 9 detailed chunks, no input freeze on streaming.",
-            "verdict": "PASS",
-            "note": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
+            "clause": "No input freeze on streaming; <= 25/9 chunks; seams <= 2 cm",
+            "verdict": "P",
+            "note": "No input freeze: across 10 runs only 3 frame hitches (383, 267 ms) in the driver log, none at streaming boundaries identified. Chunk peaks and seams are native-only; not measured here."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-c/L9-09/seams.json",
-            "sha256": "51c75120630888e98cad0418dd190ee1828f0feaf0582e8cae8acf96126feb40",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/sweep-c5-l9-seams.ts",
-            "sha256": "507af4ad9629ee481b4825d96b4cd6928dbfc854fd100a30ce92b2fb27538255",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/stream-qualification.json",
-            "sha256": "2a1ad92214894e9bdb516f08c29326baa1939c31849375500db604d72ce333aa",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/qualification-producer.py",
-            "sha256": "5e725976bf6e60778caa6da8b24c98ef73ed3f7679e65865914c115793009bff",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/initial-stream-producer.ts",
-            "sha256": "d33389e1555069a6ae7f37750e4d15ecc85193e00030ce3988bbe628509b1255",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/sweep-c5-l9-stream-photos-producer.ts",
-            "sha256": "4ff980dc16dfbbaac20adb242ee2436a732a818b8963b6bb933644bb4a91eb90",
-            "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-road-z0.5-physical.json.gz",
-            "sha256": "679a80993f489a636a1c8cbeba1d678252ff86527c00874069e2ff926d30e3b3",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-road-z1.5-physical.json.gz",
-            "sha256": "8888f73a5cfbff740f416e5e51b82f68541768f4cb218041d15fe25289cec790",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-countryside-z0.5-physical.json.gz",
-            "sha256": "2449b30a3f8dd3200570f6f84b55f1be476d1ec9c168ce9715168eb63089457b",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-countryside-z1.5-physical.json.gz",
-            "sha256": "eab81d7af6757774f267b588dcda3923eb0813d10e2318d28622e802b0fe36de",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-dry-shortcut-z0.5-physical.json.gz",
-            "sha256": "8534196bcb25d662832a0772ef0ad01be4b4b01da2d057d44058b0d0ff10645f",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/low-dry-shortcut-z1.5-physical.json.gz",
-            "sha256": "3091f807efb0c775ea340156a5bd43f7d5ab82ed088f2b9a2c30de61613d1162",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-road-z0.5-physical.json.gz",
-            "sha256": "cd3ca7cf426ccb4711f24924acba8a78d04833adadb53462e68b7e16e387257e",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-road-z1.5-physical.json.gz",
-            "sha256": "41e09336df33854833a32d172b748724d9cfd2da60d200f8990bde4b18c78e14",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-countryside-z0.5-physical.json.gz",
-            "sha256": "4675433da9f9378b7b09c543bc769c20edd31e5b18a783f1cae851a0d073c995",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-countryside-z1.5-physical.json.gz",
-            "sha256": "ec2240acc196af29e5fcc7b7a8d50a85ab02e8ae144db3f7caaab83fd7aa6abb",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-dry-shortcut-z0.5-physical.json.gz",
-            "sha256": "91fae96b5b5754ef33a3c3c3fdc8db39d7e52484003293b666fe69ac9abeb55d",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
-          },
-          {
-            "file": "docs/reports/final-c/L9-09/high-dry-shortcut-z1.5-physical.json.gz",
-            "sha256": "09a5371c50dcacf75b0dd7ad5c739dba080a2f1317f7d35397a6ae25760c81bd",
-            "what": "All172paired terrain boundaries/43140exhaustive affine-partition samples have0missing support and maxgap0.01000000024m (<0.02m); all97runtime-asset hashes match. Twelve current physical detour runs (3routes×2tiers×2zooms) satisfy the established per-tick input predicates: every simulation input tick matches held WASD, no scripted driving lock, >=5streaming sets and genuine unloads. Detailed+loading and simulation slots never exceed9low/25high. This qualifies continuous input acceptance; no FPS/frame-budget claim. Unpaired permanent structural/horizon faces are not paired terrain seams."
+            "file": "docs/reports/c7-l8l9/runs/c7-L9-high-summary.json",
+            "what": "default high run: finished, max no-progress 4.5 s",
+            "sha256": "3a01e8cc3824d8067f35889c891f8ac2102b4e2f315fd0969692d515521e11b1"
           }
         ],
-        "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-        "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51",
-        "freshness": "STALE",
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
         "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
       }
     },
@@ -10068,9 +9744,11 @@
       "id": "L9-10",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Not measured. Frames at zoom 1.5 show infected already at the APC after the first minute; admission distance needs the native ledger plus a zoom-0.5 strip.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/c7-l8l9/sheets/L9-11.jpg"
+      ],
       "expected": "PO 2026-11-08: moving mixed infected (travellers, soldiers, walkers, runners, dogs and shortcut zoo infected) are admitted ≥ 100 m from the APC, outside the zoom-0.5 frame, and never first appear idle in that frame.",
       "checks": [],
       "historical": {
@@ -10084,15 +9762,42 @@
       "remaining": "Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.",
       "checkKinds": [
         "browser-visual"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "L9-10",
+        "status": "P",
+        "clauses": [
+          {
+            "clause": "Moving mixed infected admitted >= 100 m from the APC, outside the zoom-0.5 frame, never first appear idle",
+            "verdict": "P",
+            "note": "Not measured. Frames at zoom 1.5 show infected already at the APC after the first minute; admission distance needs the native ledger plus a zoom-0.5 strip."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/c7-l8l9/sheets/L9-11.jpg",
+            "what": "L9 high t2709: first boarder on the hull, packs on the minimap",
+            "sha256": "8592abce4f7c21458a70d5cbbc77b167d90f6d74926ffc58675c3b09bc51df49"
+          }
+        ],
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+      }
     },
     {
       "id": "L9-11",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Boarders ('Leaper on the hull - swerve hard or handbrake (Space) to throw it off', 'Shake off boarders') appear on every route and tier with a health bar over the figure (high t2709, low t4219); the drain is visible in the HUD. Climb time, damage cadence and shake-off were not measured.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/c7-l8l9/sheets/L9-11.jpg"
+      ],
       "expected": "PO 2026-11-08: hull boarders use a 3 s climb, then damage the courier for 10 HP at 1 s intervals; sharp steering, scraping a solid edge, or a handbrake turn shakes them off. Low durability opens two extra hull slots.",
       "checks": [],
       "historical": {
@@ -10106,15 +9811,43 @@
       "remaining": "Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.",
       "checkKinds": [
         "browser-visual"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "L9-11",
+        "status": "P",
+        "clauses": [
+          {
+            "clause": "Hull boarders: 3 s climb, 10 HP per second, shaken off by steering/scrape/handbrake; low durability opens extra slots",
+            "verdict": "P",
+            "note": "Boarders ('Leaper on the hull - swerve hard or handbrake (Space) to throw it off', 'Shake off boarders') appear on every route and tier with a health bar over the figure (high t2709, low t4219); the drain is visible in the HUD. Climb time, damage cadence and shake-off were not measured."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/c7-l8l9/sheets/L9-11.jpg",
+            "what": "L9 high t2709: infected on the hull, objective text with handbrake hint, APC 760/1000",
+            "sha256": "8592abce4f7c21458a70d5cbbc77b167d90f6d74926ffc58675c3b09bc51df49"
+          }
+        ],
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+      }
     },
     {
       "id": "L9-12",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): All three routes completed at both tiers to the same bridgehead (6/6 finished, 1 death). Seen: sandbag pallets and burning wrecks on the countryside dirt road (t5418), an infected zebra beside the shortcut APC (t5419), barricades and a school bus at the gate. Tanker/overpass choice, fire line timing, stampede and ditch jump were not individually verified.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/c7-l8l9/sheets/L9-12.jpg",
+        "docs/reports/c7-l8l9/runs/c7-L9-high-dry-shortcut-summary.json"
+      ],
       "expected": "PO 2026-11-08: light barricades visibly break/push aside and solid concrete/wreck barriers stop the APC; road offers tanker + overpass choice, countryside has a closing fire line, shortcut has a zebra stampede and ditch jump. Each route resolves to the same bridgehead.",
       "checks": [],
       "historical": {
@@ -10128,19 +9861,50 @@
       "remaining": "Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.",
       "checkKinds": [
         "browser-visual"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "L9-12",
+        "status": "P",
+        "clauses": [
+          {
+            "clause": "Barricades break/stop; road tanker+overpass choice, countryside fire line, shortcut zebra stampede and ditch jump; same bridgehead",
+            "verdict": "P",
+            "note": "All three routes completed at both tiers to the same bridgehead (6/6 finished, 1 death). Seen: sandbag pallets and burning wrecks on the countryside dirt road (t5418), an infected zebra beside the shortcut APC (t5419), barricades and a school bus at the gate. Tanker/overpass choice, fire line timing, stampede and ditch jump were not individually verified."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/c7-l8l9/sheets/L9-12.jpg",
+            "what": "L9 high countryside t5418: dirt road, sandbag pallets, wrecks, APC 790/1000",
+            "sha256": "57be215991bcfaaf3e91c94a5a7ff29595606905deb1ff2d88d806a071f77358"
+          },
+          {
+            "file": "docs/reports/c7-l8l9/runs/c7-L9-high-dry-shortcut-summary.json",
+            "what": "shortcut run finished at tick 14635, 0 deaths",
+            "sha256": "22ebf3f2fb54cce9e69e6dd70d1abd9b1f762b71e1a5ffb631c149122f16454d"
+          }
+        ],
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+      }
     },
     {
       "id": "L9-13",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); low/stationary ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); high/complete ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); high/stationary ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED)",
+      "value": "low/complete ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); low/stationary ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); high/complete ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED); high/stationary ordinary optional repair stays within its finite tick budget: 0 (target 1..1200 held ticks; zero means the optional bay was skipped; NOT CHECKED) Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Not reached: the ordinary routes skip the optional bay (native 0 held ticks) and the driver never stops there.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
         "docs/reports/fix51-verify/receipts/L9-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L9-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L9-high-stationary.json",
+        "docs/reports/c7-l8l9/runs/c7-L9-low-summary.json"
       ],
       "expected": "PO 2026-11-08: repair only progresses while E is held in the marked bay, adds up to 300 durability over 20 s, pauses on release, and attracts a defendable hatch fight using the current weapon. A healthy APC can skip it.",
       "checks": [
@@ -10200,17 +9964,43 @@
       "remaining": "Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.",
       "checkKinds": [
         "browser-input"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "L9-13",
+        "status": "P",
+        "clauses": [
+          {
+            "clause": "Repair only while E held in the bay, +300 over 20 s, hatch fight, skippable",
+            "verdict": "P",
+            "note": "Not reached: the ordinary routes skip the optional bay (native 0 held ticks) and the driver never stops there."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/c7-l8l9/runs/c7-L9-low-summary.json",
+            "what": "default low run summary (no pit-stop step)",
+            "sha256": "84837d93ededa757968c4c64794eba367a3b78ccf660e7b487201eb4b15f03ce"
+          }
+        ],
+        "notes": "Needs a pit-stop fixture.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+      }
     },
     {
       "id": "L9-14",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete ordinary route activates native school-bus pursuit: {\"bus\":675,\"tick\":4298} (target one existing bus enters pursuit; ram/spill/collision termination require separate coverage; PASS); high/complete ordinary route activates native school-bus pursuit: {\"bus\":675,\"tick\":4287} (target one existing bus enters pursuit; ram/spill/collision termination require separate coverage; PASS)",
+      "value": "low/complete ordinary route activates native school-bus pursuit: {\"bus\":675,\"tick\":4298} (target one existing bus enters pursuit; ram/spill/collision termination require separate coverage; PASS); high/complete ordinary route activates native school-bus pursuit: {\"bus\":675,\"tick\":4287} (target one existing bus enters pursuit; ram/spill/collision termination require separate coverage; PASS) Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Bus seen: yellow school bus with lit headlights at the evacuation gate on every route (t8121, t10832) and the HUD text 'School bus lining up a ram - dodge now! 2 s' on the countryside run at the bridge (high). The ram, the 40 durability loss, the spill and the end-by-wreck were not observed.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L9-high-complete.json",
+        "docs/reports/c7-l8l9/sheets/L9-14.jpg"
       ],
       "expected": "PO 2026-11-08: an infected school bus pursues the APC, rams for 40 durability and spills infected when slowed; stopping it against a wreck/tanker ends the chase.",
       "checks": [
@@ -10254,17 +10044,43 @@
       "remaining": "Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.",
       "checkKinds": [
         "browser-visual"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "L9-14",
+        "status": "P",
+        "clauses": [
+          {
+            "clause": "Infected school bus pursues, rams for 40, spills infected when slowed, ends against a wreck/tanker",
+            "verdict": "P",
+            "note": "Bus seen: yellow school bus with lit headlights at the evacuation gate on every route (t8121, t10832) and the HUD text 'School bus lining up a ram - dodge now! 2 s' on the countryside run at the bridge (high). The ram, the 40 durability loss, the spill and the end-by-wreck were not observed."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/c7-l8l9/sheets/L9-14.jpg",
+            "what": "L9 high countryside t10832: school bus at the gate, evacuees sprinting to the trucks, APC 340/1000",
+            "sha256": "a86cb6912bc059b8b254133c540ffbdb0df5adbb250ba795b783a623e0491e6d"
+          }
+        ],
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+      }
     },
     {
       "id": "L9-15",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete completed evacuation ledger matches actual truck arrival signals: {\"evacuated\":[669,672,671,670],\"ledger\":[669,672,671,670],\"sam\":673,\"completeAt\":9996} (target all ledger IDs have one truck arrival; companion excluded; visual transfer and late fence remain open; PASS); high/complete completed evacuation ledger matches actual truck arrival signals: {\"evacuated\":[669,672,671,670],\"ledger\":[669,672,671,670],\"sam\":673,\"completeAt\":10005} (target all ledger IDs have one truck arrival; companion excluded; visual transfer and late fence remain open; PASS)",
+      "value": "low/complete completed evacuation ledger matches actual truck arrival signals: {\"evacuated\":[669,672,671,670],\"ledger\":[669,672,671,670],\"sam\":673,\"completeAt\":9996} (target all ledger IDs have one truck arrival; companion excluded; visual transfer and late fence remain open; PASS); high/complete completed evacuation ledger matches actual truck arrival signals: {\"evacuated\":[669,672,671,670],\"ledger\":[669,672,671,670],\"sam\":673,\"completeAt\":10005} (target all ledger IDs have one truck arrival; companion excluded; visual transfer and late fence remain open; PASS) Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Countdown 'Reach the evacuation gate - 41 s' seen; hatch defence '0/4 -> 3/4 at the trucks' then 'Defense complete' with the bridge phase starting while 3/4 had arrived (the fourth arrives later; native ledger has 4); 'Survivors sprint to the trucks 1/4' shows evacuees leaving the APC (countryside t10832). Late-arrival fence break not exercised.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L9-high-complete.json",
+        "docs/reports/c7-l8l9/sheets/L9-15.jpg"
       ],
       "expected": "PO 2026-11-08: the bridgehead gate closes after 60 s; late arrival can break the side fence at a durability cost. Living passengers visibly disembark and reach the trucks; Sam and the corgi remain with the courier.",
       "checks": [
@@ -10332,17 +10148,43 @@
       "remaining": "Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.",
       "checkKinds": [
         "browser-visual"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "L9-15",
+        "status": "P",
+        "clauses": [
+          {
+            "clause": "Gate closes after 60 s; late arrival breaks the fence at a cost; passengers disembark and reach the trucks; Sam and the corgi stay",
+            "verdict": "P",
+            "note": "Countdown 'Reach the evacuation gate - 41 s' seen; hatch defence '0/4 -> 3/4 at the trucks' then 'Defense complete' with the bridge phase starting while 3/4 had arrived (the fourth arrives later; native ledger has 4); 'Survivors sprint to the trucks 1/4' shows evacuees leaving the APC (countryside t10832). Late-arrival fence break not exercised."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/c7-l8l9/sheets/L9-15.jpg",
+            "what": "L9 high t8121: hatch defence 25 s, 0/4 at the trucks, infected zebra at the APC",
+            "sha256": "ce0b5eb09038535f238a33042533d6e07f9a77ae7b4c6e8f67a6a937c1de54d7"
+          }
+        ],
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+      }
     },
     {
       "id": "L9-16",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete Mega landing precedes deck collapse and impact: {\"mega\":10242,\"collapse\":10272,\"impact\":10362} (target landing < collapse < impact; physical motion and span readability remain open; PASS); high/complete Mega landing precedes deck collapse and impact: {\"mega\":10219,\"collapse\":10249,\"impact\":10339} (target landing < collapse < impact; physical motion and span readability remain open; PASS)",
+      "value": "low/complete Mega landing precedes deck collapse and impact: {\"mega\":10242,\"collapse\":10272,\"impact\":10362} (target landing < collapse < impact; physical motion and span readability remain open; PASS); high/complete Mega landing precedes deck collapse and impact: {\"mega\":10219,\"collapse\":10249,\"impact\":10339} (target landing < collapse < impact; physical motion and span readability remain open; PASS) Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): Mega visible next to the wreck after the crash (high t10822, road t10836 'It survived'); the span collapse and mid-span boarding were not captured (generic driver is already past them at the 2.7k-tick capture cadence).",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L9-high-complete.json",
+        "docs/reports/c7-l8l9/sheets/L9-16.jpg"
       ],
       "expected": "PO 2026-11-08: Mega Alpha boards mid-span and cannot be shaken off; the bridge collapses section by section behind the moving APC, then tilts under the APC's actual heading/velocity. No cross-map trigger or positional lerp.",
       "checks": [
@@ -10388,17 +10230,43 @@
       "remaining": "Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.",
       "checkKinds": [
         "browser-visual"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "L9-16",
+        "status": "P",
+        "clauses": [
+          {
+            "clause": "Mega boards mid-span, cannot be shaken off; bridge collapses section by section; tilts under real heading/velocity",
+            "verdict": "P",
+            "note": "Mega visible next to the wreck after the crash (high t10822, road t10836 'It survived'); the span collapse and mid-span boarding were not captured (generic driver is already past them at the 2.7k-tick capture cadence)."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/c7-l8l9/sheets/L9-16.jpg",
+            "what": "L9 high shortcut t13533: bridge approach 'Drive onto the bridge 27 m', APC 'barely functional', evacuees clustered at the APC flank",
+            "sha256": "0cfdcaaa51629060d18c38164759369eee270506aa1aac9caa16d5dcbc289ac4"
+          }
+        ],
+        "notes": "P: needs a bridge burst fixture (sweep-c5-l9 stream/zero scripts are hash-bound).",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+      }
     },
     {
       "id": "L9-17",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete completed crossing retains only the axe in carried racks: {\"weapons\":[\"weapon.fire-axe\"],\"lostAt\":10272,\"clearAt\":10602} (target exactly [axe], with loss before clearance; rendered rack and input causality remain open; PASS); high/complete completed crossing retains only the axe in carried racks: {\"weapons\":[\"weapon.fire-axe\"],\"lostAt\":10249,\"clearAt\":10579} (target exactly [axe], with loss before clearance; rendered rack and input causality remain open; PASS)",
+      "value": "low/complete completed crossing retains only the axe in carried racks: {\"weapons\":[\"weapon.fire-axe\"],\"lostAt\":10272,\"clearAt\":10602} (target exactly [axe], with loss before clearance; rendered rack and input causality remain open; PASS); high/complete completed crossing retains only the axe in carried racks: {\"weapons\":[\"weapon.fire-axe\"],\"lostAt\":10249,\"clearAt\":10579} (target exactly [axe], with loss before clearance; rendered rack and input causality remain open; PASS) Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): After the crash only the axe slot (1) and the corgi slot are active in the hot bar (high t10822), matching 'axe only'; run end weapons are fists (L9-08 intent). Falling rack/duffel not captured; the wreck burns/explodes behind her (t10836).",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L9-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L9-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L9-high-complete.json",
+        "docs/reports/c7-l8l9/sheets/L9-17.jpg"
       ],
       "expected": "PO 2026-11-08: rear weapon rack and duffel visibly fall into the river; objective text appears before the player-controlled 5–8 s crawl; axe is visible on her back and all other weapons are absent. Wreck explodes after she clears it.",
       "checks": [
@@ -10448,15 +10316,42 @@
       "remaining": "Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.",
       "checkKinds": [
         "browser-visual"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "L9-17",
+        "status": "P",
+        "clauses": [
+          {
+            "clause": "Rack and duffel fall; objective before the crawl; axe on her back, other weapons absent; wreck explodes after she clears",
+            "verdict": "P",
+            "note": "After the crash only the axe slot (1) and the corgi slot are active in the hot bar (high t10822), matching 'axe only'; run end weapons are fists (L9-08 intent). Falling rack/duffel not captured; the wreck burns/explodes behind her (t10836)."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/c7-l8l9/sheets/L9-17.jpg",
+            "what": "L9 high t10822: courier with fire axe selected, other slots empty, Mega at the APC wreck",
+            "sha256": "767e1f03e914a377f0c045e72c0091cc6a0651747bcca5915834ceb7aa14c04f"
+          }
+        ],
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+      }
     },
     {
       "id": "L9-18",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)): All runs end at reach-outskirts (courier on foot with the corgi, 0 evacuees in frame: t10836); the L9-to-L10 handover itself was not played by the driver.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/c7-l8l9/sheets/L9-07.jpg"
+      ],
       "expected": "PO 2026-11-08: evacuation passengers are already accounted for at the bridgehead (no off-screen shelter); L10 begins with the courier alone except the safe corgi and axe, while Sam's radio establishes the research-site trail.",
       "checks": [],
       "historical": {
@@ -10470,7 +10365,32 @@
       "remaining": "Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.",
       "checkKinds": [
         "browser-input"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "L9-18",
+        "status": "P",
+        "clauses": [
+          {
+            "clause": "Evacuees already accounted for at the bridgehead; L10 starts with the courier alone + corgi + axe; Sam's radio",
+            "verdict": "P",
+            "note": "All runs end at reach-outskirts (courier on foot with the corgi, 0 evacuees in frame: t10836); the L9-to-L10 handover itself was not played by the driver."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/c7-l8l9/sheets/L9-07.jpg",
+            "what": "L9 high road t10836: courier and corgi alone at the crash site",
+            "sha256": "eb58adbbc39d50d73fa84914ca8ee5e33f897d06cbf4436a621250dcb78f294e"
+          }
+        ],
+        "notes": "P.",
+        "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+        "date": "2026-11-29",
+        "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+        "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+      }
     }
   ]
 }
