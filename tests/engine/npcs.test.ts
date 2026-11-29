@@ -317,7 +317,7 @@ test('escort: shared combat pace, follows through a maze, a 2 s stand revives to
   enemy.transform.x += .01;
   expect(followerInCombat(w, follower)).toBe(false);
   updateSurvivor(w, follower);
-  expect(movement.mock.lastCall![2]).toBeCloseTo(4.5 * 1.05);
+  expect(movement.mock.lastCall![2]).toBeCloseTo(4.5 * 1.2);
   enemy.transform.x = p.transform.x + 9; visible.mockReturnValue(false);
   expect(followerInCombat(w, follower)).toBe(false);
   visible.mockReturnValue(true); enemy.health.current = 0;
@@ -332,10 +332,10 @@ test('escort: shared combat pace, follows through a maze, a 2 s stand revives to
     const clear = vi.spyOn(w.infected!.nav, 'clear').mockReturnValue(true), visible = vi.spyOn(w.infected!.nav, 'visible').mockReturnValue(true);
     const movement = vi.spyOn(w.npcs!, 'move').mockReturnValue(true);
     // Far behind: close along the courier's route at the amended 1.05x cap
-    // before sliding sideways into the column (aim is half a second ahead).
+    // (1.2x past 4.3 m behind, L5-08 2026-11-29) before sliding sideways into the column (aim is half a second ahead).
     for (let slot = 0; slot < 5; slot++) {
       c.survivor.slot = slot; delete c.survivor.pace; updateSurvivor(w, follower);
-      expect(movement).toHaveBeenLastCalledWith(follower, { x: follower.transform.x + 4.5 * 1.05 * .5, z: follower.transform.z }, 4.5 * 1.05, c, 0);
+      expect(movement).toHaveBeenLastCalledWith(follower, { x: follower.transform.x + 4.5 * 1.2 * .5, z: follower.transform.z }, 4.5 * 1.2, c, 0);
     }
     // In its slot: walk with the courier's velocity, no braking and no surge.
     for (let slot = 0; slot < 5; slot++) {

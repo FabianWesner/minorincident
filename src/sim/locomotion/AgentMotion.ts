@@ -11,7 +11,7 @@ import type { EntitySnapshot } from '../world/types';
 import { angleDelta, faceMotion, motionLimits, motionResponse, resetResponse, respond } from './MotionResponse';
 import { idleEligible, idleLookYaw, responseScale } from '../outbreak/groupNature';
 import { Status } from '../combat/Status';
-import { followerInCombat } from '../outbreak/Survivors';
+import { followerInCombat, l5CatchUp } from '../outbreak/Survivors';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */
 /** Calm followers track the courier's own (already limited) pace closely. */
@@ -134,7 +134,7 @@ export function installAgentMotion(world: SimWorld): void {
             (Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) <= 14 && world.infected!.nav.visible(e.transform, o.transform, 0) ||
              Math.hypot(o.transform.x - player.transform.x, o.transform.z - player.transform.z) <= 18 && world.infected!.nav.visible(player.transform, o.transform, 0)));
           const pace = e.civilian.survivor.pace, perceived = Math.max(playerSpeed, pace && world.tick - pace.tick <= 1 ? Math.hypot(pace.x, pace.z) : 0);
-          if (!inCombat && perceived > .8) maxSpeed = l7Follower ? Math.max(followMs, perceived * 1.05) : perceived * 1.05;
+          if (!inCombat && perceived > .8) maxSpeed = l7Follower ? Math.max(followMs, perceived * 1.05) : perceived * l5CatchUp(Math.hypot(p.x - player.transform.x, p.z - player.transform.z));
         }
         const limit = maxSpeed * FIXED_DT;
         if (distance > limit) {
