@@ -3,7 +3,7 @@ import { runLevel } from '../../sim-runner/levels';
 const seed = Number(process.argv[2] ?? 1), tier = (process.env.TIER ?? 'low') as 'low' | 'high';
 const loss = new Map<string, number>(), stills: string[] = [];
 let still = 0, last = { x: 0, z: 0 }, lastHp = -1;
-const report = await runLevel('L9', 'complete', seed, 600, 'auto', undefined, undefined, 0, { quality: tier, onTick: w => {
+const report = await runLevel('L9', 'complete', seed, 600, 'auto', undefined, undefined, 0, { quality: tier, ...(process.env.ROUTE ? { l9Route: process.env.ROUTE } : {}), onTick: w => {
   const car = [...w.vehicles!.cars.values()].find(c => c.entity.vehicle?.driver === 1) ?? w.vehicles!.cars.get(w.vehicles!.active ?? -1);
   if (!car) return;
   const t = car.entity.transform, hp = car.entity.health.current;
