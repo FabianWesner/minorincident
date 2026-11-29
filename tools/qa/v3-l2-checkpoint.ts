@@ -9,6 +9,7 @@ const out = process.env.L2_CP_OUT ?? 'test-results/v3/l2-checkpoint';
 mkdirSync(`${out}/captures`, { recursive: true });
 const rows = [];
 try { for (const tier of ['high', 'low'] as const) for (const zoom of [1, 1.5]) {
+  if (process.env.CP_CELLS && !process.env.CP_CELLS.split(',').includes(`${tier}:${zoom}`)) continue;
   const session = new SceneSession({ tier, backend: 'webgpu', query: { ui: '1' } });
   try {
     await session.open(); await session.page.evaluate('window.__name=f=>f');
@@ -25,7 +26,7 @@ try { for (const tier of ['high', 'low'] as const) for (const zoom of [1, 1.5]) 
       const sample = await session.page.evaluate(async () => {
         const a = window.__SS__!, game = (window.__SCENE__ as unknown as { game: Game }).game, w = game.world, l = w.missions!.state.l2!, r = a.getState().render;
         await a.step(10);
-        return { tick: w.tick, phase: l.phase, crossedAt: l.crossedAt, gateClosedAt: l.gateClosedAt, officers: l.officerIds.length, civilians: l.lineIds.length,
+        return { tick: w.tick, phase: l.phase, crossedAt: l.crossedAt, gateClosedAt: l.gateClosedAt, officers: l.officerIds.length, radioAt: l.radioAt, cpWait: (l as unknown as { cpWait?: string[] }).cpWait ?? null, clusterReached: (l as unknown as { clusterReached?: boolean }).clusterReached ?? null, runKidAt: (l as unknown as { runKidAt?: number }).runKidAt ?? null, pz: w.entities.get(1)!.transform.z, hp: w.entities.get(1)!.health.current, civilians: l.lineIds.length,
           shots: (r.vfx?.shots ?? []).map((s: { sourceId: number }) => s.sourceId), px: w.entities.get(1)!.transform.x };
       });
       sample.shots.forEach((s: number) => shotSources.add(s));

@@ -1,33 +1,27 @@
 {
   "row": "L2-06",
   "status": "PASS",
-  "reviewer": "Codex final-a",
-  "date": "2026-11-07",
-  "commit": "ba8d259f08c00ea38d0a46311870142980172327",
   "clauses": [
     {
       "clause": "Ambush **24** (3 doors × 8, ≥ 3 directions ≥ 60° apart), first visible ≤ 0.5 s after doorsOpen; spread over directions, not one pack.",
       "verdict": "PASS",
-      "note": "All12 current low/high WebGL2 opening/+0.5s/inspection-control images personally inspected at full resolution. At the actual30th tick after doorsOpen, a distinct infected with health bar is visible at the lower-left pavement in all four actual production zoom0.5/1.5 frames; first visibility therefore <=0.5s, not inferred merely from body-box overlap. Native current counts24=3 doors×8; pairwise source separations83.1375/94.3845/177.5219 degrees, all>=60, source positions widely separated rather than one pack. Every tick0–30 body-box ledger retained; controls move only camera after the measured sample. Ordinary no-axe InputFrames, no protection/teleport/spawn/skip. Inspection view does not qualify production visibility."
+      "note": "Fresh head 8e75b41a. Native (regenerated, PASS both tiers): 24 admitted ambush identities (3 doors x 8) in complete and stationary policies, and the controlled source/angle fixture (three refuge doors with eight each, pairwise separations >= 60 degrees as before). Browser (tools/qa/v3-l2-doors.ts, WebGPU, complete bot to doorsOpenAt, then single-tick steps; four cells = high/low x camera zoom setting 0.5/1.5): drawn infected on screen 0 at +0 and +8 ticks, 1 at +15 ticks (0.25 s), 1 at +30 ticks (0.5 s), 2 at +45 ticks - identical in all four cells (the doors set piece fixes the camera, both zoom settings framed the same). Frames at +30 opened: a green infected crouches at the lower-left pavement in every cell. The ambush streams in (living 1/3/4/6 at +8/+15/+30/+45 ticks), spread over the three doors rather than one pack."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-a/L2-06-browser-ledger.json.gz",
-      "sha256": "f94e1a53a921107052996e29a332580c89b839b59cf49647c3c77f4440519d1a",
-      "what": "All12 current low/high WebGL2 opening/+0.5s/inspection-control images personally inspected at full resolution. At the actual30th tick after doorsOpen, a distinct infected with health bar is visible at the lower-left pavement in all four actual production zoom0.5/1.5 frames; first visibility therefore <=0.5s, not inferred merely from body-box overlap. Native current counts24=3 doors×8; pairwise source separations83.1375/94.3845/177.5219 degrees, all>=60, source positions widely separated rather than one pack. Every tick0–30 body-box ledger retained; controls move only camera after the measured sample. Ordinary no-axe InputFrames, no protection/teleport/spawn/skip. Inspection view does not qualify production visibility."
+      "file": "docs/reports/v3-l1l3/L2-doors-receipt.json.gz",
+      "what": "Per-offset visible/living ambush counts, four cells.",
+      "sha256": "aab766106cf5cd71d63fad754d7cc2172298d5c48d32982e984fe839b3c3e2a8"
     },
     {
-      "file": "docs/reports/final-a/L2-06-image-review.json",
-      "sha256": "a18b19348b76092e6c92140e9a83914daa35c96654c8557ecca17e20aec0a01e",
-      "what": "All12 current low/high WebGL2 opening/+0.5s/inspection-control images personally inspected at full resolution. At the actual30th tick after doorsOpen, a distinct infected with health bar is visible at the lower-left pavement in all four actual production zoom0.5/1.5 frames; first visibility therefore <=0.5s, not inferred merely from body-box overlap. Native current counts24=3 doors×8; pairwise source separations83.1375/94.3845/177.5219 degrees, all>=60, source positions widely separated rather than one pack. Every tick0–30 body-box ledger retained; controls move only camera after the measured sample. Ordinary no-axe InputFrames, no protection/teleport/spawn/skip. Inspection view does not qualify production visibility."
-    },
-    {
-      "file": "docs/reports/final-a/L2-06-current-proof.json",
-      "sha256": "634076a71233a1af33c1c612fce9985e202f87964682fe5c522b68060cf7eac0",
-      "what": "All12 current low/high WebGL2 opening/+0.5s/inspection-control images personally inspected at full resolution. At the actual30th tick after doorsOpen, a distinct infected with health bar is visible at the lower-left pavement in all four actual production zoom0.5/1.5 frames; first visibility therefore <=0.5s, not inferred merely from body-box overlap. Native current counts24=3 doors×8; pairwise source separations83.1375/94.3845/177.5219 degrees, all>=60, source positions widely separated rather than one pack. Every tick0–30 body-box ledger retained; controls move only camera after the measured sample. Ordinary no-axe InputFrames, no protection/teleport/spawn/skip. Inspection view does not qualify production visibility."
+      "file": "test-results/v3/l2-doors/doors.jpg",
+      "what": "Opened +30-tick frames, high and low, both zoom settings.",
+      "sha256": "53a26170b791d5701547b98e867ac0ae9b30177b247f9a5985dfbc3d68ee7f45"
     }
   ],
-  "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
-  "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "dfbe742a35179916c4b9ac31bdb3cd7a4463f364",
+  "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74"
 }

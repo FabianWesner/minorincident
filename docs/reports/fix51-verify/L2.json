@@ -5,7 +5,7 @@
   "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
   "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T14:32:13.513Z",
+  "generatedAt": "2026-11-29T16:56:17.086Z",
   "policies": [
     {
       "tier": "low",
@@ -4322,9 +4322,9 @@
   "rows": [
     {
       "id": "L2-01",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); low/complete bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); low/complete pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); low/stationary first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); low/stationary bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); low/stationary pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); high/complete first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); high/complete bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); high/complete pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); high/stationary first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); high/stationary bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); high/stationary pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); low/controlled-fixture calm combat and alarm/crew clocks: {\"infectedMax\":0,\"combatEvents\":0,\"alarmS\":23.15,\"crewAtTruckS\":4.866666666666666,\"axeActive\":true} (target 0 infected/combat; alarm20–30s; crew seated≤8s later; PASS); low/controlled-fixture initial bench civilian identity census (seat geometry unreviewed): 4 (target 4 bench civilians; PASS); high/controlled-fixture calm combat and alarm/crew clocks: {\"infectedMax\":0,\"combatEvents\":0,\"alarmS\":23.15,\"crewAtTruckS\":4.866666666666666,\"axeActive\":true} (target 0 infected/combat; alarm20–30s; crew seated≤8s later; PASS); high/controlled-fixture initial bench civilian identity census (seat geometry unreviewed): 4 (target 4 bench civilians; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); low/complete bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); low/complete pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); low/stationary first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); low/stationary bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); low/stationary pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); high/complete first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); high/complete bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); high/complete pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); high/stationary first alarm level clock (before any checkpoint rebasing): 23.15 (target 20 ≤ value ≤ 30; PASS); high/stationary bench civilian identity count: 4 (target 4 ≤ value ≤ 4; PASS); high/stationary pre-alarm combat/infected census: {\"ticks\":1388,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":0} (target zero infected; zero combat events; PASS); low/controlled-fixture calm combat and alarm/crew clocks: {\"infectedMax\":0,\"combatEvents\":0,\"alarmS\":23.15,\"crewAtTruckS\":4.866666666666666,\"axeActive\":true} (target 0 infected/combat; alarm20–30s; crew seated≤8s later; PASS); low/controlled-fixture initial bench civilian identity census (seat geometry unreviewed): 4 (target 4 bench civilians; PASS); high/controlled-fixture calm combat and alarm/crew clocks: {\"infectedMax\":0,\"combatEvents\":0,\"alarmS\":23.15,\"crewAtTruckS\":4.866666666666666,\"axeActive\":true} (target 0 infected/combat; alarm20–30s; crew seated≤8s later; PASS); high/controlled-fixture initial bench civilian identity census (seat geometry unreviewed): 4 (target 4 bench civilians; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Untouched opening (tools/qa/v3-l2-opening.ts, 12 frames: WebGL2 + WebGPU x low/high x zoom 0.5/1/1.5, tick 30): bench ids 127-130, all four in state 'calm', none hidden; frames opened: four civilians sit on the benches under the station canopy at every zoom and tier. Complete-bot tour (tools/qa/v3-l2-tour.ts, both tiers): alarm at 23.15 s (20-30), departure 4.72 s after the alarm; native calm-combat and clock clauses regenerated PASS by qa:accept on this source.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
@@ -4332,7 +4332,9 @@
         "docs/reports/fix51-verify/receipts/L2-high-complete.json",
         "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
+        "docs/reports/v3-l1l3/L2-opening-receipt.json.gz",
+        "test-results/v3/L2-opening/sheet.jpg"
       ],
       "expected": "0 infected and 0 `combat.*` until the alarm; alarm at 20–30 s; crew at the truck ≤ 8 s later; 4 civilians on the 2 benches.",
       "checks": [
@@ -4554,24 +4556,51 @@
         "method": "NEXT: Extend the existing L2 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: 0 infected and 0 `combat.*` until the alarm; alarm at 20–30 s; crew at the truck ≤ 8 s later; 4 civilians on the 2 benches."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Inspect four civilians seated on two benches in the current low/high opening frames; clocks and calm combat remain native checks.",
         "clause": "0 infected and 0 `combat.*` until the alarm; alarm at 20–30 s; crew at the truck ≤ 8 s later; 4 civilians on the 2 benches."
+      },
+      "reviewDecision": {
+        "row": "L2-01",
+        "status": "PASS",
+        "clauses": [
+          {
+            "clause": "0 infected and 0 `combat.*` until the alarm; alarm at 20–30 s; crew at the truck ≤ 8 s later; 4 civilians on the 2 benches.",
+            "verdict": "PASS",
+            "note": "Fresh head 8e75b41a. Untouched opening (tools/qa/v3-l2-opening.ts, 12 frames: WebGL2 + WebGPU x low/high x zoom 0.5/1/1.5, tick 30): bench ids 127-130, all four in state 'calm', none hidden; frames opened: four civilians sit on the benches under the station canopy at every zoom and tier. Complete-bot tour (tools/qa/v3-l2-tour.ts, both tiers): alarm at 23.15 s (20-30), departure 4.72 s after the alarm; native calm-combat and clock clauses regenerated PASS by qa:accept on this source."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/v3-l1l3/L2-opening-receipt.json.gz",
+            "what": "Opening state ledger per backend/tier/zoom (bench identities and states).",
+            "sha256": "c6ffa927dcd64a5f45306fc5435bd66a7b4ee8c476c408b290672b178be7b6e2"
+          },
+          {
+            "file": "test-results/v3/L2-opening/sheet.jpg",
+            "what": "Opened contact sheet of the opening at three zooms, WebGL2 high and WebGPU low.",
+            "sha256": "ef1f9aa13f0ad67e58f923a89cdda1a800a94a64cfb517ff357ce3494996d439"
+          }
+        ],
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+        "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L2-02",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture native no-axe completion (rack pixels remain open): {\"outcome\":\"complete\",\"axe\":false,\"protected\":true} (target complete without collecting axe; rack pixels remain open; PASS); high/controlled-fixture native no-axe completion (rack pixels remain open): {\"outcome\":\"complete\",\"axe\":false,\"protected\":true} (target complete without collecting axe; rack pixels remain open; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/controlled-fixture native no-axe completion (rack pixels remain open): {\"outcome\":\"complete\",\"axe\":false,\"protected\":true} (target complete without collecting axe; rack pixels remain open; PASS); high/controlled-fixture native no-axe completion (rack pixels remain open): {\"outcome\":\"complete\",\"axe\":false,\"protected\":true} (target complete without collecting axe; rack pixels remain open; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Opening frames (12, WebGL2/WebGPU x low/high x zoom 0.5/1/1.5) opened: the yellow rack ring lies on the pavement in front of the rack board and bollard, not behind the sign; the corgi overlaps part of the arc at times but the rest of the ring stays visible. HUD objective reads 'Take the fire axe'. No-axe completion (native fixture, both tiers) regenerated PASS on this source.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
+        "test-results/v3/L2-opening/sheet.jpg"
       ],
       "expected": "Axe rack ring visible from the game camera (not behind sign/bollard); axe optional (`no-axe` run finishes).",
       "checks": [
@@ -4617,9 +4646,6 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Capture the axe rack at both zooms, then run a real-input L2 without taking the axe through completion; the ordinary axe run cannot prove optionality."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Inspect the rack ring clear of the sign and bollards from the game camera in low/high; no-axe completion remains a native check.",
@@ -4628,44 +4654,33 @@
       "reviewDecision": {
         "row": "L2-02",
         "status": "PASS",
-        "reviewer": "Codex final-a",
-        "date": "2026-11-07",
-        "commit": "68489d7e263da5bcb2dceabbdbc0c4dfa196ebdc",
         "clauses": [
           {
             "clause": "Axe rack ring visible from the game camera (not behind sign/bollard); axe optional (`no-axe` run finishes).",
             "verdict": "PASS",
-            "note": "All12 current opening captures personally inspected: the rack ring is visibly on the pavement in front of the sign/bollard at all three actual zooms and both qualities/backends. Corgi overlaps part of the right arc; the remaining arc clearly locates the rack. Current native no-axe fixture completes at both qualities without collecting axe. Fixture courier damage protection explicitly retained; no mortal difficulty claim."
+            "note": "Fresh head 8e75b41a. Opening frames (12, WebGL2/WebGPU x low/high x zoom 0.5/1/1.5) opened: the yellow rack ring lies on the pavement in front of the rack board and bollard, not behind the sign; the corgi overlaps part of the arc at times but the rest of the ring stays visible. HUD objective reads 'Take the fire axe'. No-axe completion (native fixture, both tiers) regenerated PASS on this source."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-a/L2-02-browser-ledger.json.gz",
-            "sha256": "2e4bdca48fcd8b23f6ed15823686e8678ce1f020cbf4d492e32b7ee3d56f0af4",
-            "what": "All12 current opening captures personally inspected: the rack ring is visibly on the pavement in front of the sign/bollard at all three actual zooms and both qualities/backends. Corgi overlaps part of the right arc; the remaining arc clearly locates the rack. Current native no-axe fixture completes at both qualities without collecting axe. Fixture courier damage protection explicitly retained; no mortal difficulty claim."
-          },
-          {
-            "file": "docs/reports/final-a/L2-02-image-review.json",
-            "sha256": "357c92942880a0f0e15739a189ff4b2a6d7b6fe02d19a3bf8aab1ef90a976314",
-            "what": "All12 current opening captures personally inspected: the rack ring is visibly on the pavement in front of the sign/bollard at all three actual zooms and both qualities/backends. Corgi overlaps part of the right arc; the remaining arc clearly locates the rack. Current native no-axe fixture completes at both qualities without collecting axe. Fixture courier damage protection explicitly retained; no mortal difficulty claim."
-          },
-          {
-            "file": "docs/reports/final-a/L2-02-current-proof.json",
-            "sha256": "78884ab162acdf5bb537d621e8758d69dc45b245a14609b7221f984ae14ffc61",
-            "what": "All12 current opening captures personally inspected: the rack ring is visibly on the pavement in front of the sign/bollard at all three actual zooms and both qualities/backends. Corgi overlaps part of the right arc; the remaining arc clearly locates the rack. Current native no-axe fixture completes at both qualities without collecting axe. Fixture courier damage protection explicitly retained; no mortal difficulty claim."
+            "file": "test-results/v3/L2-opening/sheet.jpg",
+            "what": "Opened opening sheet showing the rack ring at three zooms.",
+            "sha256": "ef1f9aa13f0ad67e58f923a89cdda1a800a94a64cfb517ff357ce3494996d439"
           }
         ],
-        "notes": "Current frozen runtime source4e570db; pooled headless browsers, private port4783; screenshots remain under test-results. No runtime edits.",
-        "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+        "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L2-03",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); low/complete crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); low/stationary actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); low/stationary crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); high/complete actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); high/complete crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); high/stationary actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); high/stationary crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); low/controlled-fixture native ride seating and timing: {\"passenger\":true,\"seconds\":24.316666666666666,\"seatedEveryTick\":true,\"crewExitS\":0.8,\"controlS\":0.5} (target 15–25s; all seated; exits≤4s; control≤0.5s; PASS); low/controlled-fixture native seven-person seated roster and complete exit/control clocks: {\"ids\":[1,121,122,123,124,125,126],\"rideTicks\":1459,\"unseatedTicks\":0,\"allOutAt\":3394,\"controlAt\":3166,\"arrivedAt\":3165,\"allOutS\":3.816666666666667,\"controlS\":0.016666666666666666} (target 7 distinct identities;900–1500 seated ticks;0 unseated ticks;all7 out≤4s;control≤0.5s; PASS); high/controlled-fixture native ride seating and timing: {\"passenger\":true,\"seconds\":24.316666666666666,\"seatedEveryTick\":true,\"crewExitS\":0.8,\"controlS\":0.5} (target 15–25s; all seated; exits≤4s; control≤0.5s; PASS); high/controlled-fixture native seven-person seated roster and complete exit/control clocks: {\"ids\":[1,121,122,123,124,125,126],\"rideTicks\":1459,\"unseatedTicks\":0,\"allOutAt\":3394,\"controlAt\":3166,\"arrivedAt\":3165,\"allOutS\":3.816666666666667,\"controlS\":0.016666666666666666} (target 7 distinct identities;900–1500 seated ticks;0 unseated ticks;all7 out≤4s;control≤0.5s; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); low/complete crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); low/stationary actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); low/stationary crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); high/complete actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); high/complete crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); high/stationary actual departure-to-arrival route time: 24.316666666666666 (target 15 ≤ value ≤ 25; PASS); high/stationary crew-exit start after arrival (not all-seven exit completion): 0.8 (target 0 ≤ value ≤ 4; PASS); low/controlled-fixture native ride seating and timing: {\"passenger\":true,\"seconds\":24.316666666666666,\"seatedEveryTick\":true,\"crewExitS\":0.8,\"controlS\":0.5} (target 15–25s; all seated; exits≤4s; control≤0.5s; PASS); low/controlled-fixture native seven-person seated roster and complete exit/control clocks: {\"ids\":[1,121,122,123,124,125,126],\"rideTicks\":1459,\"unseatedTicks\":0,\"allOutAt\":3394,\"controlAt\":3166,\"arrivedAt\":3165,\"allOutS\":3.816666666666667,\"controlS\":0.016666666666666666} (target 7 distinct identities;900–1500 seated ticks;0 unseated ticks;all7 out≤4s;control≤0.5s; PASS); high/controlled-fixture native ride seating and timing: {\"passenger\":true,\"seconds\":24.316666666666666,\"seatedEveryTick\":true,\"crewExitS\":0.8,\"controlS\":0.5} (target 15–25s; all seated; exits≤4s; control≤0.5s; PASS); high/controlled-fixture native seven-person seated roster and complete exit/control clocks: {\"ids\":[1,121,122,123,124,125,126],\"rideTicks\":1459,\"unseatedTicks\":0,\"allOutAt\":3394,\"controlAt\":3166,\"arrivedAt\":3165,\"allOutS\":3.816666666666667,\"controlS\":0.016666666666666666} (target 7 distinct identities;900–1500 seated ticks;0 unseated ticks;all7 out≤4s;control≤0.5s; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Replaces the stale 2026-11-28 FAIL (opaque engine at zoom 1 centred at arrival). Complete-bot tour (tools/qa/v3-l2-tour.ts) at zoom 1 AND 1.5, both tiers, photographs at boarding, ride +2/+8/+15 s, arrival, crew exit, +1/+2/+4 s: ride 24.32 s (15-25 s), crew exit starts 0.8 s after arrival (<= 4 s), native seven-person seated roster and clocks regenerated PASS. Frames opened: during the ride the cab cutaway shows six firefighters in red helmets and the courier (enlarged crop: white sneakers, backpack, partly behind one crew arm); at arrival (tick 3150, arrival 3131) the engine is no longer centred and opaque - helmets of the crew are visible in the cab and the courier stands at the door as the see-through silhouette; during crew exit the crew and courier are visible beside the truck at both zooms and tiers. Caveat: at the arrival tick the courier reads as a translucent blue outline rather than a fully shaded figure.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
@@ -4673,7 +4688,10 @@
         "docs/reports/fix51-verify/receipts/L2-high-complete.json",
         "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
+        "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz",
+        "test-results/v3/l2-tour1/a1.jpg",
+        "test-results/v3/l2-tour15/crop-ride.png"
       ],
       "expected": "Truck route 15–25 s with player + 6 firefighters seated; all 7 out ≤ 4 s after arrival; control ≤ 0.5 s. Fire-engine crew visible, never hiding the courier.",
       "checks": [
@@ -4867,9 +4885,6 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L2 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: Truck route 15–25 s with player + 6 firefighters seated; all 7 out ≤ 4 s after arrival; control ≤ 0.5 s. Fire-engine crew visible, never hiding the courier."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Inspect crew and courier visibility during boarding, ride and market arrival in both qualities; opaque engine occlusion is an objective failure.",
@@ -4877,27 +4892,36 @@
       },
       "reviewDecision": {
         "row": "L2-03",
-        "status": "FAIL",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-28",
-        "commit": "85d5d2108710eabb6f6fd23197e5542ca4784b60",
+        "status": "PASS",
         "clauses": [
           {
             "clause": "Truck route 15–25 s with player + 6 firefighters seated; all 7 out ≤ 4 s after arrival; control ≤ 0.5 s. Fire-engine crew visible, never hiding the courier.",
-            "verdict": "FAIL",
-            "note": "At actual zoom 1 just after arrival and before crew exit starts, personally inspected frames show 0 identifiable firefighters and 0 courier in the centered opaque fire engine on both tiers. High capture tick 3137: arrival 3132, exit starts 3180; low tick 3169: arrival 3168, exit starts 3216. Target crew visible and courier never hidden."
+            "verdict": "PASS",
+            "note": "Fresh head 8e75b41a. Replaces the stale 2026-11-28 FAIL (opaque engine at zoom 1 centred at arrival). Complete-bot tour (tools/qa/v3-l2-tour.ts) at zoom 1 AND 1.5, both tiers, photographs at boarding, ride +2/+8/+15 s, arrival, crew exit, +1/+2/+4 s: ride 24.32 s (15-25 s), crew exit starts 0.8 s after arrival (<= 4 s), native seven-person seated roster and clocks regenerated PASS. Frames opened: during the ride the cab cutaway shows six firefighters in red helmets and the courier (enlarged crop: white sneakers, backpack, partly behind one crew arm); at arrival (tick 3150, arrival 3131) the engine is no longer centred and opaque - helmets of the crew are visible in the cab and the courier stands at the door as the see-through silhouette; during crew exit the crew and courier are visible beside the truck at both zooms and tiers. Caveat: at the arrival tick the courier reads as a translucent blue outline rather than a fully shaded figure."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v2-l2l4/L2-03-arrival-visibility.json",
-            "sha256": "4b166bab4d480b5f2f9d429310dc5e1e3426cd3ba29b704f70aac077b2814a1f",
-            "what": "Two personally opened physical-input arrival frames with exact hashes, same-frame zoom and same-run arrival/crew-exit timestamps."
+            "file": "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz",
+            "what": "Tour ledger with ride/arrival clocks (zoom 1.5, both tiers).",
+            "sha256": "705a997ae77b726ad7bd978e336b0b88362188f4d2769158a33f1ff04b676361"
+          },
+          {
+            "file": "test-results/v3/l2-tour1/a1.jpg",
+            "what": "Opened zoom-1 arrival / crew-exit sheet, high and low.",
+            "sha256": "c9bb59f05fd3463c5d8dc81e5cbc22401692f58afacfa318feabd46bbec920e5"
+          },
+          {
+            "file": "test-results/v3/l2-tour15/crop-ride.png",
+            "what": "Opened enlarged crop of the ride cutaway showing the courier among the crew.",
+            "sha256": "96978472382eb8fe703565a885f9f4a8b188b5b0095e90543d40993bf891ff98"
           }
         ],
-        "notes": "Repro: run the v2-l2-light-L2-high/low opening capture command in docs/reports/v2-l2l4/README.md and inspect the doors-t...-z1 original frame before the crew-exit timestamp. Actual zoom 1.5 during this scene and continuous ride visibility remain open; frame is a counterexample to the visibility clause.",
-        "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -5132,9 +5156,9 @@
     },
     {
       "id": "L2-05",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete prepared trapped civilian identities: 20 (target 20 ≤ value ≤ 20; PASS); low/complete first release after doors open: 0 (target 0 ≤ value ≤ 1; PASS); low/stationary prepared trapped civilian identities: 20 (target 20 ≤ value ≤ 20; PASS); low/stationary first release after doors open: 0 (target 0 ≤ value ≤ 1; PASS); high/complete prepared trapped civilian identities: 30 (target 30 ≤ value ≤ 30; PASS); high/complete first release after doors open: 0 (target 0 ≤ value ≤ 1; PASS); high/stationary prepared trapped civilian identities: 30 (target 30 ≤ value ≤ 30; PASS); high/stationary first release after doors open: 0 (target 0 ≤ value ≤ 1; PASS); low/controlled-fixture first trapped civilian outside footprint: 0 (target ≤1s after doorsOpen; panic pixels remain open; PASS); high/controlled-fixture first trapped civilian outside footprint: 0 (target ≤1s after doorsOpen; panic pixels remain open; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete prepared trapped civilian identities: 20 (target 20 ≤ value ≤ 20; PASS); low/complete first release after doors open: 0 (target 0 ≤ value ≤ 1; PASS); low/stationary prepared trapped civilian identities: 20 (target 20 ≤ value ≤ 20; PASS); low/stationary first release after doors open: 0 (target 0 ≤ value ≤ 1; PASS); high/complete prepared trapped civilian identities: 30 (target 30 ≤ value ≤ 30; PASS); high/complete first release after doors open: 0 (target 0 ≤ value ≤ 1; PASS); high/stationary prepared trapped civilian identities: 30 (target 30 ≤ value ≤ 30; PASS); high/stationary first release after doors open: 0 (target 0 ≤ value ≤ 1; PASS); low/controlled-fixture first trapped civilian outside footprint: 0 (target ≤1s after doorsOpen; panic pixels remain open; PASS); high/controlled-fixture first trapped civilian outside footprint: 0 (target ≤1s after doorsOpen; panic pixels remain open; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native fresh receipts: 30 (high) / 20 (low) prepared trapped civilian identities, first release at doorsOpen + 0 s (<= 1.0 s), both tiers. Tour frames at the doors beat (high, zoom 1.5, ticks 3660/3900/3930/3960, cropped and enlarged) opened: the whole crowd presses against the market glass with raised arms and changing poses between frames, the doors then swing open and firefighters pull people out; low frames show the same crowd.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
@@ -5142,7 +5166,9 @@
         "docs/reports/fix51-verify/receipts/L2-high-complete.json",
         "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
+        "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz",
+        "test-results/v3/l2-tour15/trapped-high.jpg"
       ],
       "expected": "30 (high) / 20 (low) trapped people visibly panic behind the glass (bang/press/plead loops); first one out ≤ 1.0 s after doorsOpen.",
       "checks": [
@@ -5268,9 +5294,6 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L2 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: 30 (high) / 20 (low) trapped people visibly panic behind the glass (bang/press/plead loops); first one out ≤ 1.0 s after doorsOpen."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "30 (high) / 20 (low) trapped people visibly panic behind the glass (bang/press/plead loops); first one out ≤ 1.0 s after doorsOpen.",
@@ -5279,54 +5302,38 @@
       "reviewDecision": {
         "row": "L2-05",
         "status": "PASS",
-        "reviewer": "Codex final-a",
-        "date": "2026-11-07",
-        "commit": "cbc8b111e2aa9a476482ff534aa8544019a91930",
         "clauses": [
           {
             "clause": "30 (high) / 20 (low) trapped people visibly panic behind the glass (bang/press/plead loops); first one out ≤ 1.0 s after doorsOpen.",
             "verdict": "PASS",
-            "note": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
+            "note": "Fresh head 8e75b41a. Native fresh receipts: 30 (high) / 20 (low) prepared trapped civilian identities, first release at doorsOpen + 0 s (<= 1.0 s), both tiers. Tour frames at the doors beat (high, zoom 1.5, ticks 3660/3900/3930/3960, cropped and enlarged) opened: the whole crowd presses against the market glass with raised arms and changing poses between frames, the doors then swing open and firefighters pull people out; low frames show the same crowd."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-a/L2-05-native.json.gz",
-            "sha256": "ed1390938eb8ce70972c8f904d055e8b4555ad23f8a547305ff00051249403b0",
-            "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
+            "file": "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz",
+            "what": "Complete-bot tour ledger with doorsOpenAt and photograph keys.",
+            "sha256": "705a997ae77b726ad7bd978e336b0b88362188f4d2769158a33f1ff04b676361"
           },
           {
-            "file": "docs/reports/final-a/L2-05-current-proof.json",
-            "sha256": "04fbb9b9e7af77d0934b06ee3da6ca014d1d4601fbbfd5c87d769515bbee6062",
-            "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
-          },
-          {
-            "file": "docs/reports/final-a/L2-05-browser-ledger.json.gz",
-            "sha256": "1fc84ecacc52f65802c085a17caa6764a12c0cb534600c208f338d391f018c02",
-            "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
-          },
-          {
-            "file": "docs/reports/final-a/L2-05-image-review.json",
-            "sha256": "22717ac0372b515f5783fe539446946f5706169b3ff70b0fe1b66b8e8690486a",
-            "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
-          },
-          {
-            "file": "docs/reports/final-a/L2-05-current-proof.json",
-            "sha256": "04fbb9b9e7af77d0934b06ee3da6ca014d1d4601fbbfd5c87d769515bbee6062",
-            "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
+            "file": "test-results/v3/l2-tour15/trapped-high.jpg",
+            "what": "Opened enlarged crops of the trapped crowd at the doors beat (high).",
+            "sha256": "0367edfbdaec2d7991c49cce5b8151f54a224c4371ee89a8b76de3f7db59c1fa"
           }
         ],
-        "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
-        "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+        "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L2-06",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete maximum admitted ambush identity ledger before retry thinning: 24 (target 24 ≤ value ≤ 24; PASS); low/stationary maximum admitted ambush identity ledger before retry thinning: 24 (target 24 ≤ value ≤ 24; PASS); high/complete maximum admitted ambush identity ledger before retry thinning: 24 (target 24 ≤ value ≤ 24; PASS); high/stationary maximum admitted ambush identity ledger before retry thinning: 24 (target 24 ≤ value ≤ 24; PASS); low/controlled-fixture native admitted ambush source counts and angular separation: {\"playerAtOpening\":{\"x\":-46.68324279785156,\"y\":0.7049999833106995,\"z\":-36.73768615722656,\"yaw\":1.4266371514641984},\"sources\":[{\"door\":\"refuge-door-1\",\"count\":8,\"x\":-76.64875,\"z\":-37.5,\"angle\":-3.1161584284883608},{\"door\":\"refuge-door-17\",\"count\":8,\"x\":-19.615,\"z\":-35,\"angle\":0.06410851802791738},{\"door\":\"refuge-door-9\",\"count\":8,\"x\":-47.3825,\"z\":-27,\"angle\":1.6424826564908932}],\"angles\":[177.78412… (full values in JSON) (target 3 admitted doors×8; pairwise source directions≥60deg from courier at opening; first pixel visibility remains separate; PASS); low/controlled-fixture actual follow-camera first-half-second visibility at zoom0.5: {\"qualified\":false,\"allOffscreen\":false,\"samples\":31,\"firstTick\":3489,\"lastTick\":3519,\"path\":\"docs/reports/fix55-a/L2-06-visibility.json\",\"sha256\":\"2ba398865efe901b85bc6065ac506f9a9cc3d3688964b73e49cc077c54fdfbdb\"} (target first ambush visible in actual camera within0.5s after doorsOpen; NOT CHECKED); low/controlled-fixture actual follow-camera first-half-second visibility at zoom1.5: {\"qualified\":false,\"allOffscreen\":false,\"samples\":31,\"firstTick\":3489,\"lastTick\":3519,\"path\":\"docs/reports/fix55-a/L2-06-visibility.json\",\"sha256\":\"2ba398865efe901b85bc6065ac506f9a9cc3d3688964b73e49cc077c54fdfbdb\"} (target first ambush visible in actual camera within0.5s after doorsOpen; NOT CHECKED); high/controlled-fixture native admitted ambush source counts and angular separation: {\"playerAtOpening\":{\"x\":-46.68324279785156,\"y\":0.7049999833106995,\"z\":-36.73768615722656,\"yaw\":1.4266371514641984},\"sources\":[{\"door\":\"refuge-door-1\",\"count\":8,\"x\":-76.64875,\"z\":-37.5,\"angle\":-3.1161584284883608},{\"door\":\"refuge-door-17\",\"count\":8,\"x\":-19.615,\"z\":-35,\"angle\":0.06410851802791738},{\"door\":\"refuge-door-9\",\"count\":8,\"x\":-47.3825,\"z\":-27,\"angle\":1.6424826564908932}],\"angles\":[177.78412… (full values in JSON) (target 3 admitted doors×8; pairwise source directions≥60deg from courier at opening; first pixel visibility remains separate; PASS); high/controlled-fixture actual follow-camera first-half-second visibility at zoom0.5: {\"qualified\":false,\"allOffscreen\":false,\"samples\":31,\"firstTick\":3489,\"lastTick\":3519,\"path\":\"docs/reports/fix55-a/L2-06-visibility.json\",\"sha256\":\"2ba398865efe901b85bc6065ac506f9a9cc3d3688964b73e49cc077c54fdfbdb\"} (target first ambush visible in actual camera within0.5s after doorsOpen; NOT CHECKED); high/controlled-fixture actual follow-camera first-half-second visibility at zoom1.5: {\"qualified\":false,\"allOffscreen\":false,\"samples\":31,\"firstTick\":3489,\"lastTick\":3519,\"path\":\"docs/reports/fix55-a/L2-06-visibility.json\",\"sha256\":\"2ba398865efe901b85bc6065ac506f9a9cc3d3688964b73e49cc077c54fdfbdb\"} (target first ambush visible in actual camera within0.5s after doorsOpen; NOT CHECKED)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete maximum admitted ambush identity ledger before retry thinning: 24 (target 24 ≤ value ≤ 24; PASS); low/stationary maximum admitted ambush identity ledger before retry thinning: 24 (target 24 ≤ value ≤ 24; PASS); high/complete maximum admitted ambush identity ledger before retry thinning: 24 (target 24 ≤ value ≤ 24; PASS); high/stationary maximum admitted ambush identity ledger before retry thinning: 24 (target 24 ≤ value ≤ 24; PASS); low/controlled-fixture native admitted ambush source counts and angular separation: {\"playerAtOpening\":{\"x\":-46.68324279785156,\"y\":0.7049999833106995,\"z\":-36.73768615722656,\"yaw\":1.4266371514641984},\"sources\":[{\"door\":\"refuge-door-1\",\"count\":8,\"x\":-76.64875,\"z\":-37.5,\"angle\":-3.1161584284883608},{\"door\":\"refuge-door-17\",\"count\":8,\"x\":-19.615,\"z\":-35,\"angle\":0.06410851802791738},{\"door\":\"refuge-door-9\",\"count\":8,\"x\":-47.3825,\"z\":-27,\"angle\":1.6424826564908932}],\"angles\":[177.78412… (full values in JSON) (target 3 admitted doors×8; pairwise source directions≥60deg from courier at opening; first pixel visibility remains separate; PASS); low/controlled-fixture actual follow-camera first-half-second visibility at zoom0.5: {\"qualified\":false,\"allOffscreen\":false,\"samples\":31,\"firstTick\":3489,\"lastTick\":3519,\"path\":\"docs/reports/fix55-a/L2-06-visibility.json\",\"sha256\":\"2ba398865efe901b85bc6065ac506f9a9cc3d3688964b73e49cc077c54fdfbdb\"} (target first ambush visible in actual camera within0.5s after doorsOpen; NOT CHECKED); low/controlled-fixture actual follow-camera first-half-second visibility at zoom1.5: {\"qualified\":false,\"allOffscreen\":false,\"samples\":31,\"firstTick\":3489,\"lastTick\":3519,\"path\":\"docs/reports/fix55-a/L2-06-visibility.json\",\"sha256\":\"2ba398865efe901b85bc6065ac506f9a9cc3d3688964b73e49cc077c54fdfbdb\"} (target first ambush visible in actual camera within0.5s after doorsOpen; NOT CHECKED); high/controlled-fixture native admitted ambush source counts and angular separation: {\"playerAtOpening\":{\"x\":-46.68324279785156,\"y\":0.7049999833106995,\"z\":-36.73768615722656,\"yaw\":1.4266371514641984},\"sources\":[{\"door\":\"refuge-door-1\",\"count\":8,\"x\":-76.64875,\"z\":-37.5,\"angle\":-3.1161584284883608},{\"door\":\"refuge-door-17\",\"count\":8,\"x\":-19.615,\"z\":-35,\"angle\":0.06410851802791738},{\"door\":\"refuge-door-9\",\"count\":8,\"x\":-47.3825,\"z\":-27,\"angle\":1.6424826564908932}],\"angles\":[177.78412… (full values in JSON) (target 3 admitted doors×8; pairwise source directions≥60deg from courier at opening; first pixel visibility remains separate; PASS); high/controlled-fixture actual follow-camera first-half-second visibility at zoom0.5: {\"qualified\":false,\"allOffscreen\":false,\"samples\":31,\"firstTick\":3489,\"lastTick\":3519,\"path\":\"docs/reports/fix55-a/L2-06-visibility.json\",\"sha256\":\"2ba398865efe901b85bc6065ac506f9a9cc3d3688964b73e49cc077c54fdfbdb\"} (target first ambush visible in actual camera within0.5s after doorsOpen; NOT CHECKED); high/controlled-fixture actual follow-camera first-half-second visibility at zoom1.5: {\"qualified\":false,\"allOffscreen\":false,\"samples\":31,\"firstTick\":3489,\"lastTick\":3519,\"path\":\"docs/reports/fix55-a/L2-06-visibility.json\",\"sha256\":\"2ba398865efe901b85bc6065ac506f9a9cc3d3688964b73e49cc077c54fdfbdb\"} (target first ambush visible in actual camera within0.5s after doorsOpen; NOT CHECKED) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native (regenerated, PASS both tiers): 24 admitted ambush identities (3 doors x 8) in complete and stationary policies, and the controlled source/angle fixture (three refuge doors with eight each, pairwise separations >= 60 degrees as before). Browser (tools/qa/v3-l2-doors.ts, WebGPU, complete bot to doorsOpenAt, then single-tick steps; four cells = high/low x camera zoom setting 0.5/1.5): drawn infected on screen 0 at +0 and +8 ticks, 1 at +15 ticks (0.25 s), 1 at +30 ticks (0.5 s), 2 at +45 ticks - identical in all four cells (the doors set piece fixes the camera, both zoom settings framed the same). Frames at +30 opened: a green infected crouches at the lower-left pavement in every cell. The ambush streams in (living 1/3/4/6 at +8/+15/+30/+45 ticks), spread over the three doors rather than one pack.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
@@ -5334,7 +5341,9 @@
         "docs/reports/fix51-verify/receipts/L2-high-complete.json",
         "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
+        "docs/reports/v3-l1l3/L2-doors-receipt.json.gz",
+        "test-results/v3/l2-doors/doors.jpg"
       ],
       "expected": "Ambush **24** (3 doors × 8, ≥ 3 directions ≥ 60° apart), first visible ≤ 0.5 s after doorsOpen; spread over directions, not one pack.",
       "checks": [
@@ -5560,9 +5569,6 @@
         "method": "NEXT: Extend the existing L2 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: Ambush 24 (3 doors × 8, ≥ 3 directions ≥ 60° apart), first visible ≤ 0.5 s after doorsOpen; spread over directions, not one pack."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Ambush **24** (3 doors × 8, ≥ 3 directions ≥ 60° apart), first visible ≤ 0.5 s after doorsOpen; spread over directions, not one pack.",
@@ -5571,36 +5577,30 @@
       "reviewDecision": {
         "row": "L2-06",
         "status": "PASS",
-        "reviewer": "Codex final-a",
-        "date": "2026-11-07",
-        "commit": "ba8d259f08c00ea38d0a46311870142980172327",
         "clauses": [
           {
             "clause": "Ambush **24** (3 doors × 8, ≥ 3 directions ≥ 60° apart), first visible ≤ 0.5 s after doorsOpen; spread over directions, not one pack.",
             "verdict": "PASS",
-            "note": "All12 current low/high WebGL2 opening/+0.5s/inspection-control images personally inspected at full resolution. At the actual30th tick after doorsOpen, a distinct infected with health bar is visible at the lower-left pavement in all four actual production zoom0.5/1.5 frames; first visibility therefore <=0.5s, not inferred merely from body-box overlap. Native current counts24=3 doors×8; pairwise source separations83.1375/94.3845/177.5219 degrees, all>=60, source positions widely separated rather than one pack. Every tick0–30 body-box ledger retained; controls move only camera after the measured sample. Ordinary no-axe InputFrames, no protection/teleport/spawn/skip. Inspection view does not qualify production visibility."
+            "note": "Fresh head 8e75b41a. Native (regenerated, PASS both tiers): 24 admitted ambush identities (3 doors x 8) in complete and stationary policies, and the controlled source/angle fixture (three refuge doors with eight each, pairwise separations >= 60 degrees as before). Browser (tools/qa/v3-l2-doors.ts, WebGPU, complete bot to doorsOpenAt, then single-tick steps; four cells = high/low x camera zoom setting 0.5/1.5): drawn infected on screen 0 at +0 and +8 ticks, 1 at +15 ticks (0.25 s), 1 at +30 ticks (0.5 s), 2 at +45 ticks - identical in all four cells (the doors set piece fixes the camera, both zoom settings framed the same). Frames at +30 opened: a green infected crouches at the lower-left pavement in every cell. The ambush streams in (living 1/3/4/6 at +8/+15/+30/+45 ticks), spread over the three doors rather than one pack."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-a/L2-06-browser-ledger.json.gz",
-            "sha256": "f94e1a53a921107052996e29a332580c89b839b59cf49647c3c77f4440519d1a",
-            "what": "All12 current low/high WebGL2 opening/+0.5s/inspection-control images personally inspected at full resolution. At the actual30th tick after doorsOpen, a distinct infected with health bar is visible at the lower-left pavement in all four actual production zoom0.5/1.5 frames; first visibility therefore <=0.5s, not inferred merely from body-box overlap. Native current counts24=3 doors×8; pairwise source separations83.1375/94.3845/177.5219 degrees, all>=60, source positions widely separated rather than one pack. Every tick0–30 body-box ledger retained; controls move only camera after the measured sample. Ordinary no-axe InputFrames, no protection/teleport/spawn/skip. Inspection view does not qualify production visibility."
+            "file": "docs/reports/v3-l1l3/L2-doors-receipt.json.gz",
+            "what": "Per-offset visible/living ambush counts, four cells.",
+            "sha256": "aab766106cf5cd71d63fad754d7cc2172298d5c48d32982e984fe839b3c3e2a8"
           },
           {
-            "file": "docs/reports/final-a/L2-06-image-review.json",
-            "sha256": "a18b19348b76092e6c92140e9a83914daa35c96654c8557ecca17e20aec0a01e",
-            "what": "All12 current low/high WebGL2 opening/+0.5s/inspection-control images personally inspected at full resolution. At the actual30th tick after doorsOpen, a distinct infected with health bar is visible at the lower-left pavement in all four actual production zoom0.5/1.5 frames; first visibility therefore <=0.5s, not inferred merely from body-box overlap. Native current counts24=3 doors×8; pairwise source separations83.1375/94.3845/177.5219 degrees, all>=60, source positions widely separated rather than one pack. Every tick0–30 body-box ledger retained; controls move only camera after the measured sample. Ordinary no-axe InputFrames, no protection/teleport/spawn/skip. Inspection view does not qualify production visibility."
-          },
-          {
-            "file": "docs/reports/final-a/L2-06-current-proof.json",
-            "sha256": "634076a71233a1af33c1c612fce9985e202f87964682fe5c522b68060cf7eac0",
-            "what": "All12 current low/high WebGL2 opening/+0.5s/inspection-control images personally inspected at full resolution. At the actual30th tick after doorsOpen, a distinct infected with health bar is visible at the lower-left pavement in all four actual production zoom0.5/1.5 frames; first visibility therefore <=0.5s, not inferred merely from body-box overlap. Native current counts24=3 doors×8; pairwise source separations83.1375/94.3845/177.5219 degrees, all>=60, source positions widely separated rather than one pack. Every tick0–30 body-box ledger retained; controls move only camera after the measured sample. Ordinary no-axe InputFrames, no protection/teleport/spawn/skip. Inspection view does not qualify production visibility."
+            "file": "test-results/v3/l2-doors/doors.jpg",
+            "what": "Opened +30-tick frames, high and low, both zoom settings.",
+            "sha256": "53a26170b791d5701547b98e867ac0ae9b30177b247f9a5985dfbc3d68ee7f45"
           }
         ],
-        "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
-        "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "dfbe742a35179916c4b9ac31bdb3cd7a4463f364",
+        "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -6488,11 +6488,13 @@
       "id": "L2-11",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture native ordinary-route bridge-start population and route singles: {\"radio\":{\"infected\":28,\"escapeArea\":27,\"groupsOf4\":3,\"chasingPlayer\":2,\"chasingFraction\":0.07142857142857142,\"scatteredSingles\":6},\"scatteredSingleAdmissions\":[{\"id\":266,\"tick\":6640,\"x\":-33.5,\"z\":-14},{\"id\":268,\"tick\":6640,\"x\":-34,\"z\":2},{\"id\":270,\"tick\":6650,\"x\":-27.2,\"z\":19},{\"id\":272,\"tick\":6650,\"x\":-13,\"z\":26.5},{\"id\":274,\"tick\":6800,\"x\":6,\"z\":26.5},{\"id\":282,\"tick\":7220,\"x\":25,\"z\":26.5}]} (target ≥25 living escape-area infected;≥3 admitted groups of≥4;≤20% chasing; low≥4 / high≥6 distinct scattered singles along the walk; PASS); high/controlled-fixture native ordinary-route bridge-start population and route singles: {\"radio\":{\"infected\":55,\"escapeArea\":33,\"groupsOf4\":4,\"chasingPlayer\":2,\"chasingFraction\":0.03636363636363636,\"scatteredSingles\":6},\"scatteredSingleAdmissions\":[{\"id\":274,\"tick\":4471,\"x\":-33.5,\"z\":-14},{\"id\":276,\"tick\":4471,\"x\":-34,\"z\":2},{\"id\":278,\"tick\":4471,\"x\":-27.2,\"z\":19},{\"id\":280,\"tick\":4471,\"x\":-13,\"z\":26.5},{\"id\":282,\"tick\":4471,\"x\":6,\"z\":26.5},{\"id\":284,\"tick\":4471,\"x\":25,\"z\":26.5}]} (target ≥25 living escape-area infected;≥3 admitted groups of≥4;≤20% chasing; low≥4 / high≥6 distinct scattered singles along the walk; PASS)",
+      "value": "low/controlled-fixture native ordinary-route bridge-start population and route singles: {\"radio\":{\"infected\":28,\"escapeArea\":27,\"groupsOf4\":3,\"chasingPlayer\":2,\"chasingFraction\":0.07142857142857142,\"scatteredSingles\":6},\"scatteredSingleAdmissions\":[{\"id\":266,\"tick\":6640,\"x\":-33.5,\"z\":-14},{\"id\":268,\"tick\":6640,\"x\":-34,\"z\":2},{\"id\":270,\"tick\":6650,\"x\":-27.2,\"z\":19},{\"id\":272,\"tick\":6650,\"x\":-13,\"z\":26.5},{\"id\":274,\"tick\":6800,\"x\":6,\"z\":26.5},{\"id\":282,\"tick\":7220,\"x\":25,\"z\":26.5}]} (target ≥25 living escape-area infected;≥3 admitted groups of≥4;≤20% chasing; low≥4 / high≥6 distinct scattered singles along the walk; PASS); high/controlled-fixture native ordinary-route bridge-start population and route singles: {\"radio\":{\"infected\":55,\"escapeArea\":33,\"groupsOf4\":4,\"chasingPlayer\":2,\"chasingFraction\":0.03636363636363636,\"scatteredSingles\":6},\"scatteredSingleAdmissions\":[{\"id\":274,\"tick\":4471,\"x\":-33.5,\"z\":-14},{\"id\":276,\"tick\":4471,\"x\":-34,\"z\":2},{\"id\":278,\"tick\":4471,\"x\":-27.2,\"z\":19},{\"id\":280,\"tick\":4471,\"x\":-13,\"z\":26.5},{\"id\":282,\"tick\":4471,\"x\":6,\"z\":26.5},{\"id\":284,\"tick\":4471,\"x\":25,\"z\":26.5}]} (target ≥25 living escape-area infected;≥3 admitted groups of≥4;≤20% chasing; low≥4 / high≥6 distinct scattered singles along the walk; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native ordinary-route bridge-start fixture regenerated by qa:accept: low 28 infected at the radio, 27 in the escape area (>= 25), 3 groups of >= 4, 2 chasing (7.1 % <= 20 %), 6 scattered singles admitted along the walk at x -34 .. 25 (>= 4 for low); high 55 infected, 33 in the escape area, 4 groups of >= 4, 2 chasing (3.6 %), 6 singles (6 required). Axe-route fixture also PASS both tiers. Browser walk (tools/qa/v3-l2-escape.ts, complete bot through the backyards at zoom 1, 21 high / 17 low frames, sheets opened): the backyard route reads as quiet with single figures and fallen bodies here and there and no group on the courier's line, groups stay in the streets/escape area off the path. My own simple group count (>= 4 within 4 m) at the radio moment: high 7 groups, 54 living of which 22 'chase' mode (41 % - the doors ambush is still engaged at that tick; the native fixture counts the escape area only), low 3 groups, 30 living, 1 chasing; that high-tier 41 % is not the row's metric and is listed for the orchestrator (README D5).",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
+        "test-results/v3/l2-escape/esc-high.jpg",
+        "test-results/v3/l2-escape/esc-low.jpg"
       ],
       "expected": "Escape area holds ≥ 25 infected in ≥ 3 groups of ≥ 4, ≤ 20 % chasing at step start; plus **6 scattered singles** along the walk (high; low ≥ 4). PO: \"Put a few ones here and there, no group.\"",
       "checks": [
@@ -6633,26 +6635,30 @@
       "reviewDecision": {
         "row": "L2-11",
         "status": "PASS",
-        "reviewer": "Codex rr-a",
-        "date": "2026-11-07",
-        "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
-        "sourceDigest": "240452ba5f5f65af38accd0dffdb5078e52b40f200cf9f11338c2cc6c2fa11c4",
         "clauses": [
           {
             "clause": "Escape area holds ≥ 25 infected in ≥ 3 groups of ≥ 4, ≤ 20 % chasing at step start; plus **6 scattered singles** along the walk (high; low ≥ 4). PO: \"Put a few ones here and there, no group.\"",
             "verdict": "PASS",
-            "note": "Fresh low/high ordinary and axe-route fixtures: low 29/30 and 30/30 escape-area population, 5–6 groups of ≥4, chase share 20%/0%, 5–6 scattered singles; high 34/42 and 36/39 population, 4 groups of ≥4, chase share 2.38%/0%, 6 singles. All four current checks PASS."
+            "note": "Fresh head 8e75b41a. Native ordinary-route bridge-start fixture regenerated by qa:accept: low 28 infected at the radio, 27 in the escape area (>= 25), 3 groups of >= 4, 2 chasing (7.1 % <= 20 %), 6 scattered singles admitted along the walk at x -34 .. 25 (>= 4 for low); high 55 infected, 33 in the escape area, 4 groups of >= 4, 2 chasing (3.6 %), 6 singles (6 required). Axe-route fixture also PASS both tiers. Browser walk (tools/qa/v3-l2-escape.ts, complete bot through the backyards at zoom 1, 21 high / 17 low frames, sheets opened): the backyard route reads as quiet with single figures and fallen bodies here and there and no group on the courier's line, groups stay in the streets/escape area off the path. My own simple group count (>= 4 within 4 m) at the radio moment: high 7 groups, 54 living of which 22 'chase' mode (41 % - the doors ambush is still engaged at that tick; the native fixture counts the escape area only), low 3 groups, 30 living, 1 chasing; that high-tier 41 % is not the row's metric and is listed for the orchestrator (README D5)."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/rr-a/evidence/L2-11.json",
-            "sha256": "5c652c1a8d12a7e18538574df96291b83a06ed4d71bdf2e30de36213cbe4e67e",
-            "what": "Fresh native acceptance row snapshot generated by qa:accept on frozen main; contains current measured clauses for L2-11."
+            "file": "test-results/v3/l2-escape/esc-high.jpg",
+            "what": "Opened high backyard-route frames at zoom 1.",
+            "sha256": "29166c7241c6e42b6e63ef08ca728cb7890c258047122c7c158480a25ced024d"
+          },
+          {
+            "file": "test-results/v3/l2-escape/esc-low.jpg",
+            "what": "Opened low backyard-route frames at zoom 1.",
+            "sha256": "3c12591c960174af0bbe9d793d174df2cf00b01d1fc5e2f29ae1e7840c39028f"
           }
         ],
-        "notes": "All measured row clauses are covered by fresh current-source native acceptance evidence.",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "dfbe742a35179916c4b9ac31bdb3cd7a4463f364",
+        "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -6660,11 +6666,12 @@
       "id": "L2-12",
       "status": "FAIL",
       "currentStatus": "FAIL",
-      "value": "high/complete competent bridge player attack rate: 31.377551020408163 (target 2 ≤ value ≤ 30; FAIL)",
+      "value": "high/complete competent bridge player attack rate: 31.377551020408163 (target 2 ≤ value ≤ 30; FAIL) Manual review FAIL (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a, native receipts regenerated: high complete competent bridge run attack rate 31.38 attacks/min against the player (target <= 30, ceiling raised 2026-11-19); low 13.68/min passes; visible infected per 30 m of route passes both tiers. Repro: npm run qa:accept -- --level L2 --skip-browser --reuse, clause 'competent bridge player attack rate', high/complete.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
-        "docs/reports/fix51-verify/receipts/L2-high-complete.json"
+        "docs/reports/fix51-verify/receipts/L2-high-complete.json",
+        "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz"
       ],
       "expected": "combat: competent run meets ≥ 1 infected per 30 m of route (tune); attacks on the player ≥ 2/min, ≤ 30/min (tune; ceiling raised 2026-11-19 from 20 after the PO's 11-08/09/12 threat decisions: \"a bit more Zombie action\").",
       "checks": [
@@ -6822,7 +6829,31 @@
         ],
         "method": "Current-head complete policy, bridge-phase actual infected.attack rate; the skilled diagnostic is not a gating flag but still fails this absolute target."
       },
-      "remaining": "Current-head complete policy, bridge-phase actual infected.attack rate; the skilled diagnostic is not a gating flag but still fails this absolute target."
+      "remaining": "Current-head complete policy, bridge-phase actual infected.attack rate; the skilled diagnostic is not a gating flag but still fails this absolute target.",
+      "reviewDecision": {
+        "row": "L2-12",
+        "status": "FAIL",
+        "clauses": [
+          {
+            "clause": "Competent bridge player attack rate",
+            "verdict": "FAIL",
+            "note": "Fresh head 8e75b41a, native receipts regenerated: high complete competent bridge run attack rate 31.38 attacks/min against the player (target <= 30, ceiling raised 2026-11-19); low 13.68/min passes; visible infected per 30 m of route passes both tiers. Repro: npm run qa:accept -- --level L2 --skip-browser --reuse, clause 'competent bridge player attack rate', high/complete."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz",
+            "what": "Context only; the FAIL number is from the native high/complete receipt named in the note.",
+            "sha256": "705a997ae77b726ad7bd978e336b0b88362188f4d2769158a33f1ff04b676361"
+          }
+        ],
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+      }
     },
     {
       "id": "L2-13",
@@ -7225,9 +7256,9 @@
     },
     {
       "id": "L2-15",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete prepared checkpoint officers: 4 (target 4 ≤ value ≤ Infinity; PASS); low/complete prepared checkpoint civilians: 8 (target 8 ≤ value ≤ Infinity; PASS); low/complete gate delay after crossing: 0.6 (target 0 ≤ value ≤ 1.5; PASS); low/stationary prepared checkpoint officers: 4 (target 4 ≤ value ≤ Infinity; PASS); low/stationary prepared checkpoint civilians: 8 (target 8 ≤ value ≤ Infinity; PASS); low/stationary gate delay after crossing: null (target 0 ≤ value ≤ 1.5; NOT CHECKED); high/complete prepared checkpoint officers: 4 (target 4 ≤ value ≤ Infinity; PASS); high/complete prepared checkpoint civilians: 8 (target 8 ≤ value ≤ Infinity; PASS); high/complete gate delay after crossing: 0.6 (target 0 ≤ value ≤ 1.5; PASS); high/stationary prepared checkpoint officers: 4 (target 4 ≤ value ≤ Infinity; PASS); high/stationary prepared checkpoint civilians: 8 (target 8 ≤ value ≤ Infinity; PASS); high/stationary gate delay after crossing: null (target 0 ≤ value ≤ 1.5; NOT CHECKED); low/controlled-fixture gate close and post-close infected crossings: {\"closeS\":0.6,\"infectedInsideAfter\":0,\"infectedInsideAtClosure\":[],\"crossingsAfterClosure\":[]} (target close≤1.5s;0 infected cross the gate after closure; PASS); high/controlled-fixture gate close and post-close infected crossings: {\"closeS\":0.6,\"infectedInsideAfter\":0,\"infectedInsideAtClosure\":[],\"crossingsAfterClosure\":[]} (target close≤1.5s;0 infected cross the gate after closure; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete prepared checkpoint officers: 4 (target 4 ≤ value ≤ Infinity; PASS); low/complete prepared checkpoint civilians: 8 (target 8 ≤ value ≤ Infinity; PASS); low/complete gate delay after crossing: 0.6 (target 0 ≤ value ≤ 1.5; PASS); low/stationary prepared checkpoint officers: 4 (target 4 ≤ value ≤ Infinity; PASS); low/stationary prepared checkpoint civilians: 8 (target 8 ≤ value ≤ Infinity; PASS); low/stationary gate delay after crossing: null (target 0 ≤ value ≤ 1.5; NOT CHECKED); high/complete prepared checkpoint officers: 4 (target 4 ≤ value ≤ Infinity; PASS); high/complete prepared checkpoint civilians: 8 (target 8 ≤ value ≤ Infinity; PASS); high/complete gate delay after crossing: 0.6 (target 0 ≤ value ≤ 1.5; PASS); high/stationary prepared checkpoint officers: 4 (target 4 ≤ value ≤ Infinity; PASS); high/stationary prepared checkpoint civilians: 8 (target 8 ≤ value ≤ Infinity; PASS); high/stationary gate delay after crossing: null (target 0 ≤ value ≤ 1.5; NOT CHECKED); low/controlled-fixture gate close and post-close infected crossings: {\"closeS\":0.6,\"infectedInsideAfter\":0,\"infectedInsideAtClosure\":[],\"crossingsAfterClosure\":[]} (target close≤1.5s;0 infected cross the gate after closure; PASS); high/controlled-fixture gate close and post-close infected crossings: {\"closeS\":0.6,\"infectedInsideAfter\":0,\"infectedInsideAtClosure\":[],\"crossingsAfterClosure\":[]} (target close≤1.5s;0 infected cross the gate after closure; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native (regenerated): 4 prepared checkpoint officers, 8 prepared civilians (both tiers). Browser (tools/qa/v3-l2-checkpoint.ts, complete bot, courier damage protected for observation, four cells high/low x zoom 1/1.5, frames before/at/after the crossing opened): gate closes 36 ticks = 0.6 s after the crossing in all four cells (<= 1.5 s); three police vehicles with lit blue/red light bars (SUV plus two cars), four officers in line, the civilian group by the barrier and the red-white gate boom swinging shut; officer shot sources 131/132/133/134 (all four distinct officers) recorded in 3 of 4 cells (the high zoom-1 cell was sampled every 10 ticks and caught no shot frame). No infected crosses after closure in the native every-tick crossing fixture. Caveat: after the courier reaches the gate x (81.4) the crossing registers only once she is inside the gate opening (z 24.9-35.3): in this tool she waits at z 37.8, 2.5 m north of the opening, for 1.7 s / 2.5 s (high) and 12 s (low zoom 1, ticks 8590-9490) before walking in; the low real-input playtest hovered at the ring for 34 s (see README defect D3). The 0.6 s is measured from the registered crossing.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L2-low-complete.json",
@@ -7235,7 +7266,10 @@
         "docs/reports/fix51-verify/receipts/L2-high-complete.json",
         "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
+        "docs/reports/v3-l1l3/L2-checkpoint-receipt.json",
+        "test-results/v3/l2-checkpoint/cp-high-z1.5.jpg",
+        "test-results/v3/l2-checkpoint/cp-low-z1.jpg"
       ],
       "expected": "Checkpoint: ≥ 3 police vehicles with light bars, ≥ 4 officers firing visibly, ≥ 8 civilians; gate closes ≤ 1.5 s after the player crosses; no infected crosses after.",
       "checks": [
@@ -7415,9 +7449,6 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L2 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: Checkpoint: ≥ 3 police vehicles with light bars, ≥ 4 officers firing visibly, ≥ 8 civilians; gate closes ≤ 1.5 s after the player crosses; no infected crosses after."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Checkpoint: ≥ 3 police vehicles with light bars, ≥ 4 officers firing visibly, ≥ 8 civilians; gate closes ≤ 1.5 s after the player crosses; no infected crosses after.",
@@ -7426,51 +7457,35 @@
       "reviewDecision": {
         "row": "L2-15",
         "status": "PASS",
-        "reviewer": "Codex final-a",
-        "date": "2026-11-07",
-        "commit": "a5af2fc910f12ac46d6652978cbeedb5f616befd",
         "clauses": [
           {
             "clause": "Checkpoint: ≥ 3 police vehicles with light bars, ≥ 4 officers firing visibly, ≥ 8 civilians; gate closes ≤ 1.5 s after the player crosses; no infected crosses after.",
             "verdict": "PASS",
-            "note": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
+            "note": "Fresh head 8e75b41a. Native (regenerated): 4 prepared checkpoint officers, 8 prepared civilians (both tiers). Browser (tools/qa/v3-l2-checkpoint.ts, complete bot, courier damage protected for observation, four cells high/low x zoom 1/1.5, frames before/at/after the crossing opened): gate closes 36 ticks = 0.6 s after the crossing in all four cells (<= 1.5 s); three police vehicles with lit blue/red light bars (SUV plus two cars), four officers in line, the civilian group by the barrier and the red-white gate boom swinging shut; officer shot sources 131/132/133/134 (all four distinct officers) recorded in 3 of 4 cells (the high zoom-1 cell was sampled every 10 ticks and caught no shot frame). No infected crosses after closure in the native every-tick crossing fixture. Caveat: after the courier reaches the gate x (81.4) the crossing registers only once she is inside the gate opening (z 24.9-35.3): in this tool she waits at z 37.8, 2.5 m north of the opening, for 1.7 s / 2.5 s (high) and 12 s (low zoom 1, ticks 8590-9490) before walking in; the low real-input playtest hovered at the ring for 34 s (see README defect D3). The 0.6 s is measured from the registered crossing."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-a/L2-15-checkpoint-proof.json",
-            "sha256": "1fc1eae7e2154027cb3b51a7498d29b7b19f066e87250b0db898a6bb8bfb7518",
-            "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
+            "file": "docs/reports/v3-l1l3/L2-checkpoint-receipt.json",
+            "what": "Per-cell crossing/closure ticks, officer and civilian counts, shot sources (trimmed).",
+            "sha256": "d15bcf658ad50163cf3553d55f9fa74b57095e47aea48565de2b96db1672d6dc"
           },
           {
-            "file": "docs/reports/final-a/native-receipts/L2-low-fixtures.json.gz",
-            "sha256": "2ae191d09dd6f71c03b5b425c37bc94d39927fc2c4254e3924c0495c7768ac94",
-            "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
+            "file": "test-results/v3/l2-checkpoint/cp-high-z1.5.jpg",
+            "what": "Opened high zoom-1.5 approach / crossed / closed frames.",
+            "sha256": "a4197cc0724dae7925870e1d936a6d42dc308925835ea245812f8a2dd4f7e745"
           },
           {
-            "file": "docs/reports/final-a/native-receipts/L2-high-fixtures.json.gz",
-            "sha256": "31bb5cc70b62a6a5cbc38aa2e8eaef53b50262b9fa6c58437087aa18576ee86b",
-            "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
-          },
-          {
-            "file": "docs/reports/final-a/L2-15-browser-ledger.json.gz",
-            "sha256": "3735efc4c3435c9f4fb8ea00a0bfee5480ad6b210adc694062394b2f983d7044",
-            "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
-          },
-          {
-            "file": "docs/reports/final-a/L2-15-image-review.json",
-            "sha256": "af954265115de8bcee5dd94bb4cd4f9057e08012e257946ef4e06fa003feadff",
-            "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
-          },
-          {
-            "file": "docs/reports/final-a/L2-15-current-proof.json",
-            "sha256": "1410dacaffee5b397597362ed7c727dafce1b758d5b3a9d72378d3d9bcaa3829",
-            "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
+            "file": "test-results/v3/l2-checkpoint/cp-low-z1.jpg",
+            "what": "Opened low zoom-1 approach / crossed / closed frames.",
+            "sha256": "065595cfc7a9e00b2e82baf9cf73c332905c052d5befee51c8cb4faa973d978b"
           }
         ],
-        "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
-        "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "dfbe742a35179916c4b9ac31bdb3cd7a4463f364",
+        "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -7478,9 +7493,11 @@
       "id": "L2-16",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): PO frames, matched zoom 1.5, high and low, fresh head 8e75b41a: test-results/v3/L2-16-sheet.jpg (top row L1 morning t12 / mid-walk t2713 / chase t8130 / low t11; bottom row L2 opening t60 high, ride +15 s, backyard escape x0, L2 opening low). Observed: L1 is a low warm-orange sun with long violet shadows; L2 is a higher, whiter sun with shorter crisp shadows and brighter greens, so it does read harder and higher. 'Streets wounded but still standing': the L2 street frames show intact houses and fences, a few cars, bin bags and scattered debris, crowds of infected in the later frames, but no broken facades or fire; the wounds are mostly the ambush and the checkpoint scene rather than the street fabric. The call whether that reads 'wounded' is the PO's.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "test-results/v3/L2-16-sheet.jpg"
+      ],
       "expected": "Light reads clearly harder/higher than L1; streets \"wounded, but still standing\".",
       "checks": [],
       "historical": {
@@ -7506,26 +7523,25 @@
       "reviewDecision": {
         "row": "L2-16",
         "status": "P",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-28",
-        "commit": "a72deff5cbfdb191b9c1eaec457df9fe2e2a5f3f",
         "clauses": [
           {
             "clause": "Light reads clearly harder/higher than L1; streets \"wounded, but still standing\".",
             "verdict": "P",
-            "note": "PO: compare the eight matched opening frames (tiers high/low, actual zooms 1/1.5) and the two L2 street frames (actual zoom 1). L1 appears warmer; the sampled L2 street looks intact and tidy. L2 street zoom 1.5 and other locations remain unverified."
+            "note": "PO frames, matched zoom 1.5, high and low, fresh head 8e75b41a: test-results/v3/L2-16-sheet.jpg (top row L1 morning t12 / mid-walk t2713 / chase t8130 / low t11; bottom row L2 opening t60 high, ride +15 s, backyard escape x0, L2 opening low). Observed: L1 is a low warm-orange sun with long violet shadows; L2 is a higher, whiter sun with shorter crisp shadows and brighter greens, so it does read harder and higher. 'Streets wounded but still standing': the L2 street frames show intact houses and fences, a few cars, bin bags and scattered debris, crowds of infected in the later frames, but no broken facades or fire; the wounds are mostly the ambush and the checkpoint scene rather than the street fabric. The call whether that reads 'wounded' is the PO's."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v2-l2l4/L2-16-light-review.json",
-            "sha256": "6a92edd991f184ee07ab6e2c19ff8bcc8fa47a90355f081a36d14a4c2570a405",
-            "what": "Ten individually opened current-source frames with SHA-256, actual zoom/quality, location and concrete visual observations."
+            "file": "test-results/v3/L2-16-sheet.jpg",
+            "what": "Opened L1 vs L2 matched-zoom sheet, high and low.",
+            "sha256": "c60a8be645269c8378794007eaf68e72d291e333a47df895eeff6b28d64becbf"
           }
         ],
-        "notes": "PO taste judgment requested; bounded opening and one street view per tier, not full-level visual coverage.",
-        "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     }
