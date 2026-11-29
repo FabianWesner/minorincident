@@ -476,7 +476,9 @@ export class LevelTwoRescue {
     const { world } = this.mission, ai = world.infected!, o = this.outbreak(), a = this.anchor(door);
     // Later street batches share the cap, but cannot consume the still-staggered market alarm's quota.
     const alarmSlots = home && !this.s.radioAt ? this.s.ambush.filter(a => !a.id).length : 0;
-    if (!a || ai.director.count >= ai.director.cap - alarmSlots || !ai.pool.length) return 0;
+    // PO 11-29: a bitten human waiting to rise owns the next free slot; authored arrivals queue behind it.
+    let turning = 0; for (const e of world.entities.iterate()) if (e.infection) turning++;
+    if (!a || ai.director.count + turning >= ai.director.cap - alarmSlots || !ai.pool.length) return 0;
     const out = this.snap({ x: a.x, z: a.z }, .45);
     const id = o.spawnPedestrian(out), e = world.entities.get(id)!;
     o.turnNow(e);

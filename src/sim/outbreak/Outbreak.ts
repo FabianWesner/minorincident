@@ -25,6 +25,8 @@ const civ = l1v2.civilians;
 export const cowerThreatM = 15;
 /** Seconds of each transformation phase except collapse, which takes the rest of the 3.0 +/- 0.5 s (section 5.7). */
 const phaseS = { stagger: .5, eyes: .7, rise: .6 } as const;
+/** PO 11-29: longest wait (s) of a turned body for a free infected slot before it stays dead. */
+export const holdS = 30;
 /** Skin blend toward ash-green at the end of the collapse (section 5.7: 0 to 40 %). */
 const skinBlend = .4;
 const mobile = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
@@ -621,29 +623,46 @@ export class Outbreak {
     } else if (target) this.face(e, target, .2);
     if (!this.aiBites() && this.world.tick % 2 === e.id % 2) this.contact(e);
   }
-  /** At the infected cap a bite kills instead of turning (section 5.9). */
-  private canTurn(victim: EntitySnapshot): boolean {
-    const ai = this.world.infected!; let turning = 0;
-    for (const e of this.world.entities.iterate()) if (e.infection) turning++;
+  /** PO 2026-11-29 ("attacked -> they become zombies themselves"): a body may rise when the director has a free slot.
+   * Conversions may use the director's `reserved` headroom (authored arrivals wait); only L2's two firefighter
+   * slots stay held for the crew during the rescue window. */
+  private riseSlot(victim: EntitySnapshot): boolean {
+    const ai = this.world.infected!;
     const l2 = this.world.missions?.state.l2;
     const rescueTurns = !!l2?.doorsOpenAt && this.world.tick - l2.doorsOpenAt <= 90 * 60;
     const crewTurns = rescueTurns ? l2!.crewIds.filter(id => {
-      const e = this.world.entities.get(id); return !!e?.infection || !!e?.infected;
+      const e = this.world.entities.get(id); return !!e?.infected;
     }).length : 2;
     // L2 reserves two of the already-authored rescue arrivals for firefighter
     // conversions. Other pedestrians cannot consume that headroom first.
     const crewSlots = rescueTurns ? Math.max(0, 2 - crewTurns) : 0;
-    const isFirefighter = rescueTurns && l2!.crewIds.includes(victim.id);
-    const reserved = rescueTurns && isFirefighter ? 0 : ai.director.reserved + crewSlots;
-    return ai.pool.length > turning && ai.director.count + turning < ai.director.cap - reserved;
+    const reserved = rescueTurns && l2!.crewIds.includes(victim.id) ? 0 : crewSlots;
+    if (!ai.pool.length) return false;
+    const count = ai.director.count;
+    return count < ai.director.cap - reserved || count - 1 < ai.director.cap - reserved && this.yieldDownedSlot();
+  }
+  /** Strict levels keep a slot for every downed infected until it gets up, so a full cap rarely frees one. A turned
+   * human outranks that get-up: the ordinary downed body that would get up last stays down for good (corpses persist),
+   * and its slot goes to the rising human. The living count and the cap are unchanged. */
+  private yieldDownedSlot(): boolean {
+    const ai = this.world.infected!; if (!ai.director.strict || ai.director.downedExcluded) return false;
+    let pick: EntitySnapshot | undefined;
+    for (const a of ai.active) {
+      const b = a.infected;
+      if (!b || a.health.current > 0 || b.recoverAt < 0 || b.arenaBoss || b.pursuit || b.scripted || a.emerging || a.archetype === 'infected.alpha') continue;
+      if (!pick || b.recoverAt > pick.infected!.recoverAt) pick = a;
+    }
+    if (!pick) return false;
+    pick.infected!.recoverAt = -1; return true;
   }
   private bite(e: EntitySnapshot, attacker: EntitySnapshot): void {
     if (!combatHeightReachable(attacker, e)) { this.rescued(e); return; }
-    const turns = this.canTurn(e); this.state(e, 'bitten');
+    this.state(e, 'bitten');
     this.world.npcs!.civilians.release(attacker.id);
-    const event: BiteEvent = { tick: this.world.tick, type: 'outbreak.bite', sourceId: attacker.id, targetId: e.id, position: { x: e.transform.x, z: e.transform.z }, turns };
+    // Every bite turns; at the cap the body waits for a slot (transform), it is no longer killed on the spot.
+    const event: BiteEvent = { tick: this.world.tick, type: 'outbreak.bite', sourceId: attacker.id, targetId: e.id, position: { x: e.transform.x, z: e.transform.z }, turns: true };
     this.stats.bites++; this.emitting = true; this.world.events.emit(event); this.emitting = false;
-    if (turns) this.infect(e, attacker.id); else this.kill(e);
+    this.infect(e, attacker.id);
   }
   /** Lane C may report a completed bite itself; the victim is handled exactly once. */
   private externalBite(event: BiteEvent): void {
@@ -651,7 +670,25 @@ export class Outbreak {
     if (!e || isCorgi(e) || storyProtected(this.world, e) || !c?.l1 || e.infection || !(mobile.has(c.state) || c.state === 'grabbed')) return;
     this.stats.bites++;
     if (c.state === 'grabbed') this.world.npcs!.civilians.release(c.attacker);
-    if (event.turns && this.canTurn(e)) this.infect(e, event.sourceId); else this.kill(e);
+    if (event.turns) this.infect(e, event.sourceId); else this.kill(e);
+  }
+  /**
+   * PO 2026-11-29: a fatal hit by an infected (Alpha melee, special knockdowns, the L3 officer's last hit) turns the
+   * human like a bite instead of leaving a dead body. Returns true when the victim is (now) turning; the caller then
+   * must not finish it. Health stays at 1 during the 3 s so damage and rescue code do not treat it as dead.
+   */
+  fatalByInfected(e: EntitySnapshot, sourceId: number): boolean {
+    const c = e.civilian;
+    if (!c?.l1 || (c.pet && !c.zooAnimal) || e.infected || isCorgi(e) || storyProtected(this.world, e) || c.state === 'finished' || c.state === 'infected') return false;
+    if (!e.infection) {
+      if (c.state === 'grabbed') this.world.npcs!.civilians.release(c.attacker);
+      e.health.current = Math.max(1, e.health.current);
+      this.infect(e, sourceId);
+      if (e.infection) this.stats.bites++;
+    }
+    if (!e.infection) return false;
+    e.health.current = Math.max(1, e.health.current);
+    return true;
   }
   private kill(e: EntitySnapshot): void {
     this.stats.killed++; this.dropProp(e); e.civilian!.eyesGlow = false;
@@ -678,9 +715,19 @@ export class Outbreak {
   private transform(e: EntitySnapshot): void {
     const inf = e.infection!, c = e.civilian!, tick = this.world.tick;
     if (c.state === 'finished') { delete e.infection; this.stats.killed++; return; }
+    // PO 11-29: ready to rise at a full infected cap -> stay down with open eyes and retry once a second for a free
+    // director slot; only after holdS without one does the body stay dead (corpses persist).
+    let held = false;
+    if (tick >= inf.endsTick - ticks(phaseS.rise) && inf.phase !== 'rise' && inf.phase !== 'infected') {
+      const waiting = inf.holdUntil !== undefined;
+      if (waiting && (tick + e.id) % 60 !== 0) held = true;
+      else if (!this.riseSlot(e)) { held = true; inf.holdUntil ??= tick + ticks(holdS); }
+      else if (waiting) inf.endsTick = tick + ticks(phaseS.rise);
+      if (held && tick >= inf.holdUntil!) { delete e.infection; this.kill(e); return; }
+    }
     const total = inf.endsTick - inf.startedTick, elapsed = tick - inf.startedTick;
     inf.progress = Math.min(1, elapsed / total);
-    const phase: InfectionPhase = elapsed < ticks(phaseS.stagger) ? 'stagger' : tick < inf.endsTick - ticks(phaseS.rise + phaseS.eyes) ? 'collapse' : tick < inf.endsTick - ticks(phaseS.rise) ? 'eyes' : tick < inf.endsTick ? 'rise' : 'infected';
+    const phase: InfectionPhase = held ? 'eyes' : elapsed < ticks(phaseS.stagger) ? 'stagger' : tick < inf.endsTick - ticks(phaseS.rise + phaseS.eyes) ? 'collapse' : tick < inf.endsTick - ticks(phaseS.rise) ? 'eyes' : tick < inf.endsTick ? 'rise' : 'infected';
     const ground = total - ticks(phaseS.stagger) - ticks(phaseS.rise);
     c.veins = skinBlend * Math.max(0, Math.min(1, (elapsed - ticks(phaseS.stagger)) / ground));
     c.eyesGlow = phase === 'eyes' || phase === 'rise';
@@ -709,7 +756,12 @@ export class Outbreak {
     // This pooled record supplies the brain/combat data only. Admit the real
     // actor below, after its original ID and pose have been retained.
     try { id = ai.spawn(c.zooAnimal ? `infected.${c.zooAnimal}` : 'infected.runner', at, { variant: c.variant, yaw: e.transform.yaw, state: 'idle', perched: false, tier: inf.tier }, true); }
-    catch { delete e.infection; this.kill(e); return; }
+    catch {
+      // A real conversion that cannot be admitted right now waits for a slot like a held body (transform).
+      const until = inf.holdUntil ?? tick + ticks(holdS);
+      if (bitten && tick < until) { inf.holdUntil = until; inf.phase = 'eyes'; inf.endsTick = tick + ticks(phaseS.rise); this.state(e, 'down'); return; }
+      delete e.infection; this.kill(e); return;
+    }
     const pooled = this.world.entities.get(id)!;
     this.world.entities.delete(id); this.world.spatial.delete(id);
     ai.active[ai.active.indexOf(pooled)] = e;
