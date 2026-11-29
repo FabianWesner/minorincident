@@ -1100,10 +1100,9 @@ export class InfectedSystem {
     const b = e.infected!, c = e.combat!, tick = this.world.tick, getUp = Math.round(infectedRecovery.getUpS * 60);
     // L4 low (downed excluded from the living cap): a get-up is an admission and waits for a free living slot.
     if (this.director.downedExcluded && !this.director.recoveryRoom()) { b.recoverAt = tick + 30; return; }
-    // Tent residents wait for a clear footprint before visibly standing back up. Any other L4 body (11-29: a sprinter
-    // got up inside a passing butcher) shifts to the nearest clear spot within 1.5 m, else waits as well.
-    if (this.world.scenario === 'L4' && !this.world.solids.clear(e.transform, e.combat!.radius, e.id)
-      && (e.emerging || !this.world.solids.relocate(e, { ...e.transform }, 'infected.recover', 1.5))) return;
+    // Tent residents (and, 11-29, any L4 body: a sprinter got up inside a passing butcher) wait for a clear footprint
+    // before visibly standing back up.
+    if (this.world.scenario === 'L4' && !this.world.solids.clear(e.transform, e.combat!.radius, e.id)) return;
     e.health.current = e.health.max; b.recoverAt = -1; b.downedAt = undefined; b.deadAt = -1; b.grabUntil = 0; b.until = 0; b.cooldown = tick + getUp; b.targetId = 0; b.heardTargetId = 0;
     // The risen body now holds a living slot: shrink the elastic low-tier reservations to keep the caps.
     if (this.director.downedExcluded) this.director.clampReserved();
