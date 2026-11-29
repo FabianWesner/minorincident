@@ -1,133 +1,28 @@
 {
   "row": "L9-03",
   "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
   "clauses": [
     {
-      "clause": "Threat present: on every route ≥ 1 group or wanderer in the camera frame per 60 s of driving (tune; 11-01 strip showed 0 in frame for 30 s).",
+      "clause": "Threat in frame on every route per 60 s of driving",
       "verdict": "PASS",
-      "note": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
+      "note": "All 8 route runs (3 routes x 2 tiers + default x 2) have a drawn hostile in the camera frame in every 60 s driving window. Sparsest: high road window 0: enemy drawn in 17 of 57 observer samples (max 5 on screen); every other window 23-57 of ~56."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L9-03/qualification-producer.py",
-      "sha256": "577684b7f7fd47e3b78c2905cd33b7dd2d541b998bec9e9e7b004dc8e2ad9cbb",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
+      "file": "docs/reports/c7-l8l9/sheets/L9-03.jpg",
+      "what": "L9 high road t5421: rail crossing, infected at the APC and a pack ahead",
+      "sha256": "85812f207c98580293497a4c182b084190974927b2dfa26e025dc436f46789b2"
     },
     {
-      "file": "docs/reports/final-c/L9-03/coverage.json",
-      "sha256": "ca9d5d3820d009b795242047d6e6811083edaa84f92f432eba379007e0dfe4b1",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-03/capture-review.json",
-      "sha256": "238d0e8b319bfa73349f5fcebd4aad28174b13821ce0a34e86dbb27e111646f0",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/low-road-z1.5-physical.json.gz",
-      "sha256": "8888f73a5cfbff740f416e5e51b82f68541768f4cb218041d15fe25289cec790",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/photo-only-low-road-z1.5-physical.json.gz",
-      "sha256": "7132803d4c1ffc73946ab3ba0bc55f6c9056ae95b3b966d5a8df801f2a702c42",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/low-countryside-z1.5-physical.json.gz",
-      "sha256": "eab81d7af6757774f267b588dcda3923eb0813d10e2318d28622e802b0fe36de",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/high-road-z1.5-physical.json.gz",
-      "sha256": "41e09336df33854833a32d172b748724d9cfd2da60d200f8990bde4b18c78e14",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/high-dry-shortcut-z1.5-physical.json.gz",
-      "sha256": "09a5371c50dcacf75b0dd7ad5c739dba080a2f1317f7d35397a6ae25760c81bd",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/low-dry-shortcut-z1.5-physical.json.gz",
-      "sha256": "3091f807efb0c775ea340156a5bd43f7d5ab82ed088f2b9a2c30de61613d1162",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/photo-only-low-countryside-z0.5-physical.json.gz",
-      "sha256": "b3146d1d1c526e76e240fbe43956abc8689bc68ae1d50996fd3006b651d359f3",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/high-countryside-z1.5-physical.json.gz",
-      "sha256": "ec2240acc196af29e5fcc7b7a8d50a85ab02e8ae144db3f7caaab83fd7aa6abb",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/photo-only-low-countryside-z1.5-physical.json.gz",
-      "sha256": "ba02bd07ee072d7b76e99df3a29b9fa2aa12f8823fad35cf2b6a511f95256cda",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/high-countryside-z0.5-physical.json.gz",
-      "sha256": "4675433da9f9378b7b09c543bc769c20edd31e5b18a783f1cae851a0d073c995",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/high-road-z0.5-physical.json.gz",
-      "sha256": "cd3ca7cf426ccb4711f24924acba8a78d04833adadb53462e68b7e16e387257e",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/low-countryside-z0.5-physical.json.gz",
-      "sha256": "2449b30a3f8dd3200570f6f84b55f1be476d1ec9c168ce9715168eb63089457b",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/low-dry-shortcut-z0.5-physical.json.gz",
-      "sha256": "8534196bcb25d662832a0772ef0ad01be4b4b01da2d057d44058b0d0ff10645f",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/high-dry-shortcut-z0.5-physical.json.gz",
-      "sha256": "91fae96b5b5754ef33a3c3c3fdc8db39d7e52484003293b666fe69ac9abeb55d",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/low-road-z0.5-physical.json.gz",
-      "sha256": "679a80993f489a636a1c8cbeba1d678252ff86527c00874069e2ff926d30e3b3",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/photo-only-low-road-z0.5-physical.json.gz",
-      "sha256": "438153e54ea71c1c3534e9553d3f4c0a6292a1a59119d2566a989d1ce3ee58af",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/initial-stream-producer.ts",
-      "sha256": "d33389e1555069a6ae7f37750e4d15ecc85193e00030ce3988bbe628509b1255",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L9-09/sweep-c5-l9-stream-photos-producer.ts",
-      "sha256": "4ff980dc16dfbbaac20adb242ee2436a732a818b8963b6bb933644bb4a91eb90",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L9-07/low-physical.json.gz",
-      "sha256": "02e8bf8baf222cfba25d6729da89244bd7580770c1e5a13247bd3de8624c66e1",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
-    },
-    {
-      "file": "docs/reports/final-c/L9-07/high-physical.json.gz",
-      "sha256": "8cd71140b7b5e83bbc6aa5e5f9fd5729d0ed9fc62cbc4b7dbdef99045939fe1c",
-      "what": "Twelve complete real-WASD routes (3routes ×2tiers ×2zooms) have actual submitted living infected witnesses. Largest measured moving empty interval44.4s; adding0.2s sampling slack and an entire10s unknown scripted crash tail bounds every route by54.6s<60. Four actual crash runs independently measure5s to ejection; no inactive-seat observation invented. Personally viewed all12 living-body witness frames."
+      "file": "docs/reports/c7-l8l9/runs/c7-L9-high-road-summary.json",
+      "what": "road run summary",
+      "sha256": "dc729670ffffb309fa81acc0039656944d867f38c85c6d93489d057bea1c0215"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51"
+  "notes": "Observer 'drawn' = rendered body, from log-campaign.jsonl windows; generic bot.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
 }

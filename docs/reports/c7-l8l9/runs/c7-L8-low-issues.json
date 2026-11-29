@@ -1,0 +1,16 @@
+[
+  {
+    "level": "L8",
+    "tick": 17903,
+    "x": 59.7,
+    "z": -31.9,
+    "severity": "P2",
+    "kind": "enemy-frozen",
+    "text": "Infected #398 in state chase 7.5 m away has not moved for ~5 s",
+    "captures": [
+      "captures/campaign-L8-17903-enemy-frozen.jpg"
+    ],
+    "step": "escape",
+    "objective": "Kill gorilla 0/1 · 0 m"
+  }
+]

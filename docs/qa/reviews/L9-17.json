@@ -1,0 +1,23 @@
+{
+  "row": "L9-17",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Rack and duffel fall; objective before the crawl; axe on her back, other weapons absent; wreck explodes after she clears",
+      "verdict": "P",
+      "note": "After the crash only the axe slot (1) and the corgi slot are active in the hot bar (high t10822), matching 'axe only'; run end weapons are fists (L9-08 intent). Falling rack/duffel not captured; the wreck burns/explodes behind her (t10836)."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/c7-l8l9/sheets/L9-17.jpg",
+      "what": "L9 high t10822: courier with fire axe selected, other slots empty, Mega at the APC wreck",
+      "sha256": "767e1f03e914a377f0c045e72c0091cc6a0651747bcca5915834ceb7aa14c04f"
+    }
+  ],
+  "notes": "P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+}

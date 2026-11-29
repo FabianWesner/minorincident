@@ -1,43 +1,23 @@
 {
   "row": "L9-05",
-  "status": "PASS",
-  "reviewer": "Codex rr-b",
-  "date": "2026-11-07",
-  "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
+  "status": "P",
   "clauses": [
     {
-      "clause": "**0 HP never breaks down:** speed 60 % ± 2 %, heavy smoke, still drivable.",
-      "verdict": "PASS",
-      "note": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
+      "clause": "0 HP never breaks down: speed 60 %, heavy smoke, still drivable",
+      "verdict": "P",
+      "note": "No run reached 0 HP (lowest seen 150/1000 'CRITICAL' with a smoke trail, t5414 high / 200 low); 'APC barely functional' at 20-40 HP in later frames and the APC still drives. The 0 HP speed plateau was not measured."
     }
   ],
   "evidence": [
     {
-      "file": "test-results/rr-b/L9-05-speed-analysis.json",
-      "sha256": "7e7dea1349f5f1eb7c87de5dd008e54ec1c90faad7028aae20997662788d3553",
-      "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
-    },
-    {
-      "file": "test-results/rr-b/L9-05-low-speed-physical.json",
-      "sha256": "dabe3c5febbd4625a5fd37704f6b211a5fc26de0c29463c5b556fec622d85874",
-      "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
-    },
-    {
-      "file": "test-results/rr-b/L9-05-low-smoke.json",
-      "sha256": "63f6ac4c1f8c9c1ccaf27bc2ef208e97f28cba787bc01def0157788bfe945d50",
-      "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
-    },
-    {
-      "file": "test-results/rr-b/L9-05-high-speed-physical.json",
-      "sha256": "4454c4f48412af815f4b339291aa94b50002394b1ebb5256e2ade8b8f8b81cb5",
-      "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
-    },
-    {
-      "file": "test-results/rr-b/L9-05-high-smoke.json",
-      "sha256": "2403f9714dcc226856ea01f3e19f0b6d1e11165fab96fbb633fdefbd592ccf99",
-      "what": "Fresh pooled physical L9 low/high controls: ordinary default start, one disclosed production damage(maxHP) zero-HP setup, actual WASD thereafter. Plateau medians (samples within1% of observed peak): zero10.715887m/s versus intact17.742259low/17.741516high =60.3975%/60.4001%, within58–62%; plateau samples145zero and135/96intact, speed caps0.6/1. Both zero-HP drives remain controllable through the authored road and reach actual crash/crawl at tick9192, with no browser errors. Opened all4 original1280x720 smoke views after4wallseconds of physical W: both wide views have a thick continuous grey billowing plume trailing several vehicle lengths; close views show its base behind the APC. VFX explicitly enabled, production clock unpaused during emission. Repro: BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/speed-producer.mjs low speed; repeat high; smoke-producer.mjs low/high for the visual fixture."
+      "file": "docs/reports/c7-l8l9/sheets/L9-05.jpg",
+      "what": "L9 low t5420: APC armor 200/1000 CRITICAL, smoke trail, still driving",
+      "sha256": "b4024d27256a4cb0c8ae8c77824af554adf64c6789086cd854d0eaea9e2094a1"
     }
   ],
-  "notes": "Speed compares physically measured cruising plateaus, not medians mixed with acceleration/cornering. Native low/high acceptance was run earlier in this lane. Fresh smoke views opened at original resolution.",
-  "sourceDigest": "2174198c4b163adf8baf91afc0acf4cc1a38391b95130403d586e92ae57abe4c"
+  "notes": "Needs sweep-c5-l9-zero style fixture.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
 }

@@ -1,48 +1,28 @@
 {
   "row": "L8-03",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
   "clauses": [
     {
-      "clause": "\u2265 20 civilians, \u2265 6 soldiers, \u2265 4 staff, \u2265 8 animals (all 5 species, \u2265 2 zebras, \u2265 3 flamingos); outside-wall infected cannot cross; nobody idle > 3 s.",
-      "verdict": "PASS",
-      "note": "Initial production census at both tiers has20local civilians plus12carried humans,4staff,6soldiers and8animals in all5species (2zebras,3flamingos). Every calm tick tracks purposeful activity, facing and movement: maximum idle-facing-nowhere0.6s (<3s); current physical calm paths show posted guards, pedestrians and varied production clips under actual lighting. Four outside-wall ordinary-runner capability probes per tier cross0walls; no NPC disappears or dies during calm. Unmodified natural native final hashes equal independent controls. Outside-threat fixtures are disclosed, not natural spawns."
+      "clause": "Population census (>=20 civilians, >=6 soldiers, >=8 animals, 7 species)",
+      "verdict": "P",
+      "note": "Native census already PASS (38/8/23/7). In the browser the plaza shows ~17 civilians/soldiers (t12); infected flamingos at the pond, zebras, gorilla, elephant, lion corpses seen later; healthy animals before the breach were not framed because the guided tour is skipped (PO 2026-11-26) and the calm is 20 s."
+    },
+    {
+      "clause": "Ambience / broadcast in the calm; nobody idle > 3 s",
+      "verdict": "P",
+      "note": "Audio muted in headless; idle time not measured."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L8-03/native.json.gz",
-      "sha256": "11ee697d55c2854d6a0e7b68cfb235ea71e9b2cedb50988d1ddd4d0486b87f1a",
-      "what": "Initial production census at both tiers has20local civilians plus12carried humans,4staff,6soldiers and8animals in all5species (2zebras,3flamingos). Every calm tick tracks purposeful activity, facing and movement: maximum idle-facing-nowhere0.6s (<3s); current physical calm paths show posted guards, pedestrians and varied production clips under actual lighting. Four outside-wall ordinary-runner capability probes per tier cross0walls; no NPC disappears or dies during calm. Unmodified natural native final hashes equal independent controls. Outside-threat fixtures are disclosed, not natural spawns."
-    },
-    {
-      "file": "docs/reports/final-c/L8-03/sweep-c5-l8-population.ts",
-      "sha256": "fa881df0fb25b7a29c24851ad07231a15d1c03216b8ddb1272a8f5ae7d9f2af9",
-      "what": "Initial production census at both tiers has20local civilians plus12carried humans,4staff,6soldiers and8animals in all5species (2zebras,3flamingos). Every calm tick tracks purposeful activity, facing and movement: maximum idle-facing-nowhere0.6s (<3s); current physical calm paths show posted guards, pedestrians and varied production clips under actual lighting. Four outside-wall ordinary-runner capability probes per tier cross0walls; no NPC disappears or dies during calm. Unmodified natural native final hashes equal independent controls. Outside-threat fixtures are disclosed, not natural spawns."
-    },
-    {
-      "file": "docs/reports/final-c/shared-l8/native.json.gz",
-      "sha256": "c103e65df509435bc174568c6e1fe086708e3a09833b830b225a959096b9de9b",
-      "what": "Initial production census at both tiers has20local civilians plus12carried humans,4staff,6soldiers and8animals in all5species (2zebras,3flamingos). Every calm tick tracks purposeful activity, facing and movement: maximum idle-facing-nowhere0.6s (<3s); current physical calm paths show posted guards, pedestrians and varied production clips under actual lighting. Four outside-wall ordinary-runner capability probes per tier cross0walls; no NPC disappears or dies during calm. Unmodified natural native final hashes equal independent controls. Outside-threat fixtures are disclosed, not natural spawns."
-    },
-    {
-      "file": "docs/reports/final-c/L8-02/low-physical.json.gz",
-      "sha256": "ec37d148839a71c36a5006114c5883f85c5d8c5858384f9e3a1707ae8f970213",
-      "what": "Initial production census at both tiers has20local civilians plus12carried humans,4staff,6soldiers and8animals in all5species (2zebras,3flamingos). Every calm tick tracks purposeful activity, facing and movement: maximum idle-facing-nowhere0.6s (<3s); current physical calm paths show posted guards, pedestrians and varied production clips under actual lighting. Four outside-wall ordinary-runner capability probes per tier cross0walls; no NPC disappears or dies during calm. Unmodified natural native final hashes equal independent controls. Outside-threat fixtures are disclosed, not natural spawns."
-    },
-    {
-      "file": "docs/reports/final-c/L8-02/high-physical.json.gz",
-      "sha256": "921fc17221965fda55a2d057f581a892f9dfc886ca4f57076256a71d092e0181",
-      "what": "Initial production census at both tiers has20local civilians plus12carried humans,4staff,6soldiers and8animals in all5species (2zebras,3flamingos). Every calm tick tracks purposeful activity, facing and movement: maximum idle-facing-nowhere0.6s (<3s); current physical calm paths show posted guards, pedestrians and varied production clips under actual lighting. Four outside-wall ordinary-runner capability probes per tier cross0walls; no NPC disappears or dies during calm. Unmodified natural native final hashes equal independent controls. Outside-threat fixtures are disclosed, not natural spawns."
-    },
-    {
-      "file": "docs/reports/final-c/L8-02/capture-review.json",
-      "sha256": "625ffae82bcb8d41d8fd9ffc9575ea5a451466b8913cec52c28eb77708b4fac0",
-      "what": "Initial production census at both tiers has20local civilians plus12carried humans,4staff,6soldiers and8animals in all5species (2zebras,3flamingos). Every calm tick tracks purposeful activity, facing and movement: maximum idle-facing-nowhere0.6s (<3s); current physical calm paths show posted guards, pedestrians and varied production clips under actual lighting. Four outside-wall ordinary-runner capability probes per tier cross0walls; no NPC disappears or dies during calm. Unmodified natural native final hashes equal independent controls. Outside-threat fixtures are disclosed, not natural spawns."
+      "file": "docs/reports/c7-l8l9/sheets/L8-03.jpg",
+      "what": "L8 low t5424: infected flamingo pond arena (post-breach), keepers' fence and the escorted group at left",
+      "sha256": "4fc3a3ab46e4a464a0588cb2c697a8b4383067a0592fa1d8b8a5cbb7b8d56c77"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "3f346fc1f0af18cb190b29844498febc36a720450de65904caad638582d717b9"
+  "notes": "P: the calm is now 20 s; healthy-animal visibility needs a dedicated tour-route capture.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
 }

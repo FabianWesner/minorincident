@@ -1,0 +1,23 @@
+{
+  "row": "L9-16",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Mega boards mid-span, cannot be shaken off; bridge collapses section by section; tilts under real heading/velocity",
+      "verdict": "P",
+      "note": "Mega visible next to the wreck after the crash (high t10822, road t10836 'It survived'); the span collapse and mid-span boarding were not captured (generic driver is already past them at the 2.7k-tick capture cadence)."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/c7-l8l9/sheets/L9-16.jpg",
+      "what": "L9 high shortcut t13533: bridge approach 'Drive onto the bridge 27 m', APC 'barely functional', evacuees clustered at the APC flank",
+      "sha256": "0cfdcaaa51629060d18c38164759369eee270506aa1aac9caa16d5dcbc289ac4"
+    }
+  ],
+  "notes": "P: needs a bridge burst fixture (sweep-c5-l9 stream/zero scripts are hash-bound).",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+}

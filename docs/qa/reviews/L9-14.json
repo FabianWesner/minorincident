@@ -1,0 +1,23 @@
+{
+  "row": "L9-14",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Infected school bus pursues, rams for 40, spills infected when slowed, ends against a wreck/tanker",
+      "verdict": "P",
+      "note": "Bus seen: yellow school bus with lit headlights at the evacuation gate on every route (t8121, t10832) and the HUD text 'School bus lining up a ram - dodge now! 2 s' on the countryside run at the bridge (high). The ram, the 40 durability loss, the spill and the end-by-wreck were not observed."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/c7-l8l9/sheets/L9-14.jpg",
+      "what": "L9 high countryside t10832: school bus at the gate, evacuees sprinting to the trucks, APC 340/1000",
+      "sha256": "a86cb6912bc059b8b254133c540ffbdb0df5adbb250ba795b783a623e0491e6d"
+    }
+  ],
+  "notes": "P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
+}

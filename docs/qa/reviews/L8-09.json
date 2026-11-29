@@ -1,93 +1,38 @@
 {
   "row": "L8-09",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
   "clauses": [
     {
-      "clause": "Every living group member boards; missing survivors visible or marked during the wait; APC has no gun.",
+      "clause": "Every living group member boards",
       "verdict": "PASS",
-      "note": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
+      "note": "Low run: 0/25 at tick 25348, 25/25 'Board the armored vehicle' at 28021 then depart; handover save has 25 passengers (ids carried into L9)."
+    },
+    {
+      "clause": "Missing survivors visible or marked during the wait",
+      "verdict": "P",
+      "note": "No straggler occurred; guidance for a late member was not exercised."
+    },
+    {
+      "clause": "APC has no gun",
+      "verdict": "PASS",
+      "note": "Low t27095: cab with courier cut-away, roof hatch and louvre, no gun mount; HUD 'APC armor 1000/1000'."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L8-09/low-physical.json.gz",
-      "sha256": "927eb36d76cdf604d9e113267b66f1118d3907c6ed7f7037f1ad8a1adef50d08",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
+      "file": "docs/reports/c7-l8l9/sheets/L8-09.jpg",
+      "what": "L8 low t27095: 'Cover the survivors while they board 16/25 aboard', APC, survivors queueing",
+      "sha256": "30df45961f276bc4c1bdc2c44066becff9f73e4282e03ed12a257b9252fb4131"
     },
     {
-      "file": "docs/reports/final-c/L8-09/low-boarding-samples.json.gz",
-      "sha256": "00bff7bf78900732e0396d943daf17ab3a2814d7816753c6b9cd279cad66c07e",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/radar-v2-producer.ts",
-      "sha256": "b6a1d9bfac7194912238963eda50ab94aee58679a63ce6e32dc7d37874c28df3",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/l8-boarding-sweep.ts",
-      "sha256": "f404a9b87f5d958140d191806a705ca88b3507337de8c7a3e5c75818914edb74",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/radar-producer.ts",
-      "sha256": "bfc221f7dce600b9e160859041dfcad6c1a75c380e35141dec1d3ae6e755bedc",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/high-boarding-samples.json.gz",
-      "sha256": "90c6efedf96945034ef6bd5384a3e52acb5587900e42e347d6204b917a81bb5b",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/radar-replay.json",
-      "sha256": "2b98173d256814b93df7c3ab11a53ef05599e8c443cd09192bba39f8f3ce11c5",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/l8-boarding-radar-producer.ts",
-      "sha256": "a797c9bc812ff02e3f7b5d9a86f196abee088b09853d9f93e15e3176e1213f85",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/coverage.json",
-      "sha256": "c56bf8444561761f59e2646466620eeb04690379d11cabce1a97ccbe86aa8b89",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/physical-producer.ts",
-      "sha256": "236a70460e9f207e2711120b6a94a795f10d76056a050bfa8af914b84b7d854d",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/capture-review.json",
-      "sha256": "a3e1329aff650f291812175c127b94194f2ad590bfad2101e58af84cea0f7274",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
-    },
-    {
-      "file": "docs/reports/final-c/L8-09/boarding-native.json",
-      "sha256": "fa03f333f614388fb0bc6a83c748f05f711fdd2e1dbabdf22712246b4f6f4899",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
-    },
-    {
-      "file": "docs/reports/final-c/L9-01/coverage.json",
-      "sha256": "0ec58c1505f68689e39e02b43468c5c688da5e709784eb61a6890074c3ef81fd",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
-    },
-    {
-      "file": "docs/reports/final-c/L9-01/high-handover.json.gz",
-      "sha256": "3a1cefea69f8de0cf8601fe46e3d99a693bc563567a6959c43c4d267f3d7c889",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
-    },
-    {
-      "file": "docs/reports/final-c/L8-08/capture-review.json",
-      "sha256": "b61fca70c6b33d26c90bc5271469b27a664c8c594a75db4baaa5e55a56162dbc",
-      "what": "Complete native boarding at both tiers seats every living13-member canonical cohort; exact production radar/CSS replay over1221/1522consecutive wait ticks has0missing human pins (7658/10277human samples), negative missing-pin control rejected. Current real-input low L7-carried cohort reaches all24seated, with external companion visible until doorway entry, then deliberately hidden aboard. Current high animal/transport views show same companion and gunless APC. Low post-transition observer-null error and high timed-out attempt excluded from full physical completion claims; no handover timing inferred."
+      "file": "docs/reports/c7-l8l9/runs/c7-L8-low-summary.json",
+      "what": "run finished=true",
+      "sha256": "a2c68aa3b683b3156ae16fd359d5d349d20c65a7295126458568325a39082bc2"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "3f346fc1f0af18cb190b29844498febc36a720450de65904caad638582d717b9"
+  "notes": "High run did not reach the APC (stuck in the gorilla arena, see defect D1).",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
 }

@@ -1,48 +1,23 @@
 {
   "row": "L9-04",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
   "clauses": [
     {
-      "clause": "Every contact onset −10 durability (no per-tick billing); stopped/surrounded attacks 10 dmg, ≥ 0.6 s windup; safe route ends with more HP than the shortcut.",
-      "verdict": "PASS",
-      "note": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
+      "clause": "Contact costs (moving regular 0, brute/armored/riot 10, elephant 20, bloated 10), stopped/surrounded attacks 10; safe driving preserves more durability",
+      "verdict": "P",
+      "note": "Browser drives lose 1000 -> 760 (t2709) -> 150 (t5414) in ~90 s on the default route and 1000 -> 410 by t4219 (low); causes are hull boarders and stalled-engine attacks, not separable from contact onsets. Native ledgers are PASS; the matched safe vs shortcut drive was not run."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L9-04/coverage.json",
-      "sha256": "dd8d7e8335b69d98d941641339feeec934bfd677f97f1511ea72315d4dceca21",
-      "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
-    },
-    {
-      "file": "docs/reports/final-c/L9-04/low-physical.json.gz",
-      "sha256": "7bb939f5052526e66fba292117245d00955b5dcbe3a7f7098f136cb38d2cdd84",
-      "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
-    },
-    {
-      "file": "docs/reports/final-c/L9-04/high-physical.json.gz",
-      "sha256": "40a4ef5f279db36b9c78f2e5436b91855fc3c5cddb21392ce3b6da295a8f2ab0",
-      "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
-    },
-    {
-      "file": "docs/reports/final-c/L9-04/routes-producer.mjs",
-      "sha256": "58faebac925766c024aa60d07d1c0758db4aa8ad0243a3d4f33fc7c409497dfa",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/L9-04/stopped-contact.json.gz",
-      "sha256": "58fdc9303c76a1dcb73aeffbb24696200475b90325250af7ea3207537abe0455",
-      "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
-    },
-    {
-      "file": "docs/reports/final-c/L9-04/sweep-c3-l9-contact.ts",
-      "sha256": "eccfd3fa56ba517ddfe3291e956645e8f652b4c530b2878b12f17bef7e71912f",
-      "what": "All actual contact/attack durability transactions in both-tier matched physical drives debit exactly10HP; contact episode IDs are unique, with continuously logged physical input ticks. Safe road reaches the crash approach at820low/890high versus770low/730high on the risky shortcut (+50/+160HP). Separate ordinary four-runner stopped-APC fixtures produce18completed attacks per tier, each10damage and each matched to a36tick/0.6s windup; no per-tick billing. Physical drives preserve ordinary HP/AI/damage and use only WASD on authored map paths; no god, teleports or objective skips."
+      "file": "docs/reports/c7-l8l9/sheets/L9-04.jpg",
+      "what": "L9 low t4219: APC 410/1000 with two boarders on the hull",
+      "sha256": "9ed13d530684ee3830c4779dd326fd8c38ab13b24f0afb3090e489e4e5f66223"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "fbad89802bfe8d610b736d8f5a3111d1a13e8d0ae47b606a45c5760634f3ed51"
+  "notes": "P.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "5582fcb56ecf75c269ae2308233537e059a5a2d89c9ed4b812fc5230561a0032"
 }

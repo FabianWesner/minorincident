@@ -1,53 +1,38 @@
 {
   "row": "L8-02",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "FAIL",
   "clauses": [
     {
-      "clause": "Exactly 60 active sim seconds without objective/waypoint/scripted attack.",
+      "clause": "Breach hold: 30 s 'Protect the group!' with no destination marker while the courier holds the plaza",
+      "verdict": "FAIL",
+      "note": "Real-input browser run, high: the yellow plaza ring and the downward pin are drawn under the courier during the whole hold (frame t2716 'Protect the group! 0 m', ring + pin visible; summary.json step 'escape' tick 1200 records marker anchor l8-route, ring (0,0,70), pinVisible=true). The native ledger reports marker null at tick 1200, so the browser draws a marker the native receipt says is absent. It reads as a 'stay here' ring, which may be the intended plaza cue; the criterion text says no destination marker. Taste/intent call for the PO if the ring is wanted."
+    },
+    {
+      "clause": "Breach fires 1200 ticks after arrival",
       "verdict": "PASS",
-      "note": "Both native policies at both tiers give3599 calm ticks (60active seconds within1tick), zero infected combat and zero markers. Current physical WASD sanctuary photographs at both zooms show no objective text or waypoint during calm, with actual production HUD/clip snapshots and no hostile fixture. Combat begins only after breach3600. Native full-route controls unchanged."
+      "note": "Step escape at tick 1200 in both tiers; first Protect text at 1244/1247 (high/low)."
+    },
+    {
+      "clause": "Tracker text during hold",
+      "verdict": "P",
+      "note": "HUD text flips between 'Stay with the group' and 'Protect the group!' every ~5-7 s from tick 1244 to 3010 (high), at 0 m; harmless but noisy."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L8-02/low-physical.json.gz",
-      "sha256": "ec37d148839a71c36a5006114c5883f85c5d8c5858384f9e3a1707ae8f970213",
-      "what": "Both native policies at both tiers give3599 calm ticks (60active seconds within1tick), zero infected combat and zero markers. Current physical WASD sanctuary photographs at both zooms show no objective text or waypoint during calm, with actual production HUD/clip snapshots and no hostile fixture. Combat begins only after breach3600. Native full-route controls unchanged."
+      "file": "docs/reports/c7-l8l9/sheets/L8-02.jpg",
+      "what": "L8 high t2716: 'Protect the group! 0 m' with the plaza ring and pin drawn under the courier during the hold",
+      "sha256": "089461680b9b43e9ec393f1c00358713b4a7d5817fca5bfe0fdb9cb46b761b0a"
     },
     {
-      "file": "docs/reports/final-c/L8-02/high-physical.json.gz",
-      "sha256": "921fc17221965fda55a2d057f581a892f9dfc886ca4f57076256a71d092e0181",
-      "what": "Both native policies at both tiers give3599 calm ticks (60active seconds within1tick), zero infected combat and zero markers. Current physical WASD sanctuary photographs at both zooms show no objective text or waypoint during calm, with actual production HUD/clip snapshots and no hostile fixture. Combat begins only after breach3600. Native full-route controls unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-02/capture-review.json",
-      "sha256": "625ffae82bcb8d41d8fd9ffc9575ea5a451466b8913cec52c28eb77708b4fac0",
-      "what": "Both native policies at both tiers give3599 calm ticks (60active seconds within1tick), zero infected combat and zero markers. Current physical WASD sanctuary photographs at both zooms show no objective text or waypoint during calm, with actual production HUD/clip snapshots and no hostile fixture. Combat begins only after breach3600. Native full-route controls unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-02/sweep-c5-l8-calm-producer.ts",
-      "sha256": "b108b0d60823f5892f42ab5c4f0bc13e86797e2d9695dd45a6e119c1a4787d02",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/shared-l8/native.json.gz",
-      "sha256": "c103e65df509435bc174568c6e1fe086708e3a09833b830b225a959096b9de9b",
-      "what": "Both native policies at both tiers give3599 calm ticks (60active seconds within1tick), zero infected combat and zero markers. Current physical WASD sanctuary photographs at both zooms show no objective text or waypoint during calm, with actual production HUD/clip snapshots and no hostile fixture. Combat begins only after breach3600. Native full-route controls unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/native/L8-low-complete.json.gz",
-      "sha256": "96688fdb8d814fe11ac0659a042df65e0712b4d29036c71660281328d7bf593f",
-      "what": "Both native policies at both tiers give3599 calm ticks (60active seconds within1tick), zero infected combat and zero markers. Current physical WASD sanctuary photographs at both zooms show no objective text or waypoint during calm, with actual production HUD/clip snapshots and no hostile fixture. Combat begins only after breach3600. Native full-route controls unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/native/L8-high-complete.json.gz",
-      "sha256": "f8a12416068c3832b60c87e347766e4ce6c6f8491a4eb313c097d64976a8519a",
-      "what": "Both native policies at both tiers give3599 calm ticks (60active seconds within1tick), zero infected combat and zero markers. Current physical WASD sanctuary photographs at both zooms show no objective text or waypoint during calm, with actual production HUD/clip snapshots and no hostile fixture. Combat begins only after breach3600. Native full-route controls unchanged."
+      "file": "docs/reports/c7-l8l9/runs/c7-L8-high-summary.json",
+      "what": "steps[1] escape tick 1200 marker.pinVisible true anchor l8-route",
+      "sha256": "8b81921cba0f462ab5d308c7235688abc143461860368ace2f7f9b500d8c37c2"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "3f346fc1f0af18cb190b29844498febc36a720450de65904caad638582d717b9"
+  "notes": "Repro: L8 from the start, wait 20 s (tick 1200), observe the ring/pin at the courier's feet until tick ~3000.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
 }

@@ -1,43 +1,38 @@
 {
   "row": "L8-05",
-  "status": "PASS",
-  "reviewer": "Codex final-c",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
   "clauses": [
     {
-      "clause": "Attacks hit civilians, soldiers, staff and animals; animals turn in 2.5–3.5 s keeping id/species; 3–5 Alphas over the run; concurrent ≤ 200 / 100.",
-      "verdict": "PASS",
-      "note": "Both unchanged canonical routes record positive infected impacts on civilians and16soldier impacts per tier. Explicit local-threat fixtures additionally record staff hits and all5original animal species bitten and converted with the same IDs to infected.lion/gorilla/elephant/zebra/flamingo; all10animal delays are2.5333–3.25s, within2.5–3.5s. Every target keeps ordinary HP/AI/faction; only ordinary attackers are fixture setup, courier protection disclosed. Natural native routes meet3–5Alpha admissions and200/100concurrent caps in both policies. Canonical event observation leaves both final state hashes unchanged."
+      "clause": "Animal turns 2.5-3.5 s, keeper and flamingo at the pond",
+      "verdict": "P",
+      "note": "Infected flamingos with wounds visible in both tiers (low t5424); turn timing not measured."
+    },
+    {
+      "clause": "0-3 route Alphas, caps",
+      "verdict": "P",
+      "note": "No Alpha seen in either run (matches native 0)."
+    },
+    {
+      "clause": "Mega over the north wall at the boarding hold; Hale line; 'Something is following you.'",
+      "verdict": "P",
+      "note": "Hale line 'Hollow Creek. Get them out.' shown at t24386 (low). Boarding hold took tick 25348 to 28021 with no enemy within the observer's range and no Mega frame; departure and caption not captured because the driver hands over at once."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-c/L8-05/coverage.json",
-      "sha256": "5fa67179883da924e8dcdf3266d03c02c7971e725351e4c3d01afb9ba6684e11",
-      "what": "Both unchanged canonical routes record positive infected impacts on civilians and16soldier impacts per tier. Explicit local-threat fixtures additionally record staff hits and all5original animal species bitten and converted with the same IDs to infected.lion/gorilla/elephant/zebra/flamingo; all10animal delays are2.5333–3.25s, within2.5–3.5s. Every target keeps ordinary HP/AI/faction; only ordinary attackers are fixture setup, courier protection disclosed. Natural native routes meet3–5Alpha admissions and200/100concurrent caps in both policies. Canonical event observation leaves both final state hashes unchanged."
+      "file": "docs/reports/c7-l8l9/sheets/L8-05.jpg",
+      "what": "L8 high t8150: corridor to the primate yard, 4/100 HP, Nadia hint, lion corpses behind the fence",
+      "sha256": "38f3e1dc045ecc5f26515b4d2b5edf6bff94688fee440759e9d79cce94ff1a49"
     },
     {
-      "file": "docs/reports/final-c/L8-05/L8-bite-fixtures.json",
-      "sha256": "ea14a9026c59863180f8d1ca04b2172d0087b83e69dd1d6c839746771a7298c4",
-      "what": "Both unchanged canonical routes record positive infected impacts on civilians and16soldier impacts per tier. Explicit local-threat fixtures additionally record staff hits and all5original animal species bitten and converted with the same IDs to infected.lion/gorilla/elephant/zebra/flamingo; all10animal delays are2.5333–3.25s, within2.5–3.5s. Every target keeps ordinary HP/AI/faction; only ordinary attackers are fixture setup, courier protection disclosed. Natural native routes meet3–5Alpha admissions and200/100concurrent caps in both policies. Canonical event observation leaves both final state hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/L8-05/producer.ts",
-      "sha256": "2692e192685669514cf7f7c87e17171955b8c38ecdaad803a0c63a5501ad44b3",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
-    },
-    {
-      "file": "docs/reports/final-c/shared-l8/native.json.gz",
-      "sha256": "c103e65df509435bc174568c6e1fe086708e3a09833b830b225a959096b9de9b",
-      "what": "Both unchanged canonical routes record positive infected impacts on civilians and16soldier impacts per tier. Explicit local-threat fixtures additionally record staff hits and all5original animal species bitten and converted with the same IDs to infected.lion/gorilla/elephant/zebra/flamingo; all10animal delays are2.5333–3.25s, within2.5–3.5s. Every target keeps ordinary HP/AI/faction; only ordinary attackers are fixture setup, courier protection disclosed. Natural native routes meet3–5Alpha admissions and200/100concurrent caps in both policies. Canonical event observation leaves both final state hashes unchanged."
-    },
-    {
-      "file": "docs/reports/final-c/shared-l8/canonical-producer.mjs",
-      "sha256": "3fd60a42f5bed598c637ef21f9c776a766b2c15cb19170e47cdda23e32c7adf5",
-      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+      "file": "docs/reports/c7-l8l9/runs/c7-L8-low-summary.json",
+      "what": "low run finished=true, deaths 1",
+      "sha256": "a2c68aa3b683b3156ae16fd359d5d349d20c65a7295126458568325a39082bc2"
     }
   ],
-  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
-  "sourceDigest": "3f346fc1f0af18cb190b29844498febc36a720450de65904caad638582d717b9"
+  "notes": "P: the Mega boarding-hold beat is unobserved by the real-input driver.",
+  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
+  "date": "2026-11-29",
+  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
 }
