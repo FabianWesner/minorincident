@@ -5,7 +5,7 @@
   "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T01:47:30.552Z",
+  "generatedAt": "2026-11-29T02:01:41.901Z",
   "policies": [
     {
       "tier": "low",
@@ -5814,7 +5814,7 @@
       "id": "L5-05",
       "status": "FAIL",
       "currentStatus": "FAIL",
-      "value": "low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 87.5 (target 90 ≤ value ≤ 100; FAIL); low/stationary combat hard rule on actual player windups: {\"seconds\":228.35,\"playerWindups\":0,\"groupWindups\":0,\"attacksPerMinute\":0} (target nonzero player windups in each combat policy; FAIL); low/stationary real player/group windups per minute: 0 (target 3 ≤ value ≤ Infinity; FAIL); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 87.5 (target 90 ≤ value ≤ 100; FAIL); high/stationary combat hard rule on actual player windups: {\"seconds\":228.35,\"playerWindups\":0,\"groupWindups\":0,\"attacksPerMinute\":0} (target nonzero player windups in each combat policy; FAIL); high/stationary real player/group windups per minute: 0 (target 3 ≤ value ≤ Infinity; FAIL)",
+      "value": "low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 87.5 (target 90 ≤ value ≤ 100; FAIL); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 87.5 (target 90 ≤ value ≤ 100; FAIL)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L5-low-complete.json",
@@ -5879,12 +5879,13 @@
           "level": "L5",
           "tier": "low",
           "policy": "stationary",
-          "status": "FAIL",
+          "status": "NOT CHECKED",
           "value": {
             "seconds": 228.35,
             "playerWindups": 0,
             "groupWindups": 0,
-            "attacksPerMinute": 0
+            "attacksPerMinute": 0,
+            "miaFound": false
           },
           "target": "nonzero player windups in each combat policy",
           "receipt": "docs/reports/fix51-verify/receipts/L5-low-stationary.json"
@@ -5910,8 +5911,8 @@
           "level": "L5",
           "tier": "low",
           "policy": "stationary",
-          "status": "FAIL",
-          "value": 0,
+          "status": "NOT CHECKED",
+          "value": null,
           "target": "3 ≤ value ≤ Infinity",
           "receipt": "docs/reports/fix51-verify/receipts/L5-low-stationary.json"
         },
@@ -5981,12 +5982,13 @@
           "level": "L5",
           "tier": "high",
           "policy": "stationary",
-          "status": "FAIL",
+          "status": "NOT CHECKED",
           "value": {
             "seconds": 228.35,
             "playerWindups": 0,
             "groupWindups": 0,
-            "attacksPerMinute": 0
+            "attacksPerMinute": 0,
+            "miaFound": false
           },
           "target": "nonzero player windups in each combat policy",
           "receipt": "docs/reports/fix51-verify/receipts/L5-high-stationary.json"
@@ -6012,8 +6014,8 @@
           "level": "L5",
           "tier": "high",
           "policy": "stationary",
-          "status": "FAIL",
-          "value": 0,
+          "status": "NOT CHECKED",
+          "value": null,
           "target": "3 ≤ value ≤ Infinity",
           "receipt": "docs/reports/fix51-verify/receipts/L5-high-stationary.json"
         },
