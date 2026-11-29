@@ -193,7 +193,7 @@ export const l3SmokePlumes = [
     Array.from({ length: 273 }, (_, i) => [-1, 1].flatMap(side => [1, 2, 3, 4, 6].map(distance => ({ x: -128 + i + side * 2, z: street - side * distance, baseY: .25, size: 1 + (i % 3) * .04 })))).flat()),
   // Station/On-ramp roads, Elm/Pine Cross and the three narrow mid-block alleys.
   ...[-120, -55, 40, 128, -90, -15, 85].flatMap(street =>
-    Array.from({ length: 57 }, (_, i) => [-1, 1].map(side => ({ x: street - side * ([-90, -15, 85].includes(street) ? .8 : 2), z: -28 + i + side * 2, baseY: .25, size: ([-90, -15, 85].includes(street) ? .6 : .88) + (i % 3) * .04 }))).flat()),
+    Array.from({ length: 57 }, (_, i) => [-1, 1].map(side => ({ x: street - side * ([-90, -15, 85].includes(street) ? .8 : 2), z: -28 + i + side * 2, baseY: .25, size: ([-90, -15, 85].includes(street) ? 1.1 : .88) + (i % 3) * .04 }))).flat()),
 ];
 
 /**
