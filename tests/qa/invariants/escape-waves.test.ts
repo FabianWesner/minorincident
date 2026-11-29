@@ -3,7 +3,7 @@ import { loadLevel } from './world';
 import { l2 } from '../../../src/data/l2';
 import { followFrustum } from '../../../tools/sim-runner/l3Bots';
 
-for (const tier of ['high', 'low'] as const) test(`5 L2 escape ${tier}: every street batch and bridge cluster admits its quota and reaches its authored home`, async () => {
+for (const tier of ['high', 'low'] as const) test(`5 L2 escape ${tier}: every street batch and bridge cluster admits its quota and reaches its authored home; the checkpoint ring registers the crossing`, async () => {
   const w = await loadLevel('L2', 1, tier);
   try {
     const s = w.missions!.state.l2!, c = w.missions!.l2! as unknown as { spawnEscape(): void; emergePending(all?: boolean): void };
@@ -44,10 +44,8 @@ for (const tier of ['high', 'low'] as const) test(`5 L2 escape ${tier}: every st
     console.log(`[qa:invariants] L2/${tier}/escape authored=${expected} admitted=${admitted.size} reached=${reached.size}`);
     expect({ admitted: admitted.size, reached: reached.size }, 'waves invariant: every authored escape arrival').toEqual({ admitted: expected, reached: expected });
   } finally { vi.restoreAllMocks(); w.dispose(); }
-}, 240_000);
-
-test('5 L2 checkpoint high+low: standing on the marked ring registers the crossing at once, even before the radio call', async () => {
-  for (const tier of ['high', 'low'] as const) {
+  // L2 checkpoint (D3, 2026-11-29): standing on the marked ring registers the crossing at once, even before the radio call.
+  {
   const w = await loadLevel('L2', 1, tier);
   try {
     const s = w.missions!.state.l2!;
@@ -61,4 +59,5 @@ test('5 L2 checkpoint high+low: standing on the marked ring registers the crossi
     expect({ tier, radio: s.radioAt > 0, crossed: s.crossedAt > 0 }).toEqual({ tier, radio: true, crossed: true });
   } finally { vi.restoreAllMocks(); w.dispose(); }
   }
-}, 240_000);
+}, 360_000);
+
