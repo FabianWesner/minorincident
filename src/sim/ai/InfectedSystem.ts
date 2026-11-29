@@ -2277,7 +2277,15 @@ export class InfectedSystem {
         if (!nav.visible(e.transform, this.waypoint, e.combat!.radius)) { b.path.length = 0; b.goal = -1; }
       }
       let next = from;
-      if (useFlow) next = nav.flowWaypoint(from, e.transform, e.combat!.radius);
+      if (from < 0 && this.world.scenario === 'L7') {
+        // L7-05 (low/complete worst sample, 66.7 %): an Alpha's charge crossed a parked sedan while the hit had lifted its
+        // blocker, and ended in the 1.2 m strip between that car and a rear-yard privacy fence. No cell is visible at its
+        // 0.55 m radius there, so it stood in 'chase' for minutes. In L7 it walks out to the nearest open cell (the L1
+        // brain's pocket escape), then routes normally. Level-scoped: the same global change moved L4 routing (ac99b201).
+        const out = nav.escapeCell(e.transform, e.combat!.radius * .6, 6, false);
+        if (out < 0) return;
+        next = out;
+      } else if (useFlow) next = nav.flowWaypoint(from, e.transform, e.combat!.radius);
       else {
         const wide = nav === this.wideNav;
         if ((b.goal !== to || b.pathIndex >= b.path.length) && (wide ? this.wideBudget > 0 : this.budget > 0) && (!yieldsFailedRoute || this.world.tick >= (b.pathRetryAt ?? 0))) {
