@@ -119,7 +119,10 @@ export function evaluate(receipt: NativeReceipt, path: string): Clause[] {
   if (attack && combat) {
     // L2's native doors objective ends before the ambush has a full contact window.
     // Do not mistake the pre-opening objective duration for a passive attack clock.
-    add(attack.id, 'combat hard rule on actual player windups', { seconds: combat.seconds, playerWindups: combat.attacks, groupWindups: combat.groupAttacks, attacksPerMinute: combat.attacksPerMinute }, 'nonzero player windups in each combat policy', combat.seconds > 1 ? combat.attacks > 0 : undefined);
+    // PO 2026-11-28 ("Keep quiet zone"): L5's passive combat clock starts when Mia is found. A stationary courier
+    // that never finds her has no measured L5 combat window, so its hard-rule and rate clauses stay unmeasured.
+    const l5Unclocked = receipt.level === 'L5' && !competent && !state.l5?.survivors.some(survivor => survivor.key === l5.firstRescue.route[0] && survivor.status !== 'hidden');
+    add(attack.id, 'combat hard rule on actual player windups', { seconds: combat.seconds, playerWindups: combat.attacks, groupWindups: combat.groupAttacks, attacksPerMinute: combat.attacksPerMinute, ...(l5Unclocked ? { miaFound: false } : {}) }, 'nonzero player windups in each combat policy', l5Unclocked ? undefined : combat.seconds > 1 ? combat.attacks > 0 : undefined);
     if (!competent && attack.first !== undefined) {
       const miaFound = receipt.level === 'L5' && state.l5?.survivors.some(survivor => survivor.key === l5.firstRescue.route[0] && survivor.status !== 'hidden');
       const noClockYet = receipt.level === 'L5' && !miaFound;
@@ -134,7 +137,7 @@ export function evaluate(receipt: NativeReceipt, path: string): Clause[] {
     const completedAssignedPhase = competent && ['L1', 'L2', 'L3'].includes(receipt.level) && receipt.run?.completed && combat.seconds > 0;
     // L8's competent route still has an explicit breach-phase attacks/minute
     // target. The native phase ledger supplies that window after the 60 s calm.
-    if (!competent || ['L1', 'L2', 'L3', 'L5', 'L6', 'L7', 'L8'].includes(receipt.level)) number(attack.id, 'real player/group windups per minute', (combat.seconds >= 20 || finishedDefense || completedAssignedPhase) ? combat.attacksPerMinute + (attack.group ? combat.groupAttacksPerMinute : 0) : null, attack.rate, Infinity);
+    if (!competent || ['L1', 'L2', 'L3', 'L5', 'L6', 'L7', 'L8'].includes(receipt.level)) number(attack.id, 'real player/group windups per minute', !l5Unclocked && (combat.seconds >= 20 || finishedDefense || completedAssignedPhase) ? combat.attacksPerMinute + (attack.group ? combat.groupAttacksPerMinute : 0) : null, attack.rate, Infinity);
     if (attack.reach !== undefined) number(attack.id, 'minimum bounded-path reachable share within30m (path≤2.5×direct)', combat.boundedPaths?.samples ? combat.boundedPaths.minimumPercent : null, attack.reach, 100);
     if (receipt.level === 'L4') add(attack.id, 'post-opening legal ground or barrier path for every sampled infected', combat.legalPaths ?? null,
       'every sampled infected has a proven legal route after first physical breach/gate opening; any unproven route keeps the no-permanent-trap clause open',
