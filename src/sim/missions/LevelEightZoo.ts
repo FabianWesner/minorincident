@@ -262,8 +262,10 @@ export class LevelEightZoo {
       }
       if (index === 3) {
         // The east perimeter opening is a narrow mouth off the ring road;
-        // send its outside cohort through the actual breach before pursuit.
-        entity.infected!.scripted = { x: 115, z: 80 };
+        // send its outside cohort through the actual breach before pursuit. v3-D1 follow-up: the walk-in point lies west of the
+        // yard's inner fence (x 110, z 38..66); from the old point (115, 80) a runner chasing south entered the dead-end strip
+        // between that fence and the perimeter wall and paced against the yard wall (high, tick 18960: 0 % bounded reach).
+        entity.infected!.scripted = { x: 107, z: 73 };
         entity.infected!.breachApproach = 'l8-gate';
       }
       this.state.arrivals.push({ id, outlet: index, tick: w.tick, alpha: archetype === 'infected.alpha' });

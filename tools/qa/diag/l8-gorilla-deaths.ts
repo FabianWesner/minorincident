@@ -17,6 +17,10 @@ const report = await runLevel('L8', 'complete', seed, Number(process.env.SECONDS
 }, onTick: w => {
   const zoo = w.missions!.l8!, g = zoo.state.arenas.find(a => a.id === 'gorilla')!;
   inArena = g.phase > 0 && g.phase < 3;
+  if (process.env.STRIP && w.tick % 120 === 0) {
+    const p = w.entities.get(1)!.transform;
+    for (const i of w.infected!.active) if (i.health.current > 0 && i.transform.x > 110.4 && i.transform.x < 116 && i.transform.z > 46 && i.transform.z < 66 && Math.hypot(i.transform.x - p.x, i.transform.z - p.z) < 30) console.log(`strip t${w.tick} #${i.id} ${i.transform.x.toFixed(1)},${i.transform.z.toFixed(1)} st=${i.infected?.state} | p ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+  }
   const probe = Number(process.env.PROBE_ID ?? 0);
   if (probe && w.tick % 60 === 0 && w.tick >= Number(process.env.PROBE_FROM ?? 0) && w.tick <= Number(process.env.PROBE_TO ?? 1e9)) {
     const e = w.entities.get(probe), p = w.entities.get(1)!.transform;
