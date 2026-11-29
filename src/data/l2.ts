@@ -95,7 +95,7 @@ export const l2 = {
     scattered: [[-34, -14, 1], [-34, 2, 1], [-27.2, 19, 1], [-13, 26.5, 1], [6, 26.5, 1], [25, 26.5, 1]] as readonly (readonly [number, number, number])[],
     /** Group homes of the wandering infected (x, z, size); spawned at emergence doors when the escape starts. */
     groups: [
-      [-64, 8, 4], [-64, 25, 4], [4, 48, 2], [48, 48, 2], [40, -31, 4],
+      [-64, 8, 4], [-64, 25, 4], [4, 48, 1], [48, 48, 1], [40, -31, 4],
     ] as readonly (readonly [number, number, number])[],
     /** Both street routes carry small groups; the central junctions remain open for breaking away. */
     /** People still out on the streets (from the alarm on), kept away from the bridge cluster. */
