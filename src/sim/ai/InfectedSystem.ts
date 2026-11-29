@@ -17,7 +17,7 @@ import { noise } from '../../data/noise';
 import { INFECTED_TOUGHNESS, infectedHumanBite, infectedSpecialMoves, infectedSpecialRecoveryTicks, type InfectedSpecialMove, infectedDef, infectedRecovery, l1ReactionS, l1SpeedTier, l1TierSpeed, validateInfected, type InfectedSpeedTier } from '../../data/infected';
 import { l1v2 } from '../../data/l1v2';
 import { l3 } from '../../data/l3';
-import { l4InfectedArchetypes } from '../../data/l4';
+import { l4, l4InfectedArchetypes } from '../../data/l4';
 import { isOutbreakDistrict } from '../../levels/districts/types';
 import type { DistractionEvent, HumanTarget, HumanTargetQuery } from '../outbreak/types';
 import { Perception, WorldHumans } from './Perception';
@@ -1101,10 +1101,12 @@ export class InfectedSystem {
     // L4 low (downed excluded from the living cap): a get-up is an admission and waits for a free living slot.
     if (this.director.downedExcluded && !this.director.recoveryRoom()) { b.recoverAt = tick + 30; return; }
     // Tent residents (and, 11-29, any L4 body: a sprinter got up inside a passing butcher) wait for a clear footprint
-    // before visibly standing back up. A body still covered 2 s past its get-up shifts to a clear spot within 1 m
-    // (a plaza crowd standing on it must not keep the L4-06 horde down for good).
+    // before visibly standing back up. Inside the plaza perimeter a body still covered 2 s past its get-up shifts to a
+    // clear spot within 1 m (a crowd standing on it must not keep the L4-06 horde down for good); outside, by the
+    // perimeter walls and breach mouths, it keeps waiting (a shifted body there can lose its entrance route).
+    const per = l4.perimeter, plaza = e.transform.x >= per.x0 && e.transform.x <= per.x1 && e.transform.z >= per.z0 && e.transform.z <= per.z1;
     if (this.world.scenario === 'L4' && !this.world.solids.clear(e.transform, e.combat!.radius, e.id)
-      && (e.emerging || tick < b.recoverAt + 120 || !this.world.solids.relocate(e, { ...e.transform }, 'infected.recover', 1))) return;
+      && (e.emerging || !plaza || tick < b.recoverAt + 120 || !this.world.solids.relocate(e, { ...e.transform }, 'infected.recover', 1))) return;
     e.health.current = e.health.max; b.recoverAt = -1; b.downedAt = undefined; b.deadAt = -1; b.grabUntil = 0; b.until = 0; b.cooldown = tick + getUp; b.targetId = 0; b.heardTargetId = 0;
     // The risen body now holds a living slot: shrink the elastic low-tier reservations to keep the caps.
     if (this.director.downedExcluded) this.director.clampReserved();
