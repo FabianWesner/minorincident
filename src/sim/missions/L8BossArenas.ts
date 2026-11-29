@@ -6,6 +6,7 @@ import { Status } from '../combat/Status';
 import { resetResponse } from '../locomotion/MotionResponse';
 import { animalSpine, infectedContactDistance } from '../ai/CharacterSeparation';
 import type { EntitySnapshot } from '../world/types';
+import { actorRadius } from '../world/SolidRegistry';
 import type { Mission } from './Mission';
 import { requireClearPoint } from './missionHelpers';
 
@@ -152,8 +153,13 @@ export class L8BossArenas {
       const entryGate = stage.entry ?? (arena.id === 'elephant' ? l8EncounterGates.elephantEntry : undefined);
       const cast = this.mission.l8!.state;
       const followers = [...this.mission.l8!.followers(), ...[cast.haleId, cast.reyesId, ...cast.guards].map(id => w.entities.get(id)).filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && !e.infection && e.passengerOf === undefined)];
-      const followersInside = followers.some(follower => inRect(follower.transform, stage.zone))
-        || [...w.entities.iterate()].some(e => !!e.companion && e.passengerOf === undefined && !e.hidden && inRect(e.transform, stage.zone));
+      // A body still standing in the entry doorway counts as inside: shutting the gate on it pushes it back into the cage
+      // (c1-fix: the corgi stepping out past the gate line was shoved back in by the closing barrier and stayed trapped).
+      const doorway = (e: EntitySnapshot) => !!entryGate && Math.abs(e.transform.x - entryGate.x) <= entryGate.halfX + actorRadius(e) + .3
+        && Math.abs(e.transform.z - entryGate.z) <= entryGate.halfZ + actorRadius(e) + .3;
+      const inside = (e: EntitySnapshot) => inRect(e.transform, stage.zone) || doorway(e);
+      const followersInside = followers.some(inside)
+        || [...w.entities.iterate()].some(e => !!e.companion && e.passengerOf === undefined && !e.hidden && inside(e));
       // PO 2026-11-25: "they should all be zombies ... at the moment when the zombie attack starts". Every zoo
       // animal turns with the breach; the fight itself still starts when the courier enters its cage.
       for (const id of arena.ids) { const e = w.entities.get(id); if (e?.civilian && !e.infection && e.health.current > 0 && e.civilian.state !== 'grabbed') w.npcs!.civilians.outbreak!.infect(e, arena.carrier || 1); }
