@@ -14,7 +14,7 @@ export interface L8ArenaState {
   id: L8BossId; ids: number[]; carrier: number; phase: 0 | 1 | 2 | 3; startedAt: number; endedAt: number;
   nextAt: number; cycle: number; wallHits: number;
   /** L8-11: no close-range follow-up (zebra rear kick, elephant swipe) before this tick. */
-  graceAt?: number; ledgeAt?: number; wallContacts?: string[]; breachAt?: number; carrierRetryAt?: number; grabs: number; counters: number;
+  graceAt?: number; ledgeAt?: number; openingAttack?: number; wallContacts?: string[]; breachAt?: number; carrierRetryAt?: number; grabs: number; counters: number;
   lane?: { x: number; side: 1 | -1; staging: boolean; startedAt?: number };
   track?: { x: number; z: number; vx: number; vz: number; turn: number; at: number };
   /** The entry gate shuts behind the courier; the group waits outside until the cage clears. */
@@ -26,6 +26,8 @@ const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => M
 /** Arena state belongs to the L8 checkpoint seam. Turns retain the original healthy animal's entity ID. */
 export class L8BossArenas {
   private readonly gateStates = new Map<string, boolean>();
+  /** L8-11: tick since which a live arena animal has stood outside its shut enclosure. */
+  private readonly strays = new Map<number, number>();
   constructor(private readonly mission: Mission) {}
   private get w() { return this.mission.world; }
   get state(): L8ArenaState[] { return this.mission.l8!.state.arenas; }
@@ -213,8 +215,11 @@ export class L8BossArenas {
             elephant.emerging = true; elephant.infected!.path.length = 0; elephant.infected!.goal = -1;
             elephant.transform.yaw = -Math.atan2(player.transform.z - elephant.transform.z, player.transform.x - elephant.transform.x);
             const target = player.transform, dx = target.x - elephant.transform.x, dz = target.z - elephant.transform.z, d = Math.hypot(dx, dz) || 1;
-            this.start(elephant, 'elephant.charge', 60, d, 1.75, { x: dx / d, z: dz / d });
-            arena.nextAt = w.tick + 360;
+            // L8-11 (probe: this opening charge hit her 1.2 s after the engagement, 70 HP, while the camera was on Hale's cinematic):
+            // the wall breach is a story beat. It stops 3 m short of her and never damages her; the fight starts 4 s after it lands.
+            this.start(elephant, 'elephant.charge', 60, Math.max(0, d - 3), 1.75, { x: dx / d, z: dz / d });
+            arena.openingAttack = elephant.infected!.specialAttack!.attackId;
+            arena.nextAt = w.tick + 360; arena.graceAt = Math.max(arena.graceAt ?? 0, w.tick + 300);
           }
         }
         for (const e of live) e.infected!.arenaBoss!.engaged = !(arena.id === 'monkey' && e.infected!.arenaBoss!.slot === 6);
@@ -227,6 +232,23 @@ export class L8BossArenas {
       // Any authored animals that have not yet turned still belong to the
       // fixed encounter; make them hostile rather than opening around them.
       for (const e of healthy) w.npcs!.civilians.outbreak!.infect(e!, arena.carrier || 1);
+      // L8-11 (high browser run, P1 'Stuck 120 s on Kill zebras 3/4'): a retry respawns her in the entry doorway with the gate
+      // open until she is 5 m in; a zebra that chased her out through it was then shut outside, unseen and unreachable. An animal
+      // that stays outside its armed enclosure for 2 s is returned just inside the entry gate.
+      // (Not the monkeys: their leader waits in its house west of the primate gate until phase 2.)
+      if (arena.armed && entryGate && arena.id !== 'monkey' && arena.id !== 'flamingo') for (const e of live) {
+        // Outside = across the entry gate's fence line from the enclosure centre, near the gate (the zone is inset, and the zebra
+        // stampede lanes run along its edges, so the zone rectangle itself is not the fence).
+        const across = entryGate.halfX < entryGate.halfZ ? Math.sign(e.transform.x - entryGate.x) !== Math.sign(def.centre.x - entryGate.x)
+          : Math.sign(e.transform.z - entryGate.z) !== Math.sign(def.centre.z - entryGate.z);
+        if (!across || distance(e.transform, entryGate) > 14 || doorway(e) || e.infected!.specialAttack) { this.strays.delete(e.id); continue; }
+        const since = this.strays.get(e.id) ?? w.tick; this.strays.set(e.id, since);
+        if (w.tick - since < 120) continue;
+        const dx = def.centre.x - entryGate.x, dz = def.centre.z - entryGate.z, d = Math.hypot(dx, dz) || 1;
+        if (w.solids.relocate(e, { x: entryGate.x + dx / d * 4, z: entryGate.z + dz / d * 4, y: e.transform.y }, 'l8.arena-stray', 3)) {
+          e.infected!.path.length = 0; e.infected!.goal = -1; this.strays.delete(e.id);
+        }
+      }
       const pendingTurns = arena.ids.some(id => { const e = w.entities.get(id); return !!e?.infection || e?.civilian?.state === 'grabbed'; });
       const total = arena.ids.reduce((hp, id) => { const e = w.entities.get(id); return hp + (e?.civilian && e.health.current > 0 ? def.hp : Math.max(0, e?.health.current ?? 0)); }, 0);
       const halfDown = arena.ids.filter(id => { const e = w.entities.get(id); return e?.infected && e.health.current <= 0; }).length >= Math.ceil(def.count / 2);
@@ -254,6 +276,9 @@ export class L8BossArenas {
     }
     const stage = l8Route.find(r => r.id === arena.id)!;
     if (!stage.exit) return;
+    // L8-11 (browser runs reached the elephant yard at 25-30 HP after the gorilla; resting heals 2 HP/s, walking a third of that,
+    // and the long service lane is walked): a field kit lies on the lane 5 m before the yard gate, so she can enter the finale whole.
+    if (arena.id === 'gorilla') this.w.pickups!.spawn('medkit', { x: 96, z: 34 });
     this.mission.checkpoint(`cleared-${arena.id}`, { x: stage.exit.x, z: stage.exit.z });
     const next = l8Route[l8Route.findIndex(r => r.id === arena.id) + 1];
     if (next) this.mission.radio(next.clearedLine);
@@ -354,7 +379,7 @@ export class L8BossArenas {
     if (arena.id === 'zebra' || arena.id === 'elephant') {
       const progress = boss.motionProgress;
       if (!progress || b.specialAttack || distance(e.transform, progress) > .02) boss.motionProgress = { ...e.transform, at: w.tick };
-      else if (w.tick - progress.at >= 90) {
+      else if (w.tick - progress.at >= 90 && w.tick >= (arena.id === 'elephant' ? arena.graceAt ?? 0 : 0)) {
         // A blocked fence approach becomes a new, visible charge at the courier.
         // Never leave a large animal waiting indefinitely for its navigation goal.
         this.start(e, arena.id === 'elephant' ? 'elephant.charge' : 'zebra.stampede', 60, arena.id === 'elephant' ? 44 : 36, arena.id === 'elephant' ? 1.75 : .9);
@@ -391,7 +416,9 @@ export class L8BossArenas {
     if (arena.id === 'lion' && distance(e.transform, p.transform) <= 2.8 && w.tick >= boss.readyAt) {
       this.start(e, 'lion.swipe', 24, 0, 2.8); boss.readyAt = w.tick + 210; return true;
     }
-    if (arena.id === 'elephant' && !this.mission.state.states['hale-keys']) {
+    // L8-11: Hale's key beat can only fire in the first 30 ticks (LevelEightZoo); after that this opening loop re-charged her every
+    // ~4 s with no cooldown whenever Hale was absent or far, so it is limited to that window.
+    if (arena.id === 'elephant' && !this.mission.state.states['hale-keys'] && w.tick - arena.startedAt < 30) {
       const d = distance(e.transform, p.transform);
       // Hale remains with the survivor group outside the yard; the elephant
       // commits its opening breach charge toward the courier inside.
@@ -492,7 +519,7 @@ export class L8BossArenas {
     const lead = arena.ids.find(id => { const member = w.entities.get(id); return member && member.health.current > 0 && !member.infected?.arenaBoss?.roof && !member.infected?.arenaBoss?.traversal; }) === e.id;
     // r31-flamingo: the flock stays home until the courier comes (it used to chase her to the plaza, where the soldiers shot it before its title showed).
     if (arena.id === 'flamingo' && distance(p.transform, def.centre) > def.radius + 12) { this.orbit(e, arena, def.centre, 5); return true; }
-    if (lead && w.tick >= arena.nextAt) {
+    if (lead && w.tick >= arena.nextAt && (arena.id !== 'elephant' || w.tick >= (arena.graceAt ?? 0))) {
       arena.cycle++; arena.nextAt = w.tick + (arena.id === 'elephant' ? arena.phase === 2 && arena.wallHits === 0 ? 1080 : 1320 : arena.phase === 2 ? 300 : 420); this.beginCycle(e, arena);
     } else if (arena.id === 'lion' && arena.phase === 2 && boss.slot === 1 && w.tick >= boss.readyAt) {
       this.hunt(e, true); boss.readyAt = w.tick + 360;
@@ -770,13 +797,16 @@ export class L8BossArenas {
   private hit(e: EntitySnapshot, amount: number, stun: number): void {
     const w = this.w, a = e.infected!.specialAttack!, p = w.entities.get(1)!;
     if (a.hitIds.includes(1) || !w.combat!.query.visible(e.transform, p.transform)) return;
+    if (this.state.find(s => s.id === 'elephant')?.openingAttack === a.attackId) return;
     a.hitIds.push(1);
     // L8-11 (PO: 'the player must have a fair chance'): the herd runs one stampede abreast at 0.95 m spacing, so two or three
     // zebras reached her on the same tick (70 to 105 HP at once, high probe death 2). One stampede tramples her once.
     // A trampled courier is down 1.5 s; no rear kick lands in the 4 s after (the probe's deaths were stampede, then two kicks in 6 s).
     // L8-11 (low browser run: charge 70 then swipe 55 three seconds later, six deaths in a row from full HP): a charged courier
     // gets 5 s to rise and step clear before the trunk swipe.
-    if (a.move === 'elephant.charge') { const yard = this.state.find(s => s.id === 'elephant')!; yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 300); }
+    // Native probe (high, stand 4 m): a cycle charge 5.4 s after the first one, 70 + 70 HP from full. Any elephant hit now holds
+    // every next elephant move (charge or swipe) for 6 s, so she can rise, step clear and fire back.
+    if (a.move === 'elephant.charge' || a.move === 'elephant.swipe') { const yard = this.state.find(s => s.id === 'elephant')!; yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 360); }
     if (a.move === 'zebra.stampede') { const herd = this.state.find(s => s.id === 'zebra')!; herd.graceAt = Math.max(herd.graceAt ?? 0, w.tick + 240); }
     if (a.move === 'zebra.stampede') for (const id of this.state.find(s => s.id === 'zebra')!.ids) {
       const other = w.entities.get(id)?.infected?.specialAttack;
