@@ -6,7 +6,7 @@
  * This is a loading diagnostic; it does not certify gameplay or replace the L3 input proof.
  */
 import { launchBrowser } from '../browser-pool/client';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { newCampaign, preset, type CampaignSave, type Level } from '../../src/sim/progression/Campaign';
 import type { Game } from '../../src/Game';
