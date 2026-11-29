@@ -32,7 +32,7 @@ export class AcceptanceObserver {
   private l10FirstSightings: { id: number; seconds: number; archetype: string; state: string; speed: number; x: number; z: number }[] = [];
   private l10Seen = new Set<number>();
   private markers = new Map<string, { x: number; z: number; samples: number; maxDisplacement: number }>();
-  private markerChanges: { tick: number; step: string; marker: string | null; x?: number; z?: number }[] = [];
+  private markerChanges: { tick: number; step: string; marker: string | null; shown?: string; x?: number; z?: number }[] = [];
   private markerSignature = '';
   private corgi = { ids: new Set<number>(), targeted: 0, hit: 0, minimumHealthFraction: 1, samples: 0 };
   private phaseStarts: { phase: string; tick: number; live: number; civilians: number }[] = [];
@@ -237,11 +237,19 @@ export class AcceptanceObserver {
       if (!scale.peakCharacters || ids.length > scale.peakCharacters.ids.length) scale.peakCharacters = { tick: w.tick, ids };
     }
     const active = m.def.steps.filter(def => s.steps[def.id].status === 'active').map(def => def.id).join(',');
-    const anchor = markerAnchor(m), signature = `${active}|${s.marker}`;
-    if (signature !== this.markerSignature) { this.markerChanges.push({ tick: w.tick, step: active, marker: s.marker, ...(anchor ? { x: anchor.x, z: anchor.z } : {}) }); this.markerSignature = signature; }
-    if (anchor && s.marker) {
-      const record = this.markers.get(s.marker) ?? { x: anchor.x, z: anchor.z, samples: 0, maxDisplacement: 0 };
-      record.samples++; record.maxDisplacement = Math.max(record.maxDisplacement, distance(record, anchor)); this.markers.set(s.marker, record);
+    const anchor = markerAnchor(m);
+    // markerAnchor may display a different authored anchor object than the state marker names (L10's
+    // farmstead/restricted-zone markers point at the next uncollected story weapon). Key such a
+    // displayed destination by that authored anchor (object identity, never a position match), so
+    // each displayed destination is checked for being fixed while it is shown. Mutated or freshly
+    // computed anchors (L8 l8-route, L9 crash-approach) keep the state-marker key.
+    const own = s.marker ? m.def.anchors[s.marker] : undefined;
+    const shownAnchor = anchor && s.marker && anchor !== own ? Object.entries(m.def.anchors).find(([, value]) => value === anchor)?.[0] : undefined;
+    const key = shownAnchor ? `${s.marker}@${shownAnchor}` : s.marker, signature = `${active}|${key}`;
+    if (signature !== this.markerSignature) { this.markerChanges.push({ tick: w.tick, step: active, marker: s.marker, ...(shownAnchor ? { shown: shownAnchor } : {}), ...(anchor ? { x: anchor.x, z: anchor.z } : {}) }); this.markerSignature = signature; }
+    if (anchor && key) {
+      const record = this.markers.get(key) ?? { x: anchor.x, z: anchor.z, samples: 0, maxDisplacement: 0 };
+      record.samples++; record.maxDisplacement = Math.max(record.maxDisplacement, distance(record, anchor)); this.markers.set(key, record);
     }
     if (s.runOutUntil !== undefined) {
       this.runOut ??= { tick: w.tick, until: s.runOutUntil, minimumInvulnerableUntil: player.survivor!.invulnerableUntil };
