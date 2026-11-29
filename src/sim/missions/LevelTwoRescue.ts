@@ -18,6 +18,8 @@ const TICKS = 60, ticks = (s: number) => Math.round(s * TICKS);
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
 const ESCAPE_PREPARE_M = 12, ESCAPE_PREPARE_LEAD_S = 15;
+/** The marked checkpoint ring (anchor l2-gate-inside, radius 3 in levels/L2/mission.ts). */
+const RING = [79.5, 30] as const;
 /** Market openings (front east, loading south) and the checkpoint entrances (main gate, north and south side gates). */
 const WALLS: Record<string, CoverWall> = {
   'door-front': { x: -51.3 + l2.marketShiftX, y: .9, z: -42.2, halfX: .2, halfY: .9, halfZ: 4.6 },
@@ -724,7 +726,9 @@ export class LevelTwoRescue {
         // with whatever stands.
         const streetPending = s.pending.some(q => q.id === 0 && (q.door.startsWith('l2-street-edge-') || q.door.startsWith('l2-route-edge-')));
         const backstop = tick - s.doorsOpenAt >= ticks(l2.rescue.radioAfterS + 45);
-        if ((radioDue || away && escapeReady) && (!streetPending || backstop)) {
+        // The courier standing at the marked checkpoint spot never waits for the street census: the call goes out at once.
+        const atCheckpoint = this.inZone(player.transform);
+        if (atCheckpoint || (radioDue || away && escapeReady) && (!streetPending || backstop)) {
           s.radioAt = tick; s.phase = 'escape';
           // The collapse window has ended. Free only safely distant actors so
           // prepared street groups can complete the bridge census at radio.
@@ -894,7 +898,12 @@ export class LevelTwoRescue {
       (s.lurkers ??= []).push(id);
     }
   }
-  private inZone(p: Point): boolean { const [z0, z1] = l2.checkpoint.gateZ; return p.x >= l2.checkpoint.gateX + .6 && p.z >= z0 + .3 && p.z <= z1 - .3; }
+  /** The crossing registers anywhere on the marked ring (l2-gate-inside) or in the gate opening beyond the line: no narrower hidden trigger. */
+  private inZone(p: Point): boolean {
+    const [z0, z1] = l2.checkpoint.gateZ, [rx, rz] = RING;
+    const ring = Math.hypot(p.x - rx, p.z - rz) <= 3 && p.x >= l2.checkpoint.gateX + .5;
+    return ring || (p.x >= l2.checkpoint.gateX + .6 && p.z >= z0 + .3 && p.z <= z1 - .3);
+  }
   private checkpointGate(tick: number, player: EntitySnapshot): void {
     const s = this.s;
     if (!s.radioAt || s.phase === 'done') return;
