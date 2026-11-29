@@ -602,9 +602,12 @@ export class LevelTenEncounters {
         // old hunters fill the cap and every later authored ambush is starved.
         const scareReserve = assault ? pendingScares : Math.max(1, pendingScares);
         // L10-04 route budget: an authored cohort member defers (its stable slot waits) while the route already holds
-        // the budgeted number of ordinary infected. The assault's opening wave staged before the console press shares
-        // the same budget; once the charge runs, the assault keeps its own reserved finale crowd.
-        if ((!assault || !mission.state.states['charge-active']) && this.ordinaryAlive() >= cureRouteBudget - cureBeatHeadroom) continue;
+        // the budgeted number of ordinary infected. The assault (its apron-staged opening wave included) is the finale and keeps
+        // its own reserved crowd (L10-04: "finale is the only crowd fight"; L10-11 needs that opening fight at the console).
+        if (!assault && this.ordinaryAlive() >= cureRouteBudget - cureBeatHeadroom) continue;
+        // L10-11: the apron-staged opening wave tops up to the final assault bound (14 low / 22 high living ordinary infected),
+        // counting the route stragglers who followed her in, so the finale never starts above its own crowd bound.
+        if (assault && !mission.state.states['charge-active'] && ai.active.filter(e => !e.infected?.pursuit && e.health.current > 0).length >= (ai.director.tier === 'low' ? 14 : 22)) continue;
         if (this.state.spawned[key] || !ai.pool.length || ai.director.count >= ai.director.cap - ai.director.reserved + (assault ? this.assaultReservation : 0) - ai.director.pendingTurns - scareReserve) continue;
         if (slot.archetype === 'infected.dog' && ai.active.filter(e => e.archetype === slot.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= (assault ? 4 : 2)) continue;
         if (assault && slot.archetype === 'infected.brute' && ai.active.filter(e => e.archetype === slot.archetype && e.health.current > 0).length >= 2) continue;

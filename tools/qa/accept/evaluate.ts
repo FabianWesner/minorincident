@@ -538,7 +538,8 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       number('L10-02', 'Mega first widest-frame sighting', story?.firstMegaVisibleSeconds, 0, 180);
       number('L10-02', 'distinct route sections with close Mega encounters', story?.closeSections.length, 3, Infinity);
       add('L10-03', 'native story route reaches credits', receipt.run, 'unprotected ordinary-input completion', competent ? !!receipt.run?.completed : undefined);
-      number('L10-03', 'route duration near fifteen-minute target', competent && receipt.run?.completed ? receipt.run.time : null, 600, 1200);
+      // PO 2026-11-29: the clock runs from level start to the cure release; the post-release epilogue (like the credits) is story, not route.
+      number('L10-03', 'route duration near fifteen-minute target', competent && receipt.run?.completed ? (observation.release ? observation.release.tick / 60 : receipt.run.time) : null, 600, 1200);
       number('L10-04', 'ordinary route concurrent bound', story?.outsideAssaultPeak, 0, 15);
       add('L10-04', 'infected move before first widest-frame entry', story, 'nonempty observed census; zero first-entry idle actors', story?.seen ? story.idleEntries.length === 0 : undefined);
       add('L10-09', 'natural hangar handoff restores full selectable arsenal', story?.fullArsenal, 'exactly the ten issued hangar weapons present in LEFT/RIGHT racks', competent && state.states['cure-installed'] ? story?.fullArsenal : undefined);

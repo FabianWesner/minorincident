@@ -278,7 +278,11 @@ export class AcceptanceObserver {
     if (w.scenario === 'L10') {
       const story = this.l10Story;
       const ordinary = alive.filter(e => !e.infected?.pursuit).length;
-      if (s.states['charge-active']) story.assaultPeak = Math.max(story.assaultPeak, ordinary);
+      // L10-04 "finale is the only crowd fight": the finale starts on the cure installation's apron (within holdRadius - 20 of the
+      // console), where the assault's opening wave pre-stages, not only once the charge runs (orchestrator 2026-11-29).
+      const consoleAt = w.missions?.def.anchors['cure-console'], courierAt = w.entities.get(1)?.transform;
+      const onApron = !!consoleAt && !!courierAt && Math.hypot(courierAt.x - consoleAt.x, courierAt.z - consoleAt.z) <= finale.holdRadius - 20;
+      if (s.states['charge-active'] || onApron || s.states['cure-installed']) story.assaultPeak = Math.max(story.assaultPeak, ordinary);
       else story.outsideAssaultPeak = Math.max(story.outsideAssaultPeak, ordinary);
       for (const e of alive) {
         if ((e.motion?.speed ?? 0) > .1) this.l10Moved.add(e.id);
