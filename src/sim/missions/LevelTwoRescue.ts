@@ -1,7 +1,7 @@
 import { L2TruckDrive } from '../vehicles/L2TruckDrive';
 import { Rng } from '../../core/Rng';
 import { l2, l2Station, l2StationLooks, l2Truck, l2TruckRoute, l2WeaponPickup, type GlassRole } from '../../data/l2';
-import { Outbreak } from '../outbreak/Outbreak';
+import { Outbreak, ownsTurnSlot } from '../outbreak/Outbreak';
 import { allyState } from '../outbreak/Allies';
 import { seatAnchor } from '../npc/seats';
 import { groundAgent } from '../locomotion/AgentMotion';
@@ -460,7 +460,7 @@ export class LevelTwoRescue {
     for (const a of s.ambush) if (!a.id && tick >= a.at) {
       // Future arrivals wait behind two real conversion slots. Once firefighters
       // turn, their freed reservation admits the deferred members of this same wave.
-      const turning = [...this.world.entities.iterate()].filter(e => !!e.infection).length;
+      const turning = [...this.world.entities.iterate()].filter(ownsTurnSlot).length;
       if (this.world.infected!.director.count + turning >= this.world.infected!.director.cap - this.firefighterTurnReserve()) continue;
       // Each street runs at the exit nearest to it (the crowd streaming out), not at the courier.
       const [x, z] = l2.rescue.ambushRush[a.door] ?? [-46.5, -38], id = this.emerge(a.door, { x, z });

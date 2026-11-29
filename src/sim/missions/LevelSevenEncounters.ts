@@ -1,5 +1,5 @@
 import { allyState, readyCarriedAlly } from '../outbreak/Allies';
-import { Outbreak } from '../outbreak/Outbreak';
+import { Outbreak, ownsTurnSlot } from '../outbreak/Outbreak';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
@@ -310,7 +310,7 @@ export class LevelSevenEncounters {
   /** Run before AI so external explosion fixtures and combat ticks share the same active-pool cap. */
   reserveSlots(): void {
     const ai = this.world.infected!;
-    const turning = this.state.roster.reduce((n, r) => n + (this.world.entities.get(r.id)?.infection ? 1 : 0), 0);
+    const turning = this.state.roster.reduce((n, r) => { const e = this.world.entities.get(r.id); return n + (e && ownsTurnSlot(e) ? 1 : 0); }, 0);
     ai.director.reserved = Math.max(0, ai.active.length - ai.director.count);
     ai.director.pendingTurns = turning;
   }
