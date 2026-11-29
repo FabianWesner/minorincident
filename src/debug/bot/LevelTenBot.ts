@@ -6,6 +6,7 @@ import { Walker } from './Walker';
 import { isMega } from '../../data/megaPresentation';
 import { finale as arena } from '../../data/l10Finale';
 import { cureCorgiToy, cureEscapeGaps } from '../../data/l10Story';
+import { cureWeaponPickups } from '../../levels/L10/encounters';
 
 /** The existing L10 sim policy, available to browser diagnostics through bot.start. */
 export class LevelTenBot {
@@ -71,9 +72,18 @@ export class LevelTenBot {
       return f;
     }
     const released = !!mission.state.states['cure-released'];
+    // G-10: story finds are taken on approach at <=1.5 m, inside the 2 m route tolerance, so a
+    // weapon waypoint is passed only once its find is in the rack (or the bot stood on it).
+    const owned = (id: string) => [...(player.weapons?.LEFT.rack ?? []), ...(player.weapons?.RIGHT.rack ?? [])].some(slot => slot.id === id);
+    const pendingFind = (point: readonly number[]) => {
+      const find = cureWeaponPickups.find(pickup => cure.anchors[pickup.anchor] === point);
+      if (!find || owned(find.action)) return null;
+      const live = [...w.entities.iterate()].find(e => e.pickup && 'actionId' in e.pickup && e.pickup.actionId === find.action && Math.hypot(e.transform.x - point[0], e.transform.z - point[1]) < 4);
+      return live ? { x: live.transform.x, z: live.transform.z } : { x: point[0], z: point[1] };
+    };
     while (this.waypoint < this.route.length) {
-      const point = this.route[this.waypoint], toy = point[0] === cureCorgiToy.x && point[1] === cureCorgiToy.z;
-      if (distance({ x: point[0], z: point[1] }) >= (toy ? 1.2 : 2)) break;
+      const point = this.route[this.waypoint], toy = point[0] === cureCorgiToy.x && point[1] === cureCorgiToy.z, find = pendingFind(point);
+      if (distance(find ?? { x: point[0], z: point[1] }) >= (toy ? 1.2 : find ? .8 : 2)) break;
       this.waypoint++;
     }
     let goal = anchor;
@@ -82,7 +92,10 @@ export class LevelTenBot {
     // its far side; distant pursuit still stays anchored to the arena.
     const bossMarker = mission.def.anchors['cure-mega'];
     if (active.id === 'mega' && bossMarker && Math.hypot(bossMarker.x - anchor.x, bossMarker.z - anchor.z) <= arena.holdRadius) goal = bossMarker;
-    if (!released && !finale && this.waypoint < this.route.length && this.route[this.waypoint][0] < anchor.x - 2) goal = { x: this.route[this.waypoint][0], z: this.route[this.waypoint][1], radius: 2 };
+    if (!released && !finale && this.waypoint < this.route.length && this.route[this.waypoint][0] < anchor.x - 2) {
+      const find = pendingFind(this.route[this.waypoint]);
+      goal = find ? { ...find, radius: .5 } : { x: this.route[this.waypoint][0], z: this.route[this.waypoint][1], radius: 2 };
+    }
     if (released) goal = { x: anchor.x + (tick % 600 < 300 ? 12 : -12), z: anchor.z, radius: 1 };
     f.move = this.walker.step(w, goal, .8, `${active.id}-${this.waypoint}`, active.id === 'release') ?? f.move;
     f.interact = !released && tick % 60 < 45 && distance(anchor) <= anchor.radius;

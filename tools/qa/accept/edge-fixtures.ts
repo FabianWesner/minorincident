@@ -285,7 +285,9 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         authoredMacheteCount: cureWeaponPickups.filter(pickup => pickup.action === 'weapon.machete').length,
       };
       observations['L10/crash-site-machete'] = value;
-      const beforePickup = [...initialRacks.LEFT, ...initialRacks.RIGHT].every(id => id === 'weapon.fists');
+      // Unarmed = the two innate actions (fists LEFT, kick RIGHT: Combat.setLoadout's empty-side fallback),
+      // as L9-08 already reads it since 726e0c61; the kick is not a weapon find.
+      const beforePickup = [...initialRacks.LEFT, ...initialRacks.RIGHT].every(id => id === 'weapon.fists' || id === 'weapon.kick');
       add('L10-05', 'crash-site machete is a visible, walkable one-time pickup within ~6 m of the unarmed start', value,
         'both racks fists-only; one machete ≤6 m, clear walk and sight; picked up within 1 s without health loss; no barn copy or respawn',
         beforePickup && distance <= 6 && navClear && lineOfSight && !!collection.value && collection.value.tick <= 60 && collection.count === 1 &&

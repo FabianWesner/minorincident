@@ -385,9 +385,10 @@ export class LevelTenEncounters {
     for (const pickup of cureWeaponPickups) {
       const at = cure.anchors[pickup.anchor];
       if (weapons[pickup.id] || !at || !chunks.resident(...at)) continue;
-      // Roadline story finds must survive ordinary walking past the prop; the
-      // old 0.6 m trigger was narrower than the bot's 2 m waypoint tolerance.
-      weapons[pickup.id] = w.combat!.pickups.spawn(pickup.action, { x: at[0], z: at[1] }, false, { retain: true, reachM: pickup.anchor === 'crash-machete' ? 1.5 : 4.5 });
+      // Story finds are taken on approach at the G-10 ground reach (1.5 m, PO 10-31
+      // "just take it when I come close"); the old 4.5 m trigger collected them from
+      // well outside the row (L10 receipts 4.4-4.5 m) and the 0.6 m default was too tight.
+      weapons[pickup.id] = w.combat!.pickups.spawn(pickup.action, { x: at[0], z: at[1] }, false, { retain: true, reachM: 1.5 });
     }
     if (!this.state.convoyBarrels && cureConvoyBarrels.every(([x, z]) => chunks.resident(x, z)))
       this.state.convoyBarrels = cureConvoyBarrels.map(([x, z]) => w.hazards!.spawn('barrel', { x, z }));
