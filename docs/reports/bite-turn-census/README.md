@@ -55,7 +55,82 @@ No death by gunfire, vehicle or hazard of an attacked human appeared in these se
 
 Also not turning but not exceptions: `killed-while-turning` rows in L2 (14 of them across runs) are the same cap rule (ai.spawn "Infected concurrency cap reached" at count == cap); `Outbreak.rise` kills the victim in its catch.
 
-## Proposed fixes (not implemented)
+## Implemented 2026-11-29 (lane bite-turn): attacked humans turn
+
+Orchestrator decision: bitten or killed-by-infected humans turn, as the standard rule. `tables.md` now holds the AFTER tables (BEFORE tables: git history, commit c4d68237); the headline table at the top of this file is BEFORE.
+
+What changed (`src/sim/outbreak/Outbreak.ts` unless noted):
+- **F1, one seam** `Outbreak.fatalByInfected(victim, sourceId)`: an infected blow that empties a human (civilian with `l1`, not corgi/pet, not story-protected, not finished) starts the same-entity ~3 s turn with HP held at 1. Called from `Damage.apply` for every infected source (E1 Alpha on soldiers, E3 brute charge / zebra kick / lion pounce knockdowns) and from `InfectedSystem.hitL3Officer` (E2). Infected blows no longer land on a body that is already turning (`Damage.ts`; they were "finishing" turning soldiers on the ground). The L7 roster already counts `infection/infected` as `turned` (LevelSevenEncounters.ts:378-379), so no change there.
+- **F2, no kill at the cap.** Every bite emits `turns: true` and starts the turn (`bite`, `externalBite`, `InfectedSystem.endBite`; the duplicate cap formula and `recentTurns` are gone). At the rise the body needs a director slot (`riseSlot`): without one it stays down with open eyes (`InfectionState.holdUntil`), retries once a second and rises as soon as a slot frees; after `holdS = 30` s without one it stays dead (body persists). An `ai.spawn` failure inside `rise` takes the same wait. A bite with no room at all waits from the start and does not own a slot. The player can still finish a waiting body (unchanged rule: melee/bullet on a down, glowing-eyed civilian).
+- **Slot accounting and priority (caps unchanged):** living + reserved + slot-owning turns stay within the cap (L4-04). Announced/authored arrivals keep their `director.reserved` slots ahead of waiting turns (L2 route crowd, L4 cohorts, L6 breaches); a waiting body does not count as a pending turn (`ownsTurnSlot`, used for `pendingTurns` in L2/L4/L6/L7/L8). L2's two firefighter slots work as before. L1: the garage house reservation binds only once the house is picked; then the residents outrank waiting turns and make room themselves.
+- **Making room at a full cap (cap and living count unchanged):** in strict levels except L4, the downed infected that would get up last stays down for good so a waiting human can rise (`yieldDownedSlot`). In L1 a street infected more than 30 m away, off-screen and not hunting retires for a waiting turn or a garage resident (`retireForTurn`, the rule L4/L6 already use for their cohorts).
+- **L4 get-up (`InfectedSystem.recover`):** any covered L4 get-up waits for a clear footprint. Inside the plaza perimeter, after 2 s it shifts to a clear spot within 1 m instead. Seed-1 LOW and HIGH bot runs had failed the collision invariant (a sprinter got up inside a butcher). Waiting everywhere dropped the L4-06 plaza minimum to 20. Shifting everywhere broke the LOW perimeter routing contract in `l4-contact.test.ts`.
+- Census tool: new outcome `cap-timeout` (waited 30 s, no slot); `tools/qa/diag/bite-turn-headline.mjs` prints the table below.
+
+### AFTER (final commit): humans an infected attacked, seed 1 (zoo animals and story-protected-only excluded)
+
+| level | policy | tier | attacked | turned | cap-timeout | killed-while-turning | died-no-turn | survived | run |
+|---|---|---|--:|--:|--:|--:|--:|--:|---|
+| L1 | bot | high | 48 | 29 | 0 | 0 | 0 | 19 | complete |
+| L1 | bot | low | 32 | 20 | 0 | 0 | 0 | 12 | complete |
+| L1 | passive | high | 48 | 29 | 0 | 0 | 0 | 19 | complete |
+| L1 | passive | low | 32 | 20 | 0 | 0 | 0 | 12 | complete |
+| L2 | bot | high | 51 | 26 | 24 | 0 | 0 | 1 | complete |
+| L2 | bot | low | 46 | 17 | 25 | 0 | 0 | 4 | complete |
+| L2 | passive | high | 57 | 16 | 37 | 0 | 0 | 4 | tick-budget |
+| L2 | passive | low | 46 | 18 | 24 | 0 | 0 | 4 | complete |
+| L3 | bot | high | 9 | 6 | 0 | 0 | 0 | 3 | complete |
+| L3 | bot | low | 8 | 5 | 0 | 0 | 0 | 3 | complete |
+| L3 | passive | high | 10 | 10 | 0 | 0 | 0 | 0 | tick-budget |
+| L3 | passive | low | 10 | 10 | 0 | 0 | 0 | 0 | tick-budget |
+| L4 | bot | high | 58 | 12 | 24 | 6 | 0 | 16 | complete |
+| L4 | bot | low | 31 | 7 | 11 | 3 | 0 | 10 | complete |
+| L4 | passive | high | 49 | 9 | 24 | 0 | 0 | 16 | complete |
+| L4 | passive | low | 31 | 5 | 15 | 0 | 0 | 11 | complete |
+| L5 | bot | high | 0 | 0 | 0 | 0 | 0 | 0 | complete |
+| L5 | bot | low | 0 | 0 | 0 | 0 | 0 | 0 | complete |
+| L5 | passive | high | 2 | 2 | 0 | 0 | 0 | 0 | tick-budget |
+| L5 | passive | low | 2 | 2 | 0 | 0 | 0 | 0 | tick-budget |
+| L6 | bot | high | 11 | 6 | 0 | 0 | 0 | 5 | complete |
+| L6 | bot | low | 11 | 6 | 0 | 0 | 0 | 5 | complete |
+| L6 | passive | high | 28 | 23 | 5 | 0 | 0 | 0 | complete |
+| L6 | passive | low | 28 | 23 | 5 | 0 | 0 | 0 | complete |
+| L7 | bot | high | 32 | 5 | 0 | 0 | 0 | 27 | complete |
+| L7 | bot | low | 34 | 8 | 0 | 0 | 0 | 26 | complete |
+| L7 | passive | high | 40 | 19 | 0 | 0 | 0 | 21 | mission-failed |
+| L7 | passive | low | 35 | 20 | 0 | 0 | 0 | 15 | complete |
+| L8 | bot | high | 23 | 18 | 0 | 0 | 0 | 5 | complete |
+| L8 | bot | low | 7 | 6 | 0 | 0 | 0 | 1 | complete |
+| L8 | passive | high | 21 | 14 | 0 | 0 | 0 | 7 | tick-budget |
+| L8 | passive | low | 21 | 16 | 0 | 0 | 0 | 5 | tick-budget |
+| L9 | bot | high | 0 | 0 | 0 | 0 | 0 | 0 | complete |
+| L9 | bot | low | 0 | 0 | 0 | 0 | 0 | 0 | complete |
+| L9 | passive | high | 0 | 0 | 0 | 0 | 0 | 0 | complete |
+| L9 | passive | low | 0 | 0 | 0 | 0 | 0 | 0 | complete |
+| L10 | bot | high | 0 | 0 | 0 | 0 | 0 | 0 | tick-budget |
+| L10 | bot | low | 0 | 0 | 0 | 0 | 0 | 0 | tick-budget |
+| L10 | passive | high | 0 | 0 | 0 | 0 | 0 | 0 | tick-budget |
+| L10 | passive | low | 0 | 0 | 0 | 0 | 0 | 0 | tick-budget |
+
+BEFORE -> AFTER (bot runs, turned/attacked): L1 low 0/30 -> 20/32, high 14/46 -> 29/48; L2 low 1/44 -> 17/46, high 3/49 -> 26/51; L3 4/8 -> 5/8, 5/9 -> 6/9; L4 low 6/32 -> 7/31, high 9/63 -> 12/58; L6 6/12 -> 6/11; L7 low 2/34 -> 8/34, high 2/35 -> 5/32; L8 low 6/7 -> 6/7, high 11/13 -> 18/23. `died-no-turn` (E1/E2/E3 HP deaths) is now 0 in every run (before: up to 5 per run). `killed-while-turning` is now only the player finishing a turning body (army MG / fire axe from #1 in L4). `survived` = grabbed or hit, then rescued, and still alive.
+
+What still keeps humans from turning is the 30 s cap timeout (a design consequence of "do not raise caps, authored arrivals keep their slots"):
+- **L2:** 24-37 per run. The level holds its cap (60 high / 30 low) with the authored route crowd from radio onward. Variant tried: turns outrank route arrivals. It reached bot high 44/56 and low 36/44, but L2-11 low dropped to 2 groups of 4 at radio (target >= 3, main 3), so it was rejected. Every L2 infected is authored, so the L1 retire swap has no candidates.
+- **L4:** 11-24 per run. The war cap (80 low / 160 high) is filled with living infected plus reserved cohorts. Variant tried: turns use L4's reservation (51/69 high). It broke L4-06 (plaza minimum 20 vs >= 40), and its bite-time pending turns broke L4-04 (living + reserved + pending 81-82 > 80), so it was rejected.
+- **L6 passive:** 5 of 28. Breach cohorts keep their reservation. In the bot runs every attacked survivor turns or survives.
+- Turning more in L2/L4 needs a larger cap or fewer authored arrivals. That is a PO/orchestrator call.
+
+### Gates (final commit)
+- `node --import tsx/esm tools/qa/threat-audit.ts` (full, all levels): **0 flags** (L4-06 HIGH plaza minimum 43).
+- `qa:accept --skip-browser`: **L1** 0 fresh failing (L1-14 garage residents 10 both tiers). **L2**: only L2-12 FAIL, as on main (L2-11 low 3 groups of 4, high 4). **L4**: only L4-07 FAIL, as on main (bounded-path share low 80 / high 63.8 / high stationary 89.5); L4-04 PASS. These three were run on the final commit. **L3** (L3-06, L3-16 FAIL as on main), **L6** (0 failing), **L7** (L7-01 FAIL as on main, physical-pickup frame gate) and **L8** (L8-02 FAIL as on main) were run on commit 3d554093, before the last slot-accounting change. **L8-06 HIGH** reachable share 0 also fails on main 8dd0bc44 at the same clause: one searching runner behind a fence (verified with a main run).
+- Tests: `tests/engine/l4-contact.test.ts` extended (a fatal brute hit turns a pedestrian; with no slot the body waits with open eyes, then rises). Remote default project: 25/27 files. The two failures, vehicles (L8 marker) and render-contracts (missing `assets/inf.flamingo/model.skin.glb`), also fail on main.
+
+### Open
+- L2/L4 cap timeouts (above).
+- L5, L9, L10: these seeds still have no infected attack on a human (L9/L10 actors are story-protected).
+- The L3/L6/L7/L8 acceptance runs predate the final slot-accounting commit (ce52fb42). Re-run them before merging if you want final-commit receipts.
+
+## Proposed fixes (as written before the implementation)
 
 **F1 (E1, E2, E3): fatal infected HP hit on a human routes through `Outbreak.infect`.** One seam: add `Outbreak.fatalByInfected(victim, sourceId): boolean` that returns true when it started a conversion (`!isCorgi && !storyProtected && !infection && !infected`, `canTurn(victim)`), setting `health.current = 1` first (so Damage's `target.health.current <= 0` early-return and `physicalHuman` do not treat it as dead during the 3 s), then `infect(victim, sourceId)` (same entity, 3 +/- 0.5 s). Call it in place of `state = 'finished'` at Damage.ts:286 and :289 when `source.infected`, and in `hitL3Officer` (InfectedSystem.ts:1528) for the officer's last hit. If `canTurn` is false it falls through to today's `finished` (cap rule), and `TURNED_ALLY_HP` (soldier 1.5x, officer 1.25x) already applies on rise. About 25 lines, no new state.
 Risks: (a) cap pressure: L4 and L7 soldiers already hit the war cap so most would still die there; adding their turns raises `turning` and can push L4/L7 director cap faster (`strict` director, `pendingTurns`); (b) L3 "Zombies will win against police" and L4 war balance rows depend on soldier/officer attrition, and L7 counts alive soldiers/evacuees for rows (acceptance L7 rows, `l7Encounters.state.roster` marks `dead` when `civilian.state === 'finished'` or health <= 0, LevelSevenEncounters.ts:378; with F1 the roster entry would flip while the body is infected, so the roster check must also treat `e.infection || e.infected` as dead, as LevelSevenDeparture.ts:212 already does); (c) `qa:threat` and `qa:accept` L3/L4/L7 must be re-run, soldiers that rise are extra threats; (d) zoo keepers (L8) rise as infected humans with the infected.runner pool entry, not animals.
