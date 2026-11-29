@@ -1,7 +1,7 @@
 import { actorRadius } from '../world/SolidRegistry';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { readyCarriedAlly, allyState } from '../outbreak/Allies';
-import { Outbreak } from '../outbreak/Outbreak';
+import { Outbreak, ownsTurnSlot } from '../outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
 import { seatAnchor } from '../npc/seats';
 import { leaveSeat } from '../npc/MorningRoutines';
@@ -496,7 +496,7 @@ export class LevelSixSubway {
     w.infected!.director.reserved=(s.entries??[]).reduce((n,e)=>n+(e.warnedAt&&(!e.closedAt||e.brokenAt)&&
       (s.phase!=='retreat'&&s.phase!=='exit'||l6Doors[e.door].x>=s.leaderX-20&&l6Doors[e.door].x<=s.leaderX+40)?e.remaining:0),0)+(s.arrivals?.remaining??(s.phase==='shelter'||s.phase==='first'?l6.breach.secondCount:0));
     if(s.phase==='retreat'||s.phase==='exit')w.infected!.director.reserved+=l6.pressure.group;
-    let turning=0;for(const e of w.entities.iterate())if(e.infection&&!e.infected)turning++;
+    let turning=0;for(const e of w.entities.iterate())if(ownsTurnSlot(e))turning++;
     w.infected!.director.pendingTurns=turning;
     // A retry can restore a checkpoint captured on the transition tick. Keep the
     // phase and roster invariant aligned: once retreat has begun, no survivor is

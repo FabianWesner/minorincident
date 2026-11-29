@@ -9,7 +9,7 @@ import { l4, l4ArrivalRoster, l4InfectedArchetypes, l4InfectedLooks, l4Firefight
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { l4AlphaEmergence } from '../../levels/L4/layout';
 import { infectedDef } from '../../data/infected';
-import { Outbreak } from '../outbreak/Outbreak';
+import { Outbreak, ownsTurnSlot } from '../outbreak/Outbreak';
 import { populateGrove } from '../outbreak/Population';
 import { allyState } from '../outbreak/Allies';
 import { emitEngine, stopEngine } from '../vehicles/ConvoySound';
@@ -109,7 +109,7 @@ export class LevelFourWar {
     const wanted = l4.alphas.count[this.low ? 'low' : 'high'] - s.alphaIds.length + streets + pockets + this.spearheadNeed() + collapse;
     // A bitten human already owns a future slot; scripted emergence must count
     // it just as the ordinary spawn director does (otherwise streets deadlock).
-    let turning = 0; for (const e of this.world.entities.iterate()) if (e.infection && !e.infected) turning++;
+    let turning = 0; for (const e of this.world.entities.iterate()) if (ownsTurnSlot(e)) turning++;
     ai.director.pendingTurns = turning;
     // Pending authored cohorts keep their quotas; only free living capacity can
     // be reserved. A recovering body never creates extra low-tier capacity.

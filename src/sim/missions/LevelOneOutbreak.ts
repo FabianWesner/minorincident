@@ -347,8 +347,8 @@ export class LevelOneOutbreak {
     return e.id;
   }
 
-  private pendingTurns(waiting = true): number {
-    let n = 0; for (const e of this.mission.world.entities.iterate()) if (e.infection && (waiting || e.infection.holdUntil === undefined)) n++; return n;
+  private pendingTurns(): number {
+    let n = 0; for (const e of this.mission.world.entities.iterate()) if (e.infection) n++; return n;
   }
 
   /** Small, fixed street groups (PO 10-10), using L3's off-screen population and wander leash.

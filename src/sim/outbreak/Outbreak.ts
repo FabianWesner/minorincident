@@ -27,6 +27,9 @@ export const cowerThreatM = 15;
 const phaseS = { stagger: .5, eyes: .7, rise: .6 } as const;
 /** PO 11-29: longest wait (s) of a turned body for a free infected slot before it stays dead. */
 export const holdS = 30;
+/** A transformation that still owns its future director slot. A body waiting at the cap (holdUntil) does not:
+ * announced/authored arrivals outrank it, and it rises only into a slot nobody else is owed. */
+export const ownsTurnSlot = (e: EntitySnapshot): boolean => !!e.infection && !e.infected && e.infection.holdUntil === undefined;
 /** Skin blend toward ash-green at the end of the collapse (section 5.7: 0 to 40 %). */
 const skinBlend = .4;
 const mobile = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
@@ -624,8 +627,9 @@ export class Outbreak {
     if (!this.aiBites() && this.world.tick % 2 === e.id % 2) this.contact(e);
   }
   /** PO 2026-11-29 ("attacked -> they become zombies themselves"): a body may rise when the director has a free slot.
-   * Conversions may use the director's `reserved` headroom (authored arrivals wait); only L2's two firefighter
-   * slots stay held for the crew during the rescue window. */
+   * Announced/authored arrivals keep their `reserved` slots (L2 route crowd, L4 cohorts, L6 breaches, L1 garage house);
+   * a turn waits behind them (transform). L1's house reservation only binds once the house is picked, and L2's two
+   * firefighters may use every slot during the rescue window, as before. */
   private riseSlot(victim: EntitySnapshot): boolean {
     const ai = this.world.infected!;
     const l2 = this.world.missions?.state.l2;
@@ -636,9 +640,8 @@ export class Outbreak {
     // L2 reserves two of the already-authored rescue arrivals for firefighter
     // conversions. Other pedestrians cannot consume that headroom first.
     const crewSlots = rescueTurns ? Math.max(0, 2 - crewTurns) : 0;
-    // L1: once the garage house is picked, its residents (L1-14) keep their reserved slots; before that a turn may use them.
-    const houseSlots = this.world.scenario === 'L1' && this.world.missions?.state.l1?.house?.house ? ai.director.reserved : 0;
-    const reserved = (rescueTurns && l2!.crewIds.includes(victim.id) ? 0 : crewSlots) + houseSlots;
+    const authored = this.world.scenario === 'L1' && !this.world.missions?.state.l1?.house?.house ? 0 : ai.director.reserved;
+    const reserved = rescueTurns && l2!.crewIds.includes(victim.id) ? 0 : authored + crewSlots;
     if (!ai.pool.length) return false;
     const count = ai.director.count, limit = ai.director.cap - reserved;
     if (count < limit) return true;
@@ -650,7 +653,8 @@ export class Outbreak {
    * human outranks that get-up: the ordinary downed body that would get up last stays down for good (corpses persist),
    * and its slot goes to the rising human. The living count and the cap are unchanged. */
   private yieldDownedSlot(): boolean {
-    const ai = this.world.infected!; if (!ai.director.strict || ai.director.downedExcluded) return false;
+    // L4 keeps its recovering war horde (L4-06 plaza population); its turns wait for genuinely free slots.
+    const ai = this.world.infected!; if (!ai.director.strict || ai.director.downedExcluded || this.world.scenario === 'L4') return false;
     let pick: EntitySnapshot | undefined;
     for (const a of ai.active) {
       const b = a.infected;
