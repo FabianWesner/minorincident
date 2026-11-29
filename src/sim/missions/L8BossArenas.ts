@@ -14,7 +14,7 @@ export interface L8ArenaState {
   id: L8BossId; ids: number[]; carrier: number; phase: 0 | 1 | 2 | 3; startedAt: number; endedAt: number;
   nextAt: number; cycle: number; wallHits: number;
   /** L8-11: no close-range follow-up (zebra rear kick, elephant swipe) before this tick. */
-  graceAt?: number; wallContacts?: string[]; breachAt?: number; carrierRetryAt?: number; grabs: number; counters: number;
+  graceAt?: number; ledgeAt?: number; wallContacts?: string[]; breachAt?: number; carrierRetryAt?: number; grabs: number; counters: number;
   lane?: { x: number; side: 1 | -1; staging: boolean; startedAt?: number };
   track?: { x: number; z: number; vx: number; vz: number; turn: number; at: number };
   /** The entry gate shuts behind the courier; the group waits outside until the cage clears. */
@@ -320,6 +320,9 @@ export class L8BossArenas {
       if (boss.barrage && !boss.scavengeId) this.scavenge(e);
       if (!boss.barrage && !boss.scavengeId && !b.specialAttack) {
         boss.ledgeThrow = false;
+        // L8-11 (ledge is a short telegraphed phase, not a siege): after its throws the gorilla comes down and stays on the floor,
+        // where she can hit it, for at least 10 s (plus the 1.5 s descent) before it may climb again.
+        arena.ledgeAt = w.tick + 90 + 600;
         this.traverse(e, { x: 65, y: .7, z: -28 }, false);
         return true;
       }
@@ -574,7 +577,9 @@ export class L8BossArenas {
     else if (arena.id === 'gorilla') {
       const pillar = arena.phase === 2 && arena.cycle % 2 === 0 ? this.w.destruction?.objects.filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed).sort((a, b) => distance(e.transform, { x: a.home.p[0], z: a.home.p[2] }) - distance(e.transform, { x: b.home.p[0], z: b.home.p[2] }))[0] : undefined;
       if (arena.cycle % 4 === 1) e.infected!.arenaBoss!.approach = 'gorilla.roar';
-      else if (arena.cycle % 4 === 2) { e.infected!.arenaBoss!.ledgeThrow = true; e.infected!.arenaBoss!.barrage = 3; }
+      // L8-11: a ledge visit is at most two telegraphed throws (it was three, and a static courier on the floor could barely hit back),
+      // and the climb waits for its 10 s floor time after the last visit.
+      else if (arena.cycle % 4 === 2 && this.w.tick >= (arena.ledgeAt ?? 0)) { e.infected!.arenaBoss!.ledgeThrow = true; e.infected!.arenaBoss!.barrage = 2; }
       else if (distance(e.transform, this.w.entities.get(1)!.transform) < 3.8) this.start(e, 'gorilla.grab-slam', 42, 0, 2.8);
       else if (distance(e.transform, this.w.entities.get(1)!.transform) < 5 && this.w.infected!.props.nearestObject(e, 25, true)) { e.infected!.arenaBoss!.barrage = 3; this.scavenge(e); }
       else if (pillar) e.infected!.arenaBoss!.smashId = pillar.id;
@@ -816,5 +821,5 @@ export class L8BossArenas {
   swapBlocked(): boolean { return this.w.infected!.active.some(e => e.health.current > 0 && e.infected!.arenaBoss?.arena === 'monkey' && e.infected!.grabUntil > this.w.tick); }
   restore(delta: number): void { this.gateStates.clear(); this.updateGates(); for (const a of this.state) {
     // L8-11: a retry inside a live arena opens with 3 s before the next move (the gorilla used to pound her 0.3 s after the restore).
-    if (a.phase === 1 || a.phase === 2) { a.nextAt = Math.max(a.nextAt + delta, this.w.tick + 180) - delta; a.graceAt = Math.max((a.graceAt ?? 0) + delta, this.w.tick + 180) - delta; } if (a.startedAt) a.startedAt += delta; if (a.endedAt) a.endedAt += delta; if (a.nextAt) a.nextAt += delta; if (a.track) a.track.at += delta; if (a.carrierRetryAt) a.carrierRetryAt += delta; if (a.breachAt) a.breachAt += delta; if (a.graceAt) a.graceAt += delta; if (a.lane?.startedAt !== undefined) a.lane.startedAt += delta; } }
+    if (a.phase === 1 || a.phase === 2) { a.nextAt = Math.max(a.nextAt + delta, this.w.tick + 180) - delta; a.graceAt = Math.max((a.graceAt ?? 0) + delta, this.w.tick + 180) - delta; } if (a.startedAt) a.startedAt += delta; if (a.endedAt) a.endedAt += delta; if (a.nextAt) a.nextAt += delta; if (a.track) a.track.at += delta; if (a.carrierRetryAt) a.carrierRetryAt += delta; if (a.breachAt) a.breachAt += delta; if (a.graceAt) a.graceAt += delta; if (a.ledgeAt) a.ledgeAt += delta; if (a.lane?.startedAt !== undefined) a.lane.startedAt += delta; } }
 }

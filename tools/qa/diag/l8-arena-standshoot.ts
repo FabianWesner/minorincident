@@ -38,7 +38,7 @@ try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, u
     if (e.type !== 'combat.hit' || e.targetId !== 1 || e.amount <= 0 || !engagedAt || done) return;
     const s = w.entities.get(e.sourceId), key = `${s?.archetype ?? 'none'} ${e.actionId}`;
     dmg.set(key, (dmg.get(key) ?? 0) + e.amount);
-    if (process.env.HITS) console.log(`hit t${e.tick} +${((e.tick - attemptAt) / 60).toFixed(1)}s ${key} ${e.amount | 0} hp->${w.entities.get(1)!.health.current | 0}`);
+    if (process.env.HITS) console.log(`hit t${e.tick} +${((e.tick - attemptAt) / 60).toFixed(1)}s ${key} ${e.amount | 0} hp->${w.entities.get(1)!.health.current | 0} src y=${s?.transform.y.toFixed(1)}${s?.infected?.arenaBoss?.roof ? ' LEDGE' : ''} d=${s ? Math.hypot(s.transform.x - w.entities.get(1)!.transform.x, s.transform.z - w.entities.get(1)!.transform.z).toFixed(1) : '?'}`);
   });
   w.events.on('mission.signal', e => {
     if (e.type !== 'mission.signal') return;
