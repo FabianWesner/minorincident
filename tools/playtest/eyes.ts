@@ -129,8 +129,9 @@ export function look(): Eyes {
       // attack there activates the UI and can leave the driver holding WASD on the title menu.
       if (document.elementFromPoint(aim.x, aim.y)?.closest('button, input, select, textarea, [role="button"], [role="dialog"]')) continue;
       const drawn = enemy ? figures.has(e.id) : (a.input.visible(e.transform) || (m?.id === 'L9' && e.attachedTo !== undefined && figures.has(e.id))) && s.x >= 0 && s.x < view.w && s.y >= 0 && s.y < view.h;
+      // v3-D5: vehicles carry no `motion`; the L9 APC driving at 9.3 m/s with a leaper on the hull read as an ally standing still (ally-passive P1).
       const b: Body = { id: e.id, x: e.transform.x, z: e.transform.z, hp: e.health.current, max: e.health.max, d: Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z), kind: e.kind, archetype: e.archetype, drawn, screen: s, aim,
-        moving: !!e.motion?.moving, speed: e.motion?.speed ?? 0, yaw: e.transform.yaw, vx: e.motion?.velocity.x ?? 0, vz: e.motion?.velocity.z ?? 0, corpse: !!e.corpse,
+        moving: !!e.motion?.moving || Math.abs(e.vehicle?.speed ?? 0) > .5, speed: e.motion?.speed ?? Math.abs(e.vehicle?.speed ?? 0), yaw: e.transform.yaw, vx: e.motion?.velocity.x ?? 0, vz: e.motion?.velocity.z ?? 0, corpse: !!e.corpse,
         state: e.infected?.state ?? e.escort?.state ?? e.companion?.state ?? e.civilian?.state, following: e.civilian?.survivor?.mode === 'follow', attacking: /^(windup|swing|dog-lunge-bite|zebra-rear-kick)$/.test(figures.get(e.id)?.clip ?? '') };
       (enemy ? enemies : allies).push(b);
     }

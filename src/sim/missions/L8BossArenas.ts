@@ -768,7 +768,11 @@ export class L8BossArenas {
     const def = l8BossArenas.find(a => a.id === arena.id)!;
     const slot = e.infected!.arenaBoss!.slot;
     const angle = this.w.tick / 130 + slot * Math.PI * 2 / def.count;
-    const r = arena.id === 'gorilla' || arena.id === 'elephant' ? 2 : arena.id === 'lion' ? 12 : 7;
+    // v3-D1 (review: 'the gorilla stands in chase state beside the ring while the courier dies 3 to 5 times'): between its moves
+    // the gorilla circled 2 m round the courier, so every cycle that began with her inside 3.8 m was a grab-slam (54 HP and 2.5 s
+    // down). It now prowls at 6 m round her (2 m round its own centre as before); closing in is the telegraphed charge-and-pound,
+    // and the slam punishes a courier who walks into it.
+    const r = arena.id === 'gorilla' ? at === def.centre ? 2 : 6 : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? 12 : 7;
     const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + Math.cos(angle) * r, z: at.z + Math.sin(angle) * r };
     this.walk(e, distance(e.transform, def.centre) > def.radius ? def.centre : target, speed);
   }
