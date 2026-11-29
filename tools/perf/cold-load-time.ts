@@ -113,7 +113,7 @@ for (let run = 0; run < Number(count); run++) {
       if (!validateSave(save)) throw Error(`Invalid ${level} measurement campaign`);
       await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), { key: SAVE_KEY, value: JSON.stringify(save) });
     }
-    const query = new URLSearchParams({ quality, audio: 'muted', dpr: '1', ...(backend === 'webgl2' ? { renderer: 'webgl' } : {}) });
+    const query = new URLSearchParams({ quality, audio: 'muted', dpr: '1', ...(backend === 'webgl2' ? { renderer: 'webgl' } : {}), ...Object.fromEntries(new URLSearchParams(process.env.LOAD_EXTRA_QUERY ?? '')) });
     await page.goto(`${origin}/?${query}`);
     // Menu preferences override the URL and campaign defaults at startup. Pin the
     // requested tier through the same visible control as a player before measuring.
@@ -152,6 +152,7 @@ for (let run = 0; run < Number(count); run++) {
     const result = await page.evaluate<Record<string, unknown>>(`(() => {
       const p = window.__coldLoad;
       return { ...p, settingsQuality: JSON.parse(localStorage.getItem('minor-incident.ui.v1') || '{}').quality, bundle: document.querySelector('script[type=module][src]')?.src, ms: p.done - p.start, maxFrameMs: Math.max(0, ...p.frames.map(f => f.ms)),
+        nodeBuildMaterials: window.__SS__?.perf?.().nodeBuildMaterials, nodeBuilds: window.__SS__?.perf?.().nodeBuilds, buildMs: window.__buildMs, buildInfo: window.__buildInfo,
         measures: performance.getEntriesByType('measure').map(e => ({ name: e.name, at: e.startTime, ms: e.duration })),
         resources: performance.getEntriesByType('resource').filter(e => e.startTime + e.duration >= p.start).map(e => ({ name: new URL(e.name).pathname, at: e.startTime, ms: e.duration, bytes: e.transferSize })) };
     })()`);

@@ -503,11 +503,13 @@ export class CrowdView extends Group {
       // L8 keeps its existing intermediate-band sharing policy.
       const ordinarySurface = regularInfectedModels.some(model => model === asset);
       const sharedAlpha = (this.world.scenario === 'L8' || this.world.scenario === 'L10') && alpha;
-      const sharedSurface = (this.world.scenario === 'L4' || ordinarySurface) && infectedAtlas || zooSurface || sharedAlpha && (this.world.scenario === 'L10' || lod === 'lod1');
+      const sharedSurface = (this.world.scenario === 'L4' || this.world.scenario === 'L10' || ordinarySurface) && infectedAtlas || zooSurface || sharedAlpha && (this.world.scenario === 'L10' || lod === 'lod1');
       // Zoo joint names and atlas widths are data addressed through integer
       // texels. They do not change the skinning graph; each draw binds its rig.
       const rigKey = zooSurface ? 'zoo' : baked.clip.parts.join('|');
-      const materialKey = sharedSurface && baked.texture ? `${rigKey}:${zooSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}` : undefined;
+      // The heavy silhouettes carry their own night fill (set as material uniforms below): they must not borrow another look's shader state.
+      const nightFill = asset === 'inf.armored-football' ? 'armored' : ['inf.brute', 'inf.butcher', 'inf.bloated', 'inf.screamer'].includes(asset) ? 'heavy' : 'plain';
+      const materialKey = sharedSurface && baked.texture ? `${rigKey}:${zooSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}${this.world.scenario === 'L10' ? `:${nightFill}` : ''}` : undefined;
       let sharedSkin = materialKey ? this.sharedSkinMaterials.get(materialKey) : undefined;
       let material = sharedSkin?.material, surfaceAtlas = sharedSkin?.atlas;
       if (!material) {
