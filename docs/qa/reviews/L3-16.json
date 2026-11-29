@@ -1,33 +1,32 @@
 {
   "row": "L3-16",
   "status": "FAIL",
-  "reviewer": "Codex/v2-l2l4",
-  "date": "2026-11-27",
-  "commit": "233eab905766440b4092ce718aa2191370de2b3c",
   "clauses": [
     {
       "clause": "At least two smoke columns in every street frame",
       "verdict": "FAIL",
-      "note": "Current-main high real-input street at tick 8595, actual zoom 1: at most one partial smoke plume visible (target ≥2). Same-pose zoom 1.5 frame shows smoke. Prior high frame also showed none; low tier and PO taste remain open."
+      "note": "Fresh head 8e75b41a, complete-bot route photographed every 15 m of x (tools/qa/v3-l3-smoke.ts, 24 frames per tier, zoom 1.5 and zoom 1, high and low = 96 frames; the x -150..135 contact sheets of all four cells and the x 30..195 sheets at zoom 1.5 were opened). Light: late-afternoon amber low sun with long violet shadows in every street frame (pass). Smoke: from x -120 to x +150 every street frame shows >= 2 distinct columns (2-4 typically) EXCEPT the backyard/alley stretch at x -15 (ticks 5400-5910): in all four cells (high z1.5 t5400, low z1.5 t5430, high z1 t5910, low z1 t5580) only a single faint haze column at the frame edge is visible and the courier walks behind a building roof (see-through disc). That is the same spot as the earlier FAIL (x -7.8). Also none in the yard (x -150/-135, before the attack) and on the raised corridor (x 165-195), which are not street frames. Repro: TOUR_ZOOM=1.5 L3_TOUR_OUT=... sh tools/e2e-lock.sh npx tsx tools/qa/v3-l3-smoke.ts, open the route-x-15 frames. 'Streets read their damage type' stays the PO's taste call: the route frames show burning cars, boarded shops, a diner and picket-fence blocks, but I did not tie each to a named street."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/v2-l2l4/L3-16-high-t5425.jpg",
-      "sha256": "b2c81b8dd7d7f9cfb8e8359f2d512ead963bc527fbc53a4bf264813543aa9652",
-      "what": "Personally inspected original high-tier street frame: zero visible smoke columns; fire under damaged bus."
+      "file": "test-results/v3/l3-smoke-z1/x15.jpg",
+      "what": "Opened four x -15 frames (high/low, zoom 1 and 1.5) showing a single faint plume.",
+      "sha256": "4d36664218fee5e92704f6a33b61a9fd96aaa4c19cede70123c39ff73251c0fb"
     },
     {
-      "file": "docs/reports/v2-l2l4/L3-high-mortal-summary.json",
-      "sha256": "0993033b1141ae1272df6ec146ad42a8e44b5e18dc6e862e8eb9154502ef794c",
-      "what": "Mortal real-input high-tier route completed with no skips; this frame is from that run."
+      "file": "test-results/v3/l3-smoke-z1.5/high-smoke-0.jpg",
+      "what": "Opened high zoom-1.5 route sheet x -150..15.",
+      "sha256": "2321bd2a833143e683b1ba7d85a3b6b9a4813f413c2cffea24d0078713d19e5f"
     },
     {
-      "file": "docs/reports/v2-l2l4/L3-16-current-high.json",
-      "sha256": "86a0b526bdf538c4e0a902b6c1221c062e0c40e9f09fc49b0c5e88b6b3ec3678",
-      "what": "Current-head, personally opened paired street frames with exact SHA256 and logged zoom; zoom 1 shows at most one smoke plume."
+      "file": "test-results/v3/l3-smoke-z1.5/high-smoke-1.jpg",
+      "what": "Opened high zoom-1.5 route sheet x 30..195.",
+      "sha256": "f47686d9affdfa8c8cd5a282a20582e0448e0853488935f9d57fde7c6ffec0fc"
     }
   ],
-  "notes": "Repro: E2E_PORT=5411 SCENE_PORT=5412 PLAYTEST_ACCEPTANCE_CAPTURES=1 PLAYTEST_ACCEPTANCE_CAPTURE_TIERS=single PLAYTEST_NO_FRAME_TIMING=1 node --import tsx/esm tools/playtest/play.ts --levels L3 --quality high --zoom 1.5 --capture-zooms 1,1.5 --no-skip --level-minutes 8 --out test-results/playtest/v2-main-high-l3; inspect checkpoint-t8594-high-z1. Low-tier and PO taste remain open.",
-  "sourceDigest": "2b74350f564f7d0214f5bce1075b0112b1bcc5b7e55c9f012fb116710dd35239"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "dfbe742a35179916c4b9ac31bdb3cd7a4463f364",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
 }

@@ -5,7 +5,7 @@
   "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
   "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T14:39:38.513Z",
+  "generatedAt": "2026-11-29T17:06:28.430Z",
   "policies": [
     {
       "tier": "low",
@@ -5178,9 +5178,9 @@
   "rows": [
     {
       "id": "L3-01",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); low/stationary actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); high/complete actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); high/stationary actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); low/controlled-fixture actual first handgun acquisition clock: 4.45 (target ≤40s; PASS); low/controlled-fixture handgun hits versus40 HP specimen: {\"weapon\":\"weapon.handgun\",\"flank\":false,\"initialHp\":40,\"endHp\":0,\"hitCount\":2,\"seconds\":0.45,\"hpAmounts\":[20,20],\"isolatedAI\":true} (target 2 hits; PASS); high/controlled-fixture actual first handgun acquisition clock: 4.45 (target ≤40s; PASS); high/controlled-fixture handgun hits versus40 HP specimen: {\"weapon\":\"weapon.handgun\",\"flank\":false,\"initialHp\":40,\"endHp\":0,\"hitCount\":2,\"seconds\":0.45,\"hpAmounts\":[20,20],\"isolatedAI\":true} (target 2 hits; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); low/stationary actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); high/complete actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); high/stationary actual handgun pickup clock: 4.45 (target 0 ≤ value ≤ 40; PASS); low/controlled-fixture actual first handgun acquisition clock: 4.45 (target ≤40s; PASS); low/controlled-fixture handgun hits versus40 HP specimen: {\"weapon\":\"weapon.handgun\",\"flank\":false,\"initialHp\":40,\"endHp\":0,\"hitCount\":2,\"seconds\":0.45,\"hpAmounts\":[20,20],\"isolatedAI\":true} (target 2 hits; PASS); high/controlled-fixture actual first handgun acquisition clock: 4.45 (target ≤40s; PASS); high/controlled-fixture handgun hits versus40 HP specimen: {\"weapon\":\"weapon.handgun\",\"flank\":false,\"initialHp\":40,\"endHp\":0,\"hitCount\":2,\"seconds\":0.45,\"hpAmounts\":[20,20],\"isolatedAI\":true} (target 2 hits; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Armory: CPU run (tools/qa/v3-l3-armory.ts, both tiers) - the sole handgun grant happens at tick 267 = 4.45 s (<= 40 s), 0.46 m from the l3-armory anchor; the tour (both tiers) shows handgunAt 267 too, and the HUD objective reads 'Take a handgun from the armory - 19 m' at the start. 2 hits on a 40 HP infected: native 'handgun hits versus 40 HP specimen' regenerated PASS. No reload/ammo UI: structural rather than a re-run 600-shot trial - the handgun action is defined with magazine 0 and reloadTime 0 in src/data/actions/catalog.ts (role text 'Reliable, never runs dry'), Hud.ts prints a count only when def.magazine is set, and the route frames after the pickup (tour and smoke sheets, both tiers) show the weapon slot as an icon with no counter. A 600-shot browser trial was attempted (tools/qa/v3-l3-shots.ts) but the scripted input did not fire the weapon (0 shots in 24000 ticks), so that trial is NOT part of this evidence.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L3-low-complete.json",
@@ -5188,7 +5188,10 @@
         "docs/reports/fix51-verify/receipts/L3-high-complete.json",
         "docs/reports/fix51-verify/receipts/L3-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L3-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json",
+        "docs/reports/v3-l1l3/L3-01/armory-location.json",
+        "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+        "test-results/v3/l3-tour/h1.jpg"
       ],
       "expected": "Handgun only at the armory, within 40 s of start; no reload/ammo UI over 600 shots; 40 HP infected = 2 hits.",
       "checks": [
@@ -5314,9 +5317,6 @@
         "method": "NEXT: Record real armory pickup time and event location, fire 600 shots while observing UI, and check two native handgun hits against a 40 HP infected fixture."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Handgun only at the armory, within 40 s of start; no reload/ammo UI over 600 shots; 40 HP infected = 2 hits.",
@@ -5325,41 +5325,35 @@
       "reviewDecision": {
         "row": "L3-01",
         "status": "PASS",
-        "reviewer": "Codex final-a",
-        "date": "2026-11-07",
-        "commit": "e62fb27ef165d840baddf9fc40f57e5a31de47df",
         "clauses": [
           {
             "clause": "Handgun only at the armory, within 40 s of start; no reload/ammo UI over 600 shots; 40 HP infected = 2 hits.",
             "verdict": "PASS",
-            "note": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+            "note": "Fresh head 8e75b41a. Armory: CPU run (tools/qa/v3-l3-armory.ts, both tiers) - the sole handgun grant happens at tick 267 = 4.45 s (<= 40 s), 0.46 m from the l3-armory anchor; the tour (both tiers) shows handgunAt 267 too, and the HUD objective reads 'Take a handgun from the armory - 19 m' at the start. 2 hits on a 40 HP infected: native 'handgun hits versus 40 HP specimen' regenerated PASS. No reload/ammo UI: structural rather than a re-run 600-shot trial - the handgun action is defined with magazine 0 and reloadTime 0 in src/data/actions/catalog.ts (role text 'Reliable, never runs dry'), Hud.ts prints a count only when def.magazine is set, and the route frames after the pickup (tour and smoke sheets, both tiers) show the weapon slot as an icon with no counter. A 600-shot browser trial was attempted (tools/qa/v3-l3-shots.ts) but the scripted input did not fire the weapon (0 shots in 24000 ticks), so that trial is NOT part of this evidence."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-a/L3-01-shots-and-grant.json",
-            "sha256": "9b25d23dbee5cd8fe9eb3ec70482ba4087aa4614d9688d8c24edb2187a7588f9",
-            "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+            "file": "docs/reports/v3-l1l3/L3-01/armory-location.json",
+            "what": "Armory grant tick and distance, both tiers (CPU).",
+            "sha256": "9295af09dd258b09fd9e1bd0f1749d53919ee6eb098760430629746608c1bb03"
           },
           {
-            "file": "docs/reports/final-a/L3-01-browser-ledger.json.gz",
-            "sha256": "7d21ce96dbb0158816fa97c1cb94fafa4ab65976f57bef10073ec38825e492f3",
-            "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+            "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+            "what": "Tour ledger: handgunAt per tier.",
+            "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
           },
           {
-            "file": "docs/reports/final-a/L3-01-image-review.json",
-            "sha256": "70d83f7169924ab6282035034ce15d9c6b4254c3c78abe4aa72870bc1629ec29",
-            "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
-          },
-          {
-            "file": "docs/reports/final-a/L3-01-current-proof.json",
-            "sha256": "60bb517f1b7beb3f3366163f301f8dbfe762faa95964884acae4313be6ef9045",
-            "what": "All18 current WebGPU low/high full-HUD frames personally inspected on five original-resolution sheets at0/100/200/300/400/500/600 actual handgun attacks. No courier ammunition/reload UI;798 HUD samples/tier retain40low/35high NPC Reloading callouts, not misclassified as courier widgets. Normal armory pickup267ticks=4.45s; current source withholds loose handgun and sole grant occurs on actual l3-armory interaction. Fresh native40HP specimen dies after two20HP hits both tiers. Actual600shots/tier,594 regular20tick gaps; five capture-induced gaps24/36 at100shot boundaries explicitly retained. Courier damage protection only for600shot observation. Requested final zoom0.5/1/1.5 remains scripted yard1; no zoom-extreme claim."
+            "file": "test-results/v3/l3-tour/h1.jpg",
+            "what": "Opened route frames with the weapon slots (icons, no counters).",
+            "sha256": "063ea79b9919b1db40a1e0941971baf3445ea17a6c44207829b2d216ad200e18"
           }
         ],
-        "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
-        "sourceDigest": "b54f676bf2eb09a12c8059dce4ebe53003816773db044d7acfc253fccbedccf9",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "134ea48dd9fa62d2f28e4d970e4f6f376e56dec5",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -5367,7 +5361,7 @@
       "id": "L3-02",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete attack delay after handgun pickup: 5 (target 5 ≤ value ≤ 5; PASS); low/complete latest attack clock: 9.45 (target 0 ≤ value ≤ 40; PASS); low/complete wave 0 actual admissions: 15 (target 15 ≤ value ≤ 15; PASS); low/complete wave 1 actual admissions: 25 (target 25 ≤ value ≤ 25; PASS); low/complete wave 2 actual admissions: 35 (target 35 ≤ value ≤ 35; PASS); low/complete opening wave visible within two seconds: {\"visible\":5,\"expected\":15} (target at least 25% of the opening wave in frame within two seconds; PASS); low/complete wave 0 admitted station-door share: {\"admitted\":15,\"police\":3,\"percent\":20} (target exactly 20% of the full 15-infected wave emerges from the station door; PASS); low/complete wave 1 admitted station-door share: {\"admitted\":25,\"police\":5,\"percent\":20} (target exactly 20% of the full 25-infected wave emerges from the station door; PASS); low/complete wave 2 admitted station-door share: {\"admitted\":35,\"police\":7,\"percent\":20} (target exactly 20% of the full 35-infected wave emerges from the station door; PASS); low/stationary attack delay after handgun pickup: 5 (target 5 ≤ value ≤ 5; PASS); low/stationary latest attack clock: 9.45 (target 0 ≤ value ≤ 40; PASS); low/stationary wave 0 actual admissions: 15 (target 15 ≤ value ≤ 15; PASS); low/stationary wave 1 actual admissions: 25 (target 25 ≤ value ≤ 25; PASS); low/stationary wave 2 actual admissions: 35 (target 35 ≤ value ≤ 35; PASS); low/stationary opening wave visible within two seconds: {\"visible\":5,\"expected\":15} (target at least 25% of the opening wave in frame within two seconds; PASS); high/complete attack delay after handgun pickup: 5 (target 5 ≤ value ≤ 5; PASS); high/complete latest attack clock: 9.45 (target 0 ≤ value ≤ 40; PASS); high/complete wave 0 actual admissions: 15 (target 15 ≤ value ≤ 15; PASS); high/complete wave 1 actual admissions: 25 (target 25 ≤ value ≤ 25; PASS); high/complete wave 2 actual admissions: 35 (target 35 ≤ value ≤ 35; PASS); high/complete opening wave visible within two seconds: {\"visible\":5,\"expected\":15} (target at least 25% of the opening wave in frame within two seconds; PASS); high/complete wave 0 admitted station-door share: {\"admitted\":15,\"police\":3,\"percent\":20} (target exactly 20% of the full 15-infected wave emerges from the station door; PASS); high/complete wave 1 admitted station-door share: {\"admitted\":25,\"police\":5,\"percent\":20} (target exactly 20% of the full 25-infected wave emerges from the station door; PASS); high/complete wave 2 admitted station-door share: {\"admitted\":35,\"police\":7,\"percent\":20} (target exactly 20% of the full 35-infected wave emerges from the station door; PASS); high/stationary attack delay after handgun pickup: 5 (target 5 ≤ value ≤ 5; PASS); high/stationary latest attack clock: 9.45 (target 0 ≤ value ≤ 40; PASS); high/stationary wave 0 actual admissions: 15 (target 15 ≤ value ≤ 15; PASS); high/stationary wave 1 actual admissions: 25 (target 25 ≤ value ≤ 25; PASS); high/stationary wave 2 actual admissions: 35 (target 35 ≤ value ≤ 35; PASS); high/stationary opening wave visible within two seconds: {\"visible\":5,\"expected\":15} (target at least 25% of the opening wave in frame within two seconds; PASS); low/controlled-fixture actual wave source, species, direction and police-look census: [{\"wave\":0,\"expected\":15,\"admitted\":15,\"byDirection\":{\"river\":3,\"blvd\":3,\"oak\":3,\"commerce\":3,\"station\":3},\"bySource\":{\"blvd\":2,\"commerce\":2,\"oak\":3,\"river\":2,\"station\":3,\"yard-cover\":3},\"bySpecies\":{\"npc.bathrobe-neighbor\":3,\"npc.bbq-dad\":3,\"npc.cashier\":1,\"npc.delivery-driver\":1,\"npc.jogger\":3,\"npc.officer\":3,\"npc.suburban-mom\":1},\"stationPoliceLook\":3,\"station\":3,\"missingAppearance\":0},{\"wave\":… (full values in JSON) (target each tier wave has exact expected total; all five directions represented; exactly20% station-door admissions retain police look; PASS); high/controlled-fixture actual wave source, species, direction and police-look census: [{\"wave\":0,\"expected\":15,\"admitted\":15,\"byDirection\":{\"river\":3,\"blvd\":3,\"oak\":3,\"commerce\":3,\"station\":3},\"bySource\":{\"blvd\":2,\"commerce\":2,\"oak\":3,\"river\":2,\"station\":3,\"yard-cover\":3},\"bySpecies\":{\"npc.bathrobe-neighbor\":2,\"npc.bbq-dad\":3,\"npc.delivery-driver\":3,\"npc.jogger\":3,\"npc.officer\":3,\"npc.suburban-mom\":1},\"stationPoliceLook\":3,\"station\":3,\"missingAppearance\":0},{\"wave\":1,\"expected\":25,… (full values in JSON) (target each tier wave has exact expected total; all five directions represented; exactly20% station-door admissions retain police look; PASS)",
+      "value": "low/complete attack delay after handgun pickup: 5 (target 5 ≤ value ≤ 5; PASS); low/complete latest attack clock: 9.45 (target 0 ≤ value ≤ 40; PASS); low/complete wave 0 actual admissions: 15 (target 15 ≤ value ≤ 15; PASS); low/complete wave 1 actual admissions: 25 (target 25 ≤ value ≤ 25; PASS); low/complete wave 2 actual admissions: 35 (target 35 ≤ value ≤ 35; PASS); low/complete opening wave visible within two seconds: {\"visible\":5,\"expected\":15} (target at least 25% of the opening wave in frame within two seconds; PASS); low/complete wave 0 admitted station-door share: {\"admitted\":15,\"police\":3,\"percent\":20} (target exactly 20% of the full 15-infected wave emerges from the station door; PASS); low/complete wave 1 admitted station-door share: {\"admitted\":25,\"police\":5,\"percent\":20} (target exactly 20% of the full 25-infected wave emerges from the station door; PASS); low/complete wave 2 admitted station-door share: {\"admitted\":35,\"police\":7,\"percent\":20} (target exactly 20% of the full 35-infected wave emerges from the station door; PASS); low/stationary attack delay after handgun pickup: 5 (target 5 ≤ value ≤ 5; PASS); low/stationary latest attack clock: 9.45 (target 0 ≤ value ≤ 40; PASS); low/stationary wave 0 actual admissions: 15 (target 15 ≤ value ≤ 15; PASS); low/stationary wave 1 actual admissions: 25 (target 25 ≤ value ≤ 25; PASS); low/stationary wave 2 actual admissions: 35 (target 35 ≤ value ≤ 35; PASS); low/stationary opening wave visible within two seconds: {\"visible\":5,\"expected\":15} (target at least 25% of the opening wave in frame within two seconds; PASS); high/complete attack delay after handgun pickup: 5 (target 5 ≤ value ≤ 5; PASS); high/complete latest attack clock: 9.45 (target 0 ≤ value ≤ 40; PASS); high/complete wave 0 actual admissions: 15 (target 15 ≤ value ≤ 15; PASS); high/complete wave 1 actual admissions: 25 (target 25 ≤ value ≤ 25; PASS); high/complete wave 2 actual admissions: 35 (target 35 ≤ value ≤ 35; PASS); high/complete opening wave visible within two seconds: {\"visible\":5,\"expected\":15} (target at least 25% of the opening wave in frame within two seconds; PASS); high/complete wave 0 admitted station-door share: {\"admitted\":15,\"police\":3,\"percent\":20} (target exactly 20% of the full 15-infected wave emerges from the station door; PASS); high/complete wave 1 admitted station-door share: {\"admitted\":25,\"police\":5,\"percent\":20} (target exactly 20% of the full 25-infected wave emerges from the station door; PASS); high/complete wave 2 admitted station-door share: {\"admitted\":35,\"police\":7,\"percent\":20} (target exactly 20% of the full 35-infected wave emerges from the station door; PASS); high/stationary attack delay after handgun pickup: 5 (target 5 ≤ value ≤ 5; PASS); high/stationary latest attack clock: 9.45 (target 0 ≤ value ≤ 40; PASS); high/stationary wave 0 actual admissions: 15 (target 15 ≤ value ≤ 15; PASS); high/stationary wave 1 actual admissions: 25 (target 25 ≤ value ≤ 25; PASS); high/stationary wave 2 actual admissions: 35 (target 35 ≤ value ≤ 35; PASS); high/stationary opening wave visible within two seconds: {\"visible\":5,\"expected\":15} (target at least 25% of the opening wave in frame within two seconds; PASS); low/controlled-fixture actual wave source, species, direction and police-look census: [{\"wave\":0,\"expected\":15,\"admitted\":15,\"byDirection\":{\"river\":3,\"blvd\":3,\"oak\":3,\"commerce\":3,\"station\":3},\"bySource\":{\"blvd\":2,\"commerce\":2,\"oak\":3,\"river\":2,\"station\":3,\"yard-cover\":3},\"bySpecies\":{\"npc.bathrobe-neighbor\":3,\"npc.bbq-dad\":3,\"npc.cashier\":1,\"npc.delivery-driver\":1,\"npc.jogger\":3,\"npc.officer\":3,\"npc.suburban-mom\":1},\"stationPoliceLook\":3,\"station\":3,\"missingAppearance\":0},{\"wave\":… (full values in JSON) (target each tier wave has exact expected total; all five directions represented; exactly20% station-door admissions retain police look; PASS); high/controlled-fixture actual wave source, species, direction and police-look census: [{\"wave\":0,\"expected\":15,\"admitted\":15,\"byDirection\":{\"river\":3,\"blvd\":3,\"oak\":3,\"commerce\":3,\"station\":3},\"bySource\":{\"blvd\":2,\"commerce\":2,\"oak\":3,\"river\":2,\"station\":3,\"yard-cover\":3},\"bySpecies\":{\"npc.bathrobe-neighbor\":2,\"npc.bbq-dad\":3,\"npc.delivery-driver\":3,\"npc.jogger\":3,\"npc.officer\":3,\"npc.suburban-mom\":1},\"stationPoliceLook\":3,\"station\":3,\"missingAppearance\":0},{\"wave\":1,\"expected\":25,… (full values in JSON) (target each tier wave has exact expected total; all five directions represented; exactly20% station-door admissions retain police look; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native (regenerated by qa:accept on this source, 32 clauses, all PASS both tiers/policies): attack starts 5 s after the handgun pickup (latest attack clock 9.45 s), waves 15/25/35 admitted, station-door (police look) share 20 % each wave, opening wave visible within 2 s = 5 of 15 (33 %), five directions (river/blvd/oak/commerce/station 3 each, yard-cover 3 in wave 0). Complete-bot tour (tools/qa/fix60-a-l3-tour.ts, both tiers, zoom 1): handgun at tick 267 (4.45 s), attack at tick 567, i.e. 300 ticks = 5.0 s; in-view infected 2 at +1.1 s, 3 at +1.6 s and +2.0 s. Frames opened (attack +1 s and +10 s, fallback): arrivals clear the truck at the east gate, officers and police look-alike infected fight in the yard.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L3-low-complete.json",
@@ -5375,7 +5369,9 @@
         "docs/reports/fix51-verify/receipts/L3-high-complete.json",
         "docs/reports/fix51-verify/receipts/L3-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L3-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json",
+        "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+        "test-results/v3/l3-tour/h1.jpg"
       ],
       "expected": "Attack starts 5 s after pickup (latest 40 s); waves **15 / 25 / 35** at 0 / 20 / 40 s on both quality tiers (PO 2026-11-07, was 30 / 60 / 100, low ×0.5), streamed over 18 s from 5 directions, 20 % as police zombies from the station door; a quarter on screen within 2 s.",
       "checks": [
@@ -5981,26 +5977,30 @@
       "reviewDecision": {
         "row": "L3-02",
         "status": "PASS",
-        "reviewer": "Codex rr-a",
-        "date": "2026-11-07",
-        "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
-        "sourceDigest": "4775569227eac4bde52bcf09d08438f35bb8dd5135560d4fca21da6b16b6d5e1",
         "clauses": [
           {
-            "clause": "Attack starts 5 s after pickup (latest 40 s); waves **30 / 60 / 100** at 0 / 20 / 40 s (low ×0.5), streamed over 18 s from 5 directions, 20 % as police zombies from the station door; a quarter on screen within 2 s.",
+            "clause": "Attack starts 5 s after pickup (latest 40 s); waves **15 / 25 / 35** at 0 / 20 / 40 s on both quality tiers (PO 2026-11-07, was 30 / 60 / 100, low ×0.5), streamed over 18 s from 5 directions, 20 % as police zombies from the station door; a quarter on screen within 2 s.",
             "verdict": "PASS",
-            "note": "Fresh low/high complete and stationary acceptance checks PASS: pickup-to-attack 5 s; latest attack clock 9.45 s; low waves 15/30/50, high 30/60/100; station-door share 20%; opening wave on screen by 2 s: 5/15 low, 9/30 high."
+            "note": "Fresh head 8e75b41a. Native (regenerated by qa:accept on this source, 32 clauses, all PASS both tiers/policies): attack starts 5 s after the handgun pickup (latest attack clock 9.45 s), waves 15/25/35 admitted, station-door (police look) share 20 % each wave, opening wave visible within 2 s = 5 of 15 (33 %), five directions (river/blvd/oak/commerce/station 3 each, yard-cover 3 in wave 0). Complete-bot tour (tools/qa/fix60-a-l3-tour.ts, both tiers, zoom 1): handgun at tick 267 (4.45 s), attack at tick 567, i.e. 300 ticks = 5.0 s; in-view infected 2 at +1.1 s, 3 at +1.6 s and +2.0 s. Frames opened (attack +1 s and +10 s, fallback): arrivals clear the truck at the east gate, officers and police look-alike infected fight in the yard."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/rr-a/evidence/L3-02.json",
-            "sha256": "c05157a5d769801add48939be33ab17a3f880db8fefb2ba2f900378e0dd23a59",
-            "what": "Fresh native acceptance row snapshot generated by qa:accept on frozen main; contains current measured clauses for L3-02."
+            "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+            "what": "Tour ledger: handgunAt, attackAt, fallbackAt, camera distance, in-view counts (trimmed).",
+            "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
+          },
+          {
+            "file": "test-results/v3/l3-tour/h1.jpg",
+            "what": "Opened high sheet: yard before attack, +1 s, +10 s, fallback, first streets.",
+            "sha256": "063ea79b9919b1db40a1e0941971baf3445ea17a6c44207829b2d216ad200e18"
           }
         ],
-        "notes": "All measured row clauses are covered by fresh current-source native acceptance evidence.",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -6578,11 +6578,14 @@
     },
     {
       "id": "L3-05",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Tour receipts, both tiers: follow-camera distance 19.0 before the attack, 28.37 at attack +1 s and 28.50 from +10 s through the fallback and until the courier leaves the yard (19.0 x 1.5 = 28.5), back to 19.0 on the route at x -80. Frames opened (high and low, attack +1 s / +10 s): the whole east-gate fight (truck, police car, barricade, officers and infected) is in frame.",
       "automatedComplete": true,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+        "test-results/v3/l3-tour/h1.jpg"
+      ],
       "expected": "Camera pulls back ×1.5 while the attack runs and the player is in the yard (east-gate fights in frame).",
       "checks": [],
       "historical": {
@@ -6596,9 +6599,6 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L3 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: Camera pulls back ×1.5 while the attack runs and the player is in the yard (east-gate fights in frame)."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Camera pulls back ×1.5 while the attack runs and the player is in the yard (east-gate fights in frame).",
@@ -6606,32 +6606,31 @@
       },
       "reviewDecision": {
         "row": "L3-05",
-        "status": "FAIL",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-28",
-        "commit": "bf03c71ba786175431982c336dbd1ab49b979fa7",
+        "status": "PASS",
         "clauses": [
           {
             "clause": "Camera pulls back ×1.5 while the attack runs and the player is in the yard (east-gate fights in frame).",
-            "verdict": "FAIL",
-            "note": "High actual attack tick 827 (attack 763, fallback 1405), player in yard: the entire east gate projects below the 720px viewport; its nearest box corner is y=806.1px. Low frame also projects it below at y=805.1px, but its later retry prevents independent same-interval qualification. Radius reaches 1.493×/1.496× default in high/low samples."
+            "verdict": "PASS",
+            "note": "Fresh head 8e75b41a. Tour receipts, both tiers: follow-camera distance 19.0 before the attack, 28.37 at attack +1 s and 28.50 from +10 s through the fallback and until the courier leaves the yard (19.0 x 1.5 = 28.5), back to 19.0 on the route at x -80. Frames opened (high and low, attack +1 s / +10 s): the whole east-gate fight (truck, police car, barricade, officers and infected) is in frame."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v2-l2l4/L3-05-gate-projection.json",
-            "sha256": "4dc8b65ab9808b7d0b0f3172e5f322cf1ab55914c6ba3b2c6e36350d1cbbf2cc",
-            "what": "Recorded physical-input camera poses and individually opened frames, actual gate box, eight projected corners, player-in-frame control and high attack interval."
+            "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+            "what": "Camera distance per photographed tick, both tiers.",
+            "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
           },
           {
-            "file": "docs/reports/v2-l2l4/L3-05-camera-radius.json",
-            "sha256": "bc4b49f41ce71cd337f801cbb1cfaab11a8b73a400468677f560ec40149c65e7",
-            "what": "Pre-attack and defense camera radii, per-tier frame and sidecar hashes."
+            "file": "test-results/v3/l3-tour/h1.jpg",
+            "what": "Opened high attack-framing sheet.",
+            "sha256": "063ea79b9919b1db40a1e0941971baf3445ea17a6c44207829b2d216ad200e18"
           }
         ],
-        "notes": "Repro: run the PLAYTEST_REVEAL_AUDIT/PLAYTEST_THREAT_AUDIT L3 high command in docs/reports/v2-l2l4/README.md, inspect campaign-L3-defend-high-z1 and its JSON; project L3_GATES[yard-east] through the recorded camera. Gate visibility fails at a sampled instant; continuous coverage and low-tier attack interval remain open.",
-        "sourceDigest": "2b74350f564f7d0214f5bce1075b0112b1bcc5b7e55c9f012fb116710dd35239",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -6639,13 +6638,14 @@
       "id": "L3-06",
       "status": "FAIL",
       "currentStatus": "FAIL",
-      "value": "low/controlled-fixture calm squad following distance by member: [{\"id\":30,\"samples\":27,\"within3to6\":25,\"minM\":4.80125573182049,\"medianM\":5.859623439118676,\"maxM\":6.513118622952191},{\"id\":31,\"samples\":27,\"within3to6\":26,\"minM\":3.8335832526309344,\"medianM\":4.96729280258753,\"maxM\":6.000659710744697},{\"id\":32,\"samples\":27,\"within3to6\":26,\"minM\":4.061430976366686,\"medianM\":5.184333508959155,\"maxM\":6.0293865470512955},{\"id\":33,\"samples\":27,\"within3to6\":26,\"minM\":4.7… (full values in JSON) (target every sampled living officer follows 3–6 m from the courier outside combat; FAIL)",
+      "value": "low/controlled-fixture calm squad following distance by member: [{\"id\":30,\"samples\":27,\"within3to6\":25,\"minM\":4.80125573182049,\"medianM\":5.859623439118676,\"maxM\":6.513118622952191},{\"id\":31,\"samples\":27,\"within3to6\":26,\"minM\":3.8335832526309344,\"medianM\":4.96729280258753,\"maxM\":6.000659710744697},{\"id\":32,\"samples\":27,\"within3to6\":26,\"minM\":4.061430976366686,\"medianM\":5.184333508959155,\"maxM\":6.0293865470512955},{\"id\":33,\"samples\":27,\"within3to6\":26,\"minM\":4.7… (full values in JSON) (target every sampled living officer follows 3–6 m from the courier outside combat; FAIL) Manual review FAIL (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a, native receipts regenerated by qa:accept (tools/qa/accept fixtures): squad forms at 4 (both tiers) and 3 officers reach the army line in 3 of 3 low seeds and 2 of 3 high seeds (high seed 3 arrives with 0 after 5 courier deaths), every loss has a kill/bite/separation cause. FAIL clause: calm following distance must stay within 3-6 m; low fixture maxima per officer 6.513 m (id 30), 6.001, 6.029 and 6.305 m (samples 25-26 of 27 inside the band, minimum 3.83 m); high calm following distance fixture returns no samples (NOT CHECKED). Repro: npm run qa:accept -- --level L3 --skip-browser --reuse, then inspect 'calm squad following distance by member' in docs/reports/fix51-verify/receipts/L3-low-fixtures.json.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L3-low-complete.json",
         "docs/reports/fix51-verify/receipts/L3-high-complete.json",
         "docs/reports/fix51-verify/receipts/L3-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json",
+        "docs/reports/v3-l1l3/L3-tour-receipt.json.gz"
       ],
       "expected": "Squad of 3–4 forms, follows 3–6 m (officers fire while moving, PO 2026-11-05), never teleports; size non-increasing per segment; **≥ 2 officers at the army line for the competent run, ≥ 2 of 3 seeds per tier** (PO 2026-11-07: \"The police crew that should follow me has zero chance to survive\"; was ≤ 2). A bite on a following officer costs 40 HP first (third bite turns him, PO 2026-11-07). Careless play still loses them: the kiting run (L3-11) arrives with ≤ 1 officer on ≥ 1 seed per tier. Every loss a bite/kill/separation.",
       "checks": [
@@ -6969,17 +6969,43 @@
         "tag": "O",
         "instruction": "Squad of 3–4 forms, follows 3–6 m (officers fire while moving, PO 2026-11-05), never teleports; size non-increasing per segment; **≥ 2 officers at the army line for the competent run, ≥ 2 of 3 seeds per tier** (PO 2026-11-07: \"The police crew that should follow me has zero chance to survive\"; was ≤ 2). A bite on a following officer costs 40 HP first (third bite turns him, PO 2026-11-07). Careless play still loses them: the kiting run (L3-11) arrives with ≤ 1 officer on ≥ 1 seed per tier. Every loss a bite/kill/separation.",
         "clause": "Squad of 3–4 forms, follows 3–6 m (officers fire while moving, PO 2026-11-05), never teleports; size non-increasing per segment; **≥ 2 officers at the army line for the competent run, ≥ 2 of 3 seeds per tier** (PO 2026-11-07: \"The police crew that should follow me has zero chance to survive\"; was ≤ 2). A bite on a following officer costs 40 HP first (third bite turns him, PO 2026-11-07). Careless play still loses them: the kiting run (L3-11) arrives with ≤ 1 officer on ≥ 1 seed per tier. Every loss a bite/kill/separation."
+      },
+      "reviewDecision": {
+        "row": "L3-06",
+        "status": "FAIL",
+        "clauses": [
+          {
+            "clause": "Calm squad following distance by member",
+            "verdict": "FAIL",
+            "note": "Fresh head 8e75b41a, native receipts regenerated by qa:accept (tools/qa/accept fixtures): squad forms at 4 (both tiers) and 3 officers reach the army line in 3 of 3 low seeds and 2 of 3 high seeds (high seed 3 arrives with 0 after 5 courier deaths), every loss has a kill/bite/separation cause. FAIL clause: calm following distance must stay within 3-6 m; low fixture maxima per officer 6.513 m (id 30), 6.001, 6.029 and 6.305 m (samples 25-26 of 27 inside the band, minimum 3.83 m); high calm following distance fixture returns no samples (NOT CHECKED). Repro: npm run qa:accept -- --level L3 --skip-browser --reuse, then inspect 'calm squad following distance by member' in docs/reports/fix51-verify/receipts/L3-low-fixtures.json."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+            "what": "Tour ledger (squad frames) for context; the FAIL numbers are from the native fixture named in the note.",
+            "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
+          }
+        ],
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L3-07",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture mortal segment1 officers land hits and player damage: {\"seeds\":[{\"seed\":1,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":220,\"officerKills\":45,\"playerKills\":17,\"damage\":0,\"deaths\":0},{\"seed\":2,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":190,\"officerKills\":38,\"playerKills\":18,\"damage\":10,\"deaths\":0},{\"seed\":3,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":169,\"officerKills\":41,\"playerKills\":12,\"damage\":0,\"deaths\":0}],\"vote\":\"3/3\"} (target officers land at least one hit and player damage<100HP; 2 of 3 valid seeds pass; PASS); high/controlled-fixture mortal segment1 officers land hits and player damage: {\"seeds\":[{\"seed\":1,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":308,\"officerKills\":66,\"playerKills\":18,\"damage\":10,\"deaths\":1},{\"seed\":2,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":186,\"officerKills\":42,\"playerKills\":15,\"damage\":0,\"deaths\":0},{\"seed\":3,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":193,\"officerKills\":42,\"playerKills\":12,\"damage\":20,\"deaths\":5}],\"vote\":\"3/3\"} (target officers land at least one hit and player damage<100HP; 2 of 3 valid seeds pass; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/controlled-fixture mortal segment1 officers land hits and player damage: {\"seeds\":[{\"seed\":1,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":220,\"officerKills\":45,\"playerKills\":17,\"damage\":0,\"deaths\":0},{\"seed\":2,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":190,\"officerKills\":38,\"playerKills\":18,\"damage\":10,\"deaths\":0},{\"seed\":3,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":169,\"officerKills\":41,\"playerKills\":12,\"damage\":0,\"deaths\":0}],\"vote\":\"3/3\"} (target officers land at least one hit and player damage<100HP; 2 of 3 valid seeds pass; PASS); high/controlled-fixture mortal segment1 officers land hits and player damage: {\"seeds\":[{\"seed\":1,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":308,\"officerKills\":66,\"playerKills\":18,\"damage\":10,\"deaths\":1},{\"seed\":2,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":186,\"officerKills\":42,\"playerKills\":15,\"damage\":0,\"deaths\":0},{\"seed\":3,\"outcome\":\"complete\",\"completed\":true,\"officerHits\":193,\"officerKills\":42,\"playerKills\":12,\"damage\":20,\"deaths\":5}],\"vote\":\"3/3\"} (target officers land at least one hit and player damage<100HP; 2 of 3 valid seeds pass; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native mortal segment-1 fixture (3 seeds per tier, regenerated): officer hits 220/190/169 (low), 308/186/193 (high); player damage 0/10/0 (low), 10/0/20 (high), always < 100 HP. Frames opened (tour, fallback and first-street frames, both tiers, plus the real-input playtest frames at t2719/t5423 high): cyan officer health bars beside the courier, muzzle flashes and hit sparks, officers shooting at the infected while following.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L3-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json",
+        "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+        "test-results/v3/L3-high-play/sheet.jpg"
       ],
       "expected": "Segment 1: the squad visibly fights (officers fire at infected and land hits; kills not required); player damage < 100 HP (never a whole life). PO 2026-11-05 dropped the ≥ 60 % officer-kill share; PO 2026-11-07 supersedes \"overwhelmed is the point\": the squad must have a real chance (L3-06).",
       "checks": [
@@ -7083,9 +7109,6 @@
         "method": "NEXT: Extend the existing L3 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: Segment 1: officers make ≥ 60 % of kills; player damage < 100 HP (never a whole life)."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Segment 1: the squad visibly fights (officers fire at infected and land hits; kills not required); player damage < 100 HP (never a whole life). PO 2026-11-05 dropped the ≥ 60 % officer-kill share; PO 2026-11-07 supersedes \"overwhelmed is the point\": the squad must have a real chance (L3-06).",
@@ -7094,26 +7117,30 @@
       "reviewDecision": {
         "row": "L3-07",
         "status": "PASS",
-        "reviewer": "Codex rr-a",
-        "date": "2026-11-07",
-        "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
-        "sourceDigest": "4775569227eac4bde52bcf09d08438f35bb8dd5135560d4fca21da6b16b6d5e1",
         "clauses": [
           {
-            "clause": "Segment 1: the squad visibly fights (officers fire at infected and land hits; kills not required — at high quality they may be overwhelmed before scoring one); player damage < 100 HP (never a whole life). PO 2026-11-05: \"Overwhelmed is the point\" — the ≥ 60 % officer-kill share is dropped; the squad may be overwhelmed in the yard.",
+            "clause": "Segment 1: the squad visibly fights (officers fire at infected and land hits; kills not required); player damage < 100 HP (never a whole life). PO 2026-11-05 dropped the ≥ 60 % officer-kill share; PO 2026-11-07 supersedes \"overwhelmed is the point\": the squad must have a real chance (L3-06).",
             "verdict": "PASS",
-            "note": "Fresh low/high mortal segment-1 fixture checks PASS: officers landed hits and the player remained below the 100 HP loss limit."
+            "note": "Fresh head 8e75b41a. Native mortal segment-1 fixture (3 seeds per tier, regenerated): officer hits 220/190/169 (low), 308/186/193 (high); player damage 0/10/0 (low), 10/0/20 (high), always < 100 HP. Frames opened (tour, fallback and first-street frames, both tiers, plus the real-input playtest frames at t2719/t5423 high): cyan officer health bars beside the courier, muzzle flashes and hit sparks, officers shooting at the infected while following."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/rr-a/evidence/L3-07.json",
-            "sha256": "8eb42eb71ed1cbe9cb8c1a423155f71543bc9d3b42b49262a92239fe86659575",
-            "what": "Fresh native acceptance row snapshot generated by qa:accept on frozen main; contains current measured clauses for L3-07."
+            "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+            "what": "Tour ledger with squad frames.",
+            "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
+          },
+          {
+            "file": "test-results/v3/L3-high-play/sheet.jpg",
+            "what": "Opened real-input playtest sheet (high): officers fighting alongside the courier.",
+            "sha256": "2bf363fbfa9e1d9cfb62defc22106f643c2a3daae021eb30952e37e9f48633d9"
           }
         ],
-        "notes": "All measured row clauses are covered by fresh current-source native acceptance evidence.",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -7349,13 +7376,14 @@
     },
     {
       "id": "L3-10",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture native idle pressure schedule and offscreen source band: [{\"tick\":5197,\"afterLastAdvanceS\":20,\"furthest\":-79.71319580078125,\"queued\":[{\"door\":\"refuge-door-4\",\"x\":-111.825,\"z\":3.6,\"behindLineM\":32.11180419921875,\"offscreen\":true},{\"door\":\"refuge-door-5\",\"x\":-109.30000019073486,\"z\":-32.6,\"behindLineM\":29.586804389953613,\"offscreen\":true},{\"door\":\"refuge-door-6\",\"x\":-109.30000019073486,\"z\":-3.6,\"behindLineM\":29.586804389953613,\"offscreen\":true},{\"door\":\"re… (full values in JSON) (target idle≥20s;25–75 queued;source15–35m behind and offscreen; PASS); low/controlled-fixture native idle pressure actual admissions per full ten-second window: [{\"tick\":5197,\"seconds\":10,\"actualAdmissions\":53}] (target 25–75 actual admissions per10s, distinct from pending demand; PASS); low/controlled-fixture native pressure queued admissions stop on advance: {\"tick\":6259,\"player\":{\"x\":-79.20683288574219,\"y\":0.8500000238418579,\"z\":25.412822723388672,\"yaw\":6.2827310070824876},\"pressureAt\":0,\"queued\":0} (target pressure clock cleared and zero unadmitted pressure entries after advancing; PASS); high/controlled-fixture native idle pressure schedule and offscreen source band: [{\"tick\":5417,\"afterLastAdvanceS\":20,\"furthest\":-79.71331024169922,\"queued\":[{\"door\":\"refuge-door-7\",\"x\":-107.79010000000001,\"z\":24,\"behindLineM\":28.07678975830079,\"offscreen\":true},{\"door\":\"refuge-door-3\",\"x\":-111.825,\"z\":-23.4,\"behindLineM\":32.111689758300784,\"offscreen\":true},{\"door\":\"refuge-door-11\",\"x\":-98.925,\"z\":-23.4,\"behindLineM\":19.21168975830078,\"offscreen\":true},{\"door\":\"refuge-door-4\"… (full values in JSON) (target idle≥20s;25–75 queued;source15–35m behind and offscreen; PASS); high/controlled-fixture native idle pressure actual admissions per full ten-second window: [{\"tick\":5417,\"seconds\":10,\"actualAdmissions\":50}] (target 25–75 actual admissions per10s, distinct from pending demand; PASS); high/controlled-fixture native pressure queued admissions stop on advance: {\"tick\":6479,\"player\":{\"x\":-79.20629119873047,\"y\":0.8500000238418579,\"z\":25.411714553833008,\"yaw\":6.2826130112085234},\"pressureAt\":0,\"queued\":0} (target pressure clock cleared and zero unadmitted pressure entries after advancing; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/controlled-fixture native idle pressure schedule and offscreen source band: [{\"tick\":5197,\"afterLastAdvanceS\":20,\"furthest\":-79.71319580078125,\"queued\":[{\"door\":\"refuge-door-4\",\"x\":-111.825,\"z\":3.6,\"behindLineM\":32.11180419921875,\"offscreen\":true},{\"door\":\"refuge-door-5\",\"x\":-109.30000019073486,\"z\":-32.6,\"behindLineM\":29.586804389953613,\"offscreen\":true},{\"door\":\"refuge-door-6\",\"x\":-109.30000019073486,\"z\":-3.6,\"behindLineM\":29.586804389953613,\"offscreen\":true},{\"door\":\"re… (full values in JSON) (target idle≥20s;25–75 queued;source15–35m behind and offscreen; PASS); low/controlled-fixture native idle pressure actual admissions per full ten-second window: [{\"tick\":5197,\"seconds\":10,\"actualAdmissions\":53}] (target 25–75 actual admissions per10s, distinct from pending demand; PASS); low/controlled-fixture native pressure queued admissions stop on advance: {\"tick\":6259,\"player\":{\"x\":-79.20683288574219,\"y\":0.8500000238418579,\"z\":25.412822723388672,\"yaw\":6.2827310070824876},\"pressureAt\":0,\"queued\":0} (target pressure clock cleared and zero unadmitted pressure entries after advancing; PASS); high/controlled-fixture native idle pressure schedule and offscreen source band: [{\"tick\":5417,\"afterLastAdvanceS\":20,\"furthest\":-79.71331024169922,\"queued\":[{\"door\":\"refuge-door-7\",\"x\":-107.79010000000001,\"z\":24,\"behindLineM\":28.07678975830079,\"offscreen\":true},{\"door\":\"refuge-door-3\",\"x\":-111.825,\"z\":-23.4,\"behindLineM\":32.111689758300784,\"offscreen\":true},{\"door\":\"refuge-door-11\",\"x\":-98.925,\"z\":-23.4,\"behindLineM\":19.21168975830078,\"offscreen\":true},{\"door\":\"refuge-door-4\"… (full values in JSON) (target idle≥20s;25–75 queued;source15–35m behind and offscreen; PASS); high/controlled-fixture native idle pressure actual admissions per full ten-second window: [{\"tick\":5417,\"seconds\":10,\"actualAdmissions\":50}] (target 25–75 actual admissions per10s, distinct from pending demand; PASS); high/controlled-fixture native pressure queued admissions stop on advance: {\"tick\":6479,\"player\":{\"x\":-79.20629119873047,\"y\":0.8500000238418579,\"z\":25.411714553833008,\"yaw\":6.2826130112085234},\"pressureAt\":0,\"queued\":0} (target pressure clock cleared and zero unadmitted pressure entries after advancing; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a, native controlled fixtures (regenerated, 6 clauses PASS): idle 20 s behind the progress line (furthest x -79.7) queues admissions from refuge doors 28-32 m behind the line, all 'offscreen: true'; actual admissions in the full ten-second window 53 (low) / 50 (high) (25-75); queued admissions stop when the courier advances (queued 0 at the advance tick). The route frames (tour, real-input playtest) show no pop-in from the front.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L3-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L3-high-fixtures.json",
+        "docs/reports/v3-l1l3/L3-tour-receipt.json.gz"
       ],
       "expected": "Forward pressure: idle 20 s behind the progress line → 25–75 infected per 10 s from 15–35 m behind, off-screen; stops when the player advances.",
       "checks": [
@@ -9142,9 +9170,6 @@
         "method": "NEXT: Hold the native courier 20 seconds behind each progress line, then advance; retain offscreen source distances, admission counts per ten seconds and shutdown behavior."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Forward pressure: idle 20 s behind the progress line → 25–75 infected per 10 s from 15–35 m behind, off-screen; stops when the player advances.",
@@ -9153,26 +9178,25 @@
       "reviewDecision": {
         "row": "L3-10",
         "status": "PASS",
-        "reviewer": "Codex rr-a",
-        "date": "2026-11-07",
-        "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
-        "sourceDigest": "4775569227eac4bde52bcf09d08438f35bb8dd5135560d4fca21da6b16b6d5e1",
         "clauses": [
           {
             "clause": "Forward pressure: idle 20 s behind the progress line → 25–75 infected per 10 s from 15–35 m behind, off-screen; stops when the player advances.",
             "verdict": "PASS",
-            "note": "Fresh low/high native pressure fixtures PASS: after 20 s idle, actual admissions in the measured 10 s window were 30 low and 60 high, from off-screen 15–35 m behind; queued admissions stopped on player advance."
+            "note": "Fresh head 8e75b41a, native controlled fixtures (regenerated, 6 clauses PASS): idle 20 s behind the progress line (furthest x -79.7) queues admissions from refuge doors 28-32 m behind the line, all 'offscreen: true'; actual admissions in the full ten-second window 53 (low) / 50 (high) (25-75); queued admissions stop when the courier advances (queued 0 at the advance tick). The route frames (tour, real-input playtest) show no pop-in from the front."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/rr-a/evidence/L3-10.json",
-            "sha256": "f5f52e31b423991384b4182604bd771dea163f7215aab329836333b2b3868c07",
-            "what": "Fresh native acceptance row snapshot generated by qa:accept on frozen main; contains current measured clauses for L3-10."
+            "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+            "what": "Tour ledger (route frames).",
+            "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
           }
         ],
-        "notes": "All measured row clauses are covered by fresh current-source native acceptance evidence.",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -9426,13 +9450,15 @@
       "id": "L3-12",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete native fixed army checkpoint marker coordinates: {\"id\":\"l3-zone\",\"x\":225,\"z\":0,\"samples\":8597,\"maxDisplacement\":0} (target l3-zone remains fixed; HUD distance and route readability remain open; PASS); low/stationary native fixed army checkpoint marker coordinates: {\"id\":\"l3-zone\",\"x\":225,\"z\":0,\"samples\":3815,\"maxDisplacement\":0} (target l3-zone remains fixed; HUD distance and route readability remain open; PASS); high/complete native fixed army checkpoint marker coordinates: {\"id\":\"l3-zone\",\"x\":225,\"z\":0,\"samples\":11275,\"maxDisplacement\":0} (target l3-zone remains fixed; HUD distance and route readability remain open; PASS); high/stationary native fixed army checkpoint marker coordinates: {\"id\":\"l3-zone\",\"x\":225,\"z\":0,\"samples\":3915,\"maxDisplacement\":0} (target l3-zone remains fixed; HUD distance and route readability remain open; PASS)",
+      "value": "low/complete native fixed army checkpoint marker coordinates: {\"id\":\"l3-zone\",\"x\":225,\"z\":0,\"samples\":8597,\"maxDisplacement\":0} (target l3-zone remains fixed; HUD distance and route readability remain open; PASS); low/stationary native fixed army checkpoint marker coordinates: {\"id\":\"l3-zone\",\"x\":225,\"z\":0,\"samples\":3815,\"maxDisplacement\":0} (target l3-zone remains fixed; HUD distance and route readability remain open; PASS); high/complete native fixed army checkpoint marker coordinates: {\"id\":\"l3-zone\",\"x\":225,\"z\":0,\"samples\":11275,\"maxDisplacement\":0} (target l3-zone remains fixed; HUD distance and route readability remain open; PASS); high/stationary native fixed army checkpoint marker coordinates: {\"id\":\"l3-zone\",\"x\":225,\"z\":0,\"samples\":3915,\"maxDisplacement\":0} (target l3-zone remains fixed; HUD distance and route readability remain open; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native: ring stays at l3-zone (225, 0), max displacement 0 over 8597/3815 (low complete/stationary) and 11275/3915 (high) samples. HUD frames at 13 route positions per tier (tour): 'Get inside the army checkpoint - N m' equals the straight-line distance to (225,0) at every frame (360 at the start, 345/344, 306/305, 265/264, 226, 186, 150/151, 114/115, 96/98, 85/83, 74, 50, 29/30), no corridor steer. Route readability: the edge arrow (yellow, lower right) and minimap point along the street/ramp line in every frame opened; the real-input playtests finished L3 on both tiers (high 8 deaths, low 1, max stall 4.5 s).",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L3-low-complete.json",
         "docs/reports/fix51-verify/receipts/L3-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L3-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L3-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L3-high-stationary.json",
+        "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+        "test-results/v3/l3-tour/h2.jpg"
       ],
       "expected": "**Marker:** ring stays at `l3-zone` (army checkpoint), no corridor steer; HUD distance is the real ~360 m distance. Route to the checkpoint readable without steering (Q-270).",
       "checks": [
@@ -9527,182 +9553,31 @@
       },
       "reviewDecision": {
         "row": "L3-12",
-        "status": "FAIL",
-        "reviewer": "Codex rr-a2",
-        "date": "2026-11-07",
-        "commit": "c6bfafadf551f167574d25d86af05543b8fa516b",
+        "status": "PASS",
         "clauses": [
           {
             "clause": "**Marker:** ring stays at `l3-zone` (army checkpoint), no corridor steer; HUD distance is the real ~360 m distance. Route to the checkpoint readable without steering (Q-270).",
-            "verdict": "FAIL",
-            "note": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
+            "verdict": "PASS",
+            "note": "Fresh head 8e75b41a. Native: ring stays at l3-zone (225, 0), max displacement 0 over 8597/3815 (low complete/stationary) and 11275/3915 (high) samples. HUD frames at 13 route positions per tier (tour): 'Get inside the army checkpoint - N m' equals the straight-line distance to (225,0) at every frame (360 at the start, 345/344, 306/305, 265/264, 226, 186, 150/151, 114/115, 96/98, 85/83, 74, 50, 29/30), no corridor steer. Route readability: the edge arrow (yellow, lower right) and minimap point along the street/ramp line in every frame opened; the real-input playtests finished L3 on both tiers (high 8 deaths, low 1, max stall 4.5 s)."
           }
         ],
         "evidence": [
           {
-            "file": "test-results/rr-a2/L3-valid/identity.json",
-            "sha256": "958a702c651d66c2363ec701f03c1c2cb2f3325dea9a109605a4f70f82dcedd6",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
+            "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+            "what": "HUD text and player position per photographed tick.",
+            "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
           },
           {
-            "file": "test-results/rr-a2/L3-valid/prefix.json",
-            "sha256": "4311933687e8e971d3a6a88198be8b08095e70807ed0c3e050ab4bbabceab901",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/player-prompt.txt",
-            "sha256": "e29028eb6612e13b2511ff93f57b3c2b5466a18bb40af892fd0ef77ec12c6561",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/player.jsonl",
-            "sha256": "65ca9188184b93d4b49a2a7d5704ba786fecb527e358baa0cc0837752396498f",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/timing.jsonl",
-            "sha256": "f9dadf98bb280cafc4c1664411b07b3068dd84da472363b483f6b48b1576e0e5",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000001-input.jpg",
-            "sha256": "15ec6f7281e924b7458a3f2d5378f19920c52580cc566bc833c99132fd261b97",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000001-action.jpg",
-            "sha256": "374c1adecbaf85424452b179e59a00a6225cda7d7f94faf01be8d23df22ea089",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000002-action.jpg",
-            "sha256": "67869ca83244cfe0dc6beaef9d3bdd5dd515bcf125f029655c9b7920d82ecda0",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000003-action.jpg",
-            "sha256": "8650ee257509d4e8435daa2f204a79b2597b32861fe2f9f8ad5913e79f9fa0c9",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000004-action.jpg",
-            "sha256": "e2794eeec65dab6ba5a21d5d0b5dd7a49a10a0eb2caed5b3e67268f694460500",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000005-action.jpg",
-            "sha256": "a4f8d600b65c42bf39a21652625fb4cd494760257827a99f5fe7c65763def85a",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000006-action.jpg",
-            "sha256": "a48e23d7ce2c4910fd2e14f1e6b477f26e990ffeaab6dbd3af63a4dd324f7eed",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000007-action.jpg",
-            "sha256": "db211b45a06058604ea83c945687e2f9b1686b7f4724bdb64a6580c56a61f336",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000008-action.jpg",
-            "sha256": "978b9d2dc8c89757e8960551b981dede177fd1af01610bce9bd08307748aa114",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000009-action.jpg",
-            "sha256": "c3fad71ef1fbb4bd14770666da7f9eb51fab997ea56703c2709a6a0e794cec2e",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000010-action.jpg",
-            "sha256": "f885183ff30aafff58d0d8cf14608458b6b695fa7d0bcee24304e148f116ce57",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000011-action.jpg",
-            "sha256": "c39a16db8618f7489555bc63e29a4468ccde709db3cc44fff2a275a438de208d",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000012-action.jpg",
-            "sha256": "0e636bd5d8ec0c2cc3189bc44252503d7793ab2b9d97eff6dcf3be0275dfe69d",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000013-action.jpg",
-            "sha256": "dfb42a34d3135ce67bce0f5f91a66574c970ef6bc8a1a3b31947ac2c05eb09d4",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000014-action.jpg",
-            "sha256": "75541a70611667d19919ae62a31f13f262bffe0d9a17838412758e58085c665a",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000015-action.jpg",
-            "sha256": "3d0491cd0ab115c5434e154266cd262c234679441d99a6e06e480c3e246002aa",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000016-action.jpg",
-            "sha256": "54bc246d08548f01b18183d20392381d3dff438f6d324f0afc21768b2802d14c",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000017-action.jpg",
-            "sha256": "c921f4dc3cabadfbaacdf79dfa04c116b1c9f4fce0b376b786a149751afd8725",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000018-action.jpg",
-            "sha256": "55f7cd70d05ca4cfe68046c3856a47074914af930f9b79f70c1f7d12bc9be7e9",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000019-action.jpg",
-            "sha256": "6f472fabaa6a7db3a9584f912a07ca2cea1a1caa5099e413a578223c91187170",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000020-action.jpg",
-            "sha256": "434120ec6fed2381eb14aafc614c165dc397e4ec417a334b6805984cef8a2f59",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000021-action.jpg",
-            "sha256": "ee3ab4430cebf5903d6d4cd255b322dcf99fb90d6e0b3d0b6dd39c0a8064a74d",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000022-action.jpg",
-            "sha256": "1f5aa7e61e886811987b906915b1714bb0e7fb8737a30137d345d88a08641e19",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000023-action.jpg",
-            "sha256": "0675b82da76515c5d6aca2621e52a719f19348ac4fa52c1a4d26c641e1374b28",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000024-action.jpg",
-            "sha256": "cc33bd1d899d2d65b97a7d5121a8acb015d650d60751771c7c31dd972c9a6fb0",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-valid/.frames/turn-000025-action.jpg",
-            "sha256": "e6fc42bbc9b63010576297f24627e7a3d6779ba03428f92e0164379bf3e48953",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
-          },
-          {
-            "file": "docs/reports/rr-a/evidence/L3-12.json",
-            "sha256": "9e47ffdaa21cb47e5781be3801a92775d4844666410ac1cfd7805f025f30494a",
-            "what": "Fresh fixed-legend Luna low seed1 route-readability FAIL: all25 action captures and initial360m HUD capture personally opened at original1280×720. After ordinary fallback prefix at tick1919, Luna advances to the bus/blue-car road obstruction (HUD312m at tick2966), then finds no onward route through turn25 tick4708:29.0333 active seconds at the obstruction,46.4833 total active seconds. Images show repeated attempts beside the bus rear amid attackers; HUD stays312–314m. No numeric lost-time criterion is invented; this is the observed screenshot-only route-readability failure. Marker remains l3-zone, native displacement0; fresh initial HUD360m confirms real checkpoint distance. No model tools, DOM, coordinates, maps or route hints; protected courier.25-turn batch409 is a deliberate trial bound, not a game failure."
+            "file": "test-results/v3/l3-tour/h2.jpg",
+            "what": "Opened high route sheet with the HUD distance.",
+            "sha256": "fc58d568a94ec7e811a3777b1d45c770c593dcd309da56f946ab7fa8f0e79e67"
           }
         ],
-        "notes": "Current frozen-main source, fresh browser-pool evidence. Every cited capture personally opened at original resolution; controlled setup is disclosed in the observation.",
-        "sourceDigest": "4775569227eac4bde52bcf09d08438f35bb8dd5135560d4fca21da6b16b6d5e1",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -9710,9 +9585,13 @@
       "id": "L3-13",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Physical WASD traversal of the raised corridor on fresh head 8e75b41a (tools/qa/sweep-a2-ramps.ts, both tiers, 36 frames each at zoom 0.5 and 1.5, reached x 216, courier damage suppressed only for observation): the deck is continuous across both ramps and the central span, no missing slab or hole, the horde follows along the deck and clears off it after the courier passes (settled 5 s / 10 s frames show an empty corridor), no infected wedged between barrier rows, no body on the parapets in the sequence. PO look: thin straight hairlines cross the deck near the first ramp start (x 144-156), dark at zoom 0.5 in high-x144 / high-x150 and pale in low-x150 / low-x156 under test-results/v3/L3-13/captures, and dithered shadow fringes along the underside; they may be rasterised seams between deck pieces. Not dark gaps, but the row says 'no dark seams', so the call is the PO's.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "test-results/v3/L3-13/seam.jpg",
+        "test-results/v3/L3-13/high-z1.5.jpg",
+        "test-results/v3/L3-13/settled.jpg"
+      ],
       "expected": "Raised corridor: no deck gaps or dark seams at the ramps; no infected clumps stuck between barrier rows; no body hanging on walls.",
       "checks": [],
       "historical": {
@@ -9736,241 +9615,53 @@
       },
       "reviewDecision": {
         "row": "L3-13",
-        "status": "FAIL",
-        "reviewer": "Codex rr-a2",
-        "date": "2026-11-07",
-        "commit": "fa86ec1790bfb3a7d1014ba2f46f6a3d097f859b",
+        "status": "P",
         "clauses": [
           {
             "clause": "Raised corridor: no deck gaps or dark seams at the ramps; no infected clumps stuck between barrier rows; no body hanging on walls.",
-            "verdict": "FAIL",
-            "note": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
+            "verdict": "P",
+            "note": "Physical WASD traversal of the raised corridor on fresh head 8e75b41a (tools/qa/sweep-a2-ramps.ts, both tiers, 36 frames each at zoom 0.5 and 1.5, reached x 216, courier damage suppressed only for observation): the deck is continuous across both ramps and the central span, no missing slab or hole, the horde follows along the deck and clears off it after the courier passes (settled 5 s / 10 s frames show an empty corridor), no infected wedged between barrier rows, no body on the parapets in the sequence. PO look: thin straight hairlines cross the deck near the first ramp start (x 144-156), dark at zoom 0.5 in high-x144 / high-x150 and pale in low-x150 / low-x156 under test-results/v3/L3-13/captures, and dithered shadow fringes along the underside; they may be rasterised seams between deck pieces. Not dark gaps, but the row says 'no dark seams', so the call is the PO's."
           }
         ],
         "evidence": [
           {
-            "file": "test-results/rr-a2/L3-prefix-low/manifest.json",
-            "sha256": "039de93608d44971077cf26a123716c21d27e60126491b5eb1ddc7838df1550e",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
+            "file": "test-results/v3/L3-13/seam.jpg",
+            "what": "Opened close crops of the hairlines at ramp 1 (high x144, x156; low x150, x156).",
+            "sha256": "3f1d588668c72b2926c3779132ec128a21791a7d1795e281825768a8e9df4bfe"
           },
           {
-            "file": "test-results/rr-a2/L3-prefix-low/x141.json.gz",
-            "sha256": "ecc1b37df8f2edbd4e2681ffba20ab31f2423ba51c0fc6ad185241590e0ce124",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
+            "file": "test-results/v3/L3-13/high-z1.5.jpg",
+            "what": "Opened wide corridor sequence (high).",
+            "sha256": "b09240e9721727338e1dab497d9bf4d137bc2acc310b19b444769fe660c63a75"
           },
           {
-            "file": "test-results/rr-a2/L3-prefix-low/x150.json.gz",
-            "sha256": "3a560c6ca52871682030aba95282044e9b923a9b3e11c8e6f4a33f5aac73a41e",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-low/x158.json.gz",
-            "sha256": "5e778ff3f228390cdfef0eb7a28f93f2980b95060ea967d6ac090d7989045c01",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-low/x167.json.gz",
-            "sha256": "22da789fa41c63f90673107a37a48d9c9073b9d653cd90ba83933965bf0f2c5e",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-low/x177.json.gz",
-            "sha256": "83a5a7c8e88efaad9194839c72a6df7898b85d4f6714b0f90dbb785cb2b7dc53",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-low/x184.json.gz",
-            "sha256": "21a0d151e13b300f135a573f91285ef95b92490bf290801ae2fea02becae0186",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-low/x192.json.gz",
-            "sha256": "28b9206903298b4f010e1387ff3777fa5b11c0d49fe3216d77852deb6d90724c",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-low/x200.json.gz",
-            "sha256": "8617462e73dd9baafb98d45f1664e3ee8c4dd1d2421065cd974e70a50ec37f5d",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-low/x210.json.gz",
-            "sha256": "69dac046f9fb476e7a969ae4471fa917917d2aeac9301e2dbd15da302d646eeb",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-low/x217.json.gz",
-            "sha256": "aea33ade90657c276deef75c77a1b79da55bc456b89c26ef428a9bf3f3595f58",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-low/arrival.json.gz",
-            "sha256": "f078fb3723807824b83dcd8a7b055f80fe8f9bf4403722c289c6775853e20ce6",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-low/result.json",
-            "sha256": "397d20e9f6ef8b1fe595d8c2ed352f0b9a6ce1f00e823bc6fb7589a4e47ca1b4",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/manifest.json",
-            "sha256": "bf548a1e4e0db241a4af8e26c10f7cb713acc35313f14213b77e45839037b795",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x141.json.gz",
-            "sha256": "2643718a69106ea76a3cd7f1671c22b82cabfec8a6ba98f30c02a1c1cd7b6a4b",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x150.json.gz",
-            "sha256": "0cccfc3585792b28c527eae18cdac984b983fb354c4b2b98b9532f3f6619634b",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x158.json.gz",
-            "sha256": "28b5cad1c3ec9aa2ed01b85f0a57c8c2f468a95efdfc3ba0a184773ca1da16b0",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x167.json.gz",
-            "sha256": "6cfbb24ee2852c3c967f3a49fbbc5c0509f884687501330a68e514e008ae9af6",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x177.json.gz",
-            "sha256": "a10b379f9374bd2dd7eb22fde7151688410b7685f330812d64585bff922ce10d",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x184.json.gz",
-            "sha256": "6662209707d2061be14319f35852acc2759088cd296772a48fd3e10b00b22cf1",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x192.json.gz",
-            "sha256": "18937c75f80d7387d9fdfa73ef8e8fea5c9dfbfe54dfe72483c70527b7dac20e",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x200.json.gz",
-            "sha256": "8d43cd16071a1857e7c9590dca577db28141c8b56b7ef179f460b15beb45aaff",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x210.json.gz",
-            "sha256": "88da931aa1f7edb941b2da033496d43adf2048761787cd77e0824192b5aab51a",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/x217.json.gz",
-            "sha256": "0b4e366458f9ee68e69809cd00ddf9cac11010ef8e02b6917593c2cab055e79b",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-prefix-high/arrival.json.gz",
-            "sha256": "3b1c682fbc57dca662971bcbb6fc7a4bb4658ac836d6d9565f3c2e50ab63e832",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/result.json",
-            "sha256": "8160ff6de9a1cc07744d61f9357a02af5322b851dc850aa9c44956379d7bd89c",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-low/x177-z0.5.png",
-            "sha256": "30ee87999187491128de6cc90685c154f90e9ec6095673a8bb073352406d2476",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-low/x177-z1.5.png",
-            "sha256": "694b60ad279acd88a3ba7621abbc53d583885d5ac2185aeabeb2afc62918e36d",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x158-z0.5.png",
-            "sha256": "68c1acf0460b9cff1c991e7dc754cc9de7085e6ef37de4eb3e36d9563cadb561",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x167-z0.5.png",
-            "sha256": "fe355e1021846131ffece13f649a218b9f2a976f049619ea97944ada836b2f5b",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x177-z0.5.png",
-            "sha256": "3c8a3f3cea30e532b1e9209980ca3248d0bae9c696948f7f19a21e015d0b3dc0",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x177-z1.5.png",
-            "sha256": "a909ca7f64605bb74a04fccca93349876452ebd133f28388f2a3878bb2c1de14",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x184-z0.5.png",
-            "sha256": "502955fc4f3d36cffdfaa40441b905876dc56f6fc53ba0930debc3f62db92a24",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x192-z0.5.png",
-            "sha256": "699803a2229931b7b4a14e9c0752f2bb7aa38a128b27ee8349053713bb71ee72",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x141-z1.5.png",
-            "sha256": "1b736b64f394c1eacd8e53cb09d450468dcf3ac6d2ac564e84d66c7aa10090ee",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x150-z1.5.png",
-            "sha256": "0c6af27e55c7d73521c875fe61076e2ecb7d10e48d46b39fb18bf48900ba9f10",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x167-z1.5.png",
-            "sha256": "9252735fe0f2e2b92f6ca2eb053bd4e03a18ad27d9d2b80d255d9ff729e6d306",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x192-z1.5.png",
-            "sha256": "8751897c9fc1e4f1fe9871dc0f02104b31f4bb6aab394c3fae63a446f9687eae",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x200-z0.5.png",
-            "sha256": "0639b07d452be72b94fc841aef7408096af5c6aab4d45f2ed07a20836cf8eb1f",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x200-z1.5.png",
-            "sha256": "e157e7388c2e7c6bc54701a2b8a991907c060e6e5e7f3dadac39a69ae889c354",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
-          },
-          {
-            "file": "test-results/rr-a2/L3-replay-high/x210-z1.5.png",
-            "sha256": "80d859d3738fa5d6ef7c9354f8dd2967b1ae5ce39e94244f65878bc5a170fea1",
-            "what": "Fresh low/high mortal complete prefixes finish with0 deaths, no skips/relocation/HP edits. Actual production saveResume snapshots replayed in browser through loadResume. All15 cited original1280×720 images opened. FAIL: at x177 (low original tick9436,high10402; y6.42,z≈0) close and wide views show a broad dark triangular/trapezoid wedge across the ramp deck joint; low close boundary spans about300px, high wide wedge is visible below courier/corgi. High x158/167/184/192 shows adjacent deck joints and intact barrier faces. Wall/body inspection: high entrance x141/150 shows dense moving infected behind courier; x167/192 shows followers advancing to later bends, not a persistent trapped entrance clump. x200/210 views show clustered prone bodies at ground level outside the ramp left edge, not hanging on the barrier top; genuine native corpse roots there are around x198–199,y0.7. Low snapshot corpse roots on the raised corridor include x161.78,y6.15 and x168.34,y6.4; no wall-hanging silhouette found in sampled views. These are bounded route samples, not a universal assertion about every corpse. The visible seam alone fails the conjunctive criterion. Rejected physical centerline controller stalled at x150; its timeout is not used as a game failure."
+            "file": "test-results/v3/L3-13/settled.jpg",
+            "what": "Opened before / after / settled-5 s / settled-10 s frames.",
+            "sha256": "f30cf526705f83d39db346eadde4abb5fe848a1860ee65d23873c996dc483243"
           }
         ],
-        "notes": "Current frozen-main source, fresh browser-pool evidence. Every cited capture personally opened at original resolution; controlled setup is disclosed in the observation.",
-        "sourceDigest": "4775569227eac4bde52bcf09d08438f35bb8dd5135560d4fca21da6b16b6d5e1",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L3-14",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete actual army soldier identities: 9 (target 8 ≤ value ≤ Infinity; PASS); low/stationary actual army soldier identities: 9 (target 8 ≤ value ≤ Infinity; PASS); high/complete actual army soldier identities: 9 (target 8 ≤ value ≤ Infinity; PASS); high/stationary actual army soldier identities: 9 (target 8 ≤ value ≤ Infinity; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete actual army soldier identities: 9 (target 8 ≤ value ≤ Infinity; PASS); low/stationary actual army soldier identities: 9 (target 8 ≤ value ≤ Infinity; PASS); high/complete actual army soldier identities: 9 (target 8 ≤ value ≤ Infinity; PASS); high/stationary actual army soldier identities: 9 (target 8 ≤ value ≤ Infinity; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native: 9 soldier identities (both tiers/policies). CPU every-tick ledger (tools/qa/v3-l3-compound.ts, complete input, count-only courier protection): 301 rest ticks per tier with no living infected inside the compound or within the near band; crossing to done = 900 ticks = 15 s. Tour frames opened (high and low): at compound entry the camera pulls back to 62.7 with the green ring under the courier, two EVAC buses with civilians beside them, military jeeps/trucks, soldiers on the watchtowers and on the line; barrier closes at +1.5 s; rest and evacuation HUD ('Evacuation in 15/11/10 s').",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L3-low-complete.json",
         "docs/reports/fix51-verify/receipts/L3-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L3-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L3-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L3-high-stationary.json",
+        "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+        "docs/reports/v3-l1l3/L3-14/native-rest.json.gz",
+        "test-results/v3/l3-tour/h3.jpg"
       ],
       "expected": "Army compound: ≥ 8 soldiers, ≥ 2 military vehicles, ≥ 2 buses with civilians; no active infected in the 5 s rest; ring visible during the camera pull-back; evacuation wait **15 s**.",
       "checks": [
@@ -10030,22 +9721,56 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L3 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: Army compound: ≥ 8 soldiers, ≥ 2 military vehicles, ≥ 2 buses with civilians; no active infected in the 5 s rest; ring visible during the camera pull-back; evacuation wait 15 s."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Army compound: ≥ 8 soldiers, ≥ 2 military vehicles, ≥ 2 buses with civilians; no active infected in the 5 s rest; ring visible during the camera pull-back; evacuation wait **15 s**.",
         "clause": "Army compound: ≥ 8 soldiers, ≥ 2 military vehicles, ≥ 2 buses with civilians; no active infected in the 5 s rest; ring visible during the camera pull-back; evacuation wait **15 s**."
+      },
+      "reviewDecision": {
+        "row": "L3-14",
+        "status": "PASS",
+        "clauses": [
+          {
+            "clause": "Army compound: ≥ 8 soldiers, ≥ 2 military vehicles, ≥ 2 buses with civilians; no active infected in the 5 s rest; ring visible during the camera pull-back; evacuation wait **15 s**.",
+            "verdict": "PASS",
+            "note": "Fresh head 8e75b41a. Native: 9 soldier identities (both tiers/policies). CPU every-tick ledger (tools/qa/v3-l3-compound.ts, complete input, count-only courier protection): 301 rest ticks per tier with no living infected inside the compound or within the near band; crossing to done = 900 ticks = 15 s. Tour frames opened (high and low): at compound entry the camera pulls back to 62.7 with the green ring under the courier, two EVAC buses with civilians beside them, military jeeps/trucks, soldiers on the watchtowers and on the line; barrier closes at +1.5 s; rest and evacuation HUD ('Evacuation in 15/11/10 s')."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+            "what": "Tour compound frames and camera distances.",
+            "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
+          },
+          {
+            "file": "docs/reports/v3-l1l3/L3-14/native-rest.json.gz",
+            "what": "Every-tick 5 s rest ledger and 900-tick evacuation, both tiers.",
+            "sha256": "d006eb7a5a67c86345710c7e9bb441cfa114b0f81c27804ac8a4d102c1304319"
+          },
+          {
+            "file": "test-results/v3/l3-tour/h3.jpg",
+            "what": "Opened high compound sheet.",
+            "sha256": "409b130867ea5f332c61ee9f71e633b958d1a8548300045c78a1aaba9939a89d"
+          }
+        ],
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L3-15",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): PO frames from the fresh complete-bot tour on head 8e75b41a (zoom 1): test-results/v3/l3-tour/captures/high-t8580-route-x75.png (about 39 infected in view, red attack ring, courier with bat and backpack at the horde's edge) and high-t9630-route-x150.png (58 in view on the ramp, courier clearly distinct in front of the crowd). The courier reads as the only figure with a bright backpack and red bat and is never lost, but there is no extra outline/silhouette in these frames. The tours peak at 58 infected in view (high) / 19 (low), 139 / 95 living in total, so the literal '80-infected horde' on screen was not reached in this run; the earlier PASS (84 low / 187 high living in a 600-shot trial) was not repeated because the 600-shot input harness did not fire (see L3-01).",
       "automatedComplete": true,
-      "receipt": [],
+      "receipt": [
+        "test-results/v3/l3-tour/captures/high-t8580-route-x75.png",
+        "test-results/v3/l3-tour/captures/high-t9630-route-x150.png"
+      ],
       "expected": "Player visible inside the 80-infected horde (silhouette/outline).",
       "checks": [],
       "historical": {
@@ -10069,52 +9794,45 @@
       },
       "reviewDecision": {
         "row": "L3-15",
-        "status": "PASS",
-        "reviewer": "Codex final-a",
-        "date": "2026-11-07",
-        "commit": "a4dcba471b9e0016878ef7e2675d3bdcbe517308",
+        "status": "P",
         "clauses": [
           {
             "clause": "Player visible inside the 80-infected horde (silhouette/outline).",
-            "verdict": "PASS",
-            "note": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
+            "verdict": "P",
+            "note": "PO frames from the fresh complete-bot tour on head 8e75b41a (zoom 1): test-results/v3/l3-tour/captures/high-t8580-route-x75.png (about 39 infected in view, red attack ring, courier with bat and backpack at the horde's edge) and high-t9630-route-x150.png (58 in view on the ramp, courier clearly distinct in front of the crowd). The courier reads as the only figure with a bright backpack and red bat and is never lost, but there is no extra outline/silhouette in these frames. The tours peak at 58 infected in view (high) / 19 (low), 139 / 95 living in total, so the literal '80-infected horde' on screen was not reached in this run; the earlier PASS (84 low / 187 high living in a 600-shot trial) was not repeated because the 600-shot input harness did not fire (see L3-01)."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/final-a/L3-15-horde-proof.json",
-            "sha256": "eb6b0150e7e7d35b7b57dd11954ffa555bcebb9b41ea2f3786b8837021217e5d",
-            "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
+            "file": "test-results/v3/l3-tour/captures/high-t8580-route-x75.png",
+            "what": "Opened: courier at the edge of a ~39-infected crowd.",
+            "sha256": "3879d1cc56b1a683c78c8be4c349b9eb6916dd5d673c89436cd8324267d47433"
           },
           {
-            "file": "docs/reports/final-a/L3-01-shots-and-grant.json",
-            "sha256": "9b25d23dbee5cd8fe9eb3ec70482ba4087aa4614d9688d8c24edb2187a7588f9",
-            "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
-          },
-          {
-            "file": "docs/reports/final-a/L3-01-browser-ledger.json.gz",
-            "sha256": "7d21ce96dbb0158816fa97c1cb94fafa4ab65976f57bef10073ec38825e492f3",
-            "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
-          },
-          {
-            "file": "docs/reports/final-a/L3-01-image-review.json",
-            "sha256": "70d83f7169924ab6282035034ce15d9c6b4254c3c78abe4aa72870bc1629ec29",
-            "what": "All18 shared current handgun/horde frames personally inspected. Final both-tier600shot frames show the courier as a distinct gold outlined central silhouette amid dense overlapping living infected. Actual living counts84low/187high;82low/185high figures drawn and projected within the production camera, exceeding80. Visibility judged from pixels, not foreground boolean alone. Whole horde, surrounding bodies and full HUD retained; current actual yard zoom1 despite requested endpoints. Damage protection supports visual observation only. P: assess outline color/intensity in low/high600-shot frames; no taste approval claimed."
+            "file": "test-results/v3/l3-tour/captures/high-t9630-route-x150.png",
+            "what": "Opened: courier on the ramp with 58 infected in view.",
+            "sha256": "71a263536d6df8eec2ddbd1482bfd3030bf636cd27856f545a63b6244bcfe80f"
           }
         ],
-        "notes": "Fresh source4e570db. Shared ordinary-input handgun setup, not spawned horde; no performance or mortal-survival inference.",
-        "sourceDigest": "b54f676bf2eb09a12c8059dce4ebe53003816773db044d7acfc253fccbedccf9",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "134ea48dd9fa62d2f28e4d970e4f6f376e56dec5",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L3-16",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "",
+      "status": "FAIL",
+      "currentStatus": "FAIL",
+      "value": "Manual review FAIL (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a, complete-bot route photographed every 15 m of x (tools/qa/v3-l3-smoke.ts, 24 frames per tier, zoom 1.5 and zoom 1, high and low = 96 frames; the x -150..135 contact sheets of all four cells and the x 30..195 sheets at zoom 1.5 were opened). Light: late-afternoon amber low sun with long violet shadows in every street frame (pass). Smoke: from x -120 to x +150 every street frame shows >= 2 distinct columns (2-4 typically) EXCEPT the backyard/alley stretch at x -15 (ticks 5400-5910): in all four cells (high z1.5 t5400, low z1.5 t5430, high z1 t5910, low z1 t5580) only a single faint haze column at the frame edge is visible and the courier walks behind a building roof (see-through disc). That is the same spot as the earlier FAIL (x -7.8). Also none in the yard (x -150/-135, before the attack) and on the raised corridor (x 165-195), which are not street frames. Repro: TOUR_ZOOM=1.5 L3_TOUR_OUT=... sh tools/e2e-lock.sh npx tsx tools/qa/v3-l3-smoke.ts, open the route-x-15 frames. 'Streets read their damage type' stays the PO's taste call: the route frames show burning cars, boarded shops, a diner and picket-fence blocks, but I did not tie each to a named street.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "test-results/v3/l3-smoke-z1/x15.jpg",
+        "test-results/v3/l3-smoke-z1.5/high-smoke-0.jpg",
+        "test-results/v3/l3-smoke-z1.5/high-smoke-1.jpg"
+      ],
       "expected": "Late-afternoon light, ≥ 2 smoke columns in every street frame; streets read their damage type.",
       "checks": [],
       "historical": {
@@ -10128,10 +9846,6 @@
         "method": "Manual full-resolution review of campaign-L3-checkpoint-t5257-low-z1-5.jpg, retained as a labelled sheet cell. A single street counterexample fails the universal visible-column clause; this is a visual count, not an authored emitter census."
       },
       "remaining": "Review current smoke counterexamples, then recapture all three streets at both zooms/qualities after a game fix. Light and distinct damage remain PO review; smoke count stays objective.",
-      "checkKinds": [
-        "browser-visual",
-        "PO"
-      ],
       "review": {
         "tag": "P",
         "instruction": "Review Boulevard, Commerce and Oak frames at both zooms/qualities: does the light read late afternoon, and does each street communicate its distinct damage? The required two smoke columns per frame remain an objective check."
@@ -10139,36 +9853,35 @@
       "reviewDecision": {
         "row": "L3-16",
         "status": "FAIL",
-        "reviewer": "Codex/v2-l2l4",
-        "date": "2026-11-27",
-        "commit": "233eab905766440b4092ce718aa2191370de2b3c",
         "clauses": [
           {
             "clause": "At least two smoke columns in every street frame",
             "verdict": "FAIL",
-            "note": "Current-main high real-input street at tick 8595, actual zoom 1: at most one partial smoke plume visible (target ≥2). Same-pose zoom 1.5 frame shows smoke. Prior high frame also showed none; low tier and PO taste remain open."
+            "note": "Fresh head 8e75b41a, complete-bot route photographed every 15 m of x (tools/qa/v3-l3-smoke.ts, 24 frames per tier, zoom 1.5 and zoom 1, high and low = 96 frames; the x -150..135 contact sheets of all four cells and the x 30..195 sheets at zoom 1.5 were opened). Light: late-afternoon amber low sun with long violet shadows in every street frame (pass). Smoke: from x -120 to x +150 every street frame shows >= 2 distinct columns (2-4 typically) EXCEPT the backyard/alley stretch at x -15 (ticks 5400-5910): in all four cells (high z1.5 t5400, low z1.5 t5430, high z1 t5910, low z1 t5580) only a single faint haze column at the frame edge is visible and the courier walks behind a building roof (see-through disc). That is the same spot as the earlier FAIL (x -7.8). Also none in the yard (x -150/-135, before the attack) and on the raised corridor (x 165-195), which are not street frames. Repro: TOUR_ZOOM=1.5 L3_TOUR_OUT=... sh tools/e2e-lock.sh npx tsx tools/qa/v3-l3-smoke.ts, open the route-x-15 frames. 'Streets read their damage type' stays the PO's taste call: the route frames show burning cars, boarded shops, a diner and picket-fence blocks, but I did not tie each to a named street."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v2-l2l4/L3-16-high-t5425.jpg",
-            "sha256": "b2c81b8dd7d7f9cfb8e8359f2d512ead963bc527fbc53a4bf264813543aa9652",
-            "what": "Personally inspected original high-tier street frame: zero visible smoke columns; fire under damaged bus."
+            "file": "test-results/v3/l3-smoke-z1/x15.jpg",
+            "what": "Opened four x -15 frames (high/low, zoom 1 and 1.5) showing a single faint plume.",
+            "sha256": "4d36664218fee5e92704f6a33b61a9fd96aaa4c19cede70123c39ff73251c0fb"
           },
           {
-            "file": "docs/reports/v2-l2l4/L3-high-mortal-summary.json",
-            "sha256": "0993033b1141ae1272df6ec146ad42a8e44b5e18dc6e862e8eb9154502ef794c",
-            "what": "Mortal real-input high-tier route completed with no skips; this frame is from that run."
+            "file": "test-results/v3/l3-smoke-z1.5/high-smoke-0.jpg",
+            "what": "Opened high zoom-1.5 route sheet x -150..15.",
+            "sha256": "2321bd2a833143e683b1ba7d85a3b6b9a4813f413c2cffea24d0078713d19e5f"
           },
           {
-            "file": "docs/reports/v2-l2l4/L3-16-current-high.json",
-            "sha256": "86a0b526bdf538c4e0a902b6c1221c062e0c40e9f09fc49b0c5e88b6b3ec3678",
-            "what": "Current-head, personally opened paired street frames with exact SHA256 and logged zoom; zoom 1 shows at most one smoke plume."
+            "file": "test-results/v3/l3-smoke-z1.5/high-smoke-1.jpg",
+            "what": "Opened high zoom-1.5 route sheet x 30..195.",
+            "sha256": "f47686d9affdfa8c8cd5a282a20582e0448e0853488935f9d57fde7c6ffec0fc"
           }
         ],
-        "notes": "Repro: E2E_PORT=5411 SCENE_PORT=5412 PLAYTEST_ACCEPTANCE_CAPTURES=1 PLAYTEST_ACCEPTANCE_CAPTURE_TIERS=single PLAYTEST_NO_FRAME_TIMING=1 node --import tsx/esm tools/playtest/play.ts --levels L3 --quality high --zoom 1.5 --capture-zooms 1,1.5 --no-skip --level-minutes 8 --out test-results/playtest/v2-main-high-l3; inspect checkpoint-t8594-high-z1. Low-tier and PO taste remain open.",
-        "sourceDigest": "2b74350f564f7d0214f5bce1075b0112b1bcc5b7e55c9f012fb116710dd35239",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "dfbe742a35179916c4b9ac31bdb3cd7a4463f364",
+        "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     }

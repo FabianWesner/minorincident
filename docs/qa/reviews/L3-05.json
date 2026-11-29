@@ -1,28 +1,27 @@
 {
   "row": "L3-05",
-  "status": "FAIL",
-  "reviewer": "Codex/v2-l2l4",
-  "date": "2026-11-28",
-  "commit": "bf03c71ba786175431982c336dbd1ab49b979fa7",
+  "status": "PASS",
   "clauses": [
     {
       "clause": "Camera pulls back ×1.5 while the attack runs and the player is in the yard (east-gate fights in frame).",
-      "verdict": "FAIL",
-      "note": "High actual attack tick 827 (attack 763, fallback 1405), player in yard: the entire east gate projects below the 720px viewport; its nearest box corner is y=806.1px. Low frame also projects it below at y=805.1px, but its later retry prevents independent same-interval qualification. Radius reaches 1.493×/1.496× default in high/low samples."
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a. Tour receipts, both tiers: follow-camera distance 19.0 before the attack, 28.37 at attack +1 s and 28.50 from +10 s through the fallback and until the courier leaves the yard (19.0 x 1.5 = 28.5), back to 19.0 on the route at x -80. Frames opened (high and low, attack +1 s / +10 s): the whole east-gate fight (truck, police car, barricade, officers and infected) is in frame."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/v2-l2l4/L3-05-gate-projection.json",
-      "sha256": "4dc8b65ab9808b7d0b0f3172e5f322cf1ab55914c6ba3b2c6e36350d1cbbf2cc",
-      "what": "Recorded physical-input camera poses and individually opened frames, actual gate box, eight projected corners, player-in-frame control and high attack interval."
+      "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+      "what": "Camera distance per photographed tick, both tiers.",
+      "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
     },
     {
-      "file": "docs/reports/v2-l2l4/L3-05-camera-radius.json",
-      "sha256": "bc4b49f41ce71cd337f801cbb1cfaab11a8b73a400468677f560ec40149c65e7",
-      "what": "Pre-attack and defense camera radii, per-tier frame and sidecar hashes."
+      "file": "test-results/v3/l3-tour/h1.jpg",
+      "what": "Opened high attack-framing sheet.",
+      "sha256": "063ea79b9919b1db40a1e0941971baf3445ea17a6c44207829b2d216ad200e18"
     }
   ],
-  "notes": "Repro: run the PLAYTEST_REVEAL_AUDIT/PLAYTEST_THREAT_AUDIT L3 high command in docs/reports/v2-l2l4/README.md, inspect campaign-L3-defend-high-z1 and its JSON; project L3_GATES[yard-east] through the recorded camera. Gate visibility fails at a sampled instant; continuous coverage and low-tier attack interval remain open.",
-  "sourceDigest": "2b74350f564f7d0214f5bce1075b0112b1bcc5b7e55c9f012fb116710dd35239"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
 }

@@ -1,23 +1,22 @@
 {
   "row": "L2-16",
   "status": "P",
-  "reviewer": "Codex/v2-l2l4",
-  "date": "2026-11-28",
-  "commit": "a72deff5cbfdb191b9c1eaec457df9fe2e2a5f3f",
   "clauses": [
     {
       "clause": "Light reads clearly harder/higher than L1; streets \"wounded, but still standing\".",
       "verdict": "P",
-      "note": "PO: compare the eight matched opening frames (tiers high/low, actual zooms 1/1.5) and the two L2 street frames (actual zoom 1). L1 appears warmer; the sampled L2 street looks intact and tidy. L2 street zoom 1.5 and other locations remain unverified."
+      "note": "PO frames, matched zoom 1.5, high and low, fresh head 8e75b41a: test-results/v3/L2-16-sheet.jpg (top row L1 morning t12 / mid-walk t2713 / chase t8130 / low t11; bottom row L2 opening t60 high, ride +15 s, backyard escape x0, L2 opening low). Observed: L1 is a low warm-orange sun with long violet shadows; L2 is a higher, whiter sun with shorter crisp shadows and brighter greens, so it does read harder and higher. 'Streets wounded but still standing': the L2 street frames show intact houses and fences, a few cars, bin bags and scattered debris, crowds of infected in the later frames, but no broken facades or fire; the wounds are mostly the ambush and the checkpoint scene rather than the street fabric. The call whether that reads 'wounded' is the PO's."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/v2-l2l4/L2-16-light-review.json",
-      "sha256": "6a92edd991f184ee07ab6e2c19ff8bcc8fa47a90355f081a36d14a4c2570a405",
-      "what": "Ten individually opened current-source frames with SHA-256, actual zoom/quality, location and concrete visual observations."
+      "file": "test-results/v3/L2-16-sheet.jpg",
+      "what": "Opened L1 vs L2 matched-zoom sheet, high and low.",
+      "sha256": "c60a8be645269c8378794007eaf68e72d291e333a47df895eeff6b28d64becbf"
     }
   ],
-  "notes": "PO taste judgment requested; bounded opening and one street view per tier, not full-level visual coverage.",
-  "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74"
 }

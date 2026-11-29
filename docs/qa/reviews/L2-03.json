@@ -1,23 +1,32 @@
 {
   "row": "L2-03",
-  "status": "FAIL",
-  "reviewer": "Codex/v2-l2l4",
-  "date": "2026-11-28",
-  "commit": "85d5d2108710eabb6f6fd23197e5542ca4784b60",
+  "status": "PASS",
   "clauses": [
     {
       "clause": "Truck route 15–25 s with player + 6 firefighters seated; all 7 out ≤ 4 s after arrival; control ≤ 0.5 s. Fire-engine crew visible, never hiding the courier.",
-      "verdict": "FAIL",
-      "note": "At actual zoom 1 just after arrival and before crew exit starts, personally inspected frames show 0 identifiable firefighters and 0 courier in the centered opaque fire engine on both tiers. High capture tick 3137: arrival 3132, exit starts 3180; low tick 3169: arrival 3168, exit starts 3216. Target crew visible and courier never hidden."
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a. Replaces the stale 2026-11-28 FAIL (opaque engine at zoom 1 centred at arrival). Complete-bot tour (tools/qa/v3-l2-tour.ts) at zoom 1 AND 1.5, both tiers, photographs at boarding, ride +2/+8/+15 s, arrival, crew exit, +1/+2/+4 s: ride 24.32 s (15-25 s), crew exit starts 0.8 s after arrival (<= 4 s), native seven-person seated roster and clocks regenerated PASS. Frames opened: during the ride the cab cutaway shows six firefighters in red helmets and the courier (enlarged crop: white sneakers, backpack, partly behind one crew arm); at arrival (tick 3150, arrival 3131) the engine is no longer centred and opaque - helmets of the crew are visible in the cab and the courier stands at the door as the see-through silhouette; during crew exit the crew and courier are visible beside the truck at both zooms and tiers. Caveat: at the arrival tick the courier reads as a translucent blue outline rather than a fully shaded figure."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/v2-l2l4/L2-03-arrival-visibility.json",
-      "sha256": "4b166bab4d480b5f2f9d429310dc5e1e3426cd3ba29b704f70aac077b2814a1f",
-      "what": "Two personally opened physical-input arrival frames with exact hashes, same-frame zoom and same-run arrival/crew-exit timestamps."
+      "file": "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz",
+      "what": "Tour ledger with ride/arrival clocks (zoom 1.5, both tiers).",
+      "sha256": "705a997ae77b726ad7bd978e336b0b88362188f4d2769158a33f1ff04b676361"
+    },
+    {
+      "file": "test-results/v3/l2-tour1/a1.jpg",
+      "what": "Opened zoom-1 arrival / crew-exit sheet, high and low.",
+      "sha256": "c9bb59f05fd3463c5d8dc81e5cbc22401692f58afacfa318feabd46bbec920e5"
+    },
+    {
+      "file": "test-results/v3/l2-tour15/crop-ride.png",
+      "what": "Opened enlarged crop of the ride cutaway showing the courier among the crew.",
+      "sha256": "96978472382eb8fe703565a885f9f4a8b188b5b0095e90543d40993bf891ff98"
     }
   ],
-  "notes": "Repro: run the v2-l2-light-L2-high/low opening capture command in docs/reports/v2-l2l4/README.md and inspect the doors-t...-z1 original frame before the crew-exit timestamp. Actual zoom 1.5 during this scene and continuous ride visibility remain open; frame is a counterexample to the visibility clause.",
-  "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74"
 }

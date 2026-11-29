@@ -1,48 +1,32 @@
 {
   "row": "L2-15",
   "status": "PASS",
-  "reviewer": "Codex final-a",
-  "date": "2026-11-07",
-  "commit": "a5af2fc910f12ac46d6652978cbeedb5f616befd",
   "clauses": [
     {
       "clause": "Checkpoint: ≥ 3 police vehicles with light bars, ≥ 4 officers firing visibly, ≥ 8 civilians; gate closes ≤ 1.5 s after the player crosses; no infected crosses after.",
       "verdict": "PASS",
-      "note": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
+      "note": "Fresh head 8e75b41a. Native (regenerated): 4 prepared checkpoint officers, 8 prepared civilians (both tiers). Browser (tools/qa/v3-l2-checkpoint.ts, complete bot, courier damage protected for observation, four cells high/low x zoom 1/1.5, frames before/at/after the crossing opened): gate closes 36 ticks = 0.6 s after the crossing in all four cells (<= 1.5 s); three police vehicles with lit blue/red light bars (SUV plus two cars), four officers in line, the civilian group by the barrier and the red-white gate boom swinging shut; officer shot sources 131/132/133/134 (all four distinct officers) recorded in 3 of 4 cells (the high zoom-1 cell was sampled every 10 ticks and caught no shot frame). No infected crosses after closure in the native every-tick crossing fixture. Caveat: after the courier reaches the gate x (81.4) the crossing registers only once she is inside the gate opening (z 24.9-35.3): in this tool she waits at z 37.8, 2.5 m north of the opening, for 1.7 s / 2.5 s (high) and 12 s (low zoom 1, ticks 8590-9490) before walking in; the low real-input playtest hovered at the ring for 34 s (see README defect D3). The 0.6 s is measured from the registered crossing."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-a/L2-15-checkpoint-proof.json",
-      "sha256": "1fc1eae7e2154027cb3b51a7498d29b7b19f066e87250b0db898a6bb8bfb7518",
-      "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
+      "file": "docs/reports/v3-l1l3/L2-checkpoint-receipt.json",
+      "what": "Per-cell crossing/closure ticks, officer and civilian counts, shot sources (trimmed).",
+      "sha256": "d15bcf658ad50163cf3553d55f9fa74b57095e47aea48565de2b96db1672d6dc"
     },
     {
-      "file": "docs/reports/final-a/native-receipts/L2-low-fixtures.json.gz",
-      "sha256": "2ae191d09dd6f71c03b5b425c37bc94d39927fc2c4254e3924c0495c7768ac94",
-      "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
+      "file": "test-results/v3/l2-checkpoint/cp-high-z1.5.jpg",
+      "what": "Opened high zoom-1.5 approach / crossed / closed frames.",
+      "sha256": "a4197cc0724dae7925870e1d936a6d42dc308925835ea245812f8a2dd4f7e745"
     },
     {
-      "file": "docs/reports/final-a/native-receipts/L2-high-fixtures.json.gz",
-      "sha256": "31bb5cc70b62a6a5cbc38aa2e8eaef53b50262b9fa6c58437087aa18576ee86b",
-      "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
-    },
-    {
-      "file": "docs/reports/final-a/L2-15-browser-ledger.json.gz",
-      "sha256": "3735efc4c3435c9f4fb8ea00a0bfee5480ad6b210adc694062394b2f983d7044",
-      "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
-    },
-    {
-      "file": "docs/reports/final-a/L2-15-image-review.json",
-      "sha256": "af954265115de8bcee5dd94bb4cd4f9057e08012e257946ef4e06fa003feadff",
-      "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
-    },
-    {
-      "file": "docs/reports/final-a/L2-15-current-proof.json",
-      "sha256": "1410dacaffee5b397597362ed7c727dafce1b758d5b3a9d72378d3d9bcaa3829",
-      "what": "All22 current low/high WebGPU route/checkpoint frames personally inspected at full resolution, including actual checkpoint zoom0.5/1.5. Four distinct officers visibly fire amid muzzle/tracer flashes; actual rendered shot history confirms all four IDs131–134 at each tier. Three police vehicles show lit bars, matching three current authored lit checkpoint placements. Eight actual prepared civilian IDs each tier. Fresh native gate-close delay0.6s each (<=1.5); every-tick crossing fixture records zero infected crossing after closure. Four low/five high were already inside at closure; these are explicitly retained, not falsely described as zero infected inside. Ordinary complete side-route InputFrames; damage protection supports presentation only. Browser transitions to L3 before a5s follow-up image; post-close crossing qualification comes from current immutable native fixture."
+      "file": "test-results/v3/l2-checkpoint/cp-low-z1.jpg",
+      "what": "Opened low zoom-1 approach / crossed / closed frames.",
+      "sha256": "065595cfc7a9e00b2e82baf9cf73c332905c052d5befee51c8cb4faa973d978b"
     }
   ],
-  "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
-  "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "dfbe742a35179916c4b9ac31bdb3cd7a4463f364",
+  "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74"
 }

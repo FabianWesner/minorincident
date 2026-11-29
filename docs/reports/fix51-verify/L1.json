@@ -5,7 +5,7 @@
   "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
   "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T14:28:49.417Z",
+  "generatedAt": "2026-11-29T17:06:22.998Z",
   "policies": [
     {
       "tier": "low",
@@ -4099,15 +4099,18 @@
     },
     {
       "id": "L1-02",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete initial civilian entity census: 53 (target 50 ≤ value ≤ 60; PASS); low/complete morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); low/stationary initial civilian entity census: 53 (target 50 ≤ value ≤ 60; PASS); low/stationary morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); high/complete initial civilian entity census: 60 (target 50 ≤ value ≤ 60; PASS); high/complete morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); high/stationary initial civilian entity census: 60 (target 50 ≤ value ≤ 60; PASS); high/stationary morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete initial civilian entity census: 53 (target 50 ≤ value ≤ 60; PASS); low/complete morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); low/stationary initial civilian entity census: 53 (target 50 ≤ value ≤ 60; PASS); low/stationary morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); high/complete initial civilian entity census: 60 (target 50 ≤ value ≤ 60; PASS); high/complete morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); high/stationary initial civilian entity census: 60 (target 50 ≤ value ≤ 60; PASS); high/stationary morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Untouched native opening, every tick 0-3600 (tools/qa/v3-L1-02.ts): 58 high / 51 low civilians (50-60), 0 living infected and 0 combat events both tiers, longest unfaced stationary interval 133 ticks = 2.22 s (<= 3 s) both tiers. Browser frame campaign-L1-t12 (high, zoom 1.5) and campaign-L1-t11 (low) opened: warm morning street, a civilian seated on a bench, a pedestrian with a dog, courier + corgi, no infected, no combat UI.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
         "docs/reports/fix51-verify/receipts/L1-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L1-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L1-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L1-high-stationary.json",
+        "docs/reports/v3-l1l3/L1-02/L1-02-current-review.json",
+        "test-results/v3/l1-high/captures/campaign-L1-t12.jpg",
+        "test-results/v3/l1-low/captures/campaign-L1-t11.jpg"
       ],
       "expected": "50–60 civilians at start, none idle facing nowhere > 3 s; 0 infected; 0 `combat.*`.",
       "checks": [
@@ -4229,9 +4232,6 @@
         "method": "NEXT: Extend the existing L1 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: 50–60 civilians at start, none idle facing nowhere > 3 s; 0 infected; 0 `combat.*`."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "50–60 civilians at start, none idle facing nowhere > 3 s; 0 infected; 0 `combat.*`.",
@@ -4240,51 +4240,49 @@
       "reviewDecision": {
         "row": "L1-02",
         "status": "PASS",
-        "reviewer": "Codex v1-l1l10",
-        "date": "2026-11-27",
-        "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
         "clauses": [
           {
             "clause": "50–60 civilians at start, none idle facing nowhere > 3 s; 0 infected; 0 `combat.*`.",
             "verdict": "PASS",
-            "note": "Untouched stationary native opening, every tick 0–3600: 58 high / 51 low civilians; 0 living infected and 0 combat events both. Maximum unfaced stationary interval 133 ticks (2.2167 s) both. Four broken/boundary controls pass. Hidden interiors excluded from visible idle; missing or behind authored facing target counts as unfaced, and >0.1 m travel resets idle. Inspected physical opening frames show courier, corgi and a seated civilian on warm street."
+            "note": "Fresh head 8e75b41a. Untouched native opening, every tick 0-3600 (tools/qa/v3-L1-02.ts): 58 high / 51 low civilians (50-60), 0 living infected and 0 combat events both tiers, longest unfaced stationary interval 133 ticks = 2.22 s (<= 3 s) both tiers. Browser frame campaign-L1-t12 (high, zoom 1.5) and campaign-L1-t11 (low) opened: warm morning street, a civilian seated on a bench, a pedestrian with a dog, courier + corgi, no infected, no combat UI."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v1-l1l10/L1-02/L1-02-current-review.json",
-            "sha256": "b67a2ea7c56710be0bd508f19467af911442fe033bef089d0cb99233d7e2a26f",
-            "what": "Current stationary morning census and per-tick actor ledger."
+            "file": "docs/reports/v3-l1l3/L1-02/L1-02-current-review.json",
+            "what": "Fresh every-tick native opening ledger summary (civilian count, infected, combat, unfaced idle).",
+            "sha256": "449b843c5a90d564fcc133d1b9fee9dbd0538a68d8c8e9a03759264e46ebd6a8"
           },
           {
-            "file": "docs/reports/v1-l1l10/L1-02/L1-02-current-ledger.json.gz",
-            "sha256": "26a83f16600c9d7c97b2e8185f6f24632b6133408534e7d78286960514a88688",
-            "what": "Current stationary morning census and per-tick actor ledger."
+            "file": "test-results/v3/l1-high/captures/campaign-L1-t12.jpg",
+            "what": "Opened high zoom-1.5 opening frame: seated civilian on bench, no infected.",
+            "sha256": "53a27ab98007fdf7ccf49a94ca4464d40f1c4b30544566139e1ac57b293658b1"
           },
           {
-            "file": "test-results/v1-l1l10/l1-current-high/captures/campaign-L1-t12.jpg",
-            "sha256": "9308194e76af1b6f2736f175667cd672d048b77547130f87886c3b2c6d12e928",
-            "what": "Personally inspected current physical opening frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-low/captures/campaign-L1-t12.jpg",
-            "sha256": "4fd668d2df513788ab017b5d22c1139b26cf4a99a4672b38826a5f24da4cd5d1",
-            "what": "Personally inspected current physical opening frame."
+            "file": "test-results/v3/l1-low/captures/campaign-L1-t11.jpg",
+            "what": "Opened low zoom-1.5 opening frame.",
+            "sha256": "00288bb7bcc259a67cd534f2edd062360b37a09e0f1957def5c4022e122dbd33"
           }
         ],
-        "notes": "Facing observation is an authored-target proxy, with no player input or relocation. Physical frames are context; census is native.",
-        "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+        "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L1-03",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a, ordinary native input to the pickup beat then idle, 321 ticks per tier (tools/qa/v3-L1-03.ts). Same clerk id throughout (155 high / 148 low); clip sequence npc-carry -> npc-give (tick 82) -> npc-wave (136) -> npc-walk (176) -> shop re-entry; hidden only at the three start ticks and the final 4 ticks after he re-enters (idx 256-259). 22 frames (11 per tier) opened: clerk holds parcel at the counter, hands it over, waves, walks to the shop door, door open then closed with the courier holding the parcel; nobody vanishes. Caveat: the per-tick 'drawn' probe flickers false on alternate ticks (crowd draw cadence) so it was not used as a visibility measure; the frames show the clerk on screen.",
       "automatedComplete": true,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l1l3/L1-03-receipt.json.gz",
+        "test-results/v3/L1-03/sheet-high.jpg",
+        "test-results/v3/L1-03/sheet-low.jpg"
+      ],
       "expected": "Depot clerk scene plays: clerk hands over, walks back into the shop, closes the door; nobody vanishes.",
       "checks": [],
       "historical": {
@@ -4298,9 +4296,6 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Record a real-input depot handover burst through clerk return and door closure with tools/playtest/session.ts; require continuous actor identity and visible handover."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Inspect the continuous same-actor depot handover, walk back through the shop door and door closure in both qualities.",
@@ -4309,141 +4304,35 @@
       "reviewDecision": {
         "row": "L1-03",
         "status": "PASS",
-        "reviewer": "Codex v1-l1l10",
-        "date": "2026-11-27",
-        "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
         "clauses": [
           {
             "clause": "Depot clerk scene plays: clerk hands over, walks back into the shop, closes the door; nobody vanishes.",
             "verdict": "PASS",
-            "note": "Both quality sequences: 321 tick samples, same clerk ID 155 high / 148 low, 94 transfer ticks with zero hidden transfer ticks, parcel transfers, return walks inside to z -39.34 before clerk removal, and door latch closes. All 22 frames inspected: clerk carries parcel, offers it, waves, turns toward doorway; later the open door and then closed door remain with courier holding parcel. Entry/return inside is partly occluded by shop wall. Seven broken-data controls reject. Native bot reaches onset, then idle capture; separate current physical L1 runs completed both tiers."
+            "note": "Fresh head 8e75b41a, ordinary native input to the pickup beat then idle, 321 ticks per tier (tools/qa/v3-L1-03.ts). Same clerk id throughout (155 high / 148 low); clip sequence npc-carry -> npc-give (tick 82) -> npc-wave (136) -> npc-walk (176) -> shop re-entry; hidden only at the three start ticks and the final 4 ticks after he re-enters (idx 256-259). 22 frames (11 per tier) opened: clerk holds parcel at the counter, hands it over, waves, walks to the shop door, door open then closed with the courier holding the parcel; nobody vanishes. Caveat: the per-tick 'drawn' probe flickers false on alternate ticks (crowd draw cadence) so it was not used as a visibility measure; the frames show the clerk on screen."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v1-l1l10/L1-03/browser-ledger.json.gz",
-            "sha256": "6ef750e8cfebc32bcfd38e723f2e292e1cfe91648a689287dedf8921e8f9060b",
-            "what": "Current same-actor ledger or qualification proof."
+            "file": "docs/reports/v3-l1l3/L1-03-receipt.json.gz",
+            "what": "Per-tick same-actor ledger, both tiers.",
+            "sha256": "185f2aa6428f1027eb14d170f84d02efbf13ef1bf380f9f0ee668577e8e221b9"
           },
           {
-            "file": "docs/reports/v1-l1l10/L1-03/L1-03-story-proof.json",
-            "sha256": "25d1fa4ea71bf0dff663dc22b3fcbcf4129116184f40be0437820d30eb1801bd",
-            "what": "Current same-actor ledger or qualification proof."
+            "file": "test-results/v3/L1-03/sheet-high.jpg",
+            "what": "Opened high contact sheet of the handover (carry, give, wave, walk, door closed).",
+            "sha256": "887336629c811b3db7ad802082baf6e1303fb6cd969c67a858d00a631c4b6dfc"
           },
           {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0000-npc-carry.png",
-            "sha256": "c4f7db0b423030a8f400bd8eb7ddcab7a5d56e2cc190679ead7830f4d2bcf6cb",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0060-npc-carry.png",
-            "sha256": "938c850ec12d350ff5611582509313f2407a98ac5890893db32f9ba9932ccf33",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0082-npc-give.png",
-            "sha256": "24ddc65b3aa88155d2a460580db33bff8799223b07efc6f3ab7923b2c8ffc910",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0120-npc-give.png",
-            "sha256": "d17555a5365117c67b8822f032b815641d1650ffea5cd3580478aaf0ec336f51",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0136-npc-wave.png",
-            "sha256": "824b94068e3f34da965206b7ed93efdf3b31df3e4dfa42dfb1efda8332cecbb2",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0176-npc-walk.png",
-            "sha256": "17cd98fabf783c3b0dfc3a9f2671bd3db02c67b630fda212e0c6494fb274ae5d",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0180-npc-walk.png",
-            "sha256": "45b215a40cf89b2813da3484fdca7f9eef0347532bbaa8adea0b13e8d715c98b",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0240-npc-walk.png",
-            "sha256": "88337ed13ba5b7607d8f0e8638a6a93dd45a19e0b4cf476dbc2adb20c5506a06",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0260-none.png",
-            "sha256": "1b36368438debd671a99b17819c997f8474447cd1045fb310dddd70801900d79",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0300-none.png",
-            "sha256": "ec27a211fb91bf2a41e80021d1a077ed54036b4f5bcac0157a96afb6938284ef",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/high-0320-none.png",
-            "sha256": "1fd8de4b40145cfbc5afebe49789593d5278ecd87ff420ecce7dfeb3118c1135",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0000-npc-carry.png",
-            "sha256": "90b05f70cec186329029897501fe2d3dd0679f4cdaafa54b98225345eaaaa768",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0060-npc-carry.png",
-            "sha256": "0cf8ebd2c625fccd1c30d0e84c42f8a1172e9e058cc93c9887bce49d21f5770e",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0082-npc-give.png",
-            "sha256": "379a5158500f2825625cf2449912965dbdac982162c98dbf83e363d1e8a3fe15",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0120-npc-give.png",
-            "sha256": "ddd58138e682774138cf7673689bd4876f559f1dfc96440a9a1727fb0dbef231",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0136-npc-wave.png",
-            "sha256": "054b176f985952c1111198001eb6f4949f223ffa8a87ad773b5b2537eb1842dd",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0176-npc-walk.png",
-            "sha256": "e518604a2ef7f349a0fa2db5de1582ab05584341ccdf7b21b5f768e631f0346c",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0180-npc-walk.png",
-            "sha256": "cc52bc27b59ca3db75b56f9fb065940346dd23c3ddf54577a5a7ec70fac3d18a",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0240-npc-walk.png",
-            "sha256": "ae4b8d26f4fcafa8c5e5b98fffe3a17fd33d7687aed8ee88fa12a25ced3186ec",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0260-none.png",
-            "sha256": "89bde756d169b2c3ebe45989412751eb678aa5f03ec9e5f9027c988ca18eae3b",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0300-none.png",
-            "sha256": "2a69bc163d51c1e302767e837f4abdb9e31a3cfa84354564658f0be06e244fdb",
-            "what": "Personally inspected depot handover frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-depot/captures/low-0320-none.png",
-            "sha256": "368626899b1a38094de10f85efa10808286d87858fd04d8b19b1792ba58d81d4",
-            "what": "Personally inspected depot handover frame."
+            "file": "test-results/v3/L1-03/sheet-low.jpg",
+            "what": "Opened low contact sheet of the handover.",
+            "sha256": "326ca1f41f93bbef51eab56a26e2c89e9baebd6eacb11dca5c81c6b2c732e173"
           }
         ],
-        "notes": "High-first original receipt reordered only for existing proof script, whose duplicate-tier mutation assumes low first. Drawn flags between rendered frames are diagnostic, not visibility proof.",
-        "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+        "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -4451,9 +4340,13 @@
       "id": "L1-04",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Mechanics measured on head 8e75b41a (tools/qa/v3-L1-04.ts, 707 ticks per tier): technician 154/147 walks out (npc-walk 0), glances (141), signs (177), takes the box (npc-carry 505) and walks back in to z -16.5 inside the Annex (beat ends tick 646); courier then gets 'Delivered'. Frames opened both tiers (contact sheets): technician emerges at the door, receives the box, carries it back toward the door; the technician is out of view behind the door frame by the final frames. The row asks for 'PROD quality or better' - no PROD A/B was run here, so the verdict is left to the PO. PO frames: test-results/v3/L1-04/captures/high-0120-npc-walk.png, high-0177-npc-sign.png, high-0505-npc-carry.png, high-0600-npc-carry.png, high-0706-none.png and the same five at low-.",
       "automatedComplete": true,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l1l3/L1-04-receipt.json.gz",
+        "test-results/v3/L1-04/sheet-high.jpg",
+        "test-results/v3/L1-04/sheet-low.jpg"
+      ],
       "expected": "Lab handover plays (technician takes the box and walks back in) at PROD quality or better.",
       "checks": [],
       "historical": {
@@ -4478,96 +4371,35 @@
       "reviewDecision": {
         "row": "L1-04",
         "status": "P",
-        "reviewer": "Codex v1-l1l10",
-        "date": "2026-11-27",
-        "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
         "clauses": [
           {
             "clause": "Lab handover plays (technician takes the box and walks back in) at PROD quality or better.",
             "verdict": "P",
-            "note": "Both tiers: same technician ID 154 high / 147 low over 707 ticks, 364 transfer ticks with zero hidden transfer ticks; parcel transfers and technician returns to z -16.5 inside; six broken-data controls reject. Inspected 12 selected frames and archived labelled PROD comparison. Current coat, goggles, gloves and parcel are visible; parcel appears offset from hand in selected signing/carry view, and return is partly occluded. PO: do these exact frames meet PROD quality? Capture uses native bot to reach onset and idle sequence; separate current physical L1 runs completed."
+            "note": "Mechanics measured on head 8e75b41a (tools/qa/v3-L1-04.ts, 707 ticks per tier): technician 154/147 walks out (npc-walk 0), glances (141), signs (177), takes the box (npc-carry 505) and walks back in to z -16.5 inside the Annex (beat ends tick 646); courier then gets 'Delivered'. Frames opened both tiers (contact sheets): technician emerges at the door, receives the box, carries it back toward the door; the technician is out of view behind the door frame by the final frames. The row asks for 'PROD quality or better' - no PROD A/B was run here, so the verdict is left to the PO. PO frames: test-results/v3/L1-04/captures/high-0120-npc-walk.png, high-0177-npc-sign.png, high-0505-npc-carry.png, high-0600-npc-carry.png, high-0706-none.png and the same five at low-."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v1-l1l10/L1-04/browser-ledger.json.gz",
-            "sha256": "d02b4d598c061b7bc044d15fb8d2a13af4a3bea219ecad8f74f97cf62a24fdbf",
-            "what": "Current same-actor ledger or proof."
+            "file": "docs/reports/v3-l1l3/L1-04-receipt.json.gz",
+            "what": "Per-tick same-actor lab handover ledger, both tiers.",
+            "sha256": "bfb2dd3ab8b8510a59c9d432c36434f6bbb011e3350f71b9ab86318d2e1c6179"
           },
           {
-            "file": "docs/reports/v1-l1l10/L1-04/L1-04-story-proof.json",
-            "sha256": "e5764f30ad2f2ae9c44ab1d5011d09b13a029631a3ab43b7aed2e6872be950f9",
-            "what": "Current same-actor ledger or proof."
+            "file": "test-results/v3/L1-04/sheet-high.jpg",
+            "what": "Opened high lab handover sheet.",
+            "sha256": "62cf5195fdbd3d550acce540cc351e95671dd7cb990c483837f044642bbded6b"
           },
           {
-            "file": "/Users/wesner/Workspace/mi-evidence-archive/docs/reports/visual-qa-13j/01-l1-lab-return-prod-vs-cand.jpg",
-            "sha256": "3fd93c53d69845959178565bfff6a328d5aa438d8936fd7337972fde2ea0edcb",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/high-0060-npc-walk.png",
-            "sha256": "c3d3b8b390ac00da37a17d0259211461f0fccdef5f5d8dffa5e13ed32ee4e9d3",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/high-0141-npc-glance.png",
-            "sha256": "e08a7a95eacaf2304a485c94c86fc69f716f062367125e61580cf5b40871a04b",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/high-0240-npc-sign.png",
-            "sha256": "0b0d2b9173880ad56a4bb8a0f76cd60d44cf606b01b13986984d414292a26368",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/high-0505-npc-carry.png",
-            "sha256": "103cc573d99d60945a885da82e10a6481b8c886044c320227f6f5e27d5034349",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/high-0600-npc-carry.png",
-            "sha256": "89580df70d63e12d9d29b54b67172d6648badb1eb9009b65451bc82a8609d3b5",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/high-0706-none.png",
-            "sha256": "570f10637e806457b21bf813b3008b1f77f7dd99aa631a13c21b7c4612688c1c",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/low-0060-npc-walk.png",
-            "sha256": "2a96f0bf9a878abe40306aad8e387e5ad42066c11b33c51e93cb05a59e125014",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/low-0141-npc-glance.png",
-            "sha256": "9566dad9beef888afe324be6057ca0fcb7cc34e69eb78596e6e8ddeca02f82f4",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/low-0240-npc-sign.png",
-            "sha256": "7d713b55d6e4b97a100ef08275e35ee22670e806ad7a0d40ca2cef4a88cd5f9a",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/low-0505-npc-carry.png",
-            "sha256": "7d625463752e259f145f3d5821fc9ef9d759f36f5e434f95c8a84656b744abd5",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/low-0600-npc-carry.png",
-            "sha256": "fd4a3f6e26ead7d5d421f6359576653ded4e9912e3a1663d4e77198ce027a866",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-annex/captures/low-0706-none.png",
-            "sha256": "7890556fcbb196ca86d621db3a7639f0f345bc4a36b71465b598bade1f6801c5",
-            "what": "Personally inspected current frame or archived labelled PROD comparison."
+            "file": "test-results/v3/L1-04/sheet-low.jpg",
+            "what": "Opened low lab handover sheet.",
+            "sha256": "6889a90e19dd7ad6156596a583bcde1e1a1ee2ad5e61f8cfca53c4c112386da0"
           }
         ],
-        "notes": "P for visual quality comparison; current frame selection and archived PROD reference personally inspected.",
-        "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+        "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -4575,7 +4407,7 @@
       "id": "L1-05",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); low/stationary objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); high/complete objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); high/stationary objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); low/controlled-fixture native accident event order and sequence clock: {\"events\":[{\"type\":\"l1.flicker\",\"tick\":3578},{\"type\":\"l1.blast\",\"tick\":3668},{\"type\":\"l1.ringing\",\"tick\":3680},{\"type\":\"l1.smoke\",\"tick\":3752},{\"type\":\"l1.screams\",\"tick\":3788}],\"sequenceS\":3.5} (target flicker→blast→ringing→smoke→screams within8s; PASS); high/controlled-fixture native accident event order and sequence clock: {\"events\":[{\"type\":\"l1.flicker\",\"tick\":3578},{\"type\":\"l1.blast\",\"tick\":3668},{\"type\":\"l1.ringing\",\"tick\":3680},{\"type\":\"l1.smoke\",\"tick\":3752},{\"type\":\"l1.screams\",\"tick\":3788}],\"sequenceS\":3.5} (target flicker→blast→ringing→smoke→screams within8s; PASS)",
+      "value": "low/complete objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); low/stationary objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); high/complete objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); high/stationary objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); low/controlled-fixture native accident event order and sequence clock: {\"events\":[{\"type\":\"l1.flicker\",\"tick\":3578},{\"type\":\"l1.blast\",\"tick\":3668},{\"type\":\"l1.ringing\",\"tick\":3680},{\"type\":\"l1.smoke\",\"tick\":3752},{\"type\":\"l1.screams\",\"tick\":3788}],\"sequenceS\":3.5} (target flicker→blast→ringing→smoke→screams within8s; PASS); high/controlled-fixture native accident event order and sequence clock: {\"events\":[{\"type\":\"l1.flicker\",\"tick\":3578},{\"type\":\"l1.blast\",\"tick\":3668},{\"type\":\"l1.ringing\",\"tick\":3680},{\"type\":\"l1.smoke\",\"tick\":3752},{\"type\":\"l1.screams\",\"tick\":3788}],\"sequenceS\":3.5} (target flicker→blast→ringing→smoke→screams within8s; PASS) Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Sequence measured on fresh head 8e75b41a (tools/qa/v3-accident.ts, production time scale, both tiers): delivered tick 3371 high / 3352 low; quiet window with no infected, then flicker at 3610 (4.0 s after delivery), blast 3700 (+1.5 s), ringing 3712, smoke 3784, screams 3820 - flicker to screams 3.5 s (<= 8 s). Frames opened (7 per tier): door light flickers, full white blast frame, debris and door glow with ringing, smoke column above the Annex, screams. The 'blast frame <= 50 ms' clause is a frame-time measurement for the orchestrator's quiet window and was not measured here. Also the objective box still shows 'Deliver the package ... (checkmark)' through the quiet window; the row says 'no objective'. PO/orchestrator: judge that checkmark line.",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
@@ -4583,7 +4415,10 @@
         "docs/reports/fix51-verify/receipts/L1-high-complete.json",
         "docs/reports/fix51-verify/receipts/L1-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L1-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L1-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L1-high-fixtures.json",
+        "docs/reports/v3-l1l3/L1-05-receipt.json.gz",
+        "test-results/v3/L1-05/sheet-high.jpg",
+        "test-results/v3/L1-05/sheet-low.jpg"
       ],
       "expected": "After \"Delivered\" a 4–6 s window with no objective and no infected; flicker → blast → ringing → smoke → screams within 8 s; blast frame ≤ 50 ms.",
       "checks": [
@@ -4717,64 +4552,43 @@
       "reviewDecision": {
         "row": "L1-05",
         "status": "P",
-        "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
-        "date": "2026-11-29",
-        "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
         "clauses": [
           {
             "clause": "[perf-quiet 2026-11-29, head 1f665b32] Blast frame <= 50 ms",
-            "verdict": "PASS",
-            "note": "max 16.8 ms (4 configs)"
-          },
-          {
-            "clause": "[perf-quiet 2026-11-29, head 1f665b32] 4-6 s calm window and flicker->blast->ringing->smoke->screams within 8 s",
             "verdict": "P",
-            "note": "measured earlier by the native probe (4.73 s; 3.5 s sequence), not repeated here"
+            "note": "Sequence measured on fresh head 8e75b41a (tools/qa/v3-accident.ts, production time scale, both tiers): delivered tick 3371 high / 3352 low; quiet window with no infected, then flicker at 3610 (4.0 s after delivery), blast 3700 (+1.5 s), ringing 3712, smoke 3784, screams 3820 - flicker to screams 3.5 s (<= 8 s). Frames opened (7 per tier): door light flickers, full white blast frame, debris and door glow with ringing, smoke column above the Annex, screams. The 'blast frame <= 50 ms' clause is a frame-time measurement for the orchestrator's quiet window and was not measured here. Also the objective box still shows 'Deliver the package ... (checkmark)' through the quiet window; the row says 'no objective'. PO/orchestrator: judge that checkmark line."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v1-l1l10/L1-05/timing-summary.json",
-            "sha256": "246f50ce33d8d06ebf805be8045faa6370a8e55cd625e9d053fdbbd4bb535d23",
-            "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
+            "file": "docs/reports/v3-l1l3/L1-05-receipt.json.gz",
+            "what": "Accident beat ledger with photograph ticks, both tiers.",
+            "sha256": "6e06f169113b6bd88769beb4a1f1e731a0416eab8fb8a331644407c33d89b832"
           },
           {
-            "file": "test-results/v1-l1l10/L1-05/timing.json",
-            "sha256": "494613e1a360285a8e859767042ca2432213fc201c0c04a4f44d5913aba7d754",
-            "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
+            "file": "test-results/v3/L1-05/sheet-high.jpg",
+            "what": "Opened high accident sequence.",
+            "sha256": "375ae5c517d424862fff34e3eca58fb6345506994777425aa374ea0affb2506d"
           },
           {
-            "file": "test-results/v1-l1l10/L1-05-quiet-conditions.jsonl",
-            "sha256": "4b023adbd1f9ee0dfa2a7d44188ef3d2861b4346ec2611fdbb96c298a23af7a6",
-            "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-high/campaign-completion.json",
-            "sha256": "78354a5a03b9654b2a8257a8c15468970975fc56323b94cb6f82f1cb92ebdf73",
-            "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-low/campaign-completion.json",
-            "sha256": "87eb2cd2865fdf97782886c42bf18b3ce0767b27d136a88ebc20c474c3158d54",
-            "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
-          },
-          {
-            "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
-            "sha256": "af8de04672262f93faeea929b5cd485d995327771e1b03f86d1f6e72db54f2af",
-            "what": "[perf-quiet 2026-11-29, head 1f665b32] real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+            "file": "test-results/v3/L1-05/sheet-low.jpg",
+            "what": "Opened low accident sequence.",
+            "sha256": "32e63381444af2425aaee7b2f13b17a1cfc4535c6b337078081cf46c28a046ee"
           }
         ],
-        "notes": "Quiet-run timing uses native bot input up to Delivered, then no bot; independent physical full-level runs confirm delivery and 284-tick interval. Main since physical captures changed only L8/L9 and generated receipts. Warmup frame excluded; no screenshot or CDP during realtime blast window.\n[perf-quiet 2026-11-29, head 1f665b32] Accident window (Delivered -> next objective, 950-970 playable frames) max 16.8 ms in WebGL2 high/low and WebGPU high/low.",
-        "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L1-06",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "low/complete native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); low/complete technician is first exit identity: {\"technician\":147,\"exits\":[147,151,153,155,157],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); low/stationary native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); low/stationary technician is first exit identity: {\"technician\":147,\"exits\":[147,151,153,155,157],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); high/complete native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); high/complete technician is first exit identity: {\"technician\":154,\"exits\":[154,158,160,162,164],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); high/stationary native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); high/stationary technician is first exit identity: {\"technician\":154,\"exits\":[154,158,160,162,164],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); low/controlled-fixture observed front-door crossing order and departure headings: {\"technicianId\":147,\"crossings\":[{\"id\":147,\"start\":{\"x\":66,\"z\":-13.708692072821643,\"tick\":4197},\"end\":{\"x\":64.92236611982854,\"z\":-9.832209535652703,\"tick\":4344,\"headingDeg\":105.53554285280504}},{\"id\":151,\"start\":{\"x\":66.31839493238229,\"z\":-13.884267791552897,\"tick\":4300},\"end\":{\"x\":62.36468974138424,\"z\":-13.22132756465394,\"tick\":4349,\"headingDeg\":170.48143701023287}},{\"id\":155,\"start\":{\"x\":66.5788… (full values in JSON) (target 5 front-door crossings; technician physically first;≥3 actual departure headings separated by≥60 degrees; PASS); high/controlled-fixture observed front-door crossing order and departure headings: {\"technicianId\":154,\"crossings\":[{\"id\":154,\"start\":{\"x\":66,\"z\":-13.708692072821643,\"tick\":4197},\"end\":{\"x\":64.66859175307984,\"z\":-9.896696096937214,\"tick\":4342,\"headingDeg\":109.25267469866886}},{\"id\":158,\"start\":{\"x\":66.25356403252354,\"z\":-13.841708000562436,\"tick\":4301},\"end\":{\"x\":62.27899382053807,\"z\":-13.242751544865483,\"tick\":4350,\"headingDeg\":171.4301728592477}},{\"id\":162,\"start\":{\"x\":66.3396… (full values in JSON) (target 5 front-door crossings; technician physically first;≥3 actual departure headings separated by≥60 degrees; PASS)",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "low/complete native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); low/complete technician is first exit identity: {\"technician\":147,\"exits\":[147,151,153,155,157],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); low/stationary native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); low/stationary technician is first exit identity: {\"technician\":147,\"exits\":[147,151,153,155,157],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); high/complete native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); high/complete technician is first exit identity: {\"technician\":154,\"exits\":[154,158,160,162,164],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); high/stationary native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); high/stationary technician is first exit identity: {\"technician\":154,\"exits\":[154,158,160,162,164],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); low/controlled-fixture observed front-door crossing order and departure headings: {\"technicianId\":147,\"crossings\":[{\"id\":147,\"start\":{\"x\":66,\"z\":-13.708692072821643,\"tick\":4197},\"end\":{\"x\":64.92236611982854,\"z\":-9.832209535652703,\"tick\":4344,\"headingDeg\":105.53554285280504}},{\"id\":151,\"start\":{\"x\":66.31839493238229,\"z\":-13.884267791552897,\"tick\":4300},\"end\":{\"x\":62.36468974138424,\"z\":-13.22132756465394,\"tick\":4349,\"headingDeg\":170.48143701023287}},{\"id\":155,\"start\":{\"x\":66.5788… (full values in JSON) (target 5 front-door crossings; technician physically first;≥3 actual departure headings separated by≥60 degrees; PASS); high/controlled-fixture observed front-door crossing order and departure headings: {\"technicianId\":154,\"crossings\":[{\"id\":154,\"start\":{\"x\":66,\"z\":-13.708692072821643,\"tick\":4197},\"end\":{\"x\":64.66859175307984,\"z\":-9.896696096937214,\"tick\":4342,\"headingDeg\":109.25267469866886}},{\"id\":158,\"start\":{\"x\":66.25356403252354,\"z\":-13.841708000562436,\"tick\":4301},\"end\":{\"x\":62.27899382053807,\"z\":-13.242751544865483,\"tick\":4350,\"headingDeg\":171.4301728592477}},{\"id\":162,\"start\":{\"x\":66.3396… (full values in JSON) (target 5 front-door crossings; technician physically first;≥3 actual departure headings separated by≥60 degrees; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native fixture receipts regenerated by qa:accept on this source: 5 exit identities, technician first (154 high / 147 low), fresh controlled-fixture departure headings 105.5 / 109.25 degrees etc. (>= 3 headings >= 60 degrees apart, unchanged from the prior review). Browser burst (tools/qa/v3-L1-06.ts, 361 ticks per tier, doorway inspection camera, zoom 1.5) opened: white-coated technician steps out first, four others follow within seconds and fan out left and right of the door; high and low identical in layout.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
@@ -4782,7 +4596,10 @@
         "docs/reports/fix51-verify/receipts/L1-high-complete.json",
         "docs/reports/fix51-verify/receipts/L1-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L1-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L1-high-fixtures.json"
+        "docs/reports/fix51-verify/receipts/L1-high-fixtures.json",
+        "docs/reports/v3-l1l3/L1-06-receipt.json.gz",
+        "test-results/v3/L1-06/sheet-high.jpg",
+        "test-results/v3/L1-06/sheet-low.jpg"
       ],
       "expected": "Exactly 5 infected exit the Annex front door (technician first), ≥ 3 headings ≥ 60° apart.",
       "checks": [
@@ -5120,9 +4937,6 @@
         "method": "NEXT: Extend the existing L1 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: Exactly 5 infected exit the Annex front door (technician first), ≥ 3 headings ≥ 60° apart."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Exactly 5 infected exit the Annex front door (technician first), ≥ 3 headings ≥ 60° apart.",
@@ -5131,106 +4945,35 @@
       "reviewDecision": {
         "row": "L1-06",
         "status": "PASS",
-        "reviewer": "Codex v1-l1l10",
-        "date": "2026-11-27",
-        "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
         "clauses": [
           {
             "clause": "Exactly 5 infected exit the Annex front door (technician first), ≥ 3 headings ≥ 60° apart.",
             "verdict": "PASS",
-            "note": "Both native fixtures observe five crossings with technician first (ID 154 high / 147 low). Actual four-metre departure headings include 26.82/109.25/171.43° high and 26.49/105.54/170.48° low, minimum pairwise separations 62.18°/64.95°. All 14 browser burst frames inspected: white-coated first figure emerges, then four others move through the door and disperse. Browser burst uses native bot and fixed inspection camera; separate current mortal real-input runs completed both tiers, but did not capture the full exit sequence."
+            "note": "Fresh head 8e75b41a. Native fixture receipts regenerated by qa:accept on this source: 5 exit identities, technician first (154 high / 147 low), fresh controlled-fixture departure headings 105.5 / 109.25 degrees etc. (>= 3 headings >= 60 degrees apart, unchanged from the prior review). Browser burst (tools/qa/v3-L1-06.ts, 361 ticks per tier, doorway inspection camera, zoom 1.5) opened: white-coated technician steps out first, four others follow within seconds and fan out left and right of the door; high and low identical in layout."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v1-l1l10/L1-06/browser-receipt.json.gz",
-            "sha256": "5034dc539c0c072104ba3679fefe1da8e9c26fe79004082733fb5c43cb62fb1e",
-            "what": "Current browser ledger or native crossing fixture."
+            "file": "docs/reports/v3-l1l3/L1-06-receipt.json.gz",
+            "what": "Every-tick exit ledger, both tiers.",
+            "sha256": "d4cf15c861ffa24edacee27735b94ba1bd67e73fb53c17901153dffff036e8c6"
           },
           {
-            "file": "docs/reports/v1-l1l10/L1-07/current-high-fixtures.json",
-            "sha256": "02fd418be794128f5293d0caf2cb8a1d8df9d9fc50a6af6ebea0c6fb5035a866",
-            "what": "Current browser ledger or native crossing fixture."
+            "file": "test-results/v3/L1-06/sheet-high.jpg",
+            "what": "Opened high exit burst sheet.",
+            "sha256": "dc218e1e0f893f8e396c8a8213225593fb0acf6f168544de1d41ad0282eaf52b"
           },
           {
-            "file": "docs/reports/v1-l1l10/L1-07/current-low-fixtures.json",
-            "sha256": "65bac188dd906069f1d7818f9c8e3d4829ecd6851b9ebadc34a25ed0c2257d0a",
-            "what": "Current browser ledger or native crossing fixture."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/high-z1.5-0.png",
-            "sha256": "e7d13192f7034522c08543e353fe525f6cb8bb1364dc49a7942ccbe8f74fa0c9",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/high-z1.5-30.png",
-            "sha256": "92c17814e88fa36151c0d83df48fecc6278dd3b0e7175c9d9e813a66fc45902e",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/high-z1.5-60.png",
-            "sha256": "40cdbdf54b6ca745b88d8771e191b6b25224d4c6a0f831b5402fee8256fbbdc2",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/high-z1.5-120.png",
-            "sha256": "df62b5dcc1d835f26144f0627c23d9f4b1e294074f940ee92b85a7ef375885f2",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/high-z1.5-180.png",
-            "sha256": "11a9dbff0182d44d794b1e132e9560db738763f0e646c4415d916da81b37bad7",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/high-z1.5-240.png",
-            "sha256": "6423fecbc2197493e3fe15a7f1256d1af33c8e6eb69f0566eb2b159ea1c4a06a",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/high-z1.5-360.png",
-            "sha256": "69ac57b50effbc3b6cf859157fc4320f2b42f55c130d0655cc331d9e6b120794",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/low-z1.5-0.png",
-            "sha256": "dae5dae890da690f8d142d4327cb281c72ca49d9c119ceb79cf4af3afd0568f6",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/low-z1.5-30.png",
-            "sha256": "b8f78adde1712339a623c8a96c3f24a30438ebd1da90d0ae4847eaca0cfbd540",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/low-z1.5-60.png",
-            "sha256": "f4b6bd44c301442c3c0631280ff90c493ab3b2db4c490a66097f4418320d51cb",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/low-z1.5-120.png",
-            "sha256": "2f570b508fd1c666f2ad0140f574500edd77d7acb0eedd34219f0e1804dbe6dd",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/low-z1.5-180.png",
-            "sha256": "0b155a5125205f14c511f7567d0cc541505325db731a489abb390d504cebc5bd",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/low-z1.5-240.png",
-            "sha256": "0095f5d7258ce9e4e03637396eca4123be7086bd8c00f5a4b3dcb4eea5d5d176",
-            "what": "Personally inspected doorway sequence frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-exits/captures/low-z1.5-360.png",
-            "sha256": "ddb9360ce9a1c9786cf55972984826bb4c44583885ccb8db1a5094887cc29e4e",
-            "what": "Personally inspected doorway sequence frame."
+            "file": "test-results/v3/L1-06/sheet-low.jpg",
+            "what": "Opened low exit burst sheet.",
+            "sha256": "3e9258e3f206cdd6b90672b4a9a19c20ff08b6da39cb95b4a9ddb39e364e25fd"
           }
         ],
-        "notes": "No actor relocation or protection in burst. Fixed camera is presentation-only; no production camera or timing claim.",
-        "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+        "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -9723,11 +9466,13 @@
     },
     {
       "id": "L1-10",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a (tools/qa/v3-L1-10.ts + v3-L1-10-proof.ts, production follow camera/frustum, complete input, seeds 1-10 per tier): same-ID corgi stiffen/growl/bark strictly before first on-screen appearance in 10/10 high (100 %) and 9/10 low (90 %), both >= 80 %. Seven proof controls (stale source, missing seed, duplicate seed, warning-on-appearance tick, different threat id, never-appearing candidate, 80 % boundary) reject as required.",
       "automatedComplete": true,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l1l3/L1-10/measurement.json"
+      ],
       "expected": "Corgi stiffen/growl/bark before an off-screen infected appears in ≥ 80 % of first encounters.",
       "checks": [],
       "historical": {
@@ -9739,9 +9484,6 @@
         "method": "NEXT: Extend the existing L1 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: Corgi stiffen/growl/bark before an off-screen infected appears in ≥ 80 % of first encounters."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "Corgi stiffen/growl/bark before an off-screen infected appears in ≥ 80 % of first encounters.",
@@ -9750,31 +9492,25 @@
       "reviewDecision": {
         "row": "L1-10",
         "status": "PASS",
-        "reviewer": "Codex v1-l1l10",
-        "date": "2026-11-27",
-        "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
         "clauses": [
           {
             "clause": "Corgi stiffen/growl/bark before an off-screen infected appears in ≥ 80 % of first encounters.",
             "verdict": "PASS",
-            "note": "Production-camera native complete-input trials, seeds 1–10 each quality: same-ID warning strictly before first appearance 10/10 high and 9/10 low, exceeding 80%. Low seed10 had no qualifying warning; low seed5 warning preceded appearance by only 2 ticks. Seven stale/missing/identity/timing/boundary proof controls pass. Visible-first actors and candidates never appearing are excluded by the explicit offscreen-first definition; this is not an audio audibility test."
+            "note": "Fresh head 8e75b41a (tools/qa/v3-L1-10.ts + v3-L1-10-proof.ts, production follow camera/frustum, complete input, seeds 1-10 per tier): same-ID corgi stiffen/growl/bark strictly before first on-screen appearance in 10/10 high (100 %) and 9/10 low (90 %), both >= 80 %. Seven proof controls (stale source, missing seed, duplicate seed, warning-on-appearance tick, different threat id, never-appearing candidate, 80 % boundary) reject as required."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v1-l1l10/L1-10/native.json.gz",
-            "sha256": "7efdab41f60c09422dafeb2c7cc12bb2c5970a5090d2f07ea7faae744a189e51",
-            "what": "Current ten-seed per-tier production-camera first-encounter event ledger or proof."
-          },
-          {
-            "file": "docs/reports/v1-l1l10/L1-10/measurement.json",
-            "sha256": "ccbbb7145be4c50814139da9f533e2e62de1141e20c51904582ec4e923e092fb",
-            "what": "Current ten-seed per-tier production-camera first-encounter event ledger or proof."
+            "file": "docs/reports/v3-l1l3/L1-10/measurement.json",
+            "what": "Recomputed per-seed proof and controls on fresh source hash.",
+            "sha256": "2c80c1fadb1d9dc3a59b574cb60bcdb6090f3b60a5ba710df0ceba58034f0317"
           }
         ],
-        "notes": "Native simulation event/camera sample; not a physical input or audio playback verdict.",
-        "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+        "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10177,13 +9913,15 @@
       "id": "L1-14",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete admitted garage refuge residents: 10 (target 6 ≤ value ≤ Infinity; PASS); low/stationary admitted garage refuge residents: null (target 6 ≤ value ≤ Infinity; NOT CHECKED); high/complete admitted garage refuge residents: 10 (target 6 ≤ value ≤ Infinity; PASS); high/stationary admitted garage refuge residents: null (target 6 ≤ value ≤ Infinity; NOT CHECKED)",
+      "value": "low/complete admitted garage refuge residents: 10 (target 6 ≤ value ≤ Infinity; PASS); low/stationary admitted garage refuge residents: null (target 6 ≤ value ≤ Infinity; NOT CHECKED); high/complete admitted garage refuge residents: 10 (target 6 ≤ value ≤ Infinity; PASS); high/stationary admitted garage refuge residents: null (target 6 ≤ value ≤ Infinity; NOT CHECKED) Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh native: 10 refuge residents admitted at both tiers (qa:accept on this source). Browser inspection (tools/qa/sweep-a2-garage.ts, ordinary prefix to the garage pickup then a stationary courier, WebGPU zoom 1, +4.5 s ... +28 s after the pickup at tick 5132): all 10 residents first appear within 0.3-0.9 m of their refuge door (<= 3 m) on both tiers, one by one from bld.house-a door 28. Within 20 m of the idle courier: 0, 0, 1, 1, 3, 3, 4, 4, 5, 7 residents (high) at 10 admitted, of which 1 in 'chase' mode and the rest 'attracted' (walking toward the courier) - ledger frames 5405..6845. The clause 'at most 3 pursue within 20 m, the rest wait 16 m back' was only met by the earlier head's +90 s settled measurement (min waiting distance 17.4 m); that settled window was not re-measured on this head (no producer retained), so the row stays with the PO/orchestrator. Repro: sh tools/e2e-lock.sh npx tsx tools/qa/sweep-a2-garage.ts with GARAGE_INSPECT=1.",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
         "docs/reports/fix51-verify/receipts/L1-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L1-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L1-high-stationary.json"
+        "docs/reports/fix51-verify/receipts/L1-high-stationary.json",
+        "docs/reports/v3-l1l3/L1-14-receipt.json.gz",
+        "test-results/v3/L1-14/sheet-high.jpg"
       ],
       "expected": "≥ 6 infected near the garage after the pickup, all from refuge doors (visible ≤ 3 m from the door); at most 3 pursue within 20 m, the rest wait 16 m back.",
       "checks": [
@@ -10251,147 +9989,46 @@
       },
       "reviewDecision": {
         "row": "L1-14",
-        "status": "PASS",
-        "reviewer": "Codex v1-l1l10",
-        "date": "2026-11-28",
-        "commit": "233eab905766440b4092ce718aa2191370de2b3c",
+        "status": "P",
         "clauses": [
           {
             "clause": "≥ 6 infected near the garage after the pickup, all from refuge doors (visible ≤ 3 m from the door); at most 3 pursue within 20 m, the rest wait 16 m back.",
-            "verdict": "PASS",
-            "note": "High/low: 10 residents admitted each; first logical visible position at most 0.9 m from refuge door; maximum 3 courier pursuers within 20 m; after +90 s, minimum waiting distance from both player and garage 17.467/17.454 m across 36000 samples each. 150 s stationary observation after ordinary native pickup input with damage suppression; browser captures use inspection camera and were opened individually on full-resolution sheets. They show residents on the porch and pavement, though several samples miss the transient doorway crossing. Logical admission is not a pixel-by-pixel visibility measurement."
+            "verdict": "P",
+            "note": "Fresh native: 10 refuge residents admitted at both tiers (qa:accept on this source). Browser inspection (tools/qa/sweep-a2-garage.ts, ordinary prefix to the garage pickup then a stationary courier, WebGPU zoom 1, +4.5 s ... +28 s after the pickup at tick 5132): all 10 residents first appear within 0.3-0.9 m of their refuge door (<= 3 m) on both tiers, one by one from bld.house-a door 28. Within 20 m of the idle courier: 0, 0, 1, 1, 3, 3, 4, 4, 5, 7 residents (high) at 10 admitted, of which 1 in 'chase' mode and the rest 'attracted' (walking toward the courier) - ledger frames 5405..6845. The clause 'at most 3 pursue within 20 m, the rest wait 16 m back' was only met by the earlier head's +90 s settled measurement (min waiting distance 17.4 m); that settled window was not re-measured on this head (no producer retained), so the row stays with the PO/orchestrator. Repro: sh tools/e2e-lock.sh npx tsx tools/qa/sweep-a2-garage.ts with GARAGE_INSPECT=1."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v1-l1l10/L1-14/measurement.json",
-            "sha256": "b44b2088b36a7b70cf58b9aee0321e1b0f30be26803d497d1bc2f4b1515cef16",
-            "what": "Every-tick native measurement summary for both qualities."
+            "file": "docs/reports/v3-l1l3/L1-14-receipt.json.gz",
+            "what": "Per-frame resident ledger (door distance, mode, distance to courier).",
+            "sha256": "34b61e9d8fff188207d1c8e332cb2b2412a1bbea2caf17803c559b0504cb10c0"
           },
           {
-            "file": "test-results/v1-l1l10/L1-14/native-ledger.json.gz",
-            "sha256": "4ccc91eb010fa526191d0210fd8e842b5435b8344eef0e8517b8d3bdb349709b",
-            "what": "Raw 150-second resident and pursuer traces."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/receipt.json",
-            "sha256": "0075c1f4f6504646b265041d923bcfdca511160b63dfa54275898b5eb6604b52",
-            "what": "Headless browser sample ledger and capture metadata."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t5405-n1-z1.png",
-            "sha256": "d3bd42cae7a473d7268e5c2dca00a4ef45d23a4655194e6617241410b14e67d2",
-            "what": "high fixed inspection camera at tick 5405, 1 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t5645-n2-z1.png",
-            "sha256": "3585e5343c4063eac639131f261533457820e971dec7b9742b2403fb31cd38aa",
-            "what": "high fixed inspection camera at tick 5645, 2 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t5735-n3-z1.png",
-            "sha256": "09ab11d4dd09b8a25d4f0d8463a8b6569811a65942efa22a06e5d729be7887f8",
-            "what": "high fixed inspection camera at tick 5735, 3 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t5885-n4-z1.png",
-            "sha256": "e790a15a572faa7554d2db3af65ebb07011086634510ec6a7ed1ecd3013f4c68",
-            "what": "high fixed inspection camera at tick 5885, 4 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t6125-n5-z1.png",
-            "sha256": "6e39753b9e09163213e46bc202ac6a65aa5a08f147b4b4bdba966e59dbea212d",
-            "what": "high fixed inspection camera at tick 6125, 5 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t6275-n6-z1.png",
-            "sha256": "ba766480cb35ffb7df099953949fdd4fc0aa7f4f083cee47eafdc68ebbe14b7f",
-            "what": "high fixed inspection camera at tick 6275, 6 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t6425-n7-z1.png",
-            "sha256": "956b6026a0c8b76c03c60fb28cb91f662c8a63119f13f2424906654b05e71841",
-            "what": "high fixed inspection camera at tick 6425, 7 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t6545-n8-z1.png",
-            "sha256": "c4113f8fecc9781226a4813d5495f34febb1fe4a4d5c2867f98c9c5ea1ca77e5",
-            "what": "high fixed inspection camera at tick 6545, 8 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t6695-n9-z1.png",
-            "sha256": "a8d0bd9d2ac678a9e3eba0f58316d6b43bb0fad2474c374fddaedf69a5618445",
-            "what": "high fixed inspection camera at tick 6695, 9 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/high-t6845-n10-z1.png",
-            "sha256": "5b6bdde9b7ea5dc3c3692c01159209d8d64e73f06a25b908660d90aac825714e",
-            "what": "high fixed inspection camera at tick 6845, 10 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t5405-n1-z1.png",
-            "sha256": "42299d1ab2d069794cb55f9d7874d88f7feab35834e1842c2609ea72ab4ead57",
-            "what": "low fixed inspection camera at tick 5405, 1 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t5645-n2-z1.png",
-            "sha256": "bb1c31b90059e2c7fb8fe46e59beb89f8ca0d0d071f4fc83a0b22baecb1328f9",
-            "what": "low fixed inspection camera at tick 5645, 2 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t5735-n3-z1.png",
-            "sha256": "f8ea5cb4a72168ac1ba9383076a9336211e63bf0eef29fe974f44098c04c79dc",
-            "what": "low fixed inspection camera at tick 5735, 3 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t5885-n4-z1.png",
-            "sha256": "d5582eab728a5067624ce4a6a6b6eb8cb1d6cc50ff99123440f2c641573ac64c",
-            "what": "low fixed inspection camera at tick 5885, 4 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t6125-n5-z1.png",
-            "sha256": "997e5c47ebf54facff7bb958b22d883c4c8aa1ce8665ed796b5c2dd727efff18",
-            "what": "low fixed inspection camera at tick 6125, 5 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t6275-n6-z1.png",
-            "sha256": "8d6f8603e5d19e7aa20de3e7f9287505abc6e3134123f1cd29664e9b47c94f0f",
-            "what": "low fixed inspection camera at tick 6275, 6 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t6425-n7-z1.png",
-            "sha256": "d3d999c876b152bb25ae81f5d34e785049c8e851d27b8475960c2f1af086df9d",
-            "what": "low fixed inspection camera at tick 6425, 7 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t6545-n8-z1.png",
-            "sha256": "733b8fad804d59b5332f9611f02cb8f77f60377f69dc3518882e617fea17e5f4",
-            "what": "low fixed inspection camera at tick 6545, 8 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t6695-n9-z1.png",
-            "sha256": "621254b99e1c941e797b9a8d578dd1da7f4fe38998112f29a1975a5db03eb91c",
-            "what": "low fixed inspection camera at tick 6695, 9 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
-          },
-          {
-            "file": "test-results/v1-l1l10/L1-14/captures/low-t6845-n10-z1.png",
-            "sha256": "64b7749b2dc55a2580d0ee802071fb890be1226a3d2944708245a73e483b2fc4",
-            "what": "low fixed inspection camera at tick 6845, 10 admitted: open house porch and residents at or beyond doorway; some earlier or later samples have no visible resident at doorway."
+            "file": "test-results/v3/L1-14/sheet-high.jpg",
+            "what": "Opened high refuge-door emergence frames.",
+            "sha256": "119e0884e399970548b667ae9f7015983a0d7e79690406235de3e92ef8880b72"
           }
         ],
-        "notes": "Close camera observes emergence; physical mortal L1 runs are separate and documented in lane report.",
-        "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
       "id": "L1-15",
-      "status": "NOT CHECKED",
-      "currentStatus": "NOT CHECKED",
-      "value": "",
+      "status": "PASS",
+      "currentStatus": "PASS",
+      "value": "Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a (tools/qa/sweep-a2-bay.ts, physical WASD final bay entry via read-only trigger guidance, WebGPU, zoom 1 and zoom 1.5, high then low). 'Get in!' calls at ticks 6408, 6648, 6888 in all four runs; live infected before entry 50-57 high / 25-30 low (stay live and attacking on the apron in every frame); entry and gate close at tick 7107 in all four runs; corgi 1.6 m inside the bay (x -77.0 vs door x -75.4) at closure. Frames opened (9 per run): the red slatted shutter descends over the right bay and is fully down in the settled frame, facade, sign and roof intact, infected remain outside. Low tier shows the same shutter more clearly than high.",
       "automatedComplete": true,
-      "receipt": [],
+      "receipt": [
+        "docs/reports/v3-l1l3/L1-15-z1-receipt.json",
+        "docs/reports/v3-l1l3/L1-15-z15-receipt.json",
+        "test-results/v3/L1-15-z1/high-sheet.jpg",
+        "test-results/v3/L1-15-z15/low-sheet.jpg"
+      ],
       "expected": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry; shutter closes with the corgi inside.",
       "checks": [],
       "historical": {
@@ -10405,9 +10042,6 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L1 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry; shutter closes with the corgi inside."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "checkKinds": [
-        "browser-visual"
-      ],
       "review": {
         "tag": "O",
         "instruction": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry; shutter closes with the corgi inside.",
@@ -10416,41 +10050,40 @@
       "reviewDecision": {
         "row": "L1-15",
         "status": "PASS",
-        "reviewer": "Codex f10-l1",
-        "date": "2026-11-28",
-        "commit": "2fa240fbd2882f4d51c3c9eb0c6f3342978da1ac",
         "clauses": [
           {
-            "clause": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry.",
+            "clause": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry; shutter closes with the corgi inside.",
             "verdict": "PASS",
-            "note": "Physical runs in both tiers and zooms: calls at ticks 6408, 6648 and 6888; minimum live counts 50 HIGH and 25 LOW; gate closes at entry tick 7107."
-          },
-          {
-            "clause": "Shutter closes with the corgi inside.",
-            "verdict": "PASS",
-            "note": "Reviewed follow-camera frames show the slatted shutter descend and close with intact facade and roof. Receipts put the corgi 1.05 m inside at closure and 1.60 m inside when settled. It is briefly hidden during the production door transition and is occluded by the opaque leaf in the exterior view."
+            "note": "Fresh head 8e75b41a (tools/qa/sweep-a2-bay.ts, physical WASD final bay entry via read-only trigger guidance, WebGPU, zoom 1 and zoom 1.5, high then low). 'Get in!' calls at ticks 6408, 6648, 6888 in all four runs; live infected before entry 50-57 high / 25-30 low (stay live and attacking on the apron in every frame); entry and gate close at tick 7107 in all four runs; corgi 1.6 m inside the bay (x -77.0 vs door x -75.4) at closure. Frames opened (9 per run): the red slatted shutter descends over the right bay and is fully down in the settled frame, facade, sign and roof intact, infected remain outside. Low tier shows the same shutter more clearly than high."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/f10-l1/contact.jpg",
-            "sha256": "eaad0d6cca6b0e80d33112de1353de818c4ed473206cb2e7e1d59a935e31cf08",
-            "what": "Twelve individually reviewed follow-camera frames: HIGH and LOW at zoom 1 and 1.5, before, midway and after closure."
+            "file": "docs/reports/v3-l1l3/L1-15-z1-receipt.json",
+            "what": "Zoom 1 receipt (trimmed): gate/fire state, Get-in calls, player and corgi positions, per-tick command count.",
+            "sha256": "03ff6770504801dab4751d8aadc05bbbf91edae4897cb9c0d9c4073f60cca35b"
           },
           {
-            "file": "test-results/f10-l1/clean-z1/receipt.json",
-            "sha256": "fa0a8b69af26ee0b15ef2c6cbfa46f4dad96273cefb53a69fe04f9f964f13720",
-            "what": "Physical keyboard entry, live infected, gate and corgi positions, frame hashes and browser errors."
+            "file": "docs/reports/v3-l1l3/L1-15-z15-receipt.json",
+            "what": "Zoom 1.5 receipt (trimmed).",
+            "sha256": "32ec087621c6a0f07226c24a3228ea40e08854ef43239f24aa3455d7eb96e535"
           },
           {
-            "file": "test-results/f10-l1/clean-z15/receipt.json",
-            "sha256": "a4910c54c11e625d41c7c44732a1206f710738ade2e31c87b744f08a14c7e9b0",
-            "what": "Physical keyboard entry, live infected, gate and corgi positions, frame hashes and browser errors."
+            "file": "test-results/v3/L1-15-z1/high-sheet.jpg",
+            "what": "Opened high zoom-1 bay sequence (open, entry, shutter mid, settled, hold).",
+            "sha256": "00b2f51b90e1903af67ee5a507a9e971b97a84af6dbdc74691593956dca0f014"
+          },
+          {
+            "file": "test-results/v3/L1-15-z15/low-sheet.jpg",
+            "what": "Opened low zoom-1.5 bay sequence.",
+            "sha256": "14b8b460a299b0fde71a157c9706869dea4d7158c8dde98bd916076ad7ca4df1"
           }
         ],
-        "notes": "All twelve contact-sheet source frames opened individually. Damage protection used; final approach uses physical keyboard. Visual evidence establishes closure; simulation receipt establishes corgi position. No audio claim.",
-        "sourceDigest": "418c98cae304ec40b1259d456d3e6abdee12e103551af1c1c97aad34e15fba22",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
@@ -10618,9 +10251,11 @@
       "id": "L1-17",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "",
+      "value": "Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): PO frames from the fresh real-input playtest on head 8e75b41a (tools/playtest/play.ts L1, zoom 1.5, HIGH then LOW, both finished, 0 issues; deaths 1 + 1 assist each): morning campaign-L1-t12 (high) / t11 (low), mid-walk t2713 / t2728, outbreak t5422 / t5437 and chase t8130 / t8158 under test-results/v3/l1-high/captures and l1-low/captures; contact sheet test-results/v3/L1-17-sheet.jpg. Observed: warm low-sun morning street, a seated civilian on a bench, a pedestrian with a dog, courier + corgi; the outbreak frames show the Annex smoke plume, debris, then 3-6 pursuing infected with red attack rings and 8-10 red minimap contacts. My read: the morning reads inhabited but sparse (2-4 figures per frame); the spread reads 'run' on the minimap more than in the main view where only a handful of infected are on screen at once. Whether that reads 'too many - run' is the PO's call.",
       "automatedComplete": false,
-      "receipt": [],
+      "receipt": [
+        "test-results/v3/L1-17-sheet.jpg"
+      ],
       "expected": "Frames: morning suburb reads alive; spread reads \"too many — run\".",
       "checks": [],
       "historical": {
@@ -10645,101 +10280,25 @@
       "reviewDecision": {
         "row": "L1-17",
         "status": "P",
-        "reviewer": "Codex v1-l1l10",
-        "date": "2026-11-27",
-        "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
         "clauses": [
           {
             "clause": "Frames: morning suburb reads alive; spread reads \"too many — run\".",
             "verdict": "P",
-            "note": "PO: inspect the 12 cited morning/start, Annex and outbreak frames, both tiers and requested zooms 1/1.5. Morning views show a seated civilian or a pedestrian with a dog in warm suburb streets; outbreak views show several pursuing infected, red attack rings and minimap contacts, including a tight crowd at the fire station. Does the morning feel inhabited and the outbreak too numerous to fight? The samples show a few nearby figures rather than a broad morning crowd. Mortal routes completed; zoom1.5 high/low deaths 0/1, zoom1 high/low 2/1; one assist each."
+            "note": "PO frames from the fresh real-input playtest on head 8e75b41a (tools/playtest/play.ts L1, zoom 1.5, HIGH then LOW, both finished, 0 issues; deaths 1 + 1 assist each): morning campaign-L1-t12 (high) / t11 (low), mid-walk t2713 / t2728, outbreak t5422 / t5437 and chase t8130 / t8158 under test-results/v3/l1-high/captures and l1-low/captures; contact sheet test-results/v3/L1-17-sheet.jpg. Observed: warm low-sun morning street, a seated civilian on a bench, a pedestrian with a dog, courier + corgi; the outbreak frames show the Annex smoke plume, debris, then 3-6 pursuing infected with red attack rings and 8-10 red minimap contacts. My read: the morning reads inhabited but sparse (2-4 figures per frame); the spread reads 'run' on the minimap more than in the main view where only a handful of infected are on screen at once. Whether that reads 'too many - run' is the PO's call."
           }
         ],
         "evidence": [
           {
-            "file": "docs/reports/v1-l1l10/L1-17/high-z15.json",
-            "sha256": "c2a5d025d7097220f1cafed31adc669b5883319a5b46e22883223b0d00f97a6d",
-            "what": "Current physical-run summary."
-          },
-          {
-            "file": "docs/reports/v1-l1l10/L1-17/low-z15.json",
-            "sha256": "a336428124556e18539591772d42ddc777cdf074066ddda2bdd792a6b463b6c5",
-            "what": "Current physical-run summary."
-          },
-          {
-            "file": "docs/reports/v1-l1l10/L1-17/high-z1.json",
-            "sha256": "65faeb9da883293daa300e2cf9a885a224fa3b17073a1fb1cf7c36d5d710efaf",
-            "what": "Current physical-run summary."
-          },
-          {
-            "file": "docs/reports/v1-l1l10/L1-17/low-z1.json",
-            "sha256": "43f7100978e1f0d0b2695fa83efb944b99271b66f5fd12905cd38e9975bc0594",
-            "what": "Current physical-run summary."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-high/captures/campaign-L1-t12.jpg",
-            "sha256": "9308194e76af1b6f2736f175667cd672d048b77547130f87886c3b2c6d12e928",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-high/captures/campaign-L1-t2717.jpg",
-            "sha256": "a6c5764f7533d45aec295c48d578a05a6ebde08b33b710daaee50fdc0a89d82a",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-high/captures/campaign-L1-t8140.jpg",
-            "sha256": "4c064d200f697a14b98bff15b752c5cc9692757edd1340bbe2f793ded3e61422",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-low/captures/campaign-L1-t12.jpg",
-            "sha256": "4fd668d2df513788ab017b5d22c1139b26cf4a99a4672b38826a5f24da4cd5d1",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-low/captures/campaign-L1-t2720.jpg",
-            "sha256": "d360abad7297016fcd8ef00a49fd78a578925946a0efed1df889d304432c4588",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-low/captures/campaign-L1-t8136.jpg",
-            "sha256": "092d84099537ad4561ad2c7c59502d86c6e0b311df5f3390ebbe193196f2813b",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-high-z1/captures/campaign-L1-t12.jpg",
-            "sha256": "00b786ccbcf53135e8b61a2ba0c9eddb38d336130e603c9df84357deb1440ef2",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-high-z1/captures/campaign-L1-t2761.jpg",
-            "sha256": "4847fba4fd3fe45d42286bf9bb780a4a42e6c5356dc7a145eaa0f9412ee77650",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-high-z1/captures/campaign-L1-t8192.jpg",
-            "sha256": "7f03796441c46172130d1f9904faba46ed3bb46726fc4a0153f2035de28b2ec1",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-low-z1/captures/campaign-L1-t12.jpg",
-            "sha256": "abbbcc9f97551f3a8318ce8e028cc0b33db638ddfbea0015a97e18d0bfcd4829",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-low-z1/captures/campaign-L1-t2739.jpg",
-            "sha256": "d5053408e6d19f95069f8d0f9a15d66b8fb9ed8d49d5fff05cf1f4b473a559f0",
-            "what": "Personally inspected current physical-run frame."
-          },
-          {
-            "file": "test-results/v1-l1l10/l1-current-low-z1/captures/campaign-L1-t8165.jpg",
-            "sha256": "435ac84bc3ecc23cb5f2f0f52e3ffa471bb80c33991134ade9a175e895239043",
-            "what": "Personally inspected current physical-run frame."
+            "file": "test-results/v3/L1-17-sheet.jpg",
+            "what": "Opened contact sheet: morning, mid-walk, outbreak and chase frames, high and low.",
+            "sha256": "2273cada4e72c886454088d79acb6ff486a982ce526b90f81786bc7945a90a34"
           }
         ],
-        "notes": "PO taste pending. Physical-input samples; no claim of comprehensive visual coverage or previous failed-driver frame.",
-        "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
-        "freshness": "STALE",
+        "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+        "date": "2026-11-29",
+        "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+        "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
+        "freshness": "FRESH",
         "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     }

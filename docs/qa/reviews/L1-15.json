@@ -1,38 +1,37 @@
 {
   "row": "L1-15",
   "status": "PASS",
-  "reviewer": "Codex f10-l1",
-  "date": "2026-11-28",
-  "commit": "2fa240fbd2882f4d51c3c9eb0c6f3342978da1ac",
   "clauses": [
     {
-      "clause": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry.",
+      "clause": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry; shutter closes with the corgi inside.",
       "verdict": "PASS",
-      "note": "Physical runs in both tiers and zooms: calls at ticks 6408, 6648 and 6888; minimum live counts 50 HIGH and 25 LOW; gate closes at entry tick 7107."
-    },
-    {
-      "clause": "Shutter closes with the corgi inside.",
-      "verdict": "PASS",
-      "note": "Reviewed follow-camera frames show the slatted shutter descend and close with intact facade and roof. Receipts put the corgi 1.05 m inside at closure and 1.60 m inside when settled. It is briefly hidden during the production door transition and is occluded by the opaque leaf in the exterior view."
+      "note": "Fresh head 8e75b41a (tools/qa/sweep-a2-bay.ts, physical WASD final bay entry via read-only trigger guidance, WebGPU, zoom 1 and zoom 1.5, high then low). 'Get in!' calls at ticks 6408, 6648, 6888 in all four runs; live infected before entry 50-57 high / 25-30 low (stay live and attacking on the apron in every frame); entry and gate close at tick 7107 in all four runs; corgi 1.6 m inside the bay (x -77.0 vs door x -75.4) at closure. Frames opened (9 per run): the red slatted shutter descends over the right bay and is fully down in the settled frame, facade, sign and roof intact, infected remain outside. Low tier shows the same shutter more clearly than high."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/f10-l1/contact.jpg",
-      "sha256": "eaad0d6cca6b0e80d33112de1353de818c4ed473206cb2e7e1d59a935e31cf08",
-      "what": "Twelve individually reviewed follow-camera frames: HIGH and LOW at zoom 1 and 1.5, before, midway and after closure."
+      "file": "docs/reports/v3-l1l3/L1-15-z1-receipt.json",
+      "what": "Zoom 1 receipt (trimmed): gate/fire state, Get-in calls, player and corgi positions, per-tick command count.",
+      "sha256": "03ff6770504801dab4751d8aadc05bbbf91edae4897cb9c0d9c4073f60cca35b"
     },
     {
-      "file": "test-results/f10-l1/clean-z1/receipt.json",
-      "sha256": "fa0a8b69af26ee0b15ef2c6cbfa46f4dad96273cefb53a69fe04f9f964f13720",
-      "what": "Physical keyboard entry, live infected, gate and corgi positions, frame hashes and browser errors."
+      "file": "docs/reports/v3-l1l3/L1-15-z15-receipt.json",
+      "what": "Zoom 1.5 receipt (trimmed).",
+      "sha256": "32ec087621c6a0f07226c24a3228ea40e08854ef43239f24aa3455d7eb96e535"
     },
     {
-      "file": "test-results/f10-l1/clean-z15/receipt.json",
-      "sha256": "a4910c54c11e625d41c7c44732a1206f710738ade2e31c87b744f08a14c7e9b0",
-      "what": "Physical keyboard entry, live infected, gate and corgi positions, frame hashes and browser errors."
+      "file": "test-results/v3/L1-15-z1/high-sheet.jpg",
+      "what": "Opened high zoom-1 bay sequence (open, entry, shutter mid, settled, hold).",
+      "sha256": "00b2f51b90e1903af67ee5a507a9e971b97a84af6dbdc74691593956dca0f014"
+    },
+    {
+      "file": "test-results/v3/L1-15-z15/low-sheet.jpg",
+      "what": "Opened low zoom-1.5 bay sequence.",
+      "sha256": "14b8b460a299b0fde71a157c9706869dea4d7158c8dde98bd916076ad7ca4df1"
     }
   ],
-  "notes": "All twelve contact-sheet source frames opened individually. Damage protection used; final approach uses physical keyboard. Visual evidence establishes closure; simulation receipt establishes corgi position. No audio claim.",
-  "sourceDigest": "418c98cae304ec40b1259d456d3e6abdee12e103551af1c1c97aad34e15fba22"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
 }

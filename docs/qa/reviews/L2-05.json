@@ -1,43 +1,27 @@
 {
   "row": "L2-05",
   "status": "PASS",
-  "reviewer": "Codex final-a",
-  "date": "2026-11-07",
-  "commit": "cbc8b111e2aa9a476482ff534aa8544019a91930",
   "clauses": [
     {
       "clause": "30 (high) / 20 (low) trapped people visibly panic behind the glass (bang/press/plead loops); first one out ≤ 1.0 s after doorsOpen.",
       "verdict": "PASS",
-      "note": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
+      "note": "Fresh head 8e75b41a. Native fresh receipts: 30 (high) / 20 (low) prepared trapped civilian identities, first release at doorsOpen + 0 s (<= 1.0 s), both tiers. Tour frames at the doors beat (high, zoom 1.5, ticks 3660/3900/3930/3960, cropped and enlarged) opened: the whole crowd presses against the market glass with raised arms and changing poses between frames, the doors then swing open and firefighters pull people out; low frames show the same crowd."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-a/L2-05-native.json.gz",
-      "sha256": "ed1390938eb8ce70972c8f904d055e8b4555ad23f8a547305ff00051249403b0",
-      "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
+      "file": "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz",
+      "what": "Complete-bot tour ledger with doorsOpenAt and photograph keys.",
+      "sha256": "705a997ae77b726ad7bd978e336b0b88362188f4d2769158a33f1ff04b676361"
     },
     {
-      "file": "docs/reports/final-a/L2-05-current-proof.json",
-      "sha256": "04fbb9b9e7af77d0934b06ee3da6ca014d1d4601fbbfd5c87d769515bbee6062",
-      "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
-    },
-    {
-      "file": "docs/reports/final-a/L2-05-browser-ledger.json.gz",
-      "sha256": "1fc84ecacc52f65802c085a17caa6764a12c0cb534600c208f338d391f018c02",
-      "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
-    },
-    {
-      "file": "docs/reports/final-a/L2-05-image-review.json",
-      "sha256": "22717ac0372b515f5783fe539446946f5706169b3ff70b0fe1b66b8e8690486a",
-      "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
-    },
-    {
-      "file": "docs/reports/final-a/L2-05-current-proof.json",
-      "sha256": "04fbb9b9e7af77d0934b06ee3da6ca014d1d4601fbbfd5c87d769515bbee6062",
-      "what": "All36 current frames personally inspected at original resolution: WebGPU/WebGL2×low/high×three closed-door ticks, each production plus explicit camera-only close/wide inspection. Trapped crowd visibly presses/bangs/pleads, cowers and hugs behind actual glass; different arm/head poses recur across60tick samples.20low/30high identities are nonhidden, inside and exposed throughout all240 native forcing ticks; all20/30 figures drawn in each current browser cell. First whole-body exit occurs at doorsOpen itself,0.000s both qualities (<=1.0s). Seven existing broken-data controls reject incomplete/mixed/late evidence. Ordinary no-axe InputFrames, no cheats, relocation, injected actors or progression skips. Inspection scales are camera-only, not unlocked gameplay zoom claims."
+      "file": "test-results/v3/l2-tour15/trapped-high.jpg",
+      "what": "Opened enlarged crops of the trapped crowd at the doors beat (high).",
+      "sha256": "0367edfbdaec2d7991c49cce5b8151f54a224c4371ee89a8b76de3f7db59c1fa"
     }
   ],
-  "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
-  "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74"
 }

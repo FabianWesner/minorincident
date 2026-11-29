@@ -1,28 +1,22 @@
 {
   "row": "L1-10",
   "status": "PASS",
-  "reviewer": "Codex v1-l1l10",
-  "date": "2026-11-27",
-  "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
   "clauses": [
     {
       "clause": "Corgi stiffen/growl/bark before an off-screen infected appears in ≥ 80 % of first encounters.",
       "verdict": "PASS",
-      "note": "Production-camera native complete-input trials, seeds 1–10 each quality: same-ID warning strictly before first appearance 10/10 high and 9/10 low, exceeding 80%. Low seed10 had no qualifying warning; low seed5 warning preceded appearance by only 2 ticks. Seven stale/missing/identity/timing/boundary proof controls pass. Visible-first actors and candidates never appearing are excluded by the explicit offscreen-first definition; this is not an audio audibility test."
+      "note": "Fresh head 8e75b41a (tools/qa/v3-L1-10.ts + v3-L1-10-proof.ts, production follow camera/frustum, complete input, seeds 1-10 per tier): same-ID corgi stiffen/growl/bark strictly before first on-screen appearance in 10/10 high (100 %) and 9/10 low (90 %), both >= 80 %. Seven proof controls (stale source, missing seed, duplicate seed, warning-on-appearance tick, different threat id, never-appearing candidate, 80 % boundary) reject as required."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L1-10/native.json.gz",
-      "sha256": "7efdab41f60c09422dafeb2c7cc12bb2c5970a5090d2f07ea7faae744a189e51",
-      "what": "Current ten-seed per-tier production-camera first-encounter event ledger or proof."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L1-10/measurement.json",
-      "sha256": "ccbbb7145be4c50814139da9f533e2e62de1141e20c51904582ec4e923e092fb",
-      "what": "Current ten-seed per-tier production-camera first-encounter event ledger or proof."
+      "file": "docs/reports/v3-l1l3/L1-10/measurement.json",
+      "what": "Recomputed per-seed proof and controls on fresh source hash.",
+      "sha256": "2c80c1fadb1d9dc3a59b574cb60bcdb6090f3b60a5ba710df0ceba58034f0317"
     }
   ],
-  "notes": "Native simulation event/camera sample; not a physical input or audio playback verdict.",
-  "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
 }

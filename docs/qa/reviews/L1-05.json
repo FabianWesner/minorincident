@@ -1,53 +1,32 @@
 {
   "row": "L1-05",
   "status": "P",
-  "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
-  "date": "2026-11-29",
-  "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
   "clauses": [
     {
       "clause": "[perf-quiet 2026-11-29, head 1f665b32] Blast frame <= 50 ms",
-      "verdict": "PASS",
-      "note": "max 16.8 ms (4 configs)"
-    },
-    {
-      "clause": "[perf-quiet 2026-11-29, head 1f665b32] 4-6 s calm window and flicker->blast->ringing->smoke->screams within 8 s",
       "verdict": "P",
-      "note": "measured earlier by the native probe (4.73 s; 3.5 s sequence), not repeated here"
+      "note": "Sequence measured on fresh head 8e75b41a (tools/qa/v3-accident.ts, production time scale, both tiers): delivered tick 3371 high / 3352 low; quiet window with no infected, then flicker at 3610 (4.0 s after delivery), blast 3700 (+1.5 s), ringing 3712, smoke 3784, screams 3820 - flicker to screams 3.5 s (<= 8 s). Frames opened (7 per tier): door light flickers, full white blast frame, debris and door glow with ringing, smoke column above the Annex, screams. The 'blast frame <= 50 ms' clause is a frame-time measurement for the orchestrator's quiet window and was not measured here. Also the objective box still shows 'Deliver the package ... (checkmark)' through the quiet window; the row says 'no objective'. PO/orchestrator: judge that checkmark line."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L1-05/timing-summary.json",
-      "sha256": "246f50ce33d8d06ebf805be8045faa6370a8e55cd625e9d053fdbbd4bb535d23",
-      "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
+      "file": "docs/reports/v3-l1l3/L1-05-receipt.json.gz",
+      "what": "Accident beat ledger with photograph ticks, both tiers.",
+      "sha256": "6e06f169113b6bd88769beb4a1f1e731a0416eab8fb8a331644407c33d89b832"
     },
     {
-      "file": "test-results/v1-l1l10/L1-05/timing.json",
-      "sha256": "494613e1a360285a8e859767042ca2432213fc201c0c04a4f44d5913aba7d754",
-      "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
+      "file": "test-results/v3/L1-05/sheet-high.jpg",
+      "what": "Opened high accident sequence.",
+      "sha256": "375ae5c517d424862fff34e3eca58fb6345506994777425aa374ea0affb2506d"
     },
     {
-      "file": "test-results/v1-l1l10/L1-05-quiet-conditions.jsonl",
-      "sha256": "4b023adbd1f9ee0dfa2a7d44188ef3d2861b4346ec2611fdbb96c298a23af7a6",
-      "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-high/campaign-completion.json",
-      "sha256": "78354a5a03b9654b2a8257a8c15468970975fc56323b94cb6f82f1cb92ebdf73",
-      "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-low/campaign-completion.json",
-      "sha256": "87eb2cd2865fdf97782886c42bf18b3ce0767b27d136a88ebc20c474c3158d54",
-      "what": "Quiet timing receipt, admission conditions or separate physical route completion; summary contains exact measurement and limitations."
-    },
-    {
-      "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
-      "sha256": "af8de04672262f93faeea929b5cd485d995327771e1b03f86d1f6e72db54f2af",
-      "what": "[perf-quiet 2026-11-29, head 1f665b32] real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+      "file": "test-results/v3/L1-05/sheet-low.jpg",
+      "what": "Opened low accident sequence.",
+      "sha256": "32e63381444af2425aaee7b2f13b17a1cfc4535c6b337078081cf46c28a046ee"
     }
   ],
-  "notes": "Quiet-run timing uses native bot input up to Delivered, then no bot; independent physical full-level runs confirm delivery and 284-tick interval. Main since physical captures changed only L8/L9 and generated receipts. Warmup frame excluded; no screenshot or CDP during realtime blast window.\n[perf-quiet 2026-11-29, head 1f665b32] Accident window (Delivered -> next objective, 950-970 playable frames) max 16.8 ms in WebGL2 high/low and WebGPU high/low.",
-  "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
 }

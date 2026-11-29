@@ -1,93 +1,32 @@
 {
   "row": "L1-04",
   "status": "P",
-  "reviewer": "Codex v1-l1l10",
-  "date": "2026-11-27",
-  "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
   "clauses": [
     {
       "clause": "Lab handover plays (technician takes the box and walks back in) at PROD quality or better.",
       "verdict": "P",
-      "note": "Both tiers: same technician ID 154 high / 147 low over 707 ticks, 364 transfer ticks with zero hidden transfer ticks; parcel transfers and technician returns to z -16.5 inside; six broken-data controls reject. Inspected 12 selected frames and archived labelled PROD comparison. Current coat, goggles, gloves and parcel are visible; parcel appears offset from hand in selected signing/carry view, and return is partly occluded. PO: do these exact frames meet PROD quality? Capture uses native bot to reach onset and idle sequence; separate current physical L1 runs completed."
+      "note": "Mechanics measured on head 8e75b41a (tools/qa/v3-L1-04.ts, 707 ticks per tier): technician 154/147 walks out (npc-walk 0), glances (141), signs (177), takes the box (npc-carry 505) and walks back in to z -16.5 inside the Annex (beat ends tick 646); courier then gets 'Delivered'. Frames opened both tiers (contact sheets): technician emerges at the door, receives the box, carries it back toward the door; the technician is out of view behind the door frame by the final frames. The row asks for 'PROD quality or better' - no PROD A/B was run here, so the verdict is left to the PO. PO frames: test-results/v3/L1-04/captures/high-0120-npc-walk.png, high-0177-npc-sign.png, high-0505-npc-carry.png, high-0600-npc-carry.png, high-0706-none.png and the same five at low-."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L1-04/browser-ledger.json.gz",
-      "sha256": "d02b4d598c061b7bc044d15fb8d2a13af4a3bea219ecad8f74f97cf62a24fdbf",
-      "what": "Current same-actor ledger or proof."
+      "file": "docs/reports/v3-l1l3/L1-04-receipt.json.gz",
+      "what": "Per-tick same-actor lab handover ledger, both tiers.",
+      "sha256": "bfb2dd3ab8b8510a59c9d432c36434f6bbb011e3350f71b9ab86318d2e1c6179"
     },
     {
-      "file": "docs/reports/v1-l1l10/L1-04/L1-04-story-proof.json",
-      "sha256": "e5764f30ad2f2ae9c44ab1d5011d09b13a029631a3ab43b7aed2e6872be950f9",
-      "what": "Current same-actor ledger or proof."
+      "file": "test-results/v3/L1-04/sheet-high.jpg",
+      "what": "Opened high lab handover sheet.",
+      "sha256": "62cf5195fdbd3d550acce540cc351e95671dd7cb990c483837f044642bbded6b"
     },
     {
-      "file": "/Users/wesner/Workspace/mi-evidence-archive/docs/reports/visual-qa-13j/01-l1-lab-return-prod-vs-cand.jpg",
-      "sha256": "3fd93c53d69845959178565bfff6a328d5aa438d8936fd7337972fde2ea0edcb",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/high-0060-npc-walk.png",
-      "sha256": "c3d3b8b390ac00da37a17d0259211461f0fccdef5f5d8dffa5e13ed32ee4e9d3",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/high-0141-npc-glance.png",
-      "sha256": "e08a7a95eacaf2304a485c94c86fc69f716f062367125e61580cf5b40871a04b",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/high-0240-npc-sign.png",
-      "sha256": "0b0d2b9173880ad56a4bb8a0f76cd60d44cf606b01b13986984d414292a26368",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/high-0505-npc-carry.png",
-      "sha256": "103cc573d99d60945a885da82e10a6481b8c886044c320227f6f5e27d5034349",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/high-0600-npc-carry.png",
-      "sha256": "89580df70d63e12d9d29b54b67172d6648badb1eb9009b65451bc82a8609d3b5",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/high-0706-none.png",
-      "sha256": "570f10637e806457b21bf813b3008b1f77f7dd99aa631a13c21b7c4612688c1c",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/low-0060-npc-walk.png",
-      "sha256": "2a96f0bf9a878abe40306aad8e387e5ad42066c11b33c51e93cb05a59e125014",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/low-0141-npc-glance.png",
-      "sha256": "9566dad9beef888afe324be6057ca0fcb7cc34e69eb78596e6e8ddeca02f82f4",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/low-0240-npc-sign.png",
-      "sha256": "7d713b55d6e4b97a100ef08275e35ee22670e806ad7a0d40ca2cef4a88cd5f9a",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/low-0505-npc-carry.png",
-      "sha256": "7d625463752e259f145f3d5821fc9ef9d759f36f5e434f95c8a84656b744abd5",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/low-0600-npc-carry.png",
-      "sha256": "fd4a3f6e26ead7d5d421f6359576653ded4e9912e3a1663d4e77198ce027a866",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-annex/captures/low-0706-none.png",
-      "sha256": "7890556fcbb196ca86d621db3a7639f0f345bc4a36b71465b598bade1f6801c5",
-      "what": "Personally inspected current frame or archived labelled PROD comparison."
+      "file": "test-results/v3/L1-04/sheet-low.jpg",
+      "what": "Opened low lab handover sheet.",
+      "sha256": "6889a90e19dd7ad6156596a583bcde1e1a1ee2ad5e61f8cfca53c4c112386da0"
     }
   ],
-  "notes": "P for visual quality comparison; current frame selection and archived PROD reference personally inspected.",
-  "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
 }
