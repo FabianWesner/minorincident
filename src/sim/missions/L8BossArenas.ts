@@ -220,6 +220,10 @@ export class L8BossArenas {
             this.start(elephant, 'elephant.charge', 60, Math.max(0, d - 3), 1.75, { x: dx / d, z: dz / d });
             arena.openingAttack = elephant.infected!.specialAttack!.attackId;
             arena.nextAt = w.tick + 360; arena.graceAt = Math.max(arena.graceAt ?? 0, w.tick + 300);
+            // L8-11 rest beat (high browser run: she reached the yard at 32 HP after the gorilla, the first swipe killed her 5.6 s in;
+            // resting heals 2 HP/s, walking a third of that, and the real-input route enters the yard from the west, not along the
+            // service lane): a hurt courier finds a field kit at her feet as the finale opens (collected through the pickup system).
+            if (player.health.current > 0 && player.health.current < player.health.max * .7) w.pickups!.spawn('medkit', { x: player.transform.x, z: player.transform.z });
           }
         }
         for (const e of live) e.infected!.arenaBoss!.engaged = !(arena.id === 'monkey' && e.infected!.arenaBoss!.slot === 6);
@@ -276,9 +280,6 @@ export class L8BossArenas {
     }
     const stage = l8Route.find(r => r.id === arena.id)!;
     if (!stage.exit) return;
-    // L8-11 (browser runs reached the elephant yard at 25-30 HP after the gorilla; resting heals 2 HP/s, walking a third of that,
-    // and the long service lane is walked): a field kit lies on the lane 5 m before the yard gate, so she can enter the finale whole.
-    if (arena.id === 'gorilla') this.w.pickups!.spawn('medkit', { x: 96, z: 34 });
     this.mission.checkpoint(`cleared-${arena.id}`, { x: stage.exit.x, z: stage.exit.z });
     const next = l8Route[l8Route.findIndex(r => r.id === arena.id) + 1];
     if (next) this.mission.radio(next.clearedLine);
