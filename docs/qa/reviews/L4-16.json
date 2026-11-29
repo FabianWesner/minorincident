@@ -1,21 +1,26 @@
 {
   "row": "L4-16",
-  "status": "PASS",
-  "reviewer": "Codex/final-b",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "status": "P",
+  "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+  "date": "2026-11-29",
+  "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
   "clauses": [
     {
-      "clause": "Only the player (+ corgi) enters; door barred in 1.0 s; battle audible above \u2265 6 s (low-pass); L5 loads in the same basement.",
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] L5 loads in the same basement within the handover budget",
       "verdict": "PASS",
-      "note": "Both tiers only courier/corgi in cellar; native full uninterrupted bar60ticks. Actual decoded RMS\u2265.001 filtered battle spans6.8667s low,6.8833/6.7s high at zoom1.5/0.5, maximum750Hz; onset\u2264.067s and gaps\u2264.984s. L5 loads same basement within1m. Low full physical completion; high source-matched actual reached-brace Resume plus physical E continuation. Six frames personally reviewed, both tiers/zooms; saved1tick retained and not misrepresented as a full physical60tick bar."
+      "note": "L4>L5 2205-2591 ms"
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Door barred in 1.0 s; battle audible >= 6 s; entry roster",
+      "verdict": "P",
+      "note": "door timing from earlier receipt; audio and roster not measured here"
     }
   ],
   "evidence": [
     {
       "file": "docs/reports/final-b/L4-16-proof.json",
       "sha256": "9def0d0e69115651418be4e138b96bfcf22e21712f12512e88defdc6c31e4fa7",
-      "what": "Both tiers only courier/corgi in cellar; native full uninterrupted bar60ticks. Actual decoded RMS\u2265.001 filtered battle spans6.8667s low,6.8833/6.7s high at zoom1.5/0.5, maximum750Hz; onset\u2264.067s and gaps\u2264.984s. L5 loads same basement within1m. Low full physical completion; high source-matched actual reached-brace Resume plus physical E continuation. Six frames personally reviewed, both tiers/zooms; saved1tick retained and not misrepresented as a full physical60tick bar."
+      "what": "Both tiers only courier/corgi in cellar; native full uninterrupted bar60ticks. Actual decoded RMS≥.001 filtered battle spans6.8667s low,6.8833/6.7s high at zoom1.5/0.5, maximum750Hz; onset≤.067s and gaps≤.984s. L5 loads same basement within1m. Low full physical completion; high source-matched actual reached-brace Resume plus physical E continuation. Six frames personally reviewed, both tiers/zooms; saved1tick retained and not misrepresented as a full physical60tick bar."
     },
     {
       "file": "docs/reports/final-b/L4-low-physical.json.gz",
@@ -41,7 +46,13 @@
       "file": "docs/reports/final-b/L4-cellar-cellar-brace-resume-high.json.gz",
       "sha256": "667135259e19149dc6211bc3b1499c02ee8f42aa1fd4d068defa256a4c118d43",
       "what": "Current actual saved state, executed driver and decoded audio/roster source receipt."
+    },
+    {
+      "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
+      "sha256": "25983c428299120c715b5bff025bdf411de8ef3bd22496a34d0acd2ab40cf202",
+      "what": "[perf-quiet 2026-11-29, head 1f665b32] 36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
     }
   ],
-  "sourceDigest": "e3dafe0694468ae05c6e72a1f303adf938a6c33391416d38d67a60534e2fe51b"
+  "notes": "[perf-quiet 2026-11-29, head 1f665b32] Door-barred 1.0 s: earlier native receipt (60 ticks). Same-basement L5 load: L4>L5 handover 2.2-2.6 s on all four configs (<= 6 s). Audibility is not a timing clause.",
+  "sourceDigest": "c5d19c02d8984008695252ae64155ca0c44ef127baab549ff9bd6755d561ca5a"
 }

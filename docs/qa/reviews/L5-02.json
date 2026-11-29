@@ -1,15 +1,19 @@
 {
   "row": "L5-02",
-  "status": "PASS",
-  "reviewer": "Codex/final-b",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
-  "sourceDigest": "96b95aaf00218387ac838466ba4e849719809eef34f96b67f54241001dca8a39",
+  "status": "P",
+  "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+  "date": "2026-11-29",
+  "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
   "clauses": [
     {
-      "clause": "Caption, then ~10 s without objective; no music until survivor 1; first 60 s no allies, vehicles or non-player gunfire.",
-      "verdict": "PASS",
-      "note": "Both tiers: actual Hours later. dialogue eventtick0; emerge99, search/objective699, exactly10s quiet objective interval, matched read-only80s native control hashes. Untouched mortal complete first60s census:0 allies,0 active vehicles,0 non-player gunfire. Fresh actual browser WebAudio is running/unlocked/unmuted/backgroundfalse, master2/musicbus1: all44 low/37 high sampled pre-find seconds have no streamed deck, no transition and radio stopped; first-found samples2700/2280. After find actual calm-L5 deck advances with gain.5 and pausedfalse at both tiers, positive playback control. Ordinary production bot/audio supplement, no objective/actor/HP edits and no subjective listening claim. Production pre-find music-bus guard independently enforces the between-sample rule."
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Objective appears ~10 s after the caption",
+      "verdict": "P",
+      "note": "first objective 12.9-13.1 s after level start; caption length not separated, so the post-caption gap is unmeasured"
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] No music until survivor 1; first 60 s no allies, vehicles or non-player gunfire",
+      "verdict": "P",
+      "note": "needs the event ledger; not captured in this window"
     }
   ],
   "evidence": [
@@ -37,6 +41,13 @@
       "file": "docs/reports/final-b/L5-metro-resume-native.json.gz",
       "sha256": "aa59ecdce9627e617276dbb0a201a2d6ddf3027f4370284c5e57429e0fe817d2",
       "what": "Both tiers: actual Hours later. dialogue eventtick0; emerge99, search/objective699, exactly10s quiet objective interval, matched read-only80s native control hashes. Untouched mortal complete first60s census:0 allies,0 active vehicles,0 non-player gunfire. Fresh actual browser WebAudio is running/unlocked/unmuted/backgroundfalse, master2/musicbus1: all44 low/37 high sampled pre-find seconds have no streamed deck, no transition and radio stopped; first-found samples2700/2280. After find actual calm-L5 deck advances with gain.5 and pausedfalse at both tiers, positive playback control. Ordinary production bot/audio supplement, no objective/actor/HP edits and no subjective listening claim. Production pre-find music-bus guard independently enforces the between-sample rule."
+    },
+    {
+      "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
+      "sha256": "af8de04672262f93faeea929b5cd485d995327771e1b03f86d1f6e72db54f2af",
+      "what": "[perf-quiet 2026-11-29, head 1f665b32] real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
     }
-  ]
+  ],
+  "notes": "[perf-quiet 2026-11-29, head 1f665b32] Two real-input L5 runs (WebGL2 high/low) start the \"Look for anyone still alive\" objective at tick 785 / 774 (13.1 / 12.9 s after level start, caption included). Neither run finished within the 9-min cap (known L5 search issue, 10 virtual deaths); frame max 33.4 / 50.0 ms.",
+  "sourceDigest": "a36eb333f76329ad0933258f5e73b8095521593f0cee49d4fbfcfef4c6859cb3"
 }

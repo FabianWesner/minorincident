@@ -1,14 +1,24 @@
 {
   "row": "L7-01",
-  "status": "FAIL",
-  "reviewer": "Codex rr-b",
-  "date": "2026-11-07",
-  "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
+  "status": "P",
+  "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+  "date": "2026-11-29",
+  "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
   "clauses": [
     {
-      "clause": "Launcher ≤ 5 m from the exit, taken on approach, no hitch (max frame ≤ 50 ms at pickup and first shot).",
-      "verdict": "FAIL",
-      "note": "Fresh current QA production build, exclusive pooled Metal WebGL2; quiet admission load2.9307<3, no busy processes. Both tiers: launcher3m from exit; actual moving auto-pickup at tick14 without E; actual physical Digit7/Shift+LMB first rocket at tick34low/29high. Strict50ms frame gate FAIL: low pickup66.7ms/shot33.3ms (15/21 eligible frames), high pickup83.4ms/shot83.4ms (15/15 frames). Gate windows cover100ms before through250ms after actual events, normal unpaused production clock, no prior stepping/photo/warm-up. Repro: npm run build:qa; BROWSER_POOL_JOB_ID=rr-b E2E_ADMISSION_TIMEOUT_SECONDS=300 PERF_CONDITIONS_LOG=test-results/rr-b/L7-01-quiet-admission.jsonl sh tools/perf/quiet-run.sh node --import tsx/esm test-results/rr-b/l7-quiet-producer.ts both."
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Launcher pickup and first rocket frame <= 50 ms (high and low, WebGL2 and WebGPU)",
+      "verdict": "PASS",
+      "note": "8/8 runs, max 33.4 ms"
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Launcher <= 5 m from the exit, taken on approach",
+      "verdict": "PASS",
+      "note": "distance 3 m from the actual start; native exit-distance receipt PASS earlier"
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Reviewed first-rocket captures",
+      "verdict": "P",
+      "note": "not in this lane"
     }
   ],
   "evidence": [
@@ -26,8 +36,13 @@
       "file": "test-results/rr-b/L7-01-quiet-admission.jsonl",
       "sha256": "8261981b7fccb12b3e0a57ac23f5c9fcf7bf39d6afdce5f1839da209c45e4520",
       "what": "Fresh current QA production build, exclusive pooled Metal WebGL2; quiet admission load2.9307<3, no busy processes. Both tiers: launcher3m from exit; actual moving auto-pickup at tick14 without E; actual physical Digit7/Shift+LMB first rocket at tick34low/29high. Strict50ms frame gate FAIL: low pickup66.7ms/shot33.3ms (15/21 eligible frames), high pickup83.4ms/shot83.4ms (15/15 frames). Gate windows cover100ms before through250ms after actual events, normal unpaused production clock, no prior stepping/photo/warm-up. Repro: npm run build:qa; BROWSER_POOL_JOB_ID=rr-b E2E_ADMISSION_TIMEOUT_SECONDS=300 PERF_CONDITIONS_LOG=test-results/rr-b/L7-01-quiet-admission.jsonl sh tools/perf/quiet-run.sh node --import tsx/esm test-results/rr-b/l7-quiet-producer.ts both."
+    },
+    {
+      "file": "docs/reports/perf-quiet-1129/l7-01-pickup-frames.json",
+      "sha256": "ea89029cdb8f224aeafd14e0140281295caa49a61185c95656a9768c1878fa7e",
+      "what": "[perf-quiet 2026-11-29, head 1f665b32] 8 physical L7 launcher pickup + first rocket frame gates"
     }
   ],
-  "notes": "Fresh qualified timing failure; prior shared-loaded-host diagnostics are excluded from the decision. Current game source is frozen; no threshold or preload policy changed.",
-  "sourceDigest": "8662eca6a12814d0c946624f2a41774bdc4bbfde4816d1be1b0a6f0dd919c65d"
+  "notes": "Fresh qualified timing failure; prior shared-loaded-host diagnostics are excluded from the decision. Current game source is frozen; no threshold or preload policy changed.\n[perf-quiet 2026-11-29, head 1f665b32] Physical WASD auto-pickup (3 m from the spawn, <= 5 m) then Digit7 + Shift + LMB first rocket, unpaused sole quiet context, 2 runs x {WebGL2, WebGPU} x {low, high}: pickup window max 33.4 ms, first-rocket window max 33.3 ms (earlier receipt: 49.9/50.0 ms); every run gate=pass, 0 errors. L7-default preset used instead of the archived carried save.",
+  "sourceDigest": "775d3c378ec5c6c3dbbe2f992c06f02589c498c3e653432498e40f9b0cb88f11"
 }

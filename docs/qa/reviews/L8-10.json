@@ -1,11 +1,19 @@
 {
   "row": "L8-10",
   "status": "P",
+  "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+  "date": "2026-11-29",
+  "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
   "clauses": [
     {
-      "clause": "L8 to L9 handover <= 6 s inside the same APC",
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] L8 -> L9 handover <= 6 s",
+      "verdict": "PASS",
+      "note": "3875 ms (WebGPU low) to 4209 ms (WebGL2 high)"
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Same APC, durability kept (damaged hull)",
       "verdict": "P",
-      "note": "Fixture continueCampaign(8)->(9) from this head's L8 completion save: 4617 ms (low) and 4481 ms (high, low save), vehicle id 425 kept, HP 1000/1000 kept, 25 passengers. The driver's own frame log shows the L9 load at 1283 ms. Measured while other lanes may load the Mac (row is tagged perf-quiet-window) and only at full APC HP, so durability carry-over of a damaged hull is not shown."
+      "note": "only full-HP APC exercised"
     }
   ],
   "evidence": [
@@ -23,11 +31,13 @@
       "file": "docs/reports/c7-l8l9/sheets/L8-10.jpg",
       "what": "Level 9 loading card captured at the handover",
       "sha256": "7759f0c11f76a7df9662102a5225db102045e3eb8cacd9b9730f991d3879cc0f"
+    },
+    {
+      "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
+      "sha256": "25983c428299120c715b5bff025bdf411de8ef3bd22496a34d0acd2ab40cf202",
+      "what": "[perf-quiet 2026-11-29, head 1f665b32] 36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
     }
   ],
-  "notes": "Margin 1.4 s to the limit; re-time in a quiet window.",
-  "reviewer": "c7-qa-lane (Sonnet 5.5, real-input playtest + fixtures)",
-  "date": "2026-11-29",
-  "commit": "056624f13c67ca895b841fd5f2dc26595ee798a7",
+  "notes": "Margin 1.4 s to the limit; re-time in a quiet window.\n[perf-quiet 2026-11-29, head 1f665b32] L8>L9 timed 3875-4209 ms on all four configs from the L8-default preset save; durability and vehicle identity were not exercised on a damaged hull in this run (an earlier run kept id 425 at 1000/1000 HP).",
   "sourceDigest": "a7cc87eb3fd28830c7a16fc613a556878f3e7b52cbf1f48aab76e35df86ca4d9"
 }

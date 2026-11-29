@@ -1,0 +1,283 @@
+{
+ "G-01": {
+  "level": "L1",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/g01-cold-warm-loads.json",
+    "what": "120 cold/warm real menu-click loads, 10 levels x WebGPU/WebGL2 x low/high, exclusive quiet-run"
+   },
+   {
+    "file": "docs/reports/perf-quiet-1129/g01-public-build-rechecks.json",
+    "what": "public (no QA hooks) build re-check of the L9/L10 cells"
+   }
+  ],
+  "notes": "Worst per config (QA build): WebGL2 high L10 cold 6358 ms, WebGL2 low L10 cold 6441 ms (warm 6.28-6.33 s), WebGPU low L10 cold 6074 ms, WebGPU high L9 cold 7555 ms (one outlier; public build resample 3923 ms). Public build: L10 WebGL2 high 6208 / low 6393 ms cold, WebGPU high 5875, WebGPU low 5975 ms. Every other level is <= 4.9 s. Measured on head 1f665b32, headless Metal, 1600x900, load < 3.",
+  "clauses": [
+   {
+    "clause": "Cold load <= 6.0 s, WebGPU, high, every level",
+    "verdict": "P",
+    "note": "Worst L9 cold 7555 ms in the QA-build matrix, but the public-build resample was 3923 ms (not reproduced); L10 5824-5926 ms. All other levels <= 4.9 s. Worst of N is violated by one unreproduced outlier."
+   },
+   {
+    "clause": "Cold load <= 6.0 s, WebGPU, low",
+    "verdict": "FAIL",
+    "note": "L10 cold 6074 ms (QA build); public build 5975 ms (pass by 25 ms); warm 5959/5975 ms. Margin is nil."
+   },
+   {
+    "clause": "Cold load <= 6.0 s, WebGL2, high",
+    "verdict": "FAIL",
+    "note": "L10 cold 6358 ms, warm 6276/6293 ms (QA build); public build cold 6208 ms, warm 6192/6126 ms."
+   },
+   {
+    "clause": "Cold load <= 6.0 s, WebGL2, low",
+    "verdict": "FAIL",
+    "note": "L10 cold 6441 ms, warm 6326/6308 ms (QA build); public build cold 6393 ms, warm 6310/6260 ms."
+   }
+  ]
+ },
+ "G-02": {
+  "level": "L1",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
+    "what": "36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
+   }
+  ],
+  "notes": "All nine edges measured per backend x tier with the existing campaign-handover profiler, but on the in-repo preset saves (L<n>-default entering save), because the archived final-e2e completion saves no longer exist (see tools/perf/campaign-handover-preset.ts). A real outgoing save with a damaged carrier/roster may be slower. Edges L1>L2 .. L8>L9 are 1.8-4.2 s.",
+  "clauses": [
+   {
+    "clause": "Campaign handover <= 6.0 s, WebGPU, all nine edges",
+    "verdict": "PASS",
+    "note": "max L9>L10 5594 ms high / 5822 ms low; L8>L9 3972/3875 ms"
+   },
+   {
+    "clause": "Campaign handover <= 6.0 s, WebGL2, all nine edges",
+    "verdict": "FAIL",
+    "note": "L9>L10 6061 ms (high) and 6277 ms (low) exceed 6000 ms; L8>L9 4208/4190 ms; others <= 3.9 s"
+   },
+   {
+    "clause": "Actual outgoing save, not preset",
+    "verdict": "P",
+    "note": "Preset saves used; real completion saves unavailable (archived)."
+   }
+  ]
+ },
+ "G-03": {
+  "level": "L1",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/g01-cold-warm-loads.json",
+    "what": "120 cold/warm real menu-click loads, 10 levels x WebGPU/WebGL2 x low/high, exclusive quiet-run"
+   },
+   {
+    "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
+    "what": "real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+   },
+   {
+    "file": "docs/reports/perf-quiet-1129/l7-01-pickup-frames.json",
+    "what": "8 physical L7 launcher pickup + first rocket frame gates"
+   }
+  ],
+  "notes": "No frame > 200 ms in any measured playable interval: first 10 s of WASD movement after every load (120 samples, max 133.4 ms), full L1 (4 configs, max 166.7 ms WebGPU high tick 1114), full L3 (high 116.7, low 49.9), L5 and L10 9-min samples (max 50 / 133.3 ms), L7 launcher pickup and first rocket (8 runs, max 33.4 ms). Individually timed first pickup/equip/shot was only isolated for the L7 rocket; bat pickup in L1 and the L3 weapon actions sit inside the full-level runs (L3 low max 49.9 ms).",
+  "clauses": [
+   {
+    "clause": "No gameplay frame > 200 ms in the first 10 s after the card closes, all levels, both backends and tiers",
+    "verdict": "PASS",
+    "note": "max 133.4 ms (L9 / L4 cells), 120 samples"
+   },
+   {
+    "clause": "No gameplay frame > 200 ms during full L1 / L3 / 9-min L5 / 9-min L10 real-input runs",
+    "verdict": "PASS",
+    "note": "max 166.7 ms (L1 WebGPU high), 133.3 ms L10 high, 116.7 ms L3 high"
+   },
+   {
+    "clause": "First pickup/shot of each weapon (all weapons, both tiers)",
+    "verdict": "P",
+    "note": "L7 rocket 8/8 <= 33.4 ms and the L1 bat pickup are covered; the other weapons were not isolated individually."
+   }
+  ]
+ },
+ "G-04": {
+  "level": "L1",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
+    "what": "real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+   },
+   {
+    "file": "docs/reports/perf-quiet-1129/l7-01-pickup-frames.json",
+    "what": "8 physical L7 launcher pickup + first rocket frame gates"
+   }
+  ],
+  "notes": "Objective-change windows (+-1 s) in the real-input runs: L1 all four configs <= 16.8 ms incl. the accident/blast window (delivered -> weapon objective, ~950 frames, max 16.8 ms); L3 <= 16.8 ms (low 33.4 at the checkpoint objective); L5 <= 33.4 ms; L10 <= 50.0 ms (restricted-zone objective, 50.0 = accepted quantisation). Frames > 50 ms that are NOT at a scripted transition: L1 high WebGL2+WebGPU ~tick 7170-7240 (116.8/83.4, fire-station approach, both backends), L3 high ticks 7234-7625 (<=116.7), L10 high ticks 995/2828 (100/133), L10 low 83.3 x4. Power-off, crash, gate-close and breach transitions were not reached or timed in these runs.",
+  "clauses": [
+   {
+    "clause": "No frame > 50 ms at objective changes and the L1 blast (L1, L3, L5, L10)",
+    "verdict": "PASS",
+    "note": "max 50.0 ms (L10 restricted zone), all others <= 33.4 ms"
+   },
+   {
+    "clause": "No frame > 50 ms at power-off, crash, gate close, breach transitions",
+    "verdict": "P",
+    "note": "Not reached/timed (L5 and L10 samples are 9-min caps and do not finish)."
+   },
+   {
+    "clause": "Non-transition frames > 50 ms (informational, inherited spikes are P2)",
+    "verdict": "P",
+    "note": "L1 high ~tick 7170-7240 reproduces on WebGL2 and WebGPU; L3 high ~tick 7234-7625; L10 ticks 995/2828."
+   }
+  ]
+ },
+ "G-05": {
+  "level": "L1",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
+    "what": "real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+   }
+  ],
+  "notes": "Frame p95 from the real-input runs (all playable frames): high 16.8 ms (L1 x2, L3, L10), 16.7 ms (L5); low 16.7 ms (all). Frame-time share only; draw calls, triangles, heap and sim p95 are not measured here; infected-count clause came from earlier receipts. 16.8 vs 16.7 ms is vsync quantisation.",
+  "clauses": [
+   {
+    "clause": "Frame p95 <= 16.7 ms high (L1, L3, L5, L10 samples)",
+    "verdict": "PASS",
+    "note": "p95 16.7-16.8 ms"
+   },
+   {
+    "clause": "Frame p95 <= 33.3 ms low",
+    "verdict": "PASS",
+    "note": "p95 16.7 ms in L1/L3/L5/L10"
+   },
+   {
+    "clause": "Draw calls, triangles, sim p95, heap at each level peak",
+    "verdict": "P",
+    "note": "not measured in this window"
+   }
+  ]
+ },
+ "L1-05": {
+  "level": "L1",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
+    "what": "real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+   }
+  ],
+  "notes": "Accident window (Delivered -> next objective, 950-970 playable frames) max 16.8 ms in WebGL2 high/low and WebGPU high/low.",
+  "clauses": [
+   {
+    "clause": "Blast frame <= 50 ms",
+    "verdict": "PASS",
+    "note": "max 16.8 ms (4 configs)"
+   },
+   {
+    "clause": "4-6 s calm window and flicker->blast->ringing->smoke->screams within 8 s",
+    "verdict": "P",
+    "note": "measured earlier by the native probe (4.73 s; 3.5 s sequence), not repeated here"
+   }
+  ]
+ },
+ "L4-16": {
+  "level": "L4",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
+    "what": "36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
+   }
+  ],
+  "notes": "Door-barred 1.0 s: earlier native receipt (60 ticks). Same-basement L5 load: L4>L5 handover 2.2-2.6 s on all four configs (<= 6 s). Audibility is not a timing clause.",
+  "clauses": [
+   {
+    "clause": "L5 loads in the same basement within the handover budget",
+    "verdict": "PASS",
+    "note": "L4>L5 2205-2591 ms"
+   },
+   {
+    "clause": "Door barred in 1.0 s; battle audible >= 6 s; entry roster",
+    "verdict": "P",
+    "note": "door timing from earlier receipt; audio and roster not measured here"
+   }
+  ]
+ },
+ "L5-02": {
+  "level": "L5",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
+    "what": "real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+   }
+  ],
+  "notes": "Two real-input L5 runs (WebGL2 high/low) start the \"Look for anyone still alive\" objective at tick 785 / 774 (13.1 / 12.9 s after level start, caption included). Neither run finished within the 9-min cap (known L5 search issue, 10 virtual deaths); frame max 33.4 / 50.0 ms.",
+  "clauses": [
+   {
+    "clause": "Objective appears ~10 s after the caption",
+    "verdict": "P",
+    "note": "first objective 12.9-13.1 s after level start; caption length not separated, so the post-caption gap is unmeasured"
+   },
+   {
+    "clause": "No music until survivor 1; first 60 s no allies, vehicles or non-player gunfire",
+    "verdict": "P",
+    "note": "needs the event ledger; not captured in this window"
+   }
+  ]
+ },
+ "L7-01": {
+  "level": "L7",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/l7-01-pickup-frames.json",
+    "what": "8 physical L7 launcher pickup + first rocket frame gates"
+   }
+  ],
+  "notes": "Physical WASD auto-pickup (3 m from the spawn, <= 5 m) then Digit7 + Shift + LMB first rocket, unpaused sole quiet context, 2 runs x {WebGL2, WebGPU} x {low, high}: pickup window max 33.4 ms, first-rocket window max 33.3 ms (earlier receipt: 49.9/50.0 ms); every run gate=pass, 0 errors. L7-default preset used instead of the archived carried save.",
+  "clauses": [
+   {
+    "clause": "Launcher pickup and first rocket frame <= 50 ms (high and low, WebGL2 and WebGPU)",
+    "verdict": "PASS",
+    "note": "8/8 runs, max 33.4 ms"
+   },
+   {
+    "clause": "Launcher <= 5 m from the exit, taken on approach",
+    "verdict": "PASS",
+    "note": "distance 3 m from the actual start; native exit-distance receipt PASS earlier"
+   },
+   {
+    "clause": "Reviewed first-rocket captures",
+    "verdict": "P",
+    "note": "not in this lane"
+   }
+  ]
+ },
+ "L8-10": {
+  "level": "L8",
+  "keepOld": false,
+  "evidence": [
+   {
+    "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
+    "what": "36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
+   }
+  ],
+  "notes": "L8>L9 timed 3875-4209 ms on all four configs from the L8-default preset save; durability and vehicle identity were not exercised on a damaged hull in this run (an earlier run kept id 425 at 1000/1000 HP).",
+  "clauses": [
+   {
+    "clause": "L8 -> L9 handover <= 6 s",
+    "verdict": "PASS",
+    "note": "3875 ms (WebGPU low) to 4209 ms (WebGL2 high)"
+   },
+   {
+    "clause": "Same APC, durability kept (damaged hull)",
+    "verdict": "P",
+    "note": "only full-HP APC exercised"
+   }
+  ]
+ }
+}

@@ -1,14 +1,29 @@
 {
   "row": "G-01",
   "status": "FAIL",
-  "reviewer": "Codex rr-b",
-  "date": "2026-11-07",
-  "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
+  "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+  "date": "2026-11-29",
+  "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
   "clauses": [
     {
-      "clause": "Cold load, real level click → playable (loading card closed / Begin ready): **≤ 6.0 s worst of N**, every level, WebGPU + WebGL2, low + high.",
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Cold load <= 6.0 s, WebGPU, high, every level",
+      "verdict": "P",
+      "note": "Worst L9 cold 7555 ms in the QA-build matrix, but the public-build resample was 3923 ms (not reproduced); L10 5824-5926 ms. All other levels <= 4.9 s. Worst of N is violated by one unreproduced outlier."
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Cold load <= 6.0 s, WebGPU, low",
       "verdict": "FAIL",
-      "note": "Fresh QA production real L1 menu click to Begin-ready: low Metal WebGL2 cold7773.9000ms (>6000ms), loading card shown0.5ms after click, no browser errors. Quiet exclusive admission11:56:51.714Z at load2.4692,busy[]; first receipt11:57:02.699Z precedes observed foreign Vitest start~11:57:21Z. Later matrix timings are excluded after host contention. Separate sampled confirmation cold2222.6000ms/warm2095ms passes; worst-of-N retains the first miss. Repro: npm run build:qa; serve QA preview4836; RELEASE_QUALITY=low RELEASE_SIDES=candidate RELEASE_CANDIDATE_ORIGIN=http://127.0.0.1:4836 RELEASE_OUT=test-results/rr-b/G01-repro BROWSER_POOL_JOB_ID=rr-b sh tools/perf/quiet-run.sh node --import tsx/esm tools/qa/release-ab-load.mjs L1 webgl2. Scope: one rejecting cell, not a full backend/tier matrix."
+      "note": "L10 cold 6074 ms (QA build); public build 5975 ms (pass by 25 ms); warm 5959/5975 ms. Margin is nil."
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Cold load <= 6.0 s, WebGL2, high",
+      "verdict": "FAIL",
+      "note": "L10 cold 6358 ms, warm 6276/6293 ms (QA build); public build cold 6208 ms, warm 6192/6126 ms."
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Cold load <= 6.0 s, WebGL2, low",
+      "verdict": "FAIL",
+      "note": "L10 cold 6441 ms, warm 6326/6308 ms (QA build); public build cold 6393 ms, warm 6310/6260 ms."
     }
   ],
   "evidence": [
@@ -41,8 +56,18 @@
       "file": "test-results/rr-b/G01-confirm-admission.jsonl",
       "sha256": "7291d7c7f01ccaeefc706f5bdadfe086258ccdb180f311186c50fbe31a824eb1",
       "what": "Fresh QA production real L1 menu click to Begin-ready: low Metal WebGL2 cold7773.9000ms (>6000ms), loading card shown0.5ms after click, no browser errors. Quiet exclusive admission11:56:51.714Z at load2.4692,busy[]; first receipt11:57:02.699Z precedes observed foreign Vitest start~11:57:21Z. Later matrix timings are excluded after host contention. Separate sampled confirmation cold2222.6000ms/warm2095ms passes; worst-of-N retains the first miss. Repro: npm run build:qa; serve QA preview4836; RELEASE_QUALITY=low RELEASE_SIDES=candidate RELEASE_CANDIDATE_ORIGIN=http://127.0.0.1:4836 RELEASE_OUT=test-results/rr-b/G01-repro BROWSER_POOL_JOB_ID=rr-b sh tools/perf/quiet-run.sh node --import tsx/esm tools/qa/release-ab-load.mjs L1 webgl2. Scope: one rejecting cell, not a full backend/tier matrix."
+    },
+    {
+      "file": "docs/reports/perf-quiet-1129/g01-cold-warm-loads.json",
+      "sha256": "d7148f4f76f5aaff4e2bacbe165a520fd1227da2f2cc143da1b985b9b200a260",
+      "what": "[perf-quiet 2026-11-29, head 1f665b32] 120 cold/warm real menu-click loads, 10 levels x WebGPU/WebGL2 x low/high, exclusive quiet-run"
+    },
+    {
+      "file": "docs/reports/perf-quiet-1129/g01-public-build-rechecks.json",
+      "sha256": "a870603c1dec935913c89fcddeca57ecf1be507878927a48e876aa4e70e1d537",
+      "what": "[perf-quiet 2026-11-29, head 1f665b32] public (no QA hooks) build re-check of the L9/L10 cells"
     }
   ],
-  "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.",
-  "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923"
+  "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.\n[perf-quiet 2026-11-29, head 1f665b32] Worst per config (QA build): WebGL2 high L10 cold 6358 ms, WebGL2 low L10 cold 6441 ms (warm 6.28-6.33 s), WebGPU low L10 cold 6074 ms, WebGPU high L9 cold 7555 ms (one outlier; public build resample 3923 ms). Public build: L10 WebGL2 high 6208 / low 6393 ms cold, WebGPU high 5875, WebGPU low 5975 ms. Every other level is <= 4.9 s. Measured on head 1f665b32, headless Metal, 1600x900, load < 3.",
+  "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb"
 }

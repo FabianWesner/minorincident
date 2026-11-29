@@ -1,0 +1,33 @@
+{
+  "row": "G-02",
+  "status": "FAIL",
+  "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+  "date": "2026-11-29",
+  "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
+  "clauses": [
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Campaign handover <= 6.0 s, WebGPU, all nine edges",
+      "verdict": "PASS",
+      "note": "max L9>L10 5594 ms high / 5822 ms low; L8>L9 3972/3875 ms"
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Campaign handover <= 6.0 s, WebGL2, all nine edges",
+      "verdict": "FAIL",
+      "note": "L9>L10 6061 ms (high) and 6277 ms (low) exceed 6000 ms; L8>L9 4208/4190 ms; others <= 3.9 s"
+    },
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Actual outgoing save, not preset",
+      "verdict": "P",
+      "note": "Preset saves used; real completion saves unavailable (archived)."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
+      "sha256": "25983c428299120c715b5bff025bdf411de8ef3bd22496a34d0acd2ab40cf202",
+      "what": "[perf-quiet 2026-11-29, head 1f665b32] 36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
+    }
+  ],
+  "notes": "[perf-quiet 2026-11-29, head 1f665b32] All nine edges measured per backend x tier with the existing campaign-handover profiler, but on the in-repo preset saves (L<n>-default entering save), because the archived final-e2e completion saves no longer exist (see tools/perf/campaign-handover-preset.ts). A real outgoing save with a damaged carrier/roster may be slower. Edges L1>L2 .. L8>L9 are 1.8-4.2 s.",
+  "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb"
+}

@@ -1,0 +1,293 @@
+{
+ "tool": "tools/perf/campaign-handover-preset.ts (preset saves: L<n>-default entering save; archived final-e2e completion saves no longer exist)",
+ "rows": [
+  {
+   "config": "webgl2-high",
+   "edge": "L1>L2",
+   "ms": 2877,
+   "loadingCardMs": 2868.4,
+   "maxFrameMs": 366.6,
+   "errors": []
+  },
+  {
+   "config": "webgl2-high",
+   "edge": "L2>L3",
+   "ms": 2656.4,
+   "loadingCardMs": 2650.6,
+   "maxFrameMs": 416.6,
+   "errors": []
+  },
+  {
+   "config": "webgl2-high",
+   "edge": "L3>L4",
+   "ms": 3911.9,
+   "loadingCardMs": 3902.7,
+   "maxFrameMs": 600,
+   "errors": []
+  },
+  {
+   "config": "webgl2-high",
+   "edge": "L4>L5",
+   "ms": 2559.6,
+   "loadingCardMs": 2551.9,
+   "maxFrameMs": 216.7,
+   "errors": []
+  },
+  {
+   "config": "webgl2-high",
+   "edge": "L5>L6",
+   "ms": 2359.1,
+   "loadingCardMs": 2352.5,
+   "maxFrameMs": 183.3,
+   "errors": []
+  },
+  {
+   "config": "webgl2-high",
+   "edge": "L6>L7",
+   "ms": 3529,
+   "loadingCardMs": 3518.4,
+   "maxFrameMs": 350,
+   "errors": []
+  },
+  {
+   "config": "webgl2-high",
+   "edge": "L7>L8",
+   "ms": 3543.4,
+   "loadingCardMs": 3532.8,
+   "maxFrameMs": 166.7,
+   "errors": []
+  },
+  {
+   "config": "webgl2-high",
+   "edge": "L8>L9",
+   "ms": 4207.8,
+   "loadingCardMs": 4199.9,
+   "maxFrameMs": 966.6,
+   "errors": []
+  },
+  {
+   "config": "webgl2-high",
+   "edge": "L9>L10",
+   "ms": 6060.7,
+   "loadingCardMs": 6052.9,
+   "maxFrameMs": 883.2,
+   "errors": []
+  },
+  {
+   "config": "webgl2-low",
+   "edge": "L1>L2",
+   "ms": 2892.4,
+   "loadingCardMs": 2885.1,
+   "maxFrameMs": 400,
+   "errors": []
+  },
+  {
+   "config": "webgl2-low",
+   "edge": "L2>L3",
+   "ms": 2807.4,
+   "loadingCardMs": 2802.3,
+   "maxFrameMs": 433.4,
+   "errors": []
+  },
+  {
+   "config": "webgl2-low",
+   "edge": "L3>L4",
+   "ms": 3294.5,
+   "loadingCardMs": 3287.1,
+   "maxFrameMs": 549.9,
+   "errors": []
+  },
+  {
+   "config": "webgl2-low",
+   "edge": "L4>L5",
+   "ms": 2590.9,
+   "loadingCardMs": 2583.9,
+   "maxFrameMs": 216.7,
+   "errors": []
+  },
+  {
+   "config": "webgl2-low",
+   "edge": "L5>L6",
+   "ms": 2391.5,
+   "loadingCardMs": 2385,
+   "maxFrameMs": 166.7,
+   "errors": []
+  },
+  {
+   "config": "webgl2-low",
+   "edge": "L6>L7",
+   "ms": 2945.9,
+   "loadingCardMs": 2936.9,
+   "maxFrameMs": 366.6,
+   "errors": []
+  },
+  {
+   "config": "webgl2-low",
+   "edge": "L7>L8",
+   "ms": 3242.6,
+   "loadingCardMs": 3232.6,
+   "maxFrameMs": 150,
+   "errors": []
+  },
+  {
+   "config": "webgl2-low",
+   "edge": "L8>L9",
+   "ms": 4189.6,
+   "loadingCardMs": 4181.5,
+   "maxFrameMs": 1016.6,
+   "errors": []
+  },
+  {
+   "config": "webgl2-low",
+   "edge": "L9>L10",
+   "ms": 6277.3,
+   "loadingCardMs": 6267.9,
+   "maxFrameMs": 916.7,
+   "errors": []
+  },
+  {
+   "config": "webgpu-high",
+   "edge": "L1>L2",
+   "ms": 2659,
+   "loadingCardMs": 2650.5,
+   "maxFrameMs": 383.3,
+   "errors": []
+  },
+  {
+   "config": "webgpu-high",
+   "edge": "L2>L3",
+   "ms": 2507.2,
+   "loadingCardMs": 2501.9,
+   "maxFrameMs": 400,
+   "errors": []
+  },
+  {
+   "config": "webgpu-high",
+   "edge": "L3>L4",
+   "ms": 3477.8,
+   "loadingCardMs": 3470.7,
+   "maxFrameMs": 583.4,
+   "errors": []
+  },
+  {
+   "config": "webgpu-high",
+   "edge": "L4>L5",
+   "ms": 2205.2,
+   "loadingCardMs": 2198.9,
+   "maxFrameMs": 216.5,
+   "errors": []
+  },
+  {
+   "config": "webgpu-high",
+   "edge": "L5>L6",
+   "ms": 2076.8,
+   "loadingCardMs": 2070.7,
+   "maxFrameMs": 183.4,
+   "errors": []
+  },
+  {
+   "config": "webgpu-high",
+   "edge": "L6>L7",
+   "ms": 3129.2,
+   "loadingCardMs": 3120.1,
+   "maxFrameMs": 366.6,
+   "errors": []
+  },
+  {
+   "config": "webgpu-high",
+   "edge": "L7>L8",
+   "ms": 3526.1,
+   "loadingCardMs": 3516.3,
+   "maxFrameMs": 166.7,
+   "errors": []
+  },
+  {
+   "config": "webgpu-high",
+   "edge": "L8>L9",
+   "ms": 3972.1,
+   "loadingCardMs": 3960.1,
+   "maxFrameMs": 933.3,
+   "errors": []
+  },
+  {
+   "config": "webgpu-high",
+   "edge": "L9>L10",
+   "ms": 5593.8,
+   "loadingCardMs": 5586.8,
+   "maxFrameMs": 866.6,
+   "errors": []
+  },
+  {
+   "config": "webgpu-low",
+   "edge": "L1>L2",
+   "ms": 2591.8,
+   "loadingCardMs": 2584.4,
+   "maxFrameMs": 383.3,
+   "errors": []
+  },
+  {
+   "config": "webgpu-low",
+   "edge": "L2>L3",
+   "ms": 2671.8,
+   "loadingCardMs": 2666.7,
+   "maxFrameMs": 416.7,
+   "errors": []
+  },
+  {
+   "config": "webgpu-low",
+   "edge": "L3>L4",
+   "ms": 2991.5,
+   "loadingCardMs": 2984.8,
+   "maxFrameMs": 549.9,
+   "errors": []
+  },
+  {
+   "config": "webgpu-low",
+   "edge": "L4>L5",
+   "ms": 2273.4,
+   "loadingCardMs": 2267.8,
+   "maxFrameMs": 216.6,
+   "errors": []
+  },
+  {
+   "config": "webgpu-low",
+   "edge": "L5>L6",
+   "ms": 1793.6,
+   "loadingCardMs": 1788.3,
+   "maxFrameMs": 166.6,
+   "errors": []
+  },
+  {
+   "config": "webgpu-low",
+   "edge": "L6>L7",
+   "ms": 2627,
+   "loadingCardMs": 2618.8,
+   "maxFrameMs": 350,
+   "errors": []
+  },
+  {
+   "config": "webgpu-low",
+   "edge": "L7>L8",
+   "ms": 3275.6,
+   "loadingCardMs": 3266.1,
+   "maxFrameMs": 183.3,
+   "errors": []
+  },
+  {
+   "config": "webgpu-low",
+   "edge": "L8>L9",
+   "ms": 3874.6,
+   "loadingCardMs": 3867.1,
+   "maxFrameMs": 999.9,
+   "errors": []
+  },
+  {
+   "config": "webgpu-low",
+   "edge": "L9>L10",
+   "ms": 5822.2,
+   "loadingCardMs": 5813.2,
+   "maxFrameMs": 899.9,
+   "errors": []
+  }
+ ]
+}

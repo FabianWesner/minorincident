@@ -81,7 +81,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
   // tsx keeps function names with a __name helper; page-side functions need it defined.
   const noFrameTiming = process.env.PLAYTEST_NO_FRAME_TIMING === '1';
   if (noFrameTiming && (process.env.PLAYTEST_FRAME_GATE === '1' || process.env.PLAYTEST_CPU_PROFILE === '1')) throw new Error('PLAYTEST_NO_FRAME_TIMING conflicts with frame/CPU profiling');
-  await page.addInitScript(noFrameTiming ? 'window.__name = f => f; window.__playtestFrames = [];' : `window.__name = f => f; (${installFrameProbe.toString()})(${frameInterval.toString()});`);
+  await page.addInitScript(noFrameTiming ? 'window.__name = f => f; window.__playtestFrames = [];' : `window.__name = f => f; (${installFrameProbe.toString()})(${frameInterval.toString()}${process.env.PLAYTEST_FRAME_MIN_MS ? `, ${Number(process.env.PLAYTEST_FRAME_MIN_MS)}` : ''});`);
   if (process.env.QA_BROWSER_ROUTE_AUDIT === '1') await page.addInitScript(() => {
     const scope = window as unknown as { __qaBrowserRoutes: { level: string; events: unknown[]; samples: unknown[] }[] };
     scope.__qaBrowserRoutes = []; let bound: Game['world']['missions'];

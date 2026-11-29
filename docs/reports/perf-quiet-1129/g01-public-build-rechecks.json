@@ -1,0 +1,203 @@
+{
+ "build": "npm run build (public, no QA hooks, assert-public-build PASS) on head 1f665b32, vite preview 127.0.0.1:5482; same harness as g01",
+ "rows": [
+  {
+   "backend": "webgl2",
+   "quality": "high",
+   "level": "L10",
+   "kind": "cold",
+   "run": 0,
+   "ms": 6208.2,
+   "maxFrameMsFirstTenSeconds": 16.8,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgl2",
+   "quality": "low",
+   "level": "L10",
+   "kind": "cold",
+   "run": 0,
+   "ms": 6392.8,
+   "maxFrameMsFirstTenSeconds": 16.8,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgpu",
+   "quality": "high",
+   "level": "L10",
+   "kind": "cold",
+   "run": 0,
+   "ms": 5874.8,
+   "maxFrameMsFirstTenSeconds": 16.8,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgpu",
+   "quality": "low",
+   "level": "L10",
+   "kind": "cold",
+   "run": 0,
+   "ms": 5974.8,
+   "maxFrameMsFirstTenSeconds": 16.8,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgl2",
+   "quality": "high",
+   "level": "L9",
+   "kind": "cold",
+   "run": 0,
+   "ms": 4374.8,
+   "maxFrameMsFirstTenSeconds": 116.7,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgpu",
+   "quality": "high",
+   "level": "L9",
+   "kind": "cold",
+   "run": 0,
+   "ms": 3923.4,
+   "maxFrameMsFirstTenSeconds": 116.7,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgl2",
+   "quality": "high",
+   "level": "L10",
+   "kind": "warm",
+   "run": 0,
+   "ms": 6192.4,
+   "maxFrameMsFirstTenSeconds": 16.7,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgl2",
+   "quality": "high",
+   "level": "L10",
+   "kind": "warm",
+   "run": 1,
+   "ms": 6126.1,
+   "maxFrameMsFirstTenSeconds": 16.8,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgl2",
+   "quality": "low",
+   "level": "L10",
+   "kind": "warm",
+   "run": 0,
+   "ms": 6309.7,
+   "maxFrameMsFirstTenSeconds": 16.6,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgl2",
+   "quality": "low",
+   "level": "L10",
+   "kind": "warm",
+   "run": 1,
+   "ms": 6259.7,
+   "maxFrameMsFirstTenSeconds": 16.8,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgpu",
+   "quality": "high",
+   "level": "L10",
+   "kind": "warm",
+   "run": 0,
+   "ms": 5758.4,
+   "maxFrameMsFirstTenSeconds": 16.7,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgpu",
+   "quality": "high",
+   "level": "L10",
+   "kind": "warm",
+   "run": 1,
+   "ms": 5807.8,
+   "maxFrameMsFirstTenSeconds": 16.8,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgpu",
+   "quality": "low",
+   "level": "L10",
+   "kind": "warm",
+   "run": 0,
+   "ms": 5935.1,
+   "maxFrameMsFirstTenSeconds": 16.7,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgpu",
+   "quality": "low",
+   "level": "L10",
+   "kind": "warm",
+   "run": 1,
+   "ms": 5940.1,
+   "maxFrameMsFirstTenSeconds": 16.8,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgl2",
+   "quality": "high",
+   "level": "L9",
+   "kind": "warm",
+   "run": 0,
+   "ms": 4424.8,
+   "maxFrameMsFirstTenSeconds": 16.8,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgl2",
+   "quality": "high",
+   "level": "L9",
+   "kind": "warm",
+   "run": 1,
+   "ms": 4275.3,
+   "maxFrameMsFirstTenSeconds": 133.4,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgpu",
+   "quality": "high",
+   "level": "L9",
+   "kind": "warm",
+   "run": 0,
+   "ms": 4023.3,
+   "maxFrameMsFirstTenSeconds": 16.7,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  },
+  {
+   "backend": "webgpu",
+   "quality": "high",
+   "level": "L9",
+   "kind": "warm",
+   "run": 1,
+   "ms": 4023.7,
+   "maxFrameMsFirstTenSeconds": 116.7,
+   "errors": [],
+   "origin": "http://127.0.0.1:5482"
+  }
+ ]
+}
