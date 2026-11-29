@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L10",
   "tier": "low",
-  "sourceHash": "ab9ed2832cded8a26b381ea9d2637217b3ce9cb7cb8824c8d534407bc6fdb527",
-  "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
+  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
+  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
     {
@@ -207,15 +207,15 @@
       "value": {
         "checkpoint": "cure-residential",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322",
+        "snapshotSha256": "b376194aff3cd1b1d4677c51e890a15d8701c63bd157086e3fa82932388afde9",
         "damage": 100,
         "expected": {
           "id": "cure-residential",
           "anchor": {
-            "x": 740.015625,
+            "x": 740.0125732421875,
             "y": 0.7099999785423279,
-            "z": 30.99859046936035,
-            "yaw": -0.16086266446463085
+            "z": 31.173986434936523,
+            "yaw": -0.16029511296472868
           },
           "gates": {},
           "racks": {
@@ -241,8 +241,8 @@
         "observed": {
           "id": "cure-residential",
           "position": {
-            "x": 740.015625,
-            "z": 30.99859046936035
+            "x": 740.0125732421875,
+            "z": 31.173986434936523
           },
           "gates": {},
           "racks": {
@@ -278,15 +278,15 @@
       "value": {
         "checkpoint": "cure-residential",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322",
+        "snapshotSha256": "b376194aff3cd1b1d4677c51e890a15d8701c63bd157086e3fa82932388afde9",
         "damage": 100,
         "expected": {
           "id": "cure-residential",
           "anchor": {
-            "x": 740.015625,
+            "x": 740.0125732421875,
             "y": 0.7099999785423279,
-            "z": 30.99859046936035,
-            "yaw": -0.16086266446463085
+            "z": 31.173986434936523,
+            "yaw": -0.16029511296472868
           },
           "gates": {},
           "racks": {
@@ -312,8 +312,8 @@
         "observed": {
           "id": "cure-residential",
           "position": {
-            "x": 740.015625,
-            "z": 30.99859046936035
+            "x": 740.0125732421875,
+            "z": 31.173986434936523
           },
           "gates": {},
           "racks": {
@@ -349,15 +349,15 @@
       "value": {
         "checkpoint": "cure-residential",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "79f5fe2bd8a690cfb4ad494066b69c73c7ee508133da5e3e5f58b9d779e67322",
+        "snapshotSha256": "b376194aff3cd1b1d4677c51e890a15d8701c63bd157086e3fa82932388afde9",
         "damage": 100,
         "expected": {
           "id": "cure-residential",
           "anchor": {
-            "x": 740.015625,
+            "x": 740.0125732421875,
             "y": 0.7099999785423279,
-            "z": 30.99859046936035,
-            "yaw": -0.16086266446463085
+            "z": 31.173986434936523,
+            "yaw": -0.16029511296472868
           },
           "gates": {},
           "racks": {
@@ -383,8 +383,8 @@
         "observed": {
           "id": "cure-residential",
           "position": {
-            "x": 740.015625,
-            "z": 30.99859046936035
+            "x": 740.0125732421875,
+            "z": 31.173986434936523
           },
           "gates": {},
           "racks": {
@@ -420,15 +420,15 @@
       "value": {
         "checkpoint": "cure-industrial",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682",
+        "snapshotSha256": "3a26bcb2cba386f87ee9da65ac05627180368cede7c0053e033ce01a7ad2242b",
         "damage": 100,
         "expected": {
           "id": "cure-industrial",
           "anchor": {
-            "x": 1237.0140380859375,
+            "x": 1237.0501708984375,
             "y": 0.7099999785423279,
-            "z": -3.18896222114563,
-            "yaw": 0.5915834729521774
+            "z": -3.18404483795166,
+            "yaw": -0.13883925395876745
           },
           "gates": {},
           "racks": {
@@ -444,8 +444,8 @@
           },
           "followers": [],
           "pickups": [
-            163,
-            185
+            132,
+            137
           ],
           "removedPickups": [],
           "cure": false,
@@ -455,8 +455,8 @@
         "observed": {
           "id": "cure-industrial",
           "position": {
-            "x": 1237.0140380859375,
-            "z": -3.18896222114563
+            "x": 1237.0501708984375,
+            "z": -3.18404483795166
           },
           "gates": {},
           "racks": {
@@ -493,15 +493,15 @@
       "value": {
         "checkpoint": "cure-industrial",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682",
+        "snapshotSha256": "3a26bcb2cba386f87ee9da65ac05627180368cede7c0053e033ce01a7ad2242b",
         "damage": 100,
         "expected": {
           "id": "cure-industrial",
           "anchor": {
-            "x": 1237.0140380859375,
+            "x": 1237.0501708984375,
             "y": 0.7099999785423279,
-            "z": -3.18896222114563,
-            "yaw": 0.5915834729521774
+            "z": -3.18404483795166,
+            "yaw": -0.13883925395876745
           },
           "gates": {},
           "racks": {
@@ -517,8 +517,8 @@
           },
           "followers": [],
           "pickups": [
-            163,
-            185
+            132,
+            137
           ],
           "removedPickups": [],
           "cure": false,
@@ -528,8 +528,8 @@
         "observed": {
           "id": "cure-industrial",
           "position": {
-            "x": 1237.0140380859375,
-            "z": -3.18896222114563
+            "x": 1237.0501708984375,
+            "z": -3.18404483795166
           },
           "gates": {},
           "racks": {
@@ -566,15 +566,15 @@
       "value": {
         "checkpoint": "cure-industrial",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "14026e7e3db85171f48f6a9c67c991d2f20aaf4dba680aacfe468196e5e3d682",
+        "snapshotSha256": "3a26bcb2cba386f87ee9da65ac05627180368cede7c0053e033ce01a7ad2242b",
         "damage": 100,
         "expected": {
           "id": "cure-industrial",
           "anchor": {
-            "x": 1237.0140380859375,
+            "x": 1237.0501708984375,
             "y": 0.7099999785423279,
-            "z": -3.18896222114563,
-            "yaw": 0.5915834729521774
+            "z": -3.18404483795166,
+            "yaw": -0.13883925395876745
           },
           "gates": {},
           "racks": {
@@ -590,8 +590,8 @@
           },
           "followers": [],
           "pickups": [
-            163,
-            185
+            132,
+            137
           ],
           "removedPickups": [],
           "cure": false,
@@ -601,8 +601,8 @@
         "observed": {
           "id": "cure-industrial",
           "position": {
-            "x": 1237.0140380859375,
-            "z": -3.18896222114563
+            "x": 1237.0501708984375,
+            "z": -3.18404483795166
           },
           "gates": {},
           "racks": {
@@ -639,15 +639,15 @@
       "value": {
         "checkpoint": "cure-military",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91",
+        "snapshotSha256": "b3d1727402a20c82a4cdc4ddd590b965c1e2926b88354162f026bd847d436aef",
         "damage": 100,
         "expected": {
           "id": "cure-military",
           "anchor": {
-            "x": 1837.0672607421875,
+            "x": 1837.050537109375,
             "y": 0.7099999785423279,
-            "z": 16.526260375976562,
-            "yaw": -0.40197041052541266
+            "z": 16.512596130371094,
+            "yaw": -0.402248501312996
           },
           "gates": {},
           "racks": {
@@ -664,8 +664,8 @@
           },
           "followers": [],
           "pickups": [
-            242,
-            254
+            163,
+            165
           ],
           "removedPickups": [],
           "cure": false,
@@ -675,8 +675,8 @@
         "observed": {
           "id": "cure-military",
           "position": {
-            "x": 1837.0672607421875,
-            "z": 16.526260375976562
+            "x": 1837.050537109375,
+            "z": 16.512596130371094
           },
           "gates": {},
           "racks": {
@@ -714,15 +714,15 @@
       "value": {
         "checkpoint": "cure-military",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91",
+        "snapshotSha256": "b3d1727402a20c82a4cdc4ddd590b965c1e2926b88354162f026bd847d436aef",
         "damage": 100,
         "expected": {
           "id": "cure-military",
           "anchor": {
-            "x": 1837.0672607421875,
+            "x": 1837.050537109375,
             "y": 0.7099999785423279,
-            "z": 16.526260375976562,
-            "yaw": -0.40197041052541266
+            "z": 16.512596130371094,
+            "yaw": -0.402248501312996
           },
           "gates": {},
           "racks": {
@@ -739,8 +739,8 @@
           },
           "followers": [],
           "pickups": [
-            242,
-            254
+            163,
+            165
           ],
           "removedPickups": [],
           "cure": false,
@@ -750,8 +750,8 @@
         "observed": {
           "id": "cure-military",
           "position": {
-            "x": 1837.0672607421875,
-            "z": 16.526260375976562
+            "x": 1837.050537109375,
+            "z": 16.512596130371094
           },
           "gates": {},
           "racks": {
@@ -789,15 +789,15 @@
       "value": {
         "checkpoint": "cure-military",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "66f104143c9383bc3d4d39fa3886debb9067ed18c0607cd94187609e5d2d8c91",
+        "snapshotSha256": "b3d1727402a20c82a4cdc4ddd590b965c1e2926b88354162f026bd847d436aef",
         "damage": 100,
         "expected": {
           "id": "cure-military",
           "anchor": {
-            "x": 1837.0672607421875,
+            "x": 1837.050537109375,
             "y": 0.7099999785423279,
-            "z": 16.526260375976562,
-            "yaw": -0.40197041052541266
+            "z": 16.512596130371094,
+            "yaw": -0.402248501312996
           },
           "gates": {},
           "racks": {
@@ -814,8 +814,8 @@
           },
           "followers": [],
           "pickups": [
-            242,
-            254
+            163,
+            165
           ],
           "removedPickups": [],
           "cure": false,
@@ -825,8 +825,8 @@
         "observed": {
           "id": "cure-military",
           "position": {
-            "x": 1837.0672607421875,
-            "z": 16.526260375976562
+            "x": 1837.050537109375,
+            "z": 16.512596130371094
           },
           "gates": {},
           "racks": {
@@ -864,7 +864,7 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9",
+        "snapshotSha256": "5790ad5ee7bf7068afc874af49b5c297b7b91e04a83b321d44ba5fb318300171",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
@@ -938,7 +938,7 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9",
+        "snapshotSha256": "5790ad5ee7bf7068afc874af49b5c297b7b91e04a83b321d44ba5fb318300171",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
@@ -1012,7 +1012,7 @@
       "value": {
         "checkpoint": "cure-research-entry",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "5e2adb8a28adab7a35502a94d87390785761ce9192d7f40a89e694d7be6667d9",
+        "snapshotSha256": "5790ad5ee7bf7068afc874af49b5c297b7b91e04a83b321d44ba5fb318300171",
         "damage": 100,
         "expected": {
           "id": "cure-research-entry",
@@ -1086,15 +1086,15 @@
       "value": {
         "checkpoint": "cure-research",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "add2b1f00e0cfe908d16d02a6a0ff369244060e14266812e96e6297342ffaee8",
+        "snapshotSha256": "9745ef9482bbba0bb856ca9a1911b53465aeadd4ce2389f17c7aabfca67d2bfe",
         "damage": 100,
         "expected": {
           "id": "cure-research",
           "anchor": {
-            "x": 2805.079833984375,
+            "x": 2805.036865234375,
             "y": 0.7099999785423279,
-            "z": 45.1200065612793,
-            "yaw": 0.04466166024076293
+            "z": 45.090660095214844,
+            "yaw": 0.03318122642397848
           },
           "gates": {},
           "racks": {
@@ -1116,18 +1116,18 @@
           },
           "followers": [],
           "pickups": [
-            390
+            216
           ],
           "removedPickups": [],
           "cure": true,
           "bossHp": 3000,
-          "bossMode": "detailed"
+          "bossMode": "coarse"
         },
         "observed": {
           "id": "cure-research",
           "position": {
-            "x": 2805.079833984375,
-            "z": 45.1200065612793
+            "x": 2805.036865234375,
+            "z": 45.090660095214844
           },
           "gates": {},
           "racks": {
@@ -1151,7 +1151,7 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": true,
-          "bossMode": "detailed",
+          "bossMode": "coarse",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -1170,15 +1170,15 @@
       "value": {
         "checkpoint": "cure-research",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "add2b1f00e0cfe908d16d02a6a0ff369244060e14266812e96e6297342ffaee8",
+        "snapshotSha256": "9745ef9482bbba0bb856ca9a1911b53465aeadd4ce2389f17c7aabfca67d2bfe",
         "damage": 100,
         "expected": {
           "id": "cure-research",
           "anchor": {
-            "x": 2805.079833984375,
+            "x": 2805.036865234375,
             "y": 0.7099999785423279,
-            "z": 45.1200065612793,
-            "yaw": 0.04466166024076293
+            "z": 45.090660095214844,
+            "yaw": 0.03318122642397848
           },
           "gates": {},
           "racks": {
@@ -1200,18 +1200,18 @@
           },
           "followers": [],
           "pickups": [
-            390
+            216
           ],
           "removedPickups": [],
           "cure": true,
           "bossHp": 3000,
-          "bossMode": "detailed"
+          "bossMode": "coarse"
         },
         "observed": {
           "id": "cure-research",
           "position": {
-            "x": 2805.079833984375,
-            "z": 45.1200065612793
+            "x": 2805.036865234375,
+            "z": 45.090660095214844
           },
           "gates": {},
           "racks": {
@@ -1235,7 +1235,7 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": true,
-          "bossMode": "detailed",
+          "bossMode": "coarse",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -1254,15 +1254,15 @@
       "value": {
         "checkpoint": "cure-research",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "add2b1f00e0cfe908d16d02a6a0ff369244060e14266812e96e6297342ffaee8",
+        "snapshotSha256": "9745ef9482bbba0bb856ca9a1911b53465aeadd4ce2389f17c7aabfca67d2bfe",
         "damage": 100,
         "expected": {
           "id": "cure-research",
           "anchor": {
-            "x": 2805.079833984375,
+            "x": 2805.036865234375,
             "y": 0.7099999785423279,
-            "z": 45.1200065612793,
-            "yaw": 0.04466166024076293
+            "z": 45.090660095214844,
+            "yaw": 0.03318122642397848
           },
           "gates": {},
           "racks": {
@@ -1284,18 +1284,18 @@
           },
           "followers": [],
           "pickups": [
-            390
+            216
           ],
           "removedPickups": [],
           "cure": true,
           "bossHp": 3000,
-          "bossMode": "detailed"
+          "bossMode": "coarse"
         },
         "observed": {
           "id": "cure-research",
           "position": {
-            "x": 2805.079833984375,
-            "z": 45.1200065612793
+            "x": 2805.036865234375,
+            "z": 45.090660095214844
           },
           "gates": {},
           "racks": {
@@ -1319,7 +1319,7 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": true,
-          "bossMode": "detailed",
+          "bossMode": "coarse",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -1338,15 +1338,15 @@
       "value": {
         "checkpoint": "cure-corridor",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "b907261e473d0d95798365892623a3e6df27c315cb4d524719858ba3179c2943",
+        "snapshotSha256": "1238ef7cc4673c6391e03520874dcbbcd891e062ba8833913d69a678eaca209a",
         "damage": 100,
         "expected": {
           "id": "cure-corridor",
           "anchor": {
-            "x": 2935.904052734375,
+            "x": 2935.919921875,
             "y": 0.7099999785423279,
-            "z": -3.4408040046691895,
-            "yaw": 1.115106310675383
+            "z": -3.4645018577575684,
+            "yaw": 1.1151015655664254
           },
           "gates": {},
           "racks": {
@@ -1368,18 +1368,18 @@
           },
           "followers": [],
           "pickups": [
-            390
+            216
           ],
           "removedPickups": [],
           "cure": true,
           "bossHp": 3000,
-          "bossMode": "detailed"
+          "bossMode": "coarse"
         },
         "observed": {
           "id": "cure-corridor",
           "position": {
-            "x": 2935.904052734375,
-            "z": -3.4408040046691895
+            "x": 2935.919921875,
+            "z": -3.4645018577575684
           },
           "gates": {},
           "racks": {
@@ -1403,7 +1403,7 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": true,
-          "bossMode": "detailed",
+          "bossMode": "coarse",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -1422,15 +1422,15 @@
       "value": {
         "checkpoint": "cure-corridor",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "b907261e473d0d95798365892623a3e6df27c315cb4d524719858ba3179c2943",
+        "snapshotSha256": "1238ef7cc4673c6391e03520874dcbbcd891e062ba8833913d69a678eaca209a",
         "damage": 100,
         "expected": {
           "id": "cure-corridor",
           "anchor": {
-            "x": 2935.904052734375,
+            "x": 2935.919921875,
             "y": 0.7099999785423279,
-            "z": -3.4408040046691895,
-            "yaw": 1.115106310675383
+            "z": -3.4645018577575684,
+            "yaw": 1.1151015655664254
           },
           "gates": {},
           "racks": {
@@ -1452,18 +1452,18 @@
           },
           "followers": [],
           "pickups": [
-            390
+            216
           ],
           "removedPickups": [],
           "cure": true,
           "bossHp": 3000,
-          "bossMode": "detailed"
+          "bossMode": "coarse"
         },
         "observed": {
           "id": "cure-corridor",
           "position": {
-            "x": 2935.904052734375,
-            "z": -3.4408040046691895
+            "x": 2935.919921875,
+            "z": -3.4645018577575684
           },
           "gates": {},
           "racks": {
@@ -1487,7 +1487,7 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": true,
-          "bossMode": "detailed",
+          "bossMode": "coarse",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -1506,15 +1506,15 @@
       "value": {
         "checkpoint": "cure-corridor",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "b907261e473d0d95798365892623a3e6df27c315cb4d524719858ba3179c2943",
+        "snapshotSha256": "1238ef7cc4673c6391e03520874dcbbcd891e062ba8833913d69a678eaca209a",
         "damage": 100,
         "expected": {
           "id": "cure-corridor",
           "anchor": {
-            "x": 2935.904052734375,
+            "x": 2935.919921875,
             "y": 0.7099999785423279,
-            "z": -3.4408040046691895,
-            "yaw": 1.115106310675383
+            "z": -3.4645018577575684,
+            "yaw": 1.1151015655664254
           },
           "gates": {},
           "racks": {
@@ -1536,100 +1536,18 @@
           },
           "followers": [],
           "pickups": [
-            390
+            216
           ],
           "removedPickups": [],
           "cure": true,
           "bossHp": 3000,
-          "bossMode": "detailed"
+          "bossMode": "coarse"
         },
         "observed": {
           "id": "cure-corridor",
           "position": {
-            "x": 2935.904052734375,
-            "z": -3.4408040046691895
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followerMismatches": [],
-          "missingPickups": [],
-          "unexpectedPickups": [],
-          "cure": true,
-          "bossMode": "detailed",
-          "bossHp": 3000
-        },
-        "positionError": 0,
-        "gateMatch": true,
-        "rackMatch": true
-      },
-      "target": "captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death",
-      "receipt": "docs/reports/fix51-verify/receipts/L10-low-checkpoints.json"
-    },
-    {
-      "id": "G-21",
-      "clause": "mortal checkpoint restore at L10/l10-quarantine-gate",
-      "tier": "low",
-      "policy": "checkpoint-death-fixture",
-      "status": "PASS",
-      "value": {
-        "checkpoint": "l10-quarantine-gate",
-        "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "a61d2669ec2229a660c1c7063c819cbd665950937b4222271817afb7d76fa532",
-        "damage": 100,
-        "expected": {
-          "id": "l10-quarantine-gate",
-          "anchor": {
-            "x": 3400.235107421875,
-            "y": 0.7099999785423279,
-            "z": 73.3392333984375,
-            "yaw": -0.10398371753794727
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followers": [],
-          "pickups": [],
-          "removedPickups": [],
-          "cure": true,
-          "bossHp": 3000,
-          "bossMode": "coarse"
-        },
-        "observed": {
-          "id": "l10-quarantine-gate",
-          "position": {
-            "x": 3400.235107421875,
-            "z": 73.3392333984375
+            "x": 2935.919921875,
+            "z": -3.4645018577575684
           },
           "gates": {},
           "racks": {
@@ -1654,416 +1572,6 @@
           "unexpectedPickups": [],
           "cure": true,
           "bossMode": "coarse",
-          "bossHp": 3000
-        },
-        "positionError": 0,
-        "gateMatch": true,
-        "rackMatch": true
-      },
-      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
-      "receipt": "docs/reports/fix51-verify/receipts/L10-low-checkpoints.json"
-    },
-    {
-      "id": "L10-15",
-      "clause": "mortal regional checkpoint l10-quarantine-gate (cure/boss comparison still partial)",
-      "tier": "low",
-      "policy": "checkpoint-death-fixture",
-      "status": "PASS",
-      "value": {
-        "checkpoint": "l10-quarantine-gate",
-        "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "a61d2669ec2229a660c1c7063c819cbd665950937b4222271817afb7d76fa532",
-        "damage": 100,
-        "expected": {
-          "id": "l10-quarantine-gate",
-          "anchor": {
-            "x": 3400.235107421875,
-            "y": 0.7099999785423279,
-            "z": 73.3392333984375,
-            "yaw": -0.10398371753794727
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followers": [],
-          "pickups": [],
-          "removedPickups": [],
-          "cure": true,
-          "bossHp": 3000,
-          "bossMode": "coarse"
-        },
-        "observed": {
-          "id": "l10-quarantine-gate",
-          "position": {
-            "x": 3400.235107421875,
-            "z": 73.3392333984375
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followerMismatches": [],
-          "missingPickups": [],
-          "unexpectedPickups": [],
-          "cure": true,
-          "bossMode": "coarse",
-          "bossHp": 3000
-        },
-        "positionError": 0,
-        "gateMatch": true,
-        "rackMatch": true
-      },
-      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
-      "receipt": "docs/reports/fix51-verify/receipts/L10-low-checkpoints.json"
-    },
-    {
-      "id": "L10-15",
-      "clause": "cure and boss HP/death snapshot at l10-quarantine-gate",
-      "tier": "low",
-      "policy": "checkpoint-death-fixture",
-      "status": "PASS",
-      "value": {
-        "checkpoint": "l10-quarantine-gate",
-        "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "a61d2669ec2229a660c1c7063c819cbd665950937b4222271817afb7d76fa532",
-        "damage": 100,
-        "expected": {
-          "id": "l10-quarantine-gate",
-          "anchor": {
-            "x": 3400.235107421875,
-            "y": 0.7099999785423279,
-            "z": 73.3392333984375,
-            "yaw": -0.10398371753794727
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followers": [],
-          "pickups": [],
-          "removedPickups": [],
-          "cure": true,
-          "bossHp": 3000,
-          "bossMode": "coarse"
-        },
-        "observed": {
-          "id": "l10-quarantine-gate",
-          "position": {
-            "x": 3400.235107421875,
-            "z": 73.3392333984375
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followerMismatches": [],
-          "missingPickups": [],
-          "unexpectedPickups": [],
-          "cure": true,
-          "bossMode": "coarse",
-          "bossHp": 3000
-        },
-        "positionError": 0,
-        "gateMatch": true,
-        "rackMatch": true
-      },
-      "target": "captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death",
-      "receipt": "docs/reports/fix51-verify/receipts/L10-low-checkpoints.json"
-    },
-    {
-      "id": "G-21",
-      "clause": "mortal checkpoint restore at L10/l10-field-hospital",
-      "tier": "low",
-      "policy": "checkpoint-death-fixture",
-      "status": "PASS",
-      "value": {
-        "checkpoint": "l10-field-hospital",
-        "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "42c7659edae1c827a87ba78d16bca06fe951ade130a33830000835c6085f8c31",
-        "damage": 100,
-        "expected": {
-          "id": "l10-field-hospital",
-          "anchor": {
-            "x": 3530.104736328125,
-            "y": 0.7099999785423279,
-            "z": 90.99208068847656,
-            "yaw": 0.22609918173188784
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followers": [],
-          "pickups": [],
-          "removedPickups": [],
-          "cure": true,
-          "bossHp": 3000,
-          "bossMode": "close"
-        },
-        "observed": {
-          "id": "l10-field-hospital",
-          "position": {
-            "x": 3530.104736328125,
-            "z": 90.99208068847656
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followerMismatches": [],
-          "missingPickups": [],
-          "unexpectedPickups": [],
-          "cure": true,
-          "bossMode": "close",
-          "bossHp": 3000
-        },
-        "positionError": 0,
-        "gateMatch": true,
-        "rackMatch": true
-      },
-      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
-      "receipt": "docs/reports/fix51-verify/receipts/L10-low-checkpoints.json"
-    },
-    {
-      "id": "L10-15",
-      "clause": "mortal regional checkpoint l10-field-hospital (cure/boss comparison still partial)",
-      "tier": "low",
-      "policy": "checkpoint-death-fixture",
-      "status": "PASS",
-      "value": {
-        "checkpoint": "l10-field-hospital",
-        "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "42c7659edae1c827a87ba78d16bca06fe951ade130a33830000835c6085f8c31",
-        "damage": 100,
-        "expected": {
-          "id": "l10-field-hospital",
-          "anchor": {
-            "x": 3530.104736328125,
-            "y": 0.7099999785423279,
-            "z": 90.99208068847656,
-            "yaw": 0.22609918173188784
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followers": [],
-          "pickups": [],
-          "removedPickups": [],
-          "cure": true,
-          "bossHp": 3000,
-          "bossMode": "close"
-        },
-        "observed": {
-          "id": "l10-field-hospital",
-          "position": {
-            "x": 3530.104736328125,
-            "z": 90.99208068847656
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followerMismatches": [],
-          "missingPickups": [],
-          "unexpectedPickups": [],
-          "cure": true,
-          "bossMode": "close",
-          "bossHp": 3000
-        },
-        "positionError": 0,
-        "gateMatch": true,
-        "rackMatch": true
-      },
-      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
-      "receipt": "docs/reports/fix51-verify/receipts/L10-low-checkpoints.json"
-    },
-    {
-      "id": "L10-15",
-      "clause": "cure and boss HP/death snapshot at l10-field-hospital",
-      "tier": "low",
-      "policy": "checkpoint-death-fixture",
-      "status": "PASS",
-      "value": {
-        "checkpoint": "l10-field-hospital",
-        "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "42c7659edae1c827a87ba78d16bca06fe951ade130a33830000835c6085f8c31",
-        "damage": 100,
-        "expected": {
-          "id": "l10-field-hospital",
-          "anchor": {
-            "x": 3530.104736328125,
-            "y": 0.7099999785423279,
-            "z": 90.99208068847656,
-            "yaw": 0.22609918173188784
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followers": [],
-          "pickups": [],
-          "removedPickups": [],
-          "cure": true,
-          "bossHp": 3000,
-          "bossMode": "close"
-        },
-        "observed": {
-          "id": "l10-field-hospital",
-          "position": {
-            "x": 3530.104736328125,
-            "z": 90.99208068847656
-          },
-          "gates": {},
-          "racks": {
-            "LEFT": [
-              "weapon.machete"
-            ],
-            "RIGHT": [
-              "weapon.machete",
-              "weapon.hunting-rifle",
-              "weapon.molotov",
-              "weapon.nail-gun",
-              "weapon.assault-rifle",
-              "weapon.handgun",
-              "weapon.shotgun",
-              "weapon.flamethrower",
-              "weapon.rocket-launcher",
-              "weapon.pipe-bomb"
-            ]
-          },
-          "followerMismatches": [],
-          "missingPickups": [],
-          "unexpectedPickups": [],
-          "cure": true,
-          "bossMode": "close",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -2082,15 +1590,15 @@
       "value": {
         "checkpoint": "cure-complex",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "49db2ce5c65db71b1b205866770ff6de4205e4e93ab5db17aee64f65a4b9540e",
+        "snapshotSha256": "d1ee64af8c51a644036f3de45f8b11bc6d79decba1ccb19051ea1045a599b2c8",
         "damage": 100,
         "expected": {
           "id": "cure-complex",
           "anchor": {
-            "x": 3695.045166015625,
+            "x": 3695.0078125,
             "y": 0.7099999785423279,
-            "z": -25.08634376525879,
-            "yaw": -0.04421118948091043
+            "z": -25.090131759643555,
+            "yaw": -0.045276783734168005
           },
           "gates": {},
           "racks": {
@@ -2115,13 +1623,13 @@
           "removedPickups": [],
           "cure": true,
           "bossHp": 3000,
-          "bossMode": "detailed"
+          "bossMode": "coarse"
         },
         "observed": {
           "id": "cure-complex",
           "position": {
-            "x": 3695.045166015625,
-            "z": -25.08634376525879
+            "x": 3695.0078125,
+            "z": -25.090131759643555
           },
           "gates": {},
           "racks": {
@@ -2145,7 +1653,7 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": true,
-          "bossMode": "detailed",
+          "bossMode": "coarse",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -2164,15 +1672,15 @@
       "value": {
         "checkpoint": "cure-complex",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "49db2ce5c65db71b1b205866770ff6de4205e4e93ab5db17aee64f65a4b9540e",
+        "snapshotSha256": "d1ee64af8c51a644036f3de45f8b11bc6d79decba1ccb19051ea1045a599b2c8",
         "damage": 100,
         "expected": {
           "id": "cure-complex",
           "anchor": {
-            "x": 3695.045166015625,
+            "x": 3695.0078125,
             "y": 0.7099999785423279,
-            "z": -25.08634376525879,
-            "yaw": -0.04421118948091043
+            "z": -25.090131759643555,
+            "yaw": -0.045276783734168005
           },
           "gates": {},
           "racks": {
@@ -2197,13 +1705,13 @@
           "removedPickups": [],
           "cure": true,
           "bossHp": 3000,
-          "bossMode": "detailed"
+          "bossMode": "coarse"
         },
         "observed": {
           "id": "cure-complex",
           "position": {
-            "x": 3695.045166015625,
-            "z": -25.08634376525879
+            "x": 3695.0078125,
+            "z": -25.090131759643555
           },
           "gates": {},
           "racks": {
@@ -2227,7 +1735,7 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": true,
-          "bossMode": "detailed",
+          "bossMode": "coarse",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -2246,15 +1754,15 @@
       "value": {
         "checkpoint": "cure-complex",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "49db2ce5c65db71b1b205866770ff6de4205e4e93ab5db17aee64f65a4b9540e",
+        "snapshotSha256": "d1ee64af8c51a644036f3de45f8b11bc6d79decba1ccb19051ea1045a599b2c8",
         "damage": 100,
         "expected": {
           "id": "cure-complex",
           "anchor": {
-            "x": 3695.045166015625,
+            "x": 3695.0078125,
             "y": 0.7099999785423279,
-            "z": -25.08634376525879,
-            "yaw": -0.04421118948091043
+            "z": -25.090131759643555,
+            "yaw": -0.045276783734168005
           },
           "gates": {},
           "racks": {
@@ -2279,13 +1787,13 @@
           "removedPickups": [],
           "cure": true,
           "bossHp": 3000,
-          "bossMode": "detailed"
+          "bossMode": "coarse"
         },
         "observed": {
           "id": "cure-complex",
           "position": {
-            "x": 3695.045166015625,
-            "z": -25.08634376525879
+            "x": 3695.0078125,
+            "z": -25.090131759643555
           },
           "gates": {},
           "racks": {
@@ -2309,7 +1817,7 @@
           "missingPickups": [],
           "unexpectedPickups": [],
           "cure": true,
-          "bossMode": "detailed",
+          "bossMode": "coarse",
           "bossHp": 3000
         },
         "positionError": 0,
@@ -2328,15 +1836,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "07fcb359cdbeaa01e6c6cbcaad60d2fd3be1fda1cbaedf44f3eb36ed8d0a14c5",
+        "snapshotSha256": "a906f9ebff5cef3dbf3802a79fbe98b7d827164189f0fe58c2728622907149e0",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3989.219970703125,
-            "y": 3.7799999713897705,
-            "z": -32.999996185302734,
-            "yaw": 0.000005148570226810704
+            "x": 3992.30859375,
+            "y": 0.7099999785423279,
+            "z": 0.9900358319282532,
+            "yaw": 0.9100120333938146
           },
           "gates": {},
           "racks": {
@@ -2360,14 +1868,14 @@
           "pickups": [],
           "removedPickups": [],
           "cure": false,
-          "bossHp": 1054.2000000000057,
+          "bossHp": 1118.718370968284,
           "bossMode": "close"
         },
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3989.219970703125,
-            "z": -32.999996185302734
+            "x": 3992.30859375,
+            "z": 0.9900358319282532
           },
           "gates": {},
           "racks": {
@@ -2392,7 +1900,7 @@
           "unexpectedPickups": [],
           "cure": false,
           "bossMode": "close",
-          "bossHp": 1054.2000000000057
+          "bossHp": 1118.718370968284
         },
         "positionError": 0,
         "gateMatch": true,
@@ -2410,15 +1918,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "07fcb359cdbeaa01e6c6cbcaad60d2fd3be1fda1cbaedf44f3eb36ed8d0a14c5",
+        "snapshotSha256": "a906f9ebff5cef3dbf3802a79fbe98b7d827164189f0fe58c2728622907149e0",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3989.219970703125,
-            "y": 3.7799999713897705,
-            "z": -32.999996185302734,
-            "yaw": 0.000005148570226810704
+            "x": 3992.30859375,
+            "y": 0.7099999785423279,
+            "z": 0.9900358319282532,
+            "yaw": 0.9100120333938146
           },
           "gates": {},
           "racks": {
@@ -2442,14 +1950,14 @@
           "pickups": [],
           "removedPickups": [],
           "cure": false,
-          "bossHp": 1054.2000000000057,
+          "bossHp": 1118.718370968284,
           "bossMode": "close"
         },
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3989.219970703125,
-            "z": -32.999996185302734
+            "x": 3992.30859375,
+            "z": 0.9900358319282532
           },
           "gates": {},
           "racks": {
@@ -2474,7 +1982,7 @@
           "unexpectedPickups": [],
           "cure": false,
           "bossMode": "close",
-          "bossHp": 1054.2000000000057
+          "bossHp": 1118.718370968284
         },
         "positionError": 0,
         "gateMatch": true,
@@ -2492,15 +2000,15 @@
       "value": {
         "checkpoint": "cure-disperse-ready",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "07fcb359cdbeaa01e6c6cbcaad60d2fd3be1fda1cbaedf44f3eb36ed8d0a14c5",
+        "snapshotSha256": "a906f9ebff5cef3dbf3802a79fbe98b7d827164189f0fe58c2728622907149e0",
         "damage": 100,
         "expected": {
           "id": "cure-disperse-ready",
           "anchor": {
-            "x": 3989.219970703125,
-            "y": 3.7799999713897705,
-            "z": -32.999996185302734,
-            "yaw": 0.000005148570226810704
+            "x": 3992.30859375,
+            "y": 0.7099999785423279,
+            "z": 0.9900358319282532,
+            "yaw": 0.9100120333938146
           },
           "gates": {},
           "racks": {
@@ -2524,14 +2032,14 @@
           "pickups": [],
           "removedPickups": [],
           "cure": false,
-          "bossHp": 1054.2000000000057,
+          "bossHp": 1118.718370968284,
           "bossMode": "close"
         },
         "observed": {
           "id": "cure-disperse-ready",
           "position": {
-            "x": 3989.219970703125,
-            "z": -32.999996185302734
+            "x": 3992.30859375,
+            "z": 0.9900358319282532
           },
           "gates": {},
           "racks": {
@@ -2556,7 +2064,7 @@
           "unexpectedPickups": [],
           "cure": false,
           "bossMode": "close",
-          "bossHp": 1054.2000000000057
+          "bossHp": 1118.718370968284
         },
         "positionError": 0,
         "gateMatch": true,
@@ -2568,8 +2076,8 @@
   ],
   "errors": [],
   "control": {
-    "observed": "6e53350b",
-    "control": "6e53350b",
+    "observed": "860d2999",
+    "control": "860d2999",
     "identical": true
   }
 }

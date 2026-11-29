@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L10",
   "tier": "low",
-  "sourceHash": "ab9ed2832cded8a26b381ea9d2637217b3ce9cb7cb8824c8d534407bc6fdb527",
-  "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
+  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
+  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
   "checks": [
     {
       "id": "L10-05",
@@ -46,7 +46,7 @@
         "authoredMacheteCount": 1
       },
       "target": "both racks fists-only; one machete ≤6 m, clear walk and sight; picked up within 1 s without health loss; no barn copy or respawn",
-      "status": "FAIL",
+      "status": "PASS",
       "tier": "low",
       "policy": "controlled-fixture",
       "receipt": "docs/reports/fix51-verify/receipts/L10-low-fixtures.json"
@@ -151,13 +151,11 @@
           "policy": "complete",
           "seed": 1,
           "completed": true,
-          "time": 1219.4166666666667,
-          "deaths": 1,
-          "kills": 23,
-          "damageTaken": 670.4153333333397,
-          "failures": {
-            "player-died": 1
-          },
+          "time": 1129.3,
+          "deaths": 0,
+          "kills": 9,
+          "damageTaken": 143,
+          "failures": {},
           "objectiveTimeline": [
             {
               "id": "crash",
@@ -165,23 +163,23 @@
             },
             {
               "id": "farmstead",
-              "t": 316.9
+              "t": 316.98333333333335
             },
             {
               "id": "restricted-zone",
-              "t": 471.73333333333335
+              "t": 471.81666666666666
             },
             {
               "id": "research-hangar",
-              "t": 529.1666666666666
+              "t": 529.25
             },
             {
               "id": "research",
-              "t": 566.1833333333333
+              "t": 566.2666666666667
             },
             {
               "id": "cure",
-              "t": 567.0833333333334
+              "t": 567.1666666666666
             },
             {
               "id": "research-exit",
@@ -189,35 +187,35 @@
             },
             {
               "id": "delivery-corridor",
-              "t": 610.75
+              "t": 611.1166666666667
             },
             {
               "id": "dispersal-complex",
-              "t": 999.1166666666667
+              "t": 782.8666666666667
             },
             {
               "id": "install",
-              "t": 1086.3833333333334
+              "t": 873.7166666666667
             },
             {
               "id": "hold",
-              "t": 1149.0166666666667
+              "t": 936.1166666666667
             },
             {
               "id": "mega",
-              "t": 1153.3333333333333
+              "t": 1060.45
             },
             {
               "id": "release",
-              "t": 1154.4166666666667
+              "t": 1064.3
             },
             {
               "id": "epilogue",
-              "t": 1219.4166666666667
+              "t": 1129.3
             },
             {
               "id": "credits",
-              "t": 1320.4166666666667
+              "t": 1230.3
             }
           ],
           "furthestObjective": "credits",
@@ -228,87 +226,87 @@
           "regions": [
             {
               "id": "crash-outskirts",
-              "seconds": 61.249999999997804,
-              "travelSeconds": 40.69999999999897,
-              "combatSeconds": 20.550000000000114,
+              "seconds": 61.26666666666447,
+              "travelSeconds": 37.63333333333248,
+              "combatSeconds": 23.633333333333272,
               "interactionSeconds": 0,
               "holdSeconds": 0,
               "epilogueSeconds": 0,
               "otherSeconds": 0,
-              "metres": 275.1647177687576
+              "metres": 275.23478229899206
             },
             {
               "id": "residential-fringe",
-              "seconds": 112.09999999999492,
-              "travelSeconds": 67.09999999999748,
-              "combatSeconds": 44.99999999999873,
+              "seconds": 112.16666666666158,
+              "travelSeconds": 95.5833333333292,
+              "combatSeconds": 16.583333333333673,
               "interactionSeconds": 0,
               "holdSeconds": 0,
               "epilogueSeconds": 0,
               "otherSeconds": 0,
-              "metres": 501.4226572002501
+              "metres": 501.6616223793541
             },
             {
               "id": "industrial-area",
               "seconds": 139.16666666666956,
-              "travelSeconds": 100.08333333332894,
-              "combatSeconds": 39.0833333333324,
+              "travelSeconds": 127.89999999999402,
+              "combatSeconds": 11.266666666666806,
               "interactionSeconds": 0,
               "holdSeconds": 0,
               "epilogueSeconds": 0,
               "otherSeconds": 0,
-              "metres": 624.8745819428156
+              "metres": 624.8959464124118
             },
             {
               "id": "military-zone",
               "seconds": 163.91666666668925,
-              "travelSeconds": 123.49999999999427,
-              "combatSeconds": 40.416666666665655,
+              "travelSeconds": 143.08333333333934,
+              "combatSeconds": 20.83333333333343,
               "interactionSeconds": 0,
               "holdSeconds": 0,
               "epilogueSeconds": 0,
               "otherSeconds": 0,
-              "metres": 736.0608607182918
+              "metres": 736.0722357522966
             },
             {
               "id": "research-campus",
-              "seconds": 161.60000000002074,
-              "travelSeconds": 93.28333333332932,
-              "combatSeconds": 33.46666666666605,
-              "interactionSeconds": 26.0999999999998,
+              "seconds": 161.91666666668766,
+              "travelSeconds": 99.78333333332895,
+              "combatSeconds": 27.316666666666396,
+              "interactionSeconds": 26.083333333333133,
               "holdSeconds": 0,
               "epilogueSeconds": 0,
-              "otherSeconds": 8.750000000000014,
-              "metres": 690.1419707018143
+              "otherSeconds": 8.733333333333347,
+              "metres": 689.9960609580038
             },
             {
               "id": "destroyed-corridor",
-              "seconds": 371.633333333324,
-              "travelSeconds": 261.9000000000905,
-              "combatSeconds": 107.33333333332853,
-              "interactionSeconds": 0.41666666666666663,
+              "seconds": 159.4833333333524,
+              "travelSeconds": 120.84999999999442,
+              "combatSeconds": 37.94999999999913,
+              "interactionSeconds": 0.6333333333333336,
               "holdSeconds": 0,
               "epilogueSeconds": 0,
-              "otherSeconds": 1.9833333333333312,
-              "metres": 2087.2314577634493
+              "otherSeconds": 0.05,
+              "metres": 1060.2079128406176
             },
             {
               "id": "dispersal-complex",
-              "seconds": 209.75000000005906,
-              "travelSeconds": 65.41666666666424,
-              "combatSeconds": 11.750000000000163,
-              "interactionSeconds": 0.6333333333333336,
-              "holdSeconds": 66.94999999999749,
+              "seconds": 331.3833333333606,
+              "travelSeconds": 73.56666666666378,
+              "combatSeconds": 5.416666666666653,
+              "interactionSeconds": 0.6666666666666671,
+              "holdSeconds": 186.73333333337408,
               "epilogueSeconds": 64.9999999999976,
               "otherSeconds": 0,
-              "metres": 523.7529720768059
+              "metres": 993.9381438861836
             }
           ],
-          "maxConcurrentInfected": 44,
+          "maxConcurrentInfected": 16,
           "collision": {
             "failures": 0,
             "pending": 0,
-            "admitted": 454,
+            "admitted": 183,
             "deferred": 0,
             "requests": [],
             "offenders": []
@@ -330,22 +328,22 @@
           },
           {
             "action": "weapon.hunting-rifle",
-            "tick": 2243,
+            "tick": 2283,
             "retained": true
           },
           {
             "action": "weapon.molotov",
-            "tick": 9345,
+            "tick": 9387,
             "retained": true
           },
           {
             "action": "weapon.nail-gun",
-            "tick": 12455,
+            "tick": 12500,
             "retained": true
           },
           {
             "action": "weapon.assault-rifle",
-            "tick": 20357,
+            "tick": 20402,
             "retained": true
           }
         ]
@@ -1040,10 +1038,12 @@
       "clause": "walk Mega immunity including direct rockets",
       "value": {
         "hp": 3000,
-        "remaining": 1780.0996681894294
+        "afterRockets": 1780.0996681894294,
+        "floorHp": 1532.7598046767657,
+        "recovered": 3000
       },
-      "target": "zero HP loss before installation",
-      "status": "FAIL",
+      "target": "before installation: alive, never below 50% HP under overwhelming fire, back to full within 20 s (PO 2026-11-29)",
+      "status": "PASS",
       "tier": "low",
       "policy": "controlled-fixture",
       "receipt": "docs/reports/fix51-verify/receipts/L10-low-fixtures.json"
@@ -1252,13 +1252,11 @@
         "policy": "complete",
         "seed": 1,
         "completed": true,
-        "time": 1219.4166666666667,
-        "deaths": 1,
-        "kills": 23,
-        "damageTaken": 670.4153333333397,
-        "failures": {
-          "player-died": 1
-        },
+        "time": 1129.3,
+        "deaths": 0,
+        "kills": 9,
+        "damageTaken": 143,
+        "failures": {},
         "objectiveTimeline": [
           {
             "id": "crash",
@@ -1266,23 +1264,23 @@
           },
           {
             "id": "farmstead",
-            "t": 316.9
+            "t": 316.98333333333335
           },
           {
             "id": "restricted-zone",
-            "t": 471.73333333333335
+            "t": 471.81666666666666
           },
           {
             "id": "research-hangar",
-            "t": 529.1666666666666
+            "t": 529.25
           },
           {
             "id": "research",
-            "t": 566.1833333333333
+            "t": 566.2666666666667
           },
           {
             "id": "cure",
-            "t": 567.0833333333334
+            "t": 567.1666666666666
           },
           {
             "id": "research-exit",
@@ -1290,35 +1288,35 @@
           },
           {
             "id": "delivery-corridor",
-            "t": 610.75
+            "t": 611.1166666666667
           },
           {
             "id": "dispersal-complex",
-            "t": 999.1166666666667
+            "t": 782.8666666666667
           },
           {
             "id": "install",
-            "t": 1086.3833333333334
+            "t": 873.7166666666667
           },
           {
             "id": "hold",
-            "t": 1149.0166666666667
+            "t": 936.1166666666667
           },
           {
             "id": "mega",
-            "t": 1153.3333333333333
+            "t": 1060.45
           },
           {
             "id": "release",
-            "t": 1154.4166666666667
+            "t": 1064.3
           },
           {
             "id": "epilogue",
-            "t": 1219.4166666666667
+            "t": 1129.3
           },
           {
             "id": "credits",
-            "t": 1320.4166666666667
+            "t": 1230.3
           }
         ],
         "furthestObjective": "credits",
@@ -1329,87 +1327,87 @@
         "regions": [
           {
             "id": "crash-outskirts",
-            "seconds": 61.249999999997804,
-            "travelSeconds": 40.69999999999897,
-            "combatSeconds": 20.550000000000114,
+            "seconds": 61.26666666666447,
+            "travelSeconds": 37.63333333333248,
+            "combatSeconds": 23.633333333333272,
             "interactionSeconds": 0,
             "holdSeconds": 0,
             "epilogueSeconds": 0,
             "otherSeconds": 0,
-            "metres": 275.1647177687576
+            "metres": 275.23478229899206
           },
           {
             "id": "residential-fringe",
-            "seconds": 112.09999999999492,
-            "travelSeconds": 67.09999999999748,
-            "combatSeconds": 44.99999999999873,
+            "seconds": 112.16666666666158,
+            "travelSeconds": 95.5833333333292,
+            "combatSeconds": 16.583333333333673,
             "interactionSeconds": 0,
             "holdSeconds": 0,
             "epilogueSeconds": 0,
             "otherSeconds": 0,
-            "metres": 501.4226572002501
+            "metres": 501.6616223793541
           },
           {
             "id": "industrial-area",
             "seconds": 139.16666666666956,
-            "travelSeconds": 100.08333333332894,
-            "combatSeconds": 39.0833333333324,
+            "travelSeconds": 127.89999999999402,
+            "combatSeconds": 11.266666666666806,
             "interactionSeconds": 0,
             "holdSeconds": 0,
             "epilogueSeconds": 0,
             "otherSeconds": 0,
-            "metres": 624.8745819428156
+            "metres": 624.8959464124118
           },
           {
             "id": "military-zone",
             "seconds": 163.91666666668925,
-            "travelSeconds": 123.49999999999427,
-            "combatSeconds": 40.416666666665655,
+            "travelSeconds": 143.08333333333934,
+            "combatSeconds": 20.83333333333343,
             "interactionSeconds": 0,
             "holdSeconds": 0,
             "epilogueSeconds": 0,
             "otherSeconds": 0,
-            "metres": 736.0608607182918
+            "metres": 736.0722357522966
           },
           {
             "id": "research-campus",
-            "seconds": 161.60000000002074,
-            "travelSeconds": 93.28333333332932,
-            "combatSeconds": 33.46666666666605,
-            "interactionSeconds": 26.0999999999998,
+            "seconds": 161.91666666668766,
+            "travelSeconds": 99.78333333332895,
+            "combatSeconds": 27.316666666666396,
+            "interactionSeconds": 26.083333333333133,
             "holdSeconds": 0,
             "epilogueSeconds": 0,
-            "otherSeconds": 8.750000000000014,
-            "metres": 690.1419707018143
+            "otherSeconds": 8.733333333333347,
+            "metres": 689.9960609580038
           },
           {
             "id": "destroyed-corridor",
-            "seconds": 371.633333333324,
-            "travelSeconds": 261.9000000000905,
-            "combatSeconds": 107.33333333332853,
-            "interactionSeconds": 0.41666666666666663,
+            "seconds": 159.4833333333524,
+            "travelSeconds": 120.84999999999442,
+            "combatSeconds": 37.94999999999913,
+            "interactionSeconds": 0.6333333333333336,
             "holdSeconds": 0,
             "epilogueSeconds": 0,
-            "otherSeconds": 1.9833333333333312,
-            "metres": 2087.2314577634493
+            "otherSeconds": 0.05,
+            "metres": 1060.2079128406176
           },
           {
             "id": "dispersal-complex",
-            "seconds": 209.75000000005906,
-            "travelSeconds": 65.41666666666424,
-            "combatSeconds": 11.750000000000163,
-            "interactionSeconds": 0.6333333333333336,
-            "holdSeconds": 66.94999999999749,
+            "seconds": 331.3833333333606,
+            "travelSeconds": 73.56666666666378,
+            "combatSeconds": 5.416666666666653,
+            "interactionSeconds": 0.6666666666666671,
+            "holdSeconds": 186.73333333337408,
             "epilogueSeconds": 64.9999999999976,
             "otherSeconds": 0,
-            "metres": 523.7529720768059
+            "metres": 993.9381438861836
           }
         ],
-        "maxConcurrentInfected": 44,
+        "maxConcurrentInfected": 16,
         "collision": {
           "failures": 0,
           "pending": 0,
-          "admitted": 454,
+          "admitted": 183,
           "deferred": 0,
           "requests": [],
           "offenders": []
@@ -1431,22 +1429,22 @@
         },
         {
           "action": "weapon.hunting-rifle",
-          "tick": 2243,
+          "tick": 2283,
           "retained": true
         },
         {
           "action": "weapon.molotov",
-          "tick": 9345,
+          "tick": 9387,
           "retained": true
         },
         {
           "action": "weapon.nail-gun",
-          "tick": 12455,
+          "tick": 12500,
           "retained": true
         },
         {
           "action": "weapon.assault-rifle",
-          "tick": 20357,
+          "tick": 20402,
           "retained": true
         }
       ]
