@@ -1,11 +1,12 @@
-import { Box3, Frustum, DataTexture, RGBAFormat, type Texture, Group, InstancedMesh, Mesh, SphereGeometry, Matrix4, MeshBasicNodeMaterial, PlaneGeometry, Vector3, NoToneMapping, SRGBColorSpace, type PerspectiveCamera } from 'three/webgpu';
-import { color as colorNode, vec4, renderOutput, uniform, texture, viewportUV, Fn, Discard } from 'three/tsl';
+import { Box3, Color, Frustum, DataTexture, RGBAFormat, type Texture, Group, InstancedBufferAttribute, InstancedMesh, Mesh, SphereGeometry, Matrix4, MeshBasicNodeMaterial, PlaneGeometry, Vector3, NoToneMapping, SRGBColorSpace, type PerspectiveCamera } from 'three/webgpu';
+import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard } from 'three/tsl';
 import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
 import { infectedDefinitions } from '../data/infected';
 import { healthBarColors, healthFraction, nightHealthBarGains } from '../ui/health';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { SimWorld } from '../sim/world/SimWorld';
 import { pickBodies } from './characters/PickBodies';
+import { staticInstanceAttributes } from './StaticInstanceAttributes';
 
 /** PO #26: all five L5 followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;
@@ -61,8 +62,9 @@ export class HealthBars extends Group {
   private readonly followerMeshes: InstancedMesh[];
   private readonly unoccluded = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat);
   private readonly courierMask = texture(this.unoccluded);
-  private readonly outlineGain = uniform(1);
-  private readonly fillGain = uniform(1);
+  private readonly material: MeshBasicNodeMaterial;
+  private readonly layerColors = new Map<InstancedMesh, { color: Color; gain: 'outline' | 'fill' | null }>();
+  private readonly gains = [NaN, NaN];
   private readonly bounds = new Box3();
   private readonly projection = new Matrix4();
   private readonly frustum = new Frustum();
@@ -93,26 +95,43 @@ export class HealthBars extends Group {
       this.chips.set(e.id, { last: current, from: chip && world.tick - chip.at < bossChipHoldTicks + bossChipFadeTicks ? Math.max(chip.from, previous) : previous, at: world.tick });
     });
     this.megaWeakSpot.visible = false; this.megaWeakSpot.renderOrder = 95; this.add(this.megaWeakSpot);
+    // One material for every layer: the layer colour (with its night gain) is a per-instance
+    // attribute, so all seven bar batches share one node build per pass (StaticInstanceAttributes).
+    const material = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+    material.userData.batchFeatures = 'health-bars';
+    // Convert each bar fragment directly; a full-screen output transform would overwrite the game image.
+    material.fragmentNode = Fn(() => {
+      // The foreground courier also occludes world bars behind her face/body.
+      Discard(this.courierMask.sample(viewportUV).a.lessThan(.5));
+      return renderOutput(vec4(attribute('_placementColor', 'vec3'), 1), NoToneMapping, SRGBColorSpace);
+    })();
+    this.material = material;
     const makeMeshes = (colors: readonly string[]) => colors.map((color, i) => {
-      const material = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, toneMapped: false, fog: false });
-      // Convert each bar fragment directly; a full-screen output transform would overwrite the game image.
-      material.fragmentNode = Fn(() => {
-        // The foreground courier also occludes world bars behind her face/body.
-        Discard(this.courierMask.sample(viewportUV).a.lessThan(.5));
-        return renderOutput(vec4(colorNode(color).mul(i === 0 ? this.outlineGain : i === 2 ? this.fillGain : 1), 1), NoToneMapping, SRGBColorSpace);
-      })();
       const mesh = new InstancedMesh(new PlaneGeometry(1, 1), material, 400);
+      mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(400 * 3), 3);
+      this.layerColors.set(mesh, { color: new Color(color), gain: i === 0 ? 'outline' : i === 2 ? 'fill' : null });
+      staticInstanceAttributes(mesh);
       mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 100 + i; this.add(mesh); return mesh;
     });
     this.enemyMeshes = makeMeshes([healthBarColors.outline, healthBarColors.background, healthBarColors.fill, '#ffd45a']);
     this.followerMeshes = makeMeshes([healthBarColors.survivorOutline, healthBarColors.survivorBackground, healthBarColors.survivorFill]);
+    this.tint(1, 1);
+  }
+  /** Writes each layer's (linear) colour times its night gain into every instance. */
+  private tint(outline: number, fill: number): void {
+    if (outline === this.gains[0] && fill === this.gains[1]) return;
+    this.gains[0] = outline; this.gains[1] = fill;
+    for (const [mesh, layer] of this.layerColors) {
+      const gain = layer.gain === 'outline' ? outline : layer.gain === 'fill' ? fill : 1, colors = mesh.instanceColor!;
+      for (let i = 0; i < colors.count; i++) colors.setXYZ(i, layer.color.r * gain, layer.color.g * gain, layer.color.b * gain);
+      colors.needsUpdate = true;
+    }
   }
   update(camera: PerspectiveCamera, width: number, height: number, occluded?: (target: Vector3) => boolean, cityNight = false): void {
     const mega = this.world.scenario === 'L10' ? this.world.megaPursuit?.entity() : null;
     this.megaWeakSpot.visible = !!mega && mega.health.current > 0 && !mega.hidden && !mega.infected?.hidden && !!this.world.missions?.state.states['cure-installed'] && (!!mega.infected?.megaArmourBroken || (mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaPhase === 3);
     if (mega && this.megaWeakSpot.visible) { const p = mega.transform; this.megaWeakSpot.position.set(p.x - Math.cos(p.yaw) * .55, p.y + 1.05, p.z + Math.sin(p.yaw) * .55); this.megaWeakSpot.scale.setScalar(.9 + .15 * Math.sin(this.world.tick / 6)); }
-    this.outlineGain.value = cityNight ? nightHealthBarGains.outline : 1;
-    this.fillGain.value = cityNight ? nightHealthBarGains.fill : 1;
+    this.tint(cityNight ? nightHealthBarGains.outline : 1, cityNight ? nightHealthBarGains.fill : 1);
     if (__QA_HOOKS__) this.probes.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.count = 0;
     if (this.world.l7Departure?.cinematic || this.world.storyLock || this.world.missions?.state.cinematic || this.world.missions?.state.epilogue) return;
@@ -234,5 +253,5 @@ export class HealthBars extends Group {
   setCourierMask(mask?: Texture): void { this.courierMask.value = mask ?? this.unoccluded; }
   get count(): number { return this.enemyMeshes[0].count + this.followerMeshes[1].count; }
   snapshot() { return { count: this.probes.length || this.count, draws: [...this.enemyMeshes, ...this.followerMeshes].filter(mesh => mesh.count).length, bars: this.probes }; }
-  dispose(): void { this.stopHit(); for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) { layer.geometry.dispose(); (layer.material as MeshBasicNodeMaterial).dispose(); } this.megaWeakSpot.geometry.dispose(); this.megaWeakSpot.material.dispose(); this.unoccluded.dispose(); this.clear(); }
+  dispose(): void { this.stopHit(); for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.geometry.dispose(); this.material.dispose(); this.megaWeakSpot.geometry.dispose(); this.megaWeakSpot.material.dispose(); this.unoccluded.dispose(); this.clear(); }
 }

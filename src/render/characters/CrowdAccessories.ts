@@ -7,6 +7,7 @@ import { attribute, float, instanceColor } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crowdShirt, crowdVertexLayout, resolveCrowdAppearance, crowdAccessoryIds } from './CrowdAppearance';
 import { batchRigidParts } from './batchRigidParts';
+import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 import { AssetRegistry } from '../../assets/registry';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import { hairTones, crowdAppearance } from '../../data/crowdAppearance';
@@ -144,9 +145,18 @@ export class CrowdAccessories extends Group {
   init(): Promise<void> {
     return this.loading ??= Promise.all(this.ids.flatMap(id => (['lod0', 'lod1'] as const).map(lod => this.load(id, lod)))).then(() => undefined);
   }
+  /** One material for every accessory batch. Per-draw placement attributes (StaticInstanceAttributes)
+   * let all 24 hair/hat batches share one node build instead of one per accessory and LOD. */
+  private sharedMaterial?: MeshLambertNodeMaterial;
+  private material(): MeshLambertNodeMaterial {
+    if (!this.sharedMaterial) {
+      const material = this.sharedMaterial = this.shading?.shaded(attribute('color', 'vec3').mul(instanceColor), undefined, undefined, undefined, undefined, float(0), undefined, undefined, attribute('_crowdThreat', 'float')) ?? new MeshLambertNodeMaterial({ vertexColors: true });
+      livingStencil(material); material.userData.batchFeatures = 'crowd-accessories';
+    }
+    return this.sharedMaterial;
+  }
   private async load(id: string, lod: 'lod0' | 'lod1'): Promise<void> {
-    const material = this.shading?.shaded(attribute('color', 'vec3').mul(instanceColor), undefined, undefined, undefined, undefined, float(0), undefined, undefined, attribute('_crowdThreat', 'float')) ?? new MeshLambertNodeMaterial({ vertexColors: true });
-    livingStencil(material);
+    const material = this.material();
     let geometry: BufferGeometry;
     if (id.startsWith('acc.placeholder-')) {
       geometry = new BoxGeometry(.27, id.endsWith('hair') ? .1 : .06, .28); geometry.translate(0, .4, 0);
@@ -195,7 +205,8 @@ export class CrowdAccessories extends Group {
     mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.receiveShadow = true;
     mesh.instanceMatrix.setUsage(StreamDrawUsage);
     mesh.setColorAt(0, new Color(1, 1, 1)); mesh.instanceColor!.setUsage(StreamDrawUsage);
-    if (this.disposed) { geometry.dispose(); material.dispose(); mesh.dispose(); return; }
+    if (this.disposed) { geometry.dispose(); mesh.dispose(); return; }
+    if (staticInstanceAttributes(mesh)) geometry.dispose();
     this.batches.set(`${id}:${lod}`, mesh); this.add(mesh);
   }
   begin(): void { this.infectedBatches.clear(); this.frameLooks.clear(); this.resolvingFrame = true; for (const mesh of this.batches.values()) { mesh.count = 0; mesh.visible = false; } }
@@ -351,9 +362,9 @@ export class CrowdAccessories extends Group {
       mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16); mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.clearUpdateRanges(); mesh.instanceColor!.addUpdateRange(0, mesh.count * 3); mesh.instanceColor!.needsUpdate = true; }
   }
   snapshot() { return [...this.batches].map(([id, mesh]) => {
-    const raw = crowdVertexLayout(mesh.geometry, mesh.instanceMatrix), buffers = raw.buffers + Number(!!mesh.instanceColor), locations = raw.locations + Number(!!mesh.instanceColor);
+    const raw = crowdVertexLayout(mesh.geometry, mesh.instanceMatrix), implicitColor = Number(!!mesh.instanceColor && !mesh.geometry.hasAttribute('_placementColor')), buffers = raw.buffers + implicitColor, locations = raw.locations + implicitColor;
     return { id, instances: mesh.count, draws: mesh.count ? 1 : 0, triangles: mesh.count * (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3,
       layout: { buffers, locations, webgpu: buffers <= 8, webgl2: locations <= 16 } };
   }); }
-  dispose(): void { this.infectedBatches.clear(); this.resolvingFrame = false; this.frameLooks.clear(); this.disposed = true; for (const mesh of this.batches.values()) { mesh.geometry.dispose(); (mesh.material as MeshLambertNodeMaterial).dispose(); mesh.dispose(); } void this.registry.dispose(); this.batches.clear(); for (const geometry of this.corpseSources.values()) { (geometry.userData.corpseAccessory as BufferGeometry|undefined)?.dispose(); geometry.dispose(); } this.corpseSources.clear(); this.clear(); }
+  dispose(): void { this.infectedBatches.clear(); this.resolvingFrame = false; this.frameLooks.clear(); this.disposed = true; for (const mesh of this.batches.values()) { mesh.geometry.dispose(); mesh.dispose(); } this.sharedMaterial?.dispose(); void this.registry.dispose(); this.batches.clear(); for (const geometry of this.corpseSources.values()) { (geometry.userData.corpseAccessory as BufferGeometry|undefined)?.dispose(); geometry.dispose(); } this.corpseSources.clear(); this.clear(); }
 }

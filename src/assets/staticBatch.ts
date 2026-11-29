@@ -319,6 +319,17 @@ export function staticBatchMaterial(materials: Materials | undefined, emissive: 
   const cacheKey = materials && cache ? `${+emissive}:${+lit}:${+anchors}:${+hasSurface}:${+hasWindows}:${+world}:${+foliage}:${groundLayer}` : undefined;
   const cached = cacheKey ? cache!.get(cacheKey) : undefined;
   if (cached) return cached;
+  // Ground layers differ only in polygon offset (render state, not shader): reuse the layer-0 graph and its uniforms,
+  // so each terrain layer does not compile its own identical node build.
+  if (cacheKey && groundLayer > 0 && !foliage) {
+    const base = staticBatchMaterial(materials, emissive, lit, anchors, hasSurface, hasWindows, world, foliage, cache, 0);
+    if (base instanceof PaletteMaterial) {
+      const layered = groundDepth(base.frozenCopy(), groundLayer);
+      layered.name = base.name;
+      cache!.set(cacheKey, layered);
+      return layered;
+    }
+  }
   const base = materials && world ? varying(materials.sample(attribute('_palette', 'float')), 'worldPaletteColor').mul(emissive && !lit && !anchors ? .08 : 1) : attribute('color', 'vec3');
   const local = attribute('_light', 'float'), power = materials ? materials.lamps.sample(local.lessThan(0).select(0, attribute('_lightBase', 'float').greaterThan(0).select(attribute('_lightBase', 'float').add(local), 0))) : undefined;
   const view = cameraPosition.sub(positionWorld).normalize(), tangent = vec3(0, 1, 0).cross(normalWorld).normalize();

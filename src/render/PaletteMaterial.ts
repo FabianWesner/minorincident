@@ -10,6 +10,9 @@ import { bloodSplatMask, cloudShadowMask, noise, surfaceDetail } from './Surface
 import { seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull } from './SeeThrough';
 import { hashArray, hashString } from 'three/src/nodes/core/NodeUtils.js';
 
+/** Node cache keys use node ids: one shared mask lets every placement batch share its shadow and beauty builds. */
+let placementShadowMask: Node | undefined;
+
 /** Palette-sampled Lambert node material with Bruno's captured drop-shadow, core shade and terrain bounce. */
 export class PaletteMaterial extends MeshLambertNodeMaterial {
   // Material-local values are identical across its meshes during one render.
@@ -357,7 +360,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     this.userData.seeThrough = enabled;
     // The selected building's full shadow would remain an opaque slab after
     // its surfaces fade. Sibling instances retain their ordinary shadows.
-    this.maskShadowNode = enabled === 'placement' ? attribute('_occluder', 'float').lessThan(2.5) : null;
+    this.maskShadowNode = enabled === 'placement' ? placementShadowMask ??= attribute('_occluder', 'float').lessThan(2.5) : null;
     const mode = this.weatherMode; this.weatherMode = -1; this.setWeatherMode(mode);
     return this;
   }

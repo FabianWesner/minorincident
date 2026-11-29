@@ -158,6 +158,8 @@ for (let run = 0; run < Number(count); run++) {
       await page.waitForTimeout(2500);
     }
     if (process.env.LOAD_SHOT) await page.screenshot({ path: `${out}/${label}.png` });
+    // Diagnostic (add scenelab=1 to LOAD_EXTRA_QUERY): evaluate a script file's expression in the loaded page (window.__SCENE__.game).
+    if (process.env.LOAD_EVAL) writeFileSync(`${out}/${label}-eval.json`, JSON.stringify(await page.evaluate(readFileSync(process.env.LOAD_EVAL, 'utf8')), null, 1));
     const result = await page.evaluate<Record<string, unknown>>(`(() => {
       const p = window.__coldLoad;
       return { ...p, settingsQuality: JSON.parse(localStorage.getItem('minor-incident.ui.v1') || '{}').quality, bundle: document.querySelector('script[type=module][src]')?.src, ms: p.done - p.start, maxFrameMs: Math.max(0, ...p.frames.map(f => f.ms)),

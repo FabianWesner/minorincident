@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, BufferAttribute, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, MeshLambertNodeMaterial, Vector3, type BufferGeometry } from 'three/webgpu';
+import { Box3, BoxGeometry, BufferAttribute, Color, CylinderGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshLambertNodeMaterial, Vector3, type BufferGeometry, type NodeMaterial } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute } from 'three/tsl';
 import type { AssetRegistry } from '../../assets/registry';
@@ -6,6 +6,7 @@ import { longGunHolds } from '../characters/GunAim';
 import type { Materials } from '../Materials';
 import { crowdWeaponAssets, crowdWeaponGeometry, isCrowdGun, type CrowdGun } from './crowdWeapons';
 import type { CivilianProp } from '../../sim/npc/types';
+import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
 export const cupSocket: [number, number, number] = [.035, -.095, -.07];
@@ -20,6 +21,11 @@ export class RoutineProps extends Group {
   readonly aiming = new Map<number, { until: number; direction: { x: number; y?: number; z: number } }>();
   private readonly weaponMuzzles = new Map<CrowdGun, Vector3>();
   private readonly meshes = new Map<CivilianProp | 'hmg', InstancedMesh>();
+  /** Authored geometry per prop: a grown batch re-derives its placement geometry from it. */
+  private readonly sources = new Map<CivilianProp | 'hmg', BufferGeometry>();
+  /** One vertex-colour material for every prop and weapon. Per-draw placement attributes
+   * (StaticInstanceAttributes) let all batches share one node build per pass instead of one per prop. */
+  private readonly material: NodeMaterial;
   private readonly gripMatrix = new Matrix4();
   private readonly droppedMatrix = new Matrix4();
   private readonly droppedTilt = new Matrix4().makeRotationZ(-Math.PI / 2);
@@ -28,8 +34,10 @@ export class RoutineProps extends Group {
   private readonly contactPool: RoutineProps['contacts'] = [];
   private readonly gunPool: (RoutineProps['guns'][number] & { muzzle: Vector3 })[] = [];
   private readonly probeHands = __QA_HOOKS__ && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
-  constructor(private readonly shading?: Materials) {
+  constructor(shading?: Materials) {
     super(); this.name = 'morning-props';
+    this.material = shading?.shaded(attribute('color', 'vec3')) ?? new MeshLambertNodeMaterial({ vertexColors: true });
+    this.material.userData.batchFeatures = 'routine-props';
     const part = (geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0) => {
       geometry.translate(x, y, z); const rgb = new Color(color), count = geometry.getAttribute('position').count;
       const values = new Float32Array(count * 3); for (let i = 0; i < count; i++) values.set(rgb.toArray(), i * 3);
@@ -60,10 +68,16 @@ export class RoutineProps extends Group {
     for (const [name, parts] of Object.entries(shapes)) {
       if (!parts.length) continue;
       const geometry = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); geometry.computeBoundingBox();
-      const material = shading?.shaded(attribute('color', 'vec3')) ?? new MeshLambertNodeMaterial({ vertexColors: true });
-      const mesh = new InstancedMesh(geometry, material, 128); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true;
-      this.meshes.set(name as CivilianProp, mesh); this.add(mesh);
+      this.batch(name as CivilianProp, geometry, 128);
     }
+  }
+  private batch(prop: CivilianProp | 'hmg', geometry: BufferGeometry, capacity: number, name?: string): InstancedMesh {
+    const mesh = new InstancedMesh(geometry, this.material, capacity); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true;
+    if (name) mesh.name = name;
+    // White identity tint: the shared placement layout carries a colour attribute.
+    mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3).fill(1), 3);
+    staticInstanceAttributes(mesh);
+    this.sources.set(prop, geometry); this.meshes.set(prop, mesh); this.add(mesh); return mesh;
   }
   /** Shared registry and one owned vertex-colour batch per authored weapon. */
   async init(registry: Pick<AssetRegistry, 'loadAsset'>): Promise<void> {
@@ -72,9 +86,7 @@ export class RoutineProps extends Group {
     for (const [index, [prop, id]] of entries.entries()) {
       const root = roots[index];
       const { geometry, muzzle } = crowdWeaponGeometry(root, longGunHolds[id]?.scale ?? .8);
-      const material = this.shading?.shaded(attribute('color', 'vec3')) ?? new MeshLambertNodeMaterial({ vertexColors: true });
-      const mesh = new InstancedMesh(geometry, material, 128); mesh.name = id; mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true;
-      this.meshes.set(prop as CrowdGun, mesh); this.weaponMuzzles.set(prop as CrowdGun, muzzle); this.add(mesh);
+      this.batch(prop as CrowdGun, geometry, 128, id); this.weaponMuzzles.set(prop as CrowdGun, muzzle);
     }
   }
   begin(): void { this.contacts.length = 0; this.guns.length = 0; this.muzzles.clear(); for (const mesh of this.meshes.values()) mesh.count = 0; }
@@ -115,10 +127,9 @@ export class RoutineProps extends Group {
   place(prop: CivilianProp | 'hmg', matrix: Matrix4): void {
     let mesh = this.meshes.get(prop)!;
     if (mesh.count === mesh.instanceMatrix.count) {
-      const grown = new InstancedMesh(mesh.geometry, mesh.material, mesh.count * 2);
-      grown.instanceMatrix.array.set(mesh.instanceMatrix.array); grown.count = mesh.count;
-      grown.frustumCulled = false; grown.castShadow = true;
-      this.remove(mesh); mesh.dispose(); this.add(grown); this.meshes.set(prop, grown); mesh = grown;
+      this.remove(mesh); mesh.geometry.dispose(); mesh.dispose();
+      const grown = this.batch(prop, this.sources.get(prop)!, mesh.count * 2, mesh.name || undefined);
+      grown.instanceMatrix.array.set(mesh.instanceMatrix.array); grown.count = mesh.count; mesh = grown;
     }
     mesh.setMatrixAt(mesh.count++, matrix);
   }
@@ -129,5 +140,9 @@ export class RoutineProps extends Group {
     pose.setPosition(at.x, at.y - floor + .015, at.z); this.place(prop, pose);
   }
   finish(): void { for (const mesh of this.meshes.values()) if (mesh.count) mesh.instanceMatrix.needsUpdate = true; }
-  dispose(): void { for (const mesh of this.meshes.values()) { mesh.geometry.dispose(); (mesh.material as MeshLambertNodeMaterial).dispose(); mesh.dispose(); } this.clear(); }
+  dispose(): void {
+    for (const mesh of this.meshes.values()) { mesh.geometry.dispose(); mesh.dispose(); }
+    for (const geometry of this.sources.values()) geometry.dispose();
+    this.material.dispose(); this.clear();
+  }
 }
