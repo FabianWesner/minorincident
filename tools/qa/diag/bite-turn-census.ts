@@ -9,7 +9,7 @@ import { storyProtected, isCorgi } from '../../../src/sim/npc/storyProtection';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 
 const dir = 'docs/reports/bite-turn-census/data';
-type Outcome = 'pre-placed-corpse' | 'turned' | 'killed-at-cap' | 'died-no-turn' | 'killed-while-turning' | 'removed' | 'alive-wounded' | 'alive-attacked' | 'alive-untouched';
+type Outcome = 'pre-placed-corpse' | 'turned' | 'killed-at-cap' | 'cap-timeout' | 'died-no-turn' | 'killed-while-turning' | 'removed' | 'alive-wounded' | 'alive-attacked' | 'alive-untouched';
 interface Rec {
   id: number; role: string; firstTick: number; attacks: { tick: number; kind: string; src: string; srcArch: string; amount?: number; protected: boolean; turns?: boolean; dir?: string }[];
   infectionTick?: number; turnedTick?: number; deadTick?: number; removedTick?: number; pos?: [number, number]; hpMin: number; scripted?: boolean; pre?: boolean;
@@ -83,6 +83,7 @@ export async function census(level: RunnerLevel, policy: 'bot' | 'passive', seed
     else if (r.turnedTick !== undefined) outcome = 'turned';
     else if (r.deadTick !== undefined) {
       if (capBite.has(r.id)) { outcome = 'killed-at-cap'; cause = 'infected cap (bite turns=false)'; }
+      else if (r.infectionTick !== undefined && /Outbreak.(transform|rise)/.test(finStack.get(r.id) ?? '')) { outcome = 'cap-timeout'; cause = 'waited 30 s at the full infected cap, no slot freed'; }
       else if (r.infectionTick !== undefined) { outcome = 'killed-while-turning'; const h = hits.get(r.id); cause = h ? `${h.type}/${h.action} from #${h.src} (${who(h.src)}) ${((r.deadTick! - h.tick) / 60).toFixed(1)}s before` : `no damage attempt; finished via ${finStack.get(r.id) ?? '?'}`; }
       else {
         outcome = 'died-no-turn'; const h = hits.get(r.id), near = h && r.deadTick - h.tick <= 90;
@@ -102,7 +103,7 @@ export async function census(level: RunnerLevel, policy: 'bot' | 'passive', seed
 function table() {
   const files = readdirSync(dir).filter(f => f.endsWith('.json')).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const out: string[] = [];
-  const cols: Outcome[] = ['pre-placed-corpse', 'turned', 'killed-at-cap', 'killed-while-turning', 'died-no-turn', 'alive-wounded', 'alive-attacked', 'removed', 'alive-untouched'];
+  const cols: Outcome[] = ['pre-placed-corpse', 'turned', 'killed-at-cap', 'cap-timeout', 'killed-while-turning', 'died-no-turn', 'alive-wounded', 'alive-attacked', 'removed', 'alive-untouched'];
   for (const f of files) {
     const d = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')); const roles = new Map<string, Record<string, number>>();
     for (const r of d.rows) { r.role = r.role.replace(/\(.*\)/, ''); const m = roles.get(r.role) ?? {}; m[r.outcome] = (m[r.outcome] ?? 0) + 1; if (r.outcome === 'turned' && r.scripted) m.scripted = (m.scripted ?? 0) + 1; if (r.attacked && r.protectedOnly) m.protectedAttacked = (m.protectedAttacked ?? 0) + 1; roles.set(r.role, m); }

@@ -12,7 +12,7 @@ import { spawnSetPiece } from './L4Spectacle';
 import type { EntitySnapshot, Transform } from '../world/types';
 import type { NavGrid } from '../ai/NavGrid';
 import type { Point, ZooSpecies } from '../npc/types';
-import { Outbreak } from '../outbreak/Outbreak';
+import { Outbreak, ownsTurnSlot } from '../outbreak/Outbreak';
 import { zooStaffLook } from '../../data/zooStaff';
 import { readyCarriedAlly, allyState, updateAlly } from '../outbreak/Allies';
 import type { HouseEmergence } from '../outbreak/HouseEmergence';
@@ -525,7 +525,7 @@ export class LevelEightZoo {
     if (!this.breached) this.guide();
     else this.trySeal();
     this.story();
-    let pending = 0; for (const e of w.entities.iterate()) if (e.infection && !e.infected) pending++;
+    let pending = 0; for (const e of w.entities.iterate()) if (ownsTurnSlot(e)) pending++;
     ai.director.pendingTurns = pending;
     if (!this.breached && t - s.startedAt >= this.calmTicks()) {
       s.breachedAt = t; s.nextWave = t + 600;
