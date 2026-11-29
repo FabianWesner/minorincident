@@ -630,7 +630,7 @@ export class Outbreak {
    * Announced/authored arrivals keep their `reserved` slots (L2 route crowd, L4 cohorts, L6 breaches, L1 garage house);
    * a turn waits behind them (transform). L1's house reservation only binds once the house is picked, and L2's two
    * firefighters may use every slot during the rescue window, as before. */
-  private riseSlot(victim: EntitySnapshot): boolean {
+  private riseSlot(victim: EntitySnapshot, check = false): boolean {
     const ai = this.world.infected!;
     const l2 = this.world.missions?.state.l2;
     const rescueTurns = !!l2?.doorsOpenAt && this.world.tick - l2.doorsOpenAt <= 90 * 60;
@@ -643,8 +643,12 @@ export class Outbreak {
     const authored = this.world.scenario === 'L1' && !this.world.missions?.state.l1?.house?.house ? 0 : ai.director.reserved;
     const reserved = rescueTurns && l2!.crewIds.includes(victim.id) ? 0 : authored + crewSlots;
     if (!ai.pool.length) return false;
-    const count = ai.director.count, limit = ai.director.cap - reserved;
+    // Other transformations already own their future slot (living + reserved + pending turns stay within the cap, L4-04).
+    let count = ai.director.count;
+    for (const e of this.world.entities.iterate()) if (e !== victim && ownsTurnSlot(e)) count++;
+    const limit = ai.director.cap - reserved;
     if (count < limit) return true;
+    if (check) return false;
     if (count - 1 < limit && this.yieldDownedSlot()) return true;
     // L1 streets: swap with an idle street infected far off-screen (the count stays where it is).
     return count <= limit && this.retireForTurn();
@@ -735,6 +739,8 @@ export class Outbreak {
     e.infection = { entityId: e.id, progress: 0, phase: 'stagger', tier: e.appearance?.tier ?? 'average', startedTick: tick, endsTick: tick + total, biteSourceId: sourceId };
     const c = e.civilian!; c.veins = 0; c.eyesGlow = false; c.attacker = sourceId;
     if (c.state !== 'bitten') this.state(e, 'bitten', ticks(phaseS.stagger)); else c.until = tick + ticks(phaseS.stagger);
+    // No room at the bite: the body turns but waits for a slot without owning one (authored arrivals stay ahead).
+    if (!this.riseSlot(e, true)) e.infection.holdUntil = e.infection.endsTick + ticks(holdS);
     this.world.events.emit({ type: 'outbreak.infection', tick, entityId: e.id, phase: 'stagger', progress: 0 });
     // Once the flamingo fight is active, a remaining authored bird turns in
     // place without a collapse/rise that reads like a killed bird returning.
