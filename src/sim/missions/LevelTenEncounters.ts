@@ -7,6 +7,7 @@ import { cureEncounters, curePaceEncounters, cureEncounterSlots, cureEncounterSp
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from '../../levels/L10/alphaContracts';
 import { cureCorgiToy, insideCureHangar } from '../../data/l10Story';
 import type { SimWorld } from '../world/SimWorld';
+import { respawnRule } from './Respawn';
 import type { EntitySnapshot } from '../world/types';
 
 /** A slot whose member died on a discarded retry timeline: consumed for the run, never re-spawned. Never a valid entity id. */
@@ -29,7 +30,8 @@ const pacedWaveLiving = 2;
 const assaultWavePeriod = 240;
 /** The staged opening cohort gets one full half-minute to meet the courier before charging. */
 const prechargeAssaultDelay = 1800;
-interface CarriedMember { archetype: string; x: number; z: number; group: string; region: CureRegion }
+/** `engaged`: stood within the respawn pursuit ring of the courier when she died (one of her killers). */
+interface CarriedMember { archetype: string; x: number; z: number; group: string; region: CureRegion; engaged: boolean }
 export interface CureEncounterState {
   finaleEntry?: HouseEmergence; finaleEntryNext?: number; finaleEntrySlot?: boolean;
   farmScares?: FarmScareState; toy?: number; convoyBarrels?: number[]; convoyCrates?: number[]; convoySupplies?: Record<string, number>;
@@ -63,6 +65,8 @@ export class LevelTenEncounters {
   /** Slot keys as they stood at the death; only these are consumed by the following restore. */
   private readonly deathLedger = new Set<string>();
   private died = false;
+  /** The respawn's cleared ring: carried members are not re-admitted inside it until its pursuit delay ends. */
+  private retryHold: { x: number; z: number; radius: number; until: number } | null = null;
   state: CureEncounterState = { spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 };
   constructor(private readonly world: SimWorld) {
     world.events.on('telegraph', event => {
@@ -108,13 +112,15 @@ export class LevelTenEncounters {
       // Survivors still waiting for admission must survive another retry.
       this.deathLedger.clear();
       const sleeping = new Map([...this.world.chunks?.inactiveEntities() ?? []].map(actor => [actor.id, actor]));
+      const courier = this.world.entities.get(1)!.transform;
       for (const [key, id] of Object.entries(this.state.spawned)) {
         if (key.startsWith('dispersal-assault:')) continue;
         this.deathLedger.add(key);
         const actor = this.world.entities.get(id) ?? sleeping.get(id);
         if (!actor || actor.corpse || actor.health.current <= 0 && (actor.infected?.recoverAt ?? -1) < 0) continue;
         const group = this.encounterFor(key);
-        if (group) this.carried.set(key, { archetype: actor.archetype, x: actor.transform.x, z: actor.transform.z, group: group.id, region: group.region });
+        const engaged = Math.hypot(actor.transform.x - courier.x, actor.transform.z - courier.z) < respawnRule.pursueM;
+        if (group) this.carried.set(key, { archetype: actor.archetype, x: actor.transform.x, z: actor.transform.z, group: group.id, region: group.region, engaged });
       }
     });
     world.events.on('prop.broken', event => {
@@ -664,7 +670,17 @@ export class LevelTenEncounters {
     return [...cureEncounters, ...curePaceEncounters].find(group => !group.assault &&
       cureEncounterSlots(group, this.world.infected!.director.tier).some(slot => `${slot.key}:0` === key));
   }
-  /** Re-admit death-retry survivors where they fell, or on their authored slot when that spot is no longer a fair admission. */
+  /** Called by the respawn right after its threat clear (Respawn.respawnAtCheckpoint). */
+  holdCarried(at: { x: number; z: number }, radius: number, delayTicks: number): void {
+    this.retryHold = { x: at.x, z: at.z, radius, until: this.world.tick + delayTicks };
+  }
+  /**
+   * Re-admit death-retry survivors where they stood, or on their authored slot when that spot is no longer a fair admission.
+   * Members that stood at the courier's death (her killers) always return to their authored slot: re-admitted where she fell,
+   * they camped that spot at full health on every retry (2026-11-29: 31 high-tier deaths in a row at x 3065, z 68). Nothing is
+   * admitted inside the respawn's cleared ring before its pursuit delay ends (low: dog/armored/sprinter re-admitted 24-40 m from
+   * the l10-quarantine-gate anchor 0.1 s after the 150 m mercy clear).
+   */
   private admitCarried(scareReserve: number): void {
     if (!this.carried.size) return;
     const w = this.world, ai = w.infected!, chunks = w.chunks!;
@@ -677,11 +693,13 @@ export class LevelTenEncounters {
       const dogs = member.archetype === 'infected.dog' && ai.active.filter(e => e.archetype === member.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= 2;
       const alphas = member.archetype === 'infected.alpha' && cureRegularAlphaCount(cureAlphaPopulation(w), member.region) >= cureAlphaCap(member.region, ai.director.tier);
       if (!room || dogs || alphas) continue;
-      const fair = (x: number, z: number) => !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(member.archetype, { x, z });
+      const hold = this.retryHold && w.tick < this.retryHold.until ? this.retryHold : null;
+      const fair = (x: number, z: number) => !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(member.archetype, { x, z })
+        && (!hold || Math.hypot(x - hold.x, z - hold.z) >= hold.radius);
       const group = [...cureEncounters, ...curePaceEncounters].find(g => g.id === member.group);
       const slot = group ? cureEncounterSlots(group, ai.director.tier).find(s => `${s.key}:0` === key) : undefined;
       const lane = (this.state.laneOffsets ?? {})[member.group] ?? 0;
-      const at = fair(member.x, member.z) ? { x: member.x, z: member.z }
+      const at = !member.engaged && fair(member.x, member.z) ? { x: member.x, z: member.z }
         : slot ? cureEncounterSpot(ai.nav, { ...slot, z: slot.z + lane }, fair, 33) : null;
       if (!at) continue;
       const id = ai.spawn(member.archetype, at, { state: 'chase', cureRegion: member.region });
