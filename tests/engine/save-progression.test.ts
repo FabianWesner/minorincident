@@ -220,6 +220,13 @@ async function checkCheckpointRacks() {
     l8.missions!.restore('sanctuary');
     expect(ids(l8)).toEqual(expected);
     expect(l8.progression!.campaign!.racks).toEqual(expected);
+    // v3-D1 fail forward: a death in the gorilla house retries against the wounded gorilla; other checkpoints restore it whole.
+    const gorilla = l8.entities.get(l8.missions!.l8!.state.arenas.find(a => a.id === 'gorilla')!.ids[0])!, full = gorilla.health.current;
+    l8.missions!.checkpoint('arena-gorilla');
+    gorilla.health.current = 37; l8.missions!.restore('arena-gorilla');
+    expect(l8.entities.get(gorilla.id)!.health.current, 'the retry keeps the gorilla wounds').toBe(37);
+    l8.entities.get(gorilla.id)!.health.current = 12; l8.missions!.restore('sanctuary');
+    expect(l8.entities.get(gorilla.id)!.health.current, 'an earlier checkpoint restores the whole animal').toBe(full);
   } finally { l8.dispose(); }
 
   const l10Save = preset('L10-default');
