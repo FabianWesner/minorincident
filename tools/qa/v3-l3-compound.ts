@@ -8,7 +8,7 @@ import {emptyInput} from '../../src/input/InputFrame';
 import {provenance} from './accept/probe';
 const runs=[];
 for(const tier of ['low','high']as const){const {world:w,mission:m}=await loadL3(1,tier);try{
- w.combat!.damage.god=true;const profile=process.env.L3_PROFILE??'complete',bot=new LevelThreeBot(w,profile,'auto'),rest=[];
+ w.combat!.damage.god=true;const profile=(process.env.L3_PROFILE??'complete') as 'complete',bot=new LevelThreeBot(w,profile,'auto'),rest=[];
  for(let i=0;i<36000&&!m.state.l3!.doneAt;i++){
   followFrustum(w);w.applyInput(m.state.l3!.crossedAt?emptyInput():bot.sample(),'keyboard');w.update();const s=m.state.l3!,p=w.entities.get(1)!.transform;
   if(s.crossedAt&&w.tick<=s.crossedAt+300){const living=w.infected!.active.filter(e=>e.health.current>0&&!e.hidden&&!e.pendingAdmission);rest.push({tick:w.tick,crossedAt:s.crossedAt,inside:living.filter(e=>e.transform.x>201.5).map(e=>e.id),near:living.filter(e=>Math.hypot(e.transform.x-p.x,e.transform.z-p.z)<=20).map(e=>e.id)});}
