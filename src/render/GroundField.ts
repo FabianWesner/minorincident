@@ -18,10 +18,21 @@ export class GroundField {
   add(mesh: Mesh, maxHeight = .4): void {
     const position = mesh.geometry.getAttribute('position') as BufferAttribute | InterleavedBufferAttribute, index = mesh.geometry.index;
     const count = index ? index.count : position.count, [a, b, c] = GroundField.v;
+    // Same arithmetic as Vector3.fromBufferAttribute().applyMatrix4(), on raw arrays: the layout holds hundreds of
+    // thousands of triangles and the per-vertex vector calls dominated this build.
+    const e = mesh.matrixWorld.elements, interleaved = 'isInterleavedBufferAttribute' in position;
+    const array = (interleaved ? (position as InterleavedBufferAttribute).data.array : (position as BufferAttribute).array) as ArrayLike<number>;
+    const stride = interleaved ? (position as InterleavedBufferAttribute).data.stride : position.itemSize, offset = interleaved ? (position as InterleavedBufferAttribute).offset : 0;
+    const raw = !position.normalized, indices = index?.array as ArrayLike<number> | undefined;
+    const place = (v: Vector3, vertex: number): void => {
+      let x: number, y: number, z: number;
+      if (raw) { const o = vertex * stride + offset; x = array[o]; y = array[o + 1]; z = array[o + 2]; }
+      else { x = position.getX(vertex); y = position.getY(vertex); z = position.getZ(vertex); }
+      const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+      v.x = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; v.y = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; v.z = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+    };
     for (let i = 0; i + 2 < count; i += 3) {
-      a.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld);
-      b.fromBufferAttribute(position, index ? index.getX(i + 1) : i + 1).applyMatrix4(mesh.matrixWorld);
-      c.fromBufferAttribute(position, index ? index.getX(i + 2) : i + 2).applyMatrix4(mesh.matrixWorld);
+      place(a, indices ? indices[i] : i); place(b, indices ? indices[i + 1] : i + 1); place(c, indices ? indices[i + 2] : i + 2);
       if (Math.max(a.y, b.y, c.y) > maxHeight) continue;
       // Any face with a footprint (tops, kerb bevels, road paint edges); vertical walls have none. The highest face wins.
       const ux = b.x - a.x, uz = b.z - a.z, vx = c.x - a.x, vz = c.z - a.z;
