@@ -259,6 +259,7 @@ export interface L5State {
   found: number; lookoutId: number; stationIds: number[]; infectedIds: number[]; medkitIds: number[]; corpseIds: number[]; fireIds: number[];
   /** Search arrival ledger; corpses remain in the world after this infected is killed. */
   searchRunnerId?: number;
+  idleAnchor?: { x: number; z: number; tick: number }; idleCallAt?: number; courierAttackAt?: number; idleCalled?: number;
   /** Sunset gloom, 1 = full sun at the basement exit, falling monotonically; the sun intensity factor the renderer applies. */
   gloom: number;
   /** The latest sign of life the courier heard (HUD ping), and the "Wait!" bark. */

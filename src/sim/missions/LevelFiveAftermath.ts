@@ -34,6 +34,8 @@ export class LevelFiveAftermath {
       const target = mission.world.entities.get(event.targetId), row = this.s?.survivors.find(r => r.id === target?.id && r.status === 'following');
       if (target && row) this.alarm(target, 'attack');
     });
+    // Any courier swing or shot marks her as fighting (l5.idleCall only answers a courier who neither moves nor attacks).
+    mission.world.events.on('combat.attack', event => { if (event.type === 'combat.attack' && event.sourceId === 1 && this.s) this.s.courierAttackAt = event.tick; });
   }
   private alarm(e: EntitySnapshot, kind: 'attack' | 'lost'): void {
     const w = this.world, current = this.s.alarm;
@@ -275,6 +277,39 @@ export class LevelFiveAftermath {
     if (!this.mission.state.states.searching) this.mission.setState('searching', true);
     world.events.emit({ type: 'l5.searching', tick: world.tick });
   }
+  /** A courier standing still in the search is heard: the nearest reachable street infected come for her (l5.idleCall). */
+  private idleCall(): void {
+    const { world } = this.mission, s = this.s, ai = world.infected!, courier = this.entity(1), cfg = l5.idleCall, tick = world.tick;
+    if (!courier || courier.health.current <= 0) return;
+    const at = courier.transform, anchor = s.idleAnchor;
+    // Freeing a survivor is standing still on purpose (first rescue stays quiet, PO 11-10): it never counts as idling.
+    // PO 2026-11-28 ("Keep quiet zone"): the quiet first-rescue pocket stays; the call only starts once Mia (firstRescue.route[0]) is found.
+    if (!s.survivors.some(r => r.key === l5.firstRescue.route[0] && r.status !== 'hidden')) { delete s.idleAnchor; return; }
+    if (s.survivors.some(r => r.status === 'hidden' && dist(this.anchor(`l5-ring-${r.key}`), at) < cfg.rescueM)) { delete s.idleAnchor; return; }
+    // Shooting from a spot is fighting, not idling: only a courier who neither moves nor fires is called on.
+    if (tick - Math.max(s.lastShot[1] ?? -Infinity, s.courierAttackAt ?? -Infinity) < ticks(cfg.afterS)) { delete s.idleAnchor; return; }
+    if (!anchor || Math.hypot(at.x - anchor.x, at.z - anchor.z) > cfg.moveM) { s.idleAnchor = { x: at.x, z: at.z, tick }; return; }
+    if (tick - anchor.tick < ticks(cfg.afterS) || (s.idleCallAt !== undefined && tick - s.idleCallAt < ticks(cfg.everyS))) return;
+    // Already found: no more callers while infected are on her (a growing pile behind them could not reach her anyway).
+    if (s.infectedIds.filter(id => { const e = this.entity(id); return !!e?.infected && e.health.current > 0 && Math.hypot(e.transform.x - at.x, e.transform.z - at.z) <= cfg.busyM; }).length >= cfg.count) return;
+    if ((s.idleCalled ?? 0) >= cfg.maxSpawned) return;
+    s.idleCallAt = tick;
+    // Fresh searchers emerge off screen nearby; the street population on the route stays where it is.
+    const reachable = ai.nav.reachableFrom(ai.nav.startCell(at, .45)), points: Point[] = [];
+    for (let k = 0; k < 24; k++) for (const r of [cfg.spawnM[0], (cfg.spawnM[0] + cfg.spawnM[1]) / 2, cfg.spawnM[1]]) {
+      const a = k / 24 * Math.PI * 2, p = { x: at.x + Math.cos(a) * r, z: at.z + Math.sin(a) * r };
+      if (!ai.nav.clear(p.x, p.z, .45) || !reachable[ai.nav.startCell(p, .45)] || ai.director.inFrame({ ...p, y: at.y }, 1, true)) continue;
+      if (points.some(q => dist(q, p) < 3)) continue;
+      points.push(p);
+    }
+    for (const p of points.sort((a, b) => dist(a, at) - dist(b, at)).slice(0, cfg.count)) {
+      if (ai.director.count + 1 > ai.director.cap || !ai.pool.length) break;
+      const id = ai.spawn('infected.runner', this.snap(p, .45)), e = this.entity(id);
+      if (!e?.infected) continue;
+      s.infectedIds.push(id); s.idleCalled = (s.idleCalled ?? 0) + 1;
+      ai.pursueTarget(id, 1);
+    }
+  }
   /** Cheat/test completion of the search: everyone steps out at once. */
   private findAll(): void {
     for (const r of this.s.survivors) if (r.status === 'hidden') this.find(r);
@@ -466,6 +501,7 @@ export class LevelFiveAftermath {
     const { world, state } = this.mission, s = state.l5; if (!s || !world.infected) return;
     const tick = world.tick;
     if (s.phase === 'search' && !s.searchRunnerId && tick >= s.startAt + ticks(l5SearchRunner.delayS)) this.spawnSearchRunner();
+    if (s.phase === 'search' || s.phase === 'emerged') this.idleCall();
     if (s.phase === 'cellar' && state.steps.emerge.status === 'completed') this.emerge();
     if (s.phase === 'emerged' && tick >= s.emergedAt + ticks(l5.emerge.objectiveAfterS)) this.startSearch();
     // No marker ever points at a survivor (or at the search area): only the cellar brace and the Metro entrance are marked.
@@ -501,6 +537,7 @@ export class LevelFiveAftermath {
     this.shutterNavigation(!!s.shutterAt || !this.mission.state.gates['l5-metro-shutter']);
     for (const key of ['emergeFadeAt', 'startAt', 'emergedAt', 'searchAt', 'accountedAt', 'metroAt', 'shutterAt', 'doneAt', 'waitedAt'] as const) if (s[key]) s[key] += delta;
     for (const r of s.survivors) for (const key of ['foundAt', 'cueAt', 'lostAt'] as const) if (r[key]) r[key] += delta;
+    delete s.idleAnchor; if (s.idleCallAt !== undefined) s.idleCallAt += delta; if (s.courierAttackAt !== undefined) s.courierAttackAt += delta;
     if (s.cue) s.cue.until += delta;
     if (s.alarm) s.alarm.until += delta;
     s.gloom = Math.min(s.gloom, this.lowest);
