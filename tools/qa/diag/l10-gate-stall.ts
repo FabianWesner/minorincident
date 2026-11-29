@@ -55,7 +55,7 @@ const r = await runLevel('L10', 'complete', 1, policy === 'stationary' ? 1800 : 
         const i = e.infected!;
         rows.push({ id: e.id, a: e.archetype, reg: i.cureRegion, st: i.state, x: +e.transform.x.toFixed(1), z: +e.transform.z.toFixed(1), d: +d.toFixed(1), tgt: i.targetId, heard: i.heardTargetId, pt: i.pressureTarget, prov: i.provoked, path: i.path?.length, pi: i.pathIndex, pr: i.pathRetryAt, goal: i.goal, dx: +(i.dx ?? 0).toFixed(2), dz: +(i.dz ?? 0).toFixed(2), terr: i.territory, scr: i.scripted, inv: i.investigate, until: i.until, au: i.activeUntil, sp: i.speed, emerg: !!e.emerging, vault: i.vault, ba: i.breachApproach });
       }
-      console.log(JSON.stringify({ t: world.tick, s: Math.round(world.tick / 60), p: [+px.toFixed(1), +pz.toFixed(1)], hp: p.health.current, gates: enc?.state.roadblockGates, dism: enc?.state.roadblockDismounted, n: rows.length, rows }));
+      console.log(JSON.stringify({ t: world.tick, s: Math.round(world.tick / 60), p: [+px.toFixed(1), +pz.toFixed(1)], hp: p.health.current, charge: !!world.missions!.state.states["charge-active"], installed: !!world.missions!.state.states["cure-installed"], aliveAll: world.infected!.active.filter(e => e.health.current > 0 && !e.corpse).length, sleepNear: world.chunks?.sleepingInfectedNear(p.transform), cap: world.infected!.director.cap, count: world.infected!.director.count, reserved: world.infected!.director.reserved, pool: world.infected!.pool.length, gates: enc?.state.roadblockGates, dism: enc?.state.roadblockDismounted, n: rows.length, rows }));
     });
   },
 });
