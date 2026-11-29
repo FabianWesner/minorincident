@@ -90,6 +90,10 @@ export class LevelEightZoo {
       const animal = mission.world.entities.get(event.targetId);
       if (animal?.civilian?.zooAnimal && !animal.infection && !animal.infected) mission.world.npcs?.civilians.outbreak?.infect(animal, event.sourceId);
     }));
+    // L8-11: any gorilla hit on the courier (slam, pound, roar or a thrown prop) opens a 2.5 s grace before its next move.
+    this.cacheStops.push(mission.world.events.on('combat.hit', event => {
+      if (event.type === 'combat.hit' && event.targetId === 1 && event.amount > 0) this.bosses.courierHit(event.sourceId);
+    }));
     this.cacheStops.push(mission.world.events.on('civilian.turned', event => {
       if (event.type !== 'civilian.turned' || !this.state.animals.includes(event.id)) return;
       this.state.turnedAnimalId ||= event.id;
@@ -301,16 +305,22 @@ export class LevelEightZoo {
     const from = grid.nearestCell(p.x, p.z);
     if (from < 0) return;
     const reach = grid.reachableFrom(from), arenaIds = new Set(s.arenas.flatMap(a => a.ids));
+    // L8-06 (high, tick 17640: 0 % bounded reach): the K9 dog kept its exemption after its job. Its keeper was long gone, so it
+    // idled in the outer south strip for ~4 min, heard the gorilla fight and pressed on the gorilla-house west fence (37.4, -42.4)
+    // 24 m from the courier with no route under 108 m. It is protected only while its keeper is still an unbitten civilian.
+    const keeper = w.entities.get(s.pondKeeperId), dogBusy = !s.keeperAttacked && !!keeper?.civilian && !keeper.infection && keeper.health.current > 0;
     for (const e of [...ai.active]) {
-      const b = e.infected;
-      if (!b || e.health.current <= 0 || e.corpse || e.hidden || e.emerging || e.pendingAdmission || b.arenaBoss || b.arenaCarrier || b.scripted) continue;
+      const b = e.infected, freeDog = e.id === s.dogId && !dogBusy;
+      if (!b || e.health.current <= 0 || e.corpse || e.hidden || e.emerging || e.pendingAdmission || b.arenaBoss || b.arenaCarrier && !freeDog || b.scripted) continue;
       // The flamingo interceptor keeps its job only while its bird is still an unbitten civilian.
       const bird = w.entities.get(s.animals[5]), intercepting = e.id === s.animalInterceptionId && !s.animalBiteStarted && !!bird?.civilian && !bird.infection;
-      if (arenaIds.has(e.id) || e.id === s.dogId || intercepting || e.combat?.attacking || b.specialAttack || e.infectionRise) continue;
+      if (arenaIds.has(e.id) || e.id === s.dogId && !freeDog || intercepting || e.combat?.attacking || b.specialAttack || e.infectionRise) continue;
       if (l8Route.some(stage => inRect(e.transform, stage.zone)) || ai.navigation.grid(e.transform) !== grid) continue;
       const cell = grid.nearestCell(e.transform.x, e.transform.z, actorRadius(e));
       if (cell < 0 || reach[cell] || !ai.director.offscreen(e.transform, e.transform.y - .7)) continue;
       ai.release(e);
+      // A pooled ID may come back as an ordinary arrival; -1 keeps the dog spawned once without retargeting that body.
+      if (freeDog) s.dogId = -1;
       s.strandedRecycled = (s.strandedRecycled ?? 0) + 1;
     }
   }

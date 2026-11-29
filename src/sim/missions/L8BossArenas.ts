@@ -12,7 +12,9 @@ import { requireClearPoint } from './missionHelpers';
 
 export interface L8ArenaState {
   id: L8BossId; ids: number[]; carrier: number; phase: 0 | 1 | 2 | 3; startedAt: number; endedAt: number;
-  nextAt: number; cycle: number; wallHits: number; wallContacts?: string[]; breachAt?: number; carrierRetryAt?: number; grabs: number; counters: number;
+  nextAt: number; cycle: number; wallHits: number;
+  /** L8-11: no close-range follow-up (zebra rear kick, elephant swipe) before this tick. */
+  graceAt?: number; wallContacts?: string[]; breachAt?: number; carrierRetryAt?: number; grabs: number; counters: number;
   lane?: { x: number; side: 1 | -1; staging: boolean; startedAt?: number };
   track?: { x: number; z: number; vx: number; vz: number; turn: number; at: number };
   /** The entry gate shuts behind the courier; the group waits outside until the cage clears. */
@@ -127,6 +129,11 @@ export class L8BossArenas {
   private barrier(id: string, navId: number, wall: SolidBox, closed: boolean): void {
     this.w.solids.setBarrier(id, closed ? wall : null);
     this.w.events.emit({ type: 'world.blocker.changed', tick: this.w.tick, id: navId, blocked: closed, wall });
+  }
+  /** L8-11: a landed gorilla hit (any source, thrown props included) gives the courier 2.5 s before its next move. */
+  courierHit(sourceId: number): void {
+    const house = this.state.find(a => a.id === 'gorilla');
+    if (house && this.w.entities.get(sourceId)?.infected?.arenaBoss?.arena === 'gorilla') house.graceAt = Math.max(house.graceAt ?? 0, this.w.tick + 150);
   }
   /** Called by the shared same-ID turn event before the ordinary infected brain can leave the enclosure. */
   turned(id: number): void {
@@ -375,6 +382,9 @@ export class L8BossArenas {
     if (b.specialAttack?.move === 'gorilla.roar' && b.specialAttack.stage === 'telegraph' && boss.displayHp !== undefined && e.health.current < boss.displayHp) { arena.counters++; boss.enraged = false; this.recover(e, 150); this.announce('Chest beat interrupted — punish the stagger!'); return true; }
     if (b.specialAttack) { this.advanceMove(e, arena); return true; }
     if (arena.id === 'gorilla' && this.gorillaCover(e, arena, p)) return true;
+    // L8-11: after a gorilla hit lands she gets 2.5 s before its next move starts (probe: throw then pound 1.5 s later, two pounds
+    // 1.7 s apart, three ledge throws at 1.7 s; 3 low deaths). It prowls (or holds its shelf) meanwhile.
+    if (arena.id === 'gorilla' && w.tick < (arena.graceAt ?? 0)) { if (!boss.roof) this.orbit(e, arena, p.transform, 3); return true; }
     if (arena.id === 'lion' && distance(e.transform, p.transform) <= 2.8 && w.tick >= boss.readyAt) {
       this.start(e, 'lion.swipe', 24, 0, 2.8); boss.readyAt = w.tick + 210; return true;
     }
@@ -457,7 +467,9 @@ export class L8BossArenas {
     }
     // PO 2026-11-25: "they're not attacking me. I can just stay there and do nothing." Between stampedes a zebra closes in and
     // kicks (the move turns its rear to her; 36-tick windup to dodge) instead of needing her to stand exactly behind it.
-    if (arena.id === 'zebra' && distance(e.transform, p.transform) < 2.4 && w.tick >= boss.readyAt) { this.start(e, 'zebra.kick', 36, 0, 2); boss.readyAt = w.tick + 240; return true; }
+    // L8-11 (PO: 'the player must have a fair chance'): each zebra kept its own 4 s kick timer, so the herd chained four kicks
+    // in 4 s (100 HP, stand-and-shoot probe death at 9 m). The herd now kicks one at a time, at least 4 s apart (as one zebra did).
+    if (arena.id === 'zebra' && distance(e.transform, p.transform) < 2.4 && w.tick >= boss.readyAt && w.tick >= (arena.graceAt ?? 0)) { this.start(e, 'zebra.kick', 36, 0, 2); boss.readyAt = w.tick + 240; arena.graceAt = w.tick + 240; return true; }
     if (arena.id === 'zebra' && arena.lane?.staging) {
       const lane = arena.lane;
       const aim = this.predict(e, 1 + Math.abs(p.transform.z - (lane.side === 1 ? 16 : 48)) / 15, arena);
@@ -481,7 +493,7 @@ export class L8BossArenas {
       arena.cycle++; arena.nextAt = w.tick + (arena.id === 'elephant' ? arena.phase === 2 && arena.wallHits === 0 ? 1080 : 1320 : arena.phase === 2 ? 300 : 420); this.beginCycle(e, arena);
     } else if (arena.id === 'lion' && arena.phase === 2 && boss.slot === 1 && w.tick >= boss.readyAt) {
       this.hunt(e, true); boss.readyAt = w.tick + 360;
-    } else if (arena.id === 'elephant' && distance(e.transform, p.transform) < 4) {
+    } else if (arena.id === 'elephant' && distance(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0)) {
       this.start(e, 'elephant.swipe', 42, 0, 5.5); boss.readyAt = w.tick + 420;
     } else if (arena.id === 'elephant') this.walk(e, this.predict(e, .8, arena), 5);
     else if (arena.id === 'flamingo') this.orbit(e, arena, def.centre, 6);
@@ -754,6 +766,17 @@ export class L8BossArenas {
     const w = this.w, a = e.infected!.specialAttack!, p = w.entities.get(1)!;
     if (a.hitIds.includes(1) || !w.combat!.query.visible(e.transform, p.transform)) return;
     a.hitIds.push(1);
+    // L8-11 (PO: 'the player must have a fair chance'): the herd runs one stampede abreast at 0.95 m spacing, so two or three
+    // zebras reached her on the same tick (70 to 105 HP at once, high probe death 2). One stampede tramples her once.
+    // A trampled courier is down 1.5 s; no rear kick lands in the 4 s after (the probe's deaths were stampede, then two kicks in 6 s).
+    // L8-11 (low browser run: charge 70 then swipe 55 three seconds later, six deaths in a row from full HP): a charged courier
+    // gets 5 s to rise and step clear before the trunk swipe.
+    if (a.move === 'elephant.charge') { const yard = this.state.find(s => s.id === 'elephant')!; yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 300); }
+    if (a.move === 'zebra.stampede') { const herd = this.state.find(s => s.id === 'zebra')!; herd.graceAt = Math.max(herd.graceAt ?? 0, w.tick + 240); }
+    if (a.move === 'zebra.stampede') for (const id of this.state.find(s => s.id === 'zebra')!.ids) {
+      const other = w.entities.get(id)?.infected?.specialAttack;
+      if (other?.move === 'zebra.stampede' && !other.hitIds.includes(1)) other.hitIds.push(1);
+    }
     const damage = w.combat!.damage.apply({ sourceId: e.id, targetId: 1, attackId: a.attackId, actionId: `infected.${a.move}`, origin: e.transform, direction: { x: a.area.dx, z: a.area.dz }, base: amount, multiplier: 1, type: 'melee', knockback: ['zebra.kick', 'zebra.stampede', 'gorilla.grab-slam', 'elephant.swipe', 'lion.swipe'].includes(a.move) ? a.move === 'zebra.stampede' ? 2 : a.move === 'gorilla.grab-slam' ? 3.5 : 3 : 0, stagger: 0, knockdownTicks: stun });
     w.events.emit({ type: 'infected.attack', tick: w.tick, sourceId: e.id, targetId: 1, attackId: a.attackId, special: a.move, amount: damage });
   }
@@ -791,5 +814,7 @@ export class L8BossArenas {
     return `${name} · Phase ${arena.phase}`;
   }
   swapBlocked(): boolean { return this.w.infected!.active.some(e => e.health.current > 0 && e.infected!.arenaBoss?.arena === 'monkey' && e.infected!.grabUntil > this.w.tick); }
-  restore(delta: number): void { this.gateStates.clear(); this.updateGates(); for (const a of this.state) { if (a.startedAt) a.startedAt += delta; if (a.endedAt) a.endedAt += delta; if (a.nextAt) a.nextAt += delta; if (a.track) a.track.at += delta; if (a.carrierRetryAt) a.carrierRetryAt += delta; if (a.breachAt) a.breachAt += delta; if (a.lane?.startedAt !== undefined) a.lane.startedAt += delta; } }
+  restore(delta: number): void { this.gateStates.clear(); this.updateGates(); for (const a of this.state) {
+    // L8-11: a retry inside a live arena opens with 3 s before the next move (the gorilla used to pound her 0.3 s after the restore).
+    if (a.phase === 1 || a.phase === 2) { a.nextAt = Math.max(a.nextAt + delta, this.w.tick + 180) - delta; a.graceAt = Math.max((a.graceAt ?? 0) + delta, this.w.tick + 180) - delta; } if (a.startedAt) a.startedAt += delta; if (a.endedAt) a.endedAt += delta; if (a.nextAt) a.nextAt += delta; if (a.track) a.track.at += delta; if (a.carrierRetryAt) a.carrierRetryAt += delta; if (a.breachAt) a.breachAt += delta; if (a.graceAt) a.graceAt += delta; if (a.lane?.startedAt !== undefined) a.lane.startedAt += delta; } }
 }

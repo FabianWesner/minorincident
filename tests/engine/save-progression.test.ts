@@ -227,6 +227,12 @@ async function checkCheckpointRacks() {
     expect(l8.entities.get(gorilla.id)!.health.current, 'the retry keeps the gorilla wounds').toBe(37);
     l8.entities.get(gorilla.id)!.health.current = 12; l8.missions!.restore('sanctuary');
     expect(l8.entities.get(gorilla.id)!.health.current, 'an earlier checkpoint restores the whole animal').toBe(full);
+    // L8-11: every arena retries against the wounded animals (zebra herd, lion pair), not only the gorilla.
+    const zebras = l8.missions!.l8!.state.arenas.find(a => a.id === 'zebra')!.ids.map(id => l8.entities.get(id)!);
+    const herd = zebras.map(z => z.health.current);
+    l8.missions!.checkpoint('arena-zebra');
+    zebras[1].health.current = 9; l8.missions!.restore('arena-zebra');
+    expect(zebras.map(z => l8.entities.get(z.id)!.health.current), 'the zebra retry keeps the herd wounds').toEqual(herd.map((hp, i) => i === 1 ? 9 : hp));
   } finally { l8.dispose(); }
 
   const l10Save = preset('L10-default');

@@ -493,8 +493,14 @@ export class Mission {
     const retainedCharging = !!this.state.states['charge-active'];
     // v3-D1 fail forward (review: 'the courier dies 3 to 5 times; no finish in 8 minutes'): a courier who dies in the gorilla house
     // retries against the wounded gorilla. The first attempt is the full boss; the retry keeps the damage she already dealt.
-    const gorillaId = !resume && id === 'arena-gorilla' ? this.l8?.state.arenas.find(a => a.id === 'gorilla')?.ids[0] : undefined;
-    const gorillaHp = gorillaId !== undefined ? this.world.entities.get(gorillaId)?.health.current ?? 0 : 0;
+    // L8-11 (PO: 'the player must have a fair chance'): the same holds in every L8 arena: a retry keeps each living animal's wounds.
+    // (An animal she killed comes back at its checkpoint HP; keeping its live body was dropped as a suspect in a zebra softlock, see docs/reports/l8-11-fair.)
+    const arenaRetry = !resume && id.startsWith('arena-') ? this.l8?.state.arenas.find(a => `arena-${a.id}` === id) : undefined;
+    const wounds = new Map<number, number>();
+    for (const animal of arenaRetry?.ids ?? []) {
+      const e = this.world.entities.get(animal);
+      if (e && e.health.current > 0) wounds.set(animal, e.health.current);
+    }
     const timeout = this.state.failure === 'timeout';
     const stats = this.state.stats, bosses=this.state.killedBosses, delta = this.world.tick - checkpoint.tick;
     // Optional fields absent from the snapshot belong to the discarded timeline
@@ -521,8 +527,11 @@ export class Mission {
       const mega = entities.find(e => e.id === retainedMegaPosition.id && e.infected?.pursuit);
       if (mega) Object.assign(mega.transform, retainedMegaPosition.transform);
     }
-    const wounded = gorillaHp > 0 ? entities.find(e => e.id === gorillaId) : undefined;
-    if (wounded) wounded.health.current = Math.min(wounded.health.current, gorillaHp);
+    for (const [animal, wound] of wounds) {
+      const index = entities.findIndex(e => e.id === animal);
+      if (index < 0) continue;
+      entities[index].health.current = Math.min(entities[index].health.current, wound);
+    }
     // Combat timers are absolute ticks. A live-save resume restarts the clock, so a Mega staggered at capture (tick ~50000) stayed stunned
     // for minutes after loading (r29-l10mega). Keep the remaining time instead (the player's own vitals are reset separately).
     for (const e of entities) if (e.id !== 1 && e.combat) {
