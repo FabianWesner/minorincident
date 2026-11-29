@@ -2,7 +2,7 @@
   "version": 1,
   "level": "L5",
   "tier": "low",
-  "sourceHash": "222106e9c08ff0a3bc7bf436ba887bd334dedaa54ed5e029fdd1abb9f14ba4ff",
+  "sourceHash": "ab9ed2832cded8a26b381ea9d2637217b3ce9cb7cb8824c8d534407bc6fdb527",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
@@ -278,7 +278,7 @@
       "value": {
         "checkpoint": "survivor-3",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "615f7e9411fe32e7ac2172fbc3b88c704c09b9e03c58feae191c7eca62675ef5",
+        "snapshotSha256": "95b790c8d1740a19d1ac6737272cf1ea47c43bafbe7751303c2a078270bc526e",
         "damage": 100,
         "expected": {
           "id": "survivor-3",
@@ -368,7 +368,7 @@
       "value": {
         "checkpoint": "survivor-4",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "e72326d2dc437c5a52822d01ed193ee7a5ee0bbe839d8d0b02784732d1094344",
+        "snapshotSha256": "3f78730eea2b44d49ef3f1fd7289c0ff355f2d65341c755d125f20e1cd02f591",
         "damage": 100,
         "expected": {
           "id": "survivor-4",
@@ -458,15 +458,15 @@
       "value": {
         "checkpoint": "survivor-5",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "f7086c32028bd631d089cfb7ca27a6e4aadf3d40bf1afa11649130a04acedb51",
+        "snapshotSha256": "fb21841c33bb27146dc2a86f0693a94a60fac29897d9b9f6c6a432085fac12e9",
         "damage": 100,
         "expected": {
           "id": "survivor-5",
           "anchor": {
-            "x": 59.87782287597656,
+            "x": 57.577083587646484,
             "y": 0.8500000238418579,
-            "z": 41.280513763427734,
-            "yaw": 0.03497419252214574
+            "z": 41.324249267578125,
+            "yaw": -6.225908559452505
           },
           "gates": {
             "l5-metro-shutter": true
@@ -501,7 +501,8 @@
             280,
             281,
             282,
-            283
+            283,
+            284
           ],
           "removedPickups": [],
           "cure": false
@@ -509,8 +510,8 @@
         "observed": {
           "id": "survivor-5",
           "position": {
-            "x": 59.87782287597656,
-            "z": 41.280513763427734
+            "x": 57.577083587646484,
+            "z": 41.324249267578125
           },
           "gates": {
             "l5-metro-shutter": true
@@ -542,8 +543,8 @@
   ],
   "errors": [],
   "control": {
-    "observed": "6a4b1360",
-    "control": "6a4b1360",
+    "observed": "2cc96190",
+    "control": "2cc96190",
     "identical": true
   }
 }

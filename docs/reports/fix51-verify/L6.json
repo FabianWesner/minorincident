@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L6",
-  "sourceHash": "222106e9c08ff0a3bc7bf436ba887bd334dedaa54ed5e029fdd1abb9f14ba4ff",
-  "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
+  "sourceHash": "ab9ed2832cded8a26b381ea9d2637217b3ce9cb7cb8824c8d534407bc6fdb527",
+  "observerHash": "c0f1fa976b6aefed911edd505059be22a7dbc14a7196a2fd9a22fcbbc70f645a",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T05:05:27.737Z",
+  "generatedAt": "2026-11-29T10:08:36.226Z",
   "policies": [
     {
       "tier": "low",
@@ -91,14 +91,29 @@
       "reviewDecision": {
         "row": "G-01",
         "status": "FAIL",
-        "reviewer": "Codex rr-b",
-        "date": "2026-11-07",
-        "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
+        "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+        "date": "2026-11-29",
+        "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
         "clauses": [
           {
-            "clause": "Cold load, real level click → playable (loading card closed / Begin ready): **≤ 6.0 s worst of N**, every level, WebGPU + WebGL2, low + high.",
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Cold load <= 6.0 s, WebGPU, high, every level",
+            "verdict": "P",
+            "note": "Worst L9 cold 7555 ms in the QA-build matrix, but the public-build resample was 3923 ms (not reproduced); L10 5824-5926 ms. All other levels <= 4.9 s. Worst of N is violated by one unreproduced outlier."
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Cold load <= 6.0 s, WebGPU, low",
             "verdict": "FAIL",
-            "note": "Fresh QA production real L1 menu click to Begin-ready: low Metal WebGL2 cold7773.9000ms (>6000ms), loading card shown0.5ms after click, no browser errors. Quiet exclusive admission11:56:51.714Z at load2.4692,busy[]; first receipt11:57:02.699Z precedes observed foreign Vitest start~11:57:21Z. Later matrix timings are excluded after host contention. Separate sampled confirmation cold2222.6000ms/warm2095ms passes; worst-of-N retains the first miss. Repro: npm run build:qa; serve QA preview4836; RELEASE_QUALITY=low RELEASE_SIDES=candidate RELEASE_CANDIDATE_ORIGIN=http://127.0.0.1:4836 RELEASE_OUT=test-results/rr-b/G01-repro BROWSER_POOL_JOB_ID=rr-b sh tools/perf/quiet-run.sh node --import tsx/esm tools/qa/release-ab-load.mjs L1 webgl2. Scope: one rejecting cell, not a full backend/tier matrix."
+            "note": "L10 cold 6074 ms (QA build); public build 5975 ms (pass by 25 ms); warm 5959/5975 ms. Margin is nil."
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Cold load <= 6.0 s, WebGL2, high",
+            "verdict": "FAIL",
+            "note": "L10 cold 6358 ms, warm 6276/6293 ms (QA build); public build cold 6208 ms, warm 6192/6126 ms."
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Cold load <= 6.0 s, WebGL2, low",
+            "verdict": "FAIL",
+            "note": "L10 cold 6441 ms, warm 6326/6308 ms (QA build); public build cold 6393 ms, warm 6310/6260 ms."
           }
         ],
         "evidence": [
@@ -131,12 +146,22 @@
             "file": "test-results/rr-b/G01-confirm-admission.jsonl",
             "sha256": "7291d7c7f01ccaeefc706f5bdadfe086258ccdb180f311186c50fbe31a824eb1",
             "what": "Fresh QA production real L1 menu click to Begin-ready: low Metal WebGL2 cold7773.9000ms (>6000ms), loading card shown0.5ms after click, no browser errors. Quiet exclusive admission11:56:51.714Z at load2.4692,busy[]; first receipt11:57:02.699Z precedes observed foreign Vitest start~11:57:21Z. Later matrix timings are excluded after host contention. Separate sampled confirmation cold2222.6000ms/warm2095ms passes; worst-of-N retains the first miss. Repro: npm run build:qa; serve QA preview4836; RELEASE_QUALITY=low RELEASE_SIDES=candidate RELEASE_CANDIDATE_ORIGIN=http://127.0.0.1:4836 RELEASE_OUT=test-results/rr-b/G01-repro BROWSER_POOL_JOB_ID=rr-b sh tools/perf/quiet-run.sh node --import tsx/esm tools/qa/release-ab-load.mjs L1 webgl2. Scope: one rejecting cell, not a full backend/tier matrix."
+          },
+          {
+            "file": "docs/reports/perf-quiet-1129/g01-cold-warm-loads.json",
+            "sha256": "d7148f4f76f5aaff4e2bacbe165a520fd1227da2f2cc143da1b985b9b200a260",
+            "what": "[perf-quiet 2026-11-29, head 1f665b32] 120 cold/warm real menu-click loads, 10 levels x WebGPU/WebGL2 x low/high, exclusive quiet-run"
+          },
+          {
+            "file": "docs/reports/perf-quiet-1129/g01-public-build-rechecks.json",
+            "sha256": "a870603c1dec935913c89fcddeca57ecf1be507878927a48e876aa4e70e1d537",
+            "what": "[perf-quiet 2026-11-29, head 1f665b32] public (no QA hooks) build re-check of the L9/L10 cells"
           }
         ],
-        "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.",
-        "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
+        "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.\n[perf-quiet 2026-11-29, head 1f665b32] Worst per config (QA build): WebGL2 high L10 cold 6358 ms, WebGL2 low L10 cold 6441 ms (warm 6.28-6.33 s), WebGPU low L10 cold 6074 ms, WebGPU high L9 cold 7555 ms (one outlier; public build resample 3923 ms). Public build: L10 WebGL2 high 6208 / low 6393 ms cold, WebGPU high 5875, WebGPU low 5975 ms. Every other level is <= 4.9 s. Measured on head 1f665b32, headless Metal, 1600x900, load < 3.",
+        "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -159,7 +184,42 @@
       "remaining": "NEXT: Run tools/qa/release-ab-handover.mjs on all nine real campaign handovers; retain actual outgoing save, transition start and first playable frame, requiring <=6 s each.",
       "checkKinds": [
         "perf-quiet-window"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "G-02",
+        "status": "FAIL",
+        "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+        "date": "2026-11-29",
+        "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
+        "clauses": [
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Campaign handover <= 6.0 s, WebGPU, all nine edges",
+            "verdict": "PASS",
+            "note": "max L9>L10 5594 ms high / 5822 ms low; L8>L9 3972/3875 ms"
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Campaign handover <= 6.0 s, WebGL2, all nine edges",
+            "verdict": "FAIL",
+            "note": "L9>L10 6061 ms (high) and 6277 ms (low) exceed 6000 ms; L8>L9 4208/4190 ms; others <= 3.9 s"
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Actual outgoing save, not preset",
+            "verdict": "P",
+            "note": "Preset saves used; real completion saves unavailable (archived)."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
+            "sha256": "25983c428299120c715b5bff025bdf411de8ef3bd22496a34d0acd2ab40cf202",
+            "what": "[perf-quiet 2026-11-29, head 1f665b32] 36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
+          }
+        ],
+        "notes": "[perf-quiet 2026-11-29, head 1f665b32] All nine edges measured per backend x tier with the existing campaign-handover profiler, but on the in-repo preset saves (L<n>-default entering save), because the archived final-e2e completion saves no longer exist (see tools/perf/campaign-handover-preset.ts). A real outgoing save with a damaged carrier/roster may be slower. Edges L1>L2 .. L8>L9 are 1.8-4.2 s.",
+        "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
+        "freshness": "STALE",
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+      }
     },
     {
       "id": "G-03",
@@ -185,7 +245,52 @@
       "remaining": "installFrameProbe records RAF intervals clipped to playable, unpaused time. Retained L3 low interval is not loading or photo-paused time. NEXT: repeat L3 first pickup/shot in a sole quiet context with node-builder logging; then all other first weapon actions. Do not infer a new regression or material cause from the concurrent diagnostic.",
       "checkKinds": [
         "perf-quiet-window"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "G-03",
+        "status": "P",
+        "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+        "date": "2026-11-29",
+        "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
+        "clauses": [
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] No gameplay frame > 200 ms in the first 10 s after the card closes, all levels, both backends and tiers",
+            "verdict": "PASS",
+            "note": "max 133.4 ms (L9 / L4 cells), 120 samples"
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] No gameplay frame > 200 ms during full L1 / L3 / 9-min L5 / 9-min L10 real-input runs",
+            "verdict": "PASS",
+            "note": "max 166.7 ms (L1 WebGPU high), 133.3 ms L10 high, 116.7 ms L3 high"
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] First pickup/shot of each weapon (all weapons, both tiers)",
+            "verdict": "P",
+            "note": "L7 rocket 8/8 <= 33.4 ms and the L1 bat pickup are covered; the other weapons were not isolated individually."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/perf-quiet-1129/g01-cold-warm-loads.json",
+            "sha256": "d7148f4f76f5aaff4e2bacbe165a520fd1227da2f2cc143da1b985b9b200a260",
+            "what": "[perf-quiet 2026-11-29, head 1f665b32] 120 cold/warm real menu-click loads, 10 levels x WebGPU/WebGL2 x low/high, exclusive quiet-run"
+          },
+          {
+            "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
+            "sha256": "af8de04672262f93faeea929b5cd485d995327771e1b03f86d1f6e72db54f2af",
+            "what": "[perf-quiet 2026-11-29, head 1f665b32] real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+          },
+          {
+            "file": "docs/reports/perf-quiet-1129/l7-01-pickup-frames.json",
+            "sha256": "ea89029cdb8f224aeafd14e0140281295caa49a61185c95656a9768c1878fa7e",
+            "what": "[perf-quiet 2026-11-29, head 1f665b32] 8 physical L7 launcher pickup + first rocket frame gates"
+          }
+        ],
+        "notes": "[perf-quiet 2026-11-29, head 1f665b32] No frame > 200 ms in any measured playable interval: first 10 s of WASD movement after every load (120 samples, max 133.4 ms), full L1 (4 configs, max 166.7 ms WebGPU high tick 1114), full L3 (high 116.7, low 49.9), L5 and L10 9-min samples (max 50 / 133.3 ms), L7 launcher pickup and first rocket (8 runs, max 33.4 ms). Individually timed first pickup/equip/shot was only isolated for the L7 rocket; bat pickup in L1 and the L3 weapon actions sit inside the full-level runs (L3 low max 49.9 ms).",
+        "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
+        "freshness": "STALE",
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+      }
     },
     {
       "id": "G-04",
@@ -210,7 +315,47 @@
       "remaining": "Continuous 60 s RAF traces, nearest objective and material-build timestamps. PO clarification accepts 50.0/50.1 ms quantisation and permits +16.7 ms over PROD; inherited spikes are P2, not regressions. Other transitions remain unmeasured.",
       "checkKinds": [
         "perf-quiet-window"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "G-04",
+        "status": "P",
+        "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+        "date": "2026-11-29",
+        "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
+        "clauses": [
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] No frame > 50 ms at objective changes and the L1 blast (L1, L3, L5, L10)",
+            "verdict": "PASS",
+            "note": "max 50.0 ms (L10 restricted zone), all others <= 33.4 ms"
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] No frame > 50 ms at power-off, crash, gate close, breach transitions",
+            "verdict": "P",
+            "note": "Not reached/timed (L5 and L10 samples are 9-min caps and do not finish)."
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Non-transition frames > 50 ms (informational, inherited spikes are P2)",
+            "verdict": "P",
+            "note": "L1 high ~tick 7170-7240 reproduces on WebGL2 and WebGPU; L3 high ~tick 7234-7625; L10 ticks 995/2828."
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
+            "sha256": "af8de04672262f93faeea929b5cd485d995327771e1b03f86d1f6e72db54f2af",
+            "what": "[perf-quiet 2026-11-29, head 1f665b32] real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+          },
+          {
+            "file": "docs/reports/perf-quiet-1129/l7-01-pickup-frames.json",
+            "sha256": "ea89029cdb8f224aeafd14e0140281295caa49a61185c95656a9768c1878fa7e",
+            "what": "[perf-quiet 2026-11-29, head 1f665b32] 8 physical L7 launcher pickup + first rocket frame gates"
+          }
+        ],
+        "notes": "[perf-quiet 2026-11-29, head 1f665b32] Objective-change windows (+-1 s) in the real-input runs: L1 all four configs <= 16.8 ms incl. the accident/blast window (delivered -> weapon objective, ~950 frames, max 16.8 ms); L3 <= 16.8 ms (low 33.4 at the checkpoint objective); L5 <= 33.4 ms; L10 <= 50.0 ms (restricted-zone objective, 50.0 = accepted quantisation). Frames > 50 ms that are NOT at a scripted transition: L1 high WebGL2+WebGPU ~tick 7170-7240 (116.8/83.4, fire-station approach, both backends), L3 high ticks 7234-7625 (<=116.7), L10 high ticks 995/2828 (100/133), L10 low 83.3 x4. Power-off, crash, gate-close and breach transitions were not reached or timed in these runs.",
+        "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
+        "freshness": "STALE",
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+      }
     },
     {
       "id": "G-05",
@@ -282,7 +427,42 @@
       "remaining": "Quiet-window renderer/sim/heap budget matrix at each peak; current native receipts qualify only infected counts.",
       "checkKinds": [
         "perf-quiet-window"
-      ]
+      ],
+      "reviewDecision": {
+        "row": "G-05",
+        "status": "P",
+        "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
+        "date": "2026-11-29",
+        "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
+        "clauses": [
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Frame p95 <= 16.7 ms high (L1, L3, L5, L10 samples)",
+            "verdict": "PASS",
+            "note": "p95 16.7-16.8 ms"
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Frame p95 <= 33.3 ms low",
+            "verdict": "PASS",
+            "note": "p95 16.7 ms in L1/L3/L5/L10"
+          },
+          {
+            "clause": "[perf-quiet 2026-11-29, head 1f665b32] Draw calls, triangles, sim p95, heap at each level peak",
+            "verdict": "P",
+            "note": "not measured in this window"
+          }
+        ],
+        "evidence": [
+          {
+            "file": "docs/reports/perf-quiet-1129/playtest-frames.json",
+            "sha256": "af8de04672262f93faeea929b5cd485d995327771e1b03f86d1f6e72db54f2af",
+            "what": "[perf-quiet 2026-11-29, head 1f665b32] real-input playtest frame ledgers L1/L3/L5/L10 (every RAF interval)"
+          }
+        ],
+        "notes": "[perf-quiet 2026-11-29, head 1f665b32] Frame p95 from the real-input runs (all playable frames): high 16.8 ms (L1 x2, L3, L10), 16.7 ms (L5); low 16.7 ms (all). Frame-time share only; draw calls, triangles, heap and sim p95 are not measured here; infected-count clause came from earlier receipts. 16.8 vs 16.7 ms is vsync quantisation.",
+        "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
+        "freshness": "STALE",
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+      }
     },
     {
       "id": "G-06",
@@ -348,7 +528,7 @@
         "notes": "PO: inspect low-L7-east-perimeter-z0.5.png at player center and the retained L1 Annex doorstep frame. Decide whether the stride/overlap reads as a coherent body. This is a visual-readability P, not a claim of a measured detached limb.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -417,7 +597,7 @@
         "notes": "The silhouette mechanism is directly measured and visibly reviewed. Pose-camera duplicate zoom requests and rejected APC fixture are excluded from additional coverage claims.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -846,7 +1026,7 @@
         "notes": "PO decision: should the Kill-the-Mega objective ring follow the physically moving boss, or stay at the dispersal arena under the fixed-destination rule? Exact thing: cure-mega in L10/mega, source LevelTenFinale.update;510.898m observed span. L6 handoffs use fixed actionable gate spots, with the exit-platform fallback. This P concerns the moving target design, not missing performance evidence.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -903,7 +1083,7 @@
         "notes": "PO: approve native story-camera zoom clamping and temporary direction-pin suppression while destination text remains. Retained exact full-size frames: L1-high/captures/accept-L1-deliver-t1030-high-z1.jpg (actual1.5) and accept-L1-escape-t5237-high-z1.jpg (actual1). Original firestation photo was inspected and then archived during raw cleanup; its digest/state remain in the receipt. No full five-step zoom1 PASS is claimed. Additional current-observer complete low repeat retains firestation-t6608-low-z1.jpg: requested zoom1, actual camera zoom/targetZoom1.5 at tick6609, fixed story framing. This supplies a new exact fire-station PO comparison; it does not claim unclamped zoom1 coverage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -1395,7 +1575,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -1566,7 +1746,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -1660,7 +1840,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -3184,7 +3364,7 @@
         "notes": "Fresh complete native low/high, seeds1–3. Strict measured individual speed failures establish the global FAIL; no large visible babysitting or causal waiting failure is inferred from pace or stationary upper bounds.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -3296,7 +3476,7 @@
         "notes": "Fresh visual counterexample, not a PO taste deferral. No pile-height PASS is inferred from placement lift alone.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -3349,7 +3529,7 @@
         "notes": "Production courier/input/attack systems in an explicit isolated presentation fixture. Physical Playwright keys and pointer only; no injected input frames. Aim assist disabled for the test.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -3466,7 +3646,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -3526,7 +3706,7 @@
         "notes": "PO: judge whether woman-B aftermath wander reads as a walking infected or an exaggerated crouch. Exact evidence: test-results/final-g/G-17/body-strips.jpg, wander0–7 against chase0–7; original wander4 retained. The prior setup rejected a high-page→low-tier swap and is excluded from qualification.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -3583,7 +3763,7 @@
         "notes": "Explicit isolated perception fixtures, with courier/escort placement and paused director disclosed. Not a damage/difficulty or full-campaign console qualification. Prior finite-focus counterexample is freshly retested.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -3747,7 +3927,7 @@
         "notes": "PASS applies to measured health/target/bar/clearance/closure clauses. Hidden seated passengers are intentional and do not render embedded in the hull. No new game code or geometry fixes. Earlier APC setup rejection does not qualify boarding; actual production route provides that evidence. Later low L10 follow lag is separately recorded under G27; exact full-footprint static query remains clear despite nav blockage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -3849,7 +4029,7 @@
         "notes": "Fixture setup is explicit; full campaign routes are separate. The cap-safe L5 producer is retained; the original setup errors remain in the first receipt.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -5438,7 +5618,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -5619,7 +5799,7 @@
         "notes": "Fresh measured FAIL; exact current native counterexample.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -5687,7 +5867,7 @@
         "notes": "PO: exact low-L7-east-perimeter-z1.5.png, dark area outside and alongside the raised wall. Judge boundary finish/readability, with its zero-failure physical sweep as context.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -6253,7 +6433,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -6403,7 +6583,7 @@
         "notes": "All20 level/quality cells complete by physical keyboard/mouse with zero console/page errors and zero objective skips; source and console observer hashes match. L10 low/high each use validated contiguous actual production Resume saves. High L9 uses the explicitly identified existing countryside route after the original road driver orbited; original incomplete trials remain archived. Protected player mode measures console stability, not mortal combat balance.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -6475,7 +6655,7 @@
         "notes": "Current source, both render tiers, native-sized original images opened. Representative authored human/prop/hat/seat fixtures plus the explicit heroine/adult comparison; not an exhaustive census of every campaign frame.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -6547,7 +6727,7 @@
         "notes": "Measured Codex blocking babysitting finding; required Opus/PO taste signoff is separate and is not claimed. This is a failure of one ordinary tested boarding position, not a claim that every human route stalls.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -7324,7 +7504,7 @@
         ],
         "notes": "Idle > 3 s needs the ledger; PO says L6 is good.",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -9669,7 +9849,7 @@
         "notes": "PO 2026-11-08 numeric rail-pressure target. Physical-input and rendered ending review remain separate.",
         "sourceDigest": "384a1fc24b4eac5ebdf401e87c673f4320c4ee82baf250c058d5bd183fe6fe83",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -10366,7 +10546,7 @@
         ],
         "notes": "",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -10925,7 +11105,7 @@
         ],
         "notes": "Fairness call for the orchestrator; PO reports L6 good on PROD batch201.",
         "freshness": "STALE",
-        "latestRelevantCommit": "d69080f9f6d38dfa06bc978fc24057f0080f11e6"
+        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
       }
     },
     {
@@ -11349,9 +11529,9 @@
               ]
             },
             "maneuver": {
-              "sourceHash": "222106e9c08ff0a3bc7bf436ba887bd334dedaa54ed5e029fdd1abb9f14ba4ff",
-              "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
-              "revision": "086295e3374a1ca994af831401a4157381bcd058",
+              "sourceHash": "ab9ed2832cded8a26b381ea9d2637217b3ce9cb7cb8824c8d534407bc6fdb527",
+              "observerHash": "c0f1fa976b6aefed911edd505059be22a7dbc14a7196a2fd9a22fcbbc70f645a",
+              "revision": "4f72efad55dd840486c6c1aad16780eae74a7be9",
               "tier": "low",
               "setup": "Only unarmed campaign racks at load; mortal courier; ordinary move/aim/fist inputs; no actor/health/clock changes or objective skips.",
               "completed": true,
@@ -17367,9 +17547,9 @@
               ]
             },
             "maneuver": {
-              "sourceHash": "222106e9c08ff0a3bc7bf436ba887bd334dedaa54ed5e029fdd1abb9f14ba4ff",
-              "observerHash": "ba2b14619f9ad4a131b3b4f0c160c05289625ad9533727600ce2e70617f1d8ac",
-              "revision": "086295e3374a1ca994af831401a4157381bcd058",
+              "sourceHash": "ab9ed2832cded8a26b381ea9d2637217b3ce9cb7cb8824c8d534407bc6fdb527",
+              "observerHash": "c0f1fa976b6aefed911edd505059be22a7dbc14a7196a2fd9a22fcbbc70f645a",
+              "revision": "4f72efad55dd840486c6c1aad16780eae74a7be9",
               "tier": "high",
               "setup": "Only unarmed campaign racks at load; mortal courier; ordinary move/aim/fist inputs; no actor/health/clock changes or objective skips.",
               "completed": true,

@@ -2,7 +2,7 @@
   "version": 1,
   "level": "L5",
   "tier": "high",
-  "sourceHash": "222106e9c08ff0a3bc7bf436ba887bd334dedaa54ed5e029fdd1abb9f14ba4ff",
+  "sourceHash": "ab9ed2832cded8a26b381ea9d2637217b3ce9cb7cb8824c8d534407bc6fdb527",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checks": [
     {
@@ -2988,10 +2988,10 @@
           "policy": "complete",
           "seed": 1,
           "completed": true,
-          "time": 220.65,
+          "time": 238.11666666666667,
           "deaths": 0,
           "kills": 0,
-          "damageTaken": 35,
+          "damageTaken": 10,
           "failures": {},
           "objectiveTimeline": [
             {
@@ -3000,11 +3000,11 @@
             },
             {
               "id": "look",
-              "t": 172.63333333333333
+              "t": 188.71666666666667
             },
             {
               "id": "metro",
-              "t": 220.65
+              "t": 238.11666666666667
             }
           ],
           "furthestObjective": "metro",
@@ -3049,7 +3049,7 @@
             }
           ]
         },
-        "finalHash": "36894bea"
+        "finalHash": "75f8215c"
       },
       "target": "at least2 living Alphas; every actual body has a legal path to the street courier",
       "status": "PASS",

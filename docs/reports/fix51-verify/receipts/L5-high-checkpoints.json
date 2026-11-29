@@ -2,7 +2,7 @@
   "version": 1,
   "level": "L5",
   "tier": "high",
-  "sourceHash": "222106e9c08ff0a3bc7bf436ba887bd334dedaa54ed5e029fdd1abb9f14ba4ff",
+  "sourceHash": "ab9ed2832cded8a26b381ea9d2637217b3ce9cb7cb8824c8d534407bc6fdb527",
   "fixtureHash": "11d5edcaf88851f6a7612c81c4208e0533549c6523323b079a66c17933a1fb26",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
@@ -189,7 +189,7 @@
       "value": {
         "checkpoint": "survivor-2",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "dba87d1119121a51ab3c7062b9770f9b9c8ff8e806b82e3f1a641a713a4928ec",
+        "snapshotSha256": "a4cecf7db75f397acb082996f5bb9d261386218f9c9f7aa123396e9a5fa9808f",
         "damage": 100,
         "expected": {
           "id": "survivor-2",
@@ -278,7 +278,7 @@
       "value": {
         "checkpoint": "survivor-3",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "7ea6ffb9fc9a666f324744b8fc3a86ccfd42cd0392d0c96fbab1b4ede372342b",
+        "snapshotSha256": "74b47498d26dcaaad147c12221612aac028b4241e5ddc657a176877e10169408",
         "damage": 100,
         "expected": {
           "id": "survivor-3",
@@ -368,7 +368,7 @@
       "value": {
         "checkpoint": "survivor-4",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "23d9f2bf52c0ae24ff5f7e9c8531d5f5203397c1d9510253cb0128623ee959e1",
+        "snapshotSha256": "0e15a3138e880693322b985466d901144ccc41f78caf6ab8ee994447e537d7ba",
         "damage": 100,
         "expected": {
           "id": "survivor-4",
@@ -458,15 +458,15 @@
       "value": {
         "checkpoint": "survivor-5",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "77fa4c86068a2dafa5ed52ea0c556860b80a7e5f28b437d7cd58b4a3b8092bde",
+        "snapshotSha256": "f3d0a819999d0db24dfec788bf70e9202eb092264502dce75f6d1968d122acb6",
         "damage": 100,
         "expected": {
           "id": "survivor-5",
           "anchor": {
-            "x": 57.12171173095703,
+            "x": 56.289180755615234,
             "y": 0.8500000238418579,
-            "z": 41.33999252319336,
-            "yaw": 0.04550355135152901
+            "z": 41.36448669433594,
+            "yaw": 0.03767655357490508
           },
           "gates": {
             "l5-metro-shutter": true
@@ -501,7 +501,8 @@
             318,
             319,
             320,
-            321
+            321,
+            322
           ],
           "removedPickups": [],
           "cure": false
@@ -509,8 +510,8 @@
         "observed": {
           "id": "survivor-5",
           "position": {
-            "x": 57.12171173095703,
-            "z": 41.33999252319336
+            "x": 56.289180755615234,
+            "z": 41.36448669433594
           },
           "gates": {
             "l5-metro-shutter": true
@@ -542,8 +543,8 @@
   ],
   "errors": [],
   "control": {
-    "observed": "36894bea",
-    "control": "36894bea",
+    "observed": "75f8215c",
+    "control": "75f8215c",
     "identical": true
   }
 }
