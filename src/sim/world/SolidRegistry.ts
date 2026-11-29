@@ -1,4 +1,5 @@
 import { groundAgent } from '../locomotion/AgentMotion';
+import { resetResponse } from '../locomotion/MotionResponse';
 import { staticCollision } from '../../assets/staticCollision';
 import { vehicleDef } from '../../data/vehicles';
 import { survivor } from '../../data/survivor';
@@ -515,7 +516,10 @@ export class SolidRegistry {
   relocate(e: EntitySnapshot, at: Point, writer: string, range = 1.5, navigation = true): boolean {
     this.syncHulls(); const to = this.find(at, actorRadius(e), e.id, range, navigation);
     if (!to) return false;
-    Object.assign(e.transform, to); this.releasePending(e); this.writers.set(e, writer); this.publish(e, true); this.committed.set(e, { ...e.transform }); this.validated.delete(e); return true;
+    Object.assign(e.transform, to);
+    // A teleport starts a new motion transaction: momentum from the old spot must not carry a body backwards from its new one (a swept shove keeps it).
+    if (e.locomotion && writer !== 'special.swept-contact') resetResponse(e.locomotion);
+    this.releasePending(e); this.writers.set(e, writer); this.publish(e, true); this.committed.set(e, { ...e.transform }); this.validated.delete(e); return true;
   }
   /** A successful explicit relocation starts a new motion transaction. */
   wrote(e: EntitySnapshot, writer: string): void { this.writers.set(e, writer); }

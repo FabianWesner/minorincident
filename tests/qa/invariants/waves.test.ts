@@ -288,41 +288,27 @@ for (const tier of ['high', 'low'] as const) test(`5 @nightly authored wave cens
     // This fixture represents the guide-aborted branch: the production calm gate is 60 s there, but waits 120 s
     // while the guide is still unresolved. Keep the breach gate and real outlet admission in the census path.
     c.state.guideDone = 1;
-    // The redesigned gates can connect the east apron before the breach.
-    // Snapshot reachability before release, matching the production admission rule.
-    const nav = w.infected!.nav, courier = w.entities.get(1)!.transform;
-    const goal = nav.nearestCell(courier.x, courier.z);
-    const initiallyConnected = c.state.outlets.map((outlet, index) => {
-      const cell = nav.nearestCell(outlet.ox, outlet.oz);
-      return index >= 4 || cell >= 0 && goal >= 0 && nav.path(cell, goal, [], 400_000);
-    });
+    // The service tunnels no longer emit infected (s.outlets is empty): the four perimeter gates own the breach cohorts.
+    const gates = c.state.perimeterOutlets!;
     w.tick = c.state.startedAt + 3600; c.update();
-    const initial = c.state.arrivals.slice();
+    // The K9 released at gate 0 is an extra single arrival, not part of the six/three runner cohort.
+    const initial = c.state.arrivals.filter(a => a.id !== c.state.dogId);
     c.state.nextWave = Infinity;
-    // The K9's new pond approach uses the whole authored service route, not the former short doorstep leg.
-    const routeFrames = Math.ceil(Math.max(...c.state.outlets.map(o => { let from = [o.sx, o.sz], metres = 3; for (const at of o.route) { metres += Math.hypot(at[0]-from[0], at[1]-from[1]); from=at; } return metres/(o.speedMs ?? 1.6)+30; })) * 60);
-    const initialGoals = new Map(initial.map(a => {
-      const outlet = c.state.outlets[a.outlet], walk = outlet.walking?.find(walk => walk.id === a.id);
-      const end = walk?.route?.at(-1);
-      return [a.id, end ? { ox: end[0], oz: end[1] } : outlet] as const;
-    }));
-    const firstMovement = reach(w, initial.map(a => a.id), (id, x, z) => { const door = initialGoals.get(id)!; return Math.hypot(x - door.ox, z - door.oz) < 12; }, routeFrames);
-    for (let outlet = 0; outlet < c.state.outlets.length; outlet++) {
-      const ids = initial.filter(a => a.outlet === outlet).map(a => a.id);
-      const authored = !initiallyConnected[outlet] ? 0 : outlet >= 4 ? tier === 'low' ? 3 : 5 : (tier === 'low' ? 3 : 6) + (outlet === 2 ? 1 : 0);
-      record(`L8/tunnel-breach-${outlet}`, authored, ids, w, { admitted: ids.filter(id => firstMovement.admittedIds.includes(id)).length, reached: ids.filter(id => firstMovement.reachedIds.includes(id)).length });
+    const routeFrames = 90 * 60;
+    const firstMovement = reach(w, initial.map(a => a.id), (id, x, z) => { const door = gates[initial.find(a => a.id === id)!.outlet]; return Math.hypot(x - door.x, z - door.z) < 12; }, routeFrames);
+    for (let gate = 0; gate < gates.length; gate++) {
+      const ids = initial.filter(a => a.outlet === gate).map(a => a.id);
+      record(`L8/gate-breach-${gate}`, tier === 'low' ? 3 : 6, ids, w, { admitted: ids.filter(id => firstMovement.admittedIds.includes(id)).length, reached: ids.filter(id => firstMovement.reachedIds.includes(id)).length });
     }
     for (const e of [...w.infected!.active]) w.infected!.release(e);
-    // Seal the plaza, then cross every production region. Region entry releases
-    // each outlet's authored cohort once; the east leg also opens initial outlet 1.
+    // Seal the plaza, then cross every production leg. Entering a leg releases its gate's authored cohort once.
     c.state.sealedAt = w.tick || 1;
     c.state.breachedAt = (w.tick || 1) - 2000;
     c.state.arenas[0]!.phase = 1;
     const regions = [
-      { name: 'south', at: { x: 20, z: 30 }, outlets: [0, 3] },
-      { name: 'north', at: { x: 0, z: -70 }, outlets: [2] },
-      { name: 'east', at: { x: 90, z: 0 }, outlets: [1] },
-      { name: 'plaza', at: { x: 0, z: 0 }, outlets: [4, 5] },
+      { name: 'north', at: { x: 0, z: -70 }, gate: 0 },
+      { name: 'south', at: { x: 20, z: 30 }, gate: 1 },
+      { name: 'east', at: { x: 90, z: 0 }, gate: 3 },
     ];
     for (const region of regions) {
       for (const e of [...w.infected!.active]) w.infected!.release(e);
@@ -330,24 +316,12 @@ for (const tier of ['high', 'low'] as const) test(`5 @nightly authored wave cens
       Object.assign(p.transform, region.at); w.spatial.set(1, p.transform.x, p.transform.z);
       w.physics.playerBody!.setTranslation(p.transform, true); w.physics.playerBody!.setNextKinematicTranslation(p.transform);
       const before = c.state.arrivals.length;
-      c.state.nextWave = w.tick;
       c.update();
-      c.state.nextWave = Infinity;
-      const released = c.state.arrivals.slice(before).filter(a => region.outlets.includes(a.outlet));
-      const ids = released.map(a => a.id);
-      const goals = new Map(released.map(a => [a.id, c.state.outlets[a.outlet]]));
-      const movement = reach(w, ids, (id, x, z) => { const door = goals.get(id)!; return Math.hypot(x - door.ox, z - door.oz) < 12; }, routeFrames, undefined, true);
-      for (const outlet of region.outlets) {
-        const cohort = released.filter(a => a.outlet === outlet).map(a => a.id);
-        const expected = outlet >= 4 ? 1 : (tier === 'low' ? 3 : 5);
-        record(`L8/region-${region.name}-outlet-${outlet}`, expected, cohort, w, {
-          admitted: cohort.filter(id => movement.admittedIds.includes(id)).length,
-          reached: cohort.filter(id => movement.reachedIds.includes(id)).length,
-        });
-      }
+      const cohort = c.state.arrivals.slice(before).filter(a => a.outlet === region.gate).map(a => a.id);
+      // After the seal the cohort hunts the courier from an out-of-view fence entry in her own cell.
+      const movement = reach(w, cohort, (_id, x, z) => Math.hypot(x - region.at.x, z - region.at.z) < 30, routeFrames, undefined, true);
+      record(`L8/region-${region.name}-gate-${region.gate}`, tier === 'low' ? 3 : 4, cohort, w, { admitted: movement.admitted, reached: movement.reached });
     }
-    const eastIds = c.state.arrivals.filter(a => a.outlet === 1).map(a => a.id);
-    if (!eastIds.some(id => !initial.some(a => a.id === id))) errors.push('L8/outlet-1: east region did not release the initially route-gated outlet');
   });
   await withWorld('L10', tier, w => {
     const m = w.missions!; m.loadCheckpoint('cure-disperse-ready');
