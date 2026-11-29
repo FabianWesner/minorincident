@@ -149,6 +149,15 @@ for (let run = 0; run < Number(count); run++) {
     }
     // Include the first presented frames even for the load-only observations.
     await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); });
+    // Diagnostic (needs testApi=1 in LOAD_EXTRA_QUERY): spawn the listed infected archetypes in a row ahead of the courier.
+    if (process.env.LOAD_SPAWN) {
+      await page.evaluate(ids => {
+        const api = window.__SS__!, player = api.getEntity(1)!.transform;
+        ids.forEach((id, i) => api.spawn(id, { x: player.x - 6 + i * 1.6, z: player.z - 5 + (i % 2) * 1.5 }));
+      }, process.env.LOAD_SPAWN.split(','));
+      await page.waitForTimeout(2500);
+    }
+    if (process.env.LOAD_SHOT) await page.screenshot({ path: `${out}/${label}.png` });
     const result = await page.evaluate<Record<string, unknown>>(`(() => {
       const p = window.__coldLoad;
       return { ...p, settingsQuality: JSON.parse(localStorage.getItem('minor-incident.ui.v1') || '{}').quality, bundle: document.querySelector('script[type=module][src]')?.src, ms: p.done - p.start, maxFrameMs: Math.max(0, ...p.frames.map(f => f.ms)),
