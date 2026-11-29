@@ -2,6 +2,9 @@ import { emptyInput, type InputFrame } from '../../../src/input/InputFrame';
 import { LevelThreeBot } from '../../../src/debug/bot/LevelThreeBot';
 import { loadL3, followFrustum } from '../../sim-runner/l3Bots';
 import type { Tier } from './probe';
+import { l3 } from '../../../src/data/l3';
+/** L3-10 band from the authored pressure count (PO 2026-11-29 halved 25–75 to 13–38). */
+const [minQ, maxQ] = l3.density.pressure.count;
 
 /** Reach S1 through native inputs, step back, idle, then advance. Protection is count-only. */
 export async function l3PressureProbe(tier: Tier) {
@@ -49,7 +52,7 @@ export async function l3PressureProbe(tier: Tier) {
     const windows = batches.filter(b => b.tick >= holdStart.tick && b.tick + 600 <= afterHold.tick).map(b => ({ tick: b.tick, seconds: 10,
       actualAdmissions: admissions.filter(a => a.phase === 'hold' && a.tick >= b.tick && a.tick < b.tick + 600).length }));
     return { tier, protected: true, countOnly: true, start, holdStart, afterHold, batches, admissions, resumed, windows,
-      queuedPass: batches.length >= 2 && batches.every(b => b.afterLastAdvanceS >= 20 && b.queued.length >= 25 && b.queued.length <= 75 && b.queued.every(q => q.behindLineM >= 15 && q.behindLineM <= 35 && q.offscreen)),
+      queuedPass: batches.length >= 2 && batches.every(b => b.afterLastAdvanceS >= 20 && b.queued.length >= minQ && b.queued.length <= maxQ && b.queued.every(q => q.behindLineM >= 15 && q.behindLineM <= 35 && q.offscreen)),
       stoppedOnAdvance: !!resumed && resumed.pressureAt === 0 && resumed.queued === 0 };
   } finally { world.dispose(); }
 }

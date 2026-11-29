@@ -226,8 +226,9 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
         const admitted = s3?.waves.filter(wave => wave.wave === i && wave.id > 0) ?? [];
         const total = l3WaveCount(i, low), police = admitted.filter(wave => wave.dir === 'station').length;
         add('L3-02', `wave ${i} admitted station-door share`, { admitted: admitted.length, police, percent: admitted.length ? police * 100 / admitted.length : null },
-          `exactly 20% of the full ${total}-infected wave emerges from the station door`,
-          receipt.run?.completed && admitted.length === total ? police === total * .2 : undefined);
+          `20% (rounded) of the full ${total}-infected wave emerges from the station door`,
+          // 20 % of a halved wave (PO 2026-11-29: 8/13/18) is not a whole number; the station door takes the rounded share.
+          receipt.run?.completed && admitted.length === total ? police === Math.round(total * .2) : undefined);
       }
       if (!competent) {
         number('L3-04', 'fallback within sixty seconds without player fire', s3?.fallbackAt && s3.attackAt ? (s3.fallbackAt - s3.attackAt) / 60 : null, 0, 60);

@@ -23,6 +23,9 @@ export const l3 = {
   armory: { interactS: .6, attackAfterS: 5, attackLatestS: 40, briefingAtS: 2 },
   /** Section 5.5: waves from three directions (river path, Boulevard, Oak Avenue); first-of fallback rule. */
   attack: {
+    /** PO 2026-11-29 ("Amount of Zombies in L3 is too high. Let's cut by 50%."): every corridor count is halved
+     * (residents, S1 budget/preload, horde, spills, pressure, finale packs); the station opening (waves, door share) and the live caps
+     * stay (PO same day: "level three style is good, keep it as is" about the start; halving the waves left the yard fight harmless). */
     /** PO 2026-11-07 ("Far too many Zombies"): 15 / 25 / 35 (were 30 / 60 / 100; low quality 15 / 30 / 50); low quality now uses the same waves. */
     waves: [{ atS: 0, count: 15 }, { atS: 14, count: 25 }, { atS: 40, count: 35 }] as readonly { atS: number; count: number }[],
     fallback: { defenseS: 60, turned: 3, inside: 8 },
@@ -64,8 +67,8 @@ export const l3 = {
     /** PO 2026-10-12 set five times every L3 encounter (x25); PO 2026-11-07 ("Far too many Zombies. The police crew that should
      * follow me has zero chance to survive"): x12 / x10 / x18 per segment, so the authored residents per segment are 125 / 240 / 710
      * (incl. the 2 x 60 horde), and the live median near the courier still rises from S1 to S3 under the lower caps (L3-08). */
-    streetMultiplier: [12, 10, 18] as readonly number[],
-    targets: [125, 240, 710] as readonly number[],
+    streetMultiplier: [6, 5, 9] as readonly number[],
+    targets: [63, 120, 355] as readonly number[],
     groups: [
       // S1 (x -126..-40): about 10, spread thin; the squad shoots most of them.
       [[-98, 'blvd', 2], [-84, 'oak', 2], [-70, 'commerce', 2], [-60, 'blvd', 2], [-48, 'oak', 2]],
@@ -81,11 +84,11 @@ export const l3 = {
     /** A segment is populated (out of view) once the player is this far before its start. */
     populateAheadM: 55,
     /** S1 emergences count returning downed infected as live; retain queued residents for later streets (PO 2026-11-07: per quality tier). */
-    s1LiveBudget: { high: 30, low: 30 },
+    s1LiveBudget: { high: 15, low: 15 },
     /** Initial S1 residents while the station fight runs; low uses half. Remaining authored residents stay queued. */
-    s1Preload: 12,
+    s1Preload: 6,
     /** Segment 3 also holds the horde: two packs of 60 (PO 2026-11-07; was 125) at the on-ramp end of two avenues (seeded), streaming west. */
-    horde: { packSize: 60, fromX: 72, toX: 132 },
+    horde: { packSize: 30, fromX: 72, toX: 132 },
     leashM: 9,
     /** r42 Alpha mix: one Thrower waits on the courier's street at the end of S3. Admitted out of view once the courier is `alphaAheadM` short
      * of it, then pressed at her within `alphaEngageM`. A Brute at x 14 or 66 and a Thrower at x 104 each failed the L3 threat criteria
@@ -94,8 +97,8 @@ export const l3 = {
     alphaAheadM: 36, alphaEngageM: 40,
     /** Side streets spill (PO 2026-11-07: 30 / 45, were 50 / 75): a shot within `nearM` of a cross-link in S2/S3 brings `size[seg]` out of the doors along it. */
     /** `policeM`: the spill runs at the nearest squad officer within this distance of the shot (else at the shot). */
-    spill: { links: [-55, -15, 40, 85] as readonly number[], nearM: 14, doorM: 16, size: [30, 45] as P, maxPerLink: 2, cooldownS: 18, policeM: 25 },
-    pressure: { idleS: 20, everyS: 10, count: [25, 75] as P, behindM: [15, 35] as P },
+    spill: { links: [-55, -15, 40, 85] as readonly number[], nearM: 14, doorM: 16, size: [15, 23] as P, maxPerLink: 2, cooldownS: 18, policeM: 25 },
+    pressure: { idleS: 20, everyS: 10, count: [13, 38] as P, behindM: [15, 35] as P },
     /** Brief l3-finish (PO 10-12 "so they have a chance against the policeman group"): during the station attack, infected
      * choosing a target count the courier this many metres farther away, so the 5x waves press the police line first. */
     playerBiasM: 4,
@@ -105,7 +108,7 @@ export const l3 = {
     caps: { high: 140, low: 100 },
   },
   /** Chase through the last 75 m: side-street packs follow the courier into the army line. */
-  finale: { startX: 65, packs: [[72, 40], [94, 60], [116, 75]] as readonly P[], rescueX: 174, sources: [[163, -4], [163, -3], [163, -2], [165, -3], [165, -2], [165, -1], [167, -1.5], [167, 0], [167, 1.5]] as readonly P[], farSources: [[126, -3], [126, 0], [126, 3], [129, -3], [129, 0], [129, 3]] as readonly P[], chaseS: 90, surge: { stageX: 191, count: [25, 15] as P, maxWaitS: 12 }, minFightS: 60, evacuationS: 15, streamS: [.8, .45, .2] as readonly number[], barrierX: 137.1 + l3ArmyOffset, passX: 138.2 + l3ArmyOffset, closeS: .7 },
+  finale: { startX: 65, packs: [[72, 20], [94, 30], [116, 38]] as readonly P[], rescueX: 174, sources: [[163, -4], [163, -3], [163, -2], [165, -3], [165, -2], [165, -1], [167, -1.5], [167, 0], [167, 1.5]] as readonly P[], farSources: [[126, -3], [126, 0], [126, 3], [129, -3], [129, 0], [129, 3]] as readonly P[], chaseS: 90, surge: { stageX: 191, count: [25, 15] as P, maxWaitS: 12 }, minFightS: 60, evacuationS: 15, streamS: [.8, .45, .2] as readonly number[], barrierX: 137.1 + l3ArmyOffset, passX: 138.2 + l3ArmyOffset, closeS: .7 },
   /** Section 5.7: medkits (+40 HP, capped, consumed). */
   medkits: {
     heal: 40,

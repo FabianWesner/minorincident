@@ -27,6 +27,7 @@ import { shotgunStart, shotgunDamage } from './fix53-shotgun';
 import { l5Alphas, l5AlphasPass } from './fix53-l5-alphas';
 import { l6Trajectories, firstBreachPass } from './fix53-l6-trajectories';
 import { l3PressureProbe } from './l3-pressure';
+import { l3 } from '../../../src/data/l3';
 
 export const fixtureHash = () => createHash('sha256').update(readFileSync(new URL('./fix53-l6-trajectories.ts', import.meta.url))).update(readFileSync(new URL('./fix53-l5-alphas.ts', import.meta.url))).update(readFileSync(new URL('./fix53-fists.ts', import.meta.url))).update(readFileSync(new URL('./fix53-shotgun.ts', import.meta.url))).update(readFileSync(new URL('./pickup-approach-fixture.ts', import.meta.url))).update(readFileSync(new URL('./fixtures.ts', import.meta.url))).update(readFileSync(new URL('./l1-spread.ts', import.meta.url))).update(readFileSync(new URL('./l3-fallback.ts', import.meta.url))).update(readFileSync(new URL('./l3-pressure.ts', import.meta.url))).update(readFileSync(new URL('./l4-fixtures.ts', import.meta.url))).update(readFileSync(new URL('./finale-fixtures.ts', import.meta.url))).update(readFileSync(new URL('./axe-fixture.ts', import.meta.url))).update(readFileSync(new URL('./battery-fixtures.ts', import.meta.url))).update(readFileSync(new URL('./edge-fixtures.ts', import.meta.url))).update(readFileSync('tools/sim-runner/l2Bots.ts')).update(readFileSync('tools/sim-runner/l3Bots.ts')).update(readFileSync('tools/sim-runner/l6Bots.ts')).update(readFileSync('tests/fixtures/scenarios/infected.ts')).update(readFileSync('tests/fixtures/scenarios/combat-arena.ts')).update(readFileSync('tools/qa/fix55-l2-visibility.ts')).update(existsSync('docs/reports/fix55-a/L2-06-visibility.json') ? readFileSync('docs/reports/fix55-a/L2-06-visibility.json') : 'missing-visibility-evidence').digest('hex');
 export interface FixtureReceipt { version: 1; level: RunnerLevel; tier: Tier; sourceHash: string; fixtureHash: string; checks: Clause[]; errors: string[]; observations?: Record<string, unknown> }
@@ -109,8 +110,8 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
   if (level === 'L3') await fixture('L3 forward pressure admission', async () => {
     const pressure = await l3PressureProbe(tier);
     result.observations = { ...result.observations, forwardPressure: pressure };
-    add('L3-10', 'native idle pressure schedule and offscreen source band', pressure.batches, 'idle≥20s;25–75 queued;source15–35m behind and offscreen', pressure.queuedPass);
-    add('L3-10', 'native idle pressure actual admissions per full ten-second window', pressure.windows, '25–75 actual admissions per10s, distinct from pending demand', pressure.windows.length ? pressure.windows.every(w => w.actualAdmissions >= 25 && w.actualAdmissions <= 75) : undefined);
+    add('L3-10', 'native idle pressure schedule and offscreen source band', pressure.batches, `idle≥20s;${l3.density.pressure.count[0]}–${l3.density.pressure.count[1]} queued;source15–35m behind and offscreen`, pressure.queuedPass);
+    add('L3-10', 'native idle pressure actual admissions per full ten-second window', pressure.windows, `${l3.density.pressure.count[0]}–${l3.density.pressure.count[1]} actual admissions per10s, distinct from pending demand`, pressure.windows.length ? pressure.windows.every(w => w.actualAdmissions >= l3.density.pressure.count[0] && w.actualAdmissions <= l3.density.pressure.count[1]) : undefined);
     add('L3-10', 'native pressure queued admissions stop on advance', pressure.resumed, 'pressure clock cleared and zero unadmitted pressure entries after advancing', pressure.stoppedOnAdvance);
   });
   if (level === 'L1') await fixture('L1 remote spread census', async () => {
