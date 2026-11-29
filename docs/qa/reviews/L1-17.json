@@ -1,98 +1,22 @@
 {
   "row": "L1-17",
   "status": "P",
-  "reviewer": "Codex v1-l1l10",
-  "date": "2026-11-27",
-  "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
   "clauses": [
     {
       "clause": "Frames: morning suburb reads alive; spread reads \"too many — run\".",
       "verdict": "P",
-      "note": "PO: inspect the 12 cited morning/start, Annex and outbreak frames, both tiers and requested zooms 1/1.5. Morning views show a seated civilian or a pedestrian with a dog in warm suburb streets; outbreak views show several pursuing infected, red attack rings and minimap contacts, including a tight crowd at the fire station. Does the morning feel inhabited and the outbreak too numerous to fight? The samples show a few nearby figures rather than a broad morning crowd. Mortal routes completed; zoom1.5 high/low deaths 0/1, zoom1 high/low 2/1; one assist each."
+      "note": "PO frames from the fresh real-input playtest on head 8e75b41a (tools/playtest/play.ts L1, zoom 1.5, HIGH then LOW, both finished, 0 issues; deaths 1 + 1 assist each): morning campaign-L1-t12 (high) / t11 (low), mid-walk t2713 / t2728, outbreak t5422 / t5437 and chase t8130 / t8158 under test-results/v3/l1-high/captures and l1-low/captures; contact sheet test-results/v3/L1-17-sheet.jpg. Observed: warm low-sun morning street, a seated civilian on a bench, a pedestrian with a dog, courier + corgi; the outbreak frames show the Annex smoke plume, debris, then 3-6 pursuing infected with red attack rings and 8-10 red minimap contacts. My read: the morning reads inhabited but sparse (2-4 figures per frame); the spread reads 'run' on the minimap more than in the main view where only a handful of infected are on screen at once. Whether that reads 'too many - run' is the PO's call."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/v1-l1l10/L1-17/high-z15.json",
-      "sha256": "c2a5d025d7097220f1cafed31adc669b5883319a5b46e22883223b0d00f97a6d",
-      "what": "Current physical-run summary."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L1-17/low-z15.json",
-      "sha256": "a336428124556e18539591772d42ddc777cdf074066ddda2bdd792a6b463b6c5",
-      "what": "Current physical-run summary."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L1-17/high-z1.json",
-      "sha256": "65faeb9da883293daa300e2cf9a885a224fa3b17073a1fb1cf7c36d5d710efaf",
-      "what": "Current physical-run summary."
-    },
-    {
-      "file": "docs/reports/v1-l1l10/L1-17/low-z1.json",
-      "sha256": "43f7100978e1f0d0b2695fa83efb944b99271b66f5fd12905cd38e9975bc0594",
-      "what": "Current physical-run summary."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-high/captures/campaign-L1-t12.jpg",
-      "sha256": "9308194e76af1b6f2736f175667cd672d048b77547130f87886c3b2c6d12e928",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-high/captures/campaign-L1-t2717.jpg",
-      "sha256": "a6c5764f7533d45aec295c48d578a05a6ebde08b33b710daaee50fdc0a89d82a",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-high/captures/campaign-L1-t8140.jpg",
-      "sha256": "4c064d200f697a14b98bff15b752c5cc9692757edd1340bbe2f793ded3e61422",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-low/captures/campaign-L1-t12.jpg",
-      "sha256": "4fd668d2df513788ab017b5d22c1139b26cf4a99a4672b38826a5f24da4cd5d1",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-low/captures/campaign-L1-t2720.jpg",
-      "sha256": "d360abad7297016fcd8ef00a49fd78a578925946a0efed1df889d304432c4588",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-low/captures/campaign-L1-t8136.jpg",
-      "sha256": "092d84099537ad4561ad2c7c59502d86c6e0b311df5f3390ebbe193196f2813b",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-high-z1/captures/campaign-L1-t12.jpg",
-      "sha256": "00b786ccbcf53135e8b61a2ba0c9eddb38d336130e603c9df84357deb1440ef2",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-high-z1/captures/campaign-L1-t2761.jpg",
-      "sha256": "4847fba4fd3fe45d42286bf9bb780a4a42e6c5356dc7a145eaa0f9412ee77650",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-high-z1/captures/campaign-L1-t8192.jpg",
-      "sha256": "7f03796441c46172130d1f9904faba46ed3bb46726fc4a0153f2035de28b2ec1",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-low-z1/captures/campaign-L1-t12.jpg",
-      "sha256": "abbbcc9f97551f3a8318ce8e028cc0b33db638ddfbea0015a97e18d0bfcd4829",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-low-z1/captures/campaign-L1-t2739.jpg",
-      "sha256": "d5053408e6d19f95069f8d0f9a15d66b8fb9ed8d49d5fff05cf1f4b473a559f0",
-      "what": "Personally inspected current physical-run frame."
-    },
-    {
-      "file": "test-results/v1-l1l10/l1-current-low-z1/captures/campaign-L1-t8165.jpg",
-      "sha256": "435ac84bc3ecc23cb5f2f0f52e3ffa471bb80c33991134ade9a175e895239043",
-      "what": "Personally inspected current physical-run frame."
+      "file": "test-results/v3/L1-17-sheet.jpg",
+      "what": "Opened contact sheet: morning, mid-walk, outbreak and chase frames, high and low.",
+      "sha256": "2273cada4e72c886454088d79acb6ff486a982ce526b90f81786bc7945a90a34"
     }
   ],
-  "notes": "PO taste pending. Physical-input samples; no claim of comprehensive visual coverage or previous failed-driver frame.",
-  "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
 }

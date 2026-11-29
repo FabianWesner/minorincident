@@ -1,33 +1,22 @@
 {
   "row": "L2-02",
   "status": "PASS",
-  "reviewer": "Codex final-a",
-  "date": "2026-11-07",
-  "commit": "68489d7e263da5bcb2dceabbdbc0c4dfa196ebdc",
   "clauses": [
     {
       "clause": "Axe rack ring visible from the game camera (not behind sign/bollard); axe optional (`no-axe` run finishes).",
       "verdict": "PASS",
-      "note": "All12 current opening captures personally inspected: the rack ring is visibly on the pavement in front of the sign/bollard at all three actual zooms and both qualities/backends. Corgi overlaps part of the right arc; the remaining arc clearly locates the rack. Current native no-axe fixture completes at both qualities without collecting axe. Fixture courier damage protection explicitly retained; no mortal difficulty claim."
+      "note": "Fresh head 8e75b41a. Opening frames (12, WebGL2/WebGPU x low/high x zoom 0.5/1/1.5) opened: the yellow rack ring lies on the pavement in front of the rack board and bollard, not behind the sign; the corgi overlaps part of the arc at times but the rest of the ring stays visible. HUD objective reads 'Take the fire axe'. No-axe completion (native fixture, both tiers) regenerated PASS on this source."
     }
   ],
   "evidence": [
     {
-      "file": "docs/reports/final-a/L2-02-browser-ledger.json.gz",
-      "sha256": "2e4bdca48fcd8b23f6ed15823686e8678ce1f020cbf4d492e32b7ee3d56f0af4",
-      "what": "All12 current opening captures personally inspected: the rack ring is visibly on the pavement in front of the sign/bollard at all three actual zooms and both qualities/backends. Corgi overlaps part of the right arc; the remaining arc clearly locates the rack. Current native no-axe fixture completes at both qualities without collecting axe. Fixture courier damage protection explicitly retained; no mortal difficulty claim."
-    },
-    {
-      "file": "docs/reports/final-a/L2-02-image-review.json",
-      "sha256": "357c92942880a0f0e15739a189ff4b2a6d7b6fe02d19a3bf8aab1ef90a976314",
-      "what": "All12 current opening captures personally inspected: the rack ring is visibly on the pavement in front of the sign/bollard at all three actual zooms and both qualities/backends. Corgi overlaps part of the right arc; the remaining arc clearly locates the rack. Current native no-axe fixture completes at both qualities without collecting axe. Fixture courier damage protection explicitly retained; no mortal difficulty claim."
-    },
-    {
-      "file": "docs/reports/final-a/L2-02-current-proof.json",
-      "sha256": "78884ab162acdf5bb537d621e8758d69dc45b245a14609b7221f984ae14ffc61",
-      "what": "All12 current opening captures personally inspected: the rack ring is visibly on the pavement in front of the sign/bollard at all three actual zooms and both qualities/backends. Corgi overlaps part of the right arc; the remaining arc clearly locates the rack. Current native no-axe fixture completes at both qualities without collecting axe. Fixture courier damage protection explicitly retained; no mortal difficulty claim."
+      "file": "test-results/v3/L2-opening/sheet.jpg",
+      "what": "Opened opening sheet showing the rack ring at three zooms.",
+      "sha256": "ef1f9aa13f0ad67e58f923a89cdda1a800a94a64cfb517ff357ce3494996d439"
     }
   ],
-  "notes": "Current frozen runtime source4e570db; pooled headless browsers, private port4783; screenshots remain under test-results. No runtime edits.",
-  "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f"
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74"
 }
