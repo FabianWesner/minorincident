@@ -374,11 +374,11 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       ai.release(brute);
       const slot = vi.spyOn(outbreak as unknown as { riseSlot(e: EntitySnapshot): boolean }, 'riseSlot').mockReturnValue(false);
       try {
-        for (let i = 0; i < 300; i++) outbreak.update(), world.tick++;
+        for (let i = 0; i < 300; i++) { outbreak.update(); world.tick++; }
         expect(human.infection?.phase, 'no slot: the body waits with open eyes').toBe('eyes');
         expect(human.infection?.holdUntil).toBeGreaterThan(world.tick);
       } finally { slot.mockRestore(); }
-      for (let i = 0; i < 120 && !human.infected; i++) outbreak.update(), world.tick++;
+      for (let i = 0; i < 120 && !human.infected; i++) { outbreak.update(); world.tick++; }
       expect(human.infected, 'a freed slot lets the waiting body rise').toBeDefined();
       ai.release(human);
       world.tick = tick0;

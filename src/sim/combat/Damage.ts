@@ -211,6 +211,8 @@ export class Damage {
       else if (this.world.tick < (brain.staggerReady ?? 0)) hit = { ...hit, stagger: 0, knockback: 0, knockdown: false, knockdownTicks: 0 };
       else brain.staggerReady = this.world.tick + (heavy ? 90 : 48);
     }
+    // PO 11-29: a human already turning is one of them; an infected blow must not "finish" the body on the ground.
+    if (target.infection && source.infected) return 0;
     const alphaSoldierHit = source.archetype === 'infected.alpha' && target.civilian?.ally?.role === 'soldier';
     if (target.civilian && !alphaSoldierHit && !hardHit && !hit.knockdownTicks && !(hit.stagger > 0 && hit.actionId.startsWith('infected.'))) { this.world.npcs?.civilians.hit(target, hit.type); if (hit.type === 'explosive' && hit.knockback > 0) this.world.npcs?.moveStep(target, hit.direction.x * hit.knockback, hit.direction.z * hit.knockback); return 0; }
     if (target.companion) { this.world.npcs?.companion.hit(target, hit.base * hit.multiplier); return 0; }
