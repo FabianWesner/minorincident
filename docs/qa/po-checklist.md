@@ -58,3 +58,5 @@ Check each item at high quality (the PO's setting) and again at low, zoom 1.5, W
 - Vehicles: no NPC under/inside the car at start; no flickering parts; FX depth-tested against the hull; wheels always drawn; the car never stops on zombie hits; running zombies over costs no armour; rammed props fly away and stay.
 - Every scripted stop (e.g. L9 rail stall) explains itself with a countdown and a "go" prompt; hatch view shows the courier from the waist up.
 - Chasers like the L9 school bus are telegraphed, dodgeable and beatable.
+- Vehicles with riders: closed roof from the game camera, zoom 1 and 1.5 (no open-top crew box; riders only through the glazing). Guard: tests/shared/render-contracts.test.ts (occupied fire engine keeps its roof) + tests/shared/asset-contract.test.ts (opaque roof over every seat, all LODs). (PO 2026-11-29 "No roof")
+- Buildings show one sign per facade; nothing on a facade (sign, roof, trim) flips while the camera or courier moves past it. (PO 2026-11-29 L2 fire station)

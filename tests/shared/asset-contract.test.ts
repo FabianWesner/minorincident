@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assetIO } from '../../tools/assets/io';
-import { crewRoofs } from '../../src/data/vehicles';
+import { vehicles } from '../../src/data/vehicles';
 import { cloneDocument } from '@gltf-transform/functions';
 import { expect, test } from 'vitest';
 import manifest from '../../src/assets/manifest.json';
@@ -21,7 +21,7 @@ import { adoptStandingBind } from '../../tools/assets/skin-crowd-standing';
 import { classifyCrowdAtlas } from '../../tools/assets/skin-crowd-regions';
 import { paintCrowdShirt, paintCrowdWraps } from '../../tools/assets/skin-crowd-wraps';
 import { crowdRegion } from '../../src/render/characters/crowdRegionData';
-import { Box3, Group, Matrix4, Object3D, Quaternion, Triangle, Vector3 } from 'three';
+import { Group, Matrix4, Object3D, Quaternion, Ray, Triangle, Vector3 } from 'three';
 import { retargetClip } from '../../src/render/characters/clips';
 
 function fixture(): { doc: Document; def: AssetDef } {
@@ -250,41 +250,33 @@ test('the asset validator rejects every contract violation, and every production
   expect(reports.length).toBeGreaterThanOrEqual(sample.length);
   expect(reports.flatMap(r => r.errors.map(e => `${r.id}: ${e}`))).toEqual([]);
 
-  // r6-truck: the seated open-cab cut stays inside the fire-engine crew cab and below the ladder, at every LOD.
-  // PO 11-07 "L2 Some part is missing of the truck": the seat-footprint cut reached 0.3 m into the closed shutter housing behind the
-  // cab (AO-black inside = a hard black rectangle) and cut the ladder over the cab. Every triangle the cut box touches (asset root
-  // frame) must reach into the cab shell (x >= 1.88), the ladder must clear the box (but its nose support, which stands on the
-  // ladder-rest hoop), and every seat sits inside it below the sill.
-  const roof = crewRoofs['veh.fire-engine'], io = await assetIO(), p = new Vector3();
-  const box = new Box3(new Vector3(roof.x0, roof.cut, -roof.z), new Vector3(roof.x1, roof.top, roof.z));
-  for (const file of ['veh.fire-engine.glb', 'veh.fire-engine.lod1.glb', 'veh.fire-engine.lod2.glb']) {
-    const doc = await io.read(`public/assets/models/${file}`), nodes = doc.getRoot().listNodes();
-    const frame = nodes.find(n => n.getName() === 'crew_cab')!.getParentNode()!;
-    const toFrame = new Matrix4().fromArray(frame.getWorldMatrix()).invert();
-    const ladder = new Set(nodes.find(n => n.getName() === 'ladder')!.listChildren().concat(nodes.find(n => n.getName() === 'ladder')!));
-    let outside = 0, ladderCut = 0, cut = 0;
+  // PO 11-29 "No roof" (P1; 11-08 APC, 11-21, 11-25 L2 fire engine "convertible"): every rideable vehicle covers every seat with
+  // an opaque roof at every LOD. A straight-down ray over each seat anchor must hit opaque hull 0.5-1.6 m above the seat; glazing
+  // (blend or alpha < 0.5) does not count, a ladder or light bar higher up does not either. The runtime half (no occupant cutaway
+  // opens that roof) is tests/shared/render-contracts.test.ts checkSeatedBodyFrame.
+  const io = await assetIO(), seatPattern = /^(driverSeat|crewSeat\d+|passenger\d+|seat_\d+)$/, down = new Vector3(0, -1, 0);
+  const uncovered: string[] = [];
+  for (const asset of new Set(vehicles.map(v => v.asset))) for (const suffix of ['', '.lod1', '.lod2']) {
+    const file = `${asset}${suffix}.glb`, doc = await io.read(`public/assets/models/${file}`), nodes = doc.getRoot().listNodes();
+    const opaque: Triangle[] = [];
     for (const node of nodes) {
       const mesh = node.getMesh(); if (!mesh) continue;
-      const matrix = new Matrix4().multiplyMatrices(toFrame, new Matrix4().fromArray(node.getWorldMatrix()));
+      const matrix = new Matrix4().fromArray(node.getWorldMatrix());
       for (const prim of mesh.listPrimitives()) {
+        const material = prim.getMaterial();
+        if (material && (material.getAlphaMode() === 'BLEND' || material.getBaseColorFactor()[3] < .5)) continue;
         const position = prim.getAttribute('POSITION')!, index = prim.getIndices()?.getArray(), v: number[] = [];
         const corner = (i: number) => new Vector3().fromArray(position.getElement(index ? index[i] : i, v)).applyMatrix4(matrix);
-        for (let i = 0; i + 2 < (index ? index.length : position.getCount()); i += 3) {
-          const triangle = new Triangle(corner(i), corner(i + 1), corner(i + 2));
-          if (!box.intersectsTriangle(triangle)) continue;
-          cut++;
-          // Only the ladder's nose support may reach in: it now stands on the ladder-rest hoop at `rest`.
-          if (ladder.has(node)) { if (Math.max(...[triangle.a, triangle.b, triangle.c].map(c => Math.abs(c.x - roof.rest))) > .1) ladderCut++; }
-          else if (Math.max(triangle.a.x, triangle.b.x, triangle.c.x) < 1.88) outside++;
-        }
+        for (let i = 0; i + 2 < (index ? index.length : position.getCount()); i += 3) opaque.push(new Triangle(corner(i), corner(i + 1), corner(i + 2)));
       }
     }
-    expect(cut, file).toBeGreaterThan(0);
-    expect(outside, `${file}: triangles behind the crew cab inside the cut`).toBe(0);
-    expect(ladderCut, `${file}: ladder triangles inside the cut`).toBe(0);
-    for (const seat of nodes.filter(n => /^(crewSeat\d|driverSeat)$/.test(n.getName()))) {
-      p.setFromMatrixPosition(new Matrix4().fromArray(seat.getWorldMatrix()).premultiply(toFrame));
-      expect(p.y < roof.cut && p.x > roof.x0 && p.x < roof.x1 && Math.abs(p.z) < roof.z, `${file} ${seat.getName()}`).toBe(true);
+    const seats = nodes.filter(n => seatPattern.test(n.getName()));
+    expect(seats.length, `${file}: seat anchors`).toBeGreaterThan(0);
+    for (const seat of seats) {
+      const p = new Vector3().setFromMatrixPosition(new Matrix4().fromArray(seat.getWorldMatrix())), hit = new Vector3();
+      const ray = new Ray(new Vector3(p.x, p.y + 1.6, p.z), down);
+      if (!opaque.some(t => ray.intersectTriangle(t.a, t.b, t.c, false, hit) && hit.y > p.y + .5)) uncovered.push(`${file} ${seat.getName()}`);
     }
   }
+  expect(uncovered, 'seats without an opaque roof above them').toEqual([]);
 }, 120_000);

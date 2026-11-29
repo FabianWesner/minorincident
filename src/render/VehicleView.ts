@@ -1,14 +1,13 @@
 import { ApcDamage } from './apcDamage';
 import { carDoorWeight, carTransitionTicks } from './characters/carTransition';
 import { VehicleOccupant } from './characters/VehicleOccupant';
-import { speakingNpc } from './npc/talkingNpc';
 import { tyreSurface, updateTyreMatrices } from './TyreContact';
+import { speakingNpc } from './npc/talkingNpc';
 import { modelLod } from './lodPolicy';
 import { SubjectOcclusion } from './SubjectOcclusion';
-import { seeThroughKeepCutaway, seeThroughKeepHull } from './SeeThrough';
+import { seeThroughKeepHull } from './SeeThrough';
 import type { Node, UniformNode } from 'three/webgpu';
 import { paletteTokens } from '../data/palette';
-import { crewRoofs } from '../data/vehicles';
 // Adapted from Bruno Simon folio-2025 VisualVehicle.js (MIT, 41046b5): wheel pivots/suspension and lamps.
 import { Box3, BoxGeometry, Color, Group, Matrix4, Mesh, MeshBasicNodeMaterial, MeshLambertNodeMaterial, Quaternion, SphereGeometry, TorusGeometry, Vector3, type Object3D } from 'three/webgpu';
 import { productionObstacleAssets } from './EntityAssets';
@@ -16,7 +15,6 @@ import { AssetRegistry } from '../assets/registry';
 import { atLeast } from '../assets/types';
 import { disposeTransportCab, openTransportCab, prepareTransportModel } from './transportModel';
 import { vehiclePlaceholder } from '../assets/vehiclePlaceholder';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { color, Fn, mix, positionGeometry, sin, uniform } from 'three/tsl';
 import { PaletteMaterial } from './PaletteMaterial';
 import type { VehicleFeedbackEvent } from './vfx/VehicleFeedback';
@@ -29,9 +27,7 @@ import { anchorsFor } from './WorldLights';
 import { footprint, type LightField } from './LightField';
 import { lightPalette } from '../data/lights';
 const lampPosition = new Vector3(), lampDirection = new Vector3(), beamColor = new Color();
-interface Record { bounds: Box3; crewRoof?: { frame: Object3D; trim: Group; hide: Object3D[] }; apc?: ApcDamage; doorHeldAt: number; decay?: string; lod: AssetQuality; parent: Group; model: Object3D; wheels: { node: Object3D; y: number; steer: number; spin: number; contacts: Vector3[]; contactPose: Matrix4; contactOffset: number; contactGround: VehicleView['ground'] }[]; brake: MeshBasicNodeMaterial; sirens: MeshBasicNodeMaterial[]; smoke: Group; fire: Mesh; door: Mesh; paint: (import('three').Material & { bloodCoverage: { value: number } })[]; blood: number; charred: boolean; feel: { tick: number; speed: number; accel: number; roll: number; pitch: number; restRoll: number; restPitch: number } }
-/** Seated cutaway: footprint pad around the seat roots and cut height above them (metres, chassis frame). */
-const cutawayPad = .55, cutawayWaist = .15;
+interface Record { bounds: Box3; apc?: ApcDamage; doorHeldAt: number; decay?: string; lod: AssetQuality; parent: Group; model: Object3D; wheels: { node: Object3D; y: number; steer: number; spin: number; contacts: Vector3[]; contactPose: Matrix4; contactOffset: number; contactGround: VehicleView['ground'] }[]; brake: MeshBasicNodeMaterial; sirens: MeshBasicNodeMaterial[]; smoke: Group; fire: Mesh; door: Mesh; paint: (import('three').Material & { bloodCoverage: { value: number } })[]; blood: number; charred: boolean; feel: { tick: number; speed: number; accel: number; roll: number; pitch: number; restRoll: number; restPitch: number } }
 /** Registry models follow authoritative chassis/wheel snapshots; no render state feeds physics. */
 export class VehicleView extends Group {
   private readonly registry: AssetRegistry;
@@ -39,8 +35,8 @@ export class VehicleView extends Group {
   private readonly variants = new Map<number, Map<string, Record>>();
   /** Each car keeps its own damage/reveal uniforms, shared by its retained LODs. */
   private readonly paintCopies = new Map<number, Map<import('three').Material, Record['paint'][number]>>();
-  /** `on`: 0 off, 1 bounded hull disc, 2 seated crew cutaway (chassis-frame box in `cut*`). */
-  private readonly reveal = new Map<number, { on: UniformNode<'float', number>; mask: Node; cutInverse: UniformNode<'mat4', Matrix4>; cutMin: UniformNode<'vec3', Vector3>; cutMax: UniformNode<'vec3', Vector3> }>();
+  /** `on`: 0 off, 1 bounded hull disc. A vehicle never opens its roof over riders (PO 11-29 "No roof"): riders stay under the closed roof. */
+  private readonly reveal = new Map<number, { on: UniformNode<'float', number>; mask: Node }>();
   /** Immutable wheel-local samples are identical for copies of the same shell. */
   private readonly tyreContacts = new Map<string, Vector3[]>();
   private readonly occupants = new Map<number, VehicleOccupant>();
@@ -126,10 +122,7 @@ export class VehicleView extends Group {
   prewarmReveal(enabled: boolean): () => void {
     const saved = [...this.reveal.values()].map(({ on }) => [on, on.value] as const);
     for (const [on] of saved) on.value = +enabled;
-    // The open-cab trim compiles with the reveal graph, not on the first ride frame.
-    const trims = [...this.variants.values()].flatMap(variants => [...variants.values()]).flatMap(r => r.crewRoof ? [[r.crewRoof.trim, r.crewRoof.trim.visible] as const] : []);
-    for (const [trim] of trims) trim.visible = enabled;
-    return () => { for (const [on, value] of saved) on.value = value; for (const [trim, visible] of trims) trim.visible = visible; };
+    return () => { for (const [on, value] of saved) on.value = value; };
   }
   private paintModel(model: Object3D, id: number, mask: Node): Record['paint'] {
     const paint: Record['paint'] = [];
@@ -186,13 +179,12 @@ export class VehicleView extends Group {
     model.userData.assetId = def.asset; prepareTransportModel(model, def);
     let reveal = this.reveal.get(id);
     if (!reveal) {
-      const on = uniform(0), cutInverse = uniform(new Matrix4()), cutMin = uniform(new Vector3()), cutMax = uniform(new Vector3());
-      // The world-space crew cut also applies in the shadow pass: the removed roof must not keep shading the seated crew.
-      // The screen-space hull disc does not (its screen position is meaningless in the light's view).
-      const perPass = Fn((builder: { material?: { isShadowPassMaterial?: boolean } }) => builder.material?.isShadowPassMaterial ? on.lessThan(1.5).or(seeThroughKeepCutaway(cutInverse, cutMin, cutMax))
-        : on.lessThan(.5).or(on.lessThan(1.5).select(seeThroughKeepHull(), seeThroughKeepCutaway(cutInverse, cutMin, cutMax)))) as unknown as () => Node;
+      const on = uniform(0);
+      // The screen-space hull disc does not apply in the shadow pass (its screen position is meaningless in the light's view).
+      const perPass = Fn((builder: { material?: { isShadowPassMaterial?: boolean } }) => builder.material?.isShadowPassMaterial ? on.greaterThanEqual(0)
+        : on.lessThan(.5).or(seeThroughKeepHull())) as unknown as () => Node;
       const mask = perPass();
-      reveal = { on, mask, cutInverse, cutMin, cutMax }; this.reveal.set(id, reveal);
+      reveal = { on, mask }; this.reveal.set(id, reveal);
     }
     const paint = this.paintModel(model, id, reveal.mask);
     if (!decay) openTransportCab(model, def);
@@ -223,8 +215,7 @@ export class VehicleView extends Group {
     for (let i = 0; i < 5; i++) { const mesh = new Mesh(this.puffGeometry, this.smokeMaterial); mesh.position.set(def.length * .3, 1 + i * .32, (i % 2 ? 1 : -1) * .12); mesh.scale.setScalar(1 + i * .25); smoke.add(mesh); }
     const fire = new Mesh(this.puffGeometry, this.fireMaterial); fire.position.set(def.length * .3, .9, 0); fire.scale.set(1.8, 2.8, 1.3); parent.add(fire);
     const apc = car.entity.vehicle!.floor && def.asset === 'veh.military-apc' ? new ApcDamage(model) : undefined;
-    const crewRoof = decay ? undefined : this.crewRoof(model);
-    const record = { bounds, crewRoof, apc, doorHeldAt: -carTransitionTicks, decay, lod, parent, model, wheels, brake, sirens, smoke, fire, door, paint, blood: 0, charred: false, feel: { tick: this.world.tick, speed: car.entity.vehicle!.speed, accel: 0, roll: 0, pitch: 0, restRoll: model.rotation.x, restPitch: model.rotation.z } };
+    const record = { bounds, apc, doorHeldAt: -carTransitionTicks, decay, lod, parent, model, wheels, brake, sirens, smoke, fire, door, paint, blood: 0, charred: false, feel: { tick: this.world.tick, speed: car.entity.vehicle!.speed, accel: 0, roll: 0, pitch: 0, restRoll: model.rotation.x, restPitch: model.rotation.z } };
     variants.set(key, record);
     if (activate) { const previous = this.records.get(id); if (previous) previous.parent.visible = false; this.records.set(id, record); }
     const feedback = this.feedbackEvents.get(id); if (feedback) this.feedback(feedback, this.bloodEnabled);
@@ -537,74 +528,17 @@ export class VehicleView extends Group {
       // vqa-3 P1 (L2 doors): an on-foot courier behind a hull no longer punches a disc through it (read as a hole in the
       // truck). The hull stays whole; `courierOccluded` draws her in the foreground slice with the gold contour instead.
       const vehicle = record.model.userData.assetId?.startsWith('veh.');
-      // The L2 fire-engine ride is a seated visibility subject even though its
-      // scripted truck is not registered as the player's active vehicle. Reuse
-      // the seated crew cutaway below.
-      const l2Ride = this.world.missions?.state.l2;
-      const carryingL2Crew = l2Ride?.truckId === id && (l2Ride.phase === 'ride' && l2Ride.seated
-        || l2Ride.phase === 'arrived' && l2Ride.crewIds.some(crewId => this.world.entities.get(crewId)?.passengerOf === id));
+      // PO 11-29 "No roof" (P1, after 11-08/11-21/11-25 "convertible"): the former seated-crew roof-off cutaway showed the L2
+      // fire-engine crew from above in an open box. Riders stay under the closed roof (visible only through the glazing); the
+      // ridden vehicle is never its own occluder, and the hull disc only opens other vehicles for a seated courier.
       const reveal = this.reveal.get(id)!, full = this.silhouette?.id === id && this.silhouette.mode === 'full';
-      const speakingPassenger = this.world.scenario === 'L9' && record.model.userData.assetId === 'veh.military-apc'
-        && [...this.occupants.values()].some(occupant => occupant.parent === record.model && occupant.visible && speakingNpc(this.world, occupant.actorId));
-      // vqa-1 P2: the seated crew reads through a clean roof-off cutaway over their seats, not a dithered screen disc.
-      // On foot only her own chest or head behind a vehicle counts (not a padded subject corner beside the cab).
-      // The L9 APC is an armored vehicle: its shell is never cut open to show seated crew.
-      // The courier visibility path uses the normal foreground silhouette instead.
+      reveal.on.value = +(enabled && !onFoot && !full);
       const apc = record.model.userData.assetId === 'veh.military-apc';
-      // The L2 rescue truck must show its seated firefighters and courier
-      // during the ride and at arrival. Reuse the same bounded roof cutaway as
-      // the speaking passenger path; the doors and lower body remain intact.
-      if (!apc && (carryingL2Crew || speakingPassenger) && !full && this.crewCutaway(record, reveal)) reveal.on.value = 2;
-      else reveal.on.value = +(enabled && !onFoot && !full);
-      if (record.crewRoof) { const open = reveal.on.value === 2; record.crewRoof.trim.visible = open; for (const node of record.crewRoof.hide) node.visible = !open; }
       const transportRoof = record.model.getObjectByName('transportRoof');
       if (transportRoof && apc) transportRoof.visible = true;
       if (hidesHer && vehicle) this.courierOccluded = true;
       if (this.silhouette?.id === id) record.parent.visible = this.silhouette.mode !== 'hidden';
     }
-  }
-  /** Chassis-frame box over the occupied seats, from the seat copies' fitted poses (no geometry scan). The hull is removed
-   * above roughly the occupants' waist inside the seat footprint, padded so the cut faces clear their shoulders. */
-  private crewCutaway(record: Record, reveal: { cutInverse: UniformNode<'mat4', Matrix4>; cutMin: UniformNode<'vec3', Vector3>; cutMax: UniformNode<'vec3', Vector3> }): boolean {
-    if (record.crewRoof) {
-      const roof = crewRoofs[record.model.userData.assetId], frame = record.crewRoof.frame;
-      reveal.cutMin.value.set(roof.x0, roof.cut, -roof.z); reveal.cutMax.value.set(roof.x1, roof.top, roof.z);
-      frame.updateWorldMatrix(true, false);
-      reveal.cutInverse.value.copy(frame.matrixWorld).invert();
-      return true;
-    }
-    const min = reveal.cutMin.value.set(Infinity, Infinity, Infinity), max = reveal.cutMax.value.set(-Infinity, -Infinity, -Infinity);
-    for (const occupant of this.occupants.values()) if (occupant.parent === record.model && occupant.visible) { min.min(occupant.position); max.max(occupant.position); }
-    if (min.x > max.x) return false;
-    min.x -= cutawayPad; min.z -= cutawayPad; max.x += cutawayPad; max.z += cutawayPad;
-    min.y += cutawayWaist; max.y = 1e4;
-    record.model.updateWorldMatrix(true, false);
-    reveal.cutInverse.value.copy(record.model.matrixWorld).invert();
-    return true;
-  }
-  /** Dark trim finishing the open-top crew cab: sill rails over both cut side walls and doors, a rear rail over the cut rear wall,
-   * a windscreen header with two posts closing the cut roof nose, and a ladder-rest hoop under the ladder's nose support. Hidden unless the crew cutaway is on. */
-  private trimMaterial?: PaletteMaterial;
-  private crewRoof(model: Object3D): Record['crewRoof'] {
-    const roof = crewRoofs[model.userData.assetId], frame = roof && model.getObjectByName('crew_cab')?.parent;
-    if (!roof || !frame) return undefined;
-    const { x0, x1, cut } = roof, wall = 1.29, rail = .16, header = 2.66, length = x1 - x0;
-    const part = (sx: number, sy: number, sz: number, x: number, y: number, z: number) => new BoxGeometry(sx, sy, sz).translate(x, y, z);
-    const parts = [
-      ...[1, -1].map(side => part(length + .06, .05, rail, x0 + length / 2, cut + .015, side * (wall - rail / 2))),
-      part(.12, .05, 2 * wall, x0 + .05, cut + .015, 0),
-      ...[1, -1].map(side => part(.07, header - cut, .1, x1 + .01, (header + cut) / 2, side * (wall - .07))),
-      part(.08, .2, 2 * wall, x1 + .02, header + .06, 0),
-      // Ladder rest: a hoop at the ladder's nose support, which otherwise hung free over the open cab.
-      ...[1, -1].map(side => part(.07, roof.top - cut, .07, roof.rest, (roof.top + cut) / 2, side * (wall - .05))),
-      part(.1, .06, 2 * wall, roof.rest, roof.top - .03, 0),
-    ];
-    const trim = new Group(); trim.name = 'crewCabTrim'; trim.visible = false;
-    // Own material: the shared world swatch carries the district see-through dither, which stippled the trim around the courier.
-    this.trimMaterial ??= this.materials.uniqueWorld('uiDark');
-    const mesh = new Mesh(mergeGeometries(parts)!, this.trimMaterial); for (const g of parts) g.dispose();
-    mesh.castShadow = mesh.receiveShadow = true; trim.add(mesh); frame.add(trim);
-    return { frame, trim, hide: roof.hide.flatMap(name => model.getObjectByName(name) ?? []) };
   }
   /** Complete drawn chassis, including wheels, for the player's bounded reveal. */
   playerBounds(out: Box3): boolean {
@@ -627,7 +561,6 @@ export class VehicleView extends Group {
   snapshot() { return [...this.records].map(([id, r]) => ({ id, entryRingVisible: r.door.visible, apcDamage: r.apc?.snapshot() ?? null, transitionCouriers: [...this.occupants.values()].filter(o => o.parent === r.parent && o.visible).map(o => ({ actorId: o.actorId, asset: o.asset, phase: 'exit', position: o.position.toArray() })), doors: ['doorL','doorR','door_near_0','door_near_1','door_far_0','door_far_1'].flatMap(name => { const node = r.model.getObjectByName(name); let meshes = 0; node?.traverse(child => { if (child instanceof Mesh) meshes++; }); return node ? [{ name, yaw: node.rotation.y, meshes }] : []; }), decay: r.decay ?? null, bloodCoverage: this.bloodEnabled ? r.blood : 0, windshieldBloodCoverage: this.bloodEnabled ? r.blood : 0, wheels: r.wheels.map(w => ({ name: w.node.name, position: w.node.position.toArray(), contactOffset: w.contactOffset, spin: w.node.rotation.z, steer: w.node.rotation.y })), brake: r.brake.color.r, sirens: r.sirens.map(s => s.color.toArray()), placeholder: !!r.model.userData.placeholder, occupants: [...this.occupants.values()].filter(o => o.parent === r.model && o.visible).map(o => ({ actorId: o.actorId, asset: o.asset, seated: true, position: o.position.toArray(), handGapM: [...o.handGapM] })) })); }
   private releaseRecord(record: Record): void {
     record.apc?.dispose(); disposeTransportCab(record.model);
-    record.crewRoof?.trim.traverse(node => { if (node instanceof Mesh) node.geometry.dispose(); });
     record.door.geometry.dispose(); record.brake.dispose(); for (const material of record.sirens) material.dispose();
   }
   dispose(): void {

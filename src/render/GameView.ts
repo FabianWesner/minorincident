@@ -5,7 +5,7 @@ import { solidLargeCorpse } from '../sim/world/SolidRegistry';
 import { l6Doors, l6Entries } from '../data/l6';
 import { MilitaryPerimeter } from './MilitaryPerimeter';
 import { l3, l3AttackView } from '../data/l3';
-import { l2RescueView } from '../data/l2';
+import { l2RescueView, l2Station } from '../data/l2';
 import { epiloguePull } from '../sim/missions/LevelTenEpilogue';
 import { l10Framing, l10RoadFraming } from '../levels/L10/cameraFraming';
 import { CrowdAccessories } from './characters/CrowdAccessories';
@@ -1286,8 +1286,11 @@ export class GameView implements Lifecycle {
       }
       // Keep the fire station facade intact throughout the entry and shutter beat.
       // Its cutaway triangles otherwise read as missing/dark facade panels in follow view.
-      if (this.world.scenario === 'L1' && this.districts) {
-        const nearBay = Math.hypot(current.x - (this.world.missions?.def.anchors['fire-bay-door']?.x ?? Infinity), current.z - (this.world.missions?.def.anchors['fire-bay-door']?.z ?? Infinity)) <= 24;
+      // PO 11-29 (L2 start at Fire Station 3: "has a roof now, but behaves strange"): the same rule holds in L2, where the
+      // courier starts beside the bays; the roof and the facade (with its one authored sign) no longer pop as she walks past.
+      if ((this.world.scenario === 'L1' || this.world.scenario === 'L2') && this.districts) {
+        const bay = this.world.scenario === 'L2' ? { x: l2Station.x, z: l2Station.z } : this.world.missions?.def.anchors['fire-bay-door'];
+        const nearBay = Math.hypot(current.x - (bay?.x ?? Infinity), current.z - (bay?.z ?? Infinity)) <= 24;
         this.districts.occlusion.keepWhole = nearBay ? 'bld.fire-station' : null;
         this.districts.occlusion.keepRoof = nearBay ? 'bld.fire-station' : null;
       }
