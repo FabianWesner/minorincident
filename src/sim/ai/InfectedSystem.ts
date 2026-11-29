@@ -1105,8 +1105,10 @@ export class InfectedSystem {
     // clear spot within 1 m (a crowd standing on it must not keep the L4-06 horde down for good); outside, by the
     // perimeter walls and breach mouths, it keeps waiting (a shifted body there can lose its entrance route).
     const per = l4.perimeter, plaza = e.transform.x >= per.x0 && e.transform.x <= per.x1 && e.transform.z >= per.z0 && e.transform.z <= per.z1;
-    if (this.world.scenario === 'L4' && !this.world.solids.clear(e.transform, e.combat!.radius, e.id)
-      && (e.emerging || !plaza || tick < b.recoverAt + 120 || !this.world.solids.relocate(e, { ...e.transform }, 'infected.recover', 1))) return;
+    // 2026-11-29: the bite-turn "every L4 body waits / plaza shift" rule is reverted to the tent-resident wait: it exposed the L4 wire-vault
+    // pop (a latent PROD bug, lane ab52542b) at the tank and failed the gate's l4-tank motion fixture. Re-apply with the vault fix.
+    void plaza;
+    if (this.world.scenario === 'L4' && e.emerging && !this.world.solids.clear(e.transform, e.combat!.radius, e.id)) return;
     e.health.current = e.health.max; b.recoverAt = -1; b.downedAt = undefined; b.deadAt = -1; b.grabUntil = 0; b.until = 0; b.cooldown = tick + getUp; b.targetId = 0; b.heardTargetId = 0;
     // The risen body now holds a living slot: shrink the elastic low-tier reservations to keep the caps.
     if (this.director.downedExcluded) this.director.clampReserved();
