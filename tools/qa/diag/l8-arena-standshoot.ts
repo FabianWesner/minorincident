@@ -18,6 +18,9 @@ try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, u
     const arena = arenaOf();
     if (!engagedAt || arena.phase === 3) { apply(frame, scheme); return; }
     const p = w.entities.get(1)!;
+    // KILL_AT=<s>: the courier dies that many seconds after the engagement (retry check); POS=1 logs the animals every 5 s.
+    if (process.env.KILL_AT && w.tick === engagedAt + Number(process.env.KILL_AT) * 60) p.health.current = 0;
+    if (process.env.POS && (w.tick - engagedAt) % 300 === 0) console.log('pos', w.tick, arena.phase, arena.ids.map(id => { const e = w.entities.get(id); return e ? `${id}:${e.health.current | 0}@${e.transform.x.toFixed(0)},${e.transform.z.toFixed(0)}:${e.infected?.state ?? e.civilian?.state}${e.hidden ? ':hidden' : ''}` : `${id}:gone`; }).join(' '), 'p', p.transform.x.toFixed(0), p.transform.z.toFixed(0));
     if (p.health.current <= 0) { apply(emptyInput(), scheme); return; }
     const live = arena.ids.map(id => w.entities.get(id)!).filter(e => e?.infected && e.health.current > 0)
       .sort((a, b) => Math.hypot(a.transform.x - p.transform.x, a.transform.z - p.transform.z) - Math.hypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z));

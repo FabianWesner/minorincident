@@ -493,14 +493,13 @@ export class Mission {
     const retainedCharging = !!this.state.states['charge-active'];
     // v3-D1 fail forward (review: 'the courier dies 3 to 5 times; no finish in 8 minutes'): a courier who dies in the gorilla house
     // retries against the wounded gorilla. The first attempt is the full boss; the retry keeps the damage she already dealt.
-    // L8-11 (PO: 'the player must have a fair chance'): the same holds in every L8 arena. A retry keeps each animal's wounds and an
-    // animal she already killed stays dead (its live body is kept), so the lion pair and the zebra herd do not come back whole.
+    // L8-11 (PO: 'the player must have a fair chance'): the same holds in every L8 arena: a retry keeps each living animal's wounds.
+    // (An animal she killed comes back at its checkpoint HP; keeping its live body was dropped as a suspect in a zebra softlock, see docs/reports/l8-11-fair.)
     const arenaRetry = !resume && id.startsWith('arena-') ? this.l8?.state.arenas.find(a => `arena-${a.id}` === id) : undefined;
-    const wounds = new Map<number, number | EntitySnapshot>();
+    const wounds = new Map<number, number>();
     for (const animal of arenaRetry?.ids ?? []) {
       const e = this.world.entities.get(animal);
       if (e && e.health.current > 0) wounds.set(animal, e.health.current);
-      else if (e?.infected) wounds.set(animal, structuredClone(e));
     }
     const timeout = this.state.failure === 'timeout';
     const stats = this.state.stats, bosses=this.state.killedBosses, delta = this.world.tick - checkpoint.tick;
@@ -531,8 +530,7 @@ export class Mission {
     for (const [animal, wound] of wounds) {
       const index = entities.findIndex(e => e.id === animal);
       if (index < 0) continue;
-      if (typeof wound === 'number') entities[index].health.current = Math.min(entities[index].health.current, wound);
-      else entities[index] = wound;
+      entities[index].health.current = Math.min(entities[index].health.current, wound);
     }
     // Combat timers are absolute ticks. A live-save resume restarts the clock, so a Mega staggered at capture (tick ~50000) stayed stunned
     // for minutes after loading (r29-l10mega). Keep the remaining time instead (the player's own vitals are reset separately).
