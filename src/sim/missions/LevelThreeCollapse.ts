@@ -823,8 +823,40 @@ export class LevelThreeCollapse {
     }
     // The countdown begins at arrival, independently of the horde and group stragglers.
     if (s.crossedAt && !s.doneAt && s.barrierClosedAt && tick - s.crossedAt >= ticks(l3.finale.evacuationS)) { s.doneAt = tick; s.phase = 'done'; if (!this.mission.state.states.crossed) this.mission.setState('crossed', true); }
+    if (s.crossedAt && !s.doneAt && s.barrierClosedAt) this.evacuation(tick);
     // Arrival is already achieved; closing the boom must not leave a waypoint under the courier.
     if (s.crossedAt && (this.mission.state.marker === 'l3-zone' || this.mission.state.marker === 'l3-route')) this.mission.state.marker = null;
+  }
+
+  /**
+   * The 15 s evacuation beat (PO 11-30: "I'm staying here and waiting a few seconds and nothing happens"): the radio calls the
+   * boarding, the officers and nearby civilians walk to the doors of the two EVAC buses and climb in one after another, and the
+   * last call tells the courier she is next. Countdown and finish are unchanged.
+   */
+  private evacuation(tick: number): void {
+    const s = this.s, w = this.world, since = (tick - s.barrierClosedAt!) / TICKS, bx = this.anchor('l3-zone').x + 3, doors = [{ x: bx, z: -7.3 }, { x: bx, z: 3.9 }];
+    for (const [i, at] of [1, 6, 11.5].entries()) if (since >= at && (s.evacRadio ?? 0) === i) { s.evacRadio = i + 1; this.mission.radio(`L3.evac${i + 1}`); }
+    if (!s.evacIds) {
+      const ring = this.anchor('l3-zone'), ids = new Set<number>(s.officerIds);
+      for (const e of w.entities.iterate()) {
+        const c = e.civilian; if (!c || c.ally?.role === 'soldier' || e.companion || e.survivor) continue;
+        if (c.ally?.role !== 'officer' && dist(e.transform, ring) > 14) continue;
+        ids.add(e.id);
+      }
+      s.evacIds = [...ids].filter(id => { const e = w.entities.get(id); return !!e?.civilian && !e.infection && !e.infected && e.health.current > 0 && !e.hidden && e.transform.x > l3.map.zoneX - 2; }).sort((a, b) => a - b);
+    }
+    for (const [rank, id] of s.evacIds.entries()) {
+      const e = w.entities.get(id), c = e?.civilian; if (!e || !c || e.hidden || e.health.current <= 0 || e.infection) continue;
+      if (since < 1.5 + rank * Math.min(1.1, 9 / s.evacIds.length)) continue;
+      const door = doors[e.transform.z < -.5 ? 0 : 1], a = c.ally;
+      if (dist(e.transform, door) < .9) {
+        e.hidden = true; w.spatial.delete(id); c.pauseUntil = Number.MAX_SAFE_INTEGER; c.goal = -1; c.path.length = 0;
+        if (a) { a.run = null; a.hold = true; delete a.follow; }
+        continue;
+      }
+      if (a) { delete a.follow; a.hold = false; a.post = null; a.engaged = false; a.runSpeed = 3.3; a.run = door; }
+      else { c.schedule = [{ activity: 'walk', anchor: 'l3/evac', target: door, ticks: 1 }]; c.scheduleStep = 0; c.activityUntil = 0; c.pauseUntil = 0; c.state = 'calm'; }
+    }
   }
 
   /** Cheat/test path (`completeObjective` in a gap without an active objective): start the attack, or call the fallback. */
