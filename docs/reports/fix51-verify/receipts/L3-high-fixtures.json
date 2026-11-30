@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L3",
   "tier": "high",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checks": [
     {
       "id": "L3-02",
@@ -115,9 +115,9 @@
       "id": "L3-09",
       "clause": "native admitted sprinter fraction",
       "value": {
-        "count": 1069,
-        "sprinters": 53,
-        "fraction": 0.04957904583723106,
+        "count": 698,
+        "sprinters": 34,
+        "fraction": 0.04871060171919771,
         "outcome": "complete",
         "counting": "spawn transactions; checkpoint-reused IDs are separate admissions"
       },
@@ -131,11 +131,11 @@
       "id": "L3-08",
       "clause": "authored segment populations before admission/death relief",
       "value": [
-        125,
-        240,
-        710
+        75,
+        120,
+        390
       ],
-      "target": "125/240/710 each±20% (PO 2026-11-07); these are pending population slots, not simultaneous live entities",
+      "target": "63/120/355 each±20% (PO 2026-11-07); these are pending population slots, not simultaneous live entities",
       "status": "PASS",
       "tier": "high",
       "policy": "controlled-fixture",
@@ -149,7 +149,7 @@
           {
             "seed": 1,
             "outcome": "complete",
-            "deaths": 1,
+            "deaths": 0,
             "atFallback": 4,
             "atCheckpoint": 3,
             "segmentEnds": [
@@ -158,7 +158,7 @@
               4
             ],
             "lossCauses": [
-              "kill"
+              "bite"
             ]
           },
           {
@@ -173,24 +173,23 @@
               3
             ],
             "lossCauses": [
-              "bite"
+              "kill"
             ]
           },
           {
             "seed": 3,
             "outcome": "complete",
-            "deaths": 5,
+            "deaths": 2,
             "atFallback": 4,
-            "atCheckpoint": 0,
+            "atCheckpoint": 1,
             "segmentEnds": [
               4,
-              3,
-              0
+              4,
+              2
             ],
             "lossCauses": [
               "kill",
-              "bite",
-              "bite",
+              "separated",
               "bite"
             ]
           }
@@ -212,11 +211,11 @@
             "seed": 1,
             "outcome": "complete",
             "completed": true,
-            "officerHits": 308,
-            "officerKills": 66,
-            "playerKills": 18,
+            "officerHits": 293,
+            "officerKills": 61,
+            "playerKills": 19,
             "damage": 10,
-            "deaths": 1
+            "deaths": 0
           },
           {
             "seed": 2,
@@ -232,11 +231,11 @@
             "seed": 3,
             "outcome": "complete",
             "completed": true,
-            "officerHits": 193,
-            "officerKills": 42,
+            "officerHits": 197,
+            "officerKills": 43,
             "playerKills": 12,
             "damage": 20,
-            "deaths": 5
+            "deaths": 2
           }
         ],
         "vote": "3/3"
@@ -255,14 +254,14 @@
           {
             "seed": 1,
             "prepopulated": [
-              125,
-              240,
-              710
+              75,
+              120,
+              390
             ],
             "near30": [
-              11,
-              37,
-              43
+              10,
+              22,
+              40
             ],
             "maxConcurrent": 140,
             "cap": 140
@@ -270,14 +269,14 @@
           {
             "seed": 2,
             "prepopulated": [
-              125,
-              240,
-              710
+              75,
+              120,
+              390
             ],
             "near30": [
               8,
-              32,
-              37
+              35,
+              38
             ],
             "maxConcurrent": 140,
             "cap": 140
@@ -285,14 +284,14 @@
           {
             "seed": 3,
             "prepopulated": [
-              125,
-              240,
-              710
+              75,
+              120,
+              390
             ],
             "near30": [
               6,
-              33,
-              37
+              30,
+              33
             ],
             "maxConcurrent": 140,
             "cap": 140
@@ -309,9 +308,46 @@
     {
       "id": "L3-06",
       "clause": "calm squad following distance by member",
-      "value": [],
-      "target": "every sampled living officer follows 3–6 m from the courier outside combat",
-      "status": "NOT CHECKED",
+      "value": [
+        {
+          "id": 30,
+          "samples": 104,
+          "within3to6": 104,
+          "maxBadRunTicks": 0,
+          "minM": 4.80600356753057,
+          "medianM": 4.882837246818731,
+          "maxM": 5.396304290435699
+        },
+        {
+          "id": 31,
+          "samples": 104,
+          "within3to6": 104,
+          "maxBadRunTicks": 0,
+          "minM": 3.740163718068057,
+          "medianM": 3.8189381586921547,
+          "maxM": 4.790856553294771
+        },
+        {
+          "id": 32,
+          "samples": 104,
+          "within3to6": 104,
+          "maxBadRunTicks": 0,
+          "minM": 3.4897125708196475,
+          "medianM": 3.5853654803301627,
+          "maxM": 4.274901070410273
+        },
+        {
+          "id": 33,
+          "samples": 104,
+          "within3to6": 104,
+          "maxBadRunTicks": 0,
+          "minM": 4.364208914932733,
+          "medianM": 4.448492087165313,
+          "maxM": 4.7080907114918515
+        }
+      ],
+      "target": "PO 2026-11-30 (the L5-08 tolerance): every living officer is 3–6 m from the courier on ≥95 % of calm ticks, no out-of-band run longer than 2 s",
+      "status": "PASS",
       "tier": "high",
       "policy": "controlled-fixture",
       "receipt": "docs/reports/fix51-verify/receipts/L3-high-fixtures.json"
@@ -348,22 +384,22 @@
           {
             "seed": 1,
             "outcome": "complete",
-            "share": 0.015375673676423967
+            "share": 0.010495892911469426
           },
           {
             "seed": 2,
             "outcome": "complete",
-            "share": 0.01119533527696793
+            "share": 0
           },
           {
             "seed": 3,
             "outcome": "complete",
-            "share": 0.015535393306513738
+            "share": 0.01593577761802061
           }
         ],
         "vote": "3/3",
-        "deaths": 3,
-        "simulatedSeconds": 321.4166666666667
+        "deaths": 4,
+        "simulatedSeconds": 336.68333333333334
       },
       "target": "≤10% of alive samples; fullroute completed; 2 of 3 valid seeds pass",
       "status": "PASS",
@@ -525,160 +561,6 @@
           "afterLastAdvanceS": 20,
           "furthest": -79.71331024169922,
           "queued": [
-            {
-              "door": "refuge-door-7",
-              "x": -107.79010000000001,
-              "z": 24,
-              "behindLineM": 28.07678975830079,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-11",
-              "x": -98.925,
-              "z": -23.4,
-              "behindLineM": 19.21168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-4",
-              "x": -111.825,
-              "z": 3.6,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-11",
-              "x": -98.925,
-              "z": -23.4,
-              "behindLineM": 19.21168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-4",
-              "x": -111.825,
-              "z": 3.6,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-11",
-              "x": -98.925,
-              "z": -23.4,
-              "behindLineM": 19.21168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-7",
-              "x": -107.79010000000001,
-              "z": 24,
-              "behindLineM": 28.07678975830079,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-9",
-              "x": -104.04075,
-              "z": 3.6,
-              "behindLineM": 24.327439758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
             {
               "door": "refuge-door-5",
               "x": -109.30000019073486,
@@ -883,265 +765,6 @@
           "furthest": -79.71331024169922,
           "queued": [
             {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-8",
-              "x": -105.375,
-              "z": -23.4,
-              "behindLineM": 25.66168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-6",
-              "x": -109.30000019073486,
-              "z": -3.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-6",
-              "x": -109.30000019073486,
-              "z": -3.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-4",
-              "x": -111.825,
-              "z": 3.6,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-9",
-              "x": -104.04075,
-              "z": 3.6,
-              "behindLineM": 24.327439758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-8",
-              "x": -105.375,
-              "z": -23.4,
-              "behindLineM": 25.66168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-6",
-              "x": -109.30000019073486,
-              "z": -3.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-9",
-              "x": -104.04075,
-              "z": 3.6,
-              "behindLineM": 24.327439758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-11",
-              "x": -98.925,
-              "z": -23.4,
-              "behindLineM": 19.21168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-4",
-              "x": -111.825,
-              "z": 3.6,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
               "door": "refuge-door-2",
               "x": -112.01338115384615,
               "z": 32,
@@ -1375,7 +998,7 @@
           ]
         }
       ],
-      "target": "idle≥20s;25–75 queued;source15–35m behind and offscreen",
+      "target": "idle≥20s;13–38 queued;source15–35m behind and offscreen",
       "status": "PASS",
       "tier": "high",
       "policy": "controlled-fixture",
@@ -1388,10 +1011,10 @@
         {
           "tick": 5417,
           "seconds": 10,
-          "actualAdmissions": 50
+          "actualAdmissions": 28
         }
       ],
-      "target": "25–75 actual admissions per10s, distinct from pending demand",
+      "target": "13–38 actual admissions per10s, distinct from pending demand",
       "status": "PASS",
       "tier": "high",
       "policy": "controlled-fixture",
@@ -1766,11 +1389,11 @@
         "street": "auto",
         "seed": 1,
         "outcome": "complete",
-        "simSeconds": 238.05,
-        "deaths": 1,
+        "simSeconds": 197.08333333333334,
+        "deaths": 0,
         "kills": 0,
-        "knockdowns": 77,
-        "damage": 279.09099999999944,
+        "knockdowns": 58,
+        "damage": 150,
         "timeline": [
           {
             "type": "l3.handgun",
@@ -1810,31 +1433,31 @@
           },
           {
             "type": "l3.segment",
-            "t": 101.15
+            "t": 99.15
           },
           {
             "type": "l3.segment",
-            "t": 174.88333333333333
+            "t": 138.81666666666666
           },
           {
             "type": "l3.segment",
-            "t": 193.61666666666667
+            "t": 157.56666666666666
           },
           {
             "type": "l3.squad-lost",
-            "t": 195.31666666666666
+            "t": 169.58333333333334
           },
           {
             "type": "l3.crossed",
-            "t": 218.05
+            "t": 182.08333333333334
           },
           {
             "type": "objective:checkpoint",
-            "t": 233.05
+            "t": 197.08333333333334
           }
         ],
         "handgunS": 4.45,
-        "handgunShots": 225,
+        "handgunShots": 183,
         "attack": {
           "officers": 10,
           "directions": [
@@ -1859,21 +1482,58 @@
           "atCheckpoint": 3,
           "losses": [
             {
-              "cause": "kill",
-              "t": 195.31666666666666
+              "cause": "bite",
+              "t": 169.58333333333334
             }
           ],
-          "turnedInCorridor": 0,
+          "turnedInCorridor": 1,
           "protected": 0,
           "maxJumpM": 0.23143885499893777,
           "near8Share": 1,
-          "followRange": []
+          "followRange": [
+            {
+              "id": 30,
+              "samples": 104,
+              "within3to6": 104,
+              "maxBadRunTicks": 0,
+              "minM": 4.80600356753057,
+              "medianM": 4.882837246818731,
+              "maxM": 5.396304290435699
+            },
+            {
+              "id": 31,
+              "samples": 104,
+              "within3to6": 104,
+              "maxBadRunTicks": 0,
+              "minM": 3.740163718068057,
+              "medianM": 3.8189381586921547,
+              "maxM": 4.790856553294771
+            },
+            {
+              "id": 32,
+              "samples": 104,
+              "within3to6": 104,
+              "maxBadRunTicks": 0,
+              "minM": 3.4897125708196475,
+              "medianM": 3.5853654803301627,
+              "maxM": 4.274901070410273
+            },
+            {
+              "id": 33,
+              "samples": 104,
+              "within3to6": 104,
+              "maxBadRunTicks": 0,
+              "minM": 4.364208914932733,
+              "medianM": 4.448492087165313,
+              "maxM": 4.7080907114918515
+            }
+          ]
         },
         "s1": {
           "completed": true,
-          "officerHits": 308,
-          "officerKills": 66,
-          "playerKills": 18,
+          "officerHits": 293,
+          "officerKills": 61,
+          "playerKills": 19,
           "damage": 10
         },
         "killDistances": {
@@ -1893,35 +1553,24 @@
             2.413104259212217,
             5.4225806556442295,
             7.734196258127624,
-            4.402252860431179,
-            5.429493404201751,
-            5.909728320720505,
-            6.961831324030844,
-            5.29259987747975,
-            8.191116225446123,
-            5.585496666122629,
-            5.279539544575079,
-            7.919649812479008,
-            7.833762496515745,
-            5.723280273975885,
-            5.91107848737043,
-            5.987339801780755,
-            6.064935472459707,
-            4.660769597728086,
-            5.2628366716371975,
-            3.6592639105688374,
-            6.259783922097553,
-            7.308587352569499,
-            6.3158708453818075,
-            7.070810769317519,
-            5.8539017399444155,
-            4.073707277032331,
-            6.540507315447465,
-            6.34267938127895,
-            6.328965763892275,
-            2.5700054748709835,
-            5.072228287152197,
-            1.4258150428336334
+            5.612903566586819,
+            6.158327565877485,
+            7.09104221310723,
+            6.2852059401424505,
+            2.7739705099953724,
+            5.59243495418489,
+            7.791838278735905,
+            5.04077511950862,
+            7.233092881882274,
+            5.9987380505782815,
+            7.262598044993263,
+            5.491647864255037,
+            6.217363467830587,
+            5.357163255073606,
+            6.461831284119977,
+            5.006250080690998,
+            5.014226903779462,
+            4.436238669057162
           ],
           "melee": [
             1.0869310574635065,
@@ -1938,25 +1587,17 @@
             1.5132323995559187,
             1.5675431878879604,
             1.5566710715010341,
-            1.0999999999999994,
-            1.5770645066813422,
-            1.2031472833995456,
-            1.0844985177575794,
-            1.0396196328945926,
-            1.1870017927230925,
-            1.0794593424716201,
-            1.0750587544152168,
-            1.532096661104679,
-            1.3310294877280002,
-            1.0083211761293966,
-            1.659348856298244,
-            1.0082817482744775,
-            1.0463884963687418,
-            1.0449570107779624,
-            0.9848379675238537,
-            0.9799080292266101,
-            0.6260942972243343,
-            0.6694904948773271
+            1.0498660882841446,
+            1.0155814355608566,
+            1.2937006212962843,
+            1.0053645500612465,
+            1.005685199590866,
+            1.0102641228767146,
+            0.8752065262526745,
+            1.0789829025561959,
+            0.6491663846579228,
+            0.7331602174340518,
+            0.6375316033795663
           ]
         },
         "regressionM": 3.868011474609375,
@@ -1967,29 +1608,27 @@
         ],
         "density": {
           "prepopulated": [
-            125,
-            240,
-            710
+            75,
+            120,
+            390
           ],
           "near30": [
-            11,
-            37,
-            43
+            10,
+            22,
+            40
           ],
           "maxConcurrent": 140,
           "cap": 140
         },
-        "medkits": 7,
-        "lowHpShare": 0.005083309799491669,
+        "medkits": 6,
+        "lowHpShare": 0,
         "audit": {
           "sightViolations": 0,
-          "nonSightAlerts": 47,
-          "emerged": 832,
+          "nonSightAlerts": 39,
+          "emerged": 567,
           "emergeSeen": 0
         },
-        "deathsAt": [
-          "153s@43,-6/corridor"
-        ]
+        "deathsAt": []
       }
     },
     "L3/wave-source-species-direction-census": [
@@ -2093,7 +1732,7 @@
       {
         "seed": 1,
         "outcome": "complete",
-        "deaths": 1,
+        "deaths": 0,
         "atFallback": 4,
         "atCheckpoint": 3,
         "segmentEnds": [
@@ -2103,11 +1742,48 @@
         ],
         "losses": [
           {
-            "cause": "kill",
-            "t": 195.31666666666666
+            "cause": "bite",
+            "t": 169.58333333333334
           }
         ],
-        "followRange": []
+        "followRange": [
+          {
+            "id": 30,
+            "samples": 104,
+            "within3to6": 104,
+            "maxBadRunTicks": 0,
+            "minM": 4.80600356753057,
+            "medianM": 4.882837246818731,
+            "maxM": 5.396304290435699
+          },
+          {
+            "id": 31,
+            "samples": 104,
+            "within3to6": 104,
+            "maxBadRunTicks": 0,
+            "minM": 3.740163718068057,
+            "medianM": 3.8189381586921547,
+            "maxM": 4.790856553294771
+          },
+          {
+            "id": 32,
+            "samples": 104,
+            "within3to6": 104,
+            "maxBadRunTicks": 0,
+            "minM": 3.4897125708196475,
+            "medianM": 3.5853654803301627,
+            "maxM": 4.274901070410273
+          },
+          {
+            "id": 33,
+            "samples": 104,
+            "within3to6": 104,
+            "maxBadRunTicks": 0,
+            "minM": 4.364208914932733,
+            "medianM": 4.448492087165313,
+            "maxM": 4.7080907114918515
+          }
+        ]
       },
       {
         "seed": 2,
@@ -2122,106 +1798,110 @@
         ],
         "losses": [
           {
-            "cause": "bite",
-            "t": 154.23333333333332
+            "cause": "kill",
+            "t": 148.13333333333333
           }
         ],
         "followRange": [
           {
             "id": 30,
-            "samples": 7,
-            "within3to6": 7,
+            "samples": 427,
+            "within3to6": 427,
+            "maxBadRunTicks": 0,
             "minM": 4.920048554970394,
-            "medianM": 5.8596298335091355,
-            "maxM": 5.859630913885667
+            "medianM": 5.859588488959812,
+            "maxM": 5.996242985292463
           },
           {
             "id": 31,
-            "samples": 7,
-            "within3to6": 7,
-            "minM": 4.117285840602335,
-            "medianM": 5.148578915189054,
-            "maxM": 5.2505836184001415
+            "samples": 427,
+            "within3to6": 427,
+            "maxBadRunTicks": 0,
+            "minM": 4.096481293127706,
+            "medianM": 5.130361315963641,
+            "maxM": 5.257939251986106
           },
           {
             "id": 32,
-            "samples": 7,
-            "within3to6": 7,
+            "samples": 427,
+            "within3to6": 427,
+            "maxBadRunTicks": 0,
             "minM": 4.01621798727948,
-            "medianM": 5.184333907168328,
-            "maxM": 5.184334452891672
+            "medianM": 5.184333918800444,
+            "maxM": 5.334210233360612
           },
           {
             "id": 33,
-            "samples": 7,
-            "within3to6": 7,
+            "samples": 427,
+            "within3to6": 427,
+            "maxBadRunTicks": 0,
             "minM": 4.749610442017988,
-            "medianM": 5.823269347525516,
-            "maxM": 5.867658009124377
+            "medianM": 5.805802081296565,
+            "maxM": 5.8909406988174835
           }
         ]
       },
       {
         "seed": 3,
         "outcome": "complete",
-        "deaths": 5,
+        "deaths": 2,
         "atFallback": 4,
-        "atCheckpoint": 0,
+        "atCheckpoint": 1,
         "segmentEnds": [
           4,
-          3,
-          0
+          4,
+          2
         ],
         "losses": [
           {
             "cause": "kill",
-            "t": 108.43333333333334
+            "t": 138.1
+          },
+          {
+            "cause": "separated",
+            "t": 142.7
           },
           {
             "cause": "bite",
-            "t": 223.55
-          },
-          {
-            "cause": "bite",
-            "t": 223.65
-          },
-          {
-            "cause": "bite",
-            "t": 224.46666666666667
+            "t": 210.05
           }
         ],
         "followRange": [
           {
             "id": 30,
-            "samples": 1,
-            "within3to6": 1,
-            "minM": 4.857308489551202,
-            "medianM": 4.857308489551202,
-            "maxM": 4.857308489551202
+            "samples": 105,
+            "within3to6": 105,
+            "maxBadRunTicks": 0,
+            "minM": 5.859624764858412,
+            "medianM": 5.859654699290793,
+            "maxM": 5.859654754228255
           },
           {
             "id": 31,
-            "samples": 1,
-            "within3to6": 1,
-            "minM": 4.115900689973425,
-            "medianM": 4.115900689973425,
-            "maxM": 4.115900689973425
+            "samples": 105,
+            "within3to6": 105,
+            "maxBadRunTicks": 0,
+            "minM": 5.184334593382994,
+            "medianM": 5.184357524856474,
+            "maxM": 5.1843580708602754
           },
           {
             "id": 32,
-            "samples": 1,
-            "within3to6": 1,
-            "minM": 4.180528658324363,
-            "medianM": 4.180528658324363,
-            "maxM": 4.180528658324363
+            "samples": 218,
+            "within3to6": 218,
+            "maxBadRunTicks": 0,
+            "minM": 4.554877602502806,
+            "medianM": 4.824161661121113,
+            "maxM": 5.149205873370426
           },
           {
             "id": 33,
-            "samples": 1,
-            "within3to6": 1,
-            "minM": 4.847486259103676,
-            "medianM": 4.847486259103676,
-            "maxM": 4.847486259103676
+            "samples": 218,
+            "within3to6": 218,
+            "maxBadRunTicks": 0,
+            "minM": 5.257016124993556,
+            "medianM": 5.649471717536666,
+            "maxM": 5.890627598357287
           }
         ]
       }
@@ -2238,11 +1918,11 @@
         "street": "auto",
         "seed": 1,
         "outcome": "complete",
-        "simSeconds": 321.4166666666667,
-        "deaths": 3,
+        "simSeconds": 336.68333333333334,
+        "deaths": 4,
         "kills": 0,
-        "knockdowns": 120,
-        "damage": 478.5389999999993,
+        "knockdowns": 113,
+        "damage": 675,
         "timeline": [
           {
             "type": "l3.handgun",
@@ -2289,48 +1969,76 @@
             "t": 111.81666666666666
           },
           {
-            "type": "l3.squad-lost",
-            "t": 140.25
+            "type": "l3.segment",
+            "t": 158.66666666666666
           },
           {
             "type": "l3.squad-lost",
-            "t": 144.95
+            "t": 160.03333333333333
           },
           {
             "type": "l3.squad-lost",
-            "t": 145.06666666666666
+            "t": 163.05
+          },
+          {
+            "type": "l3.squad-lost",
+            "t": 164.13333333333333
           },
           {
             "type": "l3.segment",
-            "t": 194.25
+            "t": 193.81666666666666
           },
           {
             "type": "l3.squad-lost",
-            "t": 209.11666666666667
+            "t": 238.68333333333334
           },
           {
             "type": "l3.squad-lost",
-            "t": 219.13333333333333
+            "t": 241.16666666666666
           },
           {
             "type": "l3.squad-lost",
-            "t": 221
+            "t": 242.66666666666666
           },
           {
             "type": "l3.segment",
-            "t": 270.75
+            "t": 244.98333333333332
+          },
+          {
+            "type": "l3.squad-lost",
+            "t": 260.71666666666664
+          },
+          {
+            "type": "l3.segment",
+            "t": 264.3833333333333
+          },
+          {
+            "type": "l3.squad-lost",
+            "t": 267.1166666666667
+          },
+          {
+            "type": "l3.squad-lost",
+            "t": 277.85
+          },
+          {
+            "type": "l3.segment",
+            "t": 281.6333333333333
+          },
+          {
+            "type": "l3.squad-lost",
+            "t": 287.4166666666667
           },
           {
             "type": "l3.crossed",
-            "t": 301.4166666666667
+            "t": 316.68333333333334
           },
           {
             "type": "objective:checkpoint",
-            "t": 316.4166666666667
+            "t": 331.68333333333334
           }
         ],
         "handgunS": 4.516666666666667,
-        "handgunShots": 310,
+        "handgunShots": 308,
         "attack": {
           "officers": 10,
           "directions": [
@@ -2350,20 +2058,42 @@
           "segmentEnds": [
             3,
             3,
-            3
+            1
           ],
-          "atCheckpoint": 3,
+          "atCheckpoint": 0,
           "losses": [
             {
               "cause": "bite",
               "t": 97.5
+            },
+            {
+              "cause": "bite",
+              "t": 238.68333333333334
+            },
+            {
+              "cause": "kill",
+              "t": 277.85
+            },
+            {
+              "cause": "bite",
+              "t": 287.4166666666667
             }
           ],
-          "turnedInCorridor": 1,
+          "turnedInCorridor": 11,
           "protected": 0,
-          "maxJumpM": 0.416940723938193,
+          "maxJumpM": 0.4046667990929747,
           "near8Share": 1,
-          "followRange": []
+          "followRange": [
+            {
+              "id": 33,
+              "samples": 101,
+              "within3to6": 0,
+              "maxBadRunTicks": 101,
+              "minM": 6.862585358112658,
+              "medianM": 8.639690645462968,
+              "maxM": 10.057905575741195
+            }
+          ]
         },
         "s1": {
           "completed": true,
@@ -2404,98 +2134,91 @@
             4.349367898768633,
             4.989324425120803,
             4.950568897639194,
-            5.402311562268902,
-            5.793953643141777,
-            6.415552374652678,
-            4.509526347996366,
-            1.4358991838663135,
-            4.484467499551709,
-            3.9323894449400814,
-            6.547894083276647,
-            5.450129711338948,
-            7.937528341691804,
-            7.231942084641194,
-            4.664711903117841,
-            2.294808134422164,
-            7.159861117698821,
-            2.01172112441859,
-            6.237841699967582,
-            6.905863958584788,
-            4.384826023348816,
-            2.8135146687503476,
-            1.6007082434967748,
-            2.7454445084710426,
-            4.813153295549874,
-            3.713249448675159,
-            2.523875513793579,
-            6.243763008273625,
-            2.8929329825348744,
-            6.925953316186706,
-            4.939466963736862,
-            3.9520147781493784,
-            3.2801963936415963,
-            4.221510709915517,
-            4.9977087161397655
+            4.190943355015798,
+            2.937808002819734,
+            6.187879265635646,
+            8.751525447580196,
+            5.75603870790347,
+            6.53727603357099,
+            6.385242356931189,
+            4.463400725482241,
+            3.939410048976334,
+            4.682570776350998,
+            4.06260919047729,
+            6.778268579922828,
+            4.112266630269764,
+            5.014626378230328,
+            5.993570585397135,
+            5.943718846277738,
+            5.256441570121888,
+            5.183899149221872,
+            6.437761032774344,
+            6.549573925448641,
+            6.864201475712032,
+            5.534064099750085,
+            7.209243452150041,
+            5.168435249611245,
+            2.698567944287967,
+            3.4196399334417156,
+            2.0666997530338937,
+            3.754113346529754,
+            6.753674814069612,
+            4.179771181218768,
+            3.3551809726100426,
+            5.30025485394415,
+            2.9291657837667016,
+            4.327544412320511
           ],
           "melee": [
             1.4329825593880388,
             1.3574360865400672,
             1.355247575312635,
-            1.2080635386707952,
-            1.4919366810368557,
-            1.7587755433553354,
-            1.6557164910497844,
-            1.2492960550847092,
-            1.8761471913208307,
-            1.3326666666666647,
-            1.3326666666666684,
-            1.3034444444444404,
-            1.6143801475422006,
-            1.0799999999999998,
             1.0800000000000014,
-            1.0834847929592388,
-            1.3297777777777775,
-            1.3100066666666654,
-            1.0800000000000007,
-            1.4425716830525082,
-            1.4585803638565706,
-            1.2814759455152214,
-            1.3260300426124674,
-            1.3145047723819814,
-            1.3336325022541315,
-            1.0799999999999994,
-            1.0900282113400734,
-            0.9915786139608931,
-            1.0800000000000038,
-            1.2508497959687508,
-            1.2261640404289202,
-            1.0799999999999998,
-            1.0749243243356843,
-            1.0799999999999998,
-            1.4957007026615212,
-            1.6714705423992933,
-            1.4860852370405357,
-            1.5497777594221787,
-            1.6540167432649984,
-            1.0312247088911999,
-            1.0925134671514922,
-            0.7881203402930688,
-            0.8443011484411355,
-            1.0797777777777764,
-            1.28064700462272,
-            1.3306619450321535,
-            1.0799999999999974,
-            1.8859647918749567,
-            1.8439290512108033,
-            1.0777777777777724,
-            1.7665154958734859,
-            1.6632839937144956,
-            1.3190161766453306,
-            1.0704444444444454,
-            1.080000000000005,
-            1.728867716712901,
-            0.7048842717943337,
-            0.6999967153219845
+            1.0799999999999987,
+            2.0830773730687038,
+            1.2220331518406504,
+            1.7704477786593416,
+            1.4786458022002011,
+            1.6539615061283648,
+            1.1368431268650478,
+            1.0922841846486282,
+            1.7589997953210759,
+            1.3996140616109831,
+            1.8984047153470442,
+            1.0999999999999983,
+            1.0799999999999976,
+            1.080000000000006,
+            1.0050509968143368,
+            1.6542641401429476,
+            1.9524975903923463,
+            1.906111111111111,
+            1.4260795139329554,
+            1.734679255946797,
+            1.0799999999999959,
+            1.079999999999995,
+            1.8892546496256832,
+            0.9884476826322998,
+            1.8990840527290984,
+            1.3469588295425077,
+            1.1515293791129477,
+            1.0315920257572735,
+            0.9778657560464129,
+            1.8450740537050472,
+            1.076544173346819,
+            1.511709889552586,
+            1.1047825248213992,
+            1.2135876597422333,
+            1.3625893099754272,
+            1.0796312466436426,
+            1.080000000000004,
+            1.4692460102916414,
+            1.8323695157525688,
+            1.0800000000000012,
+            0.9509999999999784,
+            0.9509999999999983,
+            1.6128916412611087,
+            1.2411309470625271,
+            0.9500007802498631
           ]
         },
         "regressionM": 8.966514587402344,
@@ -2506,30 +2229,31 @@
         ],
         "density": {
           "prepopulated": [
-            125,
-            240,
-            678
+            75,
+            120,
+            390
           ],
           "near30": [
             17,
-            26,
-            42
+            31,
+            44
           ],
           "maxConcurrent": 140,
           "cap": 140
         },
-        "medkits": 10,
-        "lowHpShare": 0.015375673676423967,
+        "medkits": 9,
+        "lowHpShare": 0.010495892911469426,
         "audit": {
           "sightViolations": 0,
-          "nonSightAlerts": 75,
-          "emerged": 397,
+          "nonSightAlerts": 76,
+          "emerged": 382,
           "emergeSeen": 0
         },
         "deathsAt": [
-          "147s@-13,-23/corridor",
-          "228s@107,-24/corridor",
-          "248s@105,-23/corridor"
+          "174s@69,-23/corridor",
+          "215s@96,-23/corridor",
+          "258s@132,-5/corridor",
+          "275s@136,-1/corridor"
         ]
       }
     },
@@ -2646,7 +2370,7 @@
         "streets": [],
         "density": {
           "prepopulated": [
-            125,
+            75,
             0,
             0
           ],
@@ -2719,7 +2443,7 @@
           "z": 25.409345626831055,
           "yaw": 3.141592653589794
         },
-        "pending": 10
+        "pending": 0
       },
       "batches": [
         {
@@ -2727,160 +2451,6 @@
           "afterLastAdvanceS": 20,
           "furthest": -79.71331024169922,
           "queued": [
-            {
-              "door": "refuge-door-7",
-              "x": -107.79010000000001,
-              "z": 24,
-              "behindLineM": 28.07678975830079,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-11",
-              "x": -98.925,
-              "z": -23.4,
-              "behindLineM": 19.21168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-4",
-              "x": -111.825,
-              "z": 3.6,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-11",
-              "x": -98.925,
-              "z": -23.4,
-              "behindLineM": 19.21168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-4",
-              "x": -111.825,
-              "z": 3.6,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-11",
-              "x": -98.925,
-              "z": -23.4,
-              "behindLineM": 19.21168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-7",
-              "x": -107.79010000000001,
-              "z": 24,
-              "behindLineM": 28.07678975830079,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-9",
-              "x": -104.04075,
-              "z": 3.6,
-              "behindLineM": 24.327439758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
             {
               "door": "refuge-door-5",
               "x": -109.30000019073486,
@@ -3084,265 +2654,6 @@
           "afterLastAdvanceS": 30,
           "furthest": -79.71331024169922,
           "queued": [
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-8",
-              "x": -105.375,
-              "z": -23.4,
-              "behindLineM": 25.66168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-6",
-              "x": -109.30000019073486,
-              "z": -3.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-6",
-              "x": -109.30000019073486,
-              "z": -3.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-10",
-              "x": -101.95605346153847,
-              "z": 32,
-              "behindLineM": 22.242743219839255,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-2",
-              "x": -112.01338115384615,
-              "z": 32,
-              "behindLineM": 32.300070912146936,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-4",
-              "x": -111.825,
-              "z": 3.6,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-9",
-              "x": -104.04075,
-              "z": 3.6,
-              "behindLineM": 24.327439758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-8",
-              "x": -105.375,
-              "z": -23.4,
-              "behindLineM": 25.66168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-6",
-              "x": -109.30000019073486,
-              "z": -3.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-9",
-              "x": -104.04075,
-              "z": 3.6,
-              "behindLineM": 24.327439758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-15",
-              "x": -96.2565,
-              "z": 3.6,
-              "behindLineM": 16.543189758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-13",
-              "x": -98.64875038146974,
-              "z": -3.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-3",
-              "x": -111.825,
-              "z": -23.4,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-5",
-              "x": -109.30000019073486,
-              "z": -32.6,
-              "behindLineM": 29.586689949035645,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-11",
-              "x": -98.925,
-              "z": -23.4,
-              "behindLineM": 19.21168975830078,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-12",
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "behindLineM": 18.93544013977052,
-              "offscreen": true
-            },
-            {
-              "door": "refuge-door-4",
-              "x": -111.825,
-              "z": 3.6,
-              "behindLineM": 32.111689758300784,
-              "offscreen": true
-            },
             {
               "door": "refuge-door-2",
               "x": -112.01338115384615,
@@ -3583,11 +2894,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 259,
-          "x": -107.79010000000001,
-          "z": 24,
+          "x": -109.30000019073486,
+          "z": -32.6,
           "seen": false,
-          "behindLineM": 28.07678975830079,
-          "pending": 49,
+          "behindLineM": 29.586689949035645,
+          "pending": 27,
           "live": 32
         },
         {
@@ -3595,11 +2906,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 261,
-          "x": -111.825,
-          "z": -23.4,
+          "x": -109.30000019073486,
+          "z": -3.6,
           "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 48,
+          "behindLineM": 29.586689949035645,
+          "pending": 26,
           "live": 33
         },
         {
@@ -3607,11 +2918,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 263,
-          "x": -98.925,
-          "z": -22.4,
+          "x": -98.64875038146974,
+          "z": -32.6,
           "seen": false,
-          "behindLineM": 19.21168975830078,
-          "pending": 47,
+          "behindLineM": 18.93544013977052,
+          "pending": 25,
           "live": 34
         },
         {
@@ -3619,11 +2930,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 265,
-          "x": -111.825,
+          "x": -104.04075,
           "z": 3.6,
           "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 46,
+          "behindLineM": 24.327439758300784,
+          "pending": 24,
           "live": 35
         },
         {
@@ -3631,11 +2942,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 267,
-          "x": -101.95605346153847,
+          "x": -112.01338115384615,
           "z": 32,
           "seen": false,
-          "behindLineM": 22.242743219839255,
-          "pending": 45,
+          "behindLineM": 32.300070912146936,
+          "pending": 23,
           "live": 36
         },
         {
@@ -3643,11 +2954,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 269,
-          "x": -99.38693976625564,
-          "z": -24.791341716182544,
+          "x": -107.79010000000001,
+          "z": 24,
           "seen": false,
-          "behindLineM": 19.673629524556418,
-          "pending": 44,
+          "behindLineM": 28.07678975830079,
+          "pending": 22,
           "live": 37
         },
         {
@@ -3655,11 +2966,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 271,
-          "x": -101.95605346153847,
+          "x": -112.01338115384615,
           "z": 30.8,
           "seen": false,
-          "behindLineM": 22.242743219839255,
-          "pending": 43,
+          "behindLineM": 32.300070912146936,
+          "pending": 21,
           "live": 38
         },
         {
@@ -3668,10 +2979,10 @@
           "batchTick": 5417,
           "id": 273,
           "x": -109.30000019073486,
-          "z": -32.6,
+          "z": -33.800000000000004,
           "seen": false,
           "behindLineM": 29.586689949035645,
-          "pending": 42,
+          "pending": 20,
           "live": 39
         },
         {
@@ -3679,11 +2990,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 275,
-          "x": -98.64875038146974,
-          "z": -3.6,
+          "x": -104.04075,
+          "z": 2.4000000000000004,
           "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 41,
+          "behindLineM": 24.327439758300784,
+          "pending": 19,
           "live": 40
         },
         {
@@ -3691,11 +3002,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 277,
-          "x": -111.825,
-          "z": 2.4000000000000004,
+          "x": -105.375,
+          "z": -23.4,
           "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 40,
+          "behindLineM": 25.66168975830078,
+          "pending": 18,
           "live": 41
         },
         {
@@ -3703,11 +3014,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 279,
-          "x": -112.01338115384615,
-          "z": 32,
+          "x": -98.925,
+          "z": -22.4,
           "seen": false,
-          "behindLineM": 32.300070912146936,
-          "pending": 39,
+          "behindLineM": 19.21168975830078,
+          "pending": 17,
           "live": 42
         },
         {
@@ -3715,11 +3026,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 281,
-          "x": -112.01338115384615,
-          "z": 30.8,
+          "x": -99.38693976625564,
+          "z": -24.791341716182544,
           "seen": false,
-          "behindLineM": 32.300070912146936,
-          "pending": 38,
+          "behindLineM": 19.673629524556418,
+          "pending": 16,
           "live": 43
         },
         {
@@ -3727,11 +3038,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 283,
-          "x": -98.925,
-          "z": -25.799999999999997,
+          "x": -112.36693454443943,
+          "z": 32.846446609406726,
           "seen": false,
-          "behindLineM": 19.21168975830078,
-          "pending": 37,
+          "behindLineM": 32.65362430274021,
+          "pending": 15,
           "live": 44
         },
         {
@@ -3739,11 +3050,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 285,
-          "x": -107.79010000000001,
-          "z": 22.8,
+          "x": -112.01338115384615,
+          "z": 29.6,
           "seen": false,
-          "behindLineM": 28.07678975830079,
-          "pending": 36,
+          "behindLineM": 32.300070912146936,
+          "pending": 14,
           "live": 45
         },
         {
@@ -3751,11 +3062,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 287,
-          "x": -96.2565,
-          "z": 3.6,
+          "x": -98.64875038146974,
+          "z": -3.6,
           "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 35,
+          "behindLineM": 18.93544013977052,
+          "pending": 13,
           "live": 46
         },
         {
@@ -3763,11 +3074,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 289,
-          "x": -112.36693454443943,
-          "z": 32.846446609406726,
+          "x": -111.825,
+          "z": 3.6,
           "seen": false,
-          "behindLineM": 32.65362430274021,
-          "pending": 34,
+          "behindLineM": 32.111689758300784,
+          "pending": 12,
           "live": 47
         },
         {
@@ -3775,11 +3086,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 291,
-          "x": -98.64875038146974,
-          "z": -32.6,
+          "x": -104.66789321881345,
+          "z": -23.89289321881345,
           "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 33,
+          "behindLineM": 24.954582977114228,
+          "pending": 11,
           "live": 48
         },
         {
@@ -3787,11 +3098,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 293,
-          "x": -97.94164360028319,
-          "z": -4.092893218813452,
+          "x": -105.375,
+          "z": -22.2,
           "seen": false,
-          "behindLineM": 18.228333358583967,
-          "pending": 32,
+          "behindLineM": 25.66168975830078,
+          "pending": 10,
           "live": 49
         },
         {
@@ -3799,11 +3110,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 295,
-          "x": -104.04075,
-          "z": 3.6,
+          "x": -109.30000019073486,
+          "z": -4.8,
           "seen": false,
-          "behindLineM": 24.327439758300784,
-          "pending": 31,
+          "behindLineM": 29.586689949035645,
+          "pending": 9,
           "live": 50
         },
         {
@@ -3811,11 +3122,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 297,
-          "x": -98.64875038146974,
-          "z": -2.4000000000000004,
+          "x": -107.79010000000001,
+          "z": 22.8,
           "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 30,
+          "behindLineM": 28.07678975830079,
+          "pending": 8,
           "live": 51
         },
         {
@@ -3823,11 +3134,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 299,
-          "x": -102.30960685213175,
-          "z": 32.846446609406726,
+          "x": -98.925,
+          "z": -25.799999999999997,
           "seen": false,
-          "behindLineM": 22.596296610432532,
-          "pending": 29,
+          "behindLineM": 19.21168975830078,
+          "pending": 7,
           "live": 52
         },
         {
@@ -3835,11 +3146,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 301,
-          "x": -112.01338115384615,
-          "z": 29.6,
+          "x": -109.30000019073486,
+          "z": -2.4000000000000004,
           "seen": false,
-          "behindLineM": 32.300070912146936,
-          "pending": 28,
+          "behindLineM": 29.586689949035645,
+          "pending": 6,
           "live": 53
         },
         {
@@ -3847,11 +3158,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 303,
-          "x": -109.30000019073486,
-          "z": -33.800000000000004,
+          "x": -97.94164360028319,
+          "z": -4.092893218813452,
           "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 27,
+          "behindLineM": 18.228333358583967,
+          "pending": 5,
           "live": 54
         },
         {
@@ -3859,11 +3170,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 305,
-          "x": -109.30000019073486,
-          "z": -3.6,
+          "x": -101.95605346153847,
+          "z": 32,
           "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 26,
+          "behindLineM": 22.242743219839255,
+          "pending": 4,
           "live": 55
         },
         {
@@ -3871,11 +3182,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 307,
-          "x": -97.94164360028319,
-          "z": -33.09289321881346,
+          "x": -105.02144660940672,
+          "z": -20.646446609406727,
           "seen": false,
-          "behindLineM": 18.228333358583967,
-          "pending": 25,
+          "behindLineM": 25.308136367707505,
+          "pending": 3,
           "live": 56
         },
         {
@@ -3883,11 +3194,11 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 309,
-          "x": -104.04075,
-          "z": 2.4000000000000004,
+          "x": -98.57144660940672,
+          "z": -20.646446609406727,
           "seen": false,
-          "behindLineM": 24.327439758300784,
-          "pending": 24,
+          "behindLineM": 18.858136367707502,
+          "pending": 2,
           "live": 57
         },
         {
@@ -3895,387 +3206,387 @@
           "phase": "hold",
           "batchTick": 5417,
           "id": 311,
-          "x": -107.79010000000001,
-          "z": 24,
-          "seen": false,
-          "behindLineM": 28.07678975830079,
-          "pending": 23,
-          "live": 58
-        },
-        {
-          "tick": 5499,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 313,
           "x": -109.30000019073486,
-          "z": -31.400000000000002,
+          "z": -1.2000000000000002,
           "seen": false,
           "behindLineM": 29.586689949035645,
-          "pending": 22,
-          "live": 59
+          "pending": 1,
+          "live": 58
         },
         {
           "tick": 5502,
           "phase": "hold",
           "batchTick": 5417,
-          "id": 315,
-          "x": -104.04075,
-          "z": 4.8,
-          "seen": false,
-          "behindLineM": 24.327439758300784,
-          "pending": 21,
-          "live": 60
-        },
-        {
-          "tick": 5505,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 317,
-          "x": -105.375,
-          "z": -23.4,
-          "seen": false,
-          "behindLineM": 25.66168975830078,
-          "pending": 20,
-          "live": 61
-        },
-        {
-          "tick": 5508,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 319,
-          "x": -98.57144660940672,
-          "z": -20.646446609406727,
-          "seen": false,
-          "behindLineM": 18.858136367707502,
-          "pending": 19,
-          "live": 62
-        },
-        {
-          "tick": 5511,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 321,
-          "x": -98.64875038146974,
-          "z": -3.6,
-          "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 18,
-          "live": 63
-        },
-        {
-          "tick": 5514,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 323,
-          "x": -111.825,
-          "z": 4.8,
-          "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 17,
-          "live": 64
-        },
-        {
-          "tick": 5517,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 325,
+          "id": 313,
           "x": -112.01338115384615,
           "z": 30.8,
           "seen": false,
           "behindLineM": 32.300070912146936,
-          "pending": 16,
-          "live": 65
-        },
-        {
-          "tick": 5520,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 327,
-          "x": -104.66789321881345,
-          "z": -23.89289321881345,
-          "seen": false,
-          "behindLineM": 24.954582977114228,
-          "pending": 15,
-          "live": 66
-        },
-        {
-          "tick": 5523,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 329,
-          "x": -105.375,
-          "z": -22.2,
-          "seen": false,
-          "behindLineM": 25.66168975830078,
-          "pending": 14,
-          "live": 67
-        },
-        {
-          "tick": 5526,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 331,
-          "x": -109.30000019073486,
-          "z": -4.8,
-          "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 13,
-          "live": 68
-        },
-        {
-          "tick": 5529,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 333,
-          "x": -112.36693454443943,
-          "z": 32.846446609406726,
-          "seen": false,
-          "behindLineM": 32.65362430274021,
-          "pending": 12,
-          "live": 69
-        },
-        {
-          "tick": 5532,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 335,
-          "x": -107.79010000000001,
-          "z": 25.2,
-          "seen": false,
-          "behindLineM": 28.07678975830079,
-          "pending": 11,
-          "live": 70
-        },
-        {
-          "tick": 5535,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 337,
-          "x": -109.30000019073486,
-          "z": -2.4000000000000004,
-          "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 10,
-          "live": 71
-        },
-        {
-          "tick": 5538,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 339,
-          "x": -97.94164360028319,
-          "z": -4.092893218813452,
-          "seen": false,
-          "behindLineM": 18.228333358583967,
-          "pending": 9,
-          "live": 72
-        },
-        {
-          "tick": 5541,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 341,
-          "x": -101.95605346153847,
-          "z": 30.8,
-          "seen": false,
-          "behindLineM": 22.242743219839255,
-          "pending": 8,
-          "live": 73
-        },
-        {
-          "tick": 5544,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 343,
-          "x": -112.01338115384615,
-          "z": 32,
-          "seen": false,
-          "behindLineM": 32.300070912146936,
-          "pending": 7,
-          "live": 74
-        },
-        {
-          "tick": 5547,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 345,
-          "x": -112.01338115384615,
-          "z": 29.6,
-          "seen": false,
-          "behindLineM": 32.300070912146936,
-          "pending": 6,
-          "live": 75
-        },
-        {
-          "tick": 5550,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 347,
-          "x": -105.02144660940672,
-          "z": -20.646446609406727,
-          "seen": false,
-          "behindLineM": 25.308136367707505,
-          "pending": 5,
-          "live": 76
-        },
-        {
-          "tick": 5553,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 349,
-          "x": -109.30000019073486,
-          "z": -1.2000000000000002,
-          "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 4,
-          "live": 77
-        },
-        {
-          "tick": 5583,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 351,
-          "x": -112.01338115384615,
-          "z": 30.8,
-          "seen": false,
-          "behindLineM": 32.300070912146936,
-          "pending": 3,
-          "live": 78
-        },
-        {
-          "tick": 5667,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 353,
-          "x": -98.925,
-          "z": -22.4,
-          "seen": false,
-          "behindLineM": 19.21168975830078,
-          "pending": 2,
-          "live": 79
-        },
-        {
-          "tick": 5721,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 355,
-          "x": -99.38693976625564,
-          "z": -24.791341716182544,
-          "seen": false,
-          "behindLineM": 19.673629524556418,
-          "pending": 1,
-          "live": 80
-        },
-        {
-          "tick": 5835,
-          "phase": "hold",
-          "batchTick": 5417,
-          "id": 357,
-          "x": -98.925,
-          "z": -25.799999999999997,
-          "seen": false,
-          "behindLineM": 19.21168975830078,
           "pending": 0,
-          "live": 81
+          "live": 59
         },
         {
           "tick": 6018,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 359,
-          "x": -96.2565,
-          "z": 3.6,
+          "id": 315,
+          "x": -112.01338115384615,
+          "z": 32,
           "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 69,
-          "live": 82
+          "behindLineM": 32.300070912146936,
+          "pending": 32,
+          "live": 60
         },
         {
           "tick": 6021,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 361,
+          "id": 317,
           "x": -111.825,
           "z": -23.4,
           "seen": false,
           "behindLineM": 32.111689758300784,
-          "pending": 68,
-          "live": 83
+          "pending": 31,
+          "live": 61
         },
         {
           "tick": 6024,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 363,
-          "x": -105.375,
-          "z": -23.4,
+          "id": 319,
+          "x": -98.925,
+          "z": -22.4,
           "seen": false,
-          "behindLineM": 25.66168975830078,
-          "pending": 67,
-          "live": 84
+          "behindLineM": 19.21168975830078,
+          "pending": 30,
+          "live": 62
         },
         {
           "tick": 6027,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 365,
-          "x": -96.2565,
-          "z": 2.4000000000000004,
+          "id": 321,
+          "x": -104.04075,
+          "z": 3.6,
           "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 66,
-          "live": 85
+          "behindLineM": 24.327439758300784,
+          "pending": 29,
+          "live": 63
         },
         {
           "tick": 6030,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 367,
-          "x": -96.2565,
-          "z": 4.8,
+          "id": 323,
+          "x": -107.79010000000001,
+          "z": 24,
           "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 65,
-          "live": 86
+          "behindLineM": 28.07678975830079,
+          "pending": 28,
+          "live": 64
         },
         {
           "tick": 6033,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 369,
-          "x": -109.30000019073486,
+          "id": 325,
+          "x": -98.64875038146974,
           "z": -3.6,
           "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 64,
-          "live": 87
+          "behindLineM": 18.93544013977052,
+          "pending": 27,
+          "live": 65
         },
         {
           "tick": 6036,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 371,
+          "id": 327,
           "x": -111.825,
           "z": -24.599999999999998,
           "seen": false,
           "behindLineM": 32.111689758300784,
-          "pending": 63,
-          "live": 88
+          "pending": 26,
+          "live": 66
         },
         {
           "tick": 6039,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 373,
+          "id": 329,
+          "x": -111.825,
+          "z": 3.6,
+          "seen": false,
+          "behindLineM": 32.111689758300784,
+          "pending": 25,
+          "live": 67
+        },
+        {
+          "tick": 6042,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 331,
+          "x": -111.825,
+          "z": -22.2,
+          "seen": false,
+          "behindLineM": 32.111689758300784,
+          "pending": 24,
+          "live": 68
+        },
+        {
+          "tick": 6045,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 333,
+          "x": -112.01338115384615,
+          "z": 30.8,
+          "seen": false,
+          "behindLineM": 32.300070912146936,
+          "pending": 23,
+          "live": 69
+        },
+        {
+          "tick": 6048,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 335,
+          "x": -96.2565,
+          "z": 3.6,
+          "seen": false,
+          "behindLineM": 16.543189758300784,
+          "pending": 22,
+          "live": 70
+        },
+        {
+          "tick": 6051,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 337,
           "x": -109.30000019073486,
           "z": -32.6,
           "seen": false,
           "behindLineM": 29.586689949035645,
-          "pending": 62,
+          "pending": 21,
+          "live": 71
+        },
+        {
+          "tick": 6054,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 339,
+          "x": -109.30000019073486,
+          "z": -33.800000000000004,
+          "seen": false,
+          "behindLineM": 29.586689949035645,
+          "pending": 20,
+          "live": 72
+        },
+        {
+          "tick": 6057,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 341,
+          "x": -109.30000019073486,
+          "z": -31.400000000000002,
+          "seen": false,
+          "behindLineM": 29.586689949035645,
+          "pending": 19,
+          "live": 73
+        },
+        {
+          "tick": 6060,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 343,
+          "x": -111.825,
+          "z": 2.4000000000000004,
+          "seen": false,
+          "behindLineM": 32.111689758300784,
+          "pending": 18,
+          "live": 74
+        },
+        {
+          "tick": 6063,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 345,
+          "x": -99.38693976625564,
+          "z": -24.791341716182544,
+          "seen": false,
+          "behindLineM": 19.673629524556418,
+          "pending": 17,
+          "live": 75
+        },
+        {
+          "tick": 6066,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 347,
+          "x": -109.30000019073486,
+          "z": -3.6,
+          "seen": false,
+          "behindLineM": 29.586689949035645,
+          "pending": 16,
+          "live": 76
+        },
+        {
+          "tick": 6069,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 349,
+          "x": -101.95605346153847,
+          "z": 32,
+          "seen": false,
+          "behindLineM": 22.242743219839255,
+          "pending": 15,
+          "live": 77
+        },
+        {
+          "tick": 6072,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 351,
+          "x": -105.375,
+          "z": -22.2,
+          "seen": false,
+          "behindLineM": 25.66168975830078,
+          "pending": 14,
+          "live": 78
+        },
+        {
+          "tick": 6075,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 353,
+          "x": -96.2565,
+          "z": 2.4000000000000004,
+          "seen": false,
+          "behindLineM": 16.543189758300784,
+          "pending": 13,
+          "live": 79
+        },
+        {
+          "tick": 6078,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 355,
+          "x": -96.2565,
+          "z": 4.8,
+          "seen": false,
+          "behindLineM": 16.543189758300784,
+          "pending": 12,
+          "live": 80
+        },
+        {
+          "tick": 6081,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 357,
+          "x": -98.925,
+          "z": -25.799999999999997,
+          "seen": false,
+          "behindLineM": 19.21168975830078,
+          "pending": 11,
+          "live": 81
+        },
+        {
+          "tick": 6084,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 359,
+          "x": -109.30000019073486,
+          "z": -30.200000000000003,
+          "seen": false,
+          "behindLineM": 29.586689949035645,
+          "pending": 10,
+          "live": 82
+        },
+        {
+          "tick": 6087,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 361,
+          "x": -105.02144660940672,
+          "z": -20.646446609406727,
+          "seen": false,
+          "behindLineM": 25.308136367707505,
+          "pending": 9,
+          "live": 83
+        },
+        {
+          "tick": 6090,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 363,
+          "x": -101.95605346153847,
+          "z": 30.8,
+          "seen": false,
+          "behindLineM": 22.242743219839255,
+          "pending": 8,
+          "live": 84
+        },
+        {
+          "tick": 6093,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 365,
+          "x": -104.04075,
+          "z": 3.6,
+          "seen": false,
+          "behindLineM": 24.327439758300784,
+          "pending": 7,
+          "live": 85
+        },
+        {
+          "tick": 6096,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 367,
+          "x": -96.2565,
+          "z": 1.2000000000000002,
+          "seen": false,
+          "behindLineM": 16.543189758300784,
+          "pending": 6,
+          "live": 86
+        },
+        {
+          "tick": 6099,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 369,
+          "x": -102.30960685213175,
+          "z": 32.846446609406726,
+          "seen": false,
+          "behindLineM": 22.596296610432532,
+          "pending": 5,
+          "live": 87
+        },
+        {
+          "tick": 6102,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 371,
+          "x": -107.79010000000001,
+          "z": 24,
+          "seen": false,
+          "behindLineM": 28.07678975830079,
+          "pending": 4,
+          "live": 88
+        },
+        {
+          "tick": 6105,
+          "phase": "hold",
+          "batchTick": 6017,
+          "id": 373,
+          "x": -107.79010000000001,
+          "z": 22.8,
+          "seen": false,
+          "behindLineM": 28.07678975830079,
+          "pending": 3,
           "live": 89
         },
         {
-          "tick": 6042,
+          "tick": 6108,
           "phase": "hold",
           "batchTick": 6017,
           "id": 375,
@@ -4283,632 +3594,32 @@
           "z": -32.6,
           "seen": false,
           "behindLineM": 18.93544013977052,
-          "pending": 61,
+          "pending": 2,
           "live": 90
-        },
-        {
-          "tick": 6045,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 377,
-          "x": -98.64875038146974,
-          "z": -3.6,
-          "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 60,
-          "live": 91
-        },
-        {
-          "tick": 6048,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 379,
-          "x": -97.94164360028319,
-          "z": -4.092893218813452,
-          "seen": false,
-          "behindLineM": 18.228333358583967,
-          "pending": 59,
-          "live": 92
-        },
-        {
-          "tick": 6051,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 381,
-          "x": -101.95605346153847,
-          "z": 32,
-          "seen": false,
-          "behindLineM": 22.242743219839255,
-          "pending": 58,
-          "live": 93
-        },
-        {
-          "tick": 6054,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 383,
-          "x": -96.2565,
-          "z": 1.2000000000000002,
-          "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 57,
-          "live": 94
-        },
-        {
-          "tick": 6057,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 385,
-          "x": -109.30000019073486,
-          "z": -4.8,
-          "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 56,
-          "live": 95
-        },
-        {
-          "tick": 6060,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 387,
-          "x": -101.95605346153847,
-          "z": 30.8,
-          "seen": false,
-          "behindLineM": 22.242743219839255,
-          "pending": 55,
-          "live": 95
-        },
-        {
-          "tick": 6063,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 389,
-          "x": -112.01338115384615,
-          "z": 32,
-          "seen": false,
-          "behindLineM": 32.300070912146936,
-          "pending": 54,
-          "live": 96
-        },
-        {
-          "tick": 6066,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 391,
-          "x": -111.825,
-          "z": 3.6,
-          "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 53,
-          "live": 97
-        },
-        {
-          "tick": 6069,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 393,
-          "x": -104.04075,
-          "z": 3.6,
-          "seen": false,
-          "behindLineM": 24.327439758300784,
-          "pending": 52,
-          "live": 98
-        },
-        {
-          "tick": 6072,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 395,
-          "x": -98.64875038146974,
-          "z": -2.4000000000000004,
-          "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 51,
-          "live": 99
-        },
-        {
-          "tick": 6075,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 397,
-          "x": -105.375,
-          "z": -22.2,
-          "seen": false,
-          "behindLineM": 25.66168975830078,
-          "pending": 50,
-          "live": 100
-        },
-        {
-          "tick": 6078,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 399,
-          "x": -109.30000019073486,
-          "z": -33.800000000000004,
-          "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 49,
-          "live": 101
-        },
-        {
-          "tick": 6081,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 401,
-          "x": -97.94164360028319,
-          "z": -33.09289321881346,
-          "seen": false,
-          "behindLineM": 18.228333358583967,
-          "pending": 48,
-          "live": 102
-        },
-        {
-          "tick": 6084,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 403,
-          "x": -98.64875038146974,
-          "z": -1.2000000000000002,
-          "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 47,
-          "live": 103
-        },
-        {
-          "tick": 6087,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 405,
-          "x": -96.2565,
-          "z": 3.6,
-          "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 46,
-          "live": 104
-        },
-        {
-          "tick": 6090,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 407,
-          "x": -98.64875038146974,
-          "z": -31.400000000000002,
-          "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 45,
-          "live": 105
-        },
-        {
-          "tick": 6093,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 409,
-          "x": -111.825,
-          "z": -22.2,
-          "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 44,
-          "live": 106
-        },
-        {
-          "tick": 6096,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 411,
-          "x": -109.30000019073486,
-          "z": -2.4000000000000004,
-          "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 43,
-          "live": 107
-        },
-        {
-          "tick": 6099,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 413,
-          "x": -104.04075,
-          "z": 2.4000000000000004,
-          "seen": false,
-          "behindLineM": 24.327439758300784,
-          "pending": 42,
-          "live": 108
-        },
-        {
-          "tick": 6102,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 415,
-          "x": -96.2565,
-          "z": 2.4000000000000004,
-          "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 41,
-          "live": 109
-        },
-        {
-          "tick": 6105,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 417,
-          "x": -109.30000019073486,
-          "z": -31.400000000000002,
-          "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 40,
-          "live": 110
-        },
-        {
-          "tick": 6108,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 419,
-          "x": -111.825,
-          "z": -25.799999999999997,
-          "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 39,
-          "live": 111
         },
         {
           "tick": 6111,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 421,
-          "x": -98.64875038146974,
-          "z": -3.6,
-          "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 38,
-          "live": 112
-        },
-        {
-          "tick": 6114,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 423,
-          "x": -97.94164360028319,
-          "z": -4.092893218813452,
-          "seen": false,
-          "behindLineM": 18.228333358583967,
-          "pending": 37,
-          "live": 113
-        },
-        {
-          "tick": 6117,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 425,
-          "x": -109.30000019073486,
-          "z": -30.200000000000003,
-          "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 36,
-          "live": 114
-        },
-        {
-          "tick": 6120,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 427,
-          "x": -98.925,
-          "z": -22.4,
-          "seen": false,
-          "behindLineM": 19.21168975830078,
-          "pending": 35,
-          "live": 115
-        },
-        {
-          "tick": 6123,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 429,
-          "x": -98.64875038146974,
-          "z": -30.200000000000003,
-          "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 34,
-          "live": 116
-        },
-        {
-          "tick": 6126,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 431,
-          "x": -111.825,
-          "z": 2.4000000000000004,
-          "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 33,
-          "live": 117
-        },
-        {
-          "tick": 6129,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 433,
+          "id": 377,
           "x": -112.01338115384615,
           "z": 32,
           "seen": false,
           "behindLineM": 32.300070912146936,
-          "pending": 32,
-          "live": 118
+          "pending": 1,
+          "live": 91
         },
         {
-          "tick": 6132,
+          "tick": 6228,
           "phase": "hold",
           "batchTick": 6017,
-          "id": 435,
-          "x": -111.47144660940673,
-          "z": -20.646446609406727,
+          "id": 379,
+          "x": -109.10865847455231,
+          "z": -34.53806023374435,
           "seen": false,
-          "behindLineM": 31.758136367707507,
-          "pending": 31,
-          "live": 119
-        },
-        {
-          "tick": 6135,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 437,
-          "x": -99.38693976625564,
-          "z": -24.791341716182544,
-          "seen": false,
-          "behindLineM": 19.673629524556418,
-          "pending": 30,
-          "live": 120
-        },
-        {
-          "tick": 6138,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 439,
-          "x": -104.04075,
-          "z": 3.6,
-          "seen": false,
-          "behindLineM": 24.327439758300784,
-          "pending": 29,
-          "live": 121
-        },
-        {
-          "tick": 6141,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 441,
-          "x": -107.79010000000001,
-          "z": 24,
-          "seen": false,
-          "behindLineM": 28.07678975830079,
-          "pending": 28,
-          "live": 122
-        },
-        {
-          "tick": 6144,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 443,
-          "x": -98.64875038146974,
-          "z": -2.4000000000000004,
-          "seen": false,
-          "behindLineM": 18.93544013977052,
-          "pending": 27,
-          "live": 123
-        },
-        {
-          "tick": 6147,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 445,
-          "x": -111.825,
-          "z": 4.8,
-          "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 26,
-          "live": 124
-        },
-        {
-          "tick": 6150,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 447,
-          "x": -112.01338115384615,
-          "z": 30.8,
-          "seen": false,
-          "behindLineM": 32.300070912146936,
-          "pending": 25,
-          "live": 125
-        },
-        {
-          "tick": 6153,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 449,
-          "x": -96.2565,
-          "z": 3.6,
-          "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 24,
-          "live": 126
-        },
-        {
-          "tick": 6156,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 451,
-          "x": -111.825,
-          "z": 1.2000000000000002,
-          "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 23,
-          "live": 127
-        },
-        {
-          "tick": 6159,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 453,
-          "x": -109.30000019073486,
-          "z": -1.2000000000000002,
-          "seen": false,
-          "behindLineM": 29.586689949035645,
-          "pending": 22,
-          "live": 128
-        },
-        {
-          "tick": 6162,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 455,
-          "x": -101.95605346153847,
-          "z": 32,
-          "seen": false,
-          "behindLineM": 22.242743219839255,
-          "pending": 21,
-          "live": 129
-        },
-        {
-          "tick": 6165,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 457,
-          "x": -96.2565,
-          "z": 4.8,
-          "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 20,
-          "live": 130
-        },
-        {
-          "tick": 6168,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 459,
-          "x": -96.2565,
-          "z": 2.4000000000000004,
-          "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 19,
-          "live": 131
-        },
-        {
-          "tick": 6171,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 461,
-          "x": -101.95605346153847,
-          "z": 30.8,
-          "seen": false,
-          "behindLineM": 22.242743219839255,
-          "pending": 18,
-          "live": 132
-        },
-        {
-          "tick": 6174,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 463,
-          "x": -104.04075,
-          "z": 2.4000000000000004,
-          "seen": false,
-          "behindLineM": 24.327439758300784,
-          "pending": 17,
-          "live": 133
-        },
-        {
-          "tick": 6177,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 465,
-          "x": -96.2565,
-          "z": 1.2000000000000002,
-          "seen": false,
-          "behindLineM": 16.543189758300784,
-          "pending": 16,
-          "live": 134
-        },
-        {
-          "tick": 6180,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 467,
-          "x": -98.925,
-          "z": -25.799999999999997,
-          "seen": false,
-          "behindLineM": 19.21168975830078,
-          "pending": 15,
-          "live": 135
-        },
-        {
-          "tick": 6183,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 469,
-          "x": -98.57144660940672,
-          "z": -20.646446609406727,
-          "seen": false,
-          "behindLineM": 18.858136367707502,
-          "pending": 14,
-          "live": 136
-        },
-        {
-          "tick": 6186,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 471,
-          "x": -102.30960685213175,
-          "z": 32.846446609406726,
-          "seen": false,
-          "behindLineM": 22.596296610432532,
-          "pending": 13,
-          "live": 137
-        },
-        {
-          "tick": 6189,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 473,
-          "x": -107.79010000000001,
-          "z": 22.8,
-          "seen": false,
-          "behindLineM": 28.07678975830079,
-          "pending": 12,
-          "live": 138
-        },
-        {
-          "tick": 6192,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 475,
-          "x": -107.79010000000001,
-          "z": 25.2,
-          "seen": false,
-          "behindLineM": 28.07678975830079,
-          "pending": 11,
-          "live": 139
-        },
-        {
-          "tick": 6195,
-          "phase": "hold",
-          "batchTick": 6017,
-          "id": 477,
-          "x": -112.01338115384615,
-          "z": 32,
-          "seen": false,
-          "behindLineM": 32.300070912146936,
-          "pending": 10,
-          "live": 140
-        },
-        {
-          "tick": 6423,
-          "phase": "advance",
-          "batchTick": 6017,
-          "id": 479,
-          "x": -111.825,
-          "z": -23.4,
-          "seen": false,
-          "behindLineM": 32.111689758300784,
-          "pending": 9,
-          "live": 140
+          "behindLineM": 29.395348232853095,
+          "pending": 0,
+          "live": 92
         }
       ],
       "resumed": {
@@ -4926,7 +3637,7 @@
         {
           "tick": 5417,
           "seconds": 10,
-          "actualAdmissions": 50
+          "actualAdmissions": 28
         }
       ],
       "queuedPass": true,

@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L8",
   "tier": "low",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
     {
@@ -641,7 +641,7 @@
       "value": {
         "checkpoint": "arena-monkey",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "045aa205562a84db0800a4692ef209285deff7d098723f16a4af8f451a34beba",
+        "snapshotSha256": "1c234ee54f3336b828353a1cc01bba52364b98c7489e2dd202cdcf53ceef0138",
         "damage": 100,
         "expected": {
           "id": "arena-monkey",
@@ -733,7 +733,7 @@
       "value": {
         "checkpoint": "cleared-monkey",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "51bd44336fc9c315a691b3087364fcea054d9c32e476d7ac56ace60f7990ab8b",
+        "snapshotSha256": "2e7c4b8a19707af65ce1ef43ce2a6b74082fbd3b015d07f5f19c7b19b6bc07c1",
         "damage": 100,
         "expected": {
           "id": "cleared-monkey",
@@ -825,7 +825,7 @@
       "value": {
         "checkpoint": "arena-zebra",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "aa48bf77b6bb8d2f1c1cd83aa50da6de09401a219b047104d7f9865cf8db661d",
+        "snapshotSha256": "693e182773e1676da083ae84e75ff69f31c3d732315814754f5841b1b31102c9",
         "damage": 100,
         "expected": {
           "id": "arena-zebra",
@@ -917,15 +917,15 @@
       "value": {
         "checkpoint": "cleared-zebra",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "dc108a8b4baba17508b38d5ca3f9a5f71c3f17e1c2971bfaddb29111f4f6afc0",
+        "snapshotSha256": "466952e732430c1b5bc54a845545b135c904b270d9e7e6b934817d4ebecd1c80",
         "damage": 100,
         "expected": {
           "id": "cleared-zebra",
           "anchor": {
             "x": 60,
-            "y": 0.7099999785423279,
+            "y": 0.7049999833106995,
             "z": 18,
-            "yaw": -1.4415121685692913
+            "yaw": 1.016597657340411
           },
           "gates": {},
           "racks": {
@@ -1009,7 +1009,7 @@
       "value": {
         "checkpoint": "arena-gorilla",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "6d8e3a683d53efe2fa52f05f54154927d96e3db6a5bd486083ba1233303572b9",
+        "snapshotSha256": "7f184e9601af27e1049c1d6fee6dd7cbd9ab12253263f6ae02b4d2a3956669ba",
         "damage": 100,
         "expected": {
           "id": "arena-gorilla",
@@ -1017,7 +1017,7 @@
             "x": 60,
             "y": 0.7099999785423279,
             "z": -18,
-            "yaw": 1.502205479676559
+            "yaw": 1.4955246679127532
           },
           "gates": {},
           "racks": {
@@ -1106,15 +1106,15 @@
       "value": {
         "checkpoint": "cleared-gorilla",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "a72880c8e78760c7ae9aa4b092b08f8369b9b5118db854f8a3cffc255229cd76",
+        "snapshotSha256": "5a1202e43f2b4ecab818ba2025cc4d1273b938080cc1ae30a8833aca88b5115b",
         "damage": 100,
         "expected": {
           "id": "cleared-gorilla",
           "anchor": {
             "x": 74,
-            "y": 0.7049999833106995,
+            "y": 0.7099999785423279,
             "z": -32,
-            "yaw": 2.074530579482418
+            "yaw": -1.3152072996300848
           },
           "gates": {},
           "racks": {
@@ -1203,7 +1203,7 @@
       "value": {
         "checkpoint": "arena-elephant",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "346405508429e8e75694f3784067369b2c15436a4e0fa3d5b0a941b63a16eaea",
+        "snapshotSha256": "903c86b550a6be8e03a3a3e3eebf66df5b8ae25fc7b22d3f85ec6cbde5be2e3b",
         "damage": 100,
         "expected": {
           "id": "arena-elephant",
@@ -1211,7 +1211,7 @@
             "x": 96,
             "y": 0.8399999737739563,
             "z": 39,
-            "yaw": -1.5380860765449038
+            "yaw": -1.5380854979385632
           },
           "gates": {},
           "racks": {
@@ -1300,15 +1300,15 @@
       "value": {
         "checkpoint": "escape-route",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "6ac6ab4f8135b99afd48c93e06a21ea297518b2c10f25feda05f364b18afca52",
+        "snapshotSha256": "56299ea5d3fc244785d1d383803db1114a04a36f67b34189765f90a27d846790",
         "damage": 100,
         "expected": {
           "id": "escape-route",
           "anchor": {
-            "x": 93.23725891113281,
+            "x": 93.45894622802734,
             "y": 0.8399999737739563,
-            "z": 62.75349807739258,
-            "yaw": 3.1379153286714003
+            "z": 62.73860549926758,
+            "yaw": 2.4186329551413257
           },
           "gates": {},
           "racks": {
@@ -1359,8 +1359,8 @@
         "observed": {
           "id": "escape-route",
           "position": {
-            "x": 93.23725891113281,
-            "z": 62.75349807739258
+            "x": 93.45894622802734,
+            "z": 62.73860549926758
           },
           "gates": {},
           "racks": {
@@ -1391,8 +1391,8 @@
   ],
   "errors": [],
   "control": {
-    "observed": "cb1e1b14",
-    "control": "cb1e1b14",
+    "observed": "1bda7004",
+    "control": "1bda7004",
     "identical": true
   }
 }

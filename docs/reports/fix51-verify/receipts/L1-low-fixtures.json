@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L1",
   "tier": "low",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checks": [
     {
       "id": "L1-07",
@@ -163,6 +163,66 @@
           {
             "id": 145,
             "tick": 8541,
+            "bitten": true
+          },
+          {
+            "id": 100,
+            "tick": 8636,
+            "bitten": true
+          },
+          {
+            "id": 146,
+            "tick": 8710,
+            "bitten": true
+          },
+          {
+            "id": 120,
+            "tick": 8896,
+            "bitten": true
+          },
+          {
+            "id": 118,
+            "tick": 8918,
+            "bitten": true
+          },
+          {
+            "id": 101,
+            "tick": 9068,
+            "bitten": true
+          },
+          {
+            "id": 99,
+            "tick": 9117,
+            "bitten": true
+          },
+          {
+            "id": 98,
+            "tick": 9178,
+            "bitten": true
+          },
+          {
+            "id": 96,
+            "tick": 9240,
+            "bitten": true
+          },
+          {
+            "id": 119,
+            "tick": 9457,
+            "bitten": true
+          },
+          {
+            "id": 134,
+            "tick": 9742,
+            "bitten": true
+          },
+          {
+            "id": 97,
+            "tick": 9779,
+            "bitten": true
+          },
+          {
+            "id": 117,
+            "tick": 10179,
             "bitten": true
           }
         ],
@@ -2621,7 +2681,7 @@
           157
         ],
         "technicianId": 147,
-        "bites": 66
+        "bites": 74
       },
       "spreadTurns": [
         {
@@ -2748,6 +2808,66 @@
           "id": 145,
           "tick": 8541,
           "bitten": true
+        },
+        {
+          "id": 100,
+          "tick": 8636,
+          "bitten": true
+        },
+        {
+          "id": 146,
+          "tick": 8710,
+          "bitten": true
+        },
+        {
+          "id": 120,
+          "tick": 8896,
+          "bitten": true
+        },
+        {
+          "id": 118,
+          "tick": 8918,
+          "bitten": true
+        },
+        {
+          "id": 101,
+          "tick": 9068,
+          "bitten": true
+        },
+        {
+          "id": 99,
+          "tick": 9117,
+          "bitten": true
+        },
+        {
+          "id": 98,
+          "tick": 9178,
+          "bitten": true
+        },
+        {
+          "id": 96,
+          "tick": 9240,
+          "bitten": true
+        },
+        {
+          "id": 119,
+          "tick": 9457,
+          "bitten": true
+        },
+        {
+          "id": 134,
+          "tick": 9742,
+          "bitten": true
+        },
+        {
+          "id": 97,
+          "tick": 9779,
+          "bitten": true
+        },
+        {
+          "id": 117,
+          "tick": 10179,
+          "bitten": true
         }
       ],
       "directSpawns": []
@@ -2773,11 +2893,11 @@
         "profile": "complete",
         "seed": 1,
         "outcome": "complete",
-        "simSeconds": 115.25,
+        "simSeconds": 115.06666666666666,
         "deaths": 0,
         "kills": 0,
-        "knockdowns": 1,
-        "damage": 80,
+        "knockdowns": 2,
+        "damage": 50,
         "timeline": [
           {
             "id": "pickup",
@@ -2797,7 +2917,7 @@
           },
           {
             "id": "firestation",
-            "t": 110.25
+            "t": 110.06666666666666
           }
         ],
         "infectedAfterExit": {
@@ -2819,7 +2939,7 @@
           157
         ],
         "technicianId": 147,
-        "bites": 30
+        "bites": 51
       }
     }
   }

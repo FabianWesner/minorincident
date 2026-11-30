@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L9",
   "tier": "low",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checks": [
     {
       "id": "L9-08",

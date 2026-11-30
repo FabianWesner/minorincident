@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L7",
   "tier": "high",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
     {
@@ -15,7 +15,7 @@
       "value": {
         "checkpoint": "night-exit",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "1fc27a7293381659d9a8f773087205c313c5aa24c26724a51941b56fe1412566",
+        "snapshotSha256": "af012123af62a8f4cb909788bb4cd6a3ce976f2c485031f9767b3a2eb338445d",
         "damage": 100,
         "expected": {
           "id": "night-exit",
@@ -112,15 +112,226 @@
       },
       "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
       "receipt": "docs/reports/fix51-verify/receipts/L7-high-checkpoints.json"
+    },
+    {
+      "id": "G-21",
+      "clause": "mortal checkpoint restore at L7/rocket",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "rocket",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "e467a46dd8b8a426747500bc8fcc5420ab8c78f9210e73a3c6897b2e580478b4",
+        "damage": 100,
+        "expected": {
+          "id": "rocket",
+          "anchor": {
+            "x": 273.8050842285156,
+            "y": 4.619999885559082,
+            "z": 15,
+            "yaw": 0
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.fire-axe"
+            ],
+            "RIGHT": [
+              "weapon.handgun",
+              "weapon.army-mg",
+              "weapon.shotgun",
+              "weapon.assault-rifle",
+              "weapon.rocket-launcher"
+            ]
+          },
+          "followers": [
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "pickups": [
+            122,
+            123,
+            124,
+            125
+          ],
+          "removedPickups": [],
+          "cure": false
+        },
+        "observed": {
+          "id": "rocket",
+          "position": {
+            "x": 273.8050842285156,
+            "z": 15
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.fire-axe"
+            ],
+            "RIGHT": [
+              "weapon.handgun",
+              "weapon.army-mg",
+              "weapon.shotgun",
+              "weapon.assault-rifle",
+              "weapon.rocket-launcher"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": false,
+          "bossMode": null,
+          "bossHp": null
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L7-high-checkpoints.json"
+    },
+    {
+      "id": "G-21",
+      "clause": "mortal checkpoint restore at L7/corridor",
+      "tier": "high",
+      "policy": "checkpoint-death-fixture",
+      "status": "PASS",
+      "value": {
+        "checkpoint": "corridor",
+        "contract": "checkpoint snapshot restored",
+        "snapshotSha256": "76c6868681b68dd1ab1a60ddac39c91e078f46e60e0a5e72aa2cb31768bbe5da",
+        "damage": 100,
+        "expected": {
+          "id": "corridor",
+          "anchor": {
+            "x": -24.88594627380371,
+            "y": 0.7099999785423279,
+            "z": 46.93119430541992,
+            "yaw": 3.155046449405583
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.fire-axe"
+            ],
+            "RIGHT": [
+              "weapon.handgun",
+              "weapon.army-mg",
+              "weapon.shotgun",
+              "weapon.assault-rifle",
+              "weapon.rocket-launcher"
+            ]
+          },
+          "followers": [
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "pickups": [
+            124,
+            125
+          ],
+          "removedPickups": [],
+          "cure": false
+        },
+        "observed": {
+          "id": "corridor",
+          "position": {
+            "x": -24.88594627380371,
+            "z": 46.93119430541992
+          },
+          "gates": {},
+          "racks": {
+            "LEFT": [
+              "weapon.fire-axe"
+            ],
+            "RIGHT": [
+              "weapon.handgun",
+              "weapon.army-mg",
+              "weapon.shotgun",
+              "weapon.assault-rifle",
+              "weapon.rocket-launcher"
+            ]
+          },
+          "followerMismatches": [],
+          "missingPickups": [],
+          "unexpectedPickups": [],
+          "cure": false,
+          "bossMode": null,
+          "bossHp": null
+        },
+        "positionError": 0,
+        "gateMatch": true,
+        "rackMatch": true
+      },
+      "target": "last reached ID; position within native support snap≤1.5 m; snapshot racks/gates/follower HP/pickups restored",
+      "receipt": "docs/reports/fix51-verify/receipts/L7-high-checkpoints.json"
     }
   ],
-  "errors": [
-    "rocket: RangeError: Racks require 1–4 actions",
-    "corridor: RangeError: Racks require 1–4 actions"
-  ],
+  "errors": [],
   "control": {
-    "observed": "13e07011",
-    "control": "13e07011",
+    "observed": "9bcdb506",
+    "control": "9bcdb506",
     "identical": true
   }
 }

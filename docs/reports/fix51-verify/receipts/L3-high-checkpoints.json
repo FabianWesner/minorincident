@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L3",
   "tier": "high",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
     {
@@ -115,7 +115,7 @@
       "value": {
         "checkpoint": "fallback",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "a35f7697361c51db6f39bdf607dec1d89ff6db20a6fd4bc0673e9bc515bc5cd0",
+        "snapshotSha256": "8f7cb905827b7165fe8083e75836aa24875f758f415234c61df77a821d486323",
         "damage": 100,
         "expected": {
           "id": "fallback",
@@ -220,15 +220,15 @@
       "value": {
         "checkpoint": "segment-2",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "fb990fbbcbeb1726c576e0f9b7d33f4309d13504ad7bb168285b852ca08e3f1c",
+        "snapshotSha256": "a7d920df80317bd73d76f4d665d37754c1792a2991fa9beec30c99328a150998",
         "damage": 100,
         "expected": {
           "id": "segment-2",
           "anchor": {
-            "x": -39.91569900512695,
+            "x": -39.91230392456055,
             "y": 0.7099999785423279,
-            "z": 0.4765641689300537,
-            "yaw": 0.046842507972013295
+            "z": 0.4738532304763794,
+            "yaw": 0.0467451847807836
           },
           "gates": {},
           "racks": {
@@ -287,8 +287,8 @@
         "observed": {
           "id": "segment-2",
           "position": {
-            "x": -39.91569900512695,
-            "z": 0.4765641689300537
+            "x": -39.91230392456055,
+            "z": 0.4738532304763794
           },
           "gates": {},
           "racks": {
@@ -324,15 +324,15 @@
       "value": {
         "checkpoint": "segment-2b",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "e756876e4e9a9b78bae93f938819db2044ded8ea6b226ac292952716e5c1110a",
+        "snapshotSha256": "373c2ded47f76184812794835d443527ad369de867c1f071369ee3f811777224",
         "damage": 100,
         "expected": {
           "id": "segment-2b",
           "anchor": {
-            "x": 10.038548469543457,
+            "x": 12.010492324829102,
             "y": 0.8500000238418579,
-            "z": -24.10161018371582,
-            "yaw": -0.10195125913007848
+            "z": -23.902164459228516,
+            "yaw": -0.10215342747457659
           },
           "gates": {},
           "racks": {
@@ -391,8 +391,8 @@
         "observed": {
           "id": "segment-2b",
           "position": {
-            "x": 10.038548469543457,
-            "z": -24.10161018371582
+            "x": 12.010492324829102,
+            "z": -23.902164459228516
           },
           "gates": {},
           "racks": {
@@ -428,15 +428,15 @@
       "value": {
         "checkpoint": "segment-3",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "b72192958988b8038fed5ad7fb84406f80b9b1decf054e17b5b443018edfe342",
+        "snapshotSha256": "4bd7c95fc8316edd53f9fec36b24a897772cb36c3f76a600e481f0083ad887a0",
         "damage": 100,
         "expected": {
           "id": "segment-3",
           "anchor": {
-            "x": 50.59017562866211,
+            "x": 50.10804748535156,
             "y": 0.8500000238418579,
-            "z": -23.108108520507812,
-            "yaw": -0.004412346122534982
+            "z": -23.11220932006836,
+            "yaw": -0.004436519052528983
           },
           "gates": {},
           "racks": {
@@ -468,6 +468,7 @@
             82,
             83,
             84,
+            85,
             86,
             87,
             88,
@@ -494,8 +495,8 @@
         "observed": {
           "id": "segment-3",
           "position": {
-            "x": 50.59017562866211,
-            "z": -23.108108520507812
+            "x": 50.10804748535156,
+            "z": -23.11220932006836
           },
           "gates": {},
           "racks": {
@@ -531,15 +532,15 @@
       "value": {
         "checkpoint": "segment-3b",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "0c802d9a54ad27d1e0b8933a6fc089a3f1ffa19c137b4572720c1d8715f591d2",
+        "snapshotSha256": "e202b6ad915704ede45ff7a99ff796ff7541c79f4012bd23f5b004eee479f0bc",
         "damage": 100,
         "expected": {
           "id": "segment-3b",
           "anchor": {
-            "x": 115.83820343017578,
+            "x": 115.3561019897461,
             "y": 0.8500000238418579,
-            "z": -22.820209503173828,
-            "yaw": -0.004412330505007297
+            "z": -22.82275390625,
+            "yaw": -0.00443777832786338
           },
           "gates": {},
           "racks": {
@@ -571,6 +572,7 @@
             82,
             83,
             84,
+            85,
             86,
             87,
             88,
@@ -596,8 +598,8 @@
         "observed": {
           "id": "segment-3b",
           "position": {
-            "x": 115.83820343017578,
-            "z": -22.820209503173828
+            "x": 115.3561019897461,
+            "z": -22.82275390625
           },
           "gates": {},
           "racks": {
@@ -627,8 +629,8 @@
   ],
   "errors": [],
   "control": {
-    "observed": "f09c71af",
-    "control": "f09c71af",
+    "observed": "bbd4a192",
+    "control": "bbd4a192",
     "identical": true
   }
 }

@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L1",
   "tier": "low",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
     {
@@ -86,7 +86,7 @@
       "value": {
         "checkpoint": "bat",
         "contract": "live world preserved (E19 PO 10-07 / E22-AC17)",
-        "snapshotSha256": "715b2cee9bd1f8d06a6cc359343eb39473b24292f420faa553427a4a07150f8c",
+        "snapshotSha256": "4b44418a50d87ea8e2fc0ec915461b536dfe41d982762957a424d3ae2c086163",
         "damage": 100,
         "expected": {
           "id": "bat",
@@ -94,7 +94,7 @@
             "x": 23.257389068603516,
             "y": 0.9649999737739563,
             "z": 37.310020446777344,
-            "yaw": 2.288187321807013
+            "yaw": -1.73019971715733
           },
           "gates": {
             "fire-shutter": false
@@ -151,8 +151,8 @@
   ],
   "errors": [],
   "control": {
-    "observed": "ee6a213d",
-    "control": "ee6a213d",
+    "observed": "ac10805b",
+    "control": "ac10805b",
     "identical": true
   }
 }

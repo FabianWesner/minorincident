@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L2",
   "tier": "high",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
     {
@@ -151,15 +151,15 @@
       "value": {
         "checkpoint": "escape",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "3acb87c51d2e9b10958b18ae3b331c6e30048f16d7d4b6ce08f3db75c68c1d66",
+        "snapshotSha256": "a6e1218bf571c6ff812389cf58504d7248de751644d46e5a18ca46538302a70e",
         "damage": 100,
         "expected": {
           "id": "escape",
           "anchor": {
-            "x": -64.50546264648438,
+            "x": -58.228965759277344,
             "y": 0.7099999785423279,
-            "z": 30.22164535522461,
-            "yaw": 1.627148857877612
+            "z": 30.155344009399414,
+            "yaw": -0.11166558722437
           },
           "gates": {},
           "racks": {
@@ -182,8 +182,8 @@
         "observed": {
           "id": "escape",
           "position": {
-            "x": -64.50546264648438,
-            "z": 30.22164535522461
+            "x": -58.228965759277344,
+            "z": 30.155344009399414
           },
           "gates": {},
           "racks": {
@@ -218,15 +218,15 @@
       "value": {
         "checkpoint": "cluster",
         "contract": "checkpoint snapshot restored",
-        "snapshotSha256": "7645df9bdf8841a93bee976261b97d9c85bab2fa7b24aa32f966bc1be0aaea8c",
+        "snapshotSha256": "4ed413b83514f818b6f867f912c9a5a8308a50b0dc7a31508509379128b91813",
         "damage": 100,
         "expected": {
           "id": "cluster",
           "anchor": {
-            "x": 24.206317901611328,
+            "x": 24.701671600341797,
             "y": 0.7099999785423279,
-            "z": 48.000125885009766,
-            "yaw": 0.000003509607817264772
+            "z": 47.9996337890625,
+            "yaw": -0.00001035274163208063
           },
           "gates": {},
           "racks": {
@@ -249,8 +249,8 @@
         "observed": {
           "id": "cluster",
           "position": {
-            "x": 24.206317901611328,
-            "z": 48.000125885009766
+            "x": 24.701671600341797,
+            "z": 47.9996337890625
           },
           "gates": {},
           "racks": {
@@ -279,8 +279,8 @@
   ],
   "errors": [],
   "control": {
-    "observed": "a0dadfdf",
-    "control": "a0dadfdf",
+    "observed": "725c2735",
+    "control": "725c2735",
     "identical": true
   }
 }

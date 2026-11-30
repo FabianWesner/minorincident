@@ -4,10 +4,10 @@
   "tier": "high",
   "policy": "stationary",
   "seed": 1,
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
-  "revision": "a29940d1b3a35621dc249ac25029ef25b9e0474c",
-  "generatedAt": "2026-11-29T14:56:02.562Z",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "observerHash": "add6b8b942c3ab63564ce31488ead47bdb221d78a00bdd8263186c83167b6418",
+  "revision": "84ef2f89d4d25ad30ab32b642f0ac49590c6381b",
+  "generatedAt": "2026-11-30T07:45:59.725Z",
   "run": {
     "level": "L7",
     "policy": "complete",
@@ -26,18 +26,18 @@
     "outcome": "tick-budget",
     "blocker": {
       "objective": "bus-departure",
-      "detail": "{\"phase\":\"waiting\",\"hp\":100,\"roster\":[{\"id\":51,\"key\":\"shelter-0\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":267.1064494364894,\"z\":7.058833640093639,\"y\":4.6,\"yaw\":-2.3160635276445443}},{\"id\":52,\"key\":\"shelter-1\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":269.11835355106865,\"z\":4.65985527229281,\"y\":4.6,\"yaw\":1.1045788250236095}},{\"id\":53,\"key\":\"shelter-2\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":253.7332447751738,\"z\":11.207788032776154,\"y\":4.6,\"yaw\":3.396668626916409}},{\"id\":54,\"key\":\"shelter-3\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":269.95980119973166,\"z\":4.916758672247037,\"y\":4.6,\"yaw\":1.906854775397348}},{\"id\":55,\"key\":\"shelter-4\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":271.7504931364204,\"z\":15.40593611597297,\"y\":4.6,\"yaw\":0.3964606242593771}},{\"id\":56,\"key\":\"shelter-5\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":266.78288087240776,\"z\":34.178561681622,\"y\":3.4000000000000004,\"yaw\":5.492917444985297}},{\"id\":57,\"key\":\"shelter-6\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":271.3027420113192,\"z\":14.221522366489712,\"y\":4.6,\"yaw\":-1.6340538783022462}},{\"id\":58,\"key\":\"shelter-7\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":274.1305462327479,\"z\":14.147211884610833,\"y\":4.6,\"yaw\":2.776665681771172}},{\"id\":59,\"key\":\"shelter-8\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":272.0493170699775,\"z\":16.01065677856175,\"y\":4.6,\"yaw\":0.6377789421103028}},{\"id\":60,\"key\":\"shelter-9\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":272.5451737149014,\"z\":14.37867195966382,\"y\":4.6,\"yaw\":-0.40854652427467975}},{\"id\":61,\"key\":\"shelter-10\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":271.2451099758266,\"z\":14.920149268695019,\"y\":4.6,\"yaw\":-0.8237835686364794}},{\"id\":62,\"key\":\"shelter-11\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":275.0172836985193,\"z\":16.58967482721036,\"y\":4.6,\"yaw\":-2.086248692629427}},{\"id\":63,\"key\":\"shelter-12\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":273.73855157644385,\"z\":14.6360581979825,\"y\":4.6,\"yaw\":0.4030324635110385}},{\"id\":64,\"key\":\"shelter-13\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":269.384967401169,\"z\":5.298395658575713,\"y\":4.6,\"yaw\":1.5881591762540044}},{\"id\":65,\"key\":\"shelter-14\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":273.3325628649154,\"z\":15.424951536580892,\"y\":4.6,\"yaw\":-1.3907750630027824}},{\"id\":66,\"key\":\"shelter-15\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":271.2525945432704,\"z\":5.263735231509563,\"y\":4.6,\"yaw\":2.3560981443638767}},{\"id\":67,\"key\":\"shelter-16\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":272.7819002268007,\"z\":16.212404835270576,\"y\":4.6,\"yaw\":1.8239447823834576}},{\"id\":68,\"key\":\"shelter-17\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":271.87148348121326,\"z\":14.6280918127607,\"y\":4.6,\"yaw\":-0.5422358429587761}},{\"id\":69,\"key\":\"shelter-18\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":269.68473359792307,\"z\":4.282948584504622,\"y\":4.6,\"yaw\":1.6004993477276135}},{\"id\":70,\"key\":\"shelter-19\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":270.01901661958084,\"z\":5.597364868748414,\"y\":4.6,\"yaw\":1.7832374674520195}},{\"id\":71,\"key\":\"shelter-20\",\"injured\":false,\"status\":\"dead\",\"passed\":false,\"at\":{\"x\":272.1556868053688,\"z\":15.864685633890787,\"y\":4.6,\"yaw\":0.6899767625011577}},{\"id\":72,\"key\":\"shelter-21\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":270.64273277347667,\"z\":4.961478022344544,\"y\":4.6,\"yaw\":2.193750020459001}},{\"id\":73,\"key\":\"shelter-22\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":187.20931795651006,\"z\":15.121368609196569,\"y\":3.7,\"yaw\":-0.0760056245902015}},{\"id\":74,\"key\":\"shelter-23\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":156.77545844610293,\"z\":7.84879212357543,\"y\":2.8,\"yaw\":2.8314503093618004}}]}",
+      "detail": "{\"phase\":\"waiting\",\"hp\":100,\"roster\":[{\"id\":51,\"key\":\"shelter-0\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":271.00206574287597,\"z\":15.419155003697908,\"y\":4.6,\"yaw\":-3.548373152702858}},{\"id\":52,\"key\":\"shelter-1\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":270.5072458624724,\"z\":17.8263245445462,\"y\":4.6,\"yaw\":-3.0182920645383966}},{\"id\":53,\"key\":\"shelter-2\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":270.9747795857965,\"z\":18.404591212603695,\"y\":4.6,\"yaw\":16.215629605054847}},{\"id\":54,\"key\":\"shelter-3\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":268.8136553766938,\"z\":15.531520195638866,\"y\":4.6,\"yaw\":4.170028886935216}},{\"id\":55,\"key\":\"shelter-4\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":269.2845448578386,\"z\":19.199145352298114,\"y\":4.6,\"yaw\":2.1902690221054417}},{\"id\":56,\"key\":\"shelter-5\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":269.5964904236473,\"z\":16.717924602486182,\"y\":4.6,\"yaw\":-2.222160320661367}},{\"id\":57,\"key\":\"shelter-6\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":270.0925333031152,\"z\":17.2848074966182,\"y\":4.6,\"yaw\":-2.562611963600908}},{\"id\":58,\"key\":\"shelter-7\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":267.7522157854288,\"z\":16.286259596150135,\"y\":4.6,\"yaw\":-1.2324560376975406}},{\"id\":59,\"key\":\"shelter-8\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":270.23215337027705,\"z\":-8.268765096407861,\"y\":2.2,\"yaw\":-12.394400657439617}},{\"id\":60,\"key\":\"shelter-9\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":223.24718567377846,\"z\":24.183314225176808,\"y\":4.6,\"yaw\":-3.994426063695868}},{\"id\":61,\"key\":\"shelter-10\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":265.6809810880473,\"z\":14.509925667894743,\"y\":4.6,\"yaw\":2.487944705771037}},{\"id\":62,\"key\":\"shelter-11\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":269.1387208431093,\"z\":18.01185214461553,\"y\":4.6,\"yaw\":-3.036690355881021}},{\"id\":63,\"key\":\"shelter-12\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":254.14334970315548,\"z\":-12.578664292361188,\"y\":1.15,\"yaw\":-9.438636931684476}},{\"id\":64,\"key\":\"shelter-13\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":270.2368392097236,\"z\":18.47057583170314,\"y\":4.6,\"yaw\":2.9330498961511138}},{\"id\":65,\"key\":\"shelter-14\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":266.4599042431748,\"z\":17.472719403117715,\"y\":4.6,\"yaw\":-1.2959788108420986}},{\"id\":66,\"key\":\"shelter-15\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":266.03469877579454,\"z\":15.909848360035353,\"y\":4.6,\"yaw\":5.6936227170111975}},{\"id\":67,\"key\":\"shelter-16\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":116.9701922869767,\"z\":29.702397599556768,\"y\":1.6,\"yaw\":3.5622034632270108}},{\"id\":68,\"key\":\"shelter-17\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":129.71113276448878,\"z\":9.090651213753889,\"y\":1.9,\"yaw\":-2.6355121717977883}},{\"id\":69,\"key\":\"shelter-18\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":268.0230316760614,\"z\":17.46271108966138,\"y\":4.6,\"yaw\":-1.0750545420829911}},{\"id\":70,\"key\":\"shelter-19\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":266.4514495652775,\"z\":16.783400531128194,\"y\":4.6,\"yaw\":-0.6198483803786937}},{\"id\":71,\"key\":\"shelter-20\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":270.78339590366755,\"z\":17.166022534783714,\"y\":4.6,\"yaw\":-2.9363405997966883}},{\"id\":72,\"key\":\"shelter-21\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":268.82023076067685,\"z\":18.624403770065463,\"y\":4.6,\"yaw\":2.280494708639634}},{\"id\":73,\"key\":\"shelter-22\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":269.8136289999157,\"z\":16.063873732337758,\"y\":4.6,\"yaw\":-2.198041207084258}},{\"id\":74,\"key\":\"shelter-23\",\"injured\":false,\"status\":\"turned\",\"passed\":false,\"at\":{\"x\":266.95628922614276,\"z\":18.217002052896245,\"y\":4.6,\"yaw\":0.08936235172048311}}]}",
       "player": {
-        "x": 269.6537780761719,
+        "x": 268.3641052246094,
         "y": 4.619999885559082,
-        "z": 3.584203004837036,
+        "z": 18.09341049194336,
         "yaw": 0
       }
     },
     "collision": {
       "failures": 0,
       "pending": 0,
-      "admitted": 124,
+      "admitted": 144,
       "deferred": 0,
       "requests": [],
       "offenders": []
@@ -1617,51 +1617,44 @@
               85,
               92,
               81,
-              113,
               84,
               80,
               77,
               76,
-              103,
-              78,
+              113,
               82,
-              94,
-              75,
-              98,
+              103,
               90,
-              70,
               102,
-              55,
-              57,
-              61,
-              68,
+              75,
+              94,
               86,
-              69,
-              60,
-              112,
-              109,
-              59,
-              107,
-              62,
-              106,
-              53,
-              108,
-              58,
+              72,
               67,
-              71,
-              64,
-              52,
-              63,
-              65,
+              70,
+              56,
+              68,
+              107,
+              55,
+              78,
+              110,
+              51,
+              62,
               111,
-              110
+              59,
+              98,
+              64,
+              58,
+              73,
+              69,
+              108,
+              57
             ],
             "events": {
-              "combat.kill:*": 133,
-              "civilian.saved:*": 27,
+              "combat.kill:*": 90,
+              "civilian.saved:*": 29,
               "prop.broken:*": 1,
-              "l7.survivor-turned:*": 12,
-              "l7.survivor-dead:*": 12
+              "l7.survivor-turned:*": 24
             },
             "interaction": 0
           },
@@ -1693,7 +1686,7 @@
           "knockdowns": 0,
           "damage": 0,
           "deaths": 0,
-          "rescued": 27,
+          "rescued": 29,
           "optionalObjectives": []
         },
         "result": null
@@ -1729,9 +1722,9 @@
         "kind": "player",
         "archetype": "player.survivor",
         "transform": {
-          "x": 269.6537780761719,
+          "x": 268.3641052246094,
           "y": 4.619999885559082,
-          "z": 3.584203004837036,
+          "z": 18.09341049194336,
           "yaw": 0
         },
         "health": {
@@ -1751,8 +1744,8 @@
         "survivor": {
           "variant": "female",
           "gearTier": 4,
-          "animation": "walk",
-          "animationTick": 6197,
+          "animation": "idle",
+          "animationTick": 8505,
           "velocity": {
             "x": 0,
             "z": 0
@@ -1767,8 +1760,8 @@
           },
           "diedAt": null,
           "knockdown": {
-            "started": 4732,
-            "until": 4768
+            "started": 8312,
+            "until": 8348
           }
         },
         "weapons": {
@@ -1862,7 +1855,7 @@
           "radius": 0.3,
           "armor": 0,
           "shield": false,
-          "staggerUntil": 4768,
+          "staggerUntil": 8348,
           "attacking": false,
           "damageMultiplier": 1,
           "statuses": []
@@ -1872,8 +1865,8 @@
         {
           "id": 20,
           "archetype": "char.corgi",
-          "x": 270.87409312287326,
-          "z": 2.717909028204338,
+          "x": 266.5341147156632,
+          "z": 20.35678273113871,
           "hp": 100,
           "maxHp": 100,
           "civilian": false,
@@ -1886,8 +1879,8 @@
         {
           "id": 51,
           "archetype": "infected.runner",
-          "x": 267.1064494364894,
-          "z": 7.058833640093639,
+          "x": 271.00206574287597,
+          "z": 15.419155003697908,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -1900,8 +1893,8 @@
         {
           "id": 52,
           "archetype": "infected.runner",
-          "x": 269.11835355106865,
-          "z": 4.65985527229281,
+          "x": 270.5072458624724,
+          "z": 17.8263245445462,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -1914,9 +1907,9 @@
         {
           "id": 53,
           "archetype": "infected.runner",
-          "x": 253.7332447751738,
-          "z": 11.207788032776154,
-          "hp": 60,
+          "x": 270.9747795857965,
+          "z": 18.404591212603695,
+          "hp": 10,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -1928,8 +1921,8 @@
         {
           "id": 54,
           "archetype": "infected.runner",
-          "x": 269.95980119973166,
-          "z": 4.916758672247037,
+          "x": 268.8136553766938,
+          "z": 15.531520195638866,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -1941,24 +1934,24 @@
         },
         {
           "id": 55,
-          "archetype": "npc.cashier",
-          "x": 271.7504931364204,
-          "z": 15.40593611597297,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 269.2845448578386,
+          "z": 19.199145352298114,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 56,
           "archetype": "infected.runner",
-          "x": 266.78288087240776,
-          "z": 34.178561681622,
-          "hp": 50,
+          "x": 269.5964904236473,
+          "z": 16.717924602486182,
+          "hp": 60,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -1969,107 +1962,107 @@
         },
         {
           "id": 57,
-          "archetype": "npc.cashier",
-          "x": 271.3027420113192,
-          "z": 14.221522366489712,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 270.0925333031152,
+          "z": 17.2848074966182,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 58,
-          "archetype": "npc.cashier",
-          "x": 274.1305462327479,
-          "z": 14.147211884610833,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 267.7522157854288,
+          "z": 16.286259596150135,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 59,
-          "archetype": "npc.cashier",
-          "x": 272.0493170699775,
-          "z": 16.01065677856175,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 270.23215337027705,
+          "z": -8.268765096407861,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 60,
-          "archetype": "npc.cashier",
-          "x": 272.5451737149014,
-          "z": 14.37867195966382,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 223.24718567377846,
+          "z": 24.183314225176808,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 61,
-          "archetype": "npc.cashier",
-          "x": 271.2451099758266,
-          "z": 14.920149268695019,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 265.6809810880473,
+          "z": 14.509925667894743,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 62,
-          "archetype": "npc.cashier",
-          "x": 275.0172836985193,
-          "z": 16.58967482721036,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 269.1387208431093,
+          "z": 18.01185214461553,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 63,
-          "archetype": "npc.cashier",
-          "x": 273.73855157644385,
-          "z": 14.6360581979825,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 254.14334970315548,
+          "z": -12.578664292361188,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 64,
           "archetype": "infected.runner",
-          "x": 269.384967401169,
-          "z": 5.298395658575713,
+          "x": 270.2368392097236,
+          "z": 18.47057583170314,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2081,23 +2074,23 @@
         },
         {
           "id": 65,
-          "archetype": "npc.cashier",
-          "x": 273.3325628649154,
-          "z": 15.424951536580892,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 266.4599042431748,
+          "z": 17.472719403117715,
+          "hp": 10,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 66,
           "archetype": "infected.runner",
-          "x": 271.2525945432704,
-          "z": 5.263735231509563,
+          "x": 266.03469877579454,
+          "z": 15.909848360035353,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2109,38 +2102,38 @@
         },
         {
           "id": 67,
-          "archetype": "npc.cashier",
-          "x": 272.7819002268007,
-          "z": 16.212404835270576,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 116.9701922869767,
+          "z": 29.702397599556768,
+          "hp": 35,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 68,
-          "archetype": "npc.cashier",
-          "x": 271.87148348121326,
-          "z": 14.6280918127607,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 129.71113276448878,
+          "z": 9.090651213753889,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 69,
           "archetype": "infected.runner",
-          "x": 269.68473359792307,
-          "z": 4.282948584504622,
-          "hp": 35,
+          "x": 268.0230316760614,
+          "z": 17.46271108966138,
+          "hp": 60,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2152,9 +2145,9 @@
         {
           "id": 70,
           "archetype": "infected.runner",
-          "x": 270.01901661958084,
-          "z": 5.597364868748414,
-          "hp": 10,
+          "x": 266.4514495652775,
+          "z": 16.783400531128194,
+          "hp": 60,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2165,23 +2158,23 @@
         },
         {
           "id": 71,
-          "archetype": "npc.cashier",
-          "x": 272.1556868053688,
-          "z": 15.864685633890787,
-          "hp": 0,
-          "maxHp": 100,
-          "civilian": true,
+          "archetype": "infected.runner",
+          "x": 270.78339590366755,
+          "z": 17.166022534783714,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
           "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 72,
           "archetype": "infected.runner",
-          "x": 270.64273277347667,
-          "z": 4.961478022344544,
+          "x": 268.82023076067685,
+          "z": 18.624403770065463,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2194,8 +2187,8 @@
         {
           "id": 73,
           "archetype": "infected.runner",
-          "x": 187.20931795651006,
-          "z": 15.121368609196569,
+          "x": 269.8136289999157,
+          "z": 16.063873732337758,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2208,8 +2201,8 @@
         {
           "id": 74,
           "archetype": "infected.runner",
-          "x": 156.77545844610293,
-          "z": 7.84879212357543,
+          "x": 266.95628922614276,
+          "z": 18.217002052896245,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2222,9 +2215,9 @@
         {
           "id": 75,
           "archetype": "infected.alpha",
-          "x": 270.9359997568212,
-          "z": 6.571698044093003,
-          "hp": 187.5,
+          "x": 271.2018281155125,
+          "z": 16.385546243873836,
+          "hp": 412.5,
           "maxHp": 450,
           "civilian": false,
           "role": null,
@@ -2236,9 +2229,9 @@
         {
           "id": 76,
           "archetype": "infected.alpha",
-          "x": 285.39163913653346,
-          "z": 38.61444649594158,
-          "hp": 450,
+          "x": 270.53251222144985,
+          "z": 19.908210230807516,
+          "hp": 187.5,
           "maxHp": 450,
           "civilian": false,
           "role": null,
@@ -2250,9 +2243,9 @@
         {
           "id": 77,
           "archetype": "infected.alpha",
-          "x": 272.11270737591593,
-          "z": 4.777125049944066,
-          "hp": 312.5,
+          "x": 284.7036761263543,
+          "z": 44.09999552159669,
+          "hp": 287.5,
           "maxHp": 450,
           "civilian": false,
           "role": null,
@@ -2264,8 +2257,8 @@
         {
           "id": 78,
           "archetype": "infected.runner",
-          "x": 270.47425893531135,
-          "z": 2.450181639025739,
+          "x": 268.709347654316,
+          "z": 17.484467679208212,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2278,8 +2271,8 @@
         {
           "id": 79,
           "archetype": "infected.runner",
-          "x": 271.69093695141584,
-          "z": 3.9947930297524263,
+          "x": 269.5594806699478,
+          "z": 15.422637867141562,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2292,8 +2285,8 @@
         {
           "id": 80,
           "archetype": "infected.runner",
-          "x": 268.7945096980765,
-          "z": 2.5106211032494645,
+          "x": 268.4446632410607,
+          "z": 16.168577474689062,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2306,9 +2299,9 @@
         {
           "id": 81,
           "archetype": "infected.runner",
-          "x": 268.5534640639968,
-          "z": 5.074946668729392,
-          "hp": 60,
+          "x": 269.38409188655294,
+          "z": 17.363949057401438,
+          "hp": 10,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2320,9 +2313,9 @@
         {
           "id": 82,
           "archetype": "infected.runner",
-          "x": 269.22757010331014,
-          "z": 1.9373894069109707,
-          "hp": 60,
+          "x": 269.25350148028565,
+          "z": 20.529249393284264,
+          "hp": 50,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2334,8 +2327,8 @@
         {
           "id": 83,
           "archetype": "infected.runner",
-          "x": 268.49336601743676,
-          "z": 3.623151972511614,
+          "x": 269.9620340952541,
+          "z": 19.10211017351391,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2348,9 +2341,9 @@
         {
           "id": 84,
           "archetype": "infected.runner",
-          "x": 270.6977867349959,
-          "z": 5.692208446398958,
-          "hp": 60,
+          "x": 267.0809534352414,
+          "z": 16.474975697983123,
+          "hp": 10,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2362,9 +2355,9 @@
         {
           "id": 85,
           "archetype": "infected.runner",
-          "x": 270.9929959745557,
-          "z": 3.9027405914774826,
-          "hp": 10,
+          "x": 268.60672771101184,
+          "z": 19.285125900613068,
+          "hp": 60,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2376,8 +2369,8 @@
         {
           "id": 86,
           "archetype": "infected.runner",
-          "x": 271.2132236460149,
-          "z": 4.554119256205237,
+          "x": 269.13108020004773,
+          "z": 16.1565341806974,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2390,9 +2383,9 @@
         {
           "id": 87,
           "archetype": "infected.runner",
-          "x": 267.9340445473267,
-          "z": 4.729519977692506,
-          "hp": 35,
+          "x": 267.7567248139172,
+          "z": 19.32851109097715,
+          "hp": 60,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2404,8 +2397,8 @@
         {
           "id": 88,
           "archetype": "infected.runner",
-          "x": 267.9164103601007,
-          "z": 4.020190119405334,
+          "x": 270.29190620238484,
+          "z": 16.629618913638524,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2418,8 +2411,8 @@
         {
           "id": 89,
           "archetype": "infected.runner",
-          "x": 268.8446726192262,
-          "z": 5.721296893032846,
+          "x": 271.4003067301984,
+          "z": 18.96607173951112,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2432,8 +2425,8 @@
         {
           "id": 90,
           "archetype": "infected.runner",
-          "x": 269.08156323878137,
-          "z": 3.9661375730453234,
+          "x": 270.48740886567725,
+          "z": 15.870426859800862,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2446,8 +2439,8 @@
         {
           "id": 91,
           "archetype": "infected.runner",
-          "x": 269.9183123607362,
-          "z": 2.0569069591393694,
+          "x": 267.4772338450124,
+          "z": 18.703733561032305,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2460,8 +2453,8 @@
         {
           "id": 92,
           "archetype": "infected.runner",
-          "x": 270.35778231650926,
-          "z": 3.617083231194401,
+          "x": 267.52936238324804,
+          "z": 16.99491144507883,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2474,9 +2467,9 @@
         {
           "id": 93,
           "archetype": "infected.runner",
-          "x": 270.09871848281375,
-          "z": 6.281246802388525,
-          "hp": 60,
+          "x": 269.1120914355555,
+          "z": 14.897219857651315,
+          "hp": 10,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2488,8 +2481,8 @@
         {
           "id": 94,
           "archetype": "infected.runner",
-          "x": 269.47325307692665,
-          "z": 6.0114957076072075,
+          "x": 266.7970314398474,
+          "z": 18.88000606990901,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2502,8 +2495,8 @@
         {
           "id": 95,
           "archetype": "infected.runner",
-          "x": 267.97087941017685,
-          "z": 2.3436329934616253,
+          "x": 270.664615756305,
+          "z": 19.03324008031538,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2516,9 +2509,9 @@
         {
           "id": 96,
           "archetype": "infected.runner",
-          "x": 271.4130049949183,
-          "z": 3.3619943546442728,
-          "hp": 10,
+          "x": 267.34917542321233,
+          "z": 15.371815326623521,
+          "hp": 60,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2530,9 +2523,9 @@
         {
           "id": 97,
           "archetype": "infected.runner",
-          "x": 270.3755132922085,
-          "z": 4.305902184661797,
-          "hp": 35,
+          "x": 269.6296672450376,
+          "z": 19.809302330340717,
+          "hp": 10,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2544,8 +2537,8 @@
         {
           "id": 98,
           "archetype": "infected.runner",
-          "x": 269.08509760559974,
-          "z": 3.152234975445656,
+          "x": 268.21757910062144,
+          "z": 16.810509522113804,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2558,8 +2551,8 @@
         {
           "id": 99,
           "archetype": "infected.runner",
-          "x": 270.05536778483923,
-          "z": 3.007801351868246,
+          "x": 268.1566890562183,
+          "z": 18.77524050337372,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2572,8 +2565,8 @@
         {
           "id": 100,
           "archetype": "infected.runner",
-          "x": 268.27083095803334,
-          "z": 2.9766270873599785,
+          "x": 267.1547113143053,
+          "z": 17.565693237646638,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2586,9 +2579,9 @@
         {
           "id": 101,
           "archetype": "infected.runner",
-          "x": 268.5080957255929,
-          "z": 4.3553300166032916,
-          "hp": 60,
+          "x": 269.8271993349478,
+          "z": 17.91654587174454,
+          "hp": 50,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2600,8 +2593,8 @@
         {
           "id": 102,
           "archetype": "infected.runner",
-          "x": 270.09536012057157,
-          "z": 1.3838223034405148,
+          "x": 269.557335593927,
+          "z": 18.553400654832974,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2614,9 +2607,9 @@
         {
           "id": 103,
           "archetype": "infected.runner",
-          "x": 272.3682868045455,
-          "z": 24.098580049356954,
-          "hp": 0,
+          "x": 268.2107159921813,
+          "z": 19.838382570557464,
+          "hp": 60,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2628,9 +2621,9 @@
         {
           "id": 104,
           "archetype": "infected.runner",
-          "x": 270.7596892485674,
-          "z": 3.0680232782094614,
-          "hp": 60,
+          "x": 268.9185734921113,
+          "z": 16.807705400191864,
+          "hp": 35,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2642,9 +2635,9 @@
         {
           "id": 105,
           "archetype": "infected.runner",
-          "x": 269.4891069995409,
-          "z": 2.605149346639515,
-          "hp": 60,
+          "x": 269.3530431139279,
+          "z": 21.67452891488141,
+          "hp": 50,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2655,114 +2648,114 @@
         },
         {
           "id": 106,
-          "archetype": "npc.cashier",
-          "x": 276.6599989044062,
-          "z": 9.893651124669912,
-          "hp": 0,
-          "maxHp": 150,
-          "civilian": true,
-          "role": "soldier",
+          "archetype": "infected.runner",
+          "x": 267.65342060413394,
+          "z": 18.036540012663654,
+          "hp": 90,
+          "maxHp": 90,
+          "civilian": false,
+          "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 107,
-          "archetype": "npc.cashier",
-          "x": 275.06611872577304,
-          "z": 18.685085207987072,
-          "hp": 0,
-          "maxHp": 150,
-          "civilian": true,
-          "role": "soldier",
+          "archetype": "infected.runner",
+          "x": 267.4275213309668,
+          "z": 20.058992832789603,
+          "hp": 60,
+          "maxHp": 90,
+          "civilian": false,
+          "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 108,
-          "archetype": "npc.cashier",
-          "x": 276.4552939746846,
-          "z": 10.577716383419668,
-          "hp": 0,
-          "maxHp": 150,
-          "civilian": true,
-          "role": "soldier",
+          "archetype": "infected.runner",
+          "x": 182.8417918811535,
+          "z": 39.70286411659465,
+          "hp": 90,
+          "maxHp": 90,
+          "civilian": false,
+          "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 109,
-          "archetype": "npc.cashier",
-          "x": 285.99678139707834,
-          "z": 15.905682210482231,
-          "hp": 0,
-          "maxHp": 150,
-          "civilian": true,
-          "role": "soldier",
+          "archetype": "infected.runner",
+          "x": 268.55664502006965,
+          "z": 20.43988652130608,
+          "hp": 80,
+          "maxHp": 90,
+          "civilian": false,
+          "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 110,
-          "archetype": "npc.cashier",
-          "x": 265.13700323577535,
-          "z": 7.944806191502428,
-          "hp": 0,
-          "maxHp": 150,
-          "civilian": true,
-          "role": "soldier",
+          "archetype": "infected.runner",
+          "x": 271.6706903196884,
+          "z": 18.3202748413933,
+          "hp": 90,
+          "maxHp": 90,
+          "civilian": false,
+          "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 111,
-          "archetype": "npc.cashier",
-          "x": 272.17250937453844,
-          "z": 20.584235972808354,
-          "hp": 0,
-          "maxHp": 150,
-          "civilian": true,
-          "role": "soldier",
+          "archetype": "infected.runner",
+          "x": 268.0166669911585,
+          "z": 15.637055036871542,
+          "hp": 90,
+          "maxHp": 90,
+          "civilian": false,
+          "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 112,
-          "archetype": "npc.cashier",
-          "x": 286.1900992196018,
-          "z": 12.527715787696586,
-          "hp": 0,
-          "maxHp": 150,
-          "civilian": true,
-          "role": "soldier",
+          "archetype": "infected.runner",
+          "x": 268.95100041948353,
+          "z": 19.883487657312156,
+          "hp": 90,
+          "maxHp": 90,
+          "civilian": false,
+          "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 113,
-          "archetype": "npc.cashier",
-          "x": 280.6136722172994,
-          "z": 23.064862726684606,
-          "hp": 0,
-          "maxHp": 150,
-          "civilian": true,
-          "role": "soldier",
+          "archetype": "infected.runner",
+          "x": 271.20317762612984,
+          "z": 17.742154214926877,
+          "hp": 90,
+          "maxHp": 90,
+          "civilian": false,
+          "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
@@ -2989,7 +2982,7 @@
             "id": 55,
             "key": "shelter-4",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
@@ -3003,49 +2996,49 @@
             "id": 57,
             "key": "shelter-6",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
             "id": 58,
             "key": "shelter-7",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
             "id": 59,
             "key": "shelter-8",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
             "id": 60,
             "key": "shelter-9",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
             "id": 61,
             "key": "shelter-10",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
             "id": 62,
             "key": "shelter-11",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
             "id": 63,
             "key": "shelter-12",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
@@ -3059,7 +3052,7 @@
             "id": 65,
             "key": "shelter-14",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
@@ -3073,14 +3066,14 @@
             "id": 67,
             "key": "shelter-16",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
             "id": 68,
             "key": "shelter-17",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
@@ -3101,7 +3094,7 @@
             "id": 71,
             "key": "shelter-20",
             "injured": false,
-            "status": "dead",
+            "status": "turned",
             "passed": false
           },
           {
@@ -3490,32 +3483,32 @@
       "checkpoint.set": 2,
       "level.started": 1,
       "sim.tick": 14400,
-      "telegraph": 3608,
-      "ai.alerted": 16842,
-      "ally.callout": 6,
-      "ally.attack": 609,
-      "combat.hit": 2247,
-      "combat.kill": 134,
+      "telegraph": 6129,
+      "ai.alerted": 21704,
+      "ally.callout": 4,
+      "ally.attack": 493,
+      "combat.hit": 2154,
+      "combat.kill": 91,
       "pickup.collected": 1,
-      "mission.signal": 52,
+      "mission.signal": 54,
       "objective.completed": 1,
       "loadout.switched": 1,
-      "civilian.grabbed": 122,
-      "civilian.state": 389,
-      "civilian.saved": 107,
-      "infected.special": 318,
+      "civilian.grabbed": 129,
+      "civilian.state": 480,
+      "civilian.saved": 113,
+      "infected.special": 296,
       "world.blocker.changed": 3,
       "prop.broken": 1,
-      "combat.hit-stop": 109,
-      "infected.attack": 1730,
-      "corgi.sound": 110,
-      "corgi.bark": 16,
-      "infected.groan": 113,
-      "infected.recovered": 112,
-      "outbreak.bite": 12,
-      "outbreak.infection": 60,
-      "civilian.eyes": 12,
-      "civilian.turned": 12
+      "combat.hit-stop": 107,
+      "infected.attack": 1750,
+      "corgi.sound": 106,
+      "corgi.bark": 12,
+      "infected.groan": 90,
+      "outbreak.infection": 160,
+      "civilian.eyes": 32,
+      "civilian.turned": 32,
+      "infected.recovered": 90,
+      "outbreak.bite": 15
     },
     "ledger": [
       {
@@ -3607,7 +3600,12 @@
       {
         "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 813
+        "tick": 795
+      },
+      {
+        "type": "mission.signal",
+        "name": "civilian.saved",
+        "tick": 799
       },
       {
         "type": "mission.signal",
@@ -3617,22 +3615,12 @@
       {
         "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 938
+        "tick": 933
       },
       {
         "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 1072
-      },
-      {
-        "type": "mission.signal",
-        "name": "civilian.saved",
-        "tick": 1102
-      },
-      {
-        "type": "mission.signal",
-        "name": "civilian.saved",
-        "tick": 1184
+        "tick": 1052
       },
       {
         "type": "mission.signal",
@@ -3642,196 +3630,211 @@
       {
         "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 1300
+        "tick": 1218
       },
       {
         "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 1317
+        "tick": 1262
       },
       {
         "type": "mission.signal",
-        "tick": 1380,
+        "tick": 1293,
+        "name": "l7.survivor-turned",
+        "actorId": 72
+      },
+      {
+        "type": "mission.signal",
+        "name": "civilian.saved",
+        "tick": 1315
+      },
+      {
+        "type": "mission.signal",
+        "tick": 1354,
+        "name": "l7.survivor-turned",
+        "actorId": 64
+      },
+      {
+        "type": "mission.signal",
+        "name": "civilian.saved",
+        "tick": 1391
+      },
+      {
+        "type": "mission.signal",
+        "tick": 1706,
+        "name": "l7.survivor-turned",
+        "actorId": 67
+      },
+      {
+        "type": "mission.signal",
+        "tick": 1746,
         "name": "l7.survivor-turned",
         "actorId": 70
       },
       {
         "type": "mission.signal",
-        "tick": 1455,
-        "name": "l7.survivor-turned",
-        "actorId": 69
-      },
-      {
-        "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 1477
+        "tick": 1842
       },
       {
         "type": "mission.signal",
         "tick": 1873,
-        "name": "l7.survivor-dead",
-        "actorId": 55
+        "name": "l7.survivor-turned",
+        "actorId": 62
       },
       {
         "type": "mission.signal",
-        "tick": 1873,
-        "name": "l7.survivor-dead",
-        "actorId": 57
-      },
-      {
-        "type": "mission.signal",
-        "tick": 1873,
-        "name": "l7.survivor-dead",
-        "actorId": 61
-      },
-      {
-        "type": "mission.signal",
-        "tick": 1873,
-        "name": "l7.survivor-dead",
+        "tick": 1969,
+        "name": "l7.survivor-turned",
         "actorId": 68
       },
       {
         "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 1882
+        "tick": 2013
       },
       {
         "type": "mission.signal",
-        "tick": 1969,
-        "name": "l7.survivor-dead",
-        "actorId": 60
+        "tick": 2015,
+        "name": "l7.survivor-turned",
+        "actorId": 56
       },
       {
         "type": "mission.signal",
-        "tick": 2940,
-        "name": "l7.survivor-dead",
+        "tick": 2130,
+        "name": "l7.survivor-turned",
+        "actorId": 55
+      },
+      {
+        "type": "mission.signal",
+        "name": "civilian.saved",
+        "tick": 2162
+      },
+      {
+        "type": "mission.signal",
+        "name": "civilian.saved",
+        "tick": 2222
+      },
+      {
+        "type": "mission.signal",
+        "tick": 2272,
+        "name": "l7.survivor-turned",
+        "actorId": 69
+      },
+      {
+        "type": "mission.signal",
+        "tick": 2289,
+        "name": "l7.survivor-turned",
         "actorId": 59
       },
       {
         "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 2944
+        "tick": 2343
       },
       {
         "type": "mission.signal",
-        "tick": 3077,
+        "name": "civilian.saved",
+        "tick": 2365
+      },
+      {
+        "type": "mission.signal",
+        "tick": 2382,
+        "name": "l7.survivor-turned",
+        "actorId": 71
+      },
+      {
+        "type": "mission.signal",
+        "name": "civilian.saved",
+        "tick": 2389
+      },
+      {
+        "type": "mission.signal",
+        "tick": 2452,
+        "name": "l7.survivor-turned",
+        "actorId": 51
+      },
+      {
+        "type": "mission.signal",
+        "tick": 2452,
         "name": "l7.survivor-turned",
         "actorId": 53
       },
       {
         "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 3139
+        "tick": 2469
       },
       {
         "type": "mission.signal",
-        "name": "civilian.saved",
-        "tick": 3186
-      },
-      {
-        "type": "mission.signal",
-        "tick": 3294,
-        "name": "l7.survivor-dead",
-        "actorId": 62
-      },
-      {
-        "type": "mission.signal",
-        "name": "civilian.saved",
-        "tick": 3316
-      },
-      {
-        "type": "mission.signal",
-        "tick": 3386,
+        "tick": 2533,
         "name": "l7.survivor-turned",
-        "actorId": 64
+        "actorId": 61
       },
       {
         "type": "mission.signal",
-        "tick": 3388,
+        "tick": 2545,
         "name": "l7.survivor-turned",
-        "actorId": 52
+        "actorId": 57
       },
       {
         "type": "mission.signal",
         "name": "civilian.saved",
-        "tick": 3498
+        "tick": 2665
       },
       {
         "type": "mission.signal",
-        "tick": 3776,
-        "name": "l7.survivor-turned",
-        "actorId": 51
-      },
-      {
-        "type": "mission.signal",
-        "name": "civilian.saved",
-        "tick": 3777
-      },
-      {
-        "type": "mission.signal",
-        "tick": 3780,
+        "tick": 2713,
         "name": "l7.survivor-turned",
         "actorId": 54
       },
       {
         "type": "mission.signal",
-        "tick": 3786,
+        "tick": 2713,
         "name": "l7.survivor-turned",
-        "actorId": 56
-      },
-      {
-        "type": "mission.signal",
-        "tick": 3927,
-        "name": "l7.survivor-dead",
         "actorId": 58
       },
       {
         "type": "mission.signal",
-        "tick": 3927,
-        "name": "l7.survivor-dead",
-        "actorId": 67
-      },
-      {
-        "type": "mission.signal",
-        "tick": 3927,
-        "name": "l7.survivor-dead",
-        "actorId": 71
-      },
-      {
-        "type": "mission.signal",
-        "tick": 4012,
-        "name": "l7.survivor-dead",
-        "actorId": 63
-      },
-      {
-        "type": "mission.signal",
-        "tick": 4026,
-        "name": "l7.survivor-dead",
+        "tick": 2713,
+        "name": "l7.survivor-turned",
         "actorId": 65
       },
       {
         "type": "mission.signal",
-        "tick": 4042,
-        "name": "l7.survivor-turned",
-        "actorId": 73
-      },
-      {
-        "type": "mission.signal",
-        "tick": 4146,
-        "name": "l7.survivor-turned",
-        "actorId": 74
-      },
-      {
-        "type": "mission.signal",
-        "tick": 4370,
+        "tick": 2713,
         "name": "l7.survivor-turned",
         "actorId": 66
       },
       {
         "type": "mission.signal",
-        "tick": 4401,
+        "tick": 2713,
         "name": "l7.survivor-turned",
-        "actorId": 72
+        "actorId": 73
+      },
+      {
+        "type": "mission.signal",
+        "tick": 2974,
+        "name": "l7.survivor-turned",
+        "actorId": 52
+      },
+      {
+        "type": "mission.signal",
+        "tick": 3004,
+        "name": "l7.survivor-turned",
+        "actorId": 63
+      },
+      {
+        "type": "mission.signal",
+        "tick": 3394,
+        "name": "l7.survivor-turned",
+        "actorId": 60
+      },
+      {
+        "type": "mission.signal",
+        "tick": 3502,
+        "name": "l7.survivor-turned",
+        "actorId": 74
       }
     ],
     "pickups": [
@@ -3847,7 +3850,7 @@
       }
     ],
     "duplicatePickups": [],
-    "peakAlive": 43,
+    "peakAlive": 63,
     "peakCharacters": 72,
     "firstMinute": {
       "ticks": 0,
@@ -3915,17 +3918,17 @@
     ],
     "phasePeaks": {
       "playing": {
-        "alive": 43,
+        "alive": 63,
         "characters": 72
       }
     },
     "births": {},
     "birthLedger": [],
     "speed": {
-      "regularMax": 5.67634900759099,
-      "fasterThanPlayer": 13375,
-      "regularSamples": 14422,
-      "sprinters": 14422
+      "regularMax": 5.801164742442429,
+      "fasterThanPlayer": 22177,
+      "regularSamples": 23384,
+      "sprinters": 23384
     },
     "runOut": null,
     "regions": {},
@@ -3990,8 +3993,8 @@
   },
   "threat": {
     "ticks": 14400,
-    "totalSpawned": 43,
-    "peakConcurrentInfected": 43,
+    "totalSpawned": 63,
+    "peakConcurrentInfected": 63,
     "followerWait": {
       "windows": [
         {
@@ -4002,8 +4005,8 @@
         },
         {
           "key": "step/corridor|phase/encounters",
-          "escortTicks": 9240,
-          "stationaryFarTicks": 2480,
+          "escortTicks": 8986,
+          "stationaryFarTicks": 1047,
           "arenaWaitTicks": 0,
           "first": {
             "tick": 19,
@@ -4015,69 +4018,69 @@
           }
         }
       ],
-      "escortTicks": 9254,
-      "stationaryFarTicks": 2480,
+      "escortTicks": 9000,
+      "stationaryFarTicks": 1047,
       "arenaWaitTicks": 0,
-      "upperBoundPercent": 26.799221958072184,
+      "upperBoundPercent": 11.633333333333333,
       "followers": [
         {
           "id": 20,
-          "escortTicks": 8320,
+          "escortTicks": 8400,
           "stationaryFarTicks": 0
         },
         {
           "id": 57,
-          "escortTicks": 781,
+          "escortTicks": 658,
           "stationaryFarTicks": 0
         },
         {
           "id": 58,
-          "escortTicks": 1563,
+          "escortTicks": 1032,
           "stationaryFarTicks": 0
         },
         {
           "id": 60,
-          "escortTicks": 823,
+          "escortTicks": 621,
           "stationaryFarTicks": 0
         },
         {
           "id": 61,
-          "escortTicks": 704,
+          "escortTicks": 609,
           "stationaryFarTicks": 0
         },
         {
           "id": 62,
-          "escortTicks": 1596,
+          "escortTicks": 722,
           "stationaryFarTicks": 0
         },
         {
           "id": 63,
-          "escortTicks": 2233,
+          "escortTicks": 1274,
           "stationaryFarTicks": 0
         },
         {
           "id": 64,
-          "escortTicks": 1850,
+          "escortTicks": 548,
           "stationaryFarTicks": 0
         },
         {
           "id": 65,
-          "escortTicks": 1990,
+          "escortTicks": 663,
           "stationaryFarTicks": 0
         },
         {
           "id": 66,
-          "escortTicks": 3106,
+          "escortTicks": 787,
           "stationaryFarTicks": 19
         },
         {
           "id": 67,
-          "escortTicks": 2196,
+          "escortTicks": 460,
           "stationaryFarTicks": 18
         },
         {
           "id": 68,
-          "escortTicks": 644,
+          "escortTicks": 590,
           "stationaryFarTicks": 19
         },
         {
@@ -4087,63 +4090,63 @@
         },
         {
           "id": 70,
-          "escortTicks": 823,
+          "escortTicks": 705,
           "stationaryFarTicks": 31
         },
         {
           "id": 71,
-          "escortTicks": 2224,
-          "stationaryFarTicks": 68
+          "escortTicks": 658,
+          "stationaryFarTicks": 32
         },
         {
           "id": 72,
-          "escortTicks": 2803,
-          "stationaryFarTicks": 2070
+          "escortTicks": 763,
+          "stationaryFarTicks": 447
         },
         {
           "id": 73,
-          "escortTicks": 2503,
-          "stationaryFarTicks": 1981
+          "escortTicks": 767,
+          "stationaryFarTicks": 425
         },
         {
           "id": 74,
-          "escortTicks": 2685,
-          "stationaryFarTicks": 1779
+          "escortTicks": 763,
+          "stationaryFarTicks": 292
         },
         {
           "id": 106,
-          "escortTicks": 3332,
-          "stationaryFarTicks": 10
+          "escortTicks": 3270,
+          "stationaryFarTicks": 82
         },
         {
           "id": 107,
-          "escortTicks": 2935,
+          "escortTicks": 2038,
           "stationaryFarTicks": 0
         },
         {
           "id": 108,
-          "escortTicks": 3589,
-          "stationaryFarTicks": 0
+          "escortTicks": 2771,
+          "stationaryFarTicks": 286
         },
         {
           "id": 109,
-          "escortTicks": 2674,
-          "stationaryFarTicks": 212
-        },
-        {
-          "id": 110,
-          "escortTicks": 4187,
+          "escortTicks": 2938,
           "stationaryFarTicks": 0
         },
         {
+          "id": 110,
+          "escortTicks": 2214,
+          "stationaryFarTicks": 107
+        },
+        {
           "id": 111,
-          "escortTicks": 4007,
-          "stationaryFarTicks": 94
+          "escortTicks": 2216,
+          "stationaryFarTicks": 0
         },
         {
           "id": 112,
-          "escortTicks": 2185,
-          "stationaryFarTicks": 154
+          "escortTicks": 2706,
+          "stationaryFarTicks": 0
         },
         {
           "id": 113,
@@ -4152,37 +4155,37 @@
         },
         {
           "id": 52,
-          "escortTicks": 1943,
+          "escortTicks": 1320,
           "stationaryFarTicks": 0
         },
         {
           "id": 53,
-          "escortTicks": 1937,
+          "escortTicks": 1339,
           "stationaryFarTicks": 0
         },
         {
           "id": 55,
-          "escortTicks": 909,
+          "escortTicks": 558,
           "stationaryFarTicks": 0
         },
         {
           "id": 56,
-          "escortTicks": 1777,
+          "escortTicks": 595,
           "stationaryFarTicks": 0
         },
         {
           "id": 54,
-          "escortTicks": 2133,
+          "escortTicks": 807,
           "stationaryFarTicks": 0
         },
         {
           "id": 51,
-          "escortTicks": 2045,
+          "escortTicks": 1288,
           "stationaryFarTicks": 0
         },
         {
           "id": 59,
-          "escortTicks": 1456,
+          "escortTicks": 854,
           "stationaryFarTicks": 0
         }
       ],
@@ -4272,10 +4275,10 @@
         },
         {
           "key": "step/corridor|phase/encounters",
-          "samples": 2444,
-          "p50GapM": 5.217544290917361,
-          "p90GapM": 9.902298459938256,
-          "maxGapM": 12.88527078773643,
+          "samples": 1532,
+          "p50GapM": 3.6387203086797366,
+          "p90GapM": 7.7014463288029225,
+          "maxGapM": 14.817646109518272,
           "waitingTicks": 0,
           "backtrackTicks": 0,
           "stuckFollowers": [
@@ -4317,21 +4320,27 @@
             },
             {
               "id": 72,
-              "maxSeconds": 0.36666666666666664,
+              "maxSeconds": 0,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
               "id": 73,
-              "maxSeconds": 0.13333333333333333,
+              "maxSeconds": 0,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
             },
             {
               "id": 74,
-              "maxSeconds": 0.13333333333333333,
+              "maxSeconds": 0,
               "geometryContactTicks": 0,
               "bodyContactTicks": 0
+            },
+            {
+              "id": 108,
+              "maxSeconds": 0.05,
+              "geometryContactTicks": 0,
+              "bodyContactTicks": 4
             }
           ]
         }
@@ -4431,72 +4440,26 @@
         "threat": true,
         "startSeconds": 0.23333333333333334,
         "seconds": 239.76666666666668,
-        "spawned": 12,
+        "spawned": 32,
         "initial": 30,
-        "observed": 43,
-        "reachableEver": 43,
-        "within2_5m": 40,
-        "attacks": 3513,
-        "attacksPerMinute": 879.1046851105241,
+        "observed": 63,
+        "reachableEver": 63,
+        "within2_5m": 58,
+        "attacks": 4592,
+        "attacksPerMinute": 1149.1171972751285,
         "firstAttackSeconds": 2.0166666666666666,
-        "groupAttacks": 180,
-        "groupAttacksPerMinute": 45.04379257611567,
+        "groupAttacks": 177,
+        "groupAttacksPerMinute": 44.29306269984707,
         "firstGroupAttackSeconds": 0.16666666666666666,
-        "followerSpeeds": [
-          {
-            "id": 63,
-            "samples": 1,
-            "median": 3.3773015795151835
-          },
-          {
-            "id": 64,
-            "samples": 1,
-            "median": 4.057201194925024
-          },
-          {
-            "id": 66,
-            "samples": 3,
-            "median": 0
-          },
-          {
-            "id": 67,
-            "samples": 1,
-            "median": 0
-          },
-          {
-            "id": 71,
-            "samples": 1,
-            "median": 0
-          },
-          {
-            "id": 72,
-            "samples": 2,
-            "median": 0
-          },
-          {
-            "id": 73,
-            "samples": 2,
-            "median": 2.2221293320474644
-          },
-          {
-            "id": 74,
-            "samples": 1,
-            "median": 0
-          },
-          {
-            "id": 110,
-            "samples": 1,
-            "median": 0
-          }
-        ],
+        "followerSpeeds": [],
         "followerMin": null,
         "followerMedian": null,
         "boundedPaths": {
           "samples": 120,
           "minimumPercent": 100,
           "worstTick": 14294,
-          "nearby": 39,
-          "reachable": 39,
+          "nearby": 57,
+          "reachable": 57,
           "blockedIds": [],
           "blockedPositions": []
         },
@@ -4504,10 +4467,10 @@
         "blockedEvidence": null,
         "last": {
           "tick": 14294,
-          "alive": 42,
-          "reachable": 42,
-          "playerX": 269.6537780761719,
-          "playerZ": 3.584203004837036,
+          "alive": 63,
+          "reachable": 63,
+          "playerX": 268.3641052246094,
+          "playerZ": 18.09341049194336,
           "positions": []
         },
         "flags": []
@@ -4518,72 +4481,26 @@
         "threat": false,
         "startSeconds": 0.23333333333333334,
         "seconds": 239.76666666666668,
-        "spawned": 12,
+        "spawned": 32,
         "initial": 30,
-        "observed": 43,
-        "reachableEver": 43,
-        "within2_5m": 40,
-        "attacks": 3513,
-        "attacksPerMinute": 879.1046851105241,
+        "observed": 63,
+        "reachableEver": 63,
+        "within2_5m": 58,
+        "attacks": 4592,
+        "attacksPerMinute": 1149.1171972751285,
         "firstAttackSeconds": 2.0166666666666666,
-        "groupAttacks": 180,
-        "groupAttacksPerMinute": 45.04379257611567,
+        "groupAttacks": 177,
+        "groupAttacksPerMinute": 44.29306269984707,
         "firstGroupAttackSeconds": 0.16666666666666666,
-        "followerSpeeds": [
-          {
-            "id": 63,
-            "samples": 1,
-            "median": 3.3773015795151835
-          },
-          {
-            "id": 64,
-            "samples": 1,
-            "median": 4.057201194925024
-          },
-          {
-            "id": 66,
-            "samples": 3,
-            "median": 0
-          },
-          {
-            "id": 67,
-            "samples": 1,
-            "median": 0
-          },
-          {
-            "id": 71,
-            "samples": 1,
-            "median": 0
-          },
-          {
-            "id": 72,
-            "samples": 2,
-            "median": 0
-          },
-          {
-            "id": 73,
-            "samples": 2,
-            "median": 2.2221293320474644
-          },
-          {
-            "id": 74,
-            "samples": 1,
-            "median": 0
-          },
-          {
-            "id": 110,
-            "samples": 1,
-            "median": 0
-          }
-        ],
+        "followerSpeeds": [],
         "followerMin": null,
         "followerMedian": null,
         "boundedPaths": {
           "samples": 120,
           "minimumPercent": 100,
           "worstTick": 14294,
-          "nearby": 39,
-          "reachable": 39,
+          "nearby": 57,
+          "reachable": 57,
           "blockedIds": [],
           "blockedPositions": []
         },
@@ -4591,10 +4508,10 @@
         "blockedEvidence": null,
         "last": {
           "tick": 14294,
-          "alive": 42,
-          "reachable": 42,
-          "playerX": 269.6537780761719,
-          "playerZ": 3.584203004837036,
+          "alive": 63,
+          "reachable": 63,
+          "playerX": 268.3641052246094,
+          "playerZ": 18.09341049194336,
           "positions": []
         },
         "flags": []
@@ -4602,6 +4519,6 @@
     ],
     "waves": []
   },
-  "nativeStateHash": "cb10c7e9",
+  "nativeStateHash": "41810287",
   "error": null
 }

@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L10",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "observerHash": "add6b8b942c3ab63564ce31488ead47bdb221d78a00bdd8263186c83167b6418",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T16:14:30.188Z",
+  "generatedAt": "2026-11-30T07:59:01.226Z",
   "policies": [
     {
       "tier": "low",
@@ -62,6 +62,20 @@
       "outcome": "complete",
       "error": null,
       "receipt": "docs/reports/fix51-verify/receipts/L10-high-checkpoints.json"
+    },
+    {
+      "tier": "low",
+      "policy": "real-input-browser",
+      "outcome": "incomplete",
+      "error": null,
+      "receipt": "docs/reports/fix51-verify/receipts/L10-low-framing-browser.json"
+    },
+    {
+      "tier": "high",
+      "policy": "real-input-browser",
+      "outcome": "incomplete",
+      "error": null,
+      "receipt": "docs/reports/fix51-verify/receipts/L10-high-framing-browser.json"
     }
   ],
   "globals": [
@@ -161,7 +175,7 @@
         "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.\n[perf-quiet 2026-11-29, head 1f665b32] Worst per config (QA build): WebGL2 high L10 cold 6358 ms, WebGL2 low L10 cold 6441 ms (warm 6.28-6.33 s), WebGPU low L10 cold 6074 ms, WebGPU high L9 cold 7555 ms (one outlier; public build resample 3923 ms). Public build: L10 WebGL2 high 6208 / low 6393 ms cold, WebGPU high 5875, WebGPU low 5975 ms. Every other level is <= 4.9 s. Measured on head 1f665b32, headless Metal, 1600x900, load < 3.",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -218,7 +232,7 @@
         "notes": "[perf-quiet 2026-11-29, head 1f665b32] All nine edges measured per backend x tier with the existing campaign-handover profiler, but on the in-repo preset saves (L<n>-default entering save), because the archived final-e2e completion saves no longer exist (see tools/perf/campaign-handover-preset.ts). A real outgoing save with a damaged carrier/roster may be slower. Edges L1>L2 .. L8>L9 are 1.8-4.2 s.",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -289,7 +303,7 @@
         "notes": "[perf-quiet 2026-11-29, head 1f665b32] No frame > 200 ms in any measured playable interval: first 10 s of WASD movement after every load (120 samples, max 133.4 ms), full L1 (4 configs, max 166.7 ms WebGPU high tick 1114), full L3 (high 116.7, low 49.9), L5 and L10 9-min samples (max 50 / 133.3 ms), L7 launcher pickup and first rocket (8 runs, max 33.4 ms). Individually timed first pickup/equip/shot was only isolated for the L7 rocket; bat pickup in L1 and the L3 weapon actions sit inside the full-level runs (L3 low max 49.9 ms).",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -354,7 +368,7 @@
         "notes": "[perf-quiet 2026-11-29, head 1f665b32] Objective-change windows (+-1 s) in the real-input runs: L1 all four configs <= 16.8 ms incl. the accident/blast window (delivered -> weapon objective, ~950 frames, max 16.8 ms); L3 <= 16.8 ms (low 33.4 at the checkpoint objective); L5 <= 33.4 ms; L10 <= 50.0 ms (restricted-zone objective, 50.0 = accepted quantisation). Frames > 50 ms that are NOT at a scripted transition: L1 high WebGL2+WebGPU ~tick 7170-7240 (116.8/83.4, fire-station approach, both backends), L3 high ticks 7234-7625 (<=116.7), L10 high ticks 995/2828 (100/133), L10 low 83.3 x4. Power-off, crash, gate-close and breach transitions were not reached or timed in these runs.",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -461,7 +475,7 @@
         "notes": "[perf-quiet 2026-11-29, head 1f665b32] Frame p95 from the real-input runs (all playable frames): high 16.8 ms (L1 x2, L3, L10), 16.7 ms (L5); low 16.7 ms (all). Frame-time share only; draw calls, triangles, heap and sim p95 are not measured here; infected-count clause came from earlier receipts. 16.8 vs 16.7 ms is vsync quantisation.",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -528,7 +542,7 @@
         "notes": "PO: inspect low-L7-east-perimeter-z0.5.png at player center and the retained L1 Annex doorstep frame. Decide whether the stride/overlap reads as a coherent body. This is a visual-readability P, not a claim of a measured detached limb.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -597,7 +611,7 @@
         "notes": "The silhouette mechanism is directly measured and visibly reviewed. Pose-camera duplicate zoom requests and rejected APC fixture are excluded from additional coverage claims.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -1642,7 +1656,7 @@
         "notes": "PO decision: should the Kill-the-Mega objective ring follow the physically moving boss, or stay at the dispersal arena under the fixed-destination rule? Exact thing: cure-mega in L10/mega, source LevelTenFinale.update;510.898m observed span. L6 handoffs use fixed actionable gate spots, with the exit-platform fallback. This P concerns the moving target design, not missing performance evidence.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -1699,7 +1713,7 @@
         "notes": "PO: approve native story-camera zoom clamping and temporary direction-pin suppression while destination text remains. Retained exact full-size frames: L1-high/captures/accept-L1-deliver-t1030-high-z1.jpg (actual1.5) and accept-L1-escape-t5237-high-z1.jpg (actual1). Original firestation photo was inspected and then archived during raw cleanup; its digest/state remain in the receipt. No full five-step zoom1 PASS is claimed. Additional current-observer complete low repeat retains firestation-t6608-low-z1.jpg: requested zoom1, actual camera zoom/targetZoom1.5 at tick6609, fixed story framing. This supplies a new exact fire-station PO comparison; it does not claim unclamped zoom1 coverage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -2074,7 +2088,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -2245,7 +2259,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -2339,7 +2353,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3021,7 +3035,7 @@
         "notes": "Fresh complete native low/high, seeds1–3. Strict measured individual speed failures establish the global FAIL; no large visible babysitting or causal waiting failure is inferred from pace or stationary upper bounds.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3133,7 +3147,7 @@
         "notes": "Fresh visual counterexample, not a PO taste deferral. No pile-height PASS is inferred from placement lift alone.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3186,7 +3200,7 @@
         "notes": "Production courier/input/attack systems in an explicit isolated presentation fixture. Physical Playwright keys and pointer only; no injected input frames. Aim assist disabled for the test.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3283,7 +3297,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3343,7 +3357,7 @@
         "notes": "PO: judge whether woman-B aftermath wander reads as a walking infected or an exaggerated crouch. Exact evidence: test-results/final-g/G-17/body-strips.jpg, wander0–7 against chase0–7; original wander4 retained. The prior setup rejected a high-page→low-tier swap and is excluded from qualification.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3400,7 +3414,7 @@
         "notes": "Explicit isolated perception fixtures, with courier/escort placement and paused director disclosed. Not a damage/difficulty or full-campaign console qualification. Prior finite-focus counterexample is freshly retested.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3564,7 +3578,7 @@
         "notes": "PASS applies to measured health/target/bar/clearance/closure clauses. Hidden seated passengers are intentional and do not render embedded in the hull. No new game code or geometry fixes. Earlier APC setup rejection does not qualify boarding; actual production route provides that evidence. Later low L10 follow lag is separately recorded under G27; exact full-footprint static query remains clear despite nav blockage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3666,7 +3680,7 @@
         "notes": "Fixture setup is explicit; full campaign routes are separate. The cap-safe L5 producer is retained; the original setup errors remain in the first receipt.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -5117,7 +5131,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -5236,7 +5250,7 @@
         "notes": "Fresh measured FAIL; exact current native counterexample.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -5304,7 +5318,7 @@
         "notes": "PO: exact low-L7-east-perimeter-z1.5.png, dark area outside and alongside the raised wall. Judge boundary finish/readability, with its zero-failure physical sweep as context.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -5870,7 +5884,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -6020,7 +6034,7 @@
         "notes": "All20 level/quality cells complete by physical keyboard/mouse with zero console/page errors and zero objective skips; source and console observer hashes match. L10 low/high each use validated contiguous actual production Resume saves. High L9 uses the explicitly identified existing countryside route after the original road driver orbited; original incomplete trials remain archived. Protected player mode measures console stability, not mortal combat balance.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -6092,7 +6106,7 @@
         "notes": "Current source, both render tiers, native-sized original images opened. Representative authored human/prop/hat/seat fixtures plus the explicit heroine/adult comparison; not an exhaustive census of every campaign frame.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -6164,7 +6178,7 @@
         "notes": "Measured Codex blocking babysitting finding; required Opus/PO taste signoff is separate and is not claimed. This is a failure of one ordinary tested boarding position, not a claim that every human route stalls.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -6217,14 +6231,13 @@
       "id": "L10-01",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete first-minute regular infected peak: 8 (target 0 ≤ value ≤ 8; PASS); low/complete first-minute dog peak: 0 (target 0 ≤ value ≤ 0; PASS); low/complete first-minute ordinary Alpha peak: 0 (target 0 ≤ value ≤ 0; PASS); low/stationary first-minute regular infected peak: 8 (target 0 ≤ value ≤ 8; PASS); low/stationary first-minute dog peak: 0 (target 0 ≤ value ≤ 0; PASS); low/stationary first-minute ordinary Alpha peak: 0 (target 0 ≤ value ≤ 0; PASS); high/complete first-minute regular infected peak: 8 (target 0 ≤ value ≤ 8; PASS); high/complete first-minute dog peak: 0 (target 0 ≤ value ≤ 0; PASS); high/complete first-minute ordinary Alpha peak: 0 (target 0 ≤ value ≤ 0; PASS); high/stationary first-minute regular infected peak: 8 (target 0 ≤ value ≤ 8; PASS); high/stationary first-minute dog peak: 0 (target 0 ≤ value ≤ 0; PASS); high/stationary first-minute ordinary Alpha peak: 0 (target 0 ≤ value ≤ 0; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Fresh run: unarmed fists at t9 with Reyes radio line; machete picked up before t2717; no dog or Alpha seen. Night road is dark; stunning verdict for the PO.",
+      "value": "low/complete first-minute regular infected peak: 8 (target 0 ≤ value ≤ 8; PASS); low/complete first-minute dog peak: 0 (target 0 ≤ value ≤ 0; PASS); low/complete first-minute ordinary Alpha peak: 0 (target 0 ≤ value ≤ 0; PASS); low/stationary first-minute regular infected peak: 8 (target 0 ≤ value ≤ 8; PASS); low/stationary first-minute dog peak: 0 (target 0 ≤ value ≤ 0; PASS); low/stationary first-minute ordinary Alpha peak: 0 (target 0 ≤ value ≤ 0; PASS); high/complete first-minute regular infected peak: 8 (target 0 ≤ value ≤ 8; PASS); high/complete first-minute dog peak: 0 (target 0 ≤ value ≤ 0; PASS); high/complete first-minute ordinary Alpha peak: 0 (target 0 ≤ value ≤ 0; PASS); high/stationary first-minute regular infected peak: 8 (target 0 ≤ value ≤ 8; PASS); high/stationary first-minute dog peak: 0 (target 0 ≤ value ≤ 0; PASS); high/stationary first-minute ordinary Alpha peak: 0 (target 0 ≤ value ≤ 0; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
         "docs/reports/fix51-verify/receipts/L10-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L10-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L10-high-stationary.json",
-        "docs/reports/v3-l8l10/L10-pickup-high-t2717.jpg"
+        "docs/reports/fix51-verify/receipts/L10-high-stationary.json"
       ],
       "expected": "First minute ≤ 8 regulars, no dogs/Alphas; the opening reads as a wreck beside dry corn, broken farm buildings and dead livestock.",
       "checks": [
@@ -6396,15 +6409,15 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L10-02",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete Mega first widest-frame sighting: 71.88333333333334 (target 0 ≤ value ≤ 180; PASS); low/complete distinct route sections with close Mega encounters: 4 (target 3 ≤ value ≤ Infinity; PASS); low/stationary Mega first widest-frame sighting: 71.88333333333334 (target 0 ≤ value ≤ 180; PASS); low/stationary distinct route sections with close Mega encounters: null (target 3 ≤ value ≤ Infinity; NOT CHECKED); high/complete Mega first widest-frame sighting: 71.55 (target 0 ≤ value ≤ 180; PASS); high/complete distinct route sections with close Mega encounters: 4 (target 3 ≤ value ≤ Infinity; PASS); high/stationary Mega first widest-frame sighting: 71.55 (target 0 ≤ value ≤ 180; PASS); high/stationary distinct route sections with close Mega encounters: null (target 3 ≤ value ≤ Infinity; NOT CHECKED); low/controlled-fixture Mega world bar hidden before cure installation: false (target pursuing Mega bar hidden before cure; PASS); low/controlled-fixture walk Mega immunity including direct rockets: {\"hp\":3000,\"afterRockets\":1780.0996681894294,\"floorHp\":1532.7598046767657,\"recovered\":3000} (target before installation: alive, never below 50% HP under overwhelming fire, back to full within 20 s (PO 2026-11-29); PASS); high/controlled-fixture Mega world bar hidden before cure installation: false (target pursuing Mega bar hidden before cure; PASS); high/controlled-fixture walk Mega immunity including direct rockets: {\"hp\":3000,\"afterRockets\":1780.0996681894294,\"floorHp\":1532.7598046767657,\"recovered\":3000} (target before installation: alive, never below 50% HP under overwhelming fire, back to full within 20 s (PO 2026-11-29); PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not reached by the 8 min runs (bot stops in the farmstead); native clause PASS on batch210.",
+      "value": "low/complete Mega first widest-frame sighting: 71.88333333333334 (target 0 ≤ value ≤ 180; PASS); low/complete distinct route sections with close Mega encounters: 4 (target 3 ≤ value ≤ Infinity; PASS); low/stationary Mega first widest-frame sighting: 71.88333333333334 (target 0 ≤ value ≤ 180; PASS); low/stationary distinct route sections with close Mega encounters: null (target 3 ≤ value ≤ Infinity; NOT CHECKED); high/complete Mega first widest-frame sighting: 71.55 (target 0 ≤ value ≤ 180; PASS); high/complete distinct route sections with close Mega encounters: 4 (target 3 ≤ value ≤ Infinity; PASS); high/stationary Mega first widest-frame sighting: 71.55 (target 0 ≤ value ≤ 180; PASS); high/stationary distinct route sections with close Mega encounters: null (target 3 ≤ value ≤ Infinity; NOT CHECKED); low/controlled-fixture Mega world bar hidden before cure installation: false (target pursuing Mega bar hidden before cure; PASS); low/controlled-fixture walk Mega immunity including direct rockets: {\"hp\":3000,\"afterRockets\":1780.0996681894294,\"floorHp\":1532.7598046767657,\"recovered\":3000} (target before installation: alive, never below 50% HP under overwhelming fire, back to full within 20 s (PO 2026-11-29); PASS); high/controlled-fixture Mega world bar hidden before cure installation: false (target pursuing Mega bar hidden before cure; PASS); high/controlled-fixture walk Mega immunity including direct rockets: {\"hp\":3000,\"afterRockets\":1780.0996681894294,\"floorHp\":1532.7598046767657,\"recovered\":3000} (target before installation: alive, never below 50% HP under overwhelming fire, back to full within 20 s (PO 2026-11-29); PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
@@ -6412,8 +6425,7 @@
         "docs/reports/fix51-verify/receipts/L10-high-complete.json",
         "docs/reports/fix51-verify/receipts/L10-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L10-high-fixtures.json",
-        "docs/reports/v3-l8l10/v3-L10-high-summary.json"
+        "docs/reports/fix51-verify/receipts/L10-high-fixtures.json"
       ],
       "expected": "Mega first sighting by 3:00, then 2–3 close encounters across the journey; terrain gaps let the player evade it. It cannot be killed: before the cure it can be hurt, never drops below 50 % HP and is back to full within 20 s (PO 2026-11-12 \"I can hurt it, but it recovers very fast\"; clause 2026-11-29); its HP bar stays hidden until the cure is installed. PO approved 2026-11-28.",
       "checks": [
@@ -6594,23 +6606,21 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L10-03",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete native story route reaches credits: {\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":true,\"time\":1129.3,\"deaths\":0,\"kills\":9,\"damageTaken\":143,\"failures\":{},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":316.98333333333335},{\"id\":\"restricted-zone\",\"t\":471.81666666666666},{\"id\":\"research-hangar\",\"t\":529.25},{\"id\":\"research\",\"t\":566.2666666666667},{\"id\":\"cure\",\"t\":567.1666666666666},{\"id\":\"rese… (full values in JSON) (target unprotected ordinary-input completion; PASS); low/complete route duration near fifteen-minute target: 1064.3 (target 600 ≤ value ≤ 1200; PASS); low/stationary native story route reaches credits: {\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":false,\"time\":1129.45,\"deaths\":0,\"kills\":10,\"damageTaken\":0,\"failures\":{\"tick-budget\":1},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":316.98333333333335},{\"id\":\"restricted-zone\",\"t\":471.81666666666666},{\"id\":\"research-hangar\",\"t\":529.25},{\"id\":\"research\",\"t\":566.2666666666667},{\"id\":\"cure\",\"t\":567.1666666666… (full values in JSON) (target unprotected ordinary-input completion; NOT CHECKED); low/stationary route duration near fifteen-minute target: null (target 600 ≤ value ≤ 1200; NOT CHECKED); high/complete native story route reaches credits: {\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":true,\"time\":1189.5166666666667,\"deaths\":0,\"kills\":4,\"damageTaken\":285,\"failures\":{},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":317.2},{\"id\":\"restricted-zone\",\"t\":472.96666666666664},{\"id\":\"research-hangar\",\"t\":530.5},{\"id\":\"research\",\"t\":567.5166666666667},{\"id\":\"cure\",\"t\":568.4166666666666},{\"id\":\"resear… (full values in JSON) (target unprotected ordinary-input completion; PASS); high/complete route duration near fifteen-minute target: 1124.5166666666667 (target 600 ≤ value ≤ 1200; PASS); high/stationary native story route reaches credits: {\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":false,\"time\":1111.1,\"deaths\":0,\"kills\":0,\"damageTaken\":0,\"failures\":{\"tick-budget\":1},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":317.2},{\"id\":\"restricted-zone\",\"t\":472.96666666666664},{\"id\":\"research-hangar\",\"t\":530.5},{\"id\":\"research\",\"t\":567.5166666666667},{\"id\":\"cure\",\"t\":568.4166666666666},{\"id\":\"rese… (full values in JSON) (target unprotected ordinary-input completion; NOT CHECKED); high/stationary route duration near fifteen-minute target: null (target 600 ≤ value ≤ 1200; NOT CHECKED) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Native route PASS; real-input run did not pass the farmstead (see defect D7).",
+      "value": "low/complete native story route reaches credits: {\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":true,\"time\":1129.3,\"deaths\":0,\"kills\":9,\"damageTaken\":143,\"failures\":{},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":316.98333333333335},{\"id\":\"restricted-zone\",\"t\":471.81666666666666},{\"id\":\"research-hangar\",\"t\":529.25},{\"id\":\"research\",\"t\":566.2666666666667},{\"id\":\"cure\",\"t\":567.1666666666666},{\"id\":\"rese… (full values in JSON) (target unprotected ordinary-input completion; PASS); low/complete route duration near fifteen-minute target: 1064.3 (target 600 ≤ value ≤ 1200; PASS); low/stationary native story route reaches credits: {\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":false,\"time\":1129.45,\"deaths\":0,\"kills\":10,\"damageTaken\":0,\"failures\":{\"tick-budget\":1},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":316.98333333333335},{\"id\":\"restricted-zone\",\"t\":471.81666666666666},{\"id\":\"research-hangar\",\"t\":529.25},{\"id\":\"research\",\"t\":566.2666666666667},{\"id\":\"cure\",\"t\":567.1666666666… (full values in JSON) (target unprotected ordinary-input completion; NOT CHECKED); low/stationary route duration near fifteen-minute target: null (target 600 ≤ value ≤ 1200; NOT CHECKED); high/complete native story route reaches credits: {\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":true,\"time\":1189.5166666666667,\"deaths\":0,\"kills\":4,\"damageTaken\":285,\"failures\":{},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":317.2},{\"id\":\"restricted-zone\",\"t\":472.96666666666664},{\"id\":\"research-hangar\",\"t\":530.5},{\"id\":\"research\",\"t\":567.5166666666667},{\"id\":\"cure\",\"t\":568.4166666666666},{\"id\":\"resear… (full values in JSON) (target unprotected ordinary-input completion; PASS); high/complete route duration near fifteen-minute target: 1124.5166666666667 (target 600 ≤ value ≤ 1200; PASS); high/stationary native story route reaches credits: {\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":false,\"time\":1111.1,\"deaths\":0,\"kills\":0,\"damageTaken\":0,\"failures\":{\"tick-budget\":1},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":317.2},{\"id\":\"restricted-zone\",\"t\":472.96666666666664},{\"id\":\"research-hangar\",\"t\":530.5},{\"id\":\"research\",\"t\":567.5166666666667},{\"id\":\"cure\",\"t\":568.4166666666666},{\"id\":\"rese… (full values in JSON) (target unprotected ordinary-input completion; NOT CHECKED); high/stationary route duration near fifteen-minute target: null (target 600 ≤ value ≤ 1200; NOT CHECKED)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
         "docs/reports/fix51-verify/receipts/L10-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L10-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L10-high-stationary.json",
-        "docs/reports/v3-l8l10/v3-L10-high-summary.json",
-        "docs/reports/v3-l8l10/v3-L10-low-summary.json"
+        "docs/reports/fix51-verify/receipts/L10-high-stationary.json"
       ],
       "expected": "Seven route regions connect in order: creek/corn → farmstead and broken farms → restricted military zone → safe research hangar → dispersal route/complex. Total target ≈15 min with no idle padding, clocked from level start to the cure release (epilogue and credits excluded; the old per-region 28–130 alive count is retired in favour of L10-04's bound; PO 2026-11-29).",
       "checks": [
@@ -7435,8 +7445,8 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -7643,19 +7653,18 @@
         "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
         "sourceDigest": "75720d4df4ad59ad1814e1cda498bc4620d28edfa0298106dd53315c5f2fba05",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L10-05",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture crash-site machete is a visible, walkable one-time pickup within ~6 m of the unarmed start: {\"setup\":\"fresh L10 unarmed start; walk east on the crash-site exit line for at most 1 s, then check no respawn\",\"start\":{\"x\":547,\"z\":0},\"anchor\":{\"x\":552,\"z\":0.5},\"distance\":5.024937810560445,\"navClear\":true,\"lineOfSight\":true,\"initialRacks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"initialHealth\":100,\"collected\":{\"tick\":52,\"distance\":1.4343879757815758},\"collectionCount\":1,\"healthAfter\"… (full values in JSON) (target both racks fists-only; one machete ≤6 m, clear walk and sight; picked up within 1 s without health loss; no barn copy or respawn; PASS); low/controlled-fixture inventory alone does not release enemies at the crash start: {\"ticks\":240,\"runs\":[{\"added\":[],\"spawned\":{\"crash-bend:infected.runner:0:0\":103,\"crash-bend:infected.runner:1:0\":104,\"crash-bend:infected.runner:2:0\":105}},{\"added\":[\"weapon.machete\",\"weapon.hunting-rifle\",\"weapon.molotov\",\"weapon.nail-gun\",\"weapon.assault-rifle\"],\"spawned\":{\"crash-bend:infected.runner:0:0\":103,\"crash-bend:infected.runner:1:0\":104,\"crash-bend:infected.runner:2:0\":105}}],\"identica… (full values in JSON) (target same seed and stationary input at the crash start, with or without all five story weapon finds: identical 240-tick infected census and encounter ledger; PASS); low/controlled-fixture inventory alone does not change admissions at pickup locations: {\"ticks\":240,\"locationChecks\":[{\"anchor\":\"crash-machete\",\"births\":[2,2],\"identical\":true},{\"anchor\":\"farmhouse-rifle\",\"births\":[2,2],\"identical\":true},{\"anchor\":\"shed-molotov\",\"births\":[0,0],\"identical\":true},{\"anchor\":\"workshop-nailgun\",\"births\":[1,1],\"identical\":true},{\"anchor\":\"guard-tower-rifle\",\"births\":[2,2],\"identical\":true}]} (target matched fresh-world four-second stationary comparisons at all five story weapon anchors, with and without all five weapons; PASS); low/controlled-fixture five retained approach pickups and story-only objectives: {\"run\":{\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":true,\"time\":1129.3,\"deaths\":0,\"kills\":9,\"damageTaken\":143,\"failures\":{},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":316.98333333333335},{\"id\":\"restricted-zone\",\"t\":471.81666666666666},{\"id\":\"research-hangar\",\"t\":529.25},{\"id\":\"research\",\"t\":566.2666666666667},{\"id\":\"cure\",\"t\":567.1666666666666},{\"id… (full values in JSON) (target ordinary complete route collects each of five physical story finds into a rack; no checkpoint flashbang; objective text names no weapon; PASS); low/controlled-fixture inventory alone cannot release enemies: {\"ticks\":240,\"cases\":[{\"pickup\":\"barn-machete\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"farmhouse-rifle\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"shed-molotov\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"workshop-nailgun\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"guard-tower-rifle\",\"captured\":true,\"identical\":true,\"births\":[0,… (full values in JSON) (target same naturally reached pre-pickup state with and without all five story weapons: identical infected census, births and encounter ledger over 240 ticks; PASS); high/controlled-fixture crash-site machete is a visible, walkable one-time pickup within ~6 m of the unarmed start: {\"setup\":\"fresh L10 unarmed start; walk east on the crash-site exit line for at most 1 s, then check no respawn\",\"start\":{\"x\":547,\"z\":0},\"anchor\":{\"x\":552,\"z\":0.5},\"distance\":5.024937810560445,\"navClear\":true,\"lineOfSight\":true,\"initialRacks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"initialHealth\":100,\"collected\":{\"tick\":52,\"distance\":1.4343879757815758},\"collectionCount\":1,\"healthAfter\"… (full values in JSON) (target both racks fists-only; one machete ≤6 m, clear walk and sight; picked up within 1 s without health loss; no barn copy or respawn; PASS); high/controlled-fixture inventory alone does not release enemies at the crash start: {\"ticks\":240,\"runs\":[{\"added\":[],\"spawned\":{\"crash-bend:infected.runner:0:0\":105,\"crash-bend:infected.runner:1:0\":106,\"crash-bend:infected.runner:2:0\":107}},{\"added\":[\"weapon.machete\",\"weapon.hunting-rifle\",\"weapon.molotov\",\"weapon.nail-gun\",\"weapon.assault-rifle\"],\"spawned\":{\"crash-bend:infected.runner:0:0\":105,\"crash-bend:infected.runner:1:0\":106,\"crash-bend:infected.runner:2:0\":107}}],\"identica… (full values in JSON) (target same seed and stationary input at the crash start, with or without all five story weapon finds: identical 240-tick infected census and encounter ledger; PASS); high/controlled-fixture inventory alone does not change admissions at pickup locations: {\"ticks\":240,\"locationChecks\":[{\"anchor\":\"crash-machete\",\"births\":[2,2],\"identical\":true},{\"anchor\":\"farmhouse-rifle\",\"births\":[2,2],\"identical\":true},{\"anchor\":\"shed-molotov\",\"births\":[0,0],\"identical\":true},{\"anchor\":\"workshop-nailgun\",\"births\":[1,1],\"identical\":true},{\"anchor\":\"guard-tower-rifle\",\"births\":[2,2],\"identical\":true}]} (target matched fresh-world four-second stationary comparisons at all five story weapon anchors, with and without all five weapons; PASS); high/controlled-fixture five retained approach pickups and story-only objectives: {\"run\":{\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":true,\"time\":1189.5166666666667,\"deaths\":0,\"kills\":4,\"damageTaken\":285,\"failures\":{},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":317.2},{\"id\":\"restricted-zone\",\"t\":472.96666666666664},{\"id\":\"research-hangar\",\"t\":530.5},{\"id\":\"research\",\"t\":567.5166666666667},{\"id\":\"cure\",\"t\":568.4166666666666},{\"id\":… (full values in JSON) (target ordinary complete route collects each of five physical story finds into a rack; no checkpoint flashbang; objective text names no weapon; PASS); high/controlled-fixture inventory alone cannot release enemies: {\"ticks\":240,\"cases\":[{\"pickup\":\"barn-machete\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"farmhouse-rifle\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"shed-molotov\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"workshop-nailgun\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"guard-tower-rifle\",\"captured\":true,\"identical\":true,\"births\":[0,… (full values in JSON) (target same naturally reached pre-pickup state with and without all five story weapons: identical infected census, births and encounter ledger over 240 ticks; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): A weapon pickup is picked up by real input before t2717 (machete in slot 1); distance to the unarmed start not measured.",
+      "value": "low/controlled-fixture crash-site machete is a visible, walkable one-time pickup within ~6 m of the unarmed start: {\"setup\":\"fresh L10 unarmed start; walk east on the crash-site exit line for at most 1 s, then check no respawn\",\"start\":{\"x\":547,\"z\":0},\"anchor\":{\"x\":552,\"z\":0.5},\"distance\":5.024937810560445,\"navClear\":true,\"lineOfSight\":true,\"initialRacks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"initialHealth\":100,\"collected\":{\"tick\":52,\"distance\":1.4343879757815758},\"collectionCount\":1,\"healthAfter\"… (full values in JSON) (target both racks fists-only; one machete ≤6 m, clear walk and sight; picked up within 1 s without health loss; no barn copy or respawn; PASS); low/controlled-fixture inventory alone does not release enemies at the crash start: {\"ticks\":240,\"runs\":[{\"added\":[],\"spawned\":{\"crash-bend:infected.runner:0:0\":103,\"crash-bend:infected.runner:1:0\":104,\"crash-bend:infected.runner:2:0\":105}},{\"added\":[\"weapon.machete\",\"weapon.hunting-rifle\",\"weapon.molotov\",\"weapon.nail-gun\",\"weapon.assault-rifle\"],\"spawned\":{\"crash-bend:infected.runner:0:0\":103,\"crash-bend:infected.runner:1:0\":104,\"crash-bend:infected.runner:2:0\":105}}],\"identica… (full values in JSON) (target same seed and stationary input at the crash start, with or without all five story weapon finds: identical 240-tick infected census and encounter ledger; PASS); low/controlled-fixture inventory alone does not change admissions at pickup locations: {\"ticks\":240,\"locationChecks\":[{\"anchor\":\"crash-machete\",\"births\":[2,2],\"identical\":true},{\"anchor\":\"farmhouse-rifle\",\"births\":[2,2],\"identical\":true},{\"anchor\":\"shed-molotov\",\"births\":[0,0],\"identical\":true},{\"anchor\":\"workshop-nailgun\",\"births\":[1,1],\"identical\":true},{\"anchor\":\"guard-tower-rifle\",\"births\":[2,2],\"identical\":true}]} (target matched fresh-world four-second stationary comparisons at all five story weapon anchors, with and without all five weapons; PASS); low/controlled-fixture five retained approach pickups and story-only objectives: {\"run\":{\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":true,\"time\":1129.3,\"deaths\":0,\"kills\":9,\"damageTaken\":143,\"failures\":{},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":316.98333333333335},{\"id\":\"restricted-zone\",\"t\":471.81666666666666},{\"id\":\"research-hangar\",\"t\":529.25},{\"id\":\"research\",\"t\":566.2666666666667},{\"id\":\"cure\",\"t\":567.1666666666666},{\"id… (full values in JSON) (target ordinary complete route collects each of five physical story finds into a rack; no checkpoint flashbang; objective text names no weapon; PASS); low/controlled-fixture inventory alone cannot release enemies: {\"ticks\":240,\"cases\":[{\"pickup\":\"barn-machete\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"farmhouse-rifle\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"shed-molotov\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"workshop-nailgun\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"guard-tower-rifle\",\"captured\":true,\"identical\":true,\"births\":[0,… (full values in JSON) (target same naturally reached pre-pickup state with and without all five story weapons: identical infected census, births and encounter ledger over 240 ticks; PASS); high/controlled-fixture crash-site machete is a visible, walkable one-time pickup within ~6 m of the unarmed start: {\"setup\":\"fresh L10 unarmed start; walk east on the crash-site exit line for at most 1 s, then check no respawn\",\"start\":{\"x\":547,\"z\":0},\"anchor\":{\"x\":552,\"z\":0.5},\"distance\":5.024937810560445,\"navClear\":true,\"lineOfSight\":true,\"initialRacks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"initialHealth\":100,\"collected\":{\"tick\":52,\"distance\":1.4343879757815758},\"collectionCount\":1,\"healthAfter\"… (full values in JSON) (target both racks fists-only; one machete ≤6 m, clear walk and sight; picked up within 1 s without health loss; no barn copy or respawn; PASS); high/controlled-fixture inventory alone does not release enemies at the crash start: {\"ticks\":240,\"runs\":[{\"added\":[],\"spawned\":{\"crash-bend:infected.runner:0:0\":105,\"crash-bend:infected.runner:1:0\":106,\"crash-bend:infected.runner:2:0\":107}},{\"added\":[\"weapon.machete\",\"weapon.hunting-rifle\",\"weapon.molotov\",\"weapon.nail-gun\",\"weapon.assault-rifle\"],\"spawned\":{\"crash-bend:infected.runner:0:0\":105,\"crash-bend:infected.runner:1:0\":106,\"crash-bend:infected.runner:2:0\":107}}],\"identica… (full values in JSON) (target same seed and stationary input at the crash start, with or without all five story weapon finds: identical 240-tick infected census and encounter ledger; PASS); high/controlled-fixture inventory alone does not change admissions at pickup locations: {\"ticks\":240,\"locationChecks\":[{\"anchor\":\"crash-machete\",\"births\":[2,2],\"identical\":true},{\"anchor\":\"farmhouse-rifle\",\"births\":[2,2],\"identical\":true},{\"anchor\":\"shed-molotov\",\"births\":[0,0],\"identical\":true},{\"anchor\":\"workshop-nailgun\",\"births\":[1,1],\"identical\":true},{\"anchor\":\"guard-tower-rifle\",\"births\":[2,2],\"identical\":true}]} (target matched fresh-world four-second stationary comparisons at all five story weapon anchors, with and without all five weapons; PASS); high/controlled-fixture five retained approach pickups and story-only objectives: {\"run\":{\"level\":\"L10\",\"policy\":\"complete\",\"seed\":1,\"completed\":true,\"time\":1189.5166666666667,\"deaths\":0,\"kills\":4,\"damageTaken\":285,\"failures\":{},\"objectiveTimeline\":[{\"id\":\"crash\",\"t\":23.966666666666665},{\"id\":\"farmstead\",\"t\":317.2},{\"id\":\"restricted-zone\",\"t\":472.96666666666664},{\"id\":\"research-hangar\",\"t\":530.5},{\"id\":\"research\",\"t\":567.5166666666667},{\"id\":\"cure\",\"t\":568.4166666666666},{\"id\":… (full values in JSON) (target ordinary complete route collects each of five physical story finds into a rack; no checkpoint flashbang; objective text names no weapon; PASS); high/controlled-fixture inventory alone cannot release enemies: {\"ticks\":240,\"cases\":[{\"pickup\":\"barn-machete\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"farmhouse-rifle\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"shed-molotov\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"workshop-nailgun\",\"captured\":true,\"identical\":true,\"births\":[0,0]},{\"pickup\":\"guard-tower-rifle\",\"captured\":true,\"identical\":true,\"births\":[0,… (full values in JSON) (target same naturally reached pre-pickup state with and without all five story weapons: identical infected census, births and encounter ledger over 240 ticks; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L10-high-fixtures.json",
-        "docs/reports/v3-l8l10/L10-pickup-high-t2717.jpg"
+        "docs/reports/fix51-verify/receipts/L10-high-fixtures.json"
       ],
       "expected": "PO 2026-11-19 and approved 2026-11-28: five story weapon finds — crash-site machete (within ~6 m of the unarmed start, equal to the axe), farmhouse rifle, workshop nail gun, shed Molotov and guard-tower assault rifle; no flashbang. At the hangar the five finds are supplemented by the ten-weapon issue listed in L10-09. Mission objectives remain story goals and name no weapon.",
       "checks": [
@@ -8525,21 +8534,19 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L10-06",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture native dog speed ratio: 1.65 (target 1.65× nominal player run; PASS); low/controlled-fixture actual dog hit damage/reach: [{\"tick\":40,\"amount\":10,\"reach\":1.08,\"attackId\":1},{\"tick\":199,\"amount\":10,\"reach\":1.08,\"attackId\":2},{\"tick\":358,\"amount\":10,\"reach\":1.08,\"attackId\":3},{\"tick\":517,\"amount\":10,\"reach\":1.08,\"attackId\":4}] (target 10 HP each; reach≤2 m; PASS); low/controlled-fixture actual dog telegraph duration: [{\"type\":\"telegraph\",\"tick\":1,\"sourceId\":2,\"attackId\":1,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,\"z\":0}},{\"type\":\"telegraph\",\"tick\":160,\"sourceId\":2,\"attackId\":2,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":-7.628862874753395e-8,\"z\":-7.628862874753395e-8}},{\"type\":\"telegraph\",\"tick\":319,\"sourceId\":2,\"attackId\":3,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,… (full values in JSON) (target ≥0.6 s; PASS); low/controlled-fixture dog cooldown between hit and next windup: [2,2,2] (target ≥2 s; PASS); high/controlled-fixture native dog speed ratio: 1.65 (target 1.65× nominal player run; PASS); high/controlled-fixture actual dog hit damage/reach: [{\"tick\":40,\"amount\":10,\"reach\":1.08,\"attackId\":1},{\"tick\":199,\"amount\":10,\"reach\":1.08,\"attackId\":2},{\"tick\":358,\"amount\":10,\"reach\":1.08,\"attackId\":3},{\"tick\":517,\"amount\":10,\"reach\":1.08,\"attackId\":4}] (target 10 HP each; reach≤2 m; PASS); high/controlled-fixture actual dog telegraph duration: [{\"type\":\"telegraph\",\"tick\":1,\"sourceId\":2,\"attackId\":1,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,\"z\":0}},{\"type\":\"telegraph\",\"tick\":160,\"sourceId\":2,\"attackId\":2,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":-7.628862874753395e-8,\"z\":-7.628862874753395e-8}},{\"type\":\"telegraph\",\"tick\":319,\"sourceId\":2,\"attackId\":3,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,… (full values in JSON) (target ≥0.6 s; PASS); high/controlled-fixture dog cooldown between hit and next windup: [2,2,2] (target ≥2 s; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not exercised on this head: real-input runs on both tiers stop in the farmstead (D7). The v1 FAIL verdict was from native clauses since fixed (tracker shows them PASS on batch210); needs a checkpoint preset run.",
+      "value": "low/controlled-fixture native dog speed ratio: 1.65 (target 1.65× nominal player run; PASS); low/controlled-fixture actual dog hit damage/reach: [{\"tick\":40,\"amount\":10,\"reach\":1.08,\"attackId\":1},{\"tick\":199,\"amount\":10,\"reach\":1.08,\"attackId\":2},{\"tick\":358,\"amount\":10,\"reach\":1.08,\"attackId\":3},{\"tick\":517,\"amount\":10,\"reach\":1.08,\"attackId\":4}] (target 10 HP each; reach≤2 m; PASS); low/controlled-fixture actual dog telegraph duration: [{\"type\":\"telegraph\",\"tick\":1,\"sourceId\":2,\"attackId\":1,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,\"z\":0}},{\"type\":\"telegraph\",\"tick\":160,\"sourceId\":2,\"attackId\":2,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":-7.628862874753395e-8,\"z\":-7.628862874753395e-8}},{\"type\":\"telegraph\",\"tick\":319,\"sourceId\":2,\"attackId\":3,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,… (full values in JSON) (target ≥0.6 s; PASS); low/controlled-fixture dog cooldown between hit and next windup: [2,2,2] (target ≥2 s; PASS); high/controlled-fixture native dog speed ratio: 1.65 (target 1.65× nominal player run; PASS); high/controlled-fixture actual dog hit damage/reach: [{\"tick\":40,\"amount\":10,\"reach\":1.08,\"attackId\":1},{\"tick\":199,\"amount\":10,\"reach\":1.08,\"attackId\":2},{\"tick\":358,\"amount\":10,\"reach\":1.08,\"attackId\":3},{\"tick\":517,\"amount\":10,\"reach\":1.08,\"attackId\":4}] (target 10 HP each; reach≤2 m; PASS); high/controlled-fixture actual dog telegraph duration: [{\"type\":\"telegraph\",\"tick\":1,\"sourceId\":2,\"attackId\":1,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,\"z\":0}},{\"type\":\"telegraph\",\"tick\":160,\"sourceId\":2,\"attackId\":2,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":-7.628862874753395e-8,\"z\":-7.628862874753395e-8}},{\"type\":\"telegraph\",\"tick\":319,\"sourceId\":2,\"attackId\":3,\"special\":\"pounce\",\"duration\":0.65,\"target\":{\"id\":1,\"x\":0,… (full values in JSON) (target ≥0.6 s; PASS); high/controlled-fixture dog cooldown between hit and next windup: [2,2,2] (target ≥2 s; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L10-high-fixtures.json",
-        "docs/reports/v3-l8l10/v3-L10-high-summary.json",
-        "docs/reports/v3-l8l10/v3-L10-low-summary.json"
+        "docs/reports/fix51-verify/receipts/L10-high-fixtures.json"
       ],
       "expected": "Dogs: 1.65× nominal player run, ≥ 0.6 s telegraph, ≤ 2 m reach, ≥ 2 s cooldown, 10 HP/bite; low, distinct from the corgi. PO approved 2026-11-28 (PO 11-20).",
       "checks": [
@@ -8837,23 +8844,21 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L10-07",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete continuous Mega maximum step: 0.333333333333378 (target 0 ≤ value ≤ 1; PASS); low/stationary continuous Mega maximum step: 0.33333333333349613 (target 0 ≤ value ≤ 1; PASS); high/complete continuous Mega maximum step: 0.4744549156440185 (target 0 ≤ value ≤ 1; PASS); high/stationary continuous Mega maximum step: 0.14399999863019852 (target 0 ≤ value ≤ 1; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not exercised on this head: real-input runs on both tiers stop in the farmstead (D7). The v1 FAIL verdict was from native clauses since fixed (tracker shows them PASS on batch210); needs a checkpoint preset run.",
+      "value": "low/complete continuous Mega maximum step: 0.333333333333378 (target 0 ≤ value ≤ 1; PASS); low/stationary continuous Mega maximum step: 0.33333333333349613 (target 0 ≤ value ≤ 1; PASS); high/complete continuous Mega maximum step: 0.4744549156440185 (target 0 ≤ value ≤ 1; PASS); high/stationary continuous Mega maximum step: 0.14399999863019852 (target 0 ≤ value ≤ 1; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
         "docs/reports/fix51-verify/receipts/L10-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L10-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L10-high-stationary.json",
-        "docs/reports/v3-l8l10/v3-L10-high-summary.json",
-        "docs/reports/v3-l8l10/v3-L10-low-summary.json"
+        "docs/reports/fix51-verify/receipts/L10-high-stationary.json"
       ],
       "expected": "Mega pursues without LOS and takes longer routes around tight alleys, fence gaps, culverts and doorways; staying still draws it in. A red pulsing minimap dot shows its real position while near, with footsteps/roars between sightings.",
       "checks": [
@@ -8947,22 +8952,115 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L10-08",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not exercised on this head: real-input runs on both tiers stop in the farmstead (D7). The v1 FAIL verdict was from native clauses since fixed (tracker shows them PASS on batch210); needs a checkpoint preset run.",
+      "value": "low/physical-framing physical five-region road framing matrix: {\"valid\":false,\"roadMatrix\":true} (target Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.; NOT CHECKED); low/physical-framing production road and finale maximal zoom clamp: {\"cap\":false,\"cells\":14,\"maximum\":2} (target Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.; NOT CHECKED); low/physical-framing reviewed night road verges clothing and natural ground-slam telegraph: {\"slam\":true,\"seen\":false,\"firstSlamTick\":453,\"startDistance\":3.4142223699859016} (target Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.; NOT CHECKED); high/physical-framing physical five-region road framing matrix: {\"valid\":false,\"roadMatrix\":true} (target Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.; NOT CHECKED); high/physical-framing production road and finale maximal zoom clamp: {\"cap\":false,\"cells\":14,\"maximum\":2} (target Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.; NOT CHECKED); high/physical-framing reviewed night road verges clothing and natural ground-slam telegraph: {\"slam\":true,\"seen\":false,\"firstSlamTick\":327,\"startDistance\":3.1659447726581975} (target Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.; NOT CHECKED)",
       "automatedComplete": false,
       "receipt": [
-        "docs/reports/v3-l8l10/v3-L10-high-summary.json",
-        "docs/reports/v3-l8l10/v3-L10-low-summary.json"
+        "docs/reports/sweep-c6/L10-08/low-physical.json.gz",
+        "docs/reports/sweep-c6/L10-08/camera-capability.json",
+        "docs/reports/sweep-c6/L10-08/review.json",
+        "docs/reports/sweep-c6/L10-08/high-physical.json.gz"
       ],
       "expected": "Road regions framed ×1.3 (verges/fields in frame), base × max zoom ≤ 2.0; not in the finale. Suit crowds readable at night, slam telegraph is a ground effect.",
-      "checks": [],
+      "checks": [
+        {
+          "id": "L10-08",
+          "clause": "physical five-region road framing matrix",
+          "tier": "low",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "valid": false,
+            "roadMatrix": true
+          },
+          "target": "Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.",
+          "receipt": "docs/reports/sweep-c6/L10-08/low-physical.json.gz",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "production road and finale maximal zoom clamp",
+          "tier": "low",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "cap": false,
+            "cells": 14,
+            "maximum": 2
+          },
+          "target": "Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.",
+          "receipt": "docs/reports/sweep-c6/L10-08/camera-capability.json",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "reviewed night road verges clothing and natural ground-slam telegraph",
+          "tier": "low",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "slam": true,
+            "seen": false,
+            "firstSlamTick": 453,
+            "startDistance": 3.4142223699859016
+          },
+          "target": "Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.",
+          "receipt": "docs/reports/sweep-c6/L10-08/review.json",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "physical five-region road framing matrix",
+          "tier": "high",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "valid": false,
+            "roadMatrix": true
+          },
+          "target": "Five current native progressed saves; actual WASD and camera0.5/1.5 plus max request; road base1.3, combined≤2.",
+          "receipt": "docs/reports/sweep-c6/L10-08/high-physical.json.gz",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "production road and finale maximal zoom clamp",
+          "tier": "high",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "cap": false,
+            "cells": 14,
+            "maximum": 2
+          },
+          "target": "Actual View, both gun and rocket, all five roads/corridor/finale; base1.3 roads,1 elsewhere, base×maxzoom≤2.",
+          "receipt": "docs/reports/sweep-c6/L10-08/camera-capability.json",
+          "level": "L10"
+        },
+        {
+          "id": "L10-08",
+          "clause": "reviewed night road verges clothing and natural ground-slam telegraph",
+          "tier": "high",
+          "policy": "physical-framing",
+          "status": "NOT CHECKED",
+          "value": {
+            "slam": true,
+            "seen": false,
+            "firstSlamTick": 327,
+            "startDistance": 3.1659447726581975
+          },
+          "target": "Every actual frame personally reviewed; verges/fields, night clothing, native ground-slam six/twelve-tick strip, exact same attack ID/ground-ring shape and normal finale base.",
+          "receipt": "docs/reports/sweep-c6/L10-08/review.json",
+          "level": "L10"
+        }
+      ],
       "historical": {
         "id": "L10-08",
         "level": "L10",
@@ -9010,23 +9108,21 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L10-09",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete natural hangar handoff restores full selectable arsenal: true (target exactly the ten issued hangar weapons present in LEFT/RIGHT racks; PASS); low/stationary natural hangar handoff restores full selectable arsenal: true (target exactly the ten issued hangar weapons present in LEFT/RIGHT racks; NOT CHECKED); high/complete natural hangar handoff restores full selectable arsenal: true (target exactly the ten issued hangar weapons present in LEFT/RIGHT racks; PASS); high/stationary natural hangar handoff restores full selectable arsenal: true (target exactly the ten issued hangar weapons present in LEFT/RIGHT racks; NOT CHECKED) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not exercised on this head: real-input runs on both tiers stop in the farmstead (D7). The v1 FAIL verdict was from native clauses since fixed (tracker shows them PASS on batch210); needs a checkpoint preset run.",
+      "value": "low/complete natural hangar handoff restores full selectable arsenal: true (target exactly the ten issued hangar weapons present in LEFT/RIGHT racks; PASS); low/stationary natural hangar handoff restores full selectable arsenal: true (target exactly the ten issued hangar weapons present in LEFT/RIGHT racks; NOT CHECKED); high/complete natural hangar handoff restores full selectable arsenal: true (target exactly the ten issued hangar weapons present in LEFT/RIGHT racks; PASS); high/stationary natural hangar handoff restores full selectable arsenal: true (target exactly the ten issued hangar weapons present in LEFT/RIGHT racks; NOT CHECKED)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
         "docs/reports/fix51-verify/receipts/L10-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L10-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L10-high-stationary.json",
-        "docs/reports/v3-l8l10/v3-L10-high-summary.json",
-        "docs/reports/v3-l8l10/v3-L10-low-summary.json"
+        "docs/reports/fix51-verify/receipts/L10-high-stationary.json"
       ],
       "expected": "Sealed hangar is a safe space with Dr. Elena Voss, Sgt. Ruiz, researchers, Sam (Private Reyes if Sam died) and two guards; lab containers, quarantine tents, generators and emergency lights. Cure handoff is indoors. Voss explains that the sample came from the campus, the container failed, and the dispersal complex is two kilometres east. No infected spawn inside. The hangar issues machete, handgun, shotgun, assault rifle, hunting rifle, nail gun, flamethrower, rocket launcher, molotov and pipe bomb. The canister stays a visible zero-slot backpack item with no movement penalty.",
       "checks": [
@@ -9116,8 +9212,8 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -9384,22 +9480,20 @@
         "notes": "Native routes and controlled boundary/minigun fixtures; no browser timing claim.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L10-11",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":62.4,\"playerWindups\":1,\"groupWindups\":0,\"attacksPerMinute\":0.9615384615384616} (target nonzero player windups in each combat policy; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/complete bounded final assault crowd peak: null (target 1 ≤ value ≤ 14; NOT CHECKED); low/stationary combat hard rule on actual player windups: {\"seconds\":62.45,\"playerWindups\":205,\"groupWindups\":0,\"attacksPerMinute\":196.95756605284228} (target nonzero player windups in each combat policy; PASS); low/stationary real player/group windups per minute: 196.95756605284228 (target 8 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary hold player windups per minute: 196.95756605284228 (target 8 ≤ value ≤ Infinity; PASS); low/stationary hold bounded-path reachable share: 100 (target 90 ≤ value ≤ 100; PASS); low/stationary bounded final assault crowd peak: 14 (target 1 ≤ value ≤ 14; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":62.416666666666664,\"playerWindups\":17,\"groupWindups\":0,\"attacksPerMinute\":16.341789052069426} (target nonzero player windups in each combat policy; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/complete bounded final assault crowd peak: null (target 1 ≤ value ≤ 22; NOT CHECKED); high/stationary combat hard rule on actual player windups: {\"seconds\":63.1,\"playerWindups\":290,\"groupWindups\":0,\"attacksPerMinute\":275.7527733755943} (target nonzero player windups in each combat policy; PASS); high/stationary real player/group windups per minute: 275.7527733755943 (target 8 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/stationary hold player windups per minute: 275.7527733755943 (target 8 ≤ value ≤ Infinity; PASS); high/stationary hold bounded-path reachable share: 100 (target 90 ≤ value ≤ 100; PASS); high/stationary bounded final assault crowd peak: 21 (target 1 ≤ value ≤ 22; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not exercised on this head: real-input runs on both tiers stop in the farmstead (D7). The v1 FAIL verdict was from native clauses since fixed (tracker shows them PASS on batch210); needs a checkpoint preset run.",
+      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":62.4,\"playerWindups\":1,\"groupWindups\":0,\"attacksPerMinute\":0.9615384615384616} (target nonzero player windups in each combat policy; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/complete bounded final assault crowd peak: null (target 1 ≤ value ≤ 14; NOT CHECKED); low/stationary combat hard rule on actual player windups: {\"seconds\":62.45,\"playerWindups\":205,\"groupWindups\":0,\"attacksPerMinute\":196.95756605284228} (target nonzero player windups in each combat policy; PASS); low/stationary real player/group windups per minute: 196.95756605284228 (target 8 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary hold player windups per minute: 196.95756605284228 (target 8 ≤ value ≤ Infinity; PASS); low/stationary hold bounded-path reachable share: 100 (target 90 ≤ value ≤ 100; PASS); low/stationary bounded final assault crowd peak: 14 (target 1 ≤ value ≤ 14; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":62.416666666666664,\"playerWindups\":17,\"groupWindups\":0,\"attacksPerMinute\":16.341789052069426} (target nonzero player windups in each combat policy; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/complete bounded final assault crowd peak: null (target 1 ≤ value ≤ 22; NOT CHECKED); high/stationary combat hard rule on actual player windups: {\"seconds\":63.1,\"playerWindups\":290,\"groupWindups\":0,\"attacksPerMinute\":275.7527733755943} (target nonzero player windups in each combat policy; PASS); high/stationary real player/group windups per minute: 275.7527733755943 (target 8 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/stationary hold player windups per minute: 275.7527733755943 (target 8 ≤ value ≤ Infinity; PASS); high/stationary hold bounded-path reachable share: 100 (target 90 ≤ value ≤ 100; PASS); high/stationary bounded final assault crowd peak: 21 (target 1 ≤ value ≤ 22; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-complete.json",
         "docs/reports/fix51-verify/receipts/L10-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L10-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L10-high-stationary.json",
-        "docs/reports/v3-l8l10/v3-L10-high-summary.json",
-        "docs/reports/v3-l8l10/v3-L10-low-summary.json"
+        "docs/reports/fix51-verify/receipts/L10-high-stationary.json"
       ],
       "expected": "Final assault only: **at most 22 high / 14 low, small waves from three directions with breathers** living ordinary infected; stationary ground policy: reachable ≥ 90 %, infected attacks on player ≥ 8/min. Reinforcements continue through charging and the Mega fight. The same stalker walks into the arena; no replacement or teleport.",
       "checks": [
@@ -9663,21 +9757,19 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L10-12",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/controlled-fixture Mega world bar shown after cure installation: true (target pursuing Mega bar shown after cure; PASS); low/controlled-fixture every damaging returned weapon hurts finale Mega: [{\"id\":\"weapon.machete\",\"amount\":45},{\"id\":\"weapon.handgun\",\"amount\":20},{\"id\":\"weapon.shotgun\",\"amount\":240},{\"id\":\"weapon.assault-rifle\",\"amount\":26},{\"id\":\"weapon.hunting-rifle\",\"amount\":300},{\"id\":\"weapon.nail-gun\",\"amount\":14},{\"id\":\"weapon.flamethrower\",\"amount\":4.5},{\"id\":\"weapon.rocket-launcher\",\"amount\":300},{\"id\":\"weapon.molotov\",\"amount\":90},{\"id\":\"weapon.pipe-bomb\",\"amount\":270}] (target positive actual production damage for every damaging hangar weapon; PASS); low/controlled-fixture Mega direct rocket9/10 HP threshold: {\"hp\":3000,\"remaining\":[2700,2400,2100,1800,1500,1200,900,600,300,0]} (target survives9; dies on10; PASS); high/controlled-fixture Mega world bar shown after cure installation: true (target pursuing Mega bar shown after cure; PASS); high/controlled-fixture every damaging returned weapon hurts finale Mega: [{\"id\":\"weapon.machete\",\"amount\":45},{\"id\":\"weapon.handgun\",\"amount\":20},{\"id\":\"weapon.shotgun\",\"amount\":240},{\"id\":\"weapon.assault-rifle\",\"amount\":26},{\"id\":\"weapon.hunting-rifle\",\"amount\":300},{\"id\":\"weapon.nail-gun\",\"amount\":14},{\"id\":\"weapon.flamethrower\",\"amount\":4.5},{\"id\":\"weapon.rocket-launcher\",\"amount\":300},{\"id\":\"weapon.molotov\",\"amount\":90},{\"id\":\"weapon.pipe-bomb\",\"amount\":270}] (target positive actual production damage for every damaging hangar weapon; PASS); high/controlled-fixture Mega direct rocket9/10 HP threshold: {\"hp\":3000,\"remaining\":[2700,2400,2100,1800,1500,1200,900,600,300,0]} (target survives9; dies on10; PASS) Manual review P (v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)): Not exercised on this head: real-input runs on both tiers stop in the farmstead (D7). The v1 FAIL verdict was from native clauses since fixed (tracker shows them PASS on batch210); needs a checkpoint preset run.",
+      "value": "low/controlled-fixture Mega world bar shown after cure installation: true (target pursuing Mega bar shown after cure; PASS); low/controlled-fixture every damaging returned weapon hurts finale Mega: [{\"id\":\"weapon.machete\",\"amount\":45},{\"id\":\"weapon.handgun\",\"amount\":20},{\"id\":\"weapon.shotgun\",\"amount\":240},{\"id\":\"weapon.assault-rifle\",\"amount\":26},{\"id\":\"weapon.hunting-rifle\",\"amount\":300},{\"id\":\"weapon.nail-gun\",\"amount\":14},{\"id\":\"weapon.flamethrower\",\"amount\":4.5},{\"id\":\"weapon.rocket-launcher\",\"amount\":300},{\"id\":\"weapon.molotov\",\"amount\":90},{\"id\":\"weapon.pipe-bomb\",\"amount\":270}] (target positive actual production damage for every damaging hangar weapon; PASS); low/controlled-fixture Mega direct rocket9/10 HP threshold: {\"hp\":3000,\"remaining\":[2700,2400,2100,1800,1500,1200,900,600,300,0]} (target survives9; dies on10; PASS); high/controlled-fixture Mega world bar shown after cure installation: true (target pursuing Mega bar shown after cure; PASS); high/controlled-fixture every damaging returned weapon hurts finale Mega: [{\"id\":\"weapon.machete\",\"amount\":45},{\"id\":\"weapon.handgun\",\"amount\":20},{\"id\":\"weapon.shotgun\",\"amount\":240},{\"id\":\"weapon.assault-rifle\",\"amount\":26},{\"id\":\"weapon.hunting-rifle\",\"amount\":300},{\"id\":\"weapon.nail-gun\",\"amount\":14},{\"id\":\"weapon.flamethrower\",\"amount\":4.5},{\"id\":\"weapon.rocket-launcher\",\"amount\":300},{\"id\":\"weapon.molotov\",\"amount\":90},{\"id\":\"weapon.pipe-bomb\",\"amount\":270}] (target positive actual production damage for every damaging hangar weapon; PASS); high/controlled-fixture Mega direct rocket9/10 HP threshold: {\"hp\":3000,\"remaining\":[2700,2400,2100,1800,1500,1200,900,600,300,0]} (target survives9; dies on10; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L10-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L10-high-fixtures.json",
-        "docs/reports/v3-l8l10/v3-L10-high-summary.json",
-        "docs/reports/v3-l8l10/v3-L10-low-summary.json"
+        "docs/reports/fix51-verify/receipts/L10-high-fixtures.json"
       ],
       "expected": "The Mega shows its HP bar once the cure is installed. Mounted shield/platform protect the courier, crowds climb only the stairs, gun shreds crowds and occasional dismount clears stair pressure. Returned arsenal and cover make the encounter survivable; it is killable at the dispersal complex. PO approved 2026-11-28.",
       "checks": [
@@ -9905,8 +9997,8 @@
           }
         ],
         "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -10155,7 +10247,7 @@
         "notes": "Low initial attempt used a pre-charge seed and correctly did not release; corrected producer snapshots active release with charge 3600. Four cited images opened.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -10493,7 +10585,7 @@
         "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
         "sourceDigest": "75720d4df4ad59ad1814e1cda498bc4620d28edfa0298106dd53315c5f2fba05",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -13346,7 +13438,7 @@
         "notes": "Measured boss-state mismatch; other regional coverage incomplete. Receipts produced at a72c2770; intervening main changes only reports, with no src, public, layouts or acceptance-tool changes.",
         "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     }
   ]

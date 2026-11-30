@@ -1,11 +1,11 @@
 {
   "version": 2,
   "level": "L1",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "observerHash": "add6b8b942c3ab63564ce31488ead47bdb221d78a00bdd8263186c83167b6418",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
-  "generatedAt": "2026-11-29T17:06:22.998Z",
+  "generatedAt": "2026-11-30T07:19:50.237Z",
   "policies": [
     {
       "tier": "low",
@@ -161,7 +161,7 @@
         "notes": "One valid counterexample rejects the universal six-second gate. No claim that later shared-load slow timings qualify. Confirmation PASS and lack of continuous sampling for initial cell are explicitly disclosed.\n[perf-quiet 2026-11-29, head 1f665b32] Worst per config (QA build): WebGL2 high L10 cold 6358 ms, WebGL2 low L10 cold 6441 ms (warm 6.28-6.33 s), WebGPU low L10 cold 6074 ms, WebGPU high L9 cold 7555 ms (one outlier; public build resample 3923 ms). Public build: L10 WebGL2 high 6208 / low 6393 ms cold, WebGPU high 5875, WebGPU low 5975 ms. Every other level is <= 4.9 s. Measured on head 1f665b32, headless Metal, 1600x900, load < 3.",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -218,7 +218,7 @@
         "notes": "[perf-quiet 2026-11-29, head 1f665b32] All nine edges measured per backend x tier with the existing campaign-handover profiler, but on the in-repo preset saves (L<n>-default entering save), because the archived final-e2e completion saves no longer exist (see tools/perf/campaign-handover-preset.ts). A real outgoing save with a damaged carrier/roster may be slower. Edges L1>L2 .. L8>L9 are 1.8-4.2 s.",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -289,7 +289,7 @@
         "notes": "[perf-quiet 2026-11-29, head 1f665b32] No frame > 200 ms in any measured playable interval: first 10 s of WASD movement after every load (120 samples, max 133.4 ms), full L1 (4 configs, max 166.7 ms WebGPU high tick 1114), full L3 (high 116.7, low 49.9), L5 and L10 9-min samples (max 50 / 133.3 ms), L7 launcher pickup and first rocket (8 runs, max 33.4 ms). Individually timed first pickup/equip/shot was only isolated for the L7 rocket; bat pickup in L1 and the L3 weapon actions sit inside the full-level runs (L3 low max 49.9 ms).",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -354,14 +354,14 @@
         "notes": "[perf-quiet 2026-11-29, head 1f665b32] Objective-change windows (+-1 s) in the real-input runs: L1 all four configs <= 16.8 ms incl. the accident/blast window (delivered -> weapon objective, ~950 frames, max 16.8 ms); L3 <= 16.8 ms (low 33.4 at the checkpoint objective); L5 <= 33.4 ms; L10 <= 50.0 ms (restricted-zone objective, 50.0 = accepted quantisation). Frames > 50 ms that are NOT at a scripted transition: L1 high WebGL2+WebGPU ~tick 7170-7240 (116.8/83.4, fire-station approach, both backends), L3 high ticks 7234-7625 (<=116.7), L10 high ticks 995/2828 (100/133), L10 low 83.3 x4. Power-off, crash, gate-close and breach transitions were not reached or timed in these runs.",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "G-05",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete native concurrent infected peak (no frame/performance measurement): 30 (target 0 ≤ value ≤ 100; PASS); low/stationary native concurrent infected peak (no frame/performance measurement): 5 (target 0 ≤ value ≤ 100; PASS); high/complete native concurrent infected peak (no frame/performance measurement): 56 (target 0 ≤ value ≤ 200; PASS); high/stationary native concurrent infected peak (no frame/performance measurement): 5 (target 0 ≤ value ≤ 200; PASS)",
+      "value": "low/complete native concurrent infected peak (no frame/performance measurement): 30 (target 0 ≤ value ≤ 100; PASS); low/stationary native concurrent infected peak (no frame/performance measurement): 5 (target 0 ≤ value ≤ 100; PASS); high/complete native concurrent infected peak (no frame/performance measurement): 60 (target 0 ≤ value ≤ 200; PASS); high/stationary native concurrent infected peak (no frame/performance measurement): 5 (target 0 ≤ value ≤ 200; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
@@ -400,7 +400,7 @@
           "tier": "high",
           "policy": "complete",
           "status": "PASS",
-          "value": 56,
+          "value": 60,
           "target": "0 ≤ value ≤ 200",
           "receipt": "docs/reports/fix51-verify/receipts/L1-high-complete.json"
         },
@@ -461,7 +461,7 @@
         "notes": "[perf-quiet 2026-11-29, head 1f665b32] Frame p95 from the real-input runs (all playable frames): high 16.8 ms (L1 x2, L3, L10), 16.7 ms (L5); low 16.7 ms (all). Frame-time share only; draw calls, triangles, heap and sim p95 are not measured here; infected-count clause came from earlier receipts. 16.8 vs 16.7 ms is vsync quantisation.",
         "sourceDigest": "6ff72e4a8891ebdbf1fae029749a880633009903567b17bf88cc33393bae1fdb",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -528,7 +528,7 @@
         "notes": "PO: inspect low-L7-east-perimeter-z0.5.png at player center and the retained L1 Annex doorstep frame. Decide whether the stride/overlap reads as a coherent body. This is a visual-readability P, not a claim of a measured detached limb.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -597,14 +597,14 @@
         "notes": "The silhouette mechanism is directly measured and visibly reviewed. Pose-camera duplicate zoom requests and rejected APC fixture are excluded from additional coverage claims.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "G-08",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete fixed anchor positions during the observed native route: {\"anchors\":[{\"id\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5,\"samples\":927,\"maxDisplacement\":0},{\"id\":\"lab-door\",\"x\":66,\"z\":-12.3,\"samples\":2398,\"maxDisplacement\":0},{\"id\":\"garage-door\",\"x\":22.8,\"z\":36.699999999999996,\"samples\":966,\"maxDisplacement\":0},{\"id\":\"fire-bay-trigger\",\"x\":-76.6,\"z\":41.27,\"samples\":1483,\"maxDisplacement\":0}],\"changes\":[{\"tick\":1,\"step\":\"pickup\",\"marker\":\"parcel-counter\",\"x\":-37.… (full values in JSON) (target fixed action points; reused gate/boss anchors require a position trajectory; PASS); low/stationary fixed anchor positions during the observed native route: {\"anchors\":[{\"id\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5,\"samples\":927,\"maxDisplacement\":0},{\"id\":\"lab-door\",\"x\":66,\"z\":-12.3,\"samples\":2398,\"maxDisplacement\":0},{\"id\":\"garage-door\",\"x\":22.8,\"z\":36.699999999999996,\"samples\":17435,\"maxDisplacement\":0}],\"changes\":[{\"tick\":1,\"step\":\"pickup\",\"marker\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5},{\"tick\":928,\"step\":\"deliver\",\"marker\":\"lab-door\",\"x\":66,\"z\":-12.3}… (full values in JSON) (target fixed action points; reused gate/boss anchors require a position trajectory; PASS); high/complete fixed anchor positions during the observed native route: {\"anchors\":[{\"id\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5,\"samples\":927,\"maxDisplacement\":0},{\"id\":\"lab-door\",\"x\":66,\"z\":-12.3,\"samples\":2398,\"maxDisplacement\":0},{\"id\":\"garage-door\",\"x\":22.8,\"z\":36.699999999999996,\"samples\":966,\"maxDisplacement\":0},{\"id\":\"fire-bay-trigger\",\"x\":-76.6,\"z\":41.27,\"samples\":1472,\"maxDisplacement\":0}],\"changes\":[{\"tick\":1,\"step\":\"pickup\",\"marker\":\"parcel-counter\",\"x\":-37.… (full values in JSON) (target fixed action points; reused gate/boss anchors require a position trajectory; PASS); high/stationary fixed anchor positions during the observed native route: {\"anchors\":[{\"id\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5,\"samples\":927,\"maxDisplacement\":0},{\"id\":\"lab-door\",\"x\":66,\"z\":-12.3,\"samples\":2398,\"maxDisplacement\":0},{\"id\":\"garage-door\",\"x\":22.8,\"z\":36.699999999999996,\"samples\":17435,\"maxDisplacement\":0}],\"changes\":[{\"tick\":1,\"step\":\"pickup\",\"marker\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5},{\"tick\":928,\"step\":\"deliver\",\"marker\":\"lab-door\",\"x\":66,\"z\":-12.3}… (full values in JSON) (target fixed action points; reused gate/boss anchors require a position trajectory; PASS)",
+      "value": "low/complete fixed anchor positions during the observed native route: {\"anchors\":[{\"id\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5,\"samples\":927,\"maxDisplacement\":0},{\"id\":\"lab-door\",\"x\":66,\"z\":-12.3,\"samples\":2398,\"maxDisplacement\":0},{\"id\":\"garage-door\",\"x\":22.8,\"z\":36.699999999999996,\"samples\":966,\"maxDisplacement\":0},{\"id\":\"fire-bay-trigger\",\"x\":-76.6,\"z\":41.27,\"samples\":1472,\"maxDisplacement\":0}],\"changes\":[{\"tick\":1,\"step\":\"pickup\",\"marker\":\"parcel-counter\",\"x\":-37.… (full values in JSON) (target fixed action points; reused gate/boss anchors require a position trajectory; PASS); low/stationary fixed anchor positions during the observed native route: {\"anchors\":[{\"id\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5,\"samples\":927,\"maxDisplacement\":0},{\"id\":\"lab-door\",\"x\":66,\"z\":-12.3,\"samples\":2398,\"maxDisplacement\":0},{\"id\":\"garage-door\",\"x\":22.8,\"z\":36.699999999999996,\"samples\":17435,\"maxDisplacement\":0}],\"changes\":[{\"tick\":1,\"step\":\"pickup\",\"marker\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5},{\"tick\":928,\"step\":\"deliver\",\"marker\":\"lab-door\",\"x\":66,\"z\":-12.3}… (full values in JSON) (target fixed action points; reused gate/boss anchors require a position trajectory; PASS); high/complete fixed anchor positions during the observed native route: {\"anchors\":[{\"id\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5,\"samples\":927,\"maxDisplacement\":0},{\"id\":\"lab-door\",\"x\":66,\"z\":-12.3,\"samples\":2398,\"maxDisplacement\":0},{\"id\":\"garage-door\",\"x\":22.8,\"z\":36.699999999999996,\"samples\":966,\"maxDisplacement\":0},{\"id\":\"fire-bay-trigger\",\"x\":-76.6,\"z\":41.27,\"samples\":1472,\"maxDisplacement\":0}],\"changes\":[{\"tick\":1,\"step\":\"pickup\",\"marker\":\"parcel-counter\",\"x\":-37.… (full values in JSON) (target fixed action points; reused gate/boss anchors require a position trajectory; PASS); high/stationary fixed anchor positions during the observed native route: {\"anchors\":[{\"id\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5,\"samples\":927,\"maxDisplacement\":0},{\"id\":\"lab-door\",\"x\":66,\"z\":-12.3,\"samples\":2398,\"maxDisplacement\":0},{\"id\":\"garage-door\",\"x\":22.8,\"z\":36.699999999999996,\"samples\":17435,\"maxDisplacement\":0}],\"changes\":[{\"tick\":1,\"step\":\"pickup\",\"marker\":\"parcel-counter\",\"x\":-37.8,\"z\":-37.5},{\"tick\":928,\"step\":\"deliver\",\"marker\":\"lab-door\",\"x\":66,\"z\":-12.3}… (full values in JSON) (target fixed action points; reused gate/boss anchors require a position trajectory; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
@@ -648,7 +648,7 @@
                 "id": "fire-bay-trigger",
                 "x": -76.6,
                 "z": 41.27,
-                "samples": 1483,
+                "samples": 1472,
                 "maxDisplacement": 0
               }
             ],
@@ -694,7 +694,7 @@
                 "z": 41.27
               },
               {
-                "tick": 6615,
+                "tick": 6604,
                 "step": "",
                 "marker": null
               }
@@ -968,7 +968,7 @@
         "notes": "PO decision: should the Kill-the-Mega objective ring follow the physically moving boss, or stay at the dispersal arena under the fixed-destination rule? Exact thing: cure-mega in L10/mega, source LevelTenFinale.update;510.898m observed span. L6 handoffs use fixed actionable gate spots, with the exit-platform fallback. This P concerns the moving target design, not missing performance evidence.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -1025,7 +1025,7 @@
         "notes": "PO: approve native story-camera zoom clamping and temporary direction-pin suppression while destination text remains. Retained exact full-size frames: L1-high/captures/accept-L1-deliver-t1030-high-z1.jpg (actual1.5) and accept-L1-escape-t5237-high-z1.jpg (actual1). Original firestation photo was inspected and then archived during raw cleanup; its digest/state remain in the receipt. No full five-step zoom1 PASS is claimed. Additional current-observer complete low repeat retains firestation-t6608-low-z1.jpg: requested zoom1, actual camera zoom/targetZoom1.5 at tick6609, fixed story framing. This supplies a new exact fire-station PO comparison; it does not claim unclamped zoom1 coverage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -1176,7 +1176,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -1347,7 +1347,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -1441,7 +1441,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -1552,7 +1552,7 @@
               },
               {
                 "key": "step/firestation|phase/spread",
-                "escortTicks": 1363,
+                "escortTicks": 1352,
                 "stationaryFarTicks": 0,
                 "arenaWaitTicks": 0
               },
@@ -1563,14 +1563,14 @@
                 "arenaWaitTicks": 0
               }
             ],
-            "escortTicks": 6100,
+            "escortTicks": 6089,
             "stationaryFarTicks": 1003,
             "arenaWaitTicks": 0,
-            "upperBoundPercent": 16.442622950819672,
+            "upperBoundPercent": 16.47232714731483,
             "followers": [
               {
                 "id": 83,
-                "escortTicks": 6100,
+                "escortTicks": 6089,
                 "stationaryFarTicks": 1003
               }
             ],
@@ -1645,7 +1645,7 @@
               {
                 "key": "step/weapon|phase/spread",
                 "samples": 33,
-                "p50GapM": 3.030538580213744,
+                "p50GapM": 3.468753225085793,
                 "p90GapM": 15.11385541026279,
                 "maxGapM": 16.74304852828795,
                 "waitingTicks": 0,
@@ -1662,19 +1662,26 @@
               {
                 "key": "step/firestation|phase/spread",
                 "samples": 45,
-                "p50GapM": 2.028654297625082,
-                "p90GapM": 13.995959492477834,
-                "maxGapM": 16.674615757629482,
+                "p50GapM": 6.370386170732575,
+                "p90GapM": 17.41546183295152,
+                "maxGapM": 20.56148349701164,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
-                "stuckFollowers": []
+                "stuckFollowers": [
+                  {
+                    "id": 83,
+                    "maxSeconds": 0.03333333333333333,
+                    "geometryContactTicks": 3,
+                    "bodyContactTicks": 0
+                  }
+                ]
               },
               {
                 "key": "phase/run-out",
                 "samples": 10,
-                "p50GapM": 1.2650000000000048,
-                "p90GapM": 1.2650000000000048,
-                "maxGapM": 1.2650000000000048,
+                "p50GapM": 1.265000000000001,
+                "p90GapM": 1.265000000000001,
+                "maxGapM": 1.265000000000001,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
                 "stuckFollowers": []
@@ -1888,9 +1895,9 @@
               {
                 "key": "step/firestation|phase/spread",
                 "samples": 45,
-                "p50GapM": 2.045482075213706,
-                "p90GapM": 16.00795382770822,
-                "maxGapM": 25.22051808530511,
+                "p50GapM": 1.9623223437040695,
+                "p90GapM": 2.6722362280603713,
+                "maxGapM": 3.1439068938265504,
                 "waitingTicks": 0,
                 "backtrackTicks": 0,
                 "stuckFollowers": []
@@ -1974,7 +1981,7 @@
         "notes": "Fresh complete native low/high, seeds1–3. Strict measured individual speed failures establish the global FAIL; no large visible babysitting or causal waiting failure is inferred from pace or stationary upper bounds.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -2086,7 +2093,7 @@
         "notes": "Fresh visual counterexample, not a PO taste deferral. No pile-height PASS is inferred from placement lift alone.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -2139,7 +2146,7 @@
         "notes": "Production courier/input/attack systems in an explicit isolated presentation fixture. Physical Playwright keys and pointer only; no injected input frames. Aim assist disabled for the test.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -2236,7 +2243,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -2296,7 +2303,7 @@
         "notes": "PO: judge whether woman-B aftermath wander reads as a walking infected or an exaggerated crouch. Exact evidence: test-results/final-g/G-17/body-strips.jpg, wander0–7 against chase0–7; original wander4 retained. The prior setup rejected a high-page→low-tier swap and is excluded from qualification.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -2353,14 +2360,14 @@
         "notes": "Explicit isolated perception fixtures, with courier/escort placement and paused director disclosed. Not a damage/difficulty or full-campaign console qualification. Prior finite-focus counterexample is freshly retested.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "G-19",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete corgi health and real infected attack targets: {\"ids\":[83],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":6915} (target health fraction=1; zero target windups and damaging hits; PASS); low/stationary corgi health and real infected attack targets: {\"ids\":[83],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":21600} (target health fraction=1; zero target windups and damaging hits; PASS); high/complete corgi health and real infected attack targets: {\"ids\":[83],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":6904} (target health fraction=1; zero target windups and damaging hits; PASS); high/stationary corgi health and real infected attack targets: {\"ids\":[83],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":21600} (target health fraction=1; zero target windups and damaging hits; PASS)",
+      "value": "low/complete corgi health and real infected attack targets: {\"ids\":[83],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":6904} (target health fraction=1; zero target windups and damaging hits; PASS); low/stationary corgi health and real infected attack targets: {\"ids\":[83],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":21600} (target health fraction=1; zero target windups and damaging hits; PASS); high/complete corgi health and real infected attack targets: {\"ids\":[83],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":6904} (target health fraction=1; zero target windups and damaging hits; PASS); high/stationary corgi health and real infected attack targets: {\"ids\":[83],\"targeted\":0,\"hit\":0,\"minimumHealthFraction\":1,\"samples\":21600} (target health fraction=1; zero target windups and damaging hits; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
@@ -2384,7 +2391,7 @@
             "targeted": 0,
             "hit": 0,
             "minimumHealthFraction": 1,
-            "samples": 6915
+            "samples": 6904
           },
           "target": "health fraction=1; zero target windups and damaging hits",
           "receipt": "docs/reports/fix51-verify/receipts/L1-low-complete.json"
@@ -2517,14 +2524,14 @@
         "notes": "PASS applies to measured health/target/bar/clearance/closure clauses. Hidden seated passengers are intentional and do not render embedded in the hull. No new game code or geometry fixes. Earlier APC setup rejection does not qualify boarding; actual production route provides that evidence. Later low L10 follow lag is separately recorded under G27; exact full-footprint static query remains clear despite nav blockage.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "G-20",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete engaged run-out duration and invulnerability: {\"tick\":6615,\"until\":6915,\"minimumInvulnerableUntil\":6915} (target 300 ticks ±1; invulnerability through deadline; PASS); low/stationary engaged run-out duration and invulnerability: null (target 300 ticks ±1; invulnerability through deadline; NOT CHECKED); high/complete engaged run-out duration and invulnerability: {\"tick\":6604,\"until\":6904,\"minimumInvulnerableUntil\":6904} (target 300 ticks ±1; invulnerability through deadline; PASS); high/stationary engaged run-out duration and invulnerability: null (target 300 ticks ±1; invulnerability through deadline; NOT CHECKED)",
+      "value": "low/complete engaged run-out duration and invulnerability: {\"tick\":6604,\"until\":6904,\"minimumInvulnerableUntil\":6904} (target 300 ticks ±1; invulnerability through deadline; PASS); low/stationary engaged run-out duration and invulnerability: null (target 300 ticks ±1; invulnerability through deadline; NOT CHECKED); high/complete engaged run-out duration and invulnerability: {\"tick\":6604,\"until\":6904,\"minimumInvulnerableUntil\":6904} (target 300 ticks ±1; invulnerability through deadline; PASS); high/stationary engaged run-out duration and invulnerability: null (target 300 ticks ±1; invulnerability through deadline; NOT CHECKED)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
@@ -2542,9 +2549,9 @@
           "policy": "complete",
           "status": "PASS",
           "value": {
-            "tick": 6615,
-            "until": 6915,
-            "minimumInvulnerableUntil": 6915
+            "tick": 6604,
+            "until": 6904,
+            "minimumInvulnerableUntil": 6904
           },
           "target": "300 ticks ±1; invulnerability through deadline",
           "receipt": "docs/reports/fix51-verify/receipts/L1-low-complete.json"
@@ -2627,14 +2634,14 @@
         "notes": "Fixture setup is explicit; full campaign routes are separate. The cap-safe L5 producer is retained; the original setup errors remain in the first receipt.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "G-21",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/checkpoint-death-fixture mortal checkpoint restore at L1/accident: {\"checkpoint\":\"accident\",\"contract\":\"live world preserved (E19 PO 10-07 / E22-AC17)\",\"snapshotSha256\":\"8c9ce5a5e7f66ad4e73d4afe1dd98f8a99c222106b71e2dd8fbd40093f66c975\",\"damage\":100,\"expected\":{\"id\":\"accident\",\"anchor\":{\"x\":23.1,\"y\":0.7099999785423279,\"z\":38.289,\"yaw\":1.7436178114407177},\"gates\":{\"fire-shutter\":false},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickup… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; live racks/gates/follower HP/pickups preserved; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L1/bat: {\"checkpoint\":\"bat\",\"contract\":\"live world preserved (E19 PO 10-07 / E22-AC17)\",\"snapshotSha256\":\"715b2cee9bd1f8d06a6cc359343eb39473b24292f420faa553427a4a07150f8c\",\"damage\":100,\"expected\":{\"id\":\"bat\",\"anchor\":{\"x\":23.257389068603516,\"y\":0.9649999737739563,\"z\":37.310020446777344,\"yaw\":2.288187321807013},\"gates\":{\"fire-shutter\":false},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"follow… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; live racks/gates/follower HP/pickups preserved; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L1/accident: {\"checkpoint\":\"accident\",\"contract\":\"live world preserved (E19 PO 10-07 / E22-AC17)\",\"snapshotSha256\":\"a5fb3e8b43e4b8bb3f23bc4e664a3f16c8993d150b4ea854d619429df60364ef\",\"damage\":100,\"expected\":{\"id\":\"accident\",\"anchor\":{\"x\":23.1,\"y\":0.7099999785423279,\"z\":38.289,\"yaw\":1.7436178114407177},\"gates\":{\"fire-shutter\":false},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickup… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; live racks/gates/follower HP/pickups preserved; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L1/bat: {\"checkpoint\":\"bat\",\"contract\":\"live world preserved (E19 PO 10-07 / E22-AC17)\",\"snapshotSha256\":\"b2d5e386bcdbca6c59c43e89fbfc381965753c001a6c9eb829e50eb65506a12a\",\"damage\":100,\"expected\":{\"id\":\"bat\",\"anchor\":{\"x\":23.257389068603516,\"y\":0.9649999737739563,\"z\":37.310020446777344,\"yaw\":-1.73019971715733},\"gates\":{\"fire-shutter\":false},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"follow… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; live racks/gates/follower HP/pickups preserved; PASS)",
+      "value": "low/checkpoint-death-fixture mortal checkpoint restore at L1/accident: {\"checkpoint\":\"accident\",\"contract\":\"live world preserved (E19 PO 10-07 / E22-AC17)\",\"snapshotSha256\":\"8c9ce5a5e7f66ad4e73d4afe1dd98f8a99c222106b71e2dd8fbd40093f66c975\",\"damage\":100,\"expected\":{\"id\":\"accident\",\"anchor\":{\"x\":23.1,\"y\":0.7099999785423279,\"z\":38.289,\"yaw\":1.7436178114407177},\"gates\":{\"fire-shutter\":false},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickup… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; live racks/gates/follower HP/pickups preserved; PASS); low/checkpoint-death-fixture mortal checkpoint restore at L1/bat: {\"checkpoint\":\"bat\",\"contract\":\"live world preserved (E19 PO 10-07 / E22-AC17)\",\"snapshotSha256\":\"4b44418a50d87ea8e2fc0ec915461b536dfe41d982762957a424d3ae2c086163\",\"damage\":100,\"expected\":{\"id\":\"bat\",\"anchor\":{\"x\":23.257389068603516,\"y\":0.9649999737739563,\"z\":37.310020446777344,\"yaw\":-1.73019971715733},\"gates\":{\"fire-shutter\":false},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"follow… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; live racks/gates/follower HP/pickups preserved; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L1/accident: {\"checkpoint\":\"accident\",\"contract\":\"live world preserved (E19 PO 10-07 / E22-AC17)\",\"snapshotSha256\":\"a5fb3e8b43e4b8bb3f23bc4e664a3f16c8993d150b4ea854d619429df60364ef\",\"damage\":100,\"expected\":{\"id\":\"accident\",\"anchor\":{\"x\":23.1,\"y\":0.7099999785423279,\"z\":38.289,\"yaw\":1.7436178114407177},\"gates\":{\"fire-shutter\":false},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"followers\":[],\"pickup… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; live racks/gates/follower HP/pickups preserved; PASS); high/checkpoint-death-fixture mortal checkpoint restore at L1/bat: {\"checkpoint\":\"bat\",\"contract\":\"live world preserved (E19 PO 10-07 / E22-AC17)\",\"snapshotSha256\":\"3ff4123767c443828f38a94da99b9e8f70ff5f392f481a2952c36bc14f89c845\",\"damage\":100,\"expected\":{\"id\":\"bat\",\"anchor\":{\"x\":23.257389068603516,\"y\":0.9649999737739563,\"z\":37.310020446777344,\"yaw\":-1.73019971715733},\"gates\":{\"fire-shutter\":false},\"racks\":{\"LEFT\":[\"weapon.fists\"],\"RIGHT\":[\"weapon.kick\"]},\"follow… (full values in JSON) (target last reached ID; position within native support snap≤1.5 m; live racks/gates/follower HP/pickups preserved; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-checkpoints.json",
@@ -2723,7 +2730,7 @@
           "value": {
             "checkpoint": "bat",
             "contract": "live world preserved (E19 PO 10-07 / E22-AC17)",
-            "snapshotSha256": "715b2cee9bd1f8d06a6cc359343eb39473b24292f420faa553427a4a07150f8c",
+            "snapshotSha256": "4b44418a50d87ea8e2fc0ec915461b536dfe41d982762957a424d3ae2c086163",
             "damage": 100,
             "expected": {
               "id": "bat",
@@ -2731,7 +2738,7 @@
                 "x": 23.257389068603516,
                 "y": 0.9649999737739563,
                 "z": 37.310020446777344,
-                "yaw": 2.288187321807013
+                "yaw": -1.73019971715733
               },
               "gates": {
                 "fire-shutter": false
@@ -2867,7 +2874,7 @@
           "value": {
             "checkpoint": "bat",
             "contract": "live world preserved (E19 PO 10-07 / E22-AC17)",
-            "snapshotSha256": "b2d5e386bcdbca6c59c43e89fbfc381965753c001a6c9eb829e50eb65506a12a",
+            "snapshotSha256": "3ff4123767c443828f38a94da99b9e8f70ff5f392f481a2952c36bc14f89c845",
             "damage": 100,
             "expected": {
               "id": "bat",
@@ -2966,7 +2973,7 @@
         "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3013,7 +3020,7 @@
         "notes": "Fresh measured FAIL; exact current native counterexample.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3081,7 +3088,7 @@
         "notes": "PO: exact low-L7-east-perimeter-z1.5.png, dark area outside and alongside the raised wall. Judge boundary finish/readability, with its zero-failure physical sweep as context.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3647,7 +3654,7 @@
         "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3797,7 +3804,7 @@
         "notes": "All20 level/quality cells complete by physical keyboard/mouse with zero console/page errors and zero objective skips; source and console observer hashes match. L10 low/high each use validated contiguous actual production Resume saves. High L9 uses the explicitly identified existing countryside route after the original road driver orbited; original incomplete trials remain archived. Protected player mode measures console stability, not mortal combat balance.",
         "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3869,7 +3876,7 @@
         "notes": "Current source, both render tiers, native-sized original images opened. Representative authored human/prop/hat/seat fixtures plus the explicit heroine/adult comparison; not an exhaustive census of every campaign frame.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -3941,7 +3948,7 @@
         "notes": "Measured Codex blocking babysitting finding; required Opus/PO taste signoff is separate and is not claimed. This is a failure of one ordinary tested boarding position, not a claim that every human route stalls.",
         "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -4094,23 +4101,20 @@
         "notes": "Native simulation; fists and kick treated as unarmed per acceptance evaluator.",
         "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L1-02",
-      "status": "PASS",
-      "currentStatus": "PASS",
-      "value": "low/complete initial civilian entity census: 53 (target 50 ≤ value ≤ 60; PASS); low/complete morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); low/stationary initial civilian entity census: 53 (target 50 ≤ value ≤ 60; PASS); low/stationary morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); high/complete initial civilian entity census: 60 (target 50 ≤ value ≤ 60; PASS); high/complete morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); high/stationary initial civilian entity census: 60 (target 50 ≤ value ≤ 60; PASS); high/stationary morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Untouched native opening, every tick 0-3600 (tools/qa/v3-L1-02.ts): 58 high / 51 low civilians (50-60), 0 living infected and 0 combat events both tiers, longest unfaced stationary interval 133 ticks = 2.22 s (<= 3 s) both tiers. Browser frame campaign-L1-t12 (high, zoom 1.5) and campaign-L1-t11 (low) opened: warm morning street, a civilian seated on a bench, a pedestrian with a dog, courier + corgi, no infected, no combat UI.",
+      "status": "NOT CHECKED",
+      "currentStatus": "NOT CHECKED",
+      "value": "low/complete initial civilian entity census: 53 (target 50 ≤ value ≤ 60; PASS); low/complete morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); low/stationary initial civilian entity census: 53 (target 50 ≤ value ≤ 60; PASS); low/stationary morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); high/complete initial civilian entity census: 60 (target 50 ≤ value ≤ 60; PASS); high/complete morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS); high/stationary initial civilian entity census: 60 (target 50 ≤ value ≤ 60; PASS); high/stationary morning infected/combat census: {\"ticks\":2679,\"maxAlive\":0,\"combatEvents\":0,\"markerTicks\":2679} (target zero infected and combat events during morning; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
         "docs/reports/fix51-verify/receipts/L1-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L1-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L1-high-stationary.json",
-        "docs/reports/v3-l1l3/L1-02/L1-02-current-review.json",
-        "test-results/v3/l1-high/captures/campaign-L1-t12.jpg",
-        "test-results/v3/l1-low/captures/campaign-L1-t11.jpg"
+        "docs/reports/fix51-verify/receipts/L1-high-stationary.json"
       ],
       "expected": "50–60 civilians at start, none idle facing nowhere > 3 s; 0 infected; 0 `combat.*`.",
       "checks": [
@@ -4232,6 +4236,9 @@
         "method": "NEXT: Extend the existing L1 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: 50–60 civilians at start, none idle facing nowhere > 3 s; 0 infected; 0 `combat.*`."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
+      "checkKinds": [
+        "browser-visual"
+      ],
       "review": {
         "tag": "O",
         "instruction": "50–60 civilians at start, none idle facing nowhere > 3 s; 0 infected; 0 `combat.*`.",
@@ -4268,21 +4275,17 @@
         "date": "2026-11-29",
         "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L1-03",
-      "status": "PASS",
-      "currentStatus": "PASS",
-      "value": "Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a, ordinary native input to the pickup beat then idle, 321 ticks per tier (tools/qa/v3-L1-03.ts). Same clerk id throughout (155 high / 148 low); clip sequence npc-carry -> npc-give (tick 82) -> npc-wave (136) -> npc-walk (176) -> shop re-entry; hidden only at the three start ticks and the final 4 ticks after he re-enters (idx 256-259). 22 frames (11 per tier) opened: clerk holds parcel at the counter, hands it over, waves, walks to the shop door, door open then closed with the courier holding the parcel; nobody vanishes. Caveat: the per-tick 'drawn' probe flickers false on alternate ticks (crowd draw cadence) so it was not used as a visibility measure; the frames show the clerk on screen.",
+      "status": "NOT CHECKED",
+      "currentStatus": "NOT CHECKED",
+      "value": "",
       "automatedComplete": true,
-      "receipt": [
-        "docs/reports/v3-l1l3/L1-03-receipt.json.gz",
-        "test-results/v3/L1-03/sheet-high.jpg",
-        "test-results/v3/L1-03/sheet-low.jpg"
-      ],
+      "receipt": [],
       "expected": "Depot clerk scene plays: clerk hands over, walks back into the shop, closes the door; nobody vanishes.",
       "checks": [],
       "historical": {
@@ -4296,6 +4299,9 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Record a real-input depot handover burst through clerk return and door closure with tools/playtest/session.ts; require continuous actor identity and visible handover."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
+      "checkKinds": [
+        "browser-visual"
+      ],
       "review": {
         "tag": "O",
         "instruction": "Inspect the continuous same-actor depot handover, walk back through the shop door and door closure in both qualities.",
@@ -4332,21 +4338,17 @@
         "date": "2026-11-29",
         "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L1-04",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Mechanics measured on head 8e75b41a (tools/qa/v3-L1-04.ts, 707 ticks per tier): technician 154/147 walks out (npc-walk 0), glances (141), signs (177), takes the box (npc-carry 505) and walks back in to z -16.5 inside the Annex (beat ends tick 646); courier then gets 'Delivered'. Frames opened both tiers (contact sheets): technician emerges at the door, receives the box, carries it back toward the door; the technician is out of view behind the door frame by the final frames. The row asks for 'PROD quality or better' - no PROD A/B was run here, so the verdict is left to the PO. PO frames: test-results/v3/L1-04/captures/high-0120-npc-walk.png, high-0177-npc-sign.png, high-0505-npc-carry.png, high-0600-npc-carry.png, high-0706-none.png and the same five at low-.",
+      "value": "",
       "automatedComplete": true,
-      "receipt": [
-        "docs/reports/v3-l1l3/L1-04-receipt.json.gz",
-        "test-results/v3/L1-04/sheet-high.jpg",
-        "test-results/v3/L1-04/sheet-low.jpg"
-      ],
+      "receipt": [],
       "expected": "Lab handover plays (technician takes the box and walks back in) at PROD quality or better.",
       "checks": [],
       "historical": {
@@ -4399,15 +4401,15 @@
         "date": "2026-11-29",
         "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L1-05",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); low/stationary objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); high/complete objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); high/stationary objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); low/controlled-fixture native accident event order and sequence clock: {\"events\":[{\"type\":\"l1.flicker\",\"tick\":3578},{\"type\":\"l1.blast\",\"tick\":3668},{\"type\":\"l1.ringing\",\"tick\":3680},{\"type\":\"l1.smoke\",\"tick\":3752},{\"type\":\"l1.screams\",\"tick\":3788}],\"sequenceS\":3.5} (target flicker→blast→ringing→smoke→screams within8s; PASS); high/controlled-fixture native accident event order and sequence clock: {\"events\":[{\"type\":\"l1.flicker\",\"tick\":3578},{\"type\":\"l1.blast\",\"tick\":3668},{\"type\":\"l1.ringing\",\"tick\":3680},{\"type\":\"l1.smoke\",\"tick\":3752},{\"type\":\"l1.screams\",\"tick\":3788}],\"sequenceS\":3.5} (target flicker→blast→ringing→smoke→screams within8s; PASS) Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Sequence measured on fresh head 8e75b41a (tools/qa/v3-accident.ts, production time scale, both tiers): delivered tick 3371 high / 3352 low; quiet window with no infected, then flicker at 3610 (4.0 s after delivery), blast 3700 (+1.5 s), ringing 3712, smoke 3784, screams 3820 - flicker to screams 3.5 s (<= 8 s). Frames opened (7 per tier): door light flickers, full white blast frame, debris and door glow with ringing, smoke column above the Annex, screams. The 'blast frame <= 50 ms' clause is a frame-time measurement for the orchestrator's quiet window and was not measured here. Also the objective box still shows 'Deliver the package ... (checkmark)' through the quiet window; the row says 'no objective'. PO/orchestrator: judge that checkmark line.",
+      "value": "low/complete objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); low/stationary objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); high/complete objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); high/stationary objective-free calm controller interval: 4.733333333333333 (target 4 ≤ value ≤ 6; PASS); low/controlled-fixture native accident event order and sequence clock: {\"events\":[{\"type\":\"l1.flicker\",\"tick\":3578},{\"type\":\"l1.blast\",\"tick\":3668},{\"type\":\"l1.ringing\",\"tick\":3680},{\"type\":\"l1.smoke\",\"tick\":3752},{\"type\":\"l1.screams\",\"tick\":3788}],\"sequenceS\":3.5} (target flicker→blast→ringing→smoke→screams within8s; PASS); high/controlled-fixture native accident event order and sequence clock: {\"events\":[{\"type\":\"l1.flicker\",\"tick\":3578},{\"type\":\"l1.blast\",\"tick\":3668},{\"type\":\"l1.ringing\",\"tick\":3680},{\"type\":\"l1.smoke\",\"tick\":3752},{\"type\":\"l1.screams\",\"tick\":3788}],\"sequenceS\":3.5} (target flicker→blast→ringing→smoke→screams within8s; PASS)",
       "automatedComplete": false,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
@@ -4415,10 +4417,7 @@
         "docs/reports/fix51-verify/receipts/L1-high-complete.json",
         "docs/reports/fix51-verify/receipts/L1-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L1-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L1-high-fixtures.json",
-        "docs/reports/v3-l1l3/L1-05-receipt.json.gz",
-        "test-results/v3/L1-05/sheet-high.jpg",
-        "test-results/v3/L1-05/sheet-low.jpg"
+        "docs/reports/fix51-verify/receipts/L1-high-fixtures.json"
       ],
       "expected": "After \"Delivered\" a 4–6 s window with no objective and no infected; flicker → blast → ringing → smoke → screams within 8 s; blast frame ≤ 50 ms.",
       "checks": [
@@ -4580,15 +4579,15 @@
         "date": "2026-11-29",
         "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
         "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L1-06",
-      "status": "PASS",
-      "currentStatus": "PASS",
-      "value": "low/complete native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); low/complete technician is first exit identity: {\"technician\":147,\"exits\":[147,151,153,155,157],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); low/stationary native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); low/stationary technician is first exit identity: {\"technician\":147,\"exits\":[147,151,153,155,157],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); high/complete native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); high/complete technician is first exit identity: {\"technician\":154,\"exits\":[154,158,160,162,164],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); high/stationary native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); high/stationary technician is first exit identity: {\"technician\":154,\"exits\":[154,158,160,162,164],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); low/controlled-fixture observed front-door crossing order and departure headings: {\"technicianId\":147,\"crossings\":[{\"id\":147,\"start\":{\"x\":66,\"z\":-13.708692072821643,\"tick\":4197},\"end\":{\"x\":64.92236611982854,\"z\":-9.832209535652703,\"tick\":4344,\"headingDeg\":105.53554285280504}},{\"id\":151,\"start\":{\"x\":66.31839493238229,\"z\":-13.884267791552897,\"tick\":4300},\"end\":{\"x\":62.36468974138424,\"z\":-13.22132756465394,\"tick\":4349,\"headingDeg\":170.48143701023287}},{\"id\":155,\"start\":{\"x\":66.5788… (full values in JSON) (target 5 front-door crossings; technician physically first;≥3 actual departure headings separated by≥60 degrees; PASS); high/controlled-fixture observed front-door crossing order and departure headings: {\"technicianId\":154,\"crossings\":[{\"id\":154,\"start\":{\"x\":66,\"z\":-13.708692072821643,\"tick\":4197},\"end\":{\"x\":64.66859175307984,\"z\":-9.896696096937214,\"tick\":4342,\"headingDeg\":109.25267469866886}},{\"id\":158,\"start\":{\"x\":66.25356403252354,\"z\":-13.841708000562436,\"tick\":4301},\"end\":{\"x\":62.27899382053807,\"z\":-13.242751544865483,\"tick\":4350,\"headingDeg\":171.4301728592477}},{\"id\":162,\"start\":{\"x\":66.3396… (full values in JSON) (target 5 front-door crossings; technician physically first;≥3 actual departure headings separated by≥60 degrees; PASS) Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a. Native fixture receipts regenerated by qa:accept on this source: 5 exit identities, technician first (154 high / 147 low), fresh controlled-fixture departure headings 105.5 / 109.25 degrees etc. (>= 3 headings >= 60 degrees apart, unchanged from the prior review). Browser burst (tools/qa/v3-L1-06.ts, 361 ticks per tier, doorway inspection camera, zoom 1.5) opened: white-coated technician steps out first, four others follow within seconds and fan out left and right of the door; high and low identical in layout.",
+      "status": "NOT CHECKED",
+      "currentStatus": "NOT CHECKED",
+      "value": "low/complete native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); low/complete technician is first exit identity: {\"technician\":147,\"exits\":[147,151,153,155,157],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); low/stationary native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); low/stationary technician is first exit identity: {\"technician\":147,\"exits\":[147,151,153,155,157],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); high/complete native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); high/complete technician is first exit identity: {\"technician\":154,\"exits\":[154,158,160,162,164],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); high/stationary native Annex exit identities: 5 (target 5 ≤ value ≤ 5; PASS); high/stationary technician is first exit identity: {\"technician\":154,\"exits\":[154,158,160,162,164],\"headings\":[125,95,170,215,250]} (target exitIds[0] equals technician id; PASS); low/controlled-fixture observed front-door crossing order and departure headings: {\"technicianId\":147,\"crossings\":[{\"id\":147,\"start\":{\"x\":66,\"z\":-13.708692072821643,\"tick\":4197},\"end\":{\"x\":64.92236611982854,\"z\":-9.832209535652703,\"tick\":4344,\"headingDeg\":105.53554285280504}},{\"id\":151,\"start\":{\"x\":66.31839493238229,\"z\":-13.884267791552897,\"tick\":4300},\"end\":{\"x\":62.36468974138424,\"z\":-13.22132756465394,\"tick\":4349,\"headingDeg\":170.48143701023287}},{\"id\":155,\"start\":{\"x\":66.5788… (full values in JSON) (target 5 front-door crossings; technician physically first;≥3 actual departure headings separated by≥60 degrees; PASS); high/controlled-fixture observed front-door crossing order and departure headings: {\"technicianId\":154,\"crossings\":[{\"id\":154,\"start\":{\"x\":66,\"z\":-13.708692072821643,\"tick\":4197},\"end\":{\"x\":64.66859175307984,\"z\":-9.896696096937214,\"tick\":4342,\"headingDeg\":109.25267469866886}},{\"id\":158,\"start\":{\"x\":66.25356403252354,\"z\":-13.841708000562436,\"tick\":4301},\"end\":{\"x\":62.27899382053807,\"z\":-13.242751544865483,\"tick\":4350,\"headingDeg\":171.4301728592477}},{\"id\":162,\"start\":{\"x\":66.3396… (full values in JSON) (target 5 front-door crossings; technician physically first;≥3 actual departure headings separated by≥60 degrees; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
@@ -4596,10 +4595,7 @@
         "docs/reports/fix51-verify/receipts/L1-high-complete.json",
         "docs/reports/fix51-verify/receipts/L1-high-stationary.json",
         "docs/reports/fix51-verify/receipts/L1-low-fixtures.json",
-        "docs/reports/fix51-verify/receipts/L1-high-fixtures.json",
-        "docs/reports/v3-l1l3/L1-06-receipt.json.gz",
-        "test-results/v3/L1-06/sheet-high.jpg",
-        "test-results/v3/L1-06/sheet-low.jpg"
+        "docs/reports/fix51-verify/receipts/L1-high-fixtures.json"
       ],
       "expected": "Exactly 5 infected exit the Annex front door (technician first), ≥ 3 headings ≥ 60° apart.",
       "checks": [
@@ -4937,6 +4933,9 @@
         "method": "NEXT: Extend the existing L1 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: Exactly 5 infected exit the Annex front door (technician first), ≥ 3 headings ≥ 60° apart."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
+      "checkKinds": [
+        "browser-visual"
+      ],
       "review": {
         "tag": "O",
         "instruction": "Exactly 5 infected exit the Annex front door (technician first), ≥ 3 headings ≥ 60° apart.",
@@ -4973,8 +4972,8 @@
         "date": "2026-11-29",
         "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -5150,6 +5149,66 @@
               {
                 "id": 145,
                 "tick": 8541,
+                "bitten": true
+              },
+              {
+                "id": 100,
+                "tick": 8636,
+                "bitten": true
+              },
+              {
+                "id": 146,
+                "tick": 8710,
+                "bitten": true
+              },
+              {
+                "id": 120,
+                "tick": 8896,
+                "bitten": true
+              },
+              {
+                "id": 118,
+                "tick": 8918,
+                "bitten": true
+              },
+              {
+                "id": 101,
+                "tick": 9068,
+                "bitten": true
+              },
+              {
+                "id": 99,
+                "tick": 9117,
+                "bitten": true
+              },
+              {
+                "id": 98,
+                "tick": 9178,
+                "bitten": true
+              },
+              {
+                "id": 96,
+                "tick": 9240,
+                "bitten": true
+              },
+              {
+                "id": 119,
+                "tick": 9457,
+                "bitten": true
+              },
+              {
+                "id": 134,
+                "tick": 9742,
+                "bitten": true
+              },
+              {
+                "id": 97,
+                "tick": 9779,
+                "bitten": true
+              },
+              {
+                "id": 117,
+                "tick": 10179,
                 "bitten": true
               }
             ],
@@ -5505,14 +5564,14 @@
         "notes": "Native fixture uses ordinary opening then relocates observer remotely.",
         "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L1-08",
       "status": "PASS",
       "currentStatus": "PASS",
-      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":40.81666666666667,\"playerWindups\":19,\"groupWindups\":0,\"attacksPerMinute\":27.929767251939566} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 27.929767251939566 (target 3 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":290.56666666666666,\"playerWindups\":1599,\"groupWindups\":0,\"attacksPerMinute\":330.18240220259264} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":2.316666666666667,\"windowSeconds\":290.56666666666666} (target ≤20 s after Mia is found; PASS); low/stationary real player/group windups per minute: 330.18240220259264 (target 3 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":40.63333333333333,\"playerWindups\":13,\"groupWindups\":0,\"attacksPerMinute\":19.196062346185396} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 19.196062346185396 (target 3 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":290.56666666666666,\"playerWindups\":1599,\"groupWindups\":0,\"attacksPerMinute\":330.18240220259264} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":2.316666666666667,\"windowSeconds\":290.56666666666666} (target ≤20 s after Mia is found; PASS); high/stationary real player/group windups per minute: 330.18240220259264 (target 3 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS)",
+      "value": "low/complete combat hard rule on actual player windups: {\"seconds\":40.63333333333333,\"playerWindups\":13,\"groupWindups\":0,\"attacksPerMinute\":19.196062346185396} (target nonzero player windups in each combat policy; PASS); low/complete real player/group windups per minute: 19.196062346185396 (target 3 ≤ value ≤ Infinity; PASS); low/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); low/stationary combat hard rule on actual player windups: {\"seconds\":290.56666666666666,\"playerWindups\":1599,\"groupWindups\":0,\"attacksPerMinute\":330.18240220259264} (target nonzero player windups in each combat policy; PASS); low/stationary stationary first real player attack (phase clock): {\"seconds\":2.316666666666667,\"windowSeconds\":290.56666666666666} (target ≤20 s after Mia is found; PASS); low/stationary real player/group windups per minute: 330.18240220259264 (target 3 ≤ value ≤ Infinity; PASS); low/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS); high/complete combat hard rule on actual player windups: {\"seconds\":40.63333333333333,\"playerWindups\":20,\"groupWindups\":0,\"attacksPerMinute\":29.532403609515995} (target nonzero player windups in each combat policy; PASS); high/complete real player/group windups per minute: 29.532403609515995 (target 3 ≤ value ≤ Infinity; PASS); high/complete minimum bounded-path reachable share within30m (path≤2.5×direct): 92.3076923076923 (target 90 ≤ value ≤ 100; PASS); high/stationary combat hard rule on actual player windups: {\"seconds\":290.56666666666666,\"playerWindups\":1599,\"groupWindups\":0,\"attacksPerMinute\":330.18240220259264} (target nonzero player windups in each combat policy; PASS); high/stationary stationary first real player attack (phase clock): {\"seconds\":2.316666666666667,\"windowSeconds\":290.56666666666666} (target ≤20 s after Mia is found; PASS); high/stationary real player/group windups per minute: 330.18240220259264 (target 3 ≤ value ≤ Infinity; PASS); high/stationary minimum bounded-path reachable share within30m (path≤2.5×direct): 100 (target 90 ≤ value ≤ 100; PASS)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
@@ -5530,10 +5589,10 @@
           "policy": "complete",
           "status": "PASS",
           "value": {
-            "seconds": 40.81666666666667,
-            "playerWindups": 19,
+            "seconds": 40.63333333333333,
+            "playerWindups": 13,
             "groupWindups": 0,
-            "attacksPerMinute": 27.929767251939566
+            "attacksPerMinute": 19.196062346185396
           },
           "target": "nonzero player windups in each combat policy",
           "receipt": "docs/reports/fix51-verify/receipts/L1-low-complete.json"
@@ -5545,7 +5604,7 @@
           "tier": "low",
           "policy": "complete",
           "status": "PASS",
-          "value": 27.929767251939566,
+          "value": 19.196062346185396,
           "target": "3 ≤ value ≤ Infinity",
           "receipt": "docs/reports/fix51-verify/receipts/L1-low-complete.json"
         },
@@ -5621,9 +5680,9 @@
           "status": "PASS",
           "value": {
             "seconds": 40.63333333333333,
-            "playerWindups": 13,
+            "playerWindups": 20,
             "groupWindups": 0,
-            "attacksPerMinute": 19.196062346185396
+            "attacksPerMinute": 29.532403609515995
           },
           "target": "nonzero player windups in each combat policy",
           "receipt": "docs/reports/fix51-verify/receipts/L1-high-complete.json"
@@ -5635,7 +5694,7 @@
           "tier": "high",
           "policy": "complete",
           "status": "PASS",
-          "value": 19.196062346185396,
+          "value": 29.532403609515995,
           "target": "3 ≤ value ≤ Infinity",
           "receipt": "docs/reports/fix51-verify/receipts/L1-high-complete.json"
         },
@@ -5646,7 +5705,7 @@
           "tier": "high",
           "policy": "complete",
           "status": "PASS",
-          "value": 100,
+          "value": 92.3076923076923,
           "target": "90 ≤ value ≤ 100",
           "receipt": "docs/reports/fix51-verify/receipts/L1-high-complete.json"
         },
@@ -5752,7 +5811,7 @@
         "notes": "Native complete and stationary policies; rate counts actual player-target windup events, not damage or human play.",
         "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -9461,18 +9520,16 @@
         "notes": "Controlled production spawn-speed fixture; equal tier mix disclosed.",
         "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L1-10",
-      "status": "PASS",
-      "currentStatus": "PASS",
-      "value": "Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a (tools/qa/v3-L1-10.ts + v3-L1-10-proof.ts, production follow camera/frustum, complete input, seeds 1-10 per tier): same-ID corgi stiffen/growl/bark strictly before first on-screen appearance in 10/10 high (100 %) and 9/10 low (90 %), both >= 80 %. Seven proof controls (stale source, missing seed, duplicate seed, warning-on-appearance tick, different threat id, never-appearing candidate, 80 % boundary) reject as required.",
+      "status": "NOT CHECKED",
+      "currentStatus": "NOT CHECKED",
+      "value": "",
       "automatedComplete": true,
-      "receipt": [
-        "docs/reports/v3-l1l3/L1-10/measurement.json"
-      ],
+      "receipt": [],
       "expected": "Corgi stiffen/growl/bark before an off-screen infected appears in ≥ 80 % of first encounters.",
       "checks": [],
       "historical": {
@@ -9484,6 +9541,9 @@
         "method": "NEXT: Extend the existing L1 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: Corgi stiffen/growl/bark before an off-screen infected appears in ≥ 80 % of first encounters."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
+      "checkKinds": [
+        "browser-visual"
+      ],
       "review": {
         "tag": "O",
         "instruction": "Corgi stiffen/growl/bark before an off-screen infected appears in ≥ 80 % of first encounters.",
@@ -9510,8 +9570,8 @@
         "date": "2026-11-29",
         "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
         "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -9610,7 +9670,7 @@
         "notes": "Focused physical WASD/E after native parcel pickup, with declared coordinate guidance; not a continuous mortal route. Wall samples predate L8/L9-only source changes. Selected images inspected at zoom 1 and 1.5.",
         "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -9680,7 +9740,7 @@
         "notes": "Qualified to the tested reachable route and sampled camera views. The old rear lane is intentionally sealed and excluded; see lane report. No protection, teleport, spawn or objective skip; prefix uses native bot.",
         "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -9862,66 +9922,19 @@
         "evidence": [],
         "method": "NEXT: Extend the existing L1 observer/fixture in tools/qa/threat-audit.ts or tools/playtest/session.ts to assert every timing/count/state clause below, at low/high; execute the native probe and real-input route and retain the event ledger. Required: Bat only in the garage; unarmed needs 6–7 hits per infected, bat 2."
       },
-      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
-      "reviewDecision": {
-        "row": "L1-13",
-        "status": "PASS",
-        "reviewer": "Codex v1-l1l10",
-        "date": "2026-11-27",
-        "commit": "233eab905766440b4092ce718aa2191370de2b3c",
-        "clauses": [
-          {
-            "clause": "Bat only in the garage; unarmed needs 6–7 hits per infected, bat 2.",
-            "verdict": "PASS",
-            "note": "Both high and low: no initial bat; first acquired at tick 5132, 0.992 m from garage-bat (2 m anchor radius), after weapon objective; route completed with 0 deaths. Controlled isolated 60 HP regular: fists 7 hits, bat 2. L1 mission maps weapon interaction and district bat to garage-bat, and L1 prepare clears the loadout. Native bot and isolated AI fixtures; separate mortal physical routes completed on the same L1/L10 code."
-          }
-        ],
-        "evidence": [
-          {
-            "file": "docs/reports/v1-l1l10/L1-07/current-high-fixtures.json",
-            "sha256": "02fd418be794128f5293d0caf2cb8a1d8df9d9fc50a6af6ebea0c6fb5035a866",
-            "what": "High controlled native route and isolated regular combat fixture"
-          },
-          {
-            "file": "docs/reports/v1-l1l10/L1-07/current-low-fixtures.json",
-            "sha256": "65bac188dd906069f1d7818f9c8e3d4829ecd6851b9ebadc34a25ed0c2257d0a",
-            "what": "Low controlled native route and isolated regular combat fixture"
-          },
-          {
-            "file": "src/levels/missions.ts",
-            "sha256": "40e5684f7048503774fa06b50cfc1ca52f2e09f041dba7b5bbc82ebf878f2aad",
-            "what": "L1 weapon objective targets garage-bat"
-          },
-          {
-            "file": "src/levels/districts/D-GROVE.ts",
-            "sha256": "6d200b44b4d3b0f4951dae87f493bb021922895785ab173342c2df00f6575078",
-            "what": "Grove district places the bat at garage-bat"
-          },
-          {
-            "file": "src/sim/missions/LevelOneOutbreak.ts",
-            "sha256": "4cceb5e4a7de85b4a70ab4a21ee0f6b19de158039e480e04928ae33a104999d1",
-            "what": "L1 prepare clears loadout and weapon objective grants the bat"
-          }
-        ],
-        "notes": "Fixture receipts on 92c233e2; changes through main 233eab90 affect only L8-specific mission logic, reports and tests.",
-        "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1",
-        "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
-      }
+      "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure."
     },
     {
       "id": "L1-14",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "low/complete admitted garage refuge residents: 10 (target 6 ≤ value ≤ Infinity; PASS); low/stationary admitted garage refuge residents: null (target 6 ≤ value ≤ Infinity; NOT CHECKED); high/complete admitted garage refuge residents: 10 (target 6 ≤ value ≤ Infinity; PASS); high/stationary admitted garage refuge residents: null (target 6 ≤ value ≤ Infinity; NOT CHECKED) Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh native: 10 refuge residents admitted at both tiers (qa:accept on this source). Browser inspection (tools/qa/sweep-a2-garage.ts, ordinary prefix to the garage pickup then a stationary courier, WebGPU zoom 1, +4.5 s ... +28 s after the pickup at tick 5132): all 10 residents first appear within 0.3-0.9 m of their refuge door (<= 3 m) on both tiers, one by one from bld.house-a door 28. Within 20 m of the idle courier: 0, 0, 1, 1, 3, 3, 4, 4, 5, 7 residents (high) at 10 admitted, of which 1 in 'chase' mode and the rest 'attracted' (walking toward the courier) - ledger frames 5405..6845. The clause 'at most 3 pursue within 20 m, the rest wait 16 m back' was only met by the earlier head's +90 s settled measurement (min waiting distance 17.4 m); that settled window was not re-measured on this head (no producer retained), so the row stays with the PO/orchestrator. Repro: sh tools/e2e-lock.sh npx tsx tools/qa/sweep-a2-garage.ts with GARAGE_INSPECT=1.",
+      "value": "low/complete admitted garage refuge residents: 10 (target 6 ≤ value ≤ Infinity; PASS); low/stationary admitted garage refuge residents: null (target 6 ≤ value ≤ Infinity; NOT CHECKED); high/complete admitted garage refuge residents: 10 (target 6 ≤ value ≤ Infinity; PASS); high/stationary admitted garage refuge residents: null (target 6 ≤ value ≤ Infinity; NOT CHECKED)",
       "automatedComplete": true,
       "receipt": [
         "docs/reports/fix51-verify/receipts/L1-low-complete.json",
         "docs/reports/fix51-verify/receipts/L1-low-stationary.json",
         "docs/reports/fix51-verify/receipts/L1-high-complete.json",
-        "docs/reports/fix51-verify/receipts/L1-high-stationary.json",
-        "docs/reports/v3-l1l3/L1-14-receipt.json.gz",
-        "test-results/v3/L1-14/sheet-high.jpg"
+        "docs/reports/fix51-verify/receipts/L1-high-stationary.json"
       ],
       "expected": "≥ 6 infected near the garage after the pickup, all from refuge doors (visible ≤ 3 m from the door); at most 3 pursue within 20 m, the rest wait 16 m back.",
       "checks": [
@@ -10013,22 +10026,17 @@
         "date": "2026-11-29",
         "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
         "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L1-15",
-      "status": "PASS",
-      "currentStatus": "PASS",
-      "value": "Manual review PASS (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): Fresh head 8e75b41a (tools/qa/sweep-a2-bay.ts, physical WASD final bay entry via read-only trigger guidance, WebGPU, zoom 1 and zoom 1.5, high then low). 'Get in!' calls at ticks 6408, 6648, 6888 in all four runs; live infected before entry 50-57 high / 25-30 low (stay live and attacking on the apron in every frame); entry and gate close at tick 7107 in all four runs; corgi 1.6 m inside the bay (x -77.0 vs door x -75.4) at closure. Frames opened (9 per run): the red slatted shutter descends over the right bay and is fully down in the settled frame, facade, sign and roof intact, infected remain outside. Low tier shows the same shutter more clearly than high.",
+      "status": "NOT CHECKED",
+      "currentStatus": "NOT CHECKED",
+      "value": "",
       "automatedComplete": true,
-      "receipt": [
-        "docs/reports/v3-l1l3/L1-15-z1-receipt.json",
-        "docs/reports/v3-l1l3/L1-15-z15-receipt.json",
-        "test-results/v3/L1-15-z1/high-sheet.jpg",
-        "test-results/v3/L1-15-z15/low-sheet.jpg"
-      ],
+      "receipt": [],
       "expected": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry; shutter closes with the corgi inside.",
       "checks": [],
       "historical": {
@@ -10042,6 +10050,9 @@
         "method": "Manual full-size sheet review alongside the real-input receipt. Remaining timing/census/trajectory clauses are not established by still images. NEXT: Run tools/playtest/session.ts on L1 from its progressed save with physical WASD/mouse, low/high and zoom 0.5/1.5; record a frame burst and read-only timing/count ledger for the complete row, then review the frames. Required: The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry; shutter closes with the corgi inside."
       },
       "remaining": "All implemented row clauses measured at both qualities; prior PO findings still need PO closure.",
+      "checkKinds": [
+        "browser-visual"
+      ],
       "review": {
         "tag": "O",
         "instruction": "The bay stays open; firefighter repeats \"Get in!\"; infected stay live until entry; shutter closes with the corgi inside.",
@@ -10083,8 +10094,8 @@
         "date": "2026-11-29",
         "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
         "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
@@ -10244,18 +10255,16 @@
         "notes": "Current frozen-main source, fresh browser-pool evidence. Every cited capture personally opened at original resolution; controlled setup is disclosed in the observation.",
         "sourceDigest": "18e3f0d7b387c6fe6e2a76c470a5301e24e5a3bbd0c764d11d275acfe1471f97",
         "freshness": "STALE",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     },
     {
       "id": "L1-17",
       "status": "NOT CHECKED",
       "currentStatus": "NOT CHECKED",
-      "value": "Manual review P (v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)): PO frames from the fresh real-input playtest on head 8e75b41a (tools/playtest/play.ts L1, zoom 1.5, HIGH then LOW, both finished, 0 issues; deaths 1 + 1 assist each): morning campaign-L1-t12 (high) / t11 (low), mid-walk t2713 / t2728, outbreak t5422 / t5437 and chase t8130 / t8158 under test-results/v3/l1-high/captures and l1-low/captures; contact sheet test-results/v3/L1-17-sheet.jpg. Observed: warm low-sun morning street, a seated civilian on a bench, a pedestrian with a dog, courier + corgi; the outbreak frames show the Annex smoke plume, debris, then 3-6 pursuing infected with red attack rings and 8-10 red minimap contacts. My read: the morning reads inhabited but sparse (2-4 figures per frame); the spread reads 'run' on the minimap more than in the main view where only a handful of infected are on screen at once. Whether that reads 'too many - run' is the PO's call.",
+      "value": "",
       "automatedComplete": false,
-      "receipt": [
-        "test-results/v3/L1-17-sheet.jpg"
-      ],
+      "receipt": [],
       "expected": "Frames: morning suburb reads alive; spread reads \"too many — run\".",
       "checks": [],
       "historical": {
@@ -10298,8 +10307,8 @@
         "date": "2026-11-29",
         "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
         "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64",
-        "freshness": "FRESH",
-        "latestRelevantCommit": "a24ac22112d221520bd1f6cec2bbf6ff93c8a782"
+        "freshness": "STALE",
+        "latestRelevantCommit": "0904073f25f11da21fad7d20029b5c893518a884"
       }
     }
   ]

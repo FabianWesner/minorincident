@@ -2,8 +2,8 @@
   "version": 1,
   "level": "L4",
   "tier": "high",
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "fixtureHash": "b3c68b02b7fb6ad9d557bb8b0727b6750ce9fad7e37696c92294ce3e5a1a5640",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "fixtureHash": "40f09571b9ac3b38c4bc11832163139b6f9a6279b8b23da5210965a48c86d83f",
   "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
   "checks": [
     {
@@ -182,7 +182,7 @@
       "value": {
         "checkpoint": "line-1",
         "contract": "live world preserved (E19 PO 10-07 / E22-AC17)",
-        "snapshotSha256": "9a142846483364c5fa9245fb38c2223fc4e026cc8ff34d4d541f5df9b5c229e1",
+        "snapshotSha256": "01b586648da3777d124b27fbd10c57de15ffbd667ce0ebe226516414e3c97105",
         "damage": 100,
         "expected": {
           "id": "line-1",
@@ -190,7 +190,7 @@
             "x": -20,
             "y": 0.7049999833106995,
             "z": -2,
-            "yaw": -0.7582052959913059
+            "yaw": 0.135765451244265
           },
           "gates": {},
           "racks": {
@@ -265,15 +265,15 @@
       "value": {
         "checkpoint": "nests",
         "contract": "live world preserved (E19 PO 10-07 / E22-AC17)",
-        "snapshotSha256": "4c5ff69b7108f742947378c8a476a62f96c373d05ce760270c1b0d5a3496fb11",
+        "snapshotSha256": "1632985074e88255bc6fe75b6fbb20e45012bf304b8247dc1394462304e9d80e",
         "damage": 100,
         "expected": {
           "id": "nests",
           "anchor": {
-            "x": -9.8,
-            "y": 0.7049999833106995,
-            "z": -16.5,
-            "yaw": 0.839293482870295
+            "x": -11,
+            "y": 0.7049991488456726,
+            "z": 16,
+            "yaw": -1.2551816040610533
           },
           "gates": {},
           "racks": {
@@ -287,6 +287,7 @@
           "followers": [],
           "pickups": [
             127,
+            128,
             129,
             130,
             131,
@@ -312,8 +313,8 @@
         "observed": {
           "id": "nests",
           "position": {
-            "x": -9.8,
-            "z": -16.5
+            "x": -11,
+            "z": 16
           },
           "gates": {},
           "racks": {
@@ -347,15 +348,15 @@
       "value": {
         "checkpoint": "armor",
         "contract": "live world preserved (E19 PO 10-07 / E22-AC17)",
-        "snapshotSha256": "88db94f6fe962850c94c888901f65fabce35913874352dd1b27879e773d965bc",
-        "damage": 100,
+        "snapshotSha256": "bc63b19bbd5c73d28a15bec5bdf8d5a58dde66a99da233cac08bfe1790ae0af8",
+        "damage": 90,
         "expected": {
           "id": "armor",
           "anchor": {
             "x": -11,
-            "y": 0.704999566078186,
+            "y": 0.7049989700317383,
             "z": 16,
-            "yaw": 2.433082594247053
+            "yaw": 0.5652612676337289
           },
           "gates": {},
           "racks": {
@@ -369,6 +370,7 @@
           "followers": [],
           "pickups": [
             127,
+            128,
             129,
             130,
             131,
@@ -429,15 +431,15 @@
       "value": {
         "checkpoint": "line-break",
         "contract": "live world preserved (E19 PO 10-07 / E22-AC17)",
-        "snapshotSha256": "d0bbcfde3c3f00937caa9e42e458de5b804fa1f3f9244b80bd349a39204be98c",
+        "snapshotSha256": "58b839523984e79657c57741519b2830b65c0508ecdb95d1af7ea77e072c6ea7",
         "damage": 100,
         "expected": {
           "id": "line-break",
           "anchor": {
-            "x": -39.05454635620117,
+            "x": -39.06645584106445,
             "y": 0.7099999785423279,
-            "z": -37.398868560791016,
-            "yaw": 9.424548795721366
+            "z": -37.39887237548828,
+            "yaw": 3.141363705263304
           },
           "gates": {},
           "racks": {
@@ -451,6 +453,7 @@
           "followers": [],
           "pickups": [
             127,
+            128,
             129,
             130,
             131,
@@ -460,9 +463,8 @@
             135,
             136,
             137,
-            138,
+            139,
             140,
-            141,
             142,
             143,
             144
@@ -475,8 +477,8 @@
         "observed": {
           "id": "line-break",
           "position": {
-            "x": -39.05454635620117,
-            "z": -37.398868560791016
+            "x": -39.06645584106445,
+            "z": -37.39887237548828
           },
           "gates": {},
           "racks": {
@@ -504,8 +506,8 @@
   ],
   "errors": [],
   "control": {
-    "observed": "3a7f8c35",
-    "control": "3a7f8c35",
+    "observed": "071d91ba",
+    "control": "071d91ba",
     "identical": true
   }
 }

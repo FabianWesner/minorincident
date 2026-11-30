@@ -4,10 +4,10 @@
   "tier": "high",
   "policy": "stationary",
   "seed": 1,
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
-  "revision": "a29940d1b3a35621dc249ac25029ef25b9e0474c",
-  "generatedAt": "2026-11-29T14:34:20.057Z",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "observerHash": "add6b8b942c3ab63564ce31488ead47bdb221d78a00bdd8263186c83167b6418",
+  "revision": "84ef2f89d4d25ad30ab32b642f0ac49590c6381b",
+  "generatedAt": "2026-11-30T07:25:19.712Z",
   "run": {
     "level": "L3",
     "policy": "complete",
@@ -48,7 +48,7 @@
     "collision": {
       "failures": 0,
       "pending": 0,
-      "admitted": 221,
+      "admitted": 210,
       "deferred": 0,
       "requests": [],
       "offenders": []
@@ -1770,19 +1770,19 @@
               "tick": 3518
             },
             {
-              "id": 30,
-              "cause": "kill",
-              "tick": 3589
-            },
-            {
               "id": 32,
               "cause": "bite",
               "tick": 3693
             },
             {
+              "id": 30,
+              "cause": "kill",
+              "tick": 3770
+            },
+            {
               "id": 31,
-              "cause": "bite",
-              "tick": 3816
+              "cause": "kill",
+              "tick": 3935
             }
           ],
           "turnedOfficers": [
@@ -1793,6 +1793,7 @@
             24,
             26,
             33,
+            30,
             32,
             31
           ],
@@ -2245,7 +2246,7 @@
               "wave": 2
             },
             {
-              "id": 256,
+              "id": 257,
               "dir": "river",
               "at": 3810,
               "wave": 2
@@ -2257,7 +2258,7 @@
               "wave": 2
             },
             {
-              "id": 261,
+              "id": 263,
               "dir": "oak",
               "at": 3966,
               "wave": 2
@@ -2336,9 +2337,9 @@
             249,
             251,
             254,
-            256,
+            257,
             259,
-            261
+            263
           ],
           "wavesSpawned": 3,
           "populated": [
@@ -2348,22 +2349,8 @@
           ],
           "pending": [
             {
-              "id": 263,
-              "door": "refuge-door-12",
-              "home": {
-                "x": -98,
-                "z": -28
-              },
-              "segment": 0,
-              "at": 3970,
-              "streetExtra": false,
-              "x": -98.64875038146974,
-              "z": -32.6,
-              "seen": false
-            },
-            {
               "id": 265,
-              "door": "refuge-door-11",
+              "door": "refuge-door-12",
               "home": {
                 "x": -98,
                 "z": -28
@@ -2371,271 +2358,169 @@
               "segment": 0,
               "at": 3970,
               "streetExtra": false,
-              "x": -98.925,
-              "z": -22.4,
-              "seen": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-3",
-              "home": {
-                "x": -122,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-5",
-              "home": {
-                "x": -122,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-5",
-              "home": {
-                "x": -110,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-5",
-              "home": {
-                "x": -110,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-17",
-              "home": {
-                "x": -87.84775906502257,
-                "z": -27.88463313526982
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-23",
-              "home": {
-                "x": -87.84775906502257,
-                "z": -26.584633135269822
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-28",
-              "home": {
-                "x": -73,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-23",
-              "home": {
-                "x": -73,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 284,
-              "door": "refuge-door-12",
-              "home": {
-                "x": -98,
-                "z": -28
-              },
-              "segment": 0,
-              "at": 4290,
-              "streetExtra": false,
               "x": -98.64875038146974,
               "z": -32.6,
               "seen": false
-            },
-            {
-              "id": 286,
-              "door": "refuge-door-11",
-              "home": {
-                "x": -98,
-                "z": -28
-              },
-              "segment": 0,
-              "at": 4310,
-              "streetExtra": false,
-              "x": -98.925,
-              "z": -22.4,
-              "seen": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-3",
-              "home": {
-                "x": -122,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-5",
-              "home": {
-                "x": -122,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-5",
-              "home": {
-                "x": -110,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-5",
-              "home": {
-                "x": -110,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-17",
-              "home": {
-                "x": -87.84775906502257,
-                "z": -27.88463313526982
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-23",
-              "home": {
-                "x": -87.84775906502257,
-                "z": -26.584633135269822
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-28",
-              "home": {
-                "x": -73,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-23",
-              "home": {
-                "x": -73,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-12",
-              "home": {
-                "x": -98,
-                "z": -28
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-11",
-              "home": {
-                "x": -98,
-                "z": -28
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-3",
-              "home": {
-                "x": -122,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-5",
-              "home": {
-                "x": -122,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-5",
-              "home": {
-                "x": -110,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
             },
             {
               "id": 267,
+              "door": "refuge-door-11",
+              "home": {
+                "x": -98,
+                "z": -28
+              },
+              "segment": 0,
+              "at": 3970,
+              "streetExtra": false,
+              "x": -98.925,
+              "z": -22.4,
+              "seen": false
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-3",
+              "home": {
+                "x": -122,
+                "z": -28.65
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-5",
+              "home": {
+                "x": -122,
+                "z": -27.35
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-5",
+              "home": {
+                "x": -110,
+                "z": -28.65
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-5",
+              "home": {
+                "x": -110,
+                "z": -27.35
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-17",
+              "home": {
+                "x": -87.84775906502257,
+                "z": -27.88463313526982
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-23",
+              "home": {
+                "x": -87.84775906502257,
+                "z": -26.584633135269822
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-28",
+              "home": {
+                "x": -73,
+                "z": -28.65
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-23",
+              "home": {
+                "x": -73,
+                "z": -27.35
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-12",
+              "home": {
+                "x": -98,
+                "z": -28
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": false
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-11",
+              "home": {
+                "x": -98,
+                "z": -28
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": false
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-3",
+              "home": {
+                "x": -122,
+                "z": -28.65
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-5",
+              "home": {
+                "x": -122,
+                "z": -27.35
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 0,
+              "door": "refuge-door-5",
+              "home": {
+                "x": -110,
+                "z": -28.65
+              },
+              "segment": 0,
+              "at": 0,
+              "streetExtra": true
+            },
+            {
+              "id": 269,
               "door": "refuge-door-18",
               "home": {
                 "x": -84,
@@ -2649,7 +2534,7 @@
               "seen": false
             },
             {
-              "id": 269,
+              "id": 271,
               "door": "refuge-door-19",
               "home": {
                 "x": -84,
@@ -2806,117 +2691,7 @@
               "streetExtra": true
             },
             {
-              "id": 0,
-              "door": "refuge-door-14",
-              "home": {
-                "x": -96,
-                "z": 28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-26",
-              "home": {
-                "x": -70.93933982822018,
-                "z": 28.410660171779824
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-26",
-              "home": {
-                "x": -71.53806023374436,
-                "z": 28.841341716182544
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-32",
-              "home": {
-                "x": -60,
-                "z": 27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-32",
-              "home": {
-                "x": -60,
-                "z": 28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-18",
-              "home": {
-                "x": -84,
-                "z": 28
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-19",
-              "home": {
-                "x": -84,
-                "z": 28
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-7",
-              "home": {
-                "x": -108,
-                "z": 27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-2",
-              "home": {
-                "x": -108,
-                "z": 28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-14",
-              "home": {
-                "x": -96,
-                "z": 27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 271,
+              "id": 273,
               "door": "refuge-door-29",
               "home": {
                 "x": -70,
@@ -2930,7 +2705,7 @@
               "seen": false
             },
             {
-              "id": 273,
+              "id": 275,
               "door": "refuge-door-27",
               "home": {
                 "x": -70,
@@ -3088,232 +2863,6 @@
             },
             {
               "id": 0,
-              "door": "refuge-door-21",
-              "home": {
-                "x": -82,
-                "z": 0.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-29",
-              "home": {
-                "x": -58,
-                "z": -0.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-37",
-              "home": {
-                "x": -58,
-                "z": 0.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-39",
-              "home": {
-                "x": -46,
-                "z": -0.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-39",
-              "home": {
-                "x": -46,
-                "z": 0.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-29",
-              "home": {
-                "x": -70,
-                "z": 0
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-27",
-              "home": {
-                "x": -70,
-                "z": 0
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-15",
-              "home": {
-                "x": -94,
-                "z": -0.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-13",
-              "home": {
-                "x": -94,
-                "z": 0.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-21",
-              "home": {
-                "x": -82,
-                "z": -0.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 275,
-              "door": "refuge-door-33",
-              "home": {
-                "x": -60,
-                "z": -28
-              },
-              "segment": 0,
-              "at": 3990,
-              "streetExtra": false,
-              "x": -61.43275038146974,
-              "z": -32.6,
-              "seen": false
-            },
-            {
-              "id": 277,
-              "door": "refuge-door-31",
-              "home": {
-                "x": -60,
-                "z": -28
-              },
-              "segment": 0,
-              "at": 3990,
-              "streetExtra": false,
-              "x": -65.50500000000001,
-              "z": -23.4,
-              "seen": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-22",
-              "home": {
-                "x": -81.87867965644035,
-                "z": -30.77132034355964
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-23",
-              "home": {
-                "x": -87.69551813004514,
-                "z": -25.819266270539643
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-28",
-              "home": {
-                "x": -72,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-23",
-              "home": {
-                "x": -72,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-36",
-              "home": {
-                "x": -47.292893218813454,
-                "z": -27.942893218813452
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-35",
-              "home": {
-                "x": -48,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-43",
-              "home": {
-                "x": -36,
-                "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-41",
-              "home": {
-                "x": -36,
-                "z": -27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
               "door": "refuge-door-33",
               "home": {
                 "x": -60,
@@ -3472,122 +3021,6 @@
               "home": {
                 "x": -72,
                 "z": -28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 279,
-              "door": "refuge-door-38",
-              "home": {
-                "x": -48,
-                "z": 28
-              },
-              "segment": 0,
-              "at": 3990,
-              "streetExtra": false,
-              "x": -46.50892730769232,
-              "z": 32,
-              "seen": false
-            },
-            {
-              "id": 281,
-              "door": "refuge-door-40",
-              "home": {
-                "x": -48,
-                "z": 28
-              },
-              "segment": 0,
-              "at": 4000,
-              "streetExtra": false,
-              "x": -42.97178666666667,
-              "z": 24,
-              "seen": false
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-26",
-              "home": {
-                "x": -70.93933982822018,
-                "z": 28.410660171779824
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-26",
-              "home": {
-                "x": -71.53806023374436,
-                "z": 28.841341716182544
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-32",
-              "home": {
-                "x": -60,
-                "z": 27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-32",
-              "home": {
-                "x": -60,
-                "z": 28.65
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-45",
-              "home": {
-                "x": -36,
-                "z": 27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-45",
-              "home": {
-                "x": -36.19134171618254,
-                "z": 28.188060233744356
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-51",
-              "home": {
-                "x": -22.5,
-                "z": 27.35
-              },
-              "segment": 0,
-              "at": 0,
-              "streetExtra": true
-            },
-            {
-              "id": 0,
-              "door": "refuge-door-51",
-              "home": {
-                "x": -23.538060233744357,
-                "z": 28.841341716182544
               },
               "segment": 0,
               "at": 0,
@@ -3761,18 +3194,12 @@
           ],
           "segmentIds": [
             [
-              263,
               265,
               267,
               269,
               271,
               273,
-              275,
-              277,
-              279,
-              281,
-              284,
-              286
+              275
             ],
             [],
             []
@@ -3947,8 +3374,8 @@
         {
           "id": 23,
           "archetype": "char.corgi",
-          "x": -135.59856535110703,
-          "z": -0.596353790656127,
+          "x": -135.5524028464651,
+          "z": -0.5605438136015,
           "hp": 100,
           "maxHp": 100,
           "civilian": false,
@@ -3961,8 +3388,8 @@
         {
           "id": 24,
           "archetype": "infected.runner",
-          "x": -138.57959151182058,
-          "z": -0.7161241687444913,
+          "x": -137.0146434065087,
+          "z": 0.8074540846514217,
           "hp": 42,
           "maxHp": 75,
           "civilian": false,
@@ -3975,8 +3402,8 @@
         {
           "id": 25,
           "archetype": "infected.runner",
-          "x": -136.09721635906888,
-          "z": 0.5077232318235589,
+          "x": -136.5033855619626,
+          "z": 0.27363654748655214,
           "hp": 75,
           "maxHp": 75,
           "civilian": false,
@@ -3989,8 +3416,8 @@
         {
           "id": 26,
           "archetype": "infected.runner",
-          "x": -136.8629597788237,
-          "z": -0.6354911278041954,
+          "x": -136.7429956805363,
+          "z": -4.3910794552350865,
           "hp": 62.5,
           "maxHp": 75,
           "civilian": false,
@@ -4003,8 +3430,8 @@
         {
           "id": 27,
           "archetype": "infected.runner",
-          "x": -136.84842852432286,
-          "z": 2.40677181477989,
+          "x": -136.82774099968265,
+          "z": -0.40563518483927147,
           "hp": 75,
           "maxHp": 75,
           "civilian": false,
@@ -4017,8 +3444,8 @@
         {
           "id": 28,
           "archetype": "infected.runner",
-          "x": -132.11883615677155,
-          "z": 0.6027467120913905,
+          "x": -136.05772990413124,
+          "z": -3.82820327668007,
           "hp": 75,
           "maxHp": 75,
           "civilian": false,
@@ -4031,8 +3458,8 @@
         {
           "id": 29,
           "archetype": "infected.runner",
-          "x": -137.52239245105392,
-          "z": 0.9268760670091089,
+          "x": -139.22940224626126,
+          "z": 1.4337242569271882,
           "hp": 75,
           "maxHp": 75,
           "civilian": false,
@@ -4044,23 +3471,23 @@
         },
         {
           "id": 30,
-          "archetype": "npc.officer",
-          "x": -144.08468509771586,
-          "z": -0.39810590902918014,
-          "hp": 0,
-          "maxHp": 200,
-          "civilian": true,
-          "role": "officer",
+          "archetype": "infected.sprinter",
+          "x": -133.25585525655407,
+          "z": 1.2842797762968527,
+          "hp": 56.25,
+          "maxHp": 56.25,
+          "civilian": false,
+          "role": null,
           "animal": null,
           "companion": false,
-          "infected": false,
+          "infected": true,
           "pickup": null
         },
         {
           "id": 31,
           "archetype": "infected.runner",
-          "x": -135.79615831259662,
-          "z": 2.4898996894754015,
+          "x": -135.13803972550087,
+          "z": -1.7089845136388633,
           "hp": 75,
           "maxHp": 75,
           "civilian": false,
@@ -4073,8 +3500,8 @@
         {
           "id": 32,
           "archetype": "infected.runner",
-          "x": -139.47869286776444,
-          "z": 2.840041107805623,
+          "x": -136.2350257470335,
+          "z": -1.58878043161311,
           "hp": 75,
           "maxHp": 75,
           "civilian": false,
@@ -4087,8 +3514,8 @@
         {
           "id": 33,
           "archetype": "infected.runner",
-          "x": -139.5155676221463,
-          "z": 0.28169277067614257,
+          "x": -138.204725567436,
+          "z": -0.08436148734118837,
           "hp": 75,
           "maxHp": 75,
           "civilian": false,
@@ -5139,8 +4566,8 @@
         {
           "id": 105,
           "archetype": "infected.runner",
-          "x": -132.83047419947854,
-          "z": 2.1348495308786903,
+          "x": -138.55522813740805,
+          "z": -0.9096904788814717,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5153,8 +4580,8 @@
         {
           "id": 107,
           "archetype": "infected.runner",
-          "x": -136.13743013159004,
-          "z": 3.9738055239063317,
+          "x": -135.87718866096563,
+          "z": -4.721148698666712,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5167,8 +4594,8 @@
         {
           "id": 109,
           "archetype": "infected.runner",
-          "x": -132.9985107934321,
-          "z": 0.3507268810992782,
+          "x": -136.9743159819304,
+          "z": 4.168335584811664,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5181,8 +4608,8 @@
         {
           "id": 111,
           "archetype": "infected.runner",
-          "x": -140.43221137688712,
-          "z": -2.030800994883105,
+          "x": -132.65101931384496,
+          "z": 0.6116695425299014,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5195,8 +4622,8 @@
         {
           "id": 113,
           "archetype": "infected.runner",
-          "x": -137.75797885302813,
-          "z": 0.0510222882257386,
+          "x": -133.0084371274867,
+          "z": 2.152622460883041,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5209,8 +4636,8 @@
         {
           "id": 115,
           "archetype": "infected.runner",
-          "x": -136.93002038964744,
-          "z": 0.23827321994083384,
+          "x": -139.23748883837396,
+          "z": -2.622102106380045,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5223,8 +4650,8 @@
         {
           "id": 117,
           "archetype": "infected.runner",
-          "x": -138.68589899727033,
-          "z": -2.2500034933754947,
+          "x": -136.31657332286613,
+          "z": 2.933731767486844,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5237,8 +4664,8 @@
         {
           "id": 119,
           "archetype": "infected.runner",
-          "x": -132.3634277525301,
-          "z": -0.23278565765255899,
+          "x": -132.3691834115279,
+          "z": 1.4829005709886527,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5251,8 +4678,8 @@
         {
           "id": 121,
           "archetype": "infected.runner",
-          "x": -138.3338262987249,
-          "z": 1.04035772114407,
+          "x": -139.52584070213715,
+          "z": 0.5704308646990066,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5265,8 +4692,8 @@
         {
           "id": 123,
           "archetype": "infected.runner",
-          "x": -133.7672336444241,
-          "z": 0.8767141124749827,
+          "x": -140.28312444430824,
+          "z": -1.1100855245221628,
           "hp": 52,
           "maxHp": 60,
           "civilian": false,
@@ -5279,8 +4706,8 @@
         {
           "id": 125,
           "archetype": "infected.runner",
-          "x": -136.4944867573007,
-          "z": -1.5136660685294527,
+          "x": -132.89182921832852,
+          "z": -0.19764187918141385,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5293,8 +4720,8 @@
         {
           "id": 127,
           "archetype": "infected.runner",
-          "x": -134.41295476053972,
-          "z": -0.3537866476913797,
+          "x": -137.84670995331643,
+          "z": 3.8942085616929116,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5307,8 +4734,8 @@
         {
           "id": 130,
           "archetype": "infected.runner",
-          "x": -136.4436286235754,
-          "z": -3.1636636130978473,
+          "x": -138.02746119329174,
+          "z": -1.6281689827641446,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5321,8 +4748,8 @@
         {
           "id": 132,
           "archetype": "infected.runner",
-          "x": -137.94069379693855,
-          "z": -2.3883652240350077,
+          "x": -134.4630224068485,
+          "z": -1.1096245498633683,
           "hp": 47.5,
           "maxHp": 60,
           "civilian": false,
@@ -5335,8 +4762,8 @@
         {
           "id": 134,
           "archetype": "infected.runner",
-          "x": -133.13871293982183,
-          "z": -1.7404787181608359,
+          "x": -134.0896461740883,
+          "z": 1.0842853974672277,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5349,8 +4776,8 @@
         {
           "id": 136,
           "archetype": "infected.runner",
-          "x": -139.93882615596314,
-          "z": -1.298734741698259,
+          "x": -135.60337178304252,
+          "z": 4.290322117558284,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5363,8 +4790,8 @@
         {
           "id": 139,
           "archetype": "infected.runner",
-          "x": -139.1076329627913,
-          "z": 1.052541408037686,
+          "x": -138.38585573151673,
+          "z": -2.4516558292758424,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5377,8 +4804,8 @@
         {
           "id": 141,
           "archetype": "infected.sprinter",
-          "x": -134.44630716380243,
-          "z": 1.478590630699116,
+          "x": -139.7572748985753,
+          "z": -1.8588665358490297,
           "hp": 45,
           "maxHp": 45,
           "civilian": false,
@@ -5391,8 +4818,8 @@
         {
           "id": 143,
           "archetype": "infected.runner",
-          "x": -136.26575791258338,
-          "z": -4.241204691054615,
+          "x": -137.21384063900283,
+          "z": 3.2819800593580584,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5405,8 +4832,8 @@
         {
           "id": 145,
           "archetype": "infected.runner",
-          "x": -138.1137399228261,
-          "z": -1.5809578816959362,
+          "x": -133.60136667434574,
+          "z": -1.3435064257940028,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5419,8 +4846,8 @@
         {
           "id": 147,
           "archetype": "infected.runner",
-          "x": -137.05856686852115,
-          "z": 3.289079678407791,
+          "x": -137.04431256033263,
+          "z": 2.518122532900506,
           "hp": 10,
           "maxHp": 60,
           "civilian": false,
@@ -5433,8 +4860,8 @@
         {
           "id": 149,
           "archetype": "infected.runner",
-          "x": -132.09430262450346,
-          "z": 2.6449047483280888,
+          "x": -138.9936766301155,
+          "z": -0.14536449097790508,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5447,8 +4874,8 @@
         {
           "id": 151,
           "archetype": "infected.runner",
-          "x": -135.65069833486513,
-          "z": -3.590539816125927,
+          "x": -133.54098207104394,
+          "z": -0.571268323043576,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5461,8 +4888,8 @@
         {
           "id": 153,
           "archetype": "infected.runner",
-          "x": -133.8683053953273,
-          "z": 0.08416193338075632,
+          "x": -137.06732068458456,
+          "z": 1.583099839574353,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5475,8 +4902,8 @@
         {
           "id": 155,
           "archetype": "infected.runner",
-          "x": -133.6256832470707,
-          "z": 1.789761428383073,
+          "x": -136.37368533207484,
+          "z": 2.03369756969114,
           "hp": 35,
           "maxHp": 60,
           "civilian": false,
@@ -5489,8 +4916,8 @@
         {
           "id": 157,
           "archetype": "infected.runner",
-          "x": -132.22938553321003,
-          "z": -1.614345883586485,
+          "x": -135.8462516506046,
+          "z": -2.22417096710647,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5503,8 +4930,8 @@
         {
           "id": 159,
           "archetype": "infected.runner",
-          "x": -134.84386889911642,
-          "z": -3.1829012318931436,
+          "x": -137.40284766455713,
+          "z": -0.006020023929449595,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5517,8 +4944,8 @@
         {
           "id": 161,
           "archetype": "infected.runner",
-          "x": -139.36220524293782,
-          "z": 1.9335522034855668,
+          "x": -137.68261695959822,
+          "z": -0.8510327893436083,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5531,8 +4958,8 @@
         {
           "id": 163,
           "archetype": "infected.runner",
-          "x": -139.43214243370272,
-          "z": -0.6059076569158097,
+          "x": -137.61559616391102,
+          "z": -3.974377079454399,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5545,8 +4972,8 @@
         {
           "id": 165,
           "archetype": "infected.runner",
-          "x": -133.13310466921422,
-          "z": -2.6565699034642027,
+          "x": -133.63282924312475,
+          "z": 0.3121066059177806,
           "hp": 2,
           "maxHp": 60,
           "civilian": false,
@@ -5559,8 +4986,8 @@
         {
           "id": 167,
           "archetype": "infected.runner",
-          "x": -137.71635023081032,
-          "z": 2.646816573285868,
+          "x": -133.80414085756584,
+          "z": 2.757866863321456,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5573,8 +5000,8 @@
         {
           "id": 169,
           "archetype": "infected.runner",
-          "x": -134.88401014969605,
-          "z": -2.34130214431725,
+          "x": -138.87144004124738,
+          "z": 2.2939993007940744,
           "hp": 47.5,
           "maxHp": 60,
           "civilian": false,
@@ -5587,8 +5014,8 @@
         {
           "id": 171,
           "archetype": "infected.runner",
-          "x": -137.91586166491874,
-          "z": 3.5481218088577746,
+          "x": -138.35247690134642,
+          "z": 1.5604715070497088,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5615,8 +5042,8 @@
         {
           "id": 176,
           "archetype": "infected.runner",
-          "x": -134.56149872497977,
-          "z": -1.0176530997584752,
+          "x": -136.72720478392407,
+          "z": -2.356794161194081,
           "hp": 35,
           "maxHp": 60,
           "civilian": false,
@@ -5629,8 +5056,8 @@
         {
           "id": 178,
           "archetype": "infected.runner",
-          "x": -133.44774032137406,
-          "z": 2.7747780057162204,
+          "x": -140.4212063364373,
+          "z": 0.48172870122859546,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5643,8 +5070,8 @@
         {
           "id": 180,
           "archetype": "infected.sprinter",
-          "x": -137.20889047419624,
-          "z": -1.441939451954533,
+          "x": -132.76340059515377,
+          "z": -0.9864574476487546,
           "hp": 32.5,
           "maxHp": 45,
           "civilian": false,
@@ -5657,8 +5084,8 @@
         {
           "id": 184,
           "archetype": "infected.runner",
-          "x": -131.71201131516676,
-          "z": -0.8555352501591243,
+          "x": -137.15899787553474,
+          "z": -1.6240679020291404,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5671,8 +5098,8 @@
         {
           "id": 186,
           "archetype": "infected.runner",
-          "x": -138.6377990179842,
-          "z": 0.1802252420214842,
+          "x": -136.8530495846344,
+          "z": -3.4934813198192343,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5685,8 +5112,8 @@
         {
           "id": 188,
           "archetype": "infected.runner",
-          "x": -133.85122354333004,
-          "z": -0.8619016768149352,
+          "x": -138.88995801067932,
+          "z": -1.7373926355190734,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5699,8 +5126,8 @@
         {
           "id": 191,
           "archetype": "infected.runner",
-          "x": -139.9160003127152,
-          "z": -2.906807346113363,
+          "x": -134.57029082716886,
+          "z": -3.499789497637349,
           "hp": 31.5,
           "maxHp": 60,
           "civilian": false,
@@ -5713,8 +5140,8 @@
         {
           "id": 193,
           "archetype": "infected.runner",
-          "x": -140.2893408798919,
-          "z": -0.3454719791950517,
+          "x": -138.65841782596783,
+          "z": 0.716366871426603,
           "hp": 35,
           "maxHp": 60,
           "civilian": false,
@@ -5727,8 +5154,8 @@
         {
           "id": 195,
           "archetype": "infected.runner",
-          "x": -137.3189784578922,
-          "z": -2.974894257693245,
+          "x": -137.57010770025465,
+          "z": -3.072419650399328,
           "hp": 39.5,
           "maxHp": 60,
           "civilian": false,
@@ -5741,8 +5168,8 @@
         {
           "id": 197,
           "archetype": "infected.runner",
-          "x": -135.4801409713483,
-          "z": 3.383743894078117,
+          "x": -133.61496997488987,
+          "z": -3.1570901884249576,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5755,8 +5182,8 @@
         {
           "id": 199,
           "archetype": "infected.runner",
-          "x": -133.94156243462962,
-          "z": -3.091555549142894,
+          "x": -139.89813791096904,
+          "z": -0.26048862058802497,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5769,8 +5196,8 @@
         {
           "id": 201,
           "archetype": "infected.runner",
-          "x": -135.66632882930307,
-          "z": -1.8128808717917826,
+          "x": -134.68738003117303,
+          "z": 2.5764962763437493,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5783,8 +5210,8 @@
         {
           "id": 203,
           "archetype": "infected.runner",
-          "x": -136.32996581451894,
-          "z": 3.1358553596872736,
+          "x": -135.22414850830424,
+          "z": -2.855002478634886,
           "hp": 35,
           "maxHp": 60,
           "civilian": false,
@@ -5797,8 +5224,8 @@
         {
           "id": 205,
           "archetype": "infected.runner",
-          "x": -135.79427058731073,
-          "z": 1.2926801539982922,
+          "x": -134.3311385047636,
+          "z": -1.906756469394475,
           "hp": 35,
           "maxHp": 60,
           "civilian": false,
@@ -5811,8 +5238,8 @@
         {
           "id": 207,
           "archetype": "infected.runner",
-          "x": -135.188589041999,
-          "z": 1.9150724124806902,
+          "x": -135.6347301275288,
+          "z": 1.5777339152770289,
           "hp": 47.5,
           "maxHp": 60,
           "civilian": false,
@@ -5825,8 +5252,8 @@
         {
           "id": 209,
           "archetype": "infected.runner",
-          "x": -136.69885063133634,
-          "z": 1.1381045576600368,
+          "x": -135.2111374528441,
+          "z": -4.125520468383133,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5839,8 +5266,8 @@
         {
           "id": 211,
           "archetype": "infected.runner",
-          "x": -137.27520738712025,
-          "z": -2.1680726042150362,
+          "x": -137.86153366950853,
+          "z": 0.79050681719489,
           "hp": 35,
           "maxHp": 60,
           "civilian": false,
@@ -5853,8 +5280,8 @@
         {
           "id": 213,
           "archetype": "infected.runner",
-          "x": -135.63847828885912,
-          "z": -2.6903912421649037,
+          "x": -136.06601200442682,
+          "z": 0.8509210166366972,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5867,8 +5294,8 @@
         {
           "id": 215,
           "archetype": "infected.runner",
-          "x": -134.02074959605585,
-          "z": -1.5420942359092014,
+          "x": -135.58013984124463,
+          "z": 2.463640436375203,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5881,8 +5308,8 @@
         {
           "id": 217,
           "archetype": "infected.sprinter",
-          "x": -139.02156553162163,
-          "z": -3.0854778043498516,
+          "x": -139.42032504219299,
+          "z": -1.0192748057150434,
           "hp": 45,
           "maxHp": 45,
           "civilian": false,
@@ -5895,8 +5322,8 @@
         {
           "id": 219,
           "archetype": "infected.runner",
-          "x": -134.90895353175517,
-          "z": 2.7201969794372385,
+          "x": -137.58000696750875,
+          "z": -2.2482799042995745,
           "hp": 52,
           "maxHp": 60,
           "civilian": false,
@@ -5909,8 +5336,8 @@
         {
           "id": 221,
           "archetype": "infected.runner",
-          "x": -137.52332507098768,
-          "z": 1.8131597057724997,
+          "x": -132.13755866194012,
+          "z": 2.3809775436339686,
           "hp": 47.5,
           "maxHp": 60,
           "civilian": false,
@@ -5923,8 +5350,8 @@
         {
           "id": 223,
           "archetype": "infected.runner",
-          "x": -137.74851899608313,
-          "z": -0.8032858130692696,
+          "x": -131.85099067855592,
+          "z": -0.9988390501717735,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5937,8 +5364,8 @@
         {
           "id": 225,
           "archetype": "infected.runner",
-          "x": -138.4440995395921,
-          "z": 1.9211651198940283,
+          "x": -138.04136258098637,
+          "z": 2.807443909990289,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5951,8 +5378,8 @@
         {
           "id": 227,
           "archetype": "infected.runner",
-          "x": -132.94330008937752,
-          "z": 1.2329366944066473,
+          "x": -136.2633533405088,
+          "z": 3.7201760666568062,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5965,8 +5392,8 @@
         {
           "id": 229,
           "archetype": "infected.runner",
-          "x": -137.0564571393439,
-          "z": -3.8345567065165946,
+          "x": -136.1231720321923,
+          "z": -3.0277955896430004,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -5979,8 +5406,8 @@
         {
           "id": 231,
           "archetype": "infected.runner",
-          "x": -136.3745658758636,
-          "z": 1.8740899427259017,
+          "x": -133.88587701583538,
+          "z": 1.9420244195629732,
           "hp": 47.5,
           "maxHp": 60,
           "civilian": false,
@@ -5993,8 +5420,8 @@
         {
           "id": 233,
           "archetype": "infected.runner",
-          "x": -135.52217080730702,
-          "z": -6.188065169167156,
+          "x": -132.5783363431254,
+          "z": -8.777794932909968,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6007,8 +5434,8 @@
         {
           "id": 235,
           "archetype": "infected.runner",
-          "x": -134.8474604497811,
-          "z": -1.6576741087485312,
+          "x": -134.34013633420756,
+          "z": -2.6652347607828153,
           "hp": 47.5,
           "maxHp": 60,
           "civilian": false,
@@ -6021,8 +5448,8 @@
         {
           "id": 237,
           "archetype": "infected.runner",
-          "x": -132.10060160363193,
-          "z": 1.5778760644883172,
+          "x": -136.71712128526303,
+          "z": -1.0798748489957033,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6035,8 +5462,8 @@
         {
           "id": 239,
           "archetype": "infected.runner",
-          "x": -132.78013911466982,
-          "z": -0.9486148222333164,
+          "x": -132.80350757031056,
+          "z": -2.7384508999609136,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6049,8 +5476,8 @@
         {
           "id": 241,
           "archetype": "infected.runner",
-          "x": -138.15677055403899,
-          "z": -3.3170336429255483,
+          "x": -131.98374725328804,
+          "z": -1.9081147653118686,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6063,8 +5490,8 @@
         {
           "id": 243,
           "archetype": "infected.runner",
-          "x": -140.00024203939583,
-          "z": 1.106434989469481,
+          "x": -139.30846599032498,
+          "z": -3.5356354163583728,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6077,8 +5504,8 @@
         {
           "id": 245,
           "archetype": "infected.runner",
-          "x": -134.24050217735265,
-          "z": 2.3810535666973776,
+          "x": -134.3324656466706,
+          "z": -0.2737067359886179,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6091,8 +5518,8 @@
         {
           "id": 247,
           "archetype": "infected.runner",
-          "x": -133.29785919439718,
-          "z": -0.4228069800841136,
+          "x": -135.41181570842818,
+          "z": 3.363132532565099,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6105,8 +5532,8 @@
         {
           "id": 249,
           "archetype": "infected.runner",
-          "x": -136.44228791219484,
-          "z": -2.3003379096392176,
+          "x": -137.7354934525151,
+          "z": 2.0716260161610274,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6119,8 +5546,8 @@
         {
           "id": 251,
           "archetype": "infected.runner",
-          "x": -139.0359656399818,
-          "z": -1.4472357177537212,
+          "x": -138.4279099066505,
+          "z": -3.363223001086516,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6133,8 +5560,8 @@
         {
           "id": 254,
           "archetype": "infected.runner",
-          "x": -137.90907620545946,
-          "z": -4.161451112619837,
+          "x": -134.76725226024277,
+          "z": 1.6808057085461854,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6145,12 +5572,12 @@
           "pickup": null
         },
         {
-          "id": 256,
-          "archetype": "infected.sprinter",
-          "x": -139.55638354211567,
-          "z": -2.1042793477683452,
-          "hp": 45,
-          "maxHp": 45,
+          "id": 257,
+          "archetype": "infected.runner",
+          "x": -132.8670198312131,
+          "z": -1.8480737954351292,
+          "hp": 60,
+          "maxHp": 60,
           "civilian": false,
           "role": null,
           "animal": null,
@@ -6161,22 +5588,8 @@
         {
           "id": 259,
           "archetype": "infected.runner",
-          "x": -133.91272137671356,
-          "z": -2.2252323676987644,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 261,
-          "archetype": "infected.runner",
-          "x": -138.5922106859892,
-          "z": 2.832294984951953,
+          "x": -133.55974342844348,
+          "z": -2.2459375713602263,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6189,8 +5602,8 @@
         {
           "id": 263,
           "archetype": "infected.runner",
-          "x": -94.71829956444299,
-          "z": -30.516379389566005,
+          "x": -131.99773360612295,
+          "z": -0.05506340575315043,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6203,8 +5616,8 @@
         {
           "id": 265,
           "archetype": "infected.runner",
-          "x": -95.1360578632839,
-          "z": -22.795041773833763,
+          "x": -98.69282798775782,
+          "z": -30.7290782303622,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6217,8 +5630,8 @@
         {
           "id": 267,
           "archetype": "infected.runner",
-          "x": -83.95963221950933,
-          "z": 28.5589076115872,
+          "x": -95.75384234062437,
+          "z": -23.674777867252402,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6231,8 +5644,8 @@
         {
           "id": 269,
           "archetype": "infected.runner",
-          "x": -82.10025865494119,
-          "z": 26.446254630147173,
+          "x": -82.49890177637384,
+          "z": 28.662129248592812,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6245,8 +5658,8 @@
         {
           "id": 271,
           "archetype": "infected.runner",
-          "x": -69.67914310869345,
-          "z": 2.615301590675393,
+          "x": -83.82069129075926,
+          "z": 26.31837801552338,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6259,8 +5672,8 @@
         {
           "id": 273,
           "archetype": "infected.runner",
-          "x": -71.26542769840695,
-          "z": -1.317080816896035,
+          "x": -69.95625575649952,
+          "z": 1.6385596226687948,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6273,78 +5686,8 @@
         {
           "id": 275,
           "archetype": "infected.runner",
-          "x": -61.726217852669585,
-          "z": -29.86601006783611,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 277,
-          "archetype": "infected.runner",
-          "x": -64.50888155088424,
-          "z": -24.13904690108724,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 279,
-          "archetype": "infected.runner",
-          "x": -47.93828300222752,
-          "z": 29.17174212040241,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 281,
-          "archetype": "infected.runner",
-          "x": -42.442274059761935,
-          "z": 26.255835220567562,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 284,
-          "archetype": "infected.runner",
-          "x": -97.78595844875548,
-          "z": -30.12387840458623,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 286,
-          "archetype": "infected.runner",
-          "x": -96.21510966459584,
-          "z": -22.981960956485153,
+          "x": -72.48198128135604,
+          "z": -3.0778995218766068,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -6404,21 +5747,21 @@
       "outbreak.distraction": 289,
       "l3.gunfire": 289,
       "combat.hit": 740,
-      "ai.alerted": 521,
+      "ai.alerted": 519,
       "combat.kill": 77,
-      "telegraph": 879,
-      "infected.attack": 300,
+      "telegraph": 876,
+      "infected.attack": 301,
       "ally.callout": 2,
-      "corgi.warn": 64,
+      "corgi.warn": 66,
       "civilian.grabbed": 52,
-      "civilian.state": 156,
+      "civilian.state": 159,
       "civilian.saved": 43,
       "mission.signal": 6,
       "infected.groan": 77,
-      "outbreak.bite": 9,
-      "outbreak.infection": 45,
-      "civilian.eyes": 9,
-      "civilian.turned": 9,
+      "outbreak.bite": 8,
+      "outbreak.infection": 50,
+      "civilian.eyes": 10,
+      "civilian.turned": 10,
       "l3.fallback": 1,
       "infected.recovered": 77,
       "l3.squad-lost": 4
@@ -9171,27 +8514,27 @@
       },
       {
         "type": "l3.squad-lost",
-        "tick": 3589,
-        "id": 30,
-        "cause": "kill"
-      },
-      {
-        "type": "l3.squad-lost",
         "tick": 3693,
         "id": 32,
         "cause": "bite"
       },
       {
         "type": "l3.squad-lost",
-        "tick": 3816,
+        "tick": 3770,
+        "id": 30,
+        "cause": "kill"
+      },
+      {
+        "type": "l3.squad-lost",
+        "tick": 3935,
         "id": 31,
-        "cause": "bite"
+        "cause": "kill"
       },
       {
         "type": "dialogue.line",
         "id": "L3.alone",
         "text": "Dispatch… [static]",
-        "tick": 3816
+        "tick": 3935
       }
     ],
     "pickups": [
@@ -9207,8 +8550,8 @@
       }
     ],
     "duplicatePickups": [],
-    "peakAlive": 96,
-    "peakCharacters": 124,
+    "peakAlive": 91,
+    "peakCharacters": 119,
     "firstMinute": {
       "ticks": 0,
       "regularPeak": 0,
@@ -9305,17 +8648,17 @@
         "characters": 50
       },
       "fallback": {
-        "alive": 96,
-        "characters": 124
+        "alive": 91,
+        "characters": 119
       }
     },
     "births": {},
     "birthLedger": [],
     "speed": {
-      "regularMax": 5.777597213283628,
-      "fasterThanPlayer": 6113,
-      "regularSamples": 6714,
-      "sprinters": 6714
+      "regularMax": 5.731012059794895,
+      "fasterThanPlayer": 5906,
+      "regularSamples": 6503,
+      "sprinters": 6503
     },
     "runOut": null,
     "regions": {},
@@ -9380,8 +8723,8 @@
   },
   "threat": {
     "ticks": 5400,
-    "totalSpawned": 96,
-    "peakConcurrentInfected": 96,
+    "totalSpawned": 91,
+    "peakConcurrentInfected": 91,
     "l3Squad": {
       "initial": 4,
       "army": null,
@@ -9392,19 +8735,19 @@
           "tick": 3518
         },
         {
-          "id": 30,
-          "cause": "kill",
-          "tick": 3589
-        },
-        {
           "id": 32,
           "cause": "bite",
           "tick": 3693
         },
         {
+          "id": 30,
+          "cause": "kill",
+          "tick": 3770
+        },
+        {
           "id": 31,
-          "cause": "bite",
-          "tick": 3816
+          "cause": "kill",
+          "tick": 3935
         }
       ]
     },
@@ -9695,16 +9038,16 @@
         "threat": false,
         "startSeconds": 24.766666666666666,
         "seconds": 65.23333333333333,
-        "spawned": 73,
+        "spawned": 68,
         "initial": 15,
-        "observed": 96,
-        "reachableEver": 96,
+        "observed": 91,
+        "reachableEver": 91,
         "within2_5m": 81,
-        "attacks": 840,
-        "attacksPerMinute": 772.6111394992336,
+        "attacks": 836,
+        "attacksPerMinute": 768.9320388349514,
         "firstAttackSeconds": 0.7333333333333333,
-        "groupAttacks": 58,
-        "groupAttacksPerMinute": 53.346959632089934,
+        "groupAttacks": 59,
+        "groupAttacksPerMinute": 54.26673479816045,
         "firstGroupAttackSeconds": 0.08333333333333333,
         "followerSpeeds": [],
         "followerMin": null,
@@ -9713,8 +9056,8 @@
           "samples": 33,
           "minimumPercent": 100,
           "worstTick": 5326,
-          "nearby": 83,
-          "reachable": 83,
+          "nearby": 84,
+          "reachable": 84,
           "blockedIds": [],
           "blockedPositions": []
         },
@@ -9722,8 +9065,8 @@
         "blockedEvidence": null,
         "last": {
           "tick": 5326,
-          "alive": 96,
-          "reachable": 96,
+          "alive": 91,
+          "reachable": 91,
           "playerX": -134.94863891601562,
           "playerZ": 0.6140632629394531,
           "positions": []
@@ -9736,16 +9079,16 @@
         "threat": false,
         "startSeconds": 24.766666666666666,
         "seconds": 65.23333333333333,
-        "spawned": 73,
+        "spawned": 68,
         "initial": 15,
-        "observed": 96,
-        "reachableEver": 96,
+        "observed": 91,
+        "reachableEver": 91,
         "within2_5m": 81,
-        "attacks": 840,
-        "attacksPerMinute": 772.6111394992336,
+        "attacks": 836,
+        "attacksPerMinute": 768.9320388349514,
         "firstAttackSeconds": 0.7333333333333333,
-        "groupAttacks": 58,
-        "groupAttacksPerMinute": 53.346959632089934,
+        "groupAttacks": 59,
+        "groupAttacksPerMinute": 54.26673479816045,
         "firstGroupAttackSeconds": 0.08333333333333333,
         "followerSpeeds": [],
         "followerMin": null,
@@ -9754,8 +9097,8 @@
           "samples": 33,
           "minimumPercent": 100,
           "worstTick": 5326,
-          "nearby": 83,
-          "reachable": 83,
+          "nearby": 84,
+          "reachable": 84,
           "blockedIds": [],
           "blockedPositions": []
         },
@@ -9763,8 +9106,8 @@
         "blockedEvidence": null,
         "last": {
           "tick": 5326,
-          "alive": 96,
-          "reachable": 96,
+          "alive": 91,
+          "reachable": 91,
           "playerX": -134.94863891601562,
           "playerZ": 0.6140632629394531,
           "positions": []
@@ -9884,9 +9227,9 @@
           "249@76",
           "251@77",
           "254@79",
-          "256@80",
+          "257@81",
           "259@82",
-          "261@83"
+          "263@85"
         ],
         "flags": [],
         "scheduledStreamSeconds": 16.65,
@@ -9895,6 +9238,6 @@
       }
     ]
   },
-  "nativeStateHash": "32034fb1",
+  "nativeStateHash": "b29c8866",
   "error": null
 }

@@ -4,10 +4,10 @@
   "tier": "low",
   "policy": "stationary",
   "seed": 1,
-  "sourceHash": "e6ca2c6eb177e48358fd7f1b326f4e996e2c2d648b4d424e83d052f0dceabc9f",
-  "observerHash": "8619be49e2dc6c00626674f2d6cceefeb95e738d815cec68add2284a9b54f43e",
-  "revision": "a29940d1b3a35621dc249ac25029ef25b9e0474c",
-  "generatedAt": "2026-11-29T14:50:26.637Z",
+  "sourceHash": "6678739820dfc9fba09b62e3e510f8b8bf5386699d7c1d68f40428165aeef8e6",
+  "observerHash": "add6b8b942c3ab63564ce31488ead47bdb221d78a00bdd8263186c83167b6418",
+  "revision": "84ef2f89d4d25ad30ab32b642f0ac49590c6381b",
+  "generatedAt": "2026-11-30T07:41:20.231Z",
   "run": {
     "level": "L6",
     "policy": "complete",
@@ -43,7 +43,7 @@
     "collision": {
       "failures": 0,
       "pending": 0,
-      "admitted": 87,
+      "admitted": 92,
       "deferred": 0,
       "requests": [],
       "offenders": []
@@ -1176,30 +1176,37 @@
               32,
               57,
               43,
-              28,
-              17,
-              35,
-              89,
-              59,
-              61,
               37,
-              42,
+              22,
+              61,
+              31,
+              25,
+              91,
+              95,
+              59,
               40,
-              39,
-              19,
-              27,
               93,
-              88,
-              96,
-              101,
-              46,
-              104,
-              105,
-              109
+              21,
+              29,
+              33,
+              26,
+              41,
+              35,
+              99,
+              100,
+              90,
+              20,
+              36,
+              108,
+              107,
+              111,
+              112,
+              47,
+              115
             ],
             "events": {
               "civilian.saved:*": 1,
-              "combat.kill:*": 23,
+              "combat.kill:*": 30,
               "interact.completed:*": 6,
               "barricade.built:*": 3,
               "barricade.broken:*": 1
@@ -1213,7 +1220,7 @@
             "events": {
               "barricade.built:*": 1
             },
-            "interaction": 60
+            "interaction": 59
           }
         },
         "actors": {},
@@ -1265,10 +1272,10 @@
               "archetype": "npc.cashier",
               "faction": "civilian",
               "transform": {
-                "x": 266.02389937329997,
-                "z": 13.389092965123451,
+                "x": 266.02359911755605,
+                "z": 13.390199153272755,
                 "y": 4.6,
-                "yaw": 0.35432978921281344
+                "yaw": 0.35455160375543804
               },
               "health": {
                 "current": 60,
@@ -1317,14 +1324,14 @@
                 "veins": 0,
                 "attacker": 0,
                 "threat": {
-                  "x": 221.68458921980715,
-                  "z": 13.995593330273945,
+                  "x": 216.55142046959293,
+                  "z": 14.558186688665069,
                   "y": 1.2999999999999998,
-                  "yaw": -0.12685210323493942
+                  "yaw": 0.32913713301606906
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 3,
+                "pathIndex": 4,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -1358,8 +1365,8 @@
                   "post": null,
                   "hold": false,
                   "targetId": 0,
-                  "nextAttack": 10547,
-                  "hits": 279,
+                  "nextAttack": 10601,
+                  "hits": 269,
                   "forceUntil": 0,
                   "gun": {
                     "damage": 20,
@@ -1372,16 +1379,16 @@
                   "weapon": "pistol",
                   "strikeAt": 0,
                   "lastHp": 60,
-                  "mag": 6,
+                  "mag": 0,
                   "burstN": 0,
-                  "strikeTarget": 107,
+                  "strikeTarget": 110,
                   "baton": false,
-                  "reloadUntil": 10293,
-                  "calloutAt": 9457,
-                  "aimMoveRestUntil": 10443
+                  "reloadUntil": 10601,
+                  "calloutAt": 9411,
+                  "aimMoveRestUntil": 9953
                 },
-                "hold": 1,
-                "dangerUntil": 9804
+                "hold": 2,
+                "dangerUntil": 9652
               },
               "combat": {
                 "radius": 0.35,
@@ -1403,20 +1410,20 @@
               },
               "motion": {
                 "velocity": {
-                  "x": 2.0666039463128527,
-                  "z": -0.7533868970733693
+                  "x": 2.0664350171375645,
+                  "z": -0.7538505344777846
                 },
-                "speed": 2.199646264197426,
+                "speed": 2.199646405308082,
                 "moving": true,
-                "distance": 302.5231494647475
+                "distance": 297.65168274545806
               },
               "hidden": false,
               "locomotion": {
-                "vx": 2.066603946312112,
-                "vz": -0.7533868970734071,
-                "ax": 0.03982428900844234,
-                "az": 0.10719629726111556,
-                "omega": -0.05699210971775559,
+                "vx": 2.066435017138477,
+                "vz": -0.7538505344777958,
+                "ax": 0.039842165074618754,
+                "az": 0.10717237829073606,
+                "omega": -0.056961885083144925,
                 "updatedAt": 10840
               }
             }
@@ -1440,17 +1447,17 @@
               "door": 5,
               "warnedAt": 5020,
               "remaining": 0,
-              "nextAt": 7422,
+              "nextAt": 7060,
               "switchId": 49,
-              "closedAt": 5741,
+              "closedAt": 5740,
               "hits": 0,
-              "hitAt": 7061,
-              "brokenAt": 7061,
+              "hitAt": 7060,
+              "brokenAt": 7060,
               "reopenRemaining": 0
             },
             {
               "door": 3,
-              "warnedAt": 6330,
+              "warnedAt": 6329,
               "remaining": 0,
               "nextAt": 8370,
               "switchId": 50,
@@ -1464,24 +1471,24 @@
               "door": 6,
               "warnedAt": 7311,
               "remaining": 0,
-              "nextAt": 9351,
+              "nextAt": 9352,
               "switchId": 51,
-              "closedAt": 8031,
+              "closedAt": 8032,
               "hits": 0,
-              "hitAt": 9351,
-              "brokenAt": 9351,
+              "hitAt": 9352,
+              "brokenAt": 9352,
               "reopenRemaining": 0
             },
             {
               "door": 4,
               "warnedAt": 8293,
               "remaining": 0,
-              "nextAt": 10334,
+              "nextAt": 10333,
               "switchId": 52,
-              "closedAt": 9014,
+              "closedAt": 9013,
               "hits": 0,
-              "hitAt": 10334,
-              "brokenAt": 10334,
+              "hitAt": 10333,
+              "brokenAt": 10333,
               "reopenRemaining": 0
             },
             {
@@ -1589,7 +1596,7 @@
               "id": 23,
               "injured": false,
               "routine": "talk",
-              "status": "dead",
+              "status": "turned",
               "straggler": false,
               "collected": false,
               "rejoined": false,
@@ -1666,7 +1673,7 @@
               "id": 30,
               "injured": false,
               "routine": "rest",
-              "status": "dead",
+              "status": "turned",
               "straggler": false,
               "collected": false,
               "rejoined": false,
@@ -1754,7 +1761,7 @@
               "id": 38,
               "injured": false,
               "routine": "talk",
-              "status": "dead",
+              "status": "turned",
               "straggler": false,
               "collected": false,
               "rejoined": false,
@@ -1820,7 +1827,7 @@
               "id": 44,
               "injured": false,
               "routine": "treat",
-              "status": "dead",
+              "status": "turned",
               "straggler": false,
               "collected": false,
               "rejoined": false,
@@ -1831,7 +1838,7 @@
             {
               "id": 45,
               "x": 90,
-              "closedAt": 6211,
+              "closedAt": 6210,
               "hold": 0,
               "requested": false,
               "passed": true
@@ -1839,7 +1846,7 @@
             {
               "id": 46,
               "x": 150,
-              "closedAt": 7828,
+              "closedAt": 7827,
               "hold": 0,
               "requested": false,
               "passed": true
@@ -1847,7 +1854,7 @@
             {
               "id": 47,
               "x": 210,
-              "closedAt": 9468,
+              "closedAt": 9459,
               "hold": 0,
               "requested": false,
               "passed": true
@@ -1859,24 +1866,28 @@
             59,
             61,
             84,
+            87,
             88,
-            89,
+            90,
             91,
             93,
-            94,
             95,
             96,
+            97,
             98,
             99,
             100,
-            101,
+            102,
             103,
             104,
-            105,
+            106,
             107,
             108,
-            109,
-            111
+            110,
+            111,
+            112,
+            114,
+            115
           ],
           "spawnLog": [
             {
@@ -1925,7 +1936,25 @@
               "offscreen": true
             },
             {
+              "id": 87,
+              "door": 2,
+              "x": 54,
+              "z": 15.6,
+              "tick": 3342,
+              "wave": 3,
+              "offscreen": true
+            },
+            {
               "id": 88,
+              "door": 2,
+              "x": 54.8,
+              "z": 15.6,
+              "tick": 3342,
+              "wave": 3,
+              "offscreen": true
+            },
+            {
+              "id": 90,
               "door": 1,
               "x": 10,
               "z": 0,
@@ -1934,7 +1963,7 @@
               "offscreen": true
             },
             {
-              "id": 89,
+              "id": 91,
               "door": 0,
               "x": -10,
               "z": 0,
@@ -1943,7 +1972,7 @@
               "offscreen": true
             },
             {
-              "id": 91,
+              "id": 93,
               "door": 1,
               "x": 10,
               "z": 0,
@@ -1952,7 +1981,7 @@
               "offscreen": true
             },
             {
-              "id": 93,
+              "id": 95,
               "door": 0,
               "x": -10,
               "z": 0,
@@ -1961,7 +1990,7 @@
               "offscreen": true
             },
             {
-              "id": 94,
+              "id": 96,
               "door": 2,
               "x": 51,
               "z": 13.009999904632569,
@@ -1970,61 +1999,70 @@
               "offscreen": true
             },
             {
-              "id": 95,
-              "door": 3,
-              "x": 126,
-              "z": 15.6,
-              "tick": 6342,
-              "wave": 3,
-              "offscreen": true
-            },
-            {
-              "id": 96,
-              "door": 3,
-              "x": 126.8,
-              "z": 15.6,
-              "tick": 6342,
-              "wave": 3,
+              "id": 97,
+              "door": 5,
+              "x": 75,
+              "z": 16.99000009536743,
+              "tick": 5140,
+              "wave": 4,
               "offscreen": true
             },
             {
               "id": 98,
               "door": 3,
-              "x": 123,
-              "z": 13.05999990463257,
-              "tick": 6450,
-              "wave": 4,
+              "x": 126,
+              "z": 15.6,
+              "tick": 5982,
+              "wave": 3,
               "offscreen": true
             },
             {
               "id": 99,
-              "door": 5,
-              "x": 75,
-              "z": 16.99000009536743,
-              "tick": 7062,
-              "wave": 4,
+              "door": 3,
+              "x": 126,
+              "z": 15.6,
+              "tick": 6282,
+              "wave": 3,
               "offscreen": true
             },
             {
               "id": 100,
-              "door": 6,
-              "x": 162,
-              "z": 14.4,
-              "tick": 7182,
+              "door": 3,
+              "x": 126.8,
+              "z": 15.6,
+              "tick": 6282,
               "wave": 3,
               "offscreen": true
             },
             {
-              "id": 101,
-              "door": 6,
-              "x": 162.8,
-              "z": 14.4,
-              "tick": 7182,
-              "wave": 3,
+              "id": 102,
+              "door": 3,
+              "x": 123,
+              "z": 13.05999990463257,
+              "tick": 6449,
+              "wave": 4,
               "offscreen": true
             },
             {
               "id": 103,
+              "door": 6,
+              "x": 162,
+              "z": 14.4,
+              "tick": 7122,
+              "wave": 3,
+              "offscreen": true
+            },
+            {
+              "id": 104,
+              "door": 6,
+              "x": 162.8,
+              "z": 14.4,
+              "tick": 7122,
+              "wave": 3,
+              "offscreen": true
+            },
+            {
+              "id": 106,
               "door": 6,
               "x": 159,
               "z": 16.99000009536743,
@@ -2033,25 +2071,25 @@
               "offscreen": true
             },
             {
-              "id": 104,
+              "id": 107,
               "door": 4,
               "x": 198,
               "z": 15.6,
-              "tick": 8022,
+              "tick": 7962,
               "wave": 3,
               "offscreen": true
             },
             {
-              "id": 105,
+              "id": 108,
               "door": 4,
               "x": 198.8,
               "z": 15.6,
-              "tick": 8022,
+              "tick": 7962,
               "wave": 3,
               "offscreen": true
             },
             {
-              "id": 107,
+              "id": 110,
               "door": 4,
               "x": 195,
               "z": 13.05999990463257,
@@ -2060,43 +2098,52 @@
               "offscreen": true
             },
             {
-              "id": 108,
-              "door": 7,
-              "x": 228,
-              "z": 14.4,
-              "tick": 8862,
-              "wave": 3,
-              "offscreen": true
-            },
-            {
-              "id": 109,
-              "door": 7,
-              "x": 228.8,
-              "z": 14.4,
-              "tick": 8862,
-              "wave": 3,
-              "offscreen": true
-            },
-            {
               "id": 111,
+              "door": 4,
+              "x": 198,
+              "z": 15.6,
+              "tick": 8802,
+              "wave": 3,
+              "offscreen": true
+            },
+            {
+              "id": 112,
+              "door": 4,
+              "x": 198.8,
+              "z": 15.6,
+              "tick": 8802,
+              "wave": 3,
+              "offscreen": true
+            },
+            {
+              "id": 114,
               "door": 7,
               "x": 225,
               "z": 16.99000009536743,
               "tick": 9231,
               "wave": 4,
               "offscreen": true
+            },
+            {
+              "id": 115,
+              "door": 7,
+              "x": 228.8,
+              "z": 14.4,
+              "tick": 9642,
+              "wave": 3,
+              "offscreen": true
             }
           ],
           "spawnRefusals": {
-            "cap": 60,
-            "reserved": 4,
-            "offscreen": 4,
+            "cap": 14,
+            "reserved": 2,
+            "offscreen": 3,
             "snap": 0
           },
           "flashlight": false,
           "mainPower": false,
           "emergency": true,
-          "exitAt": 10613,
+          "exitAt": 10614,
           "gateAt": 10840,
           "injuryLineAt": 4480,
           "lastShot": 0,
@@ -2109,19 +2156,19 @@
             "until": 4750
           },
           "alarm": {
-            "key": "l6-16-9524",
+            "key": "l6-16-9773",
             "id": 16,
-            "x": 217.5593913976469,
-            "z": 14.064651829956723,
+            "x": 226.25912545541124,
+            "z": 14.670227744557142,
             "text": "Survivor under attack! Turn back!",
-            "until": 9824,
+            "until": 10073,
             "kind": "attack"
           },
           "waitFlipAt": 0,
           "tailX": 267.17666666664945,
           "strayed": false,
           "strayFlipAt": 0,
-          "distantRecycled": 44,
+          "distantRecycled": 46,
           "pressureCheckpoint": true
         }
       },
@@ -2153,10 +2200,10 @@
         "kind": "player",
         "archetype": "player.survivor",
         "transform": {
-          "x": 272.24664306640625,
+          "x": 272.2459716796875,
           "y": 4.619999885559082,
-          "z": 15.000006675720215,
-          "yaw": 0.000008266258549484846
+          "z": 15.000007629394531,
+          "yaw": 0.000009436098739057145
         },
         "health": {
           "current": 100,
@@ -2184,10 +2231,10 @@
           "grounded": true,
           "invulnerableUntil": 0,
           "checkpoint": {
-            "x": 240.02198791503906,
+            "x": 240.02059936523438,
             "y": 1.2699999809265137,
             "z": 15.000007629394531,
-            "yaw": 0.000009399815512940698
+            "yaw": 0.000009399459744105588
           },
           "diedAt": null
         },
@@ -2245,12 +2292,12 @@
             ],
             "index": 0,
             "aim": {
-              "x": -0.9999350358137831,
-              "z": 0.011398427614733241
+              "x": -0.9999320217798477,
+              "z": 0.01165983787477843
             },
             "aimPoint": {
-              "x": 244.74309885282526,
-              "z": 15.250277742152573
+              "x": 244.73349214614288,
+              "z": 15.256079221605948
             },
             "swapUntil": 0
           },
@@ -2264,7 +2311,7 @@
           "radius": 0.3,
           "armor": 0,
           "shield": false,
-          "staggerUntil": 7638,
+          "staggerUntil": 7636,
           "attacking": false,
           "damageMultiplier": 1,
           "statuses": []
@@ -2274,8 +2321,8 @@
         {
           "id": 15,
           "archetype": "char.corgi",
-          "x": 272.24664306640625,
-          "z": 17.000006675720215,
+          "x": 272.2459716796875,
+          "z": 17.00000762939453,
           "hp": 100,
           "maxHp": 100,
           "civilian": false,
@@ -2288,8 +2335,8 @@
         {
           "id": 16,
           "archetype": "npc.cashier",
-          "x": 266.02389937329997,
-          "z": 13.389092965123451,
+          "x": 266.02359911755605,
+          "z": 13.390199153272755,
           "hp": 60,
           "maxHp": 60,
           "civilian": true,
@@ -2302,8 +2349,8 @@
         {
           "id": 23,
           "archetype": "npc.cashier",
-          "x": 6.110102626925422,
-          "z": 3.1251490566236946,
+          "x": 6.06474602293633,
+          "z": 3.747014651761815,
           "hp": 0,
           "maxHp": 60,
           "civilian": true,
@@ -2316,12 +2363,12 @@
         {
           "id": 30,
           "archetype": "npc.cashier",
-          "x": 5.805947088425151,
-          "z": -8.494374198184575,
+          "x": 6.096595401654342,
+          "z": -8.38117034014699,
           "hp": 0,
           "maxHp": 60,
           "civilian": true,
-          "role": null,
+          "role": "civilian",
           "animal": null,
           "companion": false,
           "infected": false,
@@ -2330,8 +2377,22 @@
         {
           "id": 38,
           "archetype": "npc.cashier",
-          "x": 4.946447351892956,
-          "z": -1.7915918168645797,
+          "x": 4.905903576871641,
+          "z": -1.596335823066422,
+          "hp": 0,
+          "maxHp": 60,
+          "civilian": true,
+          "role": "civilian",
+          "animal": null,
+          "companion": false,
+          "infected": false,
+          "pickup": null
+        },
+        {
+          "id": 42,
+          "archetype": "npc.cashier",
+          "x": -2.6124934795242596,
+          "z": -3.4047141900277906,
           "hp": 0,
           "maxHp": 60,
           "civilian": true,
@@ -2344,12 +2405,12 @@
         {
           "id": 44,
           "archetype": "npc.cashier",
-          "x": 0.10984280397409828,
-          "z": -3.4790128000831926,
+          "x": 0.1672563445842242,
+          "z": -3.3566167861906098,
           "hp": 0,
           "maxHp": 60,
           "civilian": true,
-          "role": null,
+          "role": "civilian",
           "animal": null,
           "companion": false,
           "infected": false,
@@ -2375,25 +2436,11 @@
           }
         },
         {
-          "id": 33,
-          "archetype": "infected.runner",
-          "x": 56.57296856899579,
-          "z": 14.428367225473155,
-          "hp": 32,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
           "id": 32,
           "archetype": "infected.runner",
-          "x": 42.4751306067766,
-          "z": 9.689083173112621,
-          "hp": 60,
+          "x": -8.41329513637969,
+          "z": -9.481211563212673,
+          "hp": 0,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2403,52 +2450,10 @@
           "pickup": null
         },
         {
-          "id": 17,
+          "id": 25,
           "archetype": "infected.runner",
-          "x": 52.41199104344363,
-          "z": 15.942103847440437,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 35,
-          "archetype": "infected.runner",
-          "x": 53.769930531219295,
-          "z": 13.388940880297872,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 28,
-          "archetype": "infected.runner",
-          "x": 48.423036581477724,
-          "z": 16.382773295146038,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 43,
-          "archetype": "infected.runner",
-          "x": 59.47211729509454,
-          "z": 15.075416031086649,
+          "x": 62.96226269621736,
+          "z": 13.258370069799739,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2461,37 +2466,9 @@
         {
           "id": 31,
           "archetype": "infected.runner",
-          "x": 86.47804871777295,
-          "z": 16.958665292694956,
-          "hp": 4,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 29,
-          "archetype": "infected.runner",
-          "x": 88.38510894064706,
-          "z": 12.921177043166535,
+          "x": 63.17344996260512,
+          "z": 15.471448429292622,
           "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 34,
-          "archetype": "infected.runner",
-          "x": 89.28992693398256,
-          "z": 12.860008542012554,
-          "hp": 40,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2503,8 +2480,8 @@
         {
           "id": 22,
           "archetype": "infected.runner",
-          "x": 86.53019031875522,
-          "z": 16.07674558993957,
+          "x": 46.12618510977602,
+          "z": 13.130999902358951,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2515,81 +2492,11 @@
           "pickup": null
         },
         {
-          "id": 18,
+          "id": 17,
           "archetype": "infected.runner",
-          "x": 87.03584870775681,
-          "z": 15.2898531827416,
-          "hp": 40,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 37,
-          "archetype": "infected.runner",
-          "x": 76.3823052017115,
-          "z": 13.446316997447123,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 21,
-          "archetype": "infected.runner",
-          "x": 89.26890330266015,
-          "z": 13.468816276438364,
-          "hp": 20,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 24,
-          "archetype": "infected.runner",
-          "x": 88.60572628170969,
-          "z": 14.570558951824012,
-          "hp": 24,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 36,
-          "archetype": "infected.runner",
-          "x": 89.49995563211749,
-          "z": 14.358620638267126,
-          "hp": 40,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 42,
-          "archetype": "infected.runner",
-          "x": 78.27945642597336,
-          "z": 14.47274566511496,
-          "hp": 60,
+          "x": 88.39973597295456,
+          "z": 12.982929210939323,
+          "hp": 12,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2601,36 +2508,8 @@
         {
           "id": 39,
           "archetype": "infected.runner",
-          "x": 84.00658471831753,
-          "z": 14.082302371267168,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 19,
-          "archetype": "infected.runner",
-          "x": 85.17018055037241,
-          "z": 14.841290944451723,
-          "hp": 60,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 40,
-          "archetype": "infected.runner",
-          "x": 81.44644256785307,
-          "z": 14.287775320628269,
+          "x": 88.13356685466317,
+          "z": 17.070559668771818,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2643,8 +2522,36 @@
         {
           "id": 27,
           "archetype": "infected.runner",
-          "x": 102.86693939610494,
-          "z": 15.336613524194671,
+          "x": 87.460893755308,
+          "z": 16.772482839659602,
+          "hp": 40,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 19,
+          "archetype": "infected.runner",
+          "x": 86.78651732267487,
+          "z": 16.340009459639102,
+          "hp": 22,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 34,
+          "archetype": "infected.runner",
+          "x": 89.28996162230393,
+          "z": 12.860004745386362,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2655,24 +2562,10 @@
           "pickup": null
         },
         {
-          "id": 20,
+          "id": 24,
           "archetype": "infected.runner",
-          "x": 144.19902352877233,
-          "z": 13.355037766105514,
-          "hp": 32,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 26,
-          "archetype": "infected.runner",
-          "x": 144.73989170257929,
-          "z": 13.55922459529679,
+          "x": 88.65039813958816,
+          "z": 17.124107507911397,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2683,11 +2576,109 @@
           "pickup": null
         },
         {
-          "id": 25,
+          "id": 43,
           "archetype": "infected.runner",
-          "x": 145.68025792346492,
-          "z": 13.975581524645923,
-          "hp": 12,
+          "x": 87.99693590120302,
+          "z": 13.568549244828656,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 18,
+          "archetype": "infected.runner",
+          "x": 87.71681296429452,
+          "z": 14.065214753141383,
+          "hp": 20,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 37,
+          "archetype": "infected.runner",
+          "x": 88.17315393151122,
+          "z": 15.285833362822641,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 28,
+          "archetype": "infected.runner",
+          "x": 89.28988823854671,
+          "z": 16.516239121782483,
+          "hp": 4,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 33,
+          "archetype": "infected.runner",
+          "x": 81.77376368845272,
+          "z": 16.114998692400224,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 40,
+          "archetype": "infected.runner",
+          "x": 73.47295778213474,
+          "z": 14.181607806107197,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 21,
+          "archetype": "infected.runner",
+          "x": 80.22092680494039,
+          "z": 14.334148559367181,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 29,
+          "archetype": "infected.runner",
+          "x": 80.80938472378794,
+          "z": 16.27139210622195,
+          "hp": 60,
           "maxHp": 60,
           "civilian": false,
           "role": null,
@@ -2699,36 +2690,8 @@
         {
           "id": 41,
           "archetype": "infected.runner",
-          "x": 147.81329022413735,
-          "z": 16.354164774533448,
-          "hp": 20,
-          "maxHp": 60,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 107,
-          "archetype": "infected.alpha",
-          "x": 244.74309885282526,
-          "z": 15.250277742152573,
-          "hp": 227,
-          "maxHp": 300,
-          "civilian": false,
-          "role": null,
-          "animal": null,
-          "companion": false,
-          "infected": true,
-          "pickup": null
-        },
-        {
-          "id": 109,
-          "archetype": "infected.runner",
-          "x": 223.97776453286258,
-          "z": 14.83810874153603,
+          "x": 107.61477365349785,
+          "z": 14.803313213191414,
           "hp": 60,
           "maxHp": 60,
           "civilian": false,
@@ -2739,12 +2702,96 @@
           "pickup": null
         },
         {
-          "id": 111,
+          "id": 26,
+          "archetype": "infected.runner",
+          "x": 110.82002114817197,
+          "z": 15.279361133083395,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 35,
+          "archetype": "infected.runner",
+          "x": 97.09949927861157,
+          "z": 13.324926930603572,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 110,
+          "archetype": "infected.alpha",
+          "x": 244.7440683405551,
+          "z": 15.25218440704459,
+          "hp": 290,
+          "maxHp": 300,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 20,
+          "archetype": "infected.runner",
+          "x": 140.66797350490452,
+          "z": 14.43612923947225,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 36,
+          "archetype": "infected.runner",
+          "x": 143.13775170432413,
+          "z": 14.2027067456323,
+          "hp": 60,
+          "maxHp": 60,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 114,
           "archetype": "infected.armored",
-          "x": 242.7543665703524,
-          "z": 14.263267597877244,
-          "hp": 132,
+          "x": 242.2559022829224,
+          "z": 14.267943357315763,
+          "hp": 120,
           "maxHp": 240,
+          "civilian": false,
+          "role": null,
+          "animal": null,
+          "companion": false,
+          "infected": true,
+          "pickup": null
+        },
+        {
+          "id": 115,
+          "archetype": "infected.runner",
+          "x": 237.3879580245177,
+          "z": 14.673397545453012,
+          "hp": 0,
+          "maxHp": 60,
           "civilian": false,
           "role": null,
           "animal": null,
@@ -2810,9 +2857,9 @@
         {
           "id": "mid-tunnel",
           "position": [
-            150.06443786621094,
+            150.01353454589844,
             1.2699999809265137,
-            15.110387802124023
+            15.186884880065918
           ]
         },
         {
@@ -2826,7 +2873,7 @@
         {
           "id": "exit-platform",
           "position": [
-            240.02198791503906,
+            240.02059936523438,
             1.2699999809265137,
             15.000007629394531
           ]
@@ -2842,42 +2889,42 @@
       "l6.bang": 8,
       "l6.breach1": 1,
       "objective.completed": 4,
-      "ai.alerted": 9954,
-      "corgi.bark": 22,
+      "ai.alerted": 8812,
+      "corgi.bark": 25,
       "civilian.grabbed": 62,
-      "l7.follower-alarm": 20,
-      "civilian.state": 107,
+      "l7.follower-alarm": 19,
+      "civilian.state": 115,
       "outbreak.bite": 28,
-      "outbreak.infection": 120,
-      "civilian.eyes": 24,
-      "civilian.turned": 24,
-      "telegraph": 903,
-      "combat.hit": 588,
-      "infected.attack": 463,
-      "world.blocker.changed": 21,
-      "ally.attack": 277,
-      "corgi.sound": 22,
-      "civilian.finished": 4,
+      "outbreak.infection": 130,
+      "civilian.eyes": 28,
+      "civilian.turned": 23,
+      "telegraph": 916,
+      "combat.hit": 586,
+      "infected.attack": 456,
+      "world.blocker.changed": 16,
+      "ally.attack": 268,
+      "corgi.sound": 19,
       "power.off": 3,
       "l6.breach2": 1,
       "l6.abandon": 1,
       "power.on": 1,
       "civilian.saved": 1,
       "mission.signal": 1,
-      "loadout.switched": 3,
-      "combat.kill": 23,
-      "infected.groan": 22,
+      "loadout.switched": 5,
+      "combat.kill": 30,
       "ally.callout": 4,
-      "infected.recovered": 22,
+      "infected.groan": 28,
+      "infected.recovered": 27,
       "interact.completed": 6,
-      "barricade.sound": 88,
+      "barricade.sound": 80,
+      "civilian.finished": 5,
       "barricade.built": 4,
       "l6.gate-closed": 3,
-      "barricade.damaged": 35,
-      "combat.hit-stop": 35,
+      "barricade.damaged": 27,
+      "combat.hit-stop": 27,
       "l6.hatch-broken": 5,
-      "infected.special": 9,
-      "infected.roar-buff": 28,
+      "infected.special": 12,
+      "infected.roar-buff": 23,
       "barricade.broken": 1,
       "vfx.effect": 1,
       "l6.exit": 1,
@@ -2986,12 +3033,12 @@
       },
       {
         "type": "l6.gate-closed",
-        "tick": 6211,
+        "tick": 6210,
         "id": 45
       },
       {
         "type": "l6.bang",
-        "tick": 6330,
+        "tick": 6329,
         "breach": 4,
         "position": {
           "x": 126,
@@ -3005,7 +3052,7 @@
       },
       {
         "type": "l6.hatch-broken",
-        "tick": 7061,
+        "tick": 7060,
         "door": 5
       },
       {
@@ -3020,16 +3067,16 @@
       {
         "type": "checkpoint.set",
         "id": "gate-150",
-        "tick": 7741
+        "tick": 7735
       },
       {
         "type": "checkpoint.set",
         "id": "mid-tunnel",
-        "tick": 7746
+        "tick": 7743
       },
       {
         "type": "l6.gate-closed",
-        "tick": 7828,
+        "tick": 7827,
         "id": 46
       },
       {
@@ -3057,17 +3104,17 @@
       },
       {
         "type": "l6.hatch-broken",
-        "tick": 9351,
+        "tick": 9352,
         "door": 6
       },
       {
         "type": "checkpoint.set",
         "id": "gate-210",
-        "tick": 9378
+        "tick": 9364
       },
       {
         "type": "l6.gate-closed",
-        "tick": 9468,
+        "tick": 9459,
         "id": 47
       },
       {
@@ -3087,12 +3134,12 @@
       },
       {
         "type": "l6.hatch-broken",
-        "tick": 10334,
+        "tick": 10333,
         "door": 4
       },
       {
         "type": "l6.exit",
-        "tick": 10613
+        "tick": 10614
       },
       {
         "type": "objective.completed",
@@ -3121,10 +3168,10 @@
               "archetype": "npc.cashier",
               "faction": "civilian",
               "transform": {
-                "x": 266.02389937329997,
-                "z": 13.389092965123451,
+                "x": 266.02359911755605,
+                "z": 13.390199153272755,
                 "y": 4.6,
-                "yaw": 0.35432978921281344
+                "yaw": 0.35455160375543804
               },
               "health": {
                 "current": 60,
@@ -3173,14 +3220,14 @@
                 "veins": 0,
                 "attacker": 0,
                 "threat": {
-                  "x": 221.68458921980715,
-                  "z": 13.995593330273945,
+                  "x": 216.55142046959293,
+                  "z": 14.558186688665069,
                   "y": 1.2999999999999998,
-                  "yaw": -0.12685210323493942
+                  "yaw": 0.32913713301606906
                 },
                 "path": [],
                 "goal": -1,
-                "pathIndex": 3,
+                "pathIndex": 4,
                 "gore": false,
                 "knockedUntil": 0,
                 "l1": {
@@ -3214,8 +3261,8 @@
                   "post": null,
                   "hold": false,
                   "targetId": 0,
-                  "nextAttack": 10547,
-                  "hits": 279,
+                  "nextAttack": 10601,
+                  "hits": 269,
                   "forceUntil": 0,
                   "gun": {
                     "damage": 20,
@@ -3228,16 +3275,16 @@
                   "weapon": "pistol",
                   "strikeAt": 0,
                   "lastHp": 60,
-                  "mag": 6,
+                  "mag": 0,
                   "burstN": 0,
-                  "strikeTarget": 107,
+                  "strikeTarget": 110,
                   "baton": false,
-                  "reloadUntil": 10293,
-                  "calloutAt": 9457,
-                  "aimMoveRestUntil": 10443
+                  "reloadUntil": 10601,
+                  "calloutAt": 9411,
+                  "aimMoveRestUntil": 9953
                 },
-                "hold": 1,
-                "dangerUntil": 9804
+                "hold": 2,
+                "dangerUntil": 9652
               },
               "combat": {
                 "radius": 0.35,
@@ -3259,20 +3306,20 @@
               },
               "motion": {
                 "velocity": {
-                  "x": 2.0666039463128527,
-                  "z": -0.7533868970733693
+                  "x": 2.0664350171375645,
+                  "z": -0.7538505344777846
                 },
-                "speed": 2.199646264197426,
+                "speed": 2.199646405308082,
                 "moving": true,
-                "distance": 302.5231494647475
+                "distance": 297.65168274545806
               },
               "hidden": false,
               "locomotion": {
-                "vx": 2.066603946312112,
-                "vz": -0.7533868970734071,
-                "ax": 0.03982428900844234,
-                "az": 0.10719629726111556,
-                "omega": -0.05699210971775559,
+                "vx": 2.066435017138477,
+                "vz": -0.7538505344777958,
+                "ax": 0.039842165074618754,
+                "az": 0.10717237829073606,
+                "omega": -0.056961885083144925,
                 "updatedAt": 10840
               }
             }
@@ -3284,7 +3331,7 @@
     "pickups": [],
     "duplicatePickups": [],
     "peakAlive": 33,
-    "peakCharacters": 35,
+    "peakCharacters": 40,
     "firstMinute": {
       "ticks": 0,
       "regularPeak": 0,
@@ -3408,7 +3455,7 @@
         "phase": "retreat",
         "tick": 3253,
         "live": 25,
-        "civilians": 6
+        "civilians": 8
       },
       {
         "phase": "exit",
@@ -3419,7 +3466,7 @@
       {
         "phase": "done",
         "tick": 10840,
-        "live": 3,
+        "live": 2,
         "civilians": 1
       }
     ],
@@ -3434,27 +3481,27 @@
       },
       "retreat": {
         "alive": 33,
-        "characters": 35
+        "characters": 40
       },
       "exit": {
-        "alive": 3,
-        "characters": 5
+        "alive": 2,
+        "characters": 4
       },
       "done": {
-        "alive": 3,
-        "characters": 5
+        "alive": 2,
+        "characters": 4
       }
     },
     "births": {
-      "infected.runner": 7,
+      "infected.runner": 9,
       "infected.armored": 5,
       "infected.riot": 1,
       "infected.alpha": 2
     },
     "birthLedger": [
       {
-        "tick": 6450,
-        "id": 98,
+        "tick": 6449,
+        "id": 102,
         "archetype": "infected.alpha",
         "pack": 0,
         "alphaType": "screamer",
@@ -3463,7 +3510,7 @@
       },
       {
         "tick": 8413,
-        "id": 107,
+        "id": 110,
         "archetype": "infected.alpha",
         "pack": 0,
         "alphaType": "leaper",
@@ -3473,9 +3520,9 @@
     ],
     "speed": {
       "regularMax": 5.801164742442429,
-      "fasterThanPlayer": 3451,
-      "regularSamples": 3754,
-      "sprinters": 3754
+      "fasterThanPlayer": 3388,
+      "regularSamples": 3646,
+      "sprinters": 3646
     },
     "runOut": null,
     "regions": {},
@@ -3540,7 +3587,7 @@
   },
   "threat": {
     "ticks": 10840,
-    "totalSpawned": 47,
+    "totalSpawned": 50,
     "peakConcurrentInfected": 33,
     "l6Admissions": {
       "spawns": [
@@ -3590,7 +3637,25 @@
           "offscreen": true
         },
         {
+          "id": 87,
+          "door": 2,
+          "x": 54,
+          "z": 15.6,
+          "tick": 3342,
+          "wave": 3,
+          "offscreen": true
+        },
+        {
           "id": 88,
+          "door": 2,
+          "x": 54.8,
+          "z": 15.6,
+          "tick": 3342,
+          "wave": 3,
+          "offscreen": true
+        },
+        {
+          "id": 90,
           "door": 1,
           "x": 10,
           "z": 0,
@@ -3599,7 +3664,7 @@
           "offscreen": true
         },
         {
-          "id": 89,
+          "id": 91,
           "door": 0,
           "x": -10,
           "z": 0,
@@ -3608,7 +3673,7 @@
           "offscreen": true
         },
         {
-          "id": 91,
+          "id": 93,
           "door": 1,
           "x": 10,
           "z": 0,
@@ -3617,7 +3682,7 @@
           "offscreen": true
         },
         {
-          "id": 93,
+          "id": 95,
           "door": 0,
           "x": -10,
           "z": 0,
@@ -3626,7 +3691,7 @@
           "offscreen": true
         },
         {
-          "id": 94,
+          "id": 96,
           "door": 2,
           "x": 51,
           "z": 13.009999904632569,
@@ -3635,61 +3700,70 @@
           "offscreen": true
         },
         {
-          "id": 95,
-          "door": 3,
-          "x": 126,
-          "z": 15.6,
-          "tick": 6342,
-          "wave": 3,
-          "offscreen": true
-        },
-        {
-          "id": 96,
-          "door": 3,
-          "x": 126.8,
-          "z": 15.6,
-          "tick": 6342,
-          "wave": 3,
+          "id": 97,
+          "door": 5,
+          "x": 75,
+          "z": 16.99000009536743,
+          "tick": 5140,
+          "wave": 4,
           "offscreen": true
         },
         {
           "id": 98,
           "door": 3,
-          "x": 123,
-          "z": 13.05999990463257,
-          "tick": 6450,
-          "wave": 4,
+          "x": 126,
+          "z": 15.6,
+          "tick": 5982,
+          "wave": 3,
           "offscreen": true
         },
         {
           "id": 99,
-          "door": 5,
-          "x": 75,
-          "z": 16.99000009536743,
-          "tick": 7062,
-          "wave": 4,
+          "door": 3,
+          "x": 126,
+          "z": 15.6,
+          "tick": 6282,
+          "wave": 3,
           "offscreen": true
         },
         {
           "id": 100,
-          "door": 6,
-          "x": 162,
-          "z": 14.4,
-          "tick": 7182,
+          "door": 3,
+          "x": 126.8,
+          "z": 15.6,
+          "tick": 6282,
           "wave": 3,
           "offscreen": true
         },
         {
-          "id": 101,
-          "door": 6,
-          "x": 162.8,
-          "z": 14.4,
-          "tick": 7182,
-          "wave": 3,
+          "id": 102,
+          "door": 3,
+          "x": 123,
+          "z": 13.05999990463257,
+          "tick": 6449,
+          "wave": 4,
           "offscreen": true
         },
         {
           "id": 103,
+          "door": 6,
+          "x": 162,
+          "z": 14.4,
+          "tick": 7122,
+          "wave": 3,
+          "offscreen": true
+        },
+        {
+          "id": 104,
+          "door": 6,
+          "x": 162.8,
+          "z": 14.4,
+          "tick": 7122,
+          "wave": 3,
+          "offscreen": true
+        },
+        {
+          "id": 106,
           "door": 6,
           "x": 159,
           "z": 16.99000009536743,
@@ -3698,25 +3772,25 @@
           "offscreen": true
         },
         {
-          "id": 104,
+          "id": 107,
           "door": 4,
           "x": 198,
           "z": 15.6,
-          "tick": 8022,
+          "tick": 7962,
           "wave": 3,
           "offscreen": true
         },
         {
-          "id": 105,
+          "id": 108,
           "door": 4,
           "x": 198.8,
           "z": 15.6,
-          "tick": 8022,
+          "tick": 7962,
           "wave": 3,
           "offscreen": true
         },
         {
-          "id": 107,
+          "id": 110,
           "door": 4,
           "x": 195,
           "z": 13.05999990463257,
@@ -3725,30 +3799,39 @@
           "offscreen": true
         },
         {
-          "id": 108,
-          "door": 7,
-          "x": 228,
-          "z": 14.4,
-          "tick": 8862,
-          "wave": 3,
-          "offscreen": true
-        },
-        {
-          "id": 109,
-          "door": 7,
-          "x": 228.8,
-          "z": 14.4,
-          "tick": 8862,
-          "wave": 3,
-          "offscreen": true
-        },
-        {
           "id": 111,
+          "door": 4,
+          "x": 198,
+          "z": 15.6,
+          "tick": 8802,
+          "wave": 3,
+          "offscreen": true
+        },
+        {
+          "id": 112,
+          "door": 4,
+          "x": 198.8,
+          "z": 15.6,
+          "tick": 8802,
+          "wave": 3,
+          "offscreen": true
+        },
+        {
+          "id": 114,
           "door": 7,
           "x": 225,
           "z": 16.99000009536743,
           "tick": 9231,
           "wave": 4,
+          "offscreen": true
+        },
+        {
+          "id": 115,
+          "door": 7,
+          "x": 228.8,
+          "z": 14.4,
+          "tick": 9642,
+          "wave": 3,
           "offscreen": true
         }
       ],
@@ -3769,17 +3852,17 @@
           "door": 5,
           "warnedAt": 5020,
           "remaining": 0,
-          "nextAt": 7422,
+          "nextAt": 7060,
           "switchId": 49,
-          "closedAt": 5741,
+          "closedAt": 5740,
           "hits": 0,
-          "hitAt": 7061,
-          "brokenAt": 7061,
+          "hitAt": 7060,
+          "brokenAt": 7060,
           "reopenRemaining": 0
         },
         {
           "door": 3,
-          "warnedAt": 6330,
+          "warnedAt": 6329,
           "remaining": 0,
           "nextAt": 8370,
           "switchId": 50,
@@ -3793,24 +3876,24 @@
           "door": 6,
           "warnedAt": 7311,
           "remaining": 0,
-          "nextAt": 9351,
+          "nextAt": 9352,
           "switchId": 51,
-          "closedAt": 8031,
+          "closedAt": 8032,
           "hits": 0,
-          "hitAt": 9351,
-          "brokenAt": 9351,
+          "hitAt": 9352,
+          "brokenAt": 9352,
           "reopenRemaining": 0
         },
         {
           "door": 4,
           "warnedAt": 8293,
           "remaining": 0,
-          "nextAt": 10334,
+          "nextAt": 10333,
           "switchId": 52,
-          "closedAt": 9014,
+          "closedAt": 9013,
           "hits": 0,
-          "hitAt": 10334,
-          "brokenAt": 10334,
+          "hitAt": 10333,
+          "brokenAt": 10333,
           "reopenRemaining": 0
         },
         {
@@ -3850,7 +3933,7 @@
         {
           "key": "step/retreat|phase/retreat",
           "escortTicks": 6949,
-          "stationaryFarTicks": 147,
+          "stationaryFarTicks": 148,
           "arenaWaitTicks": 0,
           "first": {
             "tick": 3254,
@@ -3864,15 +3947,15 @@
         {
           "key": "step/exit|phase/exit",
           "escortTicks": 637,
-          "stationaryFarTicks": 2,
+          "stationaryFarTicks": 1,
           "arenaWaitTicks": 0,
           "first": {
-            "tick": 10641,
-            "playerX": 264.8832702636719,
-            "playerZ": 15.000006675720215,
+            "tick": 10642,
+            "playerX": 264.9237976074219,
+            "playerZ": 15.000007629394531,
             "followerId": 15,
-            "followerX": 254.71268272286588,
-            "followerZ": 14.912423052620385
+            "followerX": 254.6838345728497,
+            "followerZ": 15.010066075246115
           }
         }
       ],
@@ -3883,23 +3966,23 @@
       "followers": [
         {
           "id": 15,
-          "escortTicks": 9615,
-          "stationaryFarTicks": 2
+          "escortTicks": 10215,
+          "stationaryFarTicks": 1
         },
         {
           "id": 16,
           "escortTicks": 7500,
-          "stationaryFarTicks": 148
+          "stationaryFarTicks": 149
         },
         {
           "id": 23,
-          "escortTicks": 232,
+          "escortTicks": 237,
           "stationaryFarTicks": 107
         },
         {
           "id": 38,
-          "escortTicks": 96,
-          "stationaryFarTicks": 39
+          "escortTicks": 95,
+          "stationaryFarTicks": 38
         }
       ],
       "paceWindows": [
@@ -3925,9 +4008,9 @@
         },
         {
           "key": "step/retreat|phase/retreat",
-          "samples": 435,
-          "p50GapM": 2.7042066645187113,
-          "p90GapM": 5.673325056933856,
+          "samples": 454,
+          "p50GapM": 2.5931132998268844,
+          "p90GapM": 5.255849148766575,
           "maxGapM": 16.689849360398323,
           "waitingTicks": 0,
           "backtrackTicks": 0,
@@ -3936,17 +4019,17 @@
         {
           "key": "step/exit|phase/exit",
           "samples": 39,
-          "p50GapM": 3.1981400190521776,
-          "p90GapM": 9.630119121805778,
-          "maxGapM": 10.024951571542863,
-          "waitingTicks": 2,
+          "p50GapM": 3.167786213332182,
+          "p90GapM": 9.342291389513164,
+          "maxGapM": 10.065181500289581,
+          "waitingTicks": 1,
           "backtrackTicks": 0,
           "stuckFollowers": []
         }
       ],
       "prompts": {
         "wait": 0,
-        "attack": 15,
+        "attack": 14,
         "lost": 5
       }
     },
@@ -4115,16 +4198,16 @@
         "threat": true,
         "startSeconds": 54.21666666666667,
         "seconds": 115.81666666666666,
-        "spawned": 22,
+        "spawned": 25,
         "initial": 25,
-        "observed": 47,
-        "reachableEver": 46,
-        "within2_5m": 44,
-        "attacks": 765,
-        "attacksPerMinute": 396.31601669304933,
+        "observed": 50,
+        "reachableEver": 50,
+        "within2_5m": 46,
+        "attacks": 775,
+        "attacksPerMinute": 401.4966182184487,
         "firstAttackSeconds": 0.1,
-        "groupAttacks": 50,
-        "groupAttacksPerMinute": 25.90300762699669,
+        "groupAttacks": 37,
+        "groupAttacksPerMinute": 19.16822564397755,
         "firstGroupAttackSeconds": 0.4666666666666667,
         "followerSpeeds": [
           {
@@ -4134,147 +4217,145 @@
           },
           {
             "id": 16,
-            "samples": 148,
-            "median": 2.2550436856052087
+            "samples": 151,
+            "median": 2.2508027360015035
           },
           {
             "id": 15,
-            "samples": 37,
-            "median": 2.201070981742049
+            "samples": 47,
+            "median": 2.201162273697337
           }
         ],
-        "followerMin": 2.201070981742049,
-        "followerMedian": 2.228057333673629,
+        "followerMin": 2.201162273697337,
+        "followerMedian": 2.22598250484942,
         "boundedPaths": {
           "samples": 58,
-          "minimumPercent": 11.11111111111111,
-          "worstTick": 7933,
-          "nearby": 9,
-          "reachable": 1,
+          "minimumPercent": 0,
+          "worstTick": 8053,
+          "nearby": 6,
+          "reachable": 0,
           "blockedIds": [
-            41,
-            25,
-            26,
-            20,
             84,
-            95,
             98,
-            100
+            102,
+            103,
+            104,
+            106
           ],
           "blockedPositions": [
             {
-              "identity": "41@7",
-              "id": 41,
-              "x": 146.41346124170389,
-              "z": 13.969262389966568,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
-              "identity": "25@10",
-              "id": 25,
-              "x": 147.3295229922959,
-              "z": 13.893262393998006,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
-              "identity": "26@16",
-              "id": 26,
-              "x": 146.18234056556278,
-              "z": 12.99201057050802,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
-              "identity": "20@21",
-              "id": 20,
-              "x": 144.33361025493383,
-              "z": 13.285836382189474,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
               "identity": "84@26",
               "id": 84,
-              "x": 145.80505466455818,
-              "z": 13.597321933917508,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
-              "identity": "95@35",
-              "id": 95,
-              "x": 145.06541651449533,
-              "z": 14.682547158534728,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
+              "x": 145.495137852955,
+              "z": 14.993612716355273,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
             },
             {
               "identity": "98@37",
               "id": 98,
-              "x": 148.36358160551063,
-              "z": 15.716593214756006,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
+              "x": 148.4401596719265,
+              "z": 15.240247782498106,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
             },
             {
-              "identity": "100@39",
-              "id": 100,
-              "x": 145.11516079656005,
-              "z": 13.767126403387962,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
+              "identity": "102@40",
+              "id": 102,
+              "x": 148.67694602846578,
+              "z": 16.81983979357444,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
+            },
+            {
+              "identity": "103@41",
+              "id": 103,
+              "x": 149.28982808562827,
+              "z": 12.87350643482609,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
+            },
+            {
+              "identity": "104@42",
+              "id": 104,
+              "x": 149.26783868942317,
+              "z": 15.640047816823172,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
+            },
+            {
+              "identity": "106@43",
+              "id": 106,
+              "x": 149.32377215802225,
+              "z": 14.400157587448975,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
             }
           ]
         },
         "maxBlockedSeconds": 4,
         "blockedEvidence": {
           "tick": 6493,
-          "alive": 13,
-          "reachable": 9,
-          "playerX": 104.01437377929688,
+          "alive": 14,
+          "reachable": 8,
+          "playerX": 104.01165008544922,
           "playerZ": 15.000007629394531,
           "positions": [
             {
               "identity": "58@2",
               "id": 58,
-              "x": 89.34964410304055,
-              "z": 15.599860278290855,
-              "playerX": 104.01437377929688,
+              "x": 88.18012215206922,
+              "z": 15.966199630669744,
+              "playerX": 104.01165008544922,
               "playerZ": 15.000007629394531
             },
             {
-              "identity": "21@9",
-              "id": 21,
-              "x": 88.7741711307708,
-              "z": 13.65495721357585,
-              "playerX": 104.01437377929688,
+              "identity": "18@18",
+              "id": 18,
+              "x": 87.8279476204001,
+              "z": 14.172141374227126,
+              "playerX": 104.01165008544922,
               "playerZ": 15.000007629394531
             },
             {
-              "identity": "24@19",
-              "id": 24,
-              "x": 88.63636002112591,
-              "z": 14.565475397273644,
-              "playerX": 104.01437377929688,
+              "identity": "28@24",
+              "id": 28,
+              "x": 89.28894759361677,
+              "z": 16.46863303841005,
+              "playerX": 104.01165008544922,
               "playerZ": 15.000007629394531
             },
             {
-              "identity": "36@22",
-              "id": 36,
-              "x": 89.49995563211749,
-              "z": 14.25008344926778,
-              "playerX": 104.01437377929688,
+              "identity": "37@27",
+              "id": 37,
+              "x": 87.4216370199022,
+              "z": 15.016346320634977,
+              "playerX": 104.01165008544922,
+              "playerZ": 15.000007629394531
+            },
+            {
+              "identity": "96@35",
+              "id": 96,
+              "x": 89.35,
+              "z": 15.247321447713354,
+              "playerX": 104.01165008544922,
+              "playerZ": 15.000007629394531
+            },
+            {
+              "identity": "97@36",
+              "id": 97,
+              "x": 89.13948535466795,
+              "z": 13.878326031839098,
+              "playerX": 104.01165008544922,
               "playerZ": 15.000007629394531
             }
           ]
         },
         "last": {
           "tick": 10093,
-          "alive": 2,
-          "reachable": 2,
-          "playerX": 236.0239715576172,
+          "alive": 3,
+          "reachable": 3,
+          "playerX": 236.00758361816406,
           "playerZ": 15.000007629394531,
           "positions": []
         },
@@ -4286,16 +4367,16 @@
         "threat": true,
         "startSeconds": 54.21666666666667,
         "seconds": 115.81666666666666,
-        "spawned": 22,
+        "spawned": 25,
         "initial": 25,
-        "observed": 47,
-        "reachableEver": 46,
-        "within2_5m": 44,
-        "attacks": 765,
-        "attacksPerMinute": 396.31601669304933,
+        "observed": 50,
+        "reachableEver": 50,
+        "within2_5m": 46,
+        "attacks": 775,
+        "attacksPerMinute": 401.4966182184487,
         "firstAttackSeconds": 0.1,
-        "groupAttacks": 50,
-        "groupAttacksPerMinute": 25.90300762699669,
+        "groupAttacks": 37,
+        "groupAttacksPerMinute": 19.16822564397755,
         "firstGroupAttackSeconds": 0.4666666666666667,
         "followerSpeeds": [
           {
@@ -4305,147 +4386,145 @@
           },
           {
             "id": 16,
-            "samples": 148,
-            "median": 2.2550436856052087
+            "samples": 151,
+            "median": 2.2508027360015035
           },
           {
             "id": 15,
-            "samples": 37,
-            "median": 2.201070981742049
+            "samples": 47,
+            "median": 2.201162273697337
           }
         ],
-        "followerMin": 2.201070981742049,
-        "followerMedian": 2.228057333673629,
+        "followerMin": 2.201162273697337,
+        "followerMedian": 2.22598250484942,
         "boundedPaths": {
           "samples": 58,
-          "minimumPercent": 11.11111111111111,
-          "worstTick": 7933,
-          "nearby": 9,
-          "reachable": 1,
+          "minimumPercent": 0,
+          "worstTick": 8053,
+          "nearby": 6,
+          "reachable": 0,
           "blockedIds": [
-            41,
-            25,
-            26,
-            20,
             84,
-            95,
             98,
-            100
+            102,
+            103,
+            104,
+            106
           ],
           "blockedPositions": [
             {
-              "identity": "41@7",
-              "id": 41,
-              "x": 146.41346124170389,
-              "z": 13.969262389966568,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
-              "identity": "25@10",
-              "id": 25,
-              "x": 147.3295229922959,
-              "z": 13.893262393998006,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
-              "identity": "26@16",
-              "id": 26,
-              "x": 146.18234056556278,
-              "z": 12.99201057050802,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
-              "identity": "20@21",
-              "id": 20,
-              "x": 144.33361025493383,
-              "z": 13.285836382189474,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
               "identity": "84@26",
               "id": 84,
-              "x": 145.80505466455818,
-              "z": 13.597321933917508,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
-            },
-            {
-              "identity": "95@35",
-              "id": 95,
-              "x": 145.06541651449533,
-              "z": 14.682547158534728,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
+              "x": 145.495137852955,
+              "z": 14.993612716355273,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
             },
             {
               "identity": "98@37",
               "id": 98,
-              "x": 148.36358160551063,
-              "z": 15.716593214756006,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
+              "x": 148.4401596719265,
+              "z": 15.240247782498106,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
             },
             {
-              "identity": "100@39",
-              "id": 100,
-              "x": 145.11516079656005,
-              "z": 13.767126403387962,
-              "playerX": 156.83119201660156,
-              "playerZ": 15.012225151062012
+              "identity": "102@40",
+              "id": 102,
+              "x": 148.67694602846578,
+              "z": 16.81983979357444,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
+            },
+            {
+              "identity": "103@41",
+              "id": 103,
+              "x": 149.28982808562827,
+              "z": 12.87350643482609,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
+            },
+            {
+              "identity": "104@42",
+              "id": 104,
+              "x": 149.26783868942317,
+              "z": 15.640047816823172,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
+            },
+            {
+              "identity": "106@43",
+              "id": 106,
+              "x": 149.32377215802225,
+              "z": 14.400157587448975,
+              "playerX": 161.2012481689453,
+              "playerZ": 15.000027656555176
             }
           ]
         },
         "maxBlockedSeconds": 4,
         "blockedEvidence": {
           "tick": 6493,
-          "alive": 13,
-          "reachable": 9,
-          "playerX": 104.01437377929688,
+          "alive": 14,
+          "reachable": 8,
+          "playerX": 104.01165008544922,
           "playerZ": 15.000007629394531,
           "positions": [
             {
               "identity": "58@2",
               "id": 58,
-              "x": 89.34964410304055,
-              "z": 15.599860278290855,
-              "playerX": 104.01437377929688,
+              "x": 88.18012215206922,
+              "z": 15.966199630669744,
+              "playerX": 104.01165008544922,
               "playerZ": 15.000007629394531
             },
             {
-              "identity": "21@9",
-              "id": 21,
-              "x": 88.7741711307708,
-              "z": 13.65495721357585,
-              "playerX": 104.01437377929688,
+              "identity": "18@18",
+              "id": 18,
+              "x": 87.8279476204001,
+              "z": 14.172141374227126,
+              "playerX": 104.01165008544922,
               "playerZ": 15.000007629394531
             },
             {
-              "identity": "24@19",
-              "id": 24,
-              "x": 88.63636002112591,
-              "z": 14.565475397273644,
-              "playerX": 104.01437377929688,
+              "identity": "28@24",
+              "id": 28,
+              "x": 89.28894759361677,
+              "z": 16.46863303841005,
+              "playerX": 104.01165008544922,
               "playerZ": 15.000007629394531
             },
             {
-              "identity": "36@22",
-              "id": 36,
-              "x": 89.49995563211749,
-              "z": 14.25008344926778,
-              "playerX": 104.01437377929688,
+              "identity": "37@27",
+              "id": 37,
+              "x": 87.4216370199022,
+              "z": 15.016346320634977,
+              "playerX": 104.01165008544922,
+              "playerZ": 15.000007629394531
+            },
+            {
+              "identity": "96@35",
+              "id": 96,
+              "x": 89.35,
+              "z": 15.247321447713354,
+              "playerX": 104.01165008544922,
+              "playerZ": 15.000007629394531
+            },
+            {
+              "identity": "97@36",
+              "id": 97,
+              "x": 89.13948535466795,
+              "z": 13.878326031839098,
+              "playerX": 104.01165008544922,
               "playerZ": 15.000007629394531
             }
           ]
         },
         "last": {
           "tick": 10093,
-          "alive": 2,
-          "reachable": 2,
-          "playerX": 236.0239715576172,
+          "alive": 3,
+          "reachable": 3,
+          "playerX": 236.00758361816406,
           "playerZ": 15.000007629394531,
           "positions": []
         },
@@ -4459,29 +4538,29 @@
         "seconds": 10.633333333333333,
         "spawned": 0,
         "initial": 2,
-        "observed": 3,
+        "observed": 2,
         "reachableEver": 2,
-        "within2_5m": 2,
-        "attacks": 0,
-        "attacksPerMinute": 0,
-        "firstAttackSeconds": null,
+        "within2_5m": 1,
+        "attacks": 2,
+        "attacksPerMinute": 11.285266457680251,
+        "firstAttackSeconds": 1.0833333333333333,
         "groupAttacks": 1,
         "groupAttacksPerMinute": 5.6426332288401255,
-        "firstGroupAttackSeconds": 4.05,
+        "firstGroupAttackSeconds": 4.6,
         "followerSpeeds": [
           {
             "id": 16,
             "samples": 18,
-            "median": 2.207801300136682
+            "median": 2.209332672644868
           },
           {
             "id": 15,
-            "samples": 15,
-            "median": 2.1999915100970324
+            "samples": 17,
+            "median": 2.1999998303732937
           }
         ],
-        "followerMin": 2.1999915100970324,
-        "followerMedian": 2.2038964051168572,
+        "followerMin": 2.1999998303732937,
+        "followerMedian": 2.2046662515090807,
         "boundedPaths": {
           "samples": 6,
           "minimumPercent": 0,
@@ -4489,92 +4568,76 @@
           "nearby": 2,
           "reachable": 0,
           "blockedIds": [
-            107,
-            111
+            110,
+            114
           ],
           "blockedPositions": [
             {
-              "identity": "107@44",
-              "id": 107,
-              "x": 244.74309885282526,
-              "z": 15.250277742152573,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "110@46",
+              "id": 110,
+              "x": 244.7440683405551,
+              "z": 15.25218440704459,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             },
             {
-              "identity": "111@47",
-              "id": 111,
-              "x": 242.7543665703524,
-              "z": 14.263267597877244,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "114@49",
+              "id": 114,
+              "x": 242.2559022829224,
+              "z": 14.267943357315763,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             }
           ]
         },
         "maxBlockedSeconds": 6,
         "blockedEvidence": {
           "tick": 10802,
-          "alive": 3,
+          "alive": 2,
           "reachable": 0,
-          "playerX": 271.74365234375,
-          "playerZ": 15.000006675720215,
+          "playerX": 271.789306640625,
+          "playerZ": 15.000007629394531,
           "positions": [
             {
-              "identity": "107@44",
-              "id": 107,
-              "x": 244.74309885282526,
-              "z": 15.250277742152573,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "110@46",
+              "id": 110,
+              "x": 244.7440683405551,
+              "z": 15.25218440704459,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             },
             {
-              "identity": "109@46",
-              "id": 109,
-              "x": 223.15827223167912,
-              "z": 14.714974398550007,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
-            },
-            {
-              "identity": "111@47",
-              "id": 111,
-              "x": 242.7543665703524,
-              "z": 14.263267597877244,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "114@49",
+              "id": 114,
+              "x": 242.2559022829224,
+              "z": 14.267943357315763,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             }
           ]
         },
         "last": {
           "tick": 10802,
-          "alive": 3,
+          "alive": 2,
           "reachable": 0,
-          "playerX": 271.74365234375,
-          "playerZ": 15.000006675720215,
+          "playerX": 271.789306640625,
+          "playerZ": 15.000007629394531,
           "positions": [
             {
-              "identity": "107@44",
-              "id": 107,
-              "x": 244.74309885282526,
-              "z": 15.250277742152573,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "110@46",
+              "id": 110,
+              "x": 244.7440683405551,
+              "z": 15.25218440704459,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             },
             {
-              "identity": "109@46",
-              "id": 109,
-              "x": 223.15827223167912,
-              "z": 14.714974398550007,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
-            },
-            {
-              "identity": "111@47",
-              "id": 111,
-              "x": 242.7543665703524,
-              "z": 14.263267597877244,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "114@49",
+              "id": 114,
+              "x": 242.2559022829224,
+              "z": 14.267943357315763,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             }
           ]
         },
@@ -4588,29 +4651,29 @@
         "seconds": 10.633333333333333,
         "spawned": 0,
         "initial": 2,
-        "observed": 3,
+        "observed": 2,
         "reachableEver": 2,
-        "within2_5m": 2,
-        "attacks": 0,
-        "attacksPerMinute": 0,
-        "firstAttackSeconds": null,
+        "within2_5m": 1,
+        "attacks": 2,
+        "attacksPerMinute": 11.285266457680251,
+        "firstAttackSeconds": 1.0833333333333333,
         "groupAttacks": 1,
         "groupAttacksPerMinute": 5.6426332288401255,
-        "firstGroupAttackSeconds": 4.05,
+        "firstGroupAttackSeconds": 4.6,
         "followerSpeeds": [
           {
             "id": 16,
             "samples": 18,
-            "median": 2.207801300136682
+            "median": 2.209332672644868
           },
           {
             "id": 15,
-            "samples": 15,
-            "median": 2.1999915100970324
+            "samples": 17,
+            "median": 2.1999998303732937
           }
         ],
-        "followerMin": 2.1999915100970324,
-        "followerMedian": 2.2038964051168572,
+        "followerMin": 2.1999998303732937,
+        "followerMedian": 2.2046662515090807,
         "boundedPaths": {
           "samples": 6,
           "minimumPercent": 0,
@@ -4618,92 +4681,76 @@
           "nearby": 2,
           "reachable": 0,
           "blockedIds": [
-            107,
-            111
+            110,
+            114
           ],
           "blockedPositions": [
             {
-              "identity": "107@44",
-              "id": 107,
-              "x": 244.74309885282526,
-              "z": 15.250277742152573,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "110@46",
+              "id": 110,
+              "x": 244.7440683405551,
+              "z": 15.25218440704459,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             },
             {
-              "identity": "111@47",
-              "id": 111,
-              "x": 242.7543665703524,
-              "z": 14.263267597877244,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "114@49",
+              "id": 114,
+              "x": 242.2559022829224,
+              "z": 14.267943357315763,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             }
           ]
         },
         "maxBlockedSeconds": 6,
         "blockedEvidence": {
           "tick": 10802,
-          "alive": 3,
+          "alive": 2,
           "reachable": 0,
-          "playerX": 271.74365234375,
-          "playerZ": 15.000006675720215,
+          "playerX": 271.789306640625,
+          "playerZ": 15.000007629394531,
           "positions": [
             {
-              "identity": "107@44",
-              "id": 107,
-              "x": 244.74309885282526,
-              "z": 15.250277742152573,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "110@46",
+              "id": 110,
+              "x": 244.7440683405551,
+              "z": 15.25218440704459,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             },
             {
-              "identity": "109@46",
-              "id": 109,
-              "x": 223.15827223167912,
-              "z": 14.714974398550007,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
-            },
-            {
-              "identity": "111@47",
-              "id": 111,
-              "x": 242.7543665703524,
-              "z": 14.263267597877244,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "114@49",
+              "id": 114,
+              "x": 242.2559022829224,
+              "z": 14.267943357315763,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             }
           ]
         },
         "last": {
           "tick": 10802,
-          "alive": 3,
+          "alive": 2,
           "reachable": 0,
-          "playerX": 271.74365234375,
-          "playerZ": 15.000006675720215,
+          "playerX": 271.789306640625,
+          "playerZ": 15.000007629394531,
           "positions": [
             {
-              "identity": "107@44",
-              "id": 107,
-              "x": 244.74309885282526,
-              "z": 15.250277742152573,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "110@46",
+              "id": 110,
+              "x": 244.7440683405551,
+              "z": 15.25218440704459,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             },
             {
-              "identity": "109@46",
-              "id": 109,
-              "x": 223.15827223167912,
-              "z": 14.714974398550007,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
-            },
-            {
-              "identity": "111@47",
-              "id": 111,
-              "x": 242.7543665703524,
-              "z": 14.263267597877244,
-              "playerX": 271.74365234375,
-              "playerZ": 15.000006675720215
+              "identity": "114@49",
+              "id": 114,
+              "x": 242.2559022829224,
+              "z": 14.267943357315763,
+              "playerX": 271.789306640625,
+              "playerZ": 15.000007629394531
             }
           ]
         },
@@ -4736,25 +4783,25 @@
           "nearby": 2,
           "reachable": 0,
           "blockedIds": [
-            107,
-            111
+            110,
+            114
           ],
           "blockedPositions": [
             {
-              "identity": "107@44",
-              "id": 107,
-              "x": 244.74309885282526,
-              "z": 15.250277742152573,
-              "playerX": 272.24664306640625,
-              "playerZ": 15.000006675720215
+              "identity": "110@46",
+              "id": 110,
+              "x": 244.7440683405551,
+              "z": 15.25218440704459,
+              "playerX": 272.2459716796875,
+              "playerZ": 15.000007629394531
             },
             {
-              "identity": "111@47",
-              "id": 111,
-              "x": 242.7543665703524,
-              "z": 14.263267597877244,
-              "playerX": 272.24664306640625,
-              "playerZ": 15.000006675720215
+              "identity": "114@49",
+              "id": 114,
+              "x": 242.2559022829224,
+              "z": 14.267943357315763,
+              "playerX": 272.2459716796875,
+              "playerZ": 15.000007629394531
             }
           ]
         },
@@ -4762,34 +4809,26 @@
         "blockedEvidence": null,
         "last": {
           "tick": 10840,
-          "alive": 3,
+          "alive": 2,
           "reachable": 0,
-          "playerX": 272.24664306640625,
-          "playerZ": 15.000006675720215,
+          "playerX": 272.2459716796875,
+          "playerZ": 15.000007629394531,
           "positions": [
             {
-              "identity": "107@44",
-              "id": 107,
-              "x": 244.74309885282526,
-              "z": 15.250277742152573,
-              "playerX": 272.24664306640625,
-              "playerZ": 15.000006675720215
+              "identity": "110@46",
+              "id": 110,
+              "x": 244.7440683405551,
+              "z": 15.25218440704459,
+              "playerX": 272.2459716796875,
+              "playerZ": 15.000007629394531
             },
             {
-              "identity": "109@46",
-              "id": 109,
-              "x": 223.97776453286258,
-              "z": 14.83810874153603,
-              "playerX": 272.24664306640625,
-              "playerZ": 15.000006675720215
-            },
-            {
-              "identity": "111@47",
-              "id": 111,
-              "x": 242.7543665703524,
-              "z": 14.263267597877244,
-              "playerX": 272.24664306640625,
-              "playerZ": 15.000006675720215
+              "identity": "114@49",
+              "id": 114,
+              "x": 242.2559022829224,
+              "z": 14.267943357315763,
+              "playerX": 272.2459716796875,
+              "playerZ": 15.000007629394531
             }
           ]
         },
@@ -4823,13 +4862,13 @@
         "observedSeconds": 126.45,
         "expected": 5,
         "spawned": 5,
-        "firstAttackSeconds": 5.516666666666667,
+        "firstAttackSeconds": 5.45,
         "members": [
           "84@26",
-          "88@30",
-          "89@31",
+          "90@31",
           "91@32",
-          "93@33"
+          "93@33",
+          "95@34"
         ],
         "flags": [],
         "scheduledStreamSeconds": 0,
@@ -4843,9 +4882,9 @@
         "observedSeconds": 107.9,
         "expected": 1,
         "spawned": 1,
-        "firstAttackSeconds": 6.033333333333333,
+        "firstAttackSeconds": 8.266666666666667,
         "members": [
-          "94@34"
+          "96@35"
         ],
         "flags": [],
         "scheduledStreamSeconds": 0,
@@ -4859,25 +4898,25 @@
         "observedSeconds": 97,
         "expected": 1,
         "spawned": 1,
-        "firstAttackSeconds": null,
+        "firstAttackSeconds": 6.266666666666667,
         "members": [
-          "99@38"
+          "97@36"
         ],
         "flags": [],
         "scheduledStreamSeconds": 0,
         "visibleWithinTwoSeconds": 0,
-        "spawnedWithinEighteenSeconds": 0
+        "spawnedWithinEighteenSeconds": 1
       },
       {
-        "key": "entry-3@6330",
+        "key": "entry-3@6329",
         "source": "L6 maintenance entry.warnedAt",
-        "startSeconds": 105.5,
-        "observedSeconds": 75.16666666666667,
+        "startSeconds": 105.48333333333333,
+        "observedSeconds": 75.18333333333334,
         "expected": 1,
         "spawned": 1,
-        "firstAttackSeconds": null,
+        "firstAttackSeconds": 8.583333333333334,
         "members": [
-          "98@37"
+          "102@40"
         ],
         "flags": [],
         "scheduledStreamSeconds": 0,
@@ -4891,9 +4930,9 @@
         "observedSeconds": 58.81666666666667,
         "expected": 1,
         "spawned": 1,
-        "firstAttackSeconds": 28.283333333333335,
+        "firstAttackSeconds": null,
         "members": [
-          "103@41"
+          "106@43"
         ],
         "flags": [],
         "scheduledStreamSeconds": 0,
@@ -4907,9 +4946,9 @@
         "observedSeconds": 42.45,
         "expected": 1,
         "spawned": 1,
-        "firstAttackSeconds": 22.15,
+        "firstAttackSeconds": 7.2,
         "members": [
-          "107@44"
+          "110@46"
         ],
         "flags": [],
         "scheduledStreamSeconds": 0,
@@ -4925,7 +4964,7 @@
         "spawned": 1,
         "firstAttackSeconds": null,
         "members": [
-          "111@47"
+          "114@49"
         ],
         "flags": [],
         "scheduledStreamSeconds": 0,
@@ -4934,6 +4973,6 @@
       }
     ]
   },
-  "nativeStateHash": "fd693129",
+  "nativeStateHash": "ae5af3e3",
   "error": null
 }
