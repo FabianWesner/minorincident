@@ -116,7 +116,19 @@ Frames (opened):
   - `tests/engine/vehicles.test.ts` and `npcs.test.ts`;
   - `tests/nightly/mission-interactions.test.ts` (on the hotfix branch).
 
+## Final rows (lane head a26467e5, after the elephant retune)
+- `QA_ACCEPT_ROOT=test-results/accept-final npm run qa:accept -- --level L8 --skip-browser`, both tiers: 0 fresh failing rows,
+  10 incomplete. L8-06 PASS, everything else NOT CHECKED (same as main).
+
 ## Open
+- **Threat SLOW_FOLLOWER 354/356** (orchestrator: new on PROD batch217). Trace with `tools/qa/diag/l8-passive-lag.ts`
+  (passive, seed 1, low, no campaign preset):
+  - #354 is the corgi. It parks 22-25 m from the courier at the flamingo gate from tick ~6300 on. This is identical on base
+    ac914c85, on 4cd70ef7 and on the lane head, so it predates this lane.
+  - #356, cashier in slot 1, dies on base. It survives on the lane head, where the engaged soldiers cover the column, and its
+    slow samples (1.5 m/s against a group median of 5) then count.
+  - Not fixed. Next step: the companion's L8 arena wait (`src/sim/npc/Companion.ts`, `l8ArenaWait`) for a courier standing at
+    the flamingo gate, and 356's catch-up pace.
 - Primate/flamingo attacks on the waiting survivors (see above).
 - G-13: porting the rest of 89f9f108 (separated reach, 1 m trail rows) moved the monkey-fight timing and dropped L8-06 high
   to 0. It was reverted; the patch is in the scratchpad (`g13-port.diff`).
