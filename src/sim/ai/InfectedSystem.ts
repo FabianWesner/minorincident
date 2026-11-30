@@ -238,40 +238,6 @@ export class InfectedSystem {
   private readonly physicalOrigin = { x: 0, z: 0 };
   private readonly barricades: EntitySnapshot[] = [];
   private readonly query = { x: 0, z: 0, r: 2 };
-  /** E08 calls this for adjacent adult civilians; its rescue/turning lifecycle remains in E08. */
-  tryGrabCivilian(
-    sourceId: number,
-    target: { id: number; adult: boolean; variant: string; position: { x: number; z: number } },
-  ): { sourceId: number; rescueUntil: number } | null {
-    if (this.l1) return null; // L1 v2 bites come from the infected brain (BiteEvent), not from civilian proximity rolls.
-    const source = this.world.entities.get(sourceId);
-    const victim = this.world.entities.get(target.id);
-    if (source?.archetype === 'infected.alpha' && victim?.civilian?.ally?.role === 'soldier') return null;
-    if (
-      !target.adult ||
-      !source?.infected ||
-      !victim ||
-      !combatHeightReachable(source, victim) ||
-      source.health.current <= 0 ||
-      Math.hypot(source.transform.x - target.position.x, source.transform.z - target.position.z) > 1.2 ||
-      this.rng.next() >= infectedDef(source.archetype).grabChance
-    )
-      return null;
-    this.world.events.emit({
-      type: 'civilian.grabbed',
-      tick: this.world.tick,
-      sourceId,
-      targetId: target.id,
-      variant: target.variant,
-      rescueUntil: this.world.tick + 90,
-    });
-    return { sourceId, rescueUntil: this.world.tick + 90 };
-  }
-  /** Risen civilians retain their mapped clothes; a capped rise stays queued. Only adults may turn. */
-  turnCivilian(target: { adult: boolean; variant: string; archetype: string; position: { x: number; z: number } }): void {
-    if (!target.adult) return;
-    this.director.requestTurn(target.archetype, target.position, target.variant);
-  }
   readonly hearing: Perception;
   private sequence = 0;
   private l3HumanSpawns = 0;
@@ -2395,10 +2361,6 @@ export class InfectedSystem {
     e.infected!.l1 = brain;
     e.infected!.speed = brain.runSpeed;
     e.infected!.state = 'wander';
-  }
-  /** Live L1 speed of an infected (for tests, bots and animation): its tier run speed. */
-  l1Speed(id: number): number {
-    return this.world.entities.get(id)?.infected?.l1?.runSpeed ?? 0;
   }
   /** Shared ordinary lunge acquisition distance; prediction remains physically bounded. */
   private lungeRangeM(): number {
