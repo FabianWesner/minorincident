@@ -1,7 +1,7 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from '../../data/l9';
 import { l5Survivors } from '../../data/l5';
-import { spawnSetPiece } from './L4Spectacle';
+import { spawnSetPiece } from './kit/setPiece';
 import { allyState, updateAlly } from '../outbreak/Allies';
 import { emitEngine, stopEngine } from '../vehicles/ConvoySound';
 import type { Mission } from './Mission';

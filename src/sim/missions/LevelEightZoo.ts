@@ -8,7 +8,7 @@ import { actorRadius } from '../world/SolidRegistry';
 import { faceMotion, motionResponse, respond } from '../locomotion/MotionResponse';
 import { Status } from '../combat/Status';
 import { emitEngine } from '../vehicles/ConvoySound';
-import { spawnSetPiece } from './L4Spectacle';
+import { spawnSetPiece } from './kit/setPiece';
 import type { EntitySnapshot, Transform } from '../world/types';
 import type { NavGrid } from '../ai/NavGrid';
 import type { Point, ZooSpecies } from '../npc/types';

@@ -7,20 +7,9 @@ import type { L4State } from './types';
 import type { Point } from '../npc/types';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
+import { spawnSetPiece } from './kit/setPiece';
 
 const CELL = 5;
-/** Scripted actors (tank, helicopter, fuel truck) are plain rigid entities (`kind: 'setpiece'`, archetype = the manifest asset id); no combat component, never in the spatial hash. */
-export function spawnSetPiece(world: SimWorld, asset: string, at: { x: number; z: number; y?: number; yaw?: number }): EntitySnapshot {
-  const e = world.entities.create({
-    kind: 'setpiece',
-    archetype: asset,
-    faction: 'neutral',
-    health: { current: 1000, max: 1000 },
-    transform: { x: at.x, y: at.y ?? 0.7, z: at.z, yaw: at.yaw ?? 0 },
-  });
-  world.solids.register(e);
-  return e;
-}
 
 /**
  * E22 section 5.5 military spectacle: the tank (enters from the gate at turn + 45 s, fires a large explosion every 8-12 s at the densest

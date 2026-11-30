@@ -1,5 +1,5 @@
 import { setupL2Release, setupL6Subway, setupL3Rendezvous, setupL4Convoy, setupL7Group } from './missionFixtures';
-import { spawnSetPiece } from '../../sim/missions/L4Spectacle';
+import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { l3 } from '../../data/l3';
 import { cure, curePursuitRoute } from '../../levels/L10/district';
 import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../levels/L10/encounters';

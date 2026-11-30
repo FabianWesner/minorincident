@@ -7,7 +7,7 @@ import type { MissionResult } from './types';
 import { survivorName } from './survivorName';
 import { l7Departure as cfg } from '../../data/l7';
 import { l7Bus, l7CorridorAnchors } from '../../levels/L7/corridor';
-import { spawnSetPiece } from './L4Spectacle';
+import { spawnSetPiece } from './kit/setPiece';
 import { emitEngine, stopEngine } from '../vehicles/ConvoySound';
 import { TickSlot } from '../../core/SimPhase';
 import { dist as distance } from '../../core/maths';
