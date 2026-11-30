@@ -846,7 +846,9 @@ export class CivilianCrowd extends Group {
     // shooter needs no extra skeleton/footwork solve just to place its flash.
     if (this.low && this.world.scenario === 'L4' && !this.visibility.visible(entity.transform.x, entity.transform.y + .2, entity.transform.z, 1.8)) return null;
     const model = crowdModelOf(entity);
+    const drawn = this.props.counts();
     for (const batch of this.batches) if (batch.model === model) batch.update(1,this.low,id);
+    this.props.restore(drawn);
     return this.muzzle(id);
   }
   muzzle(id: number): Vector3 | null { return this.props.muzzles.get(id)?.clone() ?? null; }

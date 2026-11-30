@@ -41,12 +41,20 @@ export function isMissionInteraction(world: SimWorld, entity: EntitySnapshot): b
   }
   return isRingedInteraction(mission, entity.transform);
 }
+/** The entity an interaction object was built for: ids are reused across an in-place checkpoint restore. */
+export function interactionOwner(e: Pick<EntitySnapshot, 'archetype' | 'barricade' | 'pickup'>): string {
+  const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
+  return `${e.archetype}|${e.barricade?.slot.groupId ?? ''}|${pickup ? pickup.kind + ':' + (pickup.item ?? '') : ''}`;
+}
 /** Registry objects and a constant-contrast ring/DOM prompt. The sim never reads this view. */
 export class InteractionView extends Group {
   private readonly registry: AssetRegistry;
   private readonly objects = new Map<number, Object3D>();
   private readonly occluderMaterials = new Map<number, PaletteMaterial[]>();
   private readonly lods = new Map<number, AssetQuality>();
+  /** Which entity each id's object was built for. An in-place checkpoint restore rebuilds the store and hands old ids to other
+   * entities (L4 line-1: a medkit's id became an l4-wall barricade); a foreign object then threw every frame before the NPC view. */
+  private readonly owners = new Map<number, string>();
   private readonly prototypes = new Map<string, Promise<Group>>();
   // As in DistrictAssets, equivalent asset/LOD features share the warmed graph.
   private readonly materialGraphs = new Map<string, Material>();
@@ -157,13 +165,20 @@ export class InteractionView extends Group {
     }
     await Promise.all(this.pending.values());
   }
+  private drop(id: number): void {
+    this.objects.get(id)?.removeFromParent(); this.objects.delete(id); this.lods.delete(id); this.owners.delete(id);
+    for (const material of this.occluderMaterials.get(id) ?? []) { material.dispose(); this.batchMaterials.delete(material); }
+    this.occluderMaterials.delete(id);
+  }
   private ensure(e: EntitySnapshot): void {
+    if (this.objects.has(e.id) && this.owners.get(e.id) !== interactionOwner(e)) this.drop(e.id);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
     // L4 military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
     if (e.barricade?.slot.groupId === 'l4-wall') return;
     const distance = Math.hypot(e.transform.x - this.view.cameraTarget.x, e.transform.z - this.view.cameraTarget.z);
     const lod = !this.assetId(e) ? 'lod0' : modelLod(distance, this.lods.get(e.id), this.low);
     if (this.objects.has(e.id) && this.lods.get(e.id) === lod) return;
+    const owner = interactionOwner(e);
     const load = this.create(e, lod).then(object => {
       if (!this.disposed) {
         // Moving gate leaves are loaded outside DistrictAssets' static occluder batches.
@@ -188,7 +203,7 @@ export class InteractionView extends Group {
           const marker = new Mesh(this.outlineGeometry, this.teal);
           marker.name = 'pickup-ring'; marker.rotation.x = -Math.PI / 2; marker.scale.setScalar(.63); marker.position.y = .025; marker.renderOrder = 94; object.add(marker);
         }
-        this.objects.get(e.id)?.removeFromParent(); this.objects.set(e.id, object); this.lods.set(e.id, lod);
+        this.objects.get(e.id)?.removeFromParent(); this.objects.set(e.id, object); this.lods.set(e.id, lod); this.owners.set(e.id, owner);
         object.position.set(e.transform.x, e.archetype==='l6.service-gate'?e.transform.y:e.pickup&&'kind' in e.pickup?e.transform.y-.3:0, e.transform.z); object.rotation.y = e.transform.yaw;
         if(e.archetype==='l6.service-gate'){const leaf=object.getObjectByName('gate');if(leaf)leaf.rotation.y=e.barricade?.intact?0:-Math.PI/2;} this.add(object);
       }
@@ -428,9 +443,10 @@ export class InteractionView extends Group {
         if (e.barricade && e.archetype!=='l6.service-gate') {
           const b = e.barricade, s = b.slot;
           object.rotation.y = -Math.atan2(s.b.z - s.a.z, s.b.x - s.a.x);
-          object.getObjectByName('slot-ghost')!.visible = !b.intact && this.world.barricades!.playerBuildable(e) && !!player && Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) <= 8;
-          object.getObjectByName('slot-brace')!.visible = b.intact;
-          object.getObjectByName('slot-crack')!.visible = b.intact && e.health.current < e.health.max * .7;
+          const ghost = object.getObjectByName('slot-ghost'), brace = object.getObjectByName('slot-brace'), crack = object.getObjectByName('slot-crack');
+          if (ghost) ghost.visible = !b.intact && this.world.barricades!.playerBuildable(e) && !!player && Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) <= 8;
+          if (brace) brace.visible = b.intact;
+          if (crack) crack.visible = b.intact && e.health.current < e.health.max * .7;
           const age = this.world.tick - b.hitTick;
           if (b.intact && age < 12) object.position.x += Math.sin(age * 2) * .045 * (1 - age / 12);
         }
@@ -518,7 +534,7 @@ export class InteractionView extends Group {
     }
   }
   dispose(): void {
-    this.disposed = true; this.panel.remove(); this.clear(); this.objects.clear(); this.lods.clear();
+    this.disposed = true; this.panel.remove(); this.clear(); this.objects.clear(); this.lods.clear(); this.owners.clear();
     for (const geometry of this.geometries) geometry.dispose(); for (const material of this.batchMaterials) material.dispose();
     this.geometries.clear(); this.batchMaterials.clear(); this.materialGraphs.clear(); this.prototypes.clear();
     this.corgiToy.dispose(); this.box.dispose(); this.led.dispose(); this.brush.dispose(); this.foam.dispose(); this.fillGeometry.dispose(); this.outlineGeometry.dispose(); this.strokeGeometry.dispose(); this.black.dispose(); this.white.dispose(); this.teal.dispose();

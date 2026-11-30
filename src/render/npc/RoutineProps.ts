@@ -89,6 +89,10 @@ export class RoutineProps extends Group {
       this.batch(prop as CrowdGun, geometry, 128, id); this.weaponMuzzles.set(prop as CrowdGun, muzzle);
     }
   }
+  /** Drawn counts per batch. A shot's muzzle solve (CivilianCrowd.shotMuzzle) places the shooter's gun outside the frame's
+   * begin()..finish(); restoring the counts keeps that solve from drawing (l4-weapon-litter: guns piled up at every shot). */
+  counts(): Map<CivilianProp | 'hmg', number> { return new Map([...this.meshes].map(([prop, mesh]) => [prop, mesh.count])); }
+  restore(counts: Map<CivilianProp | 'hmg', number>): void { for (const [prop, mesh] of this.meshes) mesh.count = Math.min(mesh.count, counts.get(prop) ?? 0); }
   begin(): void { this.contacts.length = 0; this.guns.length = 0; this.muzzles.clear(); for (const mesh of this.meshes.values()) mesh.count = 0; }
   held(prop: CivilianProp, matrix: Matrix4, entity: number, hand?: Float32Array, reach = .07, machineGun = false, groundY?: number): void {
     const key = machineGun ? 'hmg' : prop;

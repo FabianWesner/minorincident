@@ -35,6 +35,7 @@ import { uploadFloatTexture, type FloatUploadDevice } from '../../src/render/Tex
 import { weatherMaterialFlags } from '../../src/render/WeatherView';
 import { civilianMaterial } from '../../src/render/npc/CivilianMaterial';
 import { RoutineProps } from '../../src/render/npc/RoutineProps';
+import { interactionOwner } from '../../src/render/InteractionView';
 import { crowdGunHolds, longGunHolds } from '../../src/render/characters/GunAim';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import { crowdWeaponGeometry, crowdWeaponAssets } from '../../src/render/npc/crowdWeapons';
@@ -551,6 +552,17 @@ test('a held cane reaches the floor across rig scales without moving its fitted 
     const grip = hand.clone().multiply(new Matrix4().makeTranslation(.07 - .014, 0, 0));
     for (const axis of [12, 13, 14]) expect(matrix.elements[axis]).toBeCloseTo(grip.elements[axis], 6);
   }
+  // l4-weapon-litter: a shot's muzzle solve (CivilianCrowd.shotMuzzle) places guns outside begin()..finish(). Those solves must never
+  // draw: when the frame's begin() was skipped they piled up at every shot as floor litter (677 rifles at the L4 line-1 restore).
+  const drawn = () => props.children.reduce((n, child) => n + (child as InstancedMesh).count, 0);
+  props.begin(); props.held('cane', new Matrix4(), 7);
+  const frame = props.counts();
+  for (let shot = 0; shot < 300; shot++) props.held('cane', new Matrix4().makeRotationY(shot * .1).setPosition(shot, .8, 0), 8 + shot);
+  props.restore(frame); expect(drawn()).toBe(1);
+  // The same restore re-numbers entities: an interaction object built for one entity (a medkit) must not be reused for another (an
+  // l4-wall slot) under the same id. The foreign object threw every frame before the NPC view, so props never began a frame.
+  expect(interactionOwner({ archetype: 'pickup.medkit', pickup: { kind: 'medkit' } } as EntitySnapshot))
+    .not.toBe(interactionOwner({ archetype: 'device.barricade', barricade: { slot: { groupId: 'l4-wall' } } } as EntitySnapshot));
   props.dispose();
 });
 
