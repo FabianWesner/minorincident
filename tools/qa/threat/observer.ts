@@ -669,7 +669,13 @@ export class ThreatObserver {
         && Number.isFinite(this.barrierDistance(source, e, player.transform, stretch * Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z)));
       let boundedPath = false;
       if (Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 30) {
-        if (excluded.has(token)) {
+        // Checker fix (PO 11-30 lane; receipt tools/qa/diag/l8-roof-climb.ts, high complete tick 7320): the primate roof harassers
+        // (#413, #416) were sampled mid-way up their scripted 1.5 s climb arc (y 3-5 m, over the Primate House wall cells), i.e.
+        // airborne, not ground bodies with a path to measure. A body in an upward L8 arena traversal is not a ground sample; on
+        // the roof and on the way down it is counted as before (the descent rule above).
+        if (this.level === 'L8' && e.infected?.arenaBoss?.traversal?.roof) {
+          // airborne climb: no ground-path sample
+        } else if (excluded.has(token)) {
           // Intentionally confined behind closed L8 pen gates: no threat
           // census counts it, bounded reachability included.
         } else {
