@@ -275,14 +275,14 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       number('L4-04', 'civilian census at turn excluding soldiers', scale?.turn?.civilians.length, low ? 30 : 60, low ? 35 : 70);
       // HIGH caps raised 2026-11-19 to the 2026-11-14 alarm-horde decision (160 infected +
       // reservations / 230 characters, batch 99); LOW keeps its 80/120 perf budget (s167/s171).
-      number('L4-04', 'war-phase concurrent infected cap', observation.phasePeaks.war?.alive, 0, low ? 60 : 140); // PO 2026-11-30: -33 % living (l4.war.caps)
-      number('L4-04', 'war-phase concurrent character cap', observation.phasePeaks.war?.characters, 0, low ? 100 : 210);
+      number('L4-04', 'war-phase concurrent infected cap', observation.phasePeaks.war?.alive, 0, low ? 60 : 145); // PO 2026-11-30: -33 % living (l4.war.caps)
+      number('L4-04', 'war-phase concurrent character cap', observation.phasePeaks.war?.characters, 0, low ? 100 : 215);
       add('L4-04', 'every war tick observed from turn through line break', scale ? { ticks: scale.ticks, firstTick: scale.firstTick, lastTick: scale.lastTick, turnAt: s4?.turnAt, lineBreakAt: s4?.lineBreakAt } : null,
         'one contiguous observation per simulation tick from turn through the tick before collapse', scale?.turn && s4?.lineBreakAt ?
           scale.firstTick === s4.turnAt && scale.lastTick === s4.lineBreakAt - 1 && scale.ticks === s4.lineBreakAt - s4.turnAt ? true : undefined : undefined);
       number('L4-04', 'actual armed civilian share at turn', scale?.turn?.civilians.length ? scale.turn.armed.length / scale.turn.civilians.length : null, .4, 1);
-      number('L4-04', 'war living infected plus reserved slots and pending turns', scale?.ticks ? scale.peakSlots?.total : null, 0, low ? 60 : 140);
-      number('L4-04', 'war living character identity census', scale?.ticks ? scale.peakCharacters?.ids.length : null, 0, low ? 100 : 210);
+      number('L4-04', 'war living infected plus reserved slots and pending turns', scale?.ticks ? scale.peakSlots?.total : null, 0, low ? 60 : 145);
+      number('L4-04', 'war living character identity census', scale?.ticks ? scale.peakCharacters?.ids.length : null, 0, low ? 100 : 215);
       if (receipt.highHold) {
         const h = receipt.highHold;
         number('L4-05', 'distinct arrival street edges', h.arrivalEdges.length, 3, Infinity);

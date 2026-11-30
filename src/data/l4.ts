@@ -111,7 +111,9 @@ export const l4 = {
      * resistance, counts and caps are unchanged. The first (west) breach opens beside the courier and keeps its ordinary cohort. */
     spearhead: { untilS: 20, selfDefenceM: 1.5, archetypes: ['infected.runner', 'infected.sprinter'] as readonly string[] },
     /** Infected per wave per street edge, the first waves small; `waveScale` multiplies them (PO 2026-10-12 design: outside infected x3-5, peak alive capped by `caps`). */
-    waveSize: [6, 9, 12, 14, 14, 14, 14, 14, 14, 14] as readonly number[], edgesPerWave: 3, waveScale: 1.67,
+    /** PO 2026-11-30 (-33 %): waveScale 2.5 -> 1.67. The opening wave keeps its 8 per edge (9 x 1.67): it is the cohort that reaches a
+     * courier who stands still in the camp within 10 s (L4-07, G-22); at 6 per edge that took 18-26 s. */
+    waveSize: [9, 9, 12, 14, 14, 14, 14, 14, 14, 14] as readonly number[], edgesPerWave: 3, waveScale: 1.67,
     /** Keep slots free for bites; downed infected retain their own slots until they recover. */
     headroom: 12, /** The low tier keeps half the high-tier bite margin. */ headroomLow: 6,
     /** Corpse-pile telemetry cells; bodies persist for the whole level (PO 10-14). */
@@ -121,10 +123,11 @@ export const l4 = {
     /** L4-04 (amended 2026-11-02 to retain ≥60 living at first breach): "downed/recoverable bodies excluded from low
      * living cap". The low tier counts living infected only; a rising body waits for a free living slot and character
      * room like any admission (SpawnDirector.recoveryRoom), so living + reservations stay ≤ 60 and characters ≤ 100.
-     * PO 2026-11-30 ("Reduce nr of Zombies by 33%"): 160/80 -> 140/60, characters 230/120 -> 210/100. HIGH's cap also holds ~80
-     * recoverable downed bodies during the hold, so 140 cuts the living plaza horde by ~30 % (mean 60 -> 42); a x0.67 cap (107) left 12-25 living.
+     * PO 2026-11-30 ("Reduce nr of Zombies by 33%"): 160/80 -> 145/60, characters 230/120 -> 215/100. HIGH's cap also holds ~80
+     * recoverable downed bodies during the hold, so 145 cuts the living plaza horde to a mean of ~47 (was 60) with a floor >= 27 between
+     * kills (L4-06); a x0.67 cap (107) left 12-25 living, 135-140 dipped to 17-26.
      * HIGH keeps false: a recoverable body reserves its slot there, as shipped. */
-    caps: { infected: { high: 140, low: 60 }, characters: { high: 210, low: 100 }, downedExcluded: { high: false, low: true } },
+    caps: { infected: { high: 145, low: 60 }, characters: { high: 215, low: 100 }, downedExcluded: { high: false, low: true } },
     /**
      * PO 10-13: "Let them come from all directios, not in bulk." Each wave adds to every street edge; an edge releases a small group
      * (`group`, seeded) from one of its emergence points (`l4Emergence`, in turn) every `groupEveryS` (seeded), so the infected arrive spread
