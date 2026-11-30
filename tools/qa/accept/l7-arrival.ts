@@ -8,7 +8,7 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import { provenance } from './probe';
 import { atomicJson } from './report';
 
-const identity = provenance(),
+const identity = provenance(undefined, 'L7'),
   rows = [];
 const producer = JSON.parse(readFileSync('docs/reports/fix51-r10c/L7-carried-save-provenance.json', 'utf8'));
 assert.equal(producer.sourceHash, identity.sourceHash);

@@ -9,7 +9,7 @@ import { validateSave } from '../../../src/sim/progression/Save';
 import { provenance } from './probe';
 import { atomicJson } from './report';
 
-const identity = provenance(),
+const identity = provenance(undefined, 'L7'),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
   const save = preset('L5-default');

@@ -1,7 +1,12 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { runnerLevels } from '../sim-runner/levels';
+import { runnerLevels, type RunnerLevel } from '../sim-runner/levels';
+import { runStages, stageId } from './threat/stageJobs';
+import { levelReceipts, type AuditReceipt } from './threat/verdict';
+import { renderReport } from './threat/report';
+import { armyLineVerdict } from './threat/l3ArmyLine';
+import { l3ArmySeeds } from './threat/l3ArmySeeds';
 import { probeLevel, provenance, type NativeReceipt, type Tier } from './accept/probe';
 import { atomicJson, buildLevelReport, isMachineRow, machineVerdict, reportRoot, writeIndexes } from './accept/report';
 import { fixtureHash, runFixtures, type FixtureReceipt } from './accept/fixtures';
@@ -18,9 +23,10 @@ const { values } = parseArgs({
     policy: { type: 'string', default: 'both' },
     backend: { type: 'string', default: 'webgl2' },
     zoom: { type: 'string', default: '1.5' },
+    maxWorkers: { type: 'string', default: '4' },
   },
 });
-const selected = values.level === 'all' ? [...runnerLevels] : runnerLevels.filter(level => level === values.level);
+const selected = values.level === 'all' ? [...runnerLevels] : runnerLevels.filter(level => values.level?.split(',').includes(level));
 if (
   !selected.length ||
   !['both', 'low', 'high'].includes(values.tier!) ||
@@ -30,7 +36,7 @@ if (
   (values.browser && values['skip-browser'])
 )
   throw new Error(
-    'Usage: npm run qa:accept -- --level L1|all [--reuse] [--skip-browser] [--tier both|low|high] [--policy both|complete|stationary] [--backend webgl2|webgpu] [--zoom 0.5|1.5]',
+    'Usage: npm run qa:accept -- --level L1[,L2…]|all [--reuse] [--skip-browser] [--tier both|low|high] [--policy both|complete|stationary] [--backend webgl2|webgpu] [--zoom 0.5|1.5]',
   );
 const tiers: Tier[] = values.tier === 'both' ? ['low', 'high'] : [values.tier as Tier];
 const policies: NativeReceipt['policy'][] =
@@ -38,6 +44,75 @@ const policies: NativeReceipt['policy'][] =
 const identity = provenance();
 let failed = false,
   incomplete = false;
+// One simulation per route and policy: the low/complete acceptance run is the threat view's skilled run. When low and
+// complete are requested, the threat stages (skilled, passive, kiting, extra seeds, L4 holds) run once in a worker pool,
+// the threat verdicts are written to <root>/threat (the same view `npm run qa:threat` prints) and the acceptance
+// low/complete receipts come from the skilled stages.
+const shared = tiers.includes('low') && policies.includes('complete');
+const stages = shared ? await runStages(selected, Number(values.maxWorkers)) : undefined;
+if (stages) {
+  const out = join(reportRoot, 'threat');
+  mkdirSync(out, { recursive: true });
+  const levels = await levelReceipts(stages, selected, out);
+  const audit: AuditReceipt = {
+    ...identity,
+    mainRevision: identity.revision,
+    sourceMatchesMain: null,
+    seed: 1,
+    policy: 'kiting + passive',
+    tier: 'low',
+    workers: Number(values.maxWorkers),
+    seconds: 0,
+    flags: levels.flatMap(level => level.passiveFlags.map(flag => `${level.level}/${flag}`)),
+    levels,
+  };
+  atomicJson(join(out, 'audit.json'), audit);
+  writeFileSync(join(out, 'README.md'), renderReport(audit));
+  failed ||= audit.flags.length > 0;
+  console.log(`[qa:accept] threat view: ${audit.flags.length} flags; ${join(out, 'README.md')}`);
+}
+/** The acceptance low/complete receipt taken from the shared threat stage, plus the seed extras probeLevel adds. */
+function sharedReceipt(level: RunnerLevel): Promise<NativeReceipt> | NativeReceipt | null {
+  const base = stages?.get(stageId(level, false))?.acceptance;
+  if (!base) return null;
+  return (async () => {
+    if (level === 'L3') {
+      const army = base.threat?.l3Squad?.army ?? null,
+        checkpoint = base.threat?.phases.find(phase => phase.key === 'step/checkpoint');
+      base.l3Army = armyLineVerdict([
+        { seed: 1, valid: !!base.run?.completed && army !== null, army, attacksPerMinute: checkpoint?.attacksPerMinute ?? null },
+        ...(await l3ArmySeeds('low')),
+      ]);
+    }
+    if (level === 'L5')
+      base.seedReceipts = [
+        await probeLevel(level, 'low', 'complete', provenance(identity.revision, level), 2),
+        await probeLevel(level, 'low', 'complete', provenance(identity.revision, level), 3),
+      ];
+    if (level === 'L5' || level === 'L7')
+      base.followerPaceSeeds = [
+        {
+          seed: 1,
+          outcome: base.run?.outcome,
+          nativeStateHash: base.nativeStateHash ?? undefined,
+          valid: !!base.run?.completed && !base.error,
+          companions: base.observation?.corgi.ids ?? [],
+          phases: base.threat?.phases ?? [],
+        },
+        ...[2, 3].map(
+          seed =>
+            stages!.get(stageId(level, false, seed))?.follower ?? {
+              seed,
+              valid: false,
+              companions: [],
+              phases: [],
+              error: 'Missing seed stage',
+            },
+        ),
+      ];
+    return base;
+  })();
+}
 for (const level of selected) {
   // Native, fixture and checkpoint receipts carry the level's sim-layer hash; browser receipts its view-layer hash.
   const sim = provenance(identity.revision, level),
@@ -61,7 +136,8 @@ for (const level of selected) {
         console.log(`[qa:accept] ${level} ${tier}/${policy}: reuse matching receipt`);
       } else {
         console.log(`[qa:accept] ${level} ${tier}/${policy}: native global and level observation`);
-        const receipt = await probeLevel(level, tier, policy, sim);
+        const receipt =
+          (tier === 'low' && policy === 'complete' ? await sharedReceipt(level) : null) ?? (await probeLevel(level, tier, policy, sim));
         atomicJson(path, receipt);
         console.log(
           `[qa:accept] ${level} ${tier}/${policy}: ${receipt.run?.outcome ?? 'error'}${receipt.error ? `; ${receipt.error}` : ''}`,

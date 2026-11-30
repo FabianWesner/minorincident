@@ -6,7 +6,7 @@ import { emptyInput } from '../../../src/input/InputFrame';
 import { requireClearPoint } from '../../../src/sim/missions/missionHelpers';
 import { provenance } from './probe';
 import { atomicJson } from './report';
-const identity = provenance(),
+const identity = provenance(undefined, 'L8'),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
   const campaign = preset('L8-default');

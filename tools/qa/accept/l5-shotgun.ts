@@ -131,7 +131,7 @@ if (process.argv[1]?.endsWith('l5-shotgun.ts')) {
       alpha: await shotgunDamage(tier, 'infected.alpha'),
     });
   const report = {
-    ...provenance(),
+    ...provenance(undefined, 'L5'),
     method:
       'Unmodified L5 start, moving native input with E/mouse released; isolated production damage with native Alpha HP and ordinary held shotgun input at2m.',
     rows,

@@ -8,7 +8,7 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import { provenance, type NativeReceipt } from './probe';
 import { atomicJson } from './report';
 
-const identity = provenance(),
+const identity = provenance(undefined, 'L7'),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
   const control = JSON.parse(readFileSync(`docs/reports/fix51-verify/receipts/L7-${tier}-complete.json`, 'utf8')) as NativeReceipt;

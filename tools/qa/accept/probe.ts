@@ -37,6 +37,9 @@ export interface NativeReceipt {
   followerPaceSeeds?: FollowerPaceSeed[];
   /** L5 only (PO 2026-11-29: combat/follower/reach rows pass on 2 of 3 seeds): full receipts of seeds 2 and 3 under the same policy. */
   seedReceipts?: NativeReceipt[];
+  /** Threat observer step inventory and population tier (the threat view reads them from the shared run). */
+  threatDefinitions?: ThreatObserver['definitions'];
+  threatQuality?: string;
 }
 const fileDigests = new Map<string, Buffer>();
 function hashFiles(paths: string[]): string {
@@ -101,7 +104,7 @@ function sourceRevision(): string {
 
 /** Ordinary production bots, plus a separately labelled survival-protected stationary policy.
  * The stationary policy reaches its phase by ordinary input and then releases all controls. */
-export async function probeLevel(
+export async function probeRun(
   level: RunnerLevel,
   tier: Tier,
   policy: NativeReceipt['policy'],
@@ -172,6 +175,8 @@ export async function probeLevel(
                 );
             });
           threat = new ThreatObserver(world, level);
+          receipt.threatDefinitions = threat.definitions;
+          receipt.threatQuality = threat.quality;
           acceptance = new AcceptanceObserver(world);
           if (level === 'L4' && policy === 'stationary') hold = new L4HoldCensus(world);
           if (policy === 'stationary' && level !== 'L9') {
@@ -232,6 +237,19 @@ export async function probeLevel(
   } catch (error) {
     receipt.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
   }
+  return receipt;
+}
+
+/** One native run plus its seed extras: L5 seeds 2–3 (both policies), L3 army seeds 2–3 and L5/L7 follower seeds 2–3
+ * (complete policy). qa:accept takes the low/complete receipt from the shared threat stages instead (stageJobs.ts). */
+export async function probeLevel(
+  level: RunnerLevel,
+  tier: Tier,
+  policy: NativeReceipt['policy'],
+  identity = provenance(),
+  seed = 1,
+): Promise<NativeReceipt> {
+  const receipt = await probeRun(level, tier, policy, identity, seed);
   if (level === 'L5' && seed === 1) {
     receipt.seedReceipts = [];
     for (const extra of [2, 3]) receipt.seedReceipts.push(await probeLevel(level, tier, policy, identity, extra));

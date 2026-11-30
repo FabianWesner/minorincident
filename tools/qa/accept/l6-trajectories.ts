@@ -106,7 +106,7 @@ export async function l6Trajectories(tier: 'low' | 'high') {
     },
   });
   const control = JSON.parse(readFileSync(`${reportRoot}/receipts/L6-${tier}-complete.json`, 'utf8'));
-  assert.equal(control.sourceHash, provenance().sourceHash);
+  assert.equal(control.sourceHash, provenance(undefined, 'L6').sourceHash);
   assert.equal(observedHash, control.nativeStateHash, 'Read-only trajectory observer must leave canonical final state unchanged');
   assert.equal(run.completed, control.run.completed, 'Read-only trajectory observer must preserve completion');
   assert.equal(run.deaths, control.run.deaths, 'Read-only trajectory observer must preserve canonical deaths');
@@ -163,7 +163,7 @@ if (process.argv[1]?.endsWith('l6-trajectories.ts')) {
     'docs/reports/fix53-b/L6-trajectories.json',
     JSON.stringify(
       {
-        ...provenance(),
+        ...provenance(undefined, 'L6'),
         geometry:
           'Actual tile/gravel floor polygons from authored D-SUBWAY layout; body radius must fit inside the floor rectangle. Spawn IDs followed every simulation tick; bounded2.5x direct paths sampled at birth and2Hz within30m. No mutation of actors, input, RNG or game navigation.',
         shelter,

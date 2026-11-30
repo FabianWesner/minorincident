@@ -122,7 +122,7 @@ export async function fistsOnlyRoute(tier: Tier) {
     }
     const m = world.missions!,
       result = {
-        ...provenance(),
+        ...provenance(undefined, 'L6'),
         tier,
         setup:
           'Only unarmed campaign racks at load; mortal courier; ordinary move/aim/fist inputs; no actor/health/clock changes or objective skips.',

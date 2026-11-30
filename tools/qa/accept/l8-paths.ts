@@ -6,7 +6,7 @@ import { NavGrid } from '../../../src/sim/ai/NavGrid';
 import { PathProbe } from '../threat/observer';
 import { provenance } from './probe';
 import { atomicJson } from './report';
-const identity = provenance(),
+const identity = provenance(undefined, 'L8'),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
   const campaign = preset('L8-default');

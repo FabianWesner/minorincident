@@ -7,7 +7,7 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import { l7Encounters } from '../../../src/data/l7';
 import { provenance, type NativeReceipt } from './probe';
 import { atomicJson } from './report';
-const identity = provenance(),
+const identity = provenance(undefined, 'L7'),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
   const campaign = preset('L7-default');

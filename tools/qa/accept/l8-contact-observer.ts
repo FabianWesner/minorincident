@@ -10,7 +10,7 @@ import { provenance, type NativeReceipt } from './probe';
 import { atomicJson } from './report';
 
 // Additional observations, without changing the canonical policies or evaluator.
-const identity = provenance(),
+const identity = provenance(undefined, 'L8'),
   rows = [];
 for (const tier of ['low', 'high'] as const)
   for (const policy of ['complete', 'stationary'] as const) {
