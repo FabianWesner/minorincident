@@ -38,7 +38,7 @@ def up(r): return f'asetrate={int(48000 * r)},aresample=48000'
 # Active-part RMS targets in dBFS (build.ts `level`; the gentle compressor evens the crest first). Louder class = higher number.
 LEVEL = dict(melee=-19, handgun=-8, nail=-8, smg=-8, rifle=-8, mg=-8, hunting=-8, shotgun=-8, rocket=-8, minigun=-8, hmg=-8, throw=-21, thump=-18)
 # Pre-limiter boost in dB per cue: raises the body and tail against the transient (a gunshot's crest is ~25 dB) so the class gets its loudness inside the -4.4 dBFS sprite ceiling.
-BOOST = {'action.weapon.handgun': 22, 'action.weapon.pistol': 30, 'action.weapon.nail-gun': 12, 'action.weapon.firecracker-lure': 3, 'action.weapon.shotgun': 30, 'action.weapon.smg': 22, 'action.ability.turret': 22,
+BOOST = {'action.weapon.handgun': 22, 'action.weapon.pistol': 30, 'action.weapon.nail-gun': 12, 'action.weapon.firecracker-lure': 3, 'action.weapon.shotgun': 30, 'action.weapon.smg': 22, 'action.ability.turret': 28,
          'action.weapon.assault-rifle': 26, 'action.weapon.hunting-rifle': 30, 'action.weapon.machine-gun': 28, 'action.weapon.army-mg': 28, 'action.weapon.rotary-minigun': 22, 'weapon.hmg': 30, 'action.weapon.rocket-launcher': 7}
 def lim(g): return f'volume={g}dB,asoftclip=type=tanh'
 def fam(cue, items, level=None, n=4):
@@ -55,8 +55,11 @@ def shots(file, onsets, filt=None): return [(ffl(file), t - O, filt) for t in on
 # Picker treatments: starts are measured from the selected recording. The first
 # take reproduces the picker; later takes use other shots from the same master.
 PUNCH = 'highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95'
+# PO 11-30 (L10 "this sniper I cannot hear at all"): post-PUNCH drive in dB so every shot lands near the army MG (-24 LUFS sprite); see tools/audio/weapon-loudness.ts
+DRIVE = {'handgun': 24, 'pistol': 24, 'smg': 13, 'assault-rifle': 9, 'hunting-rifle': 24, 'rotary-minigun': 12}
 def picked(cue, file, starts, filt):
     source = ffl(file)
+    if cue.split('.')[-1] in DRIVE: filt += f',volume={DRIVE[cue.split(".")[-1]]}dB,asoftclip=type=tanh'
     for i, start in enumerate(starts):
         d['cues'][cue + (f'.v{i}' if i else '')] = dict(source=source, start=start, filter=filt, level=-8)
 sw_starts = [0.8013958333333333, 6.2147, 0.7974, 6.2107]
@@ -68,7 +71,7 @@ for name in ('handgun', 'pistol'):
 for i, (rate, tail) in enumerate([(1.0, 0.11), (0.97, 0.13), (1.03, 0.14), (1.0, 0.12)]):
     d['cues']['action.weapon.nail-gun' + (f'.v{i}' if i else '')] = dict(
         source='s184-nailgun', start=0.05,
-        filter=f'highpass=f=120,{up(rate)},afade=t=out:st={tail}:d=0.04', level=-27.5)
+        filter=f'highpass=f=120,{up(rate)},afade=t=out:st={tail}:d=0.04,volume=14dB,asoftclip=type=tanh', level=-27.5)
 for i, level in enumerate((-24.5, -26.5, -26.8, -26.8)):
     d['cues']['action.weapon.nail-gun' + (f'.v{i}' if i else '')]['level'] = level
 # Shotgun: the PO selected the earlier processing chain.

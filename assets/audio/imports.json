@@ -5848,73 +5848,73 @@
     "action.weapon.handgun": {
       "source": "fw-Smith_&_Wesson_642-V_27P",
       "start": 0.8013958333333333,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.handgun.v1": {
       "source": "fw-Smith_&_Wesson_642-V_27P",
       "start": 6.2147,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.handgun.v2": {
       "source": "fw-Smith_&_Wesson_642-V_27P",
       "start": 0.7974,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.handgun.v3": {
       "source": "fw-Smith_&_Wesson_642-V_27P",
       "start": 6.2107,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.pistol": {
       "source": "fw-Smith_&_Wesson_642-V_27P",
       "start": 0.8013958333333333,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.pistol.v1": {
       "source": "fw-Smith_&_Wesson_642-V_27P",
       "start": 6.2147,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.pistol.v2": {
       "source": "fw-Smith_&_Wesson_642-V_27P",
       "start": 0.7974,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.pistol.v3": {
       "source": "fw-Smith_&_Wesson_642-V_27P",
       "start": 6.2107,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.nail-gun": {
       "source": "s184-nailgun",
       "start": 0.05,
-      "filter": "highpass=f=120,asetrate=48000,aresample=48000,afade=t=out:st=0.11:d=0.04",
+      "filter": "highpass=f=120,asetrate=48000,aresample=48000,afade=t=out:st=0.11:d=0.04,volume=14dB,asoftclip=type=tanh",
       "level": -24.5
     },
     "action.weapon.nail-gun.v1": {
       "source": "s184-nailgun",
       "start": 0.05,
-      "filter": "highpass=f=120,asetrate=46560,aresample=48000,afade=t=out:st=0.13:d=0.04",
+      "filter": "highpass=f=120,asetrate=46560,aresample=48000,afade=t=out:st=0.13:d=0.04,volume=14dB,asoftclip=type=tanh",
       "level": -26.5
     },
     "action.weapon.nail-gun.v2": {
       "source": "s184-nailgun",
       "start": 0.05,
-      "filter": "highpass=f=120,asetrate=49440,aresample=48000,afade=t=out:st=0.14:d=0.04",
+      "filter": "highpass=f=120,asetrate=49440,aresample=48000,afade=t=out:st=0.14:d=0.04,volume=14dB,asoftclip=type=tanh",
       "level": -26.8
     },
     "action.weapon.nail-gun.v3": {
       "source": "s184-nailgun",
       "start": 0.05,
-      "filter": "highpass=f=120,asetrate=48000,aresample=48000,afade=t=out:st=0.12:d=0.04",
+      "filter": "highpass=f=120,asetrate=48000,aresample=48000,afade=t=out:st=0.12:d=0.04,volume=14dB,asoftclip=type=tanh",
       "level": -26.8
     },
     "action.weapon.shotgun": {
@@ -5967,49 +5967,49 @@
     "action.weapon.smg": {
       "source": "fw-Carl_Gustav_M45-G_31P",
       "start": 0.3062916666666667,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=13dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.smg.v1": {
       "source": "fw-Carl_Gustav_M45-G_31P",
       "start": 3.4972,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=13dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.smg.v2": {
       "source": "fw-Carl_Gustav_M45-G_31P",
       "start": 6.7238,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=13dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.smg.v3": {
       "source": "fw-Carl_Gustav_M45-G_31P",
       "start": 0.3023,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=13dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.assault-rifle": {
       "source": "fw-AK-47-C_28P",
       "start": 0.6071666666666666,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=9dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.assault-rifle.v1": {
       "source": "fw-AK-47-C_28P",
       "start": 3.2534,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=9dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.assault-rifle.v2": {
       "source": "fw-AK-47-C_28P",
       "start": 6.0167,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=9dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.assault-rifle.v3": {
       "source": "fw-AK-47-C_28P",
       "start": 9.1522,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=9dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.machine-gun": {
@@ -6063,49 +6063,49 @@
     "action.weapon.hunting-rifle": {
       "source": "fw-Marlin_336-I_22P",
       "start": 0.7360208333333333,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.hunting-rifle.v1": {
       "source": "fw-Marlin_336-I_22P",
       "start": 6.9997,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.hunting-rifle.v2": {
       "source": "fw-Marlin_336-I_22P",
       "start": 0.732,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.hunting-rifle.v3": {
       "source": "fw-Marlin_336-I_22P",
       "start": 6.9957,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=24dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.rotary-minigun": {
       "source": "fw-PPSh-P_30P",
       "start": 0.9648541666666667,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=12dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.rotary-minigun.v1": {
       "source": "fw-PPSh-P_30P",
       "start": 4.3832,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=12dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.rotary-minigun.v2": {
       "source": "fw-PPSh-P_30P",
       "start": 8.2386,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=12dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.weapon.rotary-minigun.v3": {
       "source": "fw-PPSh-P_30P",
       "start": 11.4173,
-      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95",
+      "filter": "highpass=f=40,acompressor=threshold=-30dB:ratio=6:attack=0.3:release=90:makeup=12,bass=g=6:f=85:w=0.7,asoftclip=type=tanh,alimiter=limit=0.95,volume=12dB,asoftclip=type=tanh",
       "level": -8
     },
     "weapon.hmg": {
@@ -6135,25 +6135,25 @@
     "action.ability.turret": {
       "source": "fw-PPSh-P_30P",
       "start": 0.94,
-      "filter": "highpass=f=150,asetrate=52800,aresample=48000,volume=22dB,asoftclip=type=tanh",
+      "filter": "highpass=f=150,asetrate=52800,aresample=48000,volume=28dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.ability.turret.v1": {
       "source": "fw-PPSh-P_30P",
       "start": 4.36,
-      "filter": "highpass=f=150,asetrate=52800,aresample=48000,volume=22dB,asoftclip=type=tanh",
+      "filter": "highpass=f=150,asetrate=52800,aresample=48000,volume=28dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.ability.turret.v2": {
       "source": "fw-PPSh-P_30P",
       "start": 8.22,
-      "filter": "highpass=f=150,asetrate=52800,aresample=48000,volume=22dB,asoftclip=type=tanh",
+      "filter": "highpass=f=150,asetrate=52800,aresample=48000,volume=28dB,asoftclip=type=tanh",
       "level": -8
     },
     "action.ability.turret.v3": {
       "source": "fw-PPSh-P_30P",
       "start": 11.4,
-      "filter": "highpass=f=150,asetrate=52800,aresample=48000,volume=22dB,asoftclip=type=tanh",
+      "filter": "highpass=f=150,asetrate=52800,aresample=48000,volume=28dB,asoftclip=type=tanh",
       "level": -8
     },
     "weapon.minigun-whir": {

@@ -85,7 +85,9 @@ export const weaponSlices: Readonly<Record<string, readonly [duration: number, a
     'ability.ground-slam': [0.45, 0.1],
 };
 /** Runtime gain per class (offline loudness order, see docs/reports/weapon-audio): melee swings sit 3+ LU below the quietest firearm, the shotgun and rocket are the loudest. The E05 test fixture keeps 0.8 (E16 probes). */
-const weaponGain = (id: string, category: string, curated: boolean): number => category === 'melee' ? 0.5 : !curated || (category !== 'ranged' && id !== 'ability.turret') ? 0.8 : /shotgun|rocket/.test(id) ? 0.8 : 1;
+/** Final-mix trims for shots whose sprite sits below the army MG even after the offline rebuild (long quiet tails, low crest); PO 11-30 L10: the hunting rifle was inaudible next to the MG. */
+const weaponTrim: Readonly<Record<string, number>> = { 'weapon.hunting-rifle': 1.3, 'weapon.nail-gun': 1.5 };
+const weaponGain = (id: string, category: string, curated: boolean): number => category === 'melee' ? 0.5 : !curated || (category !== 'ranged' && id !== 'ability.turret') ? 0.8 : /shotgun|rocket/.test(id) ? 0.8 : weaponTrim[id] ?? 1;
 for (const def of [...Object.values(catalog), ...Object.values(mountedActions), ...balanceActions.filter(d => !(d.id in catalog))]) {
     const slice = weaponSlices[def.id];
     cue(`action.${def.id}`, 'weapons', def.category === 'ranged' ? 'shot' : 'noise', slice?.[0] ?? (def.category === 'ranged' ? 0.16 : 0.24), 150, { gain: weaponGain(def.id, def.category, !!slice), antiSpam: slice?.[1] ?? 0.025, ...(def.category === 'ranged' ? { rateSpread: 0.04 } : {}) });
