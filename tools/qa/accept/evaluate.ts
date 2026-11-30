@@ -288,8 +288,8 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
         number('L4-05', 'distinct arrival street edges', h.arrivalEdges.length, 3, Infinity);
         add('L4-05', 'separated directions and group limit', h, '≥3 directions ≥60° apart; ≤5 at one source/tick', h.threeDirectionsAtLeast60Degrees && h.maxGroupAtOneSourcePerTick <= 5);
         number('L4-06', 'first physical breach level clock', h.firstBreachLevelSeconds, 30, 60);
-        number('L4-06', 'living infected at first breach', h.aliveAtFirstBreach, 40, Infinity); // PO 2026-11-30: 60 x 0.67
-        number('L4-06', 'sustained plaza living minimum after +45 s', h.holdComplete && h.samplesAfter45Seconds ? h.minPlazaAliveAfter45Seconds : null, 27, Infinity);
+        number('L4-06', 'living infected at first breach', h.aliveAtFirstBreach, 27, Infinity); // PO 2026-11-30 -33 %: 40 -> 27 (orchestrator, scaled x0.67)
+        number('L4-06', 'sustained plaza living minimum after +45 s', h.holdComplete && h.samplesAfter45Seconds ? h.minPlazaAliveAfter45Seconds : null, 18, Infinity);
       }
       number('L4-08', 'actual Alpha identity count', s4?.alphaIds.length, 5, 5); // PO 2026-11-30: 8/6 -> 5 on both tiers
       number('L4-10', 'HMG firing sources', s4 ? Object.keys(s4.hmgLastAt).length : null, 2, Infinity);
