@@ -13,6 +13,7 @@ import type { InfectedState } from '../types';
 import { roarTelegraph } from './archetypeBrain';
 import { place } from './bodies';
 import { rush, press } from './humanSearch';
+import { cancelSpecial } from './specials';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -351,7 +352,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
     const target =
       b.specialAttack?.target ?? b.investigate ?? (b.heardTargetId ? sys.world.entities.get(b.heardTargetId)?.transform : undefined);
     if (target && Math.hypot(target.x - territory.x, target.z - territory.z) > territory.radius) {
-      sys.cancelSpecial(e.id);
+      cancelSpecial(sys, e.id);
       delete b.investigate;
       b.heardTargetId = 0;
       b.state = 'idle';

@@ -10,15 +10,13 @@ import { megaAlpha } from '../../../data/megaAlpha';
 import { regularInfectedModels } from '../../../data/crowdAppearance';
 import { storyProtected } from '../../npc/storyProtection';
 import { installAgentMotion, moveAgent } from '../../locomotion/AgentMotion';
-import { resetResponse } from '../../locomotion/MotionResponse';
 import { infectedContactDistance, installCharacterSeparation } from '../CharacterSeparation';
-import { infectedSpecialMoves, infectedSpecialRecoveryTicks, type InfectedSpecialMove, validateInfected } from '../../../data/infected';
+import { type InfectedSpecialMove, validateInfected } from '../../../data/infected';
 import { isOutbreakDistrict } from '../../../levels/districts/types';
 import type { HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
 import { planSearch, type L1Brain } from '../Search';
 import { Rng } from '../../../core/Rng';
-import { Status } from '../../combat/Status';
 import { combatHeightReachable } from '../../combat/height';
 import type { SimWorld } from '../../world/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
@@ -26,7 +24,6 @@ import type { ScenarioDefinition } from '../../../levels/loader';
 import { DistrictNavigation } from '../DistrictNavigation';
 import { inCorn } from '../../../levels/L10/farm';
 import { AlphaSupportMoves } from '../AlphaSupportMoves';
-import { alphaTypes } from '../../../data/alphaTypes';
 import { PropThrows } from '../PropThrows';
 import { steerFlockDive } from '../Flock';
 import { SpawnDirector } from '../SpawnDirector';
@@ -40,7 +37,18 @@ import { barricadeDamage } from './melee';
 import { place, depenetrate, down, loseLeg, hitFlock } from './bodies';
 import { configureHumanBrain, updateHuman, courierStill, l1PrepareForecourt } from './humanBrain';
 import { startSearch, rush, press, distraction, holding } from './humanSearch';
-import { l1Ticks, hearingTurnRadS, wideBodyRadius } from './constants';
+import {
+  startSpecial,
+  specialHit,
+  finishSpecial,
+  cancelSpecial,
+  updateSpecial,
+  releasePin,
+  playerPinned,
+  struggleLion,
+  playerSpeedScale,
+} from './specials';
+import { l1Ticks, wideBodyRadius } from './constants';
 export { type InfectedSpawn } from './pool';
 
 type DistrictSet = NonNullable<SimWorld['districts']>;
@@ -348,16 +356,16 @@ export class InfectedSystem {
           ((special.move === 'alpha.roar' && special.stage === 'telegraph') ||
             (special.move === 'alpha.grab-human' && special.stage !== 'recovery' && event.damageType === 'bullet'))
         )
-          this.cancelSpecial(target.id);
+          cancelSpecial(this, target.id);
         const source = world.entities.get(event.sourceId);
         if (
           (target.archetype === 'infected.lion' || target.archetype === 'infected.lioness') &&
           target.infected.grabUntil > world.tick &&
           (source?.companion || source?.civilian?.ally)
         )
-          this.releasePin(target);
+          releasePin(this, target);
         if ((target.infected.special === 'pin' || target.infected.alphaType === 'leaper') && target.infected.grabHits >= 2)
-          this.releasePin(target);
+          releasePin(this, target);
       }
     });
     world.events.on('ally.attack', event => {
@@ -370,7 +378,8 @@ export class InfectedSystem {
         if (e.infected!.grabUntil > world.tick) {
           if (e.infected!.arenaBoss?.arena === 'monkey') continue;
           if (e.infected!.special === 'cling') e.infected!.grabUntil = 0;
-          else if ((e.infected!.special === 'pin' || e.infected!.alphaType === 'leaper') && ++e.infected!.grabHits >= 2) this.releasePin(e);
+          else if ((e.infected!.special === 'pin' || e.infected!.alphaType === 'leaper') && ++e.infected!.grabHits >= 2)
+            releasePin(this, e);
         }
     });
   }
@@ -454,7 +463,7 @@ export class InfectedSystem {
       noticeDuringApproach(this, e, courier);
       if (followScript(this, e, b)) continue;
       if (perceiveTargets(this, e, b)) continue;
-      if (this.updateSpecial(e)) continue;
+      if (updateSpecial(this, e)) continue;
       if (roarOrPinHold(this, e, b)) continue;
       if (b.l1) updateHuman(this, e, b, b.l1);
       else updateArchetype(this, e, b);
@@ -476,69 +485,17 @@ export class InfectedSystem {
   readonly obstacles = new WeakMap<EntitySnapshot, { transform: EntitySnapshot['transform']; radius: number }>();
 
   playerSpeedScale(): number {
-    for (const e of this.active) {
-      const b = e.infected!;
-      if (
-        e.health.current > 0 &&
-        (b.heardTargetId ?? 0) <= 1 &&
-        b.grabUntil > this.world.tick &&
-        (b.special === 'grab' || b.special === 'cling' || b.special === 'combo-grab')
-      )
-        return 0.5;
-    }
-    return 1;
+    return playerSpeedScale(this);
   }
   releasePin(source: EntitySnapshot): void {
-    const b = source.infected!,
-      target = this.world.entities.get(b.heardTargetId || 1),
-      until = b.grabUntil;
-    b.grabUntil = 0;
-    if (b.arenaBoss?.arena === 'lion' && until > this.world.tick) {
-      const recoveryUntil = this.world.tick + 90;
-      b.arenaBoss.exposedUntil = recoveryUntil;
-      b.arenaBoss.readyAt = Math.max(b.arenaBoss.readyAt, recoveryUntil);
-      if (b.specialAttack) {
-        b.specialAttack.stage = 'recovery';
-        b.specialAttack.recoveryUntil = recoveryUntil;
-      }
-    }
-    if (
-      (source.archetype !== 'infected.lion' && source.archetype !== 'infected.lioness' && b.alphaType !== 'leaper') ||
-      until <= this.world.tick ||
-      !target
-    )
-      return;
-    if (target.civilian?.knockedUntil === until) target.civilian.knockedUntil = this.world.tick;
-    if (target.escort?.knockedUntil === until) target.escort.knockedUntil = this.world.tick;
-    if (target.survivor?.knockdown?.until === until) delete target.survivor.knockdown;
-    if (target.combat?.staggerUntil === until) target.combat.staggerUntil = this.world.tick;
-    if (target.combat?.reaction?.until === until) delete target.combat.reaction;
+    return releasePin(this, source);
   }
   playerPinned(): boolean {
-    for (const e of this.active) {
-      const b = e.infected!;
-      if (
-        e.health.current > 0 &&
-        (b.heardTargetId ?? 0) <= 1 &&
-        b.grabUntil > this.world.tick &&
-        (b.special === 'pounce' || b.special === 'pin' || b.alphaType === 'leaper')
-      )
-        return true;
-    }
-    return false;
+    return playerPinned(this);
   }
   /** L8 lion pins accept discrete struggle presses even while knockdown blocks attacks. */
   struggleLion(pressed: boolean): boolean {
-    const lion = this.active.find(
-      e =>
-        e.health.current > 0 &&
-        e.infected?.arenaBoss?.arena === 'lion' &&
-        e.infected.grabUntil > this.world.tick &&
-        (e.infected.heardTargetId ?? 0) <= 1,
-    );
-    if (!lion) return false;
-    if (pressed && ++lion.infected!.grabHits >= 2) this.releasePin(lion);
-    return true;
+    return struggleLion(this, pressed);
   }
 
   /** Id of the infected whose attack last struck the courier (lunge miss detection). */
@@ -668,459 +625,20 @@ export class InfectedSystem {
     area: { x: number; z: number; radius: number; dx: number; dz: number },
     follower = false,
   ): boolean {
-    const e = this.world.entities.get(sourceId),
-      b = e?.infected,
-      timing =
-        e?.infected?.pursuit && move in megaAlpha.moves
-          ? megaAlpha.moves[move as keyof typeof megaAlpha.moves]
-          : infectedSpecialMoves[move],
-      tick = this.world.tick;
-    if (
-      !e ||
-      !b ||
-      e.archetype !== infectedSpecialMoves[move].archetype ||
-      e.health.current <= 0 ||
-      b.specialAttack ||
-      b.state === 'attack' ||
-      tick < b.cooldown ||
-      tick < (b.specialRecoveryUntil ?? 0) ||
-      tick + timing.windup < (b.specialCooldowns?.[move] ?? 0) ||
-      Status.stunned(e, tick)
-    )
-      return false;
-    if (b.pursuit && tick < (b.alphaSpecialStarted ?? -Infinity) + 180) return false;
-    if (e.archetype === 'infected.alpha' && !b.pursuit && b.alphaType && !alphaTypes[b.alphaType].moves.includes(move)) return false;
-    if (![target.x, target.z, area.x, area.z, area.radius, area.dx, area.dz].every(Number.isFinite) || area.radius < 0) return false;
-    const megaCloseGrab =
-      !!b.pursuit && move === 'alpha.grab-throw' && Math.hypot(target.x - e.transform.x, target.z - e.transform.z) <= 2.5;
-    const rageSupport =
-      !!b.pursuit && !megaCloseGrab && ['alpha.grab-throw', 'alpha.barrage', 'alpha.living-missile', 'alpha.roar'].includes(move);
-    const extendedMove = !!b.pursuit && (move === 'alpha.charge' || move === 'alpha.pounce');
-    const specialRange =
-      b.pursuit && move === 'alpha.roar'
-        ? Infinity
-        : rageSupport
-          ? 35
-          : extendedMove
-            ? megaAlpha.moves[move as 'alpha.charge' | 'alpha.pounce'].range
-            : megaAlpha.closeM;
-    if (
-      b.pursuit &&
-      (!(move in megaAlpha.moves) ||
-        Math.hypot(target.x - e.transform.x, target.z - e.transform.z) > specialRange ||
-        !(rageSupport || extendedMove ? this.infectedNav.clear(e.transform.x, e.transform.z, e.combat!.radius) : this.megaSpecialClear(e)))
-    )
-      return false;
-    if (e.archetype === 'infected.alpha') {
-      if (!(b.pursuit && move === 'alpha.roar') && !this.director.inPlayerView(e.transform, 32)) return false;
-      let starts = 0;
-      for (const other of this.world.entities.iterate())
-        if ((other.infected?.alphaSpecialStarted ?? -Infinity) > tick - 60 && ++starts >= 2) return false;
-    }
-    if (!follower) {
-      const victim = this.world.entities.get(target.id),
-        velocity = victim?.survivor?.velocity ?? victim?.motion?.velocity;
-      if (
-        velocity &&
-        victim &&
-        !victim.hidden &&
-        Math.hypot(target.x - victim.transform.x, target.z - victim.transform.z) < 0.05 &&
-        this.world.combat!.query.visible(e.transform, victim.transform)
-      ) {
-        target = { id: target.id, x: target.x + (velocity.x * timing.windup) / 60, z: target.z + (velocity.z * timing.windup) / 60 };
-      }
-    }
-    if (rageSupport && (move === 'alpha.grab-throw' || move === 'alpha.living-missile')) {
-      const dx = target.x - e.transform.x,
-        dz = target.z - e.transform.z,
-        length = Math.hypot(dx, dz) || 1;
-      area = { ...area, dx: dx / length, dz: dz / length };
-    }
-    let members: EntitySnapshot[] | undefined;
-    if (!follower && (move === 'zebra.stampede' || move === 'flamingo.dive')) {
-      const limit = move === 'zebra.stampede' ? 4 : 8;
-      members = [e];
-      for (const other of this.active) {
-        const ob = other.infected!;
-        if (
-          other.id === e.id ||
-          other.archetype !== e.archetype ||
-          other.health.current <= 0 ||
-          other.hidden ||
-          other.emerging ||
-          ob.specialAttack ||
-          ob.state === 'attack' ||
-          tick < ob.cooldown ||
-          tick < (ob.specialRecoveryUntil ?? 0) ||
-          tick + timing.windup < (ob.specialCooldowns?.[move] ?? 0) ||
-          Status.stunned(other, tick) ||
-          Math.hypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) > 12 ||
-          !this.world.combat!.query.visible(e.transform, other.transform) ||
-          !this.physicalPropVisible(e.transform, other.transform)
-        )
-          continue;
-        members.push(other);
-        if (members.length === limit) break;
-      }
-      if (members.length < (move === 'zebra.stampede' ? 2 : 3)) return false;
-    }
-    const attackId = this.nextAttackId(),
-      activeTick = tick + timing.windup;
-    let destination: { x: number; z: number } | undefined;
-    b.attackId = attackId;
-    if (move === 'alpha.roar' || move === 'alpha.grab-human')
-      area = {
-        ...area,
-        x: e.transform.x,
-        z: e.transform.z,
-        radius: move === 'alpha.grab-human' ? 2.5 : b.pursuit ? 30 : b.alphaType === 'screamer' ? 8 : 18,
-      };
-    if (
-      move === 'alpha.grab-throw' ||
-      move === 'alpha.living-missile' ||
-      move === 'alpha.barrage' ||
-      move === 'alpha.grab-human' ||
-      move === 'gorilla.grab-throw' ||
-      move === 'alpha.roar'
-    ) {
-      if (e.locomotion) resetResponse(e.locomotion);
-      b.dx = area.dx;
-      b.dz = area.dz;
-    }
-    if (
-      !follower &&
-      [
-        'zebra.kick',
-        'zebra.stampede',
-        'flamingo.dive',
-        'alpha.charge',
-        'alpha.ground-slam',
-        'alpha.pounce',
-        'alpha.shield-bash',
-        'lion.pounce',
-        'lion.flank',
-        'gorilla.pound',
-        'gorilla.roar',
-        'elephant.charge',
-        'elephant.swipe',
-        'gorilla.grab-throw',
-      ].includes(move)
-    ) {
-      const dx = target.x - e.transform.x,
-        dz = target.z - e.transform.z,
-        length = Math.hypot(dx, dz);
-      area = {
-        x: e.transform.x,
-        z: e.transform.z,
-        radius:
-          move === 'zebra.kick'
-            ? 2
-            : move === 'zebra.stampede'
-              ? 0.75
-              : move === 'flamingo.dive'
-                ? 3
-                : move === 'elephant.charge'
-                  ? 1.75
-                  : move === 'elephant.swipe'
-                    ? 3
-                    : move === 'gorilla.pound'
-                      ? 5
-                      : move === 'gorilla.roar'
-                        ? 20
-                        : move === 'alpha.ground-slam'
-                          ? 4
-                          : move === 'alpha.shield-bash'
-                            ? 2.5
-                            : 1,
-        dx: length > 0.001 ? dx / length : Math.cos(e.transform.yaw),
-        dz: length > 0.001 ? dz / length : -Math.sin(e.transform.yaw),
-      };
-      if (move === 'zebra.kick') {
-        area.dx = -Math.cos(e.transform.yaw);
-        area.dz = Math.sin(e.transform.yaw);
-      }
-      if (move === 'flamingo.dive') {
-        area.x = target.x;
-        area.z = target.z;
-      }
-      if (move === 'lion.flank') {
-        // End at the visible target's side: a deterministic 75 degree approach offset.
-        const side = e.id % 2 ? 1 : -1,
-          r = Math.min(6, Math.max(2, length));
-        destination = {
-          x: target.x - area.dx * r * Math.cos((Math.PI * 5) / 12) - area.dz * side * r * Math.sin((Math.PI * 5) / 12),
-          z: target.z - area.dz * r * Math.cos((Math.PI * 5) / 12) + area.dx * side * r * Math.sin((Math.PI * 5) / 12),
-        };
-        const fx = destination.x - area.x,
-          fz = destination.z - area.z,
-          d = Math.hypot(fx, fz);
-        area.dx = fx / (d || 1);
-        area.dz = fz / (d || 1);
-      }
-      if (e.locomotion) resetResponse(e.locomotion);
-      if (move !== 'zebra.kick') e.transform.yaw = -Math.atan2(area.dz, area.dx);
-    }
-    if (b.pursuit && !rageSupport) {
-      const tune = megaAlpha.moves[move as keyof typeof megaAlpha.moves];
-      const dx = target.x - e.transform.x,
-        dz = target.z - e.transform.z,
-        length = Math.hypot(dx, dz);
-      area = { x: e.transform.x, z: e.transform.z, radius: tune.radius, dx: dx / (length || 1), dz: dz / (length || 1) };
-      e.transform.yaw = -Math.atan2(area.dz, area.dx);
-    }
-    b.specialAttack = {
-      move,
-      attackId,
-      stage: 'telegraph',
-      startTick: tick,
-      activeTick,
-      cooldownExpiry: activeTick + timing.cooldown,
-      recoveryUntil: 0,
-      target: { ...target },
-      area: { ...area },
-      hitIds: [],
-      ...(megaCloseGrab ? { megaCloseGrab: true as const } : {}),
-      ...(destination ? { destination } : {}),
-    };
-    if (e.archetype === 'infected.alpha') b.alphaSpecialStarted = tick;
-    if (
-      ((!b.pursuit || rageSupport) && move === 'alpha.grab-throw') ||
-      move === 'alpha.living-missile' ||
-      move === 'alpha.barrage' ||
-      move === 'gorilla.grab-throw'
-    )
-      this.props.pickupSpecial(e, b.specialAttack, b.pursuit ? 3 : rageSupport ? 6 : undefined);
-    e.combat!.attacking = true;
-    this.world.events.emit({
-      type: 'telegraph',
-      tick,
-      sourceId,
-      attackId,
-      special: move,
-      move,
-      duration: timing.windup / 60,
-      startTick: tick,
-      activeTick,
-      cooldownExpiry: activeTick + timing.cooldown,
-      target: { ...target },
-      area: { ...area },
-    });
-    if (members) {
-      const ids = members.map(member => member.id);
-      Object.assign(b.specialAttack, { members: ids, leaderId: e.id });
-      for (const member of members.slice(1)) {
-        const memberArea = move === 'flamingo.dive' ? area : { ...area, x: member.transform.x, z: member.transform.z };
-        this.startSpecial(member.id, move, target, memberArea, true);
-        Object.assign(member.infected!.specialAttack!, { members: ids, leaderId: e.id });
-        if (member.locomotion) resetResponse(member.locomotion);
-        member.transform.yaw = -Math.atan2(area.dz, area.dx);
-      }
-    }
-    return true;
+    return startSpecial(this, sourceId, move, target, area, follower);
   }
-  tryZooSpecial(e: EntitySnapshot, target: EntitySnapshot): boolean {
-    if (
-      e.archetype !== 'infected.lion' &&
-      e.archetype !== 'infected.gorilla' &&
-      e.archetype !== 'infected.elephant' &&
-      e.archetype !== 'infected.zebra' &&
-      e.archetype !== 'infected.flamingo'
-    )
-      return false;
-    const distance = Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z);
-    if (!this.hearing.tracks(e, target.transform)) return false;
-    const rear =
-      (target.transform.x - e.transform.x) * -Math.cos(e.transform.yaw) +
-        (target.transform.z - e.transform.z) * Math.sin(e.transform.yaw) >=
-      distance * Math.SQRT1_2;
-    const moves: InfectedSpecialMove[] =
-      e.archetype === 'infected.zebra'
-        ? distance <= 2 && rear
-          ? ['zebra.kick', 'zebra.stampede']
-          : distance <= 15
-            ? ['zebra.stampede']
-            : []
-        : e.archetype === 'infected.flamingo'
-          ? distance <= 12
-            ? ['flamingo.dive']
-            : []
-          : e.archetype === 'infected.lion'
-            ? distance <= 8
-              ? ['lion.pounce', 'lion.flank']
-              : distance <= 14
-                ? ['lion.flank']
-                : []
-            : e.archetype === 'infected.elephant'
-              ? distance <= 3
-                ? ['elephant.swipe', 'elephant.charge']
-                : distance <= 16
-                  ? ['elephant.charge']
-                  : []
-              : distance <= 5
-                ? ['gorilla.grab-throw', 'gorilla.pound', 'gorilla.roar']
-                : distance <= 15
-                  ? ['gorilla.grab-throw', 'gorilla.roar']
-                  : [];
-    for (const move of moves)
-      if (
-        (move !== 'gorilla.grab-throw' || !!this.props.nearestObject(e, 3)) &&
-        (move !== 'lion.flank' || this.hearing.sees(e, target.transform)) &&
-        this.startSpecial(
-          e.id,
-          move,
-          { id: target.id, x: target.transform.x, z: target.transform.z },
-          { x: e.transform.x, z: e.transform.z, radius: 1, dx: 1, dz: 0 },
-        )
-      )
-        return true;
-    return false;
-  }
+
   /** Active resolvers call this before each target effect, never during the windup. */
   specialHit(sourceId: number, targetId: number): boolean {
-    const a = this.world.entities.get(sourceId)?.infected?.specialAttack;
-    if (!a || a.stage !== 'active' || a.hitIds.includes(targetId)) return false;
-    a.hitIds.push(targetId);
-    return true;
+    return specialHit(this, sourceId, targetId);
   }
   finishSpecial(sourceId: number): boolean {
-    const e = this.world.entities.get(sourceId),
-      b = e?.infected,
-      a = b?.specialAttack;
-    if (!e || !b || !a || a.stage !== 'active') return false;
-    this.props.settleSpecial(a);
-    if (a.move === 'lion.pounce' || a.move === 'alpha.pounce')
-      e.transform.y = (this.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
-    if (e.locomotion) resetResponse(e.locomotion);
-    a.stage = 'recovery';
-    a.recoveryUntil = Math.max(
-      this.world.tick + (b.pursuit ? megaAlpha.recoveryTicks : b.alphaType ? 48 : infectedSpecialRecoveryTicks),
-      a.obstructionUntil ?? 0,
-    );
-    b.specialRecoveryUntil = a.recoveryUntil;
-    e.combat!.attacking = false;
-    this.world.events.emit({
-      type: 'infected.special',
-      tick: this.world.tick,
-      sourceId,
-      move: a.move,
-      attackId: a.attackId,
-      stage: 'recovery',
-    });
-    return true;
+    return finishSpecial(this, sourceId);
   }
   cancelSpecial(sourceId: number): void {
-    const e = this.world.entities.get(sourceId),
-      b = e?.infected,
-      a = b?.specialAttack;
-    if (
-      a &&
-      this.world.scenario === 'L10' &&
-      this.world.missions?.state.states['l10-overpass-mega-staged'] &&
-      this.world.missions.state.counters['l10-overpass-mega-attack'] === a.attackId &&
-      a.move === 'alpha.grab-throw'
-    )
-      return;
-    if (!e || !b || !a) return;
-    if (b.pursuit || a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
-    this.releaseMegaGrab(a);
-    this.props.settleSpecial(a);
-    if (a.move === 'lion.pounce' || a.move === 'alpha.pounce')
-      e.transform.y = (this.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
-    b.specialRecoveryUntil = Math.max(
-      b.specialRecoveryUntil ?? 0,
-      this.world.tick + (b.pursuit ? megaAlpha.recoveryTicks : b.alphaType ? 48 : infectedSpecialRecoveryTicks),
-    );
-    this.world.events.emit({
-      type: 'infected.special',
-      tick: this.world.tick,
-      sourceId,
-      move: a.move,
-      attackId: a.attackId,
-      stage: 'cancelled',
-    });
-    if (b.alphaType && e.health.current > 0) {
-      a.stage = 'recovery';
-      a.recoveryUntil = b.specialRecoveryUntil;
-    } else delete b.specialAttack;
-    e.combat!.attacking = false;
+    return cancelSpecial(this, sourceId);
   }
-  updateSpecial(e: EntitySnapshot): boolean {
-    const b = e.infected!,
-      a = b.specialAttack,
-      tick = this.world.tick;
-    if (!a) return tick < (b.specialRecoveryUntil ?? 0);
-    const authoredOverpassThrow =
-      this.world.scenario === 'L10' &&
-      this.world.missions?.state.states['l10-overpass-mega-staged'] &&
-      this.world.missions.state.counters['l10-overpass-mega-attack'] === a.attackId &&
-      b.pursuit &&
-      a.move === 'alpha.grab-throw' &&
-      a.stage !== 'recovery';
-    if (
-      a.stage === 'telegraph' &&
-      (a.move === 'alpha.grab-throw' || a.move === 'alpha.grab-human' || a.move === 'gorilla.grab-throw' || a.move === 'alpha.roar')
-    ) {
-      const yaw = -Math.atan2(a.area.dz, a.area.dx),
-        delta = Math.atan2(Math.sin(yaw - e.transform.yaw), Math.cos(yaw - e.transform.yaw));
-      e.transform.yaw += Math.max(-hearingTurnRadS / 60, Math.min(hearingTurnRadS / 60, delta));
-    }
-    if (a.pickup) this.props.holdSpecial(e, a);
-    if (a.stage === 'telegraph' && Status.stunned(e, tick) && !authoredOverpassThrow) {
-      this.cancelSpecial(e.id);
-      return true;
-    }
-    if (a.stage === 'telegraph' && tick >= a.activeTick) {
-      if (Status.stunned(e, tick) && !authoredOverpassThrow) {
-        this.cancelSpecial(e.id);
-        return true;
-      }
-      a.stage = 'active';
-      (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
-      if (b.pursuit && (a.move === 'alpha.grab-throw' || a.move === 'alpha.living-missile')) {
-        b.specialCooldowns['alpha.grab-throw'] = a.cooldownExpiry;
-        b.specialCooldowns['alpha.living-missile'] = a.cooldownExpiry;
-      }
-      this.world.events.emit({ type: 'infected.special', tick, sourceId: e.id, move: a.move, attackId: a.attackId, stage: 'active' });
-    }
-    const rageSupport =
-      !!b.pursuit && !a.megaCloseGrab && ['alpha.grab-throw', 'alpha.barrage', 'alpha.living-missile', 'alpha.roar'].includes(a.move);
-    if (
-      (b.pursuit &&
-        a.stage !== 'recovery' &&
-        ((Status.stunned(e, tick) && !authoredOverpassThrow) || (!rageSupport && !this.megaSpecialClear(e)))) ||
-      (a.stage === 'active' && e.archetype === 'infected.alpha' && Status.stunned(e, tick) && !authoredOverpassThrow)
-    ) {
-      this.cancelSpecial(e.id);
-      return true;
-    }
-    if (b.pursuit && a.move === 'alpha.grab-throw' && !rageSupport) this.resolveMegaGrab(e);
-    else if (a.move === 'alpha.grab-human') this.resolveAlphaHumanGrab(e);
-    else this.alphaSupport.update(e);
-    if (a.stage === 'active' && a.move === 'flamingo.dive') this.resolveFlockDive(e);
-    if (a.stage === 'recovery' && tick >= a.recoveryUntil) {
-      this.world.events.emit({ type: 'infected.special', tick, sourceId: e.id, move: a.move, attackId: a.attackId, stage: 'expiry' });
-      delete b.specialAttack;
-      return false;
-    }
-    if (
-      a.stage === 'active' &&
-      [
-        'alpha.charge',
-        'alpha.ground-slam',
-        'alpha.pounce',
-        'alpha.shield-bash',
-        'lion.pounce',
-        'lion.flank',
-        'gorilla.pound',
-        'elephant.charge',
-        'elephant.swipe',
-        'zebra.kick',
-        'zebra.stampede',
-      ].includes(a.move)
-    )
-      this.resolvePhysical(e);
-    return true;
-  }
+
   /** Fixed, locked physical moves use combat hits, E26 blockers and the existing human hurt state. */
   resolvePhysical(e: EntitySnapshot): void {
     const a = e.infected!.specialAttack!,
@@ -1143,7 +661,7 @@ export class InfectedSystem {
         !a.destination ||
         Math.hypot(p.x - a.destination.x, p.z - a.destination.z) <= e.combat!.radius + 0.5
       ) {
-        this.finishSpecial(e.id);
+        finishSpecial(this, e.id);
         return;
       }
       this.seek(e, a.destination, 10);
@@ -1173,7 +691,7 @@ export class InfectedSystem {
         }
         this.physicalHit(e, target, mega ? megaAlpha.moves['alpha.ground-slam'].damage : kick ? 20 : pound ? 30 : bash ? 18 : 25);
       }
-      this.finishSpecial(e.id);
+      finishSpecial(this, e.id);
       return;
     }
     const hitRadius = mega
@@ -1226,7 +744,7 @@ export class InfectedSystem {
             break;
           }
       const target = wall && this.world.entities.get(wall.entityId!);
-      if (!target || (!target.barricade?.intact && target.kind !== 'physics-prop') || !this.specialHit(e.id, target.id)) break;
+      if (!target || (!target.barricade?.intact && target.kind !== 'physics-prop') || !specialHit(this, e.id, target.id)) break;
       this.world.combat!.damage.apply({
         sourceId: e.id,
         targetId: target.id,
@@ -1304,7 +822,7 @@ export class InfectedSystem {
       const target = this.world.entities.get(a.target.id)!;
       b.grabX = target.transform.x;
       b.grabZ = target.transform.z;
-      this.finishSpecial(e.id);
+      finishSpecial(this, e.id);
       return;
     }
     if (distance < step || travelled + step >= range - 1e-8) {
@@ -1314,7 +832,7 @@ export class InfectedSystem {
         e.combat!.staggerUntil = Math.max(e.combat!.staggerUntil, a.obstructionUntil);
         if (mega && this.world.missions?.state.states['cure-installed']) e.infected!.megaWeakTicks = 120;
       }
-      this.finishSpecial(e.id);
+      finishSpecial(this, e.id);
     }
   }
   /** Mega's alpha.pounce is a committed leap: the growing shadow predicts landing and the four metre shockwave resolves there. */
@@ -1333,7 +851,7 @@ export class InfectedSystem {
       if (distance > 4 || !this.world.combat!.query.visible(p, target.transform) || !this.physicalPropVisible(p, target.transform))
         continue;
       if (distance <= 2) this.physicalHit(e, target, megaAlpha.moves['alpha.pounce'].damage);
-      else if (this.specialHit(e.id, target.id)) this.world.knockback(target, { x: dx / (distance || 1), z: dz / (distance || 1) }, 6);
+      else if (specialHit(this, e.id, target.id)) this.world.knockback(target, { x: dx / (distance || 1), z: dz / (distance || 1) }, 6);
     }
     this.world.events.emit({ type: 'mega.move-impact', tick: this.world.tick, sourceId: e.id, position: { x: p.x, y: p.y, z: p.z } });
   }
@@ -1344,14 +862,14 @@ export class InfectedSystem {
     const leader = this.world.entities.get(a.leaderId ?? e.id),
       leaderAttack = leader?.infected?.specialAttack;
     if (!leader || leader.health.current <= 0 || !leaderAttack || leaderAttack.move !== 'flamingo.dive') {
-      this.cancelSpecial(e.id);
+      cancelSpecial(this, e.id);
       e.transform.y = 0.7;
       return;
     }
     const impactAge = leaderAttack.impactTick === undefined ? undefined : this.world.tick - leaderAttack.impactTick;
     if (age >= 180 || (impactAge !== undefined && impactAge >= 24)) {
       e.transform.y = (this.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
-      this.finishSpecial(e.id);
+      finishSpecial(this, e.id);
       return;
     }
     steerFlockDive(e, a.area, age, this.world.tick, impactAge, a.members?.indexOf(e.id) ?? 0, this.world.combat!.query);
@@ -1415,7 +933,7 @@ export class InfectedSystem {
           step ||
         !q.visible(e.transform, p) ||
         !this.physicalPropVisible(e.transform, p) ||
-        !this.specialHit(e.id, entity.id)
+        !specialHit(this, e.id, entity.id)
       )
         continue;
       this.world.vehicles!.damage(entity.id, 80);
@@ -1477,7 +995,7 @@ export class InfectedSystem {
         !this.world.combat!.query.visible(e.transform, target.transform) ||
         !this.physicalPropVisible(e.transform, target.transform)
       ) {
-        this.finishSpecial(e.id);
+        finishSpecial(this, e.id);
         return;
       }
       this.physicalHit(e, target, megaAlpha.moves['alpha.grab-throw'].damage);
@@ -1488,7 +1006,7 @@ export class InfectedSystem {
     }
     if (tick >= a.grabReleaseTick) {
       this.releaseMegaGrab(a);
-      this.finishSpecial(e.id);
+      finishSpecial(this, e.id);
     }
   }
   /** Brute's close grab holds the courier/follower briefly, then throws them six metres. */
@@ -1505,7 +1023,7 @@ export class InfectedSystem {
         !this.world.combat!.query.visible(e.transform, target.transform) ||
         !this.physicalPropVisible(e.transform, target.transform)
       ) {
-        this.finishSpecial(e.id);
+        finishSpecial(this, e.id);
         return;
       }
       this.physicalHit(e, target, 25);
@@ -1523,7 +1041,7 @@ export class InfectedSystem {
         this.world.knockback(target, { x: dx / length, z: dz / length }, 6);
       }
       delete a.grabbedId;
-      this.finishSpecial(e.id);
+      finishSpecial(this, e.id);
     }
   }
   physicalPropVisible(origin: { x: number; z: number }, target: { x: number; z: number }): boolean {
@@ -1553,7 +1071,7 @@ export class InfectedSystem {
   }
   physicalHit(source: EntitySnapshot, target: EntitySnapshot, base: number): void {
     if (!combatHeightReachable(source, target)) return;
-    if (!this.specialHit(source.id, target.id)) return;
+    if (!specialHit(this, source.id, target.id)) return;
     const a = source.infected!.specialAttack!;
     const dx = target.transform.x - source.transform.x,
       dz = target.transform.z - source.transform.z,

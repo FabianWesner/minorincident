@@ -23,6 +23,7 @@ import {
   nativeCivilianContact,
 } from './melee';
 import { place } from './bodies';
+import { startSpecial, tryZooSpecial } from './specials';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -196,7 +197,7 @@ export function chase(
   if (
     !sys.world.inspectionGhost &&
     combatHeightReachable(e, player) &&
-    (sys.alphaSupport.tryStart(e, player) || sys.tryZooSpecial(e, player))
+    (sys.alphaSupport.tryStart(e, player) || tryZooSpecial(sys, e, player))
   )
     return;
   if (
@@ -229,7 +230,8 @@ export function chase(
     for (const move of ordered)
       if (
         sys.world.combat!.query.visible(e.transform, player.transform) &&
-        sys.startSpecial(
+        startSpecial(
+          sys,
           e.id,
           move,
           { id: player.id, x: player.transform.x, z: player.transform.z },

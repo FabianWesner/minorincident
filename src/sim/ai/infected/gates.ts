@@ -12,6 +12,7 @@ import { provokerOf, alerted, pursueTarget } from './perception';
 import { turnToward, roarTelegraph } from './archetypeBrain';
 import { attackVictim } from './melee';
 import { place, dead } from './bodies';
+import { cancelSpecial, updateSpecial, releasePin } from './specials';
 import type { InfectedSystem } from './InfectedSystem';
 
 /** Phase 1: civilian holds, death, rising, attachment and the L10 cure release leave no brain tick. */
@@ -33,8 +34,8 @@ export function heldOrDead(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     return true;
   }
   if (sys.world.missions?.state.states['cure-released']) {
-    sys.cancelSpecial(e.id);
-    if (b.special === 'pin' || b.alphaType === 'leaper') sys.releasePin(e);
+    cancelSpecial(sys, e.id);
+    if (b.special === 'pin' || b.alphaType === 'leaper') releasePin(sys, e);
     e.combat!.attacking = false;
     b.grabUntil = 0;
     b.state = 'chase';
@@ -49,7 +50,7 @@ export function pursuitOrVault(sys: InfectedSystem, e: EntitySnapshot, b: Infect
   // The temporary L10 overpass stunt uses the Mega's special-move presentation,
   // but MegaPursuit must continue owning the real actor's route and identity.
   if (b.pursuit && sys.world.missions?.state.actors['l10-overpass-stunt'] === e.id) {
-    sys.updateSpecial(e);
+    updateSpecial(sys, e);
     e.combat!.attacking = false;
     return true;
   }
@@ -176,10 +177,10 @@ export function roarOrPinHold(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
       return true;
     }
   }
-  if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabHits >= 2) sys.releasePin(e);
+  if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabHits >= 2) releasePin(sys, e);
   if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabUntil > sys.world.tick) {
     const held = sys.world.entities.get(b.heardTargetId || 1);
-    if (!held || held.health.current <= 0 || held.hidden || sys.world.inspectionGhost) sys.releasePin(e);
+    if (!held || held.health.current <= 0 || held.hidden || sys.world.inspectionGhost) releasePin(sys, e);
     else {
       if (b.alphaType === 'leaper' && sys.world.tick >= b.grabNextTick && b.grabNextTick > 0) {
         attackVictim(sys, e, 10);
@@ -203,7 +204,7 @@ export function l10HangarBoundary(sys: InfectedSystem, e: EntitySnapshot, courie
   const at = { x: cureHangar.outside.x + ((e.id % 5) - 2) * 2, z: cureHangar.outside.z };
   b.hidden = false;
   if (b.pursuit && sys.world.megaPursuit) sys.world.megaPursuit.state.mode = 'detailed';
-  if (b.specialAttack) sys.cancelSpecial(e.id);
+  if (b.specialAttack) cancelSpecial(sys, e.id);
   b.state = 'wander';
   b.grabUntil = 0;
   e.combat!.attacking = false;

@@ -5,6 +5,7 @@ import { infectedRecovery } from '../../../data/infected';
 import { l4 } from '../../../data/l4';
 import { Rng } from '../../../core/Rng';
 import type { EntitySnapshot } from '../../world/types';
+import { cancelSpecial, releasePin } from './specials';
 import type { InfectedSystem } from './InfectedSystem';
 
 export function place(sys: InfectedSystem, e: EntitySnapshot): void {
@@ -44,8 +45,8 @@ export function depenetrate(sys: InfectedSystem, e: EntitySnapshot): void {
  */
 export function down(sys: InfectedSystem, e: EntitySnapshot, permanent: boolean): number {
   const b = e.infected!;
-  if (b.specialAttack) sys.cancelSpecial(e.id);
-  if (b.special === 'pin' || b.alphaType === 'leaper') sys.releasePin(e);
+  if (b.specialAttack) cancelSpecial(sys, e.id);
+  if (b.special === 'pin' || b.alphaType === 'leaper') releasePin(sys, e);
   if (permanent || e.corpse || b.special === 'explode' || e.archetype === 'infected.crow') return (b.recoverAt = -1);
   const [low, high] = infectedRecovery.downS;
   const u = new Rng(sys.world.seed, `infected-recover:${e.id}:${b.downs++}`).next();
