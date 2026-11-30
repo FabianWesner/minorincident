@@ -16,7 +16,13 @@ const r = await runLevel('L10', 'complete', Number(process.env.SEED ?? 1), undef
     let last = 0, lastAt: [number, number] = [0, 0], lastStep = '', released = 0;
     world.events.on('mission.signal', e => { if (e.type === 'mission.signal' && /scare/.test(e.name)) console.log(JSON.stringify({ signal: e.name, s: +(e.tick / 60).toFixed(1) })); });
     world.events.on('player.died', e => { const p = world.entities.get(1)!.transform; console.log(JSON.stringify({ died: +(e.tick / 60).toFixed(1), at: [Math.round(p.x), Math.round(p.z)] })); });
+    let mega: { x: number; z: number; tick: number } | null = null;
     world.events.on('sim.tick', () => {
+      const boss = (world as unknown as { megaPursuit?: { state: { mode: string }; entity(): { transform: { x: number; z: number } } | undefined } }).megaPursuit, me = boss?.entity();
+      if (process.env.MEGA && me && boss!.state.mode !== 'dead') {
+        if (mega && mega.tick === world.tick - 1) { const d = Math.hypot(me.transform.x - mega.x, me.transform.z - mega.z); if (d > .6) console.log(JSON.stringify({ megaStep: +d.toFixed(3), s: +(world.tick / 60).toFixed(2), mode: boss!.state.mode, at: [Math.round(me.transform.x), Math.round(me.transform.z)] })); }
+        mega = { x: me.transform.x, z: me.transform.z, tick: world.tick };
+      }
       const m = world.missions!.state, p = world.entities.get(1)!;
       if (m.phase !== 'playing' || m.states['cure-installed']) return;
       const at: [number, number] = [Math.round(p.transform.x), Math.round(p.transform.z)];
