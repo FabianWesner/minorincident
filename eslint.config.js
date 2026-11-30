@@ -14,4 +14,9 @@ export default tseslint.config(
       }],
     },
   },
+  {
+    // Ratchet (may only go down; target 80): the infected package after the InfectedSystem split.
+    files: ['src/sim/ai/infected/**/*.ts'],
+    rules: { 'max-lines-per-function': ['error', { max: 254, skipBlankLines: true, skipComments: true }] },
+  },
 );
