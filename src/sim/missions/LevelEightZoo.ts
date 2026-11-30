@@ -468,6 +468,10 @@ export class LevelEightZoo {
       this.mission.setState('elephant-fallen', true); this.mission.radio('L8.courier-elephant');
     }
     const dog = w.entities.get(s.dogId), victim = w.entities.get(s.pondKeeperId);
+    // The K9's keeper takedown is a story beat (the pond keeper is pulled down, independently of Nadia). Since the soldier detail
+    // is engaged after the breach (86d6b136), its rifles shot the dog on its run; allies spare it (close self-defence only, the
+    // shared L4 spearhead rule) until the beat has happened.
+    if (!s.keeperAttacked && dog?.infected && dog.health.current > 0) dog.infected.spearheadUntil = w.tick + 2;
     if (!s.keeperAttacked && dog?.infected && !dog.emerging && dog.health.current > 0 && victim?.civilian && !victim.infection && victim.health.current > 0 && distance(dog.transform, victim.transform) <= 2) {
       w.npcs!.civilians.outbreak!.grab(victim, dog); s.keeperAttacked = true;
     }
