@@ -579,6 +579,8 @@ export class Mission {
     if (live.weapons && this.world.combat) {
       const saved = live.weapons;
       const sequence = Math.max(checkpoint.combatSequence ?? 0, ...(entities.find(e => e.infected?.pursuit)?.infected?.megaRocketIds ?? []));
+      // A rack grown past the campaign size (L7 rocket: five right-hand weapons) must fit when the retry record is applied to a fresh load (Continue).
+      this.world.combat.rackCapacity = Math.max(this.world.combat.rackCapacity, saved.LEFT.rack.length, saved.RIGHT.rack.length);
       this.world.combat.setLoadout(saved.LEFT.rack.map(s => s.id), saved.RIGHT.rack.map(s => s.id), sequence);
       if (saved.corgiReady) saved.corgiReady += delta;
       Object.assign(this.world.combat.runner.loadout.state, saved);
