@@ -964,6 +964,7 @@ export class InfectedSystem {
     // A runner's lunge is a short homing burst; charges, pounces and leaps keep
     // their committed line. Turning out of that line can still avoid a strike.
     b.activeUntil = b.until + (b.special === 'lunge' ? lungeActiveTicks : 120);
+    delete b.chargeStep;
     const player = target;
     // Aim ahead of a moving victim, with a bounded ordinary lunge lead.
     // The strike still checks live position and obstruction at impact.
@@ -1041,9 +1042,20 @@ export class InfectedSystem {
       let step = Math.min(Math.max(0, distance - this.strikeRange(e, player)), (b.special === 'grab' ? b.speed : b.special === 'charge' ? 8 : b.special === 'cling' ? 6 : b.special === 'pin' ? 7.5 : 7) / 60);
       if (b.special === 'pounce' || b.special === 'pin') step = this.world.solids.sweep(e, { x: b.dx, z: b.dz }, step);
       if (b.special === 'cling') e.transform.y = 0.7 + Math.sin(Math.min(1, (this.world.tick - b.until) / 60) * Math.PI) * 1.5;
+      // A charge into its own packed crowd: body separation pushed the last committed step back (L4 tank hold, brute 215 kept
+      // "charging" at 8 m/s for 2 s while the crowd shoved it backwards, a 64 cm planted-foot slide). Two such ticks end the charge;
+      // the strike below still lands when the victim is in reach.
+      let blocked = false;
+      if (b.special === 'charge') {
+        const last = b.chargeStep, tick = this.world.tick;
+        const held = !!last && last.tick === tick - 1 && last.step > .01 && (e.transform.x - last.x) * b.dx + (e.transform.z - last.z) * b.dz < last.step * .25;
+        const count = held ? last!.blocked + 1 : 0;
+        blocked = count >= 2;
+        b.chargeStep = { x: e.transform.x, z: e.transform.z, step, tick, blocked: count };
+      }
       // Authored leap/charge timing is a combat impulse, like knockback.
-      moveAgent(e, b.dx * step * 60, b.dz * step * 60, this.infectedNav, this.world.tick, e.combat!.radius, true); this.place(e);
-      if (distance > this.strikeRange(e, player) + 0.15) return this.world.tick >= b.activeUntil;
+      if (!blocked) { moveAgent(e, b.dx * step * 60, b.dz * step * 60, this.infectedNav, this.world.tick, e.combat!.radius, true); this.place(e); }
+      if (distance > this.strikeRange(e, player) + 0.15) return blocked || this.world.tick >= b.activeUntil;
     }
     if (Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) > (b.special === 'aura' ? 3 : this.strikeRange(e, player)) + 0.15 ||
         !this.world.combat!.query.visible(e.transform, player.transform) || !this.physicalPropVisible(e.transform, player.transform)) return true;
