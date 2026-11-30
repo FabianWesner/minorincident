@@ -9,6 +9,7 @@ import { Status } from '../../combat/Status';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
 import { provokerOf, alerted, pursueTarget } from './perception';
+import { turnToward, roarTelegraph } from './archetypeBrain';
 import type { InfectedSystem } from './InfectedSystem';
 
 /** Phase 1: civilian holds, death, rising, attachment and the L10 cure release leave no brain tick. */
@@ -66,10 +67,10 @@ export function pursuitOrVault(sys: InfectedSystem, e: EntitySnapshot, b: Infect
       if (!b.proximityNotice) {
         b.proximityNotice = { id: heard.id, until: sys.world.tick + 36 };
         alerted(sys, e, heard.id, 'hearing');
-        sys.roarTelegraph(e);
+        roarTelegraph(sys, e);
       }
       if (heard.id !== 1 && sys.world.tick < b.proximityNotice.until) {
-        sys.turnToward(e, heard.position);
+        turnToward(e, heard.position);
         if (e.locomotion) resetResponse(e.locomotion);
         e.combat!.attacking = false;
         return true;

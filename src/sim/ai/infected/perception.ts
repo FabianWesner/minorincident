@@ -10,6 +10,7 @@ import { SCRIPTED_WALKER_NOTICE_M } from '../../outbreak/HouseEmergence';
 import type { EntitySnapshot } from '../../world/types';
 import { cornSightRange, cornBlocksSight } from '../../../levels/L10/farm';
 import type { InfectedState } from '../types';
+import { roarTelegraph } from './archetypeBrain';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -326,7 +327,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
         if (newHeard) b.state = 'alerted';
         if (heard) {
           b.until = sys.world.tick + 36;
-          sys.roarTelegraph(e);
+          roarTelegraph(sys, e);
         }
         alerted(sys, e, seen.id, heard ? 'hearing' : 'sight');
       }

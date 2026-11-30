@@ -43,23 +43,14 @@ import { inCorn } from '../../../levels/L10/farm';
 import { AlphaSupportMoves } from '../AlphaSupportMoves';
 import { alphaTypes } from '../../../data/alphaTypes';
 import { PropThrows } from '../PropThrows';
-import { steerFlockDive, updateFlock } from '../Flock';
+import { steerFlockDive } from '../Flock';
 import { SpawnDirector } from '../SpawnDirector';
 import { NavGrid } from '../NavGrid';
 import type { InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, type InfectedSpawn } from './pool';
-import {
-  provoke,
-  hearNoise,
-  alert,
-  alerted,
-  pursueTarget,
-  noticeDuringApproach,
-  partyMember,
-  perceiveTargets,
-  seesPlayer,
-} from './perception';
+import { provoke, hearNoise, alert, alerted, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './perception';
 import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, l10HangarBoundary, obstacleOf } from './gates';
+import { updateArchetype, attackObstacle } from './archetypeBrain';
 import { l1Ticks, hearingReactionTicks, lungeActiveTicks, movingReachBudget, hearingTurnRadS, wideBodyRadius } from './constants';
 export { type InfectedSpawn } from './pool';
 
@@ -477,7 +468,7 @@ export class InfectedSystem {
       if (this.updateSpecial(e)) continue;
       if (roarOrPinHold(this, e, b)) continue;
       if (b.l1) this.updateL1(e, b, b.l1);
-      else this.updateArchetype(e, b);
+      else updateArchetype(this, e, b);
     }
     settleBodies(this);
     // The player consumes borrowed transform references, never renderer state.
@@ -488,331 +479,13 @@ export class InfectedSystem {
 
   readonly approachParty: EntitySnapshot[] = [];
 
-  /** Phase 7 (archetype brains): hearing, smoke, lures, clings, then the idle/wander → alerted → chase/attack state machine. */
-  updateArchetype(e: EntitySnapshot, b: InfectedState): void {
-    if (b.heardTargetId && !this.hearing.humans.get(b.heardTargetId)) {
-      b.heardTargetId = 0;
-      b.grabUntil = 0;
-      b.state = 'idle';
-      e.combat!.attacking = false;
-    }
-    const player = this.victim(e);
-    if (
-      this.world.scenario === 'L10' &&
-      b.cureRegion &&
-      !b.pursuit &&
-      b.state === 'chase' &&
-      player.id === 1 &&
-      !(b.pressureTarget?.id === 1 && this.world.tick < b.pressureTarget.until) &&
-      player.transform.x - e.transform.x > this.hearing.rangeM &&
-      !this.hearing.tracks(e, player.transform, 1)
-    ) {
-      b.heardTargetId = 0;
-      delete b.pressureTarget;
-      delete b.investigate;
-      b.state = 'wander';
-      b.until = this.world.tick + 120;
-      this.wanderDirection(b);
-      e.combat!.attacking = false;
-    }
-    // Smoke also cancels a windup or hearing reaction already in progress.
-    const smoked = !b.pursuit && this.world.combat!.effects.smokeBlocks(e.transform, player.transform);
-    if (smoked && (b.state === 'chase' || b.state === 'attack' || b.state === 'alerted')) {
-      b.state = 'wander';
-      b.until = this.world.tick + 90;
-      e.combat!.attacking = false;
-      b.grabUntil = 0;
-      this.wanderDirection(b);
-      this.world.events.emit({ type: 'ai.lostTarget', tick: this.world.tick, sourceId: e.id, targetId: player.id, cause: 'smoke' });
-    }
-    if (!smoked && (b.state === 'idle' || b.state === 'wander') && !Status.stunned(e, this.world.tick) && !e.emerging) {
-      const heard = this.hearing.closestHeard(e);
-      if (heard && !(heard.id === 1 && seesPlayer(this, e, player))) {
-        b.heardTargetId = heard.id;
-        b.state = 'alerted';
-        b.until = this.world.tick + (e.archetype === 'infected.alpha' ? 36 : hearingReactionTicks);
-        if (e.archetype === 'infected.alpha') this.roarTelegraph(e);
-        alerted(this, e, heard.id, 'hearing');
-      }
-    }
-    if (this.world.inspectionGhost && b.targetId <= 1 && !['idle', 'wander', 'migration'].includes(b.state)) {
-      b.state = 'idle';
-      b.grabUntil = 0;
-      e.combat!.attacking = false;
-    }
-    const lure = e.noiseTarget && this.world.tick < e.noiseTarget.until ? this.world.entities.get(e.noiseTarget.id) : undefined;
-    if (lure && b.state !== 'migration' && !Status.stunned(e, this.world.tick)) {
-      b.state = 'chase';
-      e.combat!.attacking = false;
-      const dx = e.transform.x - lure.transform.x,
-        dz = e.transform.z - lure.transform.z,
-        distance = Math.hypot(dx, dz);
-      const stop = (lure.combat?.radius ?? 0.6) + this.infectedNav.clearance + this.infectedNav.cellSize;
-      if (distance > stop + 0.5) {
-        this.lureTarget.x = lure.transform.x + (dx / distance) * stop;
-        this.lureTarget.z = lure.transform.z + (dz / distance) * stop;
-        this.seek(e, this.lureTarget);
-      }
-      this.place(e);
-      return;
-    }
-    if (
-      b.grabUntil > this.world.tick &&
-      ((b.special === 'grab' && b.grabHits >= 3) ||
-        (b.special === 'cling' && Math.hypot(player.transform.x - b.grabX, player.transform.z - b.grabZ) >= 3))
-    )
-      b.grabUntil = 0;
-    if (b.special === 'dive' && !this.world.inspectionGhost) {
-      updateFlock(e, this.world.tick, player.transform);
-      if (this.world.tick < b.scatterUntil) {
-        b.state = 'scatter';
-        return;
-      }
-      if (b.state === 'scatter') b.state = 'chase';
-    }
-    const dx = player.transform.x - e.transform.x,
-      dz = player.transform.z - e.transform.z,
-      distance = Math.hypot(dx, dz);
-    if (b.special === 'cling' && b.hidden) {
-      if (distance > 5 || this.world.inspectionGhost) return;
-      b.hidden = false;
-      b.perched = false;
-      if (!b.heardTargetId) b.state = 'chase';
-      e.transform.y = 0.7;
-    }
-    if (b.grabUntil > this.world.tick && b.special === 'cling') {
-      if (this.world.tick >= b.grabNextTick) {
-        this.attackVictim(e, 3);
-        b.grabNextTick += 60;
-      }
-      e.transform.x = player.transform.x;
-      e.transform.y = player.transform.y + 0.3;
-      e.transform.z = player.transform.z;
-      this.place(e);
-      return;
-    }
-    if (b.state === 'idle' || b.state === 'wander') {
-      if (!this.world.inspectionGhost && seesPlayer(this, e, player)) alert(this, e);
-      if (b.state === 'wander') {
-        moveAgent(e, (b.dx * b.speed) / 2, (b.dz * b.speed) / 2, this.infectedNav, this.world.tick);
-        this.place(e);
-        if (this.world.tick >= b.until) b.state = 'idle';
-      } else if (this.world.tick >= 240 && this.world.tick % 240 === e.id % 240) {
-        b.state = 'wander';
-        b.until = this.world.tick + 120;
-        this.wanderDirection(b);
-      }
-      return;
-    }
-    if (b.state === 'migration') return;
-    if (b.state === 'alerted') {
-      if (b.heardTargetId) this.turnToward(e, this.victim(e).transform);
-      if (this.world.tick >= b.until) b.state = 'chase';
-      else return;
-    }
-    if (Status.stunned(e, this.world.tick)) {
-      b.state = 'stagger';
-      return;
-    }
-    if (b.state === 'stagger') b.state = 'chase';
-    if (b.state === 'attack') {
-      if (
-        this.world.tick < b.until &&
-        b.special === 'lunge' &&
-        !b.targetId &&
-        this.world.combat!.query.visible(e.transform, player.transform)
-      ) {
-        this.seek(e, player.transform);
-        this.place(e);
-      }
-      if (this.world.tick >= b.until && this.resolve(e)) {
-        if (b.special === 'combo-grab' && b.combo < 2) {
-          b.combo++;
-          this.windup(e);
-          return;
-        }
-        const def = infectedDef(e.archetype);
-        b.state = 'chase';
-        b.cooldown = Math.max(
-          b.cooldown,
-          this.world.tick +
-            (def.attackInterval === undefined ? (b.special === 'scream' ? 300 : 60) : Math.round((def.attackInterval - def.windup) * 60)),
-        );
-        e.combat!.attacking = false;
-      }
-      return;
-    }
-    if (b.state === 'chase') this.chase(e, b, player, dx, dz, distance);
-  }
-  /** Chase: Alpha/zoo specials, barricade obstacles, then the strike window or the approach (pack pounces flank first). */
-  chase(e: EntitySnapshot, b: InfectedState, player: EntitySnapshot, dx: number, dz: number, distance: number): void {
-    if (this.nativeCivilianContact(e, player, distance)) return;
-    if (
-      !this.world.inspectionGhost &&
-      combatHeightReachable(e, player) &&
-      (this.alphaSupport.tryStart(e, player) || this.tryZooSpecial(e, player))
-    )
-      return;
-    if (
-      e.archetype === 'infected.alpha' &&
-      combatHeightReachable(e, player) &&
-      !this.world.inspectionGhost &&
-      this.world.tick >= b.cooldown &&
-      this.world.tick >= (b.specialRecoveryUntil ?? 0)
-    ) {
-      const moves = b.pursuit
-        ? ['alpha.grab-throw' as const, 'alpha.ground-slam' as const, 'alpha.pounce' as const, 'alpha.charge' as const]
-        : b.alphaType
-          ? alphaTypes[b.alphaType].moves
-          : ['alpha.ground-slam' as const, 'alpha.charge' as const];
-      const eligible = moves.filter(move => {
-        if (this.world.tick + infectedSpecialMoves[move].windup < (b.specialCooldowns?.[move] ?? 0)) return false;
-        if (move === 'alpha.charge') return distance > 2.5 && distance <= (b.pursuit ? 20 : 12);
-        if (move === 'alpha.ground-slam') return distance <= 4;
-        if (move === 'alpha.grab-human') return distance <= 2.5;
-        if (move === 'alpha.grab-throw') return b.pursuit ? distance <= 2.5 : distance <= 25 && !!this.props.nearestObject(e, 2);
-        if (move === 'alpha.living-missile') return distance >= 4 && distance <= 25 && !!this.props.nearestLiving(e, 2);
-        if (move === 'alpha.barrage') return distance <= 8 && !!this.props.nearestLight(e, 2);
-        if (move === 'alpha.roar') return distance <= 8;
-        if (move === 'alpha.pounce') return b.pursuit ? distance >= 12 && distance <= 25 : distance >= 8 && distance <= 12;
-        return move === 'alpha.shield-bash' && distance <= 2.5;
-      });
-      // Rotate through the available set so a ready special does not starve every other move.
-      const offset = Math.floor(this.world.tick / 120) % Math.max(1, eligible.length);
-      const ordered = eligible.length ? [...eligible.slice(offset), ...eligible.slice(0, offset)] : [];
-      for (const move of ordered)
-        if (
-          this.world.combat!.query.visible(e.transform, player.transform) &&
-          this.startSpecial(
-            e.id,
-            move,
-            { id: player.id, x: player.transform.x, z: player.transform.z },
-            {
-              x: e.transform.x,
-              z: e.transform.z,
-              radius: move === 'alpha.charge' || move === 'alpha.pounce' ? 1 : move === 'alpha.shield-bash' ? 2.5 : 4,
-              dx: dx / Math.max(0.001, distance),
-              dz: dz / Math.max(0.001, distance),
-            },
-          )
-        )
-          return;
-    }
-    let obstacle = this.world.barricades?.attackTarget(e, player.transform);
-    for (const target of this.barricades)
-      if (
-        !obstacle &&
-        !target.barricade &&
-        target.health.current > 0 &&
-        Math.hypot(e.transform.x - target.transform.x, e.transform.z - target.transform.z) <= 2
-      ) {
-        obstacle = target;
-        break;
-      }
-    // Hold at an obstructing brace during cooldown. Seeking an unreachable goal here
-    // makes the nearest-cell fallback pull attackers away between their hits.
-    if (obstacle) {
-      if (this.world.barricades!.vault(e, obstacle)) return;
-      if (!this.world.barricades!.withinReach(e, obstacle)) {
-        this.seek(e, this.world.barricades!.approach(e, obstacle));
-        this.place(e);
-      } else this.attackObstacle(e.id, obstacle.id);
-      return;
-    }
-    let range = this.strikeRange(e, player);
-    // Crawlers telegraph the reaching grab while closing the last short leg.
-    // Waiting for contact lets the occupied melee ring hold them in chase
-    // indefinitely. The active approach below keeps their ordinary crawl pace
-    // and still requires the original strike distance before applying damage.
-    if (b.special === 'grab') range += b.speed;
-    if (b.special === 'lunge') range = this.lungeStartRange(e, player, this.lungeRangeM());
-    if (b.special === 'aura') range = 3;
-    if (b.special === 'charge') range = 8;
-    if (b.special === 'pin' && e.archetype !== 'infected.lion') range = 10;
-    if (b.special === 'cling') range = 6;
-    // L10's ranged road fights need an approach telegraph before the last
-    // few metres. This starts the existing leap earlier; its bite still uses
-    // the unchanged 1.1 m strike reach, 0.65 s windup and two-second cooldown.
-    if (b.special === 'pounce') range = this.world.scenario === 'L10' ? 8 : 4;
-    if (b.special === 'dive') range = 6;
-    if (b.special === 'scream') range = 20;
-    if (b.special === 'revive' && this.revivable(e)) range = 20;
-    const packAngle = (b.packIndex * Math.PI) / 2;
-    const packReady =
-      !b.pack ||
-      b.special !== 'pounce' ||
-      distance <= this.strikeRange(e, player) ||
-      (-dx * Math.cos(packAngle) - dz * Math.sin(packAngle)) / Math.max(0.01, distance) >= 0.85;
-    // PO 2026-11-22 (L10): "the camera is going over to the Mega ... at the same moment I'm attacked by zombies and I cannot do anything".
-    // During the short scripted Mega reveal nobody starts a new swing at the courier; they keep closing in, so pressure resumes right after.
-    const revealHold = this.world.scenario === 'L10' && !!this.world.missions?.state.states['mega-reveal-active'];
-    if (
-      !revealHold &&
-      packReady &&
-      distance <= range &&
-      combatHeightReachable(e, player) &&
-      this.world.tick >= b.cooldown &&
-      this.world.combat!.query.visible(e.transform, player.transform)
-    ) {
-      b.combo = 0;
-      this.windup(e);
-      return;
-    }
-    if (b.special === 'pounce' && b.pack && combatHeightReachable(e, player) && (!packReady || distance > 4)) {
-      this.waypoint.x = player.transform.x + Math.cos(packAngle) * 3;
-      this.waypoint.z = player.transform.z + Math.sin(packAngle) * 3;
-      this.seek(e, this.waypoint);
-    } else this.seek(e, player.transform);
-    this.place(e);
-  }
   /** Authored Alpha jobs reuse the ordinary, telegraphed E26 strike rather than forcing another type's special. */
   attackObstacle(sourceId: number, targetId: number): boolean {
-    const e = this.world.entities.get(sourceId),
-      b = e?.infected,
-      target = this.world.entities.get(targetId);
-    if (
-      !e ||
-      !b ||
-      !target ||
-      e.health.current <= 0 ||
-      target.health.current <= 0 ||
-      (!target.barricade && target.kind !== 'physics-prop' && target.kind !== 'barricade') ||
-      b.state === 'attack' ||
-      b.specialAttack ||
-      this.world.tick < b.cooldown ||
-      this.world.tick < (b.specialRecoveryUntil ?? 0) ||
-      Status.stunned(e, this.world.tick) ||
-      !this.world.barricades?.withinReach(e, target)
-    )
-      return false;
-    this.windup(e, target);
-    b.targetId = target.id;
-    return true;
+    return attackObstacle(this, sourceId, targetId);
   }
 
   place(e: EntitySnapshot): void {
     this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-  }
-  wanderDirection(b: InfectedState): void {
-    const angle = this.rng.next() * Math.PI * 2;
-    b.dx = Math.cos(angle);
-    b.dz = Math.sin(angle);
-  }
-  /** Hearing reactions turn the body toward the source at a capped rate. */
-  turnToward(e: EntitySnapshot, target: { x: number; z: number }): void {
-    const yaw = -Math.atan2(target.z - e.transform.z, target.x - e.transform.x);
-    const delta = Math.atan2(Math.sin(yaw - e.transform.yaw), Math.cos(yaw - e.transform.yaw));
-    e.transform.yaw += Math.max(-hearingTurnRadS / 60, Math.min(hearingTurnRadS / 60, delta));
-  }
-  roarTelegraph(e: EntitySnapshot): void {
-    this.world.events.emit({
-      type: 'telegraph',
-      tick: this.world.tick,
-      sourceId: e.id,
-      attackId: this.nextAttackId(),
-      special: 'alpha.roar',
-      duration: 0.6,
-    });
   }
 
   /**
