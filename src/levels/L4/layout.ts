@@ -49,22 +49,21 @@ export const l4Dressing: readonly L4Dressing[] = [
  * The Alphas (PO 10-13: "add more alphas. The current one has zero chance."), in spawn order: when (seconds after the turn), from which
  * street mouth or door (`at`, or an `l4Edges` id), and their job (src/sim/missions/L4Collapse.ts): `line` goes for the standing soldiers of
  * the line that holds now, `west` / `north` / `south` charge through that authored E26 slot first (the north and south ones wait for the
- * gun-nest beat), `armor` waits for the armour beat. `high`: high tier only (the low tier has six). No actor is spawned by the layout.
+ * gun-nest beat), `armor` waits for the armour beat. `high`: high tier only (the low tier has four). No actor is spawned by the layout.
  */
 export const l4AlphaEmergence: readonly { anchor: string; edgeId?: string; at?: readonly [number, number]; job: 'line' | 'west' | 'north' | 'south' | 'armor'; afterTurnS: number; high?: boolean }[] = [
-  // Line 1: one Alpha through the west slot; the next (high tier) goes for the line that holds after the first break.
+  // PO 2026-11-30 (L4 initial fight -33 %): 5 high / 4 low; the second line-1 Alpha (nw), the south-west line Alpha and the second armour
+  // Alpha (ne) are gone; the west slot, both gun-nest Alphas, the east line Alpha (high) and the armour-beat Alpha remain.
+  // Line 1: one Alpha through the west slot.
   // Q-192: start the announced wall attack during the alarm; the first minute no longer has an internal tent wave.
   { anchor: 'l4-alpha-west-slot', at: [-46, 21], job: 'west', afterTurnS: 6 },
-  { anchor: 'l4-alpha-nw', at: [-24, -37.4], job: 'line', afterTurnS: 32, high: true },
-  // The two gun-nest Alphas (south-east, north), staggered, then two more at the nests line (the first of them high tier only).
+  // The two gun-nest Alphas (south-east, north), staggered, then one more at the nests line (high tier only).
   { anchor: 'l4-alpha-south', edgeId: 'south-east', job: 'south', afterTurnS: 84 },
   { anchor: 'l4-alpha-north', edgeId: 'north', job: 'north', afterTurnS: 92 },
   { anchor: 'l4-alpha-east', edgeId: 'east', job: 'line', afterTurnS: 100, high: true },
-  { anchor: 'l4-alpha-sw', edgeId: 'south-west', job: 'line', afterTurnS: 120 },
   // The armour beat: the northwest alley reaches the fallen north line before the
   // deadline; the west street left it on the approach during the armour push.
   { anchor: 'l4-alpha-west', edgeId: 'nw-alley', job: 'armor', afterTurnS: 138 },
-  { anchor: 'l4-alpha-ne', at: [.9, -23.3], job: 'armor', afterTurnS: 148 },
 ];
 
 /**
