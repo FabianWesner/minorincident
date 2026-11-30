@@ -77,14 +77,14 @@ export const l4 = {
   /** Beat 2: free walk, the quartermaster issues the machine gun. */
   calm: {
     /** Civilians already in the city before the convoy arrives, and the evacuees who step off the buses. */
-    residents: { high: 40, low: 20 }, evacuees: { high: 24, low: 12 },
+    residents: { high: 40, low: 40 }, evacuees: { high: 24, low: 24 },
     /** PO 2026-10-13: new infected at the alarm, preserving the previous pressure count without converting evacuees.
      * PO 2026-11-30 ("L4 initial fight, Reduce nr of Zombies by 33%"): 36 -> 32; the war counts below are scaled by ~0.67 and the living
      * caps decide the on-screen count. 24 left the opening too thin (first attack on a standing courier 18-26 s, L4-07 <= 10 s). */
     alarmInfected: { high: 32, low: 32 },
     /** Where the evacuees beyond the eight queue slots wait: two rows between the armory table and the tents, facing the registration. */
     waiting: [5.8, 10].flatMap(z => [-31, -29.5, -28, -24.5, -23, -21.5, -18.5, -17, -15.5].map(x => [x, z] as P)) as readonly P[],
-    soldiers: { high: 20, low: 10 },
+    soldiers: { high: 20, low: 20 },
     /**
      * PO 10-13: "before the alarm let solidiers be relaxed. The take their position when the alarm is running." Off duty until the turn,
      * rifles lowered: chatting pairs, coffee (the cup hold), short patrols; the quartermaster, the HMG crews and the gate guards stay at
@@ -124,7 +124,7 @@ export const l4 = {
      * character room like any admission (SpawnDirector.recoveryRoom), so living + reservations stay ≤ 64 / 56 and characters ≤ 156 / 96.
      * PO 2026-11-30 ("L4 initial fight, Reduce nr of Zombies by 33%"): living caps 64 / 56 (peak living was 82 / 80 on main; HIGH used
      * to count ~80 recoverable downed bodies inside 160). Measured: first breach 52 / 41 living, plaza floor 41 / 31 (L4-06 >= 40 / 27). */
-    caps: { infected: { high: 64, low: 56 }, characters: { high: 156, low: 96 }, downedExcluded: { high: true, low: true } },
+    caps: { infected: { high: 55, low: 55 }, characters: { high: 145, low: 145 }, downedExcluded: { high: true, low: true } },
     /**
      * PO 10-13: "Let them come from all directios, not in bulk." Each wave adds to every street edge; an edge releases a small group
      * (`group`, seeded) from one of its emergence points (`l4Emergence`, in turn) every `groupEveryS` (seeded), so the infected arrive spread
@@ -147,7 +147,7 @@ export const l4 = {
    * holds when and what each one does), inside the ordinary caps. `allyResist` scales the damage they take from anyone but the courier
    * (soldiers, HMG nests, tank, helicopter, armed civilians); the courier's damage is unchanged.
    */
-  alphas: { count: { high: 5, low: 4 }, allyResist: .5, lineHp: 300 },
+  alphas: { count: { high: 5, low: 5 }, allyResist: .5, lineHp: 300 },
   /** Section 5.6 (changed by the l4-collapse design): the final "Fall back!" comes `fallBackS` after the third line broke, at the latest `defenseS` after the turn. */
   lineBreak: { defenseS: 200, fallBackS: 8, mockupLatestS: 120 },
   /**
@@ -162,9 +162,9 @@ export const l4 = {
       { id: 'nests', earliestS: 110, dueS: 124, pushS: 104 },
       { id: 'armor', earliestS: 170, dueS: 182, pushS: 150 },
     ] as readonly { id: 'line-1' | 'nests' | 'armor'; earliestS: number; dueS: number; pushS: number }[],
-    pushEveryS: 4, push: { high: 13, low: 3 }, frontWave: { high: 20, low: 10 }, standing: .5,
+    pushEveryS: 4, push: { high: 13, low: 13 }, frontWave: { high: 20, low: 20 }, standing: .5,
     /** Per push at line 1: bitten refugees that run in behind a soldier and turn there (at the latest after `refugeeTurnS`). */
-    refugees: { high: 3, low: 2 }, refugeeTurnS: 7,
+    refugees: { high: 3, low: 3 }, refugeeTurnS: 7,
     /** Alive infected allowed per stage (share of the tier cap): the pressure grows with the beats; full cap after the fall back. */
     alive: [.9, 1, 1] as readonly number[], aliveLow: [1, 1, 1] as readonly number[],
     /** Fallback posts: line 1 falls back to the reception and the nests, the nests to the convoy, the convoy retreats in small groups. */
@@ -184,7 +184,7 @@ export const l4 = {
     /** Where they wait (out of the plaza sight lines) until the beat: the NW alley and Lakeshore Avenue. */
     alphaHold: { north: [-39, -25] as P, south: [-21, 38] as P },
     /** The armour beat: infected swarm the tank; it goes silent once `swarm` infected are within `swarmM`. */
-    swarm: 6, swarmM: 6.5, cutOff: { high: 4, low: 2 },
+    swarm: 6, swarmM: 6.5, cutOff: { high: 4, low: 4 },
     /** The escape window: at "Fall back!" (and on a respawn in the collapse) infected farther than `nearM` from the courier ignore her for `s` (busy with the army). */
     escape: {
       /** First open Lakeshore route leg beyond the perimeter: the escape checkpoint after Fall back. */

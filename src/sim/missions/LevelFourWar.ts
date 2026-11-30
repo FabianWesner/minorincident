@@ -177,7 +177,9 @@ export class LevelFourWar {
     }
     this.reserveSlots();
   }
-  private get low(): boolean { return this.infected.director.tier === 'low'; }
+  /** PO 2026-11-30 (binding): "Low and high should not make any difference to the gameplay." L4 plays the one (former high-tier) war
+   * on both quality tiers; the tier only changes rendering. Kept as a getter so the old tier branches read as one path. */
+  private get low(): boolean { return false; }
   /** Legacy convoy riders have an explicit owner in the existing seated/roster state. */
   passengerHull(e: EntitySnapshot): number | undefined {
     const s = this.mission.state.l4;
