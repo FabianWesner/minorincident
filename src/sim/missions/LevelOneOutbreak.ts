@@ -9,8 +9,8 @@ import { L1Story } from './L1Story';
 import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } from '../outbreak/HouseEmergence';
 import { respawnAtCheckpoint } from './Respawn';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
+import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 
-const TICKS = 60;
 /** Story-only numbers; spec section 3 beats 4 to 6. Everything systemic lives in the C/D lanes. */
 const story = {
   techWalkMs: 1.6,

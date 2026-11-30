@@ -1,6 +1,7 @@
 import type { SimWorld } from './SimWorld';
 import type { EntitySnapshot } from './types';
 import type { NavGrid } from './NavGrid';
+import { ringSearch } from '../../core/maths';
 
 /** Largest climb between two adjacent nav cells that still counts as walkable (kerbs, ramp lips); any drop is a one-way fall. */
 export const stepUpM = 0.7;
@@ -14,7 +15,7 @@ export function goalReach(
   return new GoalFlood(nav, height, goals, heights).finish();
 }
 /** The goalReach backward flood as a resumable job: `run(budget)` expands that many queued cells; the reach set is the same however it is sliced. */
-export class GoalFlood {
+class GoalFlood {
   readonly can: Uint8Array;
   private readonly w: number;
   private readonly n: number;
@@ -129,13 +130,13 @@ export class TrapRescue {
   nearestReachable(at: { x: number; z: number }, radius = 8, clearance = 0.3): { x: number; z: number } {
     const d = this.world.districts;
     if (!d || !this.can.length) return at;
-    for (let r = 0; r <= radius; r += 0.5)
-      for (let k = 0; k < (r ? 16 : 1); k++) {
-        const x = at.x + Math.cos((k * Math.PI) / 8) * r,
-          z = at.z + Math.sin((k * Math.PI) / 8) * r;
-        if (this.world.infected!.nav.clear(x, z, clearance) && this.reachable(x, z)) return { x, z };
-      }
-    return at;
+    return (
+      ringSearch(
+        at,
+        { from: 0, to: radius, step: 0.5 },
+        p => this.world.infected!.nav.clear(p.x, p.z, clearance) && this.reachable(p.x, p.z),
+      ) ?? at
+    );
   }
   update(): void {
     const world = this.world,

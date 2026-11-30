@@ -1,3 +1,4 @@
+import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
 import type { ScenarioDefinition } from '../../../src/levels/loader';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 
@@ -47,3 +48,4 @@ export function installBlastScenario(world: SimWorld): void {
     }
   }
 }
+registerScenarioSetup(['blast-lab', 'blast-stress'], installBlastScenario);

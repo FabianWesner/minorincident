@@ -1,11 +1,12 @@
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { cloneData } from './clone';
 
-export interface EventRecord {
+interface EventRecord {
   tick: number;
   type: string;
 }
-export const SimPhase = { input: 0, intent: 1, ai: 2, physics: 3, combat: 4, missions: 5, cleanup: 6 } as const;
+/** The tick pipeline lives in SimPhase.ts; re-exported for existing imports. */
+export { SimPhase } from './SimPhase';
 
 /** Ordered callback buckets, stable insertion order within each phase. */
 export class EventBus<E extends EventRecord> {

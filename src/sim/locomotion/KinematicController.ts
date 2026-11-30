@@ -9,7 +9,7 @@ import type { NavGrid } from '../ai/NavGrid';
 import type { Transform } from '../world/types';
 
 /** Soft crowd circles have no Rapier body. E07 supplies live transform references. */
-export interface CrowdObstacle {
+interface CrowdObstacle {
   transform: { x: number; z: number; y?: number };
   radius: number;
 }

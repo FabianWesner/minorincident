@@ -8,7 +8,7 @@ import type { ExplosionBeat } from '../../data/audioEvents';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
-export interface BlastOptions {
+interface BlastOptions {
   /** Entity credited with damage (hazard, car, thrower). Defaults to the player. */
   sourceId?: number;
   /** Upgrade-resolved radius (throwables); defaults to the def radius. */
@@ -26,7 +26,7 @@ export interface BlastOptions {
   directTargetId?: number;
 }
 /** Detached car body panels (E27-AC05): cosmetic physics bodies that tumble and settle; 30 s lifetime. */
-export interface CarPart {
+interface CarPart {
   body: RAPIER.RigidBody;
   kind: 'door' | 'hood';
   sourceId: number;
@@ -45,7 +45,7 @@ type Scheduled =
   | { at: number; kind: 'beat'; beat: ExplosionBeat; size: 'small' | 'medium' | 'large' | 'mega'; x: number; z: number; sourceId: number };
 
 /** Bodies respond less as they get heavier: cones fly, benches tumble, cars hop (spec 07 §2 explosion column). */
-export const massResponse = (mass: number): number => Math.min(1.25, Math.max(0.4, (50 / mass) ** 0.25));
+const massResponse = (mass: number): number => Math.min(1.25, Math.max(0.4, (50 / mass) ** 0.25));
 const audioSize = (c: BlastClass): 'small' | 'medium' | 'large' | 'mega' => (c === 'mega' || c === 'large' || c === 'medium' ? c : 'small');
 const MAX_FIRES = 24,
   MAX_PARTS = 12;

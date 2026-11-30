@@ -5,9 +5,9 @@ import { idleEligible, looseSlotOffset, swayOffset } from './groupNature';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
+import { dist, ticks } from '../../core/maths';
+import { isLiveInfected } from '../../core/liveInfected';
 
-const ticks = (s: number) => Math.round(s * 60);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 /** The shared L5 follower combat state: a visible threat near the follower or courier. */
 export function followerInCombat(world: SimWorld, follower: EntitySnapshot): boolean {
   const player = world.entities.get(1);
@@ -15,10 +15,7 @@ export function followerInCombat(world: SimWorld, follower: EntitySnapshot): boo
   const f = l5.follow;
   return world.infected!.active.some(
     o =>
-      o.health.current > 0 &&
-      !o.hidden &&
-      !o.infected?.hidden &&
-      !o.infectionRise &&
+      isLiveInfected(o) &&
       ((dist(o.transform, follower.transform) <= f.coverM && world.infected!.nav.visible(follower.transform, o.transform, 0)) ||
         (dist(o.transform, player.transform) <= f.waitCallM && world.infected!.nav.visible(player.transform, o.transform, 0))),
   );
@@ -76,14 +73,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   // Keep the reaction latched until the threat leaves so proximity cannot restart it every tick.
   let threat: EntitySnapshot | undefined;
   for (const o of world.infected!.active)
-    if (
-      o.health.current > 0 &&
-      !o.hidden &&
-      !o.infected?.hidden &&
-      !o.infectionRise &&
-      dist(o.transform, me) <= f.coverM &&
-      world.infected!.nav.visible(me, o.transform, 0)
-    ) {
+    if (isLiveInfected(o) && dist(o.transform, me) <= f.coverM && world.infected!.nav.visible(me, o.transform, 0)) {
       if (!threat || dist(o.transform, me) < dist(threat.transform, me)) threat = o;
     }
   if (!threat) delete s.fearUntil;

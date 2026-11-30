@@ -7,7 +7,7 @@ import type { SimWorld } from '../world/SimWorld';
 import { groundBurn, Status } from './Status';
 /** Arming → persistent effect → expiry follows Bruno's ExplosiveCrates (MIT), on sim time.
  * E07 consumes noise/targets; E27 can replace presentation without changing these definitions. */
-export interface ActionZone extends ActionEffect {
+interface ActionZone extends ActionEffect {
   x: number;
   z: number;
   created: number;

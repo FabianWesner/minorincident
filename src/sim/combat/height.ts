@@ -2,7 +2,7 @@ import type { EntitySnapshot } from '../world/types';
 import { survivor } from '../../data/survivor';
 
 /** Feet/support level for combat, using each character controller's body-centre offset. */
-export function combatLevel(entity: Pick<EntitySnapshot, 'transform' | 'survivor'> & Partial<Pick<EntitySnapshot, 'companion'>>): number {
+function combatLevel(entity: Pick<EntitySnapshot, 'transform' | 'survivor'> & Partial<Pick<EntitySnapshot, 'companion'>>): number {
   return entity.transform.y - (entity.survivor ? survivor.height / 2 : entity.companion ? 0.3 : 0.7);
 }
 

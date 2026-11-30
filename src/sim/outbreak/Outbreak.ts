@@ -18,11 +18,11 @@ import { updateAlly } from './Allies';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
 import { updateSurvivor } from './Survivors';
 import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier, Vec2 } from './types';
+import { ticks } from '../../core/maths';
 
-const ticks = (seconds: number) => Math.round(seconds * 60);
 const civ = l1v2.civilians;
 /** PO Q-159: a sheltering or hiding person cowers only while a live infected is this close (metres). */
-export const cowerThreatM = 15;
+const cowerThreatM = 15;
 /** Seconds of each transformation phase except collapse, which takes the rest of the 3.0 +/- 0.5 s (section 5.7). */
 const phaseS = { stagger: 0.5, eyes: 0.7, rise: 0.6 } as const;
 /** PO 11-29: longest wait (s) of a turned body for a free infected slot before it stays dead. */
@@ -40,7 +40,7 @@ export interface Refuge {
   x: number;
   z: number;
 }
-export interface OutbreakOptions {
+interface OutbreakOptions {
   /** Refuge doors and map edges a fleeing pedestrian runs to (anchors `refuge-door-*`, `edge-in-*`). */
   refuges: Refuge[];
   /** Named positions for anchor-only accident events (`l1.blast` at `lab-door`, ...). */
@@ -69,7 +69,7 @@ export interface PedestrianOptions {
 /** HP multiplier of the infected archetype a turned armed ally becomes, by ally role.
  * PO 2026-10-13: "When a solidier becomes a Zombie, then this Zombie has 50% more health";
  * "When a police officer becomes a Zombie, then this Zombie has 25% more health". Other roles are unchanged. */
-export const TURNED_ALLY_HP: Readonly<Record<string, number>> = { soldier: 1.5, officer: 1.25 };
+const TURNED_ALLY_HP: Readonly<Record<string, number>> = { soldier: 1.5, officer: 1.25 };
 
 /**
  * L1 v2 pedestrians and systemic outbreak (specs/epic-19 sections 5.1, 5.7, 5.9). Replaces the E08 civilian lifecycle

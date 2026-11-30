@@ -4306,12 +4306,6 @@ export class InfectedSystem {
         options: q.options,
         turning: q.turning ?? false,
       })),
-      migrations: this.director.migrations.map(m => ({
-        started: m.started,
-        arrived: m.arrived,
-        expectedSeconds: m.expectedSeconds,
-        members: m.members,
-      })),
     };
   }
   /** E26 uses the same authored attack damage when resolving barricades. */

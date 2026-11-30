@@ -5,11 +5,11 @@ import type { CivilianProp } from '../npc/types';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
 import { allyState } from '../outbreak/Allies';
 import { l2 } from '../../data/l2';
+import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 
-const TICKS = 60;
 type BeatId = NonNullable<L1State['beat']>['id'];
 /** One speech line per beat (PO UAT: short in-world bubbles, no cut-scenes). */
-export const storyLines: Record<string, string> = {
+const storyLines: Record<string, string> = {
   'pickup.clerk': 'Morning! Cold-chain, handle with care.',
   'handover.tech': '…The sample. They have been waiting for this. Thanks. Don’t hang around.',
   'garage.courier': 'This’ll do.',
@@ -17,7 +17,7 @@ export const storyLines: Record<string, string> = {
   'firestation.caption': 'Delivery complete. Outbreak: not contained.',
 };
 /** PO: reading time per bubble, max(2.5 s, 1 s + 70 ms per character), in ticks. */
-export const readTicks = (text: string): number => Math.ceil(Math.max(2.5, 1 + 0.07 * [...text].length) * TICKS);
+const readTicks = (text: string): number => Math.ceil(Math.max(2.5, 1 + 0.07 * [...text].length) * TICKS);
 /** Beat timing in ticks (deterministic; all from the mission tick). */
 /** Minimum courier-to-clerk distance at the hand-over (body radii 0.35 + 0.35 plus reach). */
 const handoverGapM = 0.95;

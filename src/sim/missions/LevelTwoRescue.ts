@@ -13,9 +13,8 @@ import type { L2State } from './types';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, Point } from '../npc/types';
 import type { CoverWall } from '../combat/HitQuery';
+import { ringSearch, ticks } from '../../core/maths';
 
-const TICKS = 60,
-  ticks = (s: number) => Math.round(s * TICKS);
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
 const ESCAPE_PREPARE_M = 12,
@@ -575,13 +574,7 @@ export class LevelTwoRescue {
   private offRoute(p: Point): Point {
     if (!this.nearRoute(p)) return p;
     const nav = this.world.infected!.nav;
-    for (let d = 1; d <= 14; d++)
-      for (let k = 0; k < 16; k++) {
-        const x = p.x + Math.cos((k * Math.PI) / 8) * d,
-          z = p.z + Math.sin((k * Math.PI) / 8) * d;
-        if (!this.nearRoute({ x, z }) && nav.clear(x, z, 0.4)) return { x, z };
-      }
-    return p;
+    return ringSearch(p, { from: 1, to: 14, step: 1 }, q => !this.nearRoute(q) && nav.clear(q.x, q.z, 0.4)) ?? p;
   }
   /** Continuous, right-lane curved motion shared with the isolated Scene Lab QA. */
   private ride(): void {

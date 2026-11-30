@@ -5,7 +5,7 @@ import type { SimWorld } from '../world/SimWorld';
  * departure later. Emits the same `vehicle.sound` events a driven car would, so the audio service owns everything else (positional
  * loops, doppler, tyre noise, mixer, voice limiter). Idle at a standstill rising to a diesel cruise at `topSpeed`.
  */
-export const engineRpm = (speed: number, topSpeed = 14): number => 1000 + Math.min(1, Math.max(0, speed) / topSpeed) * 3600;
+const engineRpm = (speed: number, topSpeed = 14): number => 1000 + Math.min(1, Math.max(0, speed) / topSpeed) * 3600;
 /** Call at most every 6 ticks per vehicle: the audio loops are updated in place. `inCar` is the vehicle the player sits in (muffled). */
 export function emitEngine(world: SimWorld, id: number, speed: number, inCar = false): void {
   const e = world.entities.get(id);

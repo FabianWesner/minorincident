@@ -1,0 +1,49 @@
+/**
+ * The fixed-tick pipeline. Every `sim.tick` subscriber registers with one of these orders; the EventBus runs orders
+ * ascending and, within one order, in registration order. Fractional slots are named here so the whole pipeline can
+ * be read in one place. Order (slot, value: subscribers and purpose):
+ *
+ *   weather          -1     WeatherSystem: rain/wind state that the rest of the tick reads
+ *   chunks           -0.5   ChunkResidency: stream district chunks around the player
+ *   debugDriver      -0.25  Scene Lab scripted drivers (debug only)
+ *   input             0     light power; story lock and controls resolve the input frame; vehicle pre-physics;
+ *                           combat intent; L4 convoy remembers actor positions
+ *   intent            1     player pre-physics (or the cube fixture); AgentMotion remembers positions and brakes
+ *                           forced actors; L10 encounter pressure (default order)
+ *   l7Reservations    1.9   L7 encounters reserve director slots before the AI spawns
+ *   megaPursuit       1.95  L10 Mega Alpha global pursuit
+ *   ai                2     combat effect listeners; infected AI; NPCs; prop pre-physics; explosion impulses
+ *   physics           3     Rapier step; prop post-physics
+ *   knockback         3.9   knockback slides
+ *   combat            4     vehicle post-physics, player transform sync, combat resolution, mounted gun; respawn checks
+ *   l10Encounters     4.9   L10 encounter director
+ *   missions          5     hazards, pickups, barricades, interactables; Mission.update; explosions;
+ *                           L7 encounters and departure; toys; trap rescue
+ *   destruction       5.1   destruction damage and debris
+ *   agentResponse     5.5   AgentMotion: steering response filter for actors that did not move this tick
+ *   cleanup           6     player post-physics; character separation; outbreak dressing
+ *   convoyConstrain   6.25  L4 convoy rejects unsafe actor steps near the parked vehicles
+ *   followerClamp     6.5   AgentMotion: follow-speed clamp after separation
+ *   facing            6.6   AgentMotion: facing (part of the body footprint, before the contact commit)
+ *   solidsCommit      6.75  SolidRegistry contact transaction (rolls back illegal overlaps)
+ *   motionPublish     7     AgentMotion publishes final velocity and speed; L7 departure clears guards
+ */
+export const SimPhase = { input: 0, intent: 1, ai: 2, physics: 3, combat: 4, missions: 5, cleanup: 6 } as const;
+
+/** Named fractional slots between the main phases (values stay byte-identical to the historical decimals). */
+export const TickSlot = {
+  weather: SimPhase.input - 1,
+  chunks: SimPhase.input - 0.5,
+  debugDriver: SimPhase.input - 0.25,
+  l7Reservations: SimPhase.ai - 0.1,
+  megaPursuit: SimPhase.ai - 0.05,
+  knockback: SimPhase.combat - 0.1,
+  l10Encounters: SimPhase.missions - 0.1,
+  destruction: SimPhase.missions + 0.1,
+  agentResponse: SimPhase.missions + 0.5,
+  convoyConstrain: SimPhase.cleanup + 0.25,
+  followerClamp: SimPhase.cleanup + 0.5,
+  facing: SimPhase.cleanup + 0.6,
+  solidsCommit: SimPhase.cleanup + 0.75,
+  motionPublish: SimPhase.cleanup + 1,
+} as const;

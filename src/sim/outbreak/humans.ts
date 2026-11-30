@@ -6,7 +6,7 @@ import { l8AnimalDormant } from '../npc/storyProtection';
 
 /** Civilian states in which a pedestrian is a live human (perceivable, chaseable, biteable). */
 const liveStates = new Set(['calm', 'alarmed', 'flee', 'hide']);
-export function isLiveHuman(e: EntitySnapshot): boolean {
+function isLiveHuman(e: EntitySnapshot): boolean {
   if (e.hidden || e.health.current <= 0) return false;
   if (e.id === 1) return e.kind === 'player';
   if (e.escort && !e.escort.child && e.escort.state !== 'dead' && e.escort.state !== 'downed') return true;

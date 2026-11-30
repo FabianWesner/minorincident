@@ -85,7 +85,7 @@ export interface ActorDef {
   device?: DeviceOptions;
   item?: string;
 }
-export interface CinematicDef {
+interface CinematicDef {
   seconds: number;
   caption: string;
   position: [number, number, number];

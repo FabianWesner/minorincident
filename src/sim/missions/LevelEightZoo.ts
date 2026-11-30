@@ -20,6 +20,7 @@ import { corpseDetour, formationBack, formationSlot, leaderHeading, requireClear
 import { looseSlotOffset } from '../outbreak/groupNature';
 import { L8BossArenas, type L8ArenaState } from './L8BossArenas';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
+import { dist as distance, ringSearch } from '../../core/maths';
 
 export interface L8ZooState {
   arenas: L8ArenaState[];
@@ -117,7 +118,6 @@ const perimeterGates = [
   { x: -116, z: 0, halfX: 0.4, halfZ: 2.7, spawn: { x: -126.8, z: 0 } },
   { x: 116, z: 80, halfX: 0.4, halfZ: 2.7, spawn: { x: 126.8, z: 80 } },
 ];
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const sIsClosed = (breakAt: number | null | undefined, tick: number) => breakAt == null || tick < breakAt;
 /** Keep even a full zoo rescue roster close enough to regroup during real stops. */
 function l8FormationSlot(leader: Point, heading: Point, slot: number, natural = true): Point {
@@ -243,7 +243,6 @@ export class LevelEightZoo {
     ai.configureL1v2(outbreak.humans);
     ai.director.levelCap = 200;
     ai.director.strict = true;
-    ai.director.ambientTarget = 0;
     ai.director.reserved = 1;
     const carried = w.carriedSurvivors ?? w.progression?.campaign?.results?.L7?.escapedSurvivors;
     const start = this.mission.def.anchors.arrival;
@@ -1714,16 +1713,8 @@ export class LevelEightZoo {
         const front = { x: gate.x + (ox / ol) * 1.6, z: gate.z + (oz / ol) * 1.6 };
         const usable = (q: Point) => !inRect(q, stage.zone) && nav.clear(q.x, q.z, 0.35) && nav.visible(front, q, 0.35);
         if (!usable(goal)) {
-          const original = { ...goal };
-          search: for (let radius = 1; radius <= 8; radius++)
-            for (let i = 0; i < 16; i++) {
-              const angle = (i * Math.PI) / 8,
-                candidate = { x: original.x + Math.cos(angle) * radius, z: original.z + Math.sin(angle) * radius };
-              if (usable(candidate)) {
-                Object.assign(goal, candidate);
-                break search;
-              }
-            }
+          const candidate = ringSearch({ ...goal }, { from: 1, to: 8, step: 1 }, usable);
+          if (candidate) Object.assign(goal, candidate);
           if (!usable(goal)) Object.assign(goal, front);
         }
         this.waitSlots.set(e.id, { key, at: { x: goal.x, z: goal.z } });

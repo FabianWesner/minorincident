@@ -5,7 +5,7 @@ import type { MissionDef, MissionState, ObjectiveDef, Trigger } from './types';
  * Active mission interactions. The input predicate (`Mission.interactStepInRange`) and the presentation rings
  * (`InteractionView`) both read this list, so a ring is drawn exactly where an `E` press would count.
  */
-export interface ActiveInteraction {
+interface ActiveInteraction {
   step: ObjectiveDef;
   /** The interact trigger that completes the step (stand in `anchor`'s radius and hold). */
   trigger: Extract<Trigger, { kind: 'interact' }>;
@@ -13,7 +13,7 @@ export interface ActiveInteraction {
   ring: boolean;
 }
 
-export function interactTrigger(t: Trigger): Extract<Trigger, { kind: 'interact' }> | undefined {
+function interactTrigger(t: Trigger): Extract<Trigger, { kind: 'interact' }> | undefined {
   if (t.kind === 'interact') return t;
   if (t.kind === 'all')
     for (const child of t.triggers) {

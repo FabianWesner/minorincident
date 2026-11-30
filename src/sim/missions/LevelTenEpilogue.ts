@@ -5,8 +5,8 @@ import type { Mission } from './Mission';
 import type { EntitySnapshot } from '../world/types';
 
 export const epilogueTicks = 65 * 60;
-export const pulloutTicks = 15 * 60;
-export const titleTicks = 5 * 60;
+const pulloutTicks = 15 * 60;
+const titleTicks = 5 * 60;
 export const creditsTicks = 90 * 60;
 // Give residents individual walking routes and room to pause at each end,
 // rather than keeping the small epilogue cast in a tight formation.

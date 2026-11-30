@@ -146,7 +146,7 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
 }
 
 /** First clear point on a 0.5 m, 16-ray ring search around `at` up to `maxD` metres, or undefined when none is clear. */
-export function findClearPoint(
+function findClearPoint(
   nav: { clear(x: number, z: number, r: number): boolean },
   at: Point,
   radius: number,

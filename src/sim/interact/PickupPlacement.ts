@@ -4,8 +4,9 @@ import { l2TruckPath } from '../../data/l2';
 import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose } from '../../data/l4';
 import type { Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
+import { ringSearch } from '../../core/maths';
 
-export const pickupFootprint = 0.45;
+const pickupFootprint = 0.45;
 interface Hull {
   x: number;
   z: number;
@@ -40,7 +41,7 @@ function overlaps(p: Vec2, h: Hull, radius: number): boolean {
   return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - h.length / 2), Math.max(0, Math.abs(dx * s + dz * c) - h.width / 2)) < radius;
 }
 /** Shared placement check, including scripted convoy stop poses which have no physics vehicle. */
-export function pickupPlacementClear(world: SimWorld, at: Vec2, radius = pickupFootprint): boolean {
+function pickupPlacementClear(world: SimWorld, at: Vec2, radius = pickupFootprint): boolean {
   if (world.infected && !world.infected.nav.clear(at.x, at.z, radius)) return false;
   if (world.trapRescue && !world.trapRescue.reachable(at.x, at.z)) return false;
   for (const car of world.vehicles?.cars.values() ?? []) {
@@ -71,10 +72,7 @@ export function pickupPlacementClear(world: SimWorld, at: Vec2, radius = pickupF
 /** Deterministic nearest clear pavement. Runs at spawn, never every frame or on collected packs. */
 export function clearPickupPosition(world: SimWorld, at: Vec2): Vec2 {
   if (!world.districts || pickupPlacementClear(world, at)) return at;
-  for (let d = 0.5; d <= 16; d += 0.5)
-    for (let k = 0; k < 32; k++) {
-      const p = { x: at.x + Math.cos((k * Math.PI) / 16) * d, z: at.z + Math.sin((k * Math.PI) / 16) * d };
-      if (pickupPlacementClear(world, p)) return p;
-    }
+  const p = ringSearch(at, { from: 0.5, to: 16, step: 0.5, rays: 32 }, q => pickupPlacementClear(world, q));
+  if (p) return p;
   throw new Error(`No clear pickup placement near (${at.x}, ${at.z}) in ${world.districts.composition.id}`);
 }

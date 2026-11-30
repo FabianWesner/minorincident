@@ -7,7 +7,7 @@ import { gearTier, modifiers, powerScore, rackSize, type CampaignSave } from './
 import { restoreSelectedAction } from './selection';
 export { restoreSelectedAction } from './selection';
 /** Materialize once at a level/loadout boundary, never in a simulation/render tick. */
-export function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
+function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
   const m = modifiers(save),
     defs: Record<string, ActionDef> = {};
   for (const original of Object.values(catalog)) {

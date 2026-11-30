@@ -12,6 +12,7 @@ import { Outbreak } from '../outbreak/Outbreak';
 import { clearThreat } from './Respawn';
 import { LevelNineSetPieces, emptySetPieces, type L9SetPieceState } from './LevelNineSetPieces';
 import { crossing } from '../../levels/L9/district';
+import { dist } from '../../core/maths';
 
 export interface L9DrivingState {
   prepared: boolean;
@@ -78,7 +79,7 @@ export interface L9DrivingState {
   airtime?: { id: string; ticks: number; speed: number; hard: boolean }[];
   takeoffAt?: number | null;
 }
-export const emptyDriving = (): L9DrivingState => ({
+const emptyDriving = (): L9DrivingState => ({
   prepared: false,
   roster: [],
   samId: 0,
@@ -147,7 +148,6 @@ const handoffWaves = [
 const busCalloutTicks = 240;
 /** The chasing bus brakes this far before the evacuation gate once the hand-off has started. */
 const busGateStopM = 14;
-const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const alive = (e: EntitySnapshot | undefined): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && !e.infection;
 
 /** L9's physical road challenges, exposed hatch defense and visible bridgehead handoff. */
@@ -194,7 +194,6 @@ export class LevelNineDriving {
       w = this.w;
     w.npcs!.setAmbient(0);
     w.infected!.director.levelCap = 200;
-    w.infected!.director.ambientTarget = 0;
     w.infected!.director.strict = true;
     const civilians = w.npcs!.civilians;
     const outbreak = (civilians.outbreak ??= new Outbreak(w, { refuges: [], tier: w.infected!.director.tier }));
@@ -522,7 +521,7 @@ export class LevelNineDriving {
       const a = w.entities.get(id)!.civilian!.ally!,
         side = (i - (guards.length - 1) / 2) * 3;
       const want = { x: door.x + nx * cfg.evacuation.guardOutM - nz * side, z: door.z + nz * cfg.evacuation.guardOutM + nx * side };
-      if (a.post && distance(a.post, want) < 1.5) return;
+      if (a.post && dist(a.post, want) < 1.5) return;
       const cell = nav.nearestCell(want.x, want.z, 0.35);
       if (cell < 0) return;
       a.post = { x: nav.x(cell), z: nav.z(cell) };
@@ -555,7 +554,7 @@ export class LevelNineDriving {
         e.health.current > 0 &&
         !e.hidden &&
         !e.infected?.hidden &&
-        (e.attachedTo === carId || distance(e.transform, door) < cfg.evacuation.doorClearM)
+        (e.attachedTo === carId || dist(e.transform, door) < cfg.evacuation.doorClearM)
       )
         n++;
     return n;
@@ -579,7 +578,7 @@ export class LevelNineDriving {
     const input = w.inputFrame,
       gas = Math.abs(input.drive?.throttle ?? 0) > 0.5 || Math.hypot(input.move.x, input.move.z) > 0.5 || input.left.held;
     if (!driving || !gas) this.pin = null;
-    else if (!this.pin || distance(p, this.pin) > cfg.pin.moveM) this.pin = { x: p.x, z: p.z, tick };
+    else if (!this.pin || dist(p, this.pin) > cfg.pin.moveM) this.pin = { x: p.x, z: p.z, tick };
     // l9-evac-redesign: leaving the bay after the gate opens must never feel stuck; a pinned hull there is set free after 2.5 s.
     const pinTicks = this.state.evacuationDone && p.x < cfg.bridge.x ? cfg.pin.bayTicks : cfg.pin.ticks;
     const pinned = !!this.pin && tick - this.pin.tick >= pinTicks;
@@ -702,7 +701,7 @@ export class LevelNineDriving {
   }
   canRepair(): boolean {
     return (
-      distance(this.car.entity.transform, cfg.repair) < cfg.repair.radius &&
+      dist(this.car.entity.transform, cfg.repair) < cfg.repair.radius &&
       this.car.physics.speed < 1 &&
       this.state.restarted &&
       this.state.evacuationAt === null &&
@@ -867,10 +866,10 @@ export class LevelNineDriving {
     }
     if (!s.stampede.length && s.route === 'dry-shortcut' && p.x > -210 && p.x < -110) {
       const at = { x: -80, z: -115 };
-      if (distance(at, p) >= 105 && w.chunks?.resident(at.x, at.z)) {
+      if (dist(at, p) >= 105 && w.chunks?.resident(at.x, at.z)) {
         for (let i = 0; i < 5 && w.infected!.director.count < w.infected!.director.cap && w.infected!.pool.length; i++) {
           const start = { x: at.x + (i - 2) * 4, z: at.z - (i % 2) * 5 };
-          if (distance(start, p) < 105 || !w.infected!.director.safe('infected.zebra', start)) continue;
+          if (dist(start, p) < 105 || !w.infected!.director.safe('infected.zebra', start)) continue;
           const id = w.infected!.spawn('infected.zebra', start, { state: 'chase', yaw: -Math.PI / 2 });
           w.entities.get(id)!.infected!.scripted = { x: start.x, z: 100 };
           s.stampede.push(id);
@@ -881,7 +880,7 @@ export class LevelNineDriving {
         } // PO 2026-11-21: "Why there are zebras in level 9?"
       }
     }
-    if (s.fireAt === null && distance(p, cfg.fire) < 95) {
+    if (s.fireAt === null && dist(p, cfg.fire) < 95) {
       s.fireAt = w.tick;
       this.signal('fire-countdown');
     }
@@ -1127,7 +1126,7 @@ export class LevelNineDriving {
       s.busRams < busRamCap &&
       w.tick - s.busHitAt >= 300 &&
       Math.max(bus.physics.speed, car.physics.speed) > 2 &&
-      distance(bus.entity.transform, p) < Math.max(18, 42 - bus.physics.speed * 2) &&
+      dist(bus.entity.transform, p) < Math.max(18, 42 - bus.physics.speed * 2) &&
       Math.abs(bus.entity.transform.z - p.z) < 8
     ) {
       s.busRamAt = w.tick + busTelegraphTicks;
@@ -1204,7 +1203,7 @@ export class LevelNineDriving {
       const e = w.entities.get(s.busPassengers[i]);
       if (!e) continue;
       Object.assign(e.transform, bus.entity.transform);
-      const delivering = this.holding(car.entity.id) && distance(bus.entity.transform, p) < 30 && bus.physics.speed < 6;
+      const delivering = this.holding(car.entity.id) && dist(bus.entity.transform, p) < 30 && bus.physics.speed < 6;
       if (
         (delivering || bus.physics.speed < 3 || s.busStoppedAt !== null) &&
         w.tick % (delivering ? 15 : 90) === 0 &&
@@ -1244,7 +1243,7 @@ export class LevelNineDriving {
     // for a stop speed); a stop anywhere else in the bay starts it too. The hatch opens for the countdown.
     if (
       s.evacuationAt === null &&
-      (distance(p, cfg.evacuation) < cfg.evacuation.radius || (inBay && this.car.physics.speed < 1)) &&
+      (dist(p, cfg.evacuation) < cfg.evacuation.radius || (inBay && this.car.physics.speed < 1)) &&
       w.vehicles!.active === this.car.entity.id
     ) {
       s.evacuationAt = w.tick;
@@ -1285,7 +1284,7 @@ export class LevelNineDriving {
           truck = s.trucks
             .map(tid => w.entities.get(tid)!)
             .reduce((best, candidate) =>
-              distance(candidate.transform, actor.transform) < distance(best.transform, actor.transform) ? candidate : best,
+              dist(candidate.transform, actor.transform) < dist(best.transform, actor.transform) ? candidate : best,
             );
         const angle = Math.atan2(truck.transform.z - door.z, truck.transform.x - door.x),
           offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, Math.PI];
@@ -1303,7 +1302,7 @@ export class LevelNineDriving {
                   !other.hidden &&
                   other.health.current > 0 &&
                   (other.civilian || other.survivor) &&
-                  distance(other.transform, spot) < 1.1,
+                  dist(other.transform, spot) < 1.1,
               )
             )
               exit = spot;
@@ -1440,7 +1439,7 @@ export class LevelNineDriving {
       let target = nearest
         ? cached && open(cached)
           ? cached
-          : usable.reduce((best, spot) => (distance(e.transform, spot) < distance(e.transform, best) ? spot : best))
+          : usable.reduce((best, spot) => (dist(e.transform, spot) < dist(e.transform, best) ? spot : best))
         : usable.length
           ? usable[skip % usable.length]
           : base;
@@ -1472,7 +1471,7 @@ export class LevelNineDriving {
             ? reachable.reduce((best, item) => (item.length < best.length ? item : best)).spot
             : usable
                 .filter(spot => w.infected!.nav.visible(e.transform, spot, 0.45))
-                .reduce((best, spot) => (distance(e.transform, spot) < distance(e.transform, best) ? spot : best), target);
+                .reduce((best, spot) => (dist(e.transform, spot) < dist(e.transform, best) ? spot : best), target);
           s.fallbackBoarding![id] = rescueTarget;
         }
         target = rescueTarget;
@@ -1495,7 +1494,7 @@ export class LevelNineDriving {
       // animation; retaining the timestamp in that case strands the survivor
       // because the movement code below treats them as already arrived.
       const boardingRange = usingFallback ? 4 : 1.2;
-      if (s.truckEntering[id] !== undefined && distance(e.transform, target) >= boardingRange) {
+      if (s.truckEntering[id] !== undefined && dist(e.transform, target) >= boardingRange) {
         delete s.truckEntering[id];
         if (e.civilian!.story?.clip === 'npc-sit-down') e.civilian!.story = null;
       }
@@ -1506,7 +1505,7 @@ export class LevelNineDriving {
         e.transform.x < cfg.gate.x + 1 && target.x > cfg.gate.x && e.transform.z < 15 ? { x: cfg.gate.x - 3, z: 16 } : target;
       const moved = approaching && !usingFallback && w.npcs!.move(e, approach, cfg.evacuation.runMs, e.civilian!, 0.6, 8000);
       // A reachable nearby cell can still leave an evacuee stationary short of the truck.
-      if (approaching && !usingFallback && (!moved || (distance(e.transform, target) >= 1.2 && distance(e.transform, before) < 0.001))) {
+      if (approaching && !usingFallback && (!moved || (dist(e.transform, target) >= 1.2 && dist(e.transform, before) < 0.001))) {
         // No route to this spot for 1.5 s: take the next open one.
         const failed = (this.spotFail.get(id) ?? 0) + 1;
         this.spotFail.set(id, failed);
@@ -1522,10 +1521,10 @@ export class LevelNineDriving {
         }
       } else this.spotFail.set(id, 0);
       w.spatial.set(id, e.transform.x, e.transform.z);
-      if (distance(e.transform, target) < boardingRange) {
+      if (dist(e.transform, target) < boardingRange) {
         s.truckEntering[id] ??= w.tick;
         e.civilian!.story = { clip: 'npc-sit-down', start: s.truckEntering[id] };
-        if (usingFallback && distance(e.transform, target) >= 1.2) {
+        if (usingFallback && dist(e.transform, target) >= 1.2) {
           const dx = target.x - e.transform.x,
             dz = target.z - e.transform.z,
             length = Math.hypot(dx, dz),
@@ -1542,7 +1541,7 @@ export class LevelNineDriving {
         s.evacuated.push(id);
         e.hidden = true;
         e.passengerOf = s.trucks.reduce((best, truck) =>
-          distance(w.entities.get(truck)!.transform, e.transform) < distance(w.entities.get(best)!.transform, e.transform) ? truck : best,
+          dist(w.entities.get(truck)!.transform, e.transform) < dist(w.entities.get(best)!.transform, e.transform) ? truck : best,
         );
         w.spatial.delete(id);
         this.signal('survivor-evacuated', id);
@@ -1595,7 +1594,7 @@ export class LevelNineDriving {
     // l9-evac-redesign: the goodbye is a quiet beat; with infected closing in she runs for the trucks instead.
     const pressed =
       s.hugAt === null &&
-      w.infected!.active.some(i => i.health.current > 0 && !i.hidden && distance(i.transform, rosa.transform) < cfg.evacuation.hugClearM);
+      w.infected!.active.some(i => i.health.current > 0 && !i.hidden && dist(i.transform, rosa.transform) < cfg.evacuation.hugClearM);
     if (s.hugAt === null && s.evacuationAt !== null && (pressed || w.tick - s.evacuationAt >= cfg.evacuation.fallbackTicks)) {
       s.hugDone = true;
       rosa.civilian!.story = null;
@@ -1661,7 +1660,7 @@ export class LevelNineDriving {
     corgi.companion!.transitionUntil = w.tick + 2;
     w.npcs!.move(rosa, spot, 2, rosa.civilian!, 0.4);
     if (s.hugAt === null) w.npcs!.move(corgi, { x: spot.dogX, z: spot.dogZ }, 2.5, corgi.companion!, 0.25);
-    if (distance(rosa.transform, spot) > 0.8 || (s.hugAt === null && distance(corgi.transform, rosa.transform) > 1.2)) return false;
+    if (dist(rosa.transform, spot) > 0.8 || (s.hugAt === null && dist(corgi.transform, rosa.transform) > 1.2)) return false;
     s.hugAt ??= w.tick;
     rosa.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
     rosa.civilian!.story = { clip: 'npc-hug', start: s.hugAt };
@@ -1768,11 +1767,11 @@ export class LevelNineDriving {
     )
       return 'Thrower ahead · dodge the debris or smash through';
     if (s.evacuationDone) return p.x < cfg.bridge.x ? 'Gate open · drive onto the bridge' : 'Drive onto the bridge';
-    if (s.tankerFuseAt !== null && !s.tankerExploded && distance(p, cfg.tanker) < 30)
+    if (s.tankerFuseAt !== null && !s.tankerExploded && dist(p, cfg.tanker) < 30)
       return `Get clear of the tanker · ${Math.max(0, Math.ceil((s.tankerFuseAt - tick) / 60))} s`;
-    if (s.fireAt !== null && !s.fireIds.length && distance(p, cfg.fire) < 70)
+    if (s.fireAt !== null && !s.fireIds.length && dist(p, cfg.fire) < 70)
       return `Cross the fire line · ${Math.max(0, Math.ceil((cfg.fire.closeTicks - tick + s.fireAt) / 60))} s`;
-    if (distance(p, cfg.repair) < 15) return `Hold E to repair from the hatch · ${Math.round((s.repairTicks / cfg.repair.ticks) * 100)}%`;
+    if (dist(p, cfg.repair) < 15) return `Hold E to repair from the hatch · ${Math.round((s.repairTicks / cfg.repair.ticks) * 100)}%`;
     if (p.x > cfg.gate.x - 12) return 'Drive into the evacuation bay';
     if (this.boosting(this.car.entity.id)) return 'Boost · open road, floor it';
     if (s.gateAt !== null)

@@ -7,7 +7,6 @@ import { civilianRoles, npcs } from '../../data/npcs';
 import { Traffic } from './Traffic';
 import { Companion } from './Companion';
 import { Escorts } from './Escorts';
-import { populateMorning } from './MorningRoutines';
 import { Civilians } from './Civilians';
 import { moveAgent, trackingFor } from '../locomotion/AgentMotion';
 import type { Point } from './types';
@@ -20,7 +19,6 @@ export class Npcs {
   readonly escorts: Escorts;
   readonly traffic: Traffic;
   private ambientTarget = 0;
-  private slice = false;
   private readonly waypoint = { x: 0, z: 0 };
   /** Last walk-out search per follower: repeated only after the body moved or half a second passed (E18 sim budget). */
   private readonly escapes = new Map<number, { x: number; z: number; tick: number; cell: number; step?: Point }>();
@@ -333,58 +331,6 @@ export class Npcs {
     this.ambientTarget = count;
     this.populate(Math.floor(count));
   }
-  /** M1 morning is a small authored neighborhood, with exactly one companion. */
-  configureSlice(driver?: Point): void {
-    this.slice = true;
-    this.ambientTarget = 0;
-    for (const e of this.world.entities.iterate())
-      if (e.civilian?.ambient || e.traffic) {
-        this.world.entities.delete(e.id);
-        this.world.spatial.delete(e.id);
-      }
-    const nav = this.world.infected!.nav;
-    populateMorning(this.world);
-    if (driver) {
-      const cell = nav.nearestCell(driver.x, driver.z),
-        p = { x: nav.x(cell), z: nav.z(cell) };
-      if (nav.clear(p.x, p.z, 0.35)) this.civilians.spawn('delivery-driver', p, { waypoints: [p] });
-    }
-    this.world.infected!.director.levelCap = 15;
-  }
-  /** The healthy delivery driver becomes the slice's named infected actor at the incident. */
-  sliceIncident(position: Point): void {
-    for (const e of this.world.entities.iterate())
-      if (e.archetype === 'npc.delivery-driver' && e.civilian) {
-        e.civilian.state = 'infected';
-        e.hidden = true;
-        this.world.spatial.delete(e.id);
-        const infectedId = this.world.missions?.state.actors['incident-0'];
-        if (infectedId !== undefined)
-          this.world.events.emit({
-            type: 'civilian.turned',
-            tick: this.world.tick,
-            id: e.id,
-            infectedId,
-            variant: e.civilian.variant,
-            position: { ...e.transform },
-          });
-      }
-    this.civilians.alarm(position);
-  }
-  /** L1 story beat; placement is clamped to clear ground near the loaded diner anchor. */
-  dinerIncident(position: Point): void {
-    const nav = this.world.infected!.nav;
-    for (let radius = 1; radius <= 8; radius++)
-      for (let i = 0; i < 8; i++) {
-        const p = { x: position.x + Math.cos((i * Math.PI) / 4) * radius, z: position.z + Math.sin((i * Math.PI) / 4) * radius };
-        if (!nav.clear(p.x, p.z, 0.65)) continue;
-        const id = this.civilians.spawn('cashier', p, { waypoints: [p] }),
-          attacker = this.world.infected!.spawn('infected.runner', p);
-        this.civilians.grab(id, attacker, true);
-        return;
-      }
-    throw new Error('No safe diner incident placement');
-  }
   /** Checkpoint restoration rebinds E07's pooled brains and preserves remaining NPC timer durations. */
   restore(delta: number): void {
     const ai = this.world.infected!;
@@ -472,7 +418,6 @@ export class Npcs {
     this.ambientTarget = count;
   }
   setQuality(tier: 'high' | 'low'): void {
-    if (this.slice) return;
     // L10 is authored as an empty journey until the bounded epilogue cast emerges.
     if (this.world.scenario === 'L10') {
       this.world.infected!.director.setTier(tier);

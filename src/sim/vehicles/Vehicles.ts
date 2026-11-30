@@ -14,7 +14,7 @@ import { emitEngine } from './ConvoySound';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */
 const hullEntryM = 2;
 /** Serialized vehicle component. Native handles live only in Vehicles.cars. */
-export interface VehiclePassenger {
+interface VehiclePassenger {
   id: number;
   seat?: number;
   /** Persist transition and civilian routine ownership with the ordinary entity checkpoint. */
@@ -35,7 +35,7 @@ export interface VehicleTransfer {
   tick: number;
 }
 /** Entity-owned overlap and attack timers survive ordinary checkpoint rebuilds. */
-export interface APCContact {
+interface APCContact {
   contactId: number | null;
   separatedAt: number | null;
   windupAt: number | null;
@@ -43,12 +43,12 @@ export interface APCContact {
   cooldownUntil: number;
 }
 /** Obstacle/wreck contact onset ledger entry (one per logical obstacle, whatever its collider count). */
-export interface APCObstacleContact {
+interface APCObstacleContact {
   contactId: number | null;
   separatedAt: number | null;
 }
 /** Authored wreck: several colliders, one logical obstacle id (an entity id or any caller-owned unique number). */
-export interface WreckBox {
+interface WreckBox {
   x: number;
   z: number;
   halfX: number;
@@ -99,7 +99,7 @@ interface Car {
   bumpAt?: number;
   zooParked?: boolean;
 }
-export interface CarTransition {
+interface CarTransition {
   carId: number;
   kind: 'enter' | 'exit';
   tick: number;

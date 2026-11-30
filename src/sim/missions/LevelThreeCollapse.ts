@@ -12,10 +12,8 @@ import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { CivilianActivity, Point } from '../npc/types';
 import type { CoverWall } from '../combat/HitQuery';
+import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../core/maths';
 
-const TICKS = 60,
-  ticks = (s: number) => Math.round(s * TICKS);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 type Dir = 'river' | 'blvd' | 'oak' | 'commerce' | 'station';
 const DIRS: readonly Dir[] = ['commerce', 'river', 'blvd', 'oak'];
 /** Where each attack direction runs at: outside the river-path gate, the north-east and the south-east gate, the east gate, and

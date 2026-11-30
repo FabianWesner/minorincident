@@ -29,7 +29,7 @@ interface Hull {
   navYaw?: number;
   navGrid?: import('../ai/NavGrid').NavGrid;
 }
-export interface CollisionOffender {
+interface CollisionOffender {
   tick: number;
   actor: number;
   other: number | string;

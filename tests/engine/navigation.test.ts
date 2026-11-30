@@ -362,18 +362,17 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   expect(Math.hypot(playerNav.x(end) - destination.x, playerNav.z(end) - destination.z)).toBeLessThan(1);
 });
 
-test('dynamic blockers: a prepared rebake equals a full rebake after doors and carts open and close; a checkpoint restore re-announcing unchanged blockers leaves every AI grid identical (L10, L8)', async () => {
+test('dynamic blockers: a rebake after doors and carts open and close matches a fresh grid; a checkpoint restore re-announcing unchanged blockers leaves every AI grid identical (L10, L8)', async () => {
   const walls = [{ x: 2, z: 0, y: 1, halfX: 0.6, halfZ: 2, halfY: 1 }];
   const grid = new NavGrid({ width: 20, depth: 20 }, walls),
     full = new NavGrid({ width: 20, depth: 20 }, walls);
   const door = { x: -2, z: 0, y: 1, halfX: 0.5, halfZ: 1, halfY: 1 },
     cart = { ...door, x: -4, z: -3 };
   grid.setBlocker(1, door, true);
-  const baked = grid.prepare(walls);
   grid.setBlocker(1, door, false);
   grid.setBlocker(2, cart, true);
   full.setBlocker(2, cart, true);
-  grid.rebake(baked);
+  grid.rebake();
   full.rebake();
   expect(grid.blocked).toEqual(full.blocked);
   grid.setBlocker(2, door, true);

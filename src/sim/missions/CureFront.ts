@@ -6,7 +6,6 @@ import type { EntitySnapshot } from '../world/types';
 import type { Mission } from './Mission';
 import type { CureFrontState } from './types';
 
-export const cureSpeed = 10;
 /** Connected route branches are reached in order; all radii use one simulation clock. */
 export function cureReached(front: CureFrontState, at: { x: number; z: number }): boolean {
   return front.fronts.some(f => front.radius >= f.distance && Math.hypot(at.x - f.x, at.z - f.z) <= front.radius - f.distance + 1e-8);

@@ -1,6 +1,6 @@
 import { survivor } from '../../data/survivor';
 import { worldAssets } from '../../assets/worldDefinitions';
-import { SimPhase } from '../../core/EventBus';
+import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { l4, l4ConvoyPose, l4ConvoyStations, type l4Route } from '../../data/l4';
 import { resetResponse } from '../locomotion/MotionResponse';
 import { leaveSeat } from '../npc/MorningRoutines';
@@ -8,6 +8,7 @@ import type { Point } from '../npc/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot, Transform } from '../world/types';
 import type { L4State } from './types';
+import { ringSearch } from '../../core/maths';
 
 /** Clearance includes knees, bent torso, bags and quadruped length, rather than just the combat capsule. */
 export function convoyFootprint(e: EntitySnapshot): number {
@@ -81,7 +82,7 @@ export class L4ConvoyClearance {
       SimPhase.input,
     );
     // Includes NPC steering, crowd separation, inertial braking and the parked/unloading phases.
-    this.world.events.on('sim.tick', () => this.constrain(), SimPhase.cleanup + 0.25);
+    this.world.events.on('sim.tick', () => this.constrain(), TickSlot.convoyConstrain);
   }
   rememberUnloaded(): void {
     for (const e of this.world.entities.iterate()) if (actor(e) && !this.previous.has(e.id)) this.previous.set(e.id, { ...e.transform });
@@ -137,11 +138,12 @@ export class L4ConvoyClearance {
   /** Used for initial placement and bus doors; checks ALL vehicles and navigation before placing anyone. */
   safePoint(p: Point, radius: number, ahead = false): Point {
     const nav = this.world.infected!.nav;
-    for (let d = 0; d <= 16; d += 0.25)
-      for (let k = 0; k < (d ? 32 : 1); k++) {
-        const q = { x: p.x + Math.cos((k * Math.PI) / 16) * d, z: p.z + Math.sin((k * Math.PI) / 16) * d };
-        if (!(ahead ? this.swept(q, radius + 0.5, 18) : this.overlaps(q, radius + 0.1)) && nav.clear(q.x, q.z, 0.35)) return q;
-      }
+    const q = ringSearch(
+      p,
+      { from: 0, to: 16, step: 0.25, rays: 32 },
+      q => !(ahead ? this.swept(q, radius + 0.5, 18) : this.overlaps(q, radius + 0.1)) && nav.clear(q.x, q.z, 0.35),
+    );
+    if (q) return q;
     throw new Error('L4 convoy has no clear unloading/spawn point');
   }
   /** Reject a single unsafe movement step, before rendering; never push a visible actor sideways. */
@@ -189,18 +191,15 @@ export class L4ConvoyClearance {
       }
       if (!this.swept(e.transform, r + 0.5, distance)) continue;
       // Nearest safe kerb reached along a clear line. It must clear the entire turning column, not just one bus.
-      let target: Point | undefined;
-      for (let d = 1; d <= 10 && !target; d += 0.5)
-        for (let k = 0; k < 16 && !target; k++) {
-          const q = { x: e.transform.x + Math.cos((k * Math.PI) / 8) * d, z: e.transform.z + Math.sin((k * Math.PI) / 8) * d };
-          if (
-            !this.swept(q, r + 0.4, distance) &&
-            nav.clear(q.x, q.z, 0.35) &&
-            nav.visible(e.transform, q, 0.35) &&
-            this.clearWalk(e.transform, q, r)
-          )
-            target = q;
-        }
+      const target = ringSearch(
+        e.transform,
+        { from: 1, to: 10, step: 0.5 },
+        q =>
+          !this.swept(q, r + 0.4, distance) &&
+          nav.clear(q.x, q.z, 0.35) &&
+          nav.visible(e.transform, q, 0.35) &&
+          this.clearWalk(e.transform, q, r),
+      );
       if (target) {
         leaveSeat(e);
         c.story = null;

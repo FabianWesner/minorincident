@@ -12,8 +12,7 @@ import type { Point } from '../npc/types';
 import type { Mission } from './Mission';
 import type { L6State } from './types';
 import { survivorName } from './survivorName';
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
-const ticks = (s: number) => Math.round(s * 60);
+import { dist, ticks } from '../../core/maths';
 
 /** Beat controller; all mutable state is checkpointed on the mission. Infection remains the shared outbreak system. */
 export class LevelSixSubway {
@@ -56,7 +55,7 @@ export class LevelSixSubway {
         const at = { x: p.x + Math.cos((i * Math.PI) / 8) * d, z: p.z + Math.sin((i * Math.PI) / 8) * d };
         if (nav.clear(at.x, at.z, 0.4)) {
           if (!toward) return at;
-          if (!best || distance(at, toward) < distance(best, toward)) best = at;
+          if (!best || dist(at, toward) < dist(best, toward)) best = at;
         }
       }
       if (best) return best;
@@ -432,7 +431,7 @@ export class LevelSixSubway {
       const b = e.infected;
       // Keep authored and survivor identities while they can still pressure the column.
       const passed =
-        distance(e.transform, { x: this.s.leaderX, z: 15 }) > 30 && group.every(member => distance(e.transform, member.transform) > 25);
+        dist(e.transform, { x: this.s.leaderX, z: 15 }) > 30 && group.every(member => dist(e.transform, member.transform) > 25);
       if (this.s.survivors.some(r => r.id === e.id) || (this.s.spawnLog.some(q => q.id === e.id) && !passed)) continue;
       if (
         !b ||
@@ -444,7 +443,7 @@ export class LevelSixSubway {
         ['chase', 'bite'].includes(b.l1?.mode ?? '') ||
         e.combat?.attacking ||
         b.specialAttack ||
-        distance(e.transform, player) <= 25 ||
+        dist(e.transform, player) <= 25 ||
         !ai.director.offscreen(e.transform, e.transform.y - 0.7)
       )
         continue;
@@ -484,10 +483,7 @@ export class LevelSixSubway {
       )
         continue;
       if (e.combat?.attacking || b.specialAttack || b.l1?.mode === 'bite' || e.infectionRise) continue;
-      if (
-        distance(e.transform, p) < (sealed ? 12 : 35) ||
-        group.some(member => distance(e.transform, member.transform) < (sealed ? 10 : 25))
-      )
+      if (dist(e.transform, p) < (sealed ? 12 : 35) || group.some(member => dist(e.transform, member.transform) < (sealed ? 10 : 25)))
         continue;
       if (!ai.director.offscreen(e.transform, e.transform.y - 0.7)) continue;
       const retained = resident ? structuredClone(e) : undefined;
@@ -677,7 +673,7 @@ export class LevelSixSubway {
               .filter(r => r.status === 'shelter' || r.status === 'following')
               .map(r => w.entities.get(r.id)!)
               .filter(Boolean)
-              .sort((a, b) => distance(a.transform, e.transform) - distance(b.transform, e.transform))[0]
+              .sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform))[0]
           : undefined;
       // Recurring retreat pressure is meant to reach the covering courier.
       // Targeting the nearest civilian let the pair peel off into the column
@@ -799,7 +795,7 @@ export class LevelSixSubway {
       if (s.phase === 'exit' && m.state.marker === 'l6-stair') m.state.marker = 'night-exit';
       return;
     }
-    const near = Math.min(...walkers.map(({ e }) => distance(e.transform, p)));
+    const near = Math.min(...walkers.map(({ e }) => dist(e.transform, p)));
     // QA 10-21 #84: "objective text flaps ... every 1-3 s (53 flips) while the group is 20-35 m behind". The nearest
     // walker (fighting or fleeing infected) crosses the 10/15 m band in and out; the text changes only once the new
     // reading has held for strayDwellS, so it switches once per real change.
@@ -903,7 +899,7 @@ export class LevelSixSubway {
       !r.collected &&
       Math.hypot(p.survivor!.velocity.x, p.survivor!.velocity.z) < 0.15 &&
       s.gates.some(g => !g.closedAt && Math.abs(p.transform.x - g.x) < 0.75 && Math.abs(p.transform.z - 15) < 0.8);
-    if (around && (!opening || distance(e.transform, around) < 0.15)) {
+    if (around && (!opening || dist(e.transform, around) < 0.15)) {
       this.aroundCourier.delete(e.id);
       around = undefined;
     }
@@ -912,7 +908,7 @@ export class LevelSixSubway {
     if (
       opening &&
       !around &&
-      distance(e.transform, p.transform) < 2 &&
+      dist(e.transform, p.transform) < 2 &&
       t > 0 &&
       t < 1 &&
       Math.hypot(e.transform.x + t * dx - p.transform.x, e.transform.z + t * dz - p.transform.z) < clearance
@@ -941,10 +937,10 @@ export class LevelSixSubway {
     // walkers make up contact instead of forcing the courier to fetch them.
     // A small distance ramp is enough for the long tunnel without changing
     // the pressure, damage, or survivor health rules.
-    const gapToSlot = distance(e.transform, goal),
+    const gapToSlot = dist(e.transform, goal),
       catchupSpeed = gapToSlot > 1 ? Math.min(5.2, l6.follow.speed + (gapToSlot - 1) * 0.4) : l6.follow.speed;
     if (
-      (around || distance(e.transform, goal) > reach + 0.15) &&
+      (around || dist(e.transform, goal) > reach + 0.15) &&
       !this.w.npcs!.move(e, around ?? goal, catchupSpeed, e.civilian!, around ? 0.05 : reach, 1600, nav) &&
       !around &&
       (returning || side > l6.tunnel.width / 2)
@@ -1068,11 +1064,11 @@ export class LevelSixSubway {
         ? Math.min(...healthy.map(e => e.transform.x))
         : s.leaderX;
     const head = column.length ? Math.max(s.leaderX, ...column.map(e => e.transform.x)) : s.leaderX;
-    const hot = w.infected!.active.some(e => e.health.current > 0 && distance(e.transform, { x: tail, z: 15 }) < 20);
+    const hot = w.infected!.active.some(e => e.health.current > 0 && dist(e.transform, { x: tail, z: 15 }) < 20);
     const atGate = l6.gates.some(x => Math.abs(s.leaderX - x) < 2);
-    const rear = hot && distance(p, { x: tail, z: 15 }) > 12,
+    const rear = hot && dist(p, { x: tail, z: 15 }) > 12,
       behind = live.find(r => r.straggler && !r.rejoined && w.entities.get(r.id)!.transform.x < tail - 4);
-    const uncovered = hot && p.x < s.leaderX && distance(p, { x: s.leaderX, z: s.leaderZ }) > 12;
+    const uncovered = hot && p.x < s.leaderX && dist(p, { x: s.leaderX, z: s.leaderZ }) > 12;
     s.paused = uncovered || (atGate && (rear || !!behind));
     // QA 10-21 #83: a paused group names its reason and the ring leads to it (an injured straggler to fetch, or the rear to cover).
     // QA 10-21 #88: the held-group reason flipped 3x in 3 s (rear cover as infected crossed the 20 m band). Like `strayed`
@@ -1104,7 +1100,7 @@ export class LevelSixSubway {
     }
     for (const r of live) {
       const e = w.entities.get(r.id)!;
-      if (r.straggler && !r.rejoined && !r.collected && distance(e.transform, p) <= 3) {
+      if (r.straggler && !r.rejoined && !r.collected && dist(e.transform, p) <= 3) {
         r.collected = true;
         this.say(1, l6InjuryLines.rejoin);
         w.events.emit({ type: 'l6.collected', tick: t, id: r.id });
@@ -1216,7 +1212,7 @@ export class LevelSixSubway {
     }
     if (
       !s.pushHintShown &&
-      w.props?.items.some(q => q.assetId === 'prop.crates' && q.awake && distance(p, { x: q.pose.p[0], z: q.pose.p[2] }) < 2)
+      w.props?.items.some(q => q.assetId === 'prop.crates' && q.awake && dist(p, { x: q.pose.p[0], z: q.pose.p[2] }) < 2)
     ) {
       s.pushHintShown = true;
       this.say(1, 'Push the glowing crates onto the line, then press E to brace the gate.');
@@ -1229,12 +1225,12 @@ export class LevelSixSubway {
       if (
         !gate.closedAt &&
         click &&
-        ((Math.abs(click.x - gate.x) < 1.6 && Math.abs(click.z - 15) < 1.8) || distance(click, LevelSixSubway.gateWait(gate.x)) < 1.7)
+        ((Math.abs(click.x - gate.x) < 1.6 && Math.abs(click.z - 15) < 1.8) || dist(click, LevelSixSubway.gateWait(gate.x)) < 1.7)
       )
         gate.requested = crossed;
       else if (click || gate.closedAt || !crossed) gate.requested = false;
       const near =
-        distance(p, LevelSixSubway.gateWait(gate.x)) < 1.7 ||
+        dist(p, LevelSixSubway.gateWait(gate.x)) < 1.7 ||
         (!!gate.requested && p.x > gate.x + 0.6 && p.x < gate.x + 3.4 && Math.abs(p.z - 15) < 2.6);
       e.interactable!.label = gate.closedAt ? 'Brace service gate' : 'Close service gate';
       e.interactable!.enabled = false;
@@ -1355,7 +1351,7 @@ export class LevelSixSubway {
     const p = mission.world.entities.get(1)!.transform;
     const platform = mission.def.anchors['exit-platform'];
     const destination = mission.def.anchors[s.phase === 'retreat' ? 'exit-platform' : 'night-exit'];
-    const atDestination = distance(p, destination) <= 3;
+    const atDestination = dist(p, destination) <= 3;
     if (!s.strayed && !atDestination) return;
     let nearest: EntitySnapshot | undefined;
     for (const r of s.survivors) {
@@ -1363,7 +1359,7 @@ export class LevelSixSubway {
       if (r.status !== 'following' || !e || e.hidden || e.health.current <= 0) continue;
       if (atDestination && s.phase === 'retreat' && e.transform.x > platform.x) continue;
       if (e.id === s.alarm?.id) return e;
-      if (!nearest || (atDestination ? e.transform.x < nearest.transform.x : distance(e.transform, p) < distance(nearest.transform, p)))
+      if (!nearest || (atDestination ? e.transform.x < nearest.transform.x : dist(e.transform, p) < dist(nearest.transform, p)))
         nearest = e;
     }
     return nearest;
@@ -1374,7 +1370,7 @@ export class LevelSixSubway {
     const target = LevelSixSubway.regroupTarget(mission);
     if (target) {
       const p = mission.world.entities.get(1)!.transform;
-      return `Rejoin ${survivorName(target)} · ${Math.ceil(distance(target.transform, p))} m`;
+      return `Rejoin ${survivorName(target)} · ${Math.ceil(dist(target.transform, p))} m`;
     }
     if (s.strayed) return 'Stay with the group';
     const wait = s.phase === 'retreat' ? s.waitFor : undefined;

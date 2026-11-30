@@ -8,9 +8,8 @@ import { emitBlocker, snapToClear } from './missionHelpers';
 import type { L5State } from './types';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
+import { dist, ticks } from '../../core/maths';
 
-const ticks = (s: number) => Math.round(s * 60);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const NEVER = Number.MAX_SAFE_INTEGER;
 const fresh = (): L5State => ({
   phase: 'cellar',

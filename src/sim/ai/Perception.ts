@@ -63,9 +63,6 @@ export class LosRegistry implements LosBlockerRegistry {
     const blocker = this.blockers.get(id);
     if (blocker) blocker.active = active;
   }
-  unregister(id: string): void {
-    this.blockers.delete(id);
-  }
   get(id: string): LosBlocker | undefined {
     return this.blockers.get(id);
   }

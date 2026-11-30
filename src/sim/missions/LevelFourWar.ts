@@ -47,9 +47,8 @@ import type { L4State } from './types';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, Point } from '../npc/types';
 import type { CoverWall } from '../combat/HitQuery';
+import { dist, ringSearch, ticks } from '../../core/maths';
 
-const ticks = (s: number) => Math.round(s * 60);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const NAV_CONVOY = 900_500,
   NAV_GATE = 900_520;
 const WEAPONS: readonly L4Weapon[] = [
@@ -387,13 +386,7 @@ export class LevelFourWar {
   }
   private snap(p: Point, r = 0.4): Point {
     const nav = this.infected.nav;
-    for (let d = 0; d <= 6; d += 0.5)
-      for (let k = 0; k < (d ? 16 : 1); k++) {
-        const x = p.x + Math.cos((k * Math.PI) / 8) * d,
-          z = p.z + Math.sin((k * Math.PI) / 8) * d;
-        if (nav.clear(x, z, Math.max(r, 0.36))) return { x, z };
-      }
-    return { x: p.x, z: p.z };
+    return ringSearch(p, { from: 0, to: 6, step: 0.5 }, q => nav.clear(q.x, q.z, Math.max(r, 0.36))) ?? { x: p.x, z: p.z };
   }
   private doors(): { name: string; x: number; z: number }[] {
     return Object.keys(this.mission.def.anchors)

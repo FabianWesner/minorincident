@@ -3,7 +3,7 @@ import { compareWeapons } from '../../data/weaponOrder';
 import { action } from '../../data/actions/catalog';
 import { ticks, type ActionDef, type Side } from '../../data/actions/schema';
 import type { InputFrame, Vec2 } from '../../input/InputFrame';
-export interface ActionSlot {
+interface ActionSlot {
   id: string;
   magazine: number;
   reserve: 'infinite';
@@ -13,7 +13,7 @@ export interface ActionSlot {
   readyAt: number;
   lastFuelUse?: number;
 }
-export interface SideState {
+interface SideState {
   rack: ActionSlot[];
   index: number;
   aim: Vec2;

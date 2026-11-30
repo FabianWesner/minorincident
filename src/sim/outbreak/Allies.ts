@@ -11,10 +11,11 @@ import type { SpawnDirector } from '../ai/SpawnDirector';
 import type { EntitySnapshot } from '../world/types';
 import type { AllyGun, AllyState, Point } from '../npc/types';
 import { combatHeightReachable } from '../combat/height';
+import { dist, ticks } from '../../core/maths';
+import { isLiveInfected } from '../../core/liveInfected';
 
 const civ = l4.civilians;
 const half = Math.cos(((l2.allies.coneDeg / 2) * Math.PI) / 180);
-const ticks = (s: number) => Math.round(s * 60);
 /** Fresh allied-fighter component (E20 §5.2): no immunity, no survival flag; it is an ordinary live human otherwise. */
 export function allyState(role: AllyState['role'], post: { x: number; z: number } | null = null, hold = false): AllyState {
   return {
@@ -64,11 +65,10 @@ export function readyCarriedAlly(e: EntitySnapshot, tick: number): void {
     delete a[key];
 }
 /** v2 hit chance: flat to `nearM`, then linear down to `hitFar` at the gun's range. */
-export function gunHitChance(gun: AllyGun, distance: number): number {
+function gunHitChance(gun: AllyGun, distance: number): number {
   if (distance <= gun.nearM) return gun.hitNear;
   return gun.hitNear + (gun.hitFar - gun.hitNear) * Math.min(1, (distance - gun.nearM) / Math.max(1e-6, gun.rangeM - gun.nearM));
 }
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 // A retreat order (`a.run`) can cross a whole district: the L3 straggler route from the station to the relocated army
 // boom needs ~32k A* nodes, far beyond the 1600-node per-tick NPC budget. The route is cached once found.
 const runBudget = 48_000;
@@ -211,8 +211,7 @@ export function updateAlly(
   // Hearing only controls civilian panic and forced work. An ordinary soldier
   // already fighting has no use for this extra line-of-sight scan.
   const audibleThreat =
-    (a.role === 'civilian' || a.forceUntil > tick) &&
-    ai.active.some(o => o.health.current > 0 && !o.hidden && !o.infected?.hidden && !o.infectionRise && !o.emerging && heard(o));
+    (a.role === 'civilian' || a.forceUntil > tick) && ai.active.some(o => isLiveInfected(o, { notEmerging: true }) && heard(o));
   // E22 §5.4: an armed civilian fights, but flees (the ordinary pedestrian flight) when 3 infected are within 4 m.
   if (
     !c.survivor &&
@@ -281,11 +280,7 @@ export function updateAlly(
     (!a.engaged || follower) &&
     ai.active.some(
       o =>
-        (o.health.current > 0 || finishable(o)) &&
-        !o.hidden &&
-        !o.infected?.hidden &&
-        !o.infectionRise &&
-        !o.emerging &&
+        isLiveInfected(o, { notEmerging: true, downed: finishable }) &&
         combatHeightReachable(e, o) &&
         (!follower || !world.missions?.def.l3 || (dist(o.transform, e.transform) <= a.follow!.engageM && policeCanEngage(o))) &&
         (defence(o) || heard(o)) &&

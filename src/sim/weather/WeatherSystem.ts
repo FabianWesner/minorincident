@@ -3,7 +3,7 @@ import { deterministicSin, deterministicCos } from '../../core/deterministicMath
 import { Rng } from '../../core/Rng';
 import { weatherKinds, weatherPresets, weatherTimelines, type WeatherKey, type WeatherKind, type WeatherPreset } from '../../data/weather';
 import type { SimWorld } from '../world/SimWorld';
-export interface WeatherModifiers {
+interface WeatherModifiers {
   noiseRadius: number;
   fireDuration: number;
   fireSpread: number;

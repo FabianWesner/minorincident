@@ -46,7 +46,7 @@ const pacedWaveSize = 5;
 /** A wave also opens once at most this many living members remain anywhere in the cohort. */
 const pacedWaveLiving = 2;
 /** PO 2026-11-08 route budget: ordinary infected alive at once outside the finale assault. */
-export const cureRouteBudget = 15;
+const cureRouteBudget = 15;
 /** Budget left free by cohort admissions for the farm scares and story beats that admit on their own clocks. */
 const cureBeatHeadroom = 2;
 /** Replacement pressure tops up only to this many, so authored cohorts keep their headroom in the budget. */
@@ -69,7 +69,7 @@ interface CarriedMember {
   region: CureRegion;
   engaged: boolean;
 }
-export interface CureEncounterState {
+interface CureEncounterState {
   finaleEntry?: HouseEmergence;
   finaleEntryNext?: number;
   finaleEntrySlot?: boolean;

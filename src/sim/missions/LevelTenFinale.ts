@@ -19,8 +19,8 @@ export function perimeterBoxes(c: { x: number; z: number }): { x: number; z: num
     { x: c.x - h, z: c.z + gate + seg, halfX: t, halfZ: seg },
   ];
 }
-export const cureChargeTicks = 3600;
-export const cureChargeRadius = finale.holdRadius;
+const cureChargeTicks = 3600;
+const cureChargeRadius = finale.holdRadius;
 /** The existing mission flags/counter are the entire serialized device predicate.
  * Called in the mission phase, so pause/focus cannot advance a second clock. */
 export class LevelTenFinale {

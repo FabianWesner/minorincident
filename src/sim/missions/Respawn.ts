@@ -1,5 +1,6 @@
 import type { SimWorld } from '../world/SimWorld';
 import { l3 } from '../../data/l3';
+import { dist, ticks } from '../../core/maths';
 
 /**
  * The one respawn path of every level (PO 2026-10-13: "After dying at the house where I got the baseball stick, I re-spawn at a totally
@@ -9,10 +10,7 @@ import { l3 } from '../../data/l3';
  * and she is invulnerable for `graceS`.
  */
 export const respawnRule = { snapM: 1.5, clearM: 9, pursueM: 30, delayS: 4, graceS: 2 } as const;
-const TICKS = 60,
-  ticks = (s: number) => Math.round(s * TICKS);
 type Spot = { x: number; z: number };
-const dist = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** The anchor itself when the player fits there, else the nearest clear spot within `snapM` (never farther). */
 function snap(world: SimWorld, anchor: Spot): (Spot & { y: number }) | null {

@@ -247,7 +247,7 @@ export interface Companion {
   /** L1 v2 warning state (spec 5.8): highest stage reached for the current threat, and the nervous-idle end tick. */
   warn?: { stage: CorgiWarnStage; threat: number; nervousUntil: number };
 }
-export type CorgiWarnStage = 'none' | 'stiffen' | 'growl' | 'bark' | 'nervous';
+type CorgiWarnStage = 'none' | 'stiffen' | 'growl' | 'bark' | 'nervous';
 export interface Escort {
   state: 'follow' | 'wait' | 'cover' | 'downed' | 'dead';
   order: 'follow' | 'wait';

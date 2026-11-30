@@ -13,7 +13,7 @@ export interface StatusState {
   actionId: string;
 }
 export const groundBurn: StatusDef = { kind: 'burning', duration: 4, maxStacks: 1, dps: 35, slow: 0 };
-export interface WaterZone {
+interface WaterZone {
   x: number;
   z: number;
   radius: number;

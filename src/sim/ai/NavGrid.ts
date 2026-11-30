@@ -450,11 +450,7 @@ export class NavGrid {
     for (const [id, wall] of this.blockers) grid.setBlocker(id, wall, true);
     return grid;
   }
-  /** E08 campaign tier swaps replace static walls, retaining the fixed search workspace. */
-  prepare(walls: readonly Wall[]): Uint8Array {
-    return new NavGrid(this.ground, walls, this.clearance, this.center, this.mask, this.cellSize).blocked;
-  }
-  rebake(prepared?: Uint8Array): void {
+  rebake(): void {
     this.playerRoutes = null;
     this.reachMemo = null;
     this.previousReachMemo = null;
@@ -467,10 +463,7 @@ export class NavGrid {
       this.nearestBlockers.set(id, { x: wall.x, z: wall.z, halfX: wall.halfX, halfZ: wall.halfZ });
       this.blockerGeometry.set(id, NavGrid.geometryKey(wall));
     }
-    if (prepared) {
-      this.blocked.set(prepared);
-      for (const wall of this.blockers.values()) this.updateBlockerCells(wall);
-    } else this.bake();
+    this.bake();
     this.target = -1;
     this.searching = false;
     this.head = this.tail = 0;

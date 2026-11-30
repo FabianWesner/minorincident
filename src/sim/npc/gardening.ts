@@ -1,7 +1,7 @@
 import type { Point } from './types';
 
 /** World-space footprint of a flower prop: a single flower is a zero-size box, a flower bed its visual AABB. */
-export interface FlowerBox {
+interface FlowerBox {
   x0: number;
   z0: number;
   x1: number;
@@ -9,7 +9,7 @@ export interface FlowerBox {
 }
 
 /** Nearest point of the box to p (p itself when inside). */
-export function nearestOnBox(b: FlowerBox, p: Point): Point {
+function nearestOnBox(b: FlowerBox, p: Point): Point {
   return { x: Math.max(b.x0, Math.min(b.x1, p.x)), z: Math.max(b.z0, Math.min(b.z1, p.z)) };
 }
 

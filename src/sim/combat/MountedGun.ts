@@ -6,7 +6,7 @@ import { Minigun, type MinigunSnapshot } from './Minigun';
 import { Rng } from '../../core/Rng';
 import { Status } from './Status';
 
-export interface MountedGunSnapshot extends MinigunSnapshot {
+interface MountedGunSnapshot extends MinigunSnapshot {
   mounted: boolean;
 }
 /**

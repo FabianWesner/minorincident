@@ -7,17 +7,17 @@ import { cloneData } from '../../core/clone';
  * every member is optional, so the mission runs with any of them missing (mocks in tests, absent before the merge).
  * Lanes attach their object to the world under these names (`world.bicycle`, `world.toys`, `world.outbreak`).
  */
-export interface SnapshotSeam {
+interface SnapshotSeam {
   /** Serializable state, structured-cloneable; called when a checkpoint is captured. */
   snapshot(): unknown;
   /** Restores a value returned by `snapshot`; called after the entity restore of a checkpoint. */
   restore(snapshot: unknown): void;
 }
-export interface OutbreakSeam extends SnapshotSeam {
+interface OutbreakSeam extends SnapshotSeam {
   /** Turns a living civilian entity into an infected one in place (same entity id, model, tint, accessories). */
   infect?(entityId: number, options?: { tier?: 'frail' | 'average' | 'athletic'; instant?: boolean }): boolean;
 }
-export interface L1Seams {
+interface L1Seams {
   bicycle?: SnapshotSeam;
   toys?: SnapshotSeam;
   outbreak?: OutbreakSeam;

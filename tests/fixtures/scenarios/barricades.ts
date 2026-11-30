@@ -1,3 +1,5 @@
+import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
+import { SimPhase } from '../../../src/core/EventBus';
 import type { ScenarioDefinition } from '../../../src/levels/loader';
 export const barricadeScenarios: Record<string, ScenarioDefinition> = {
   'prop-yard': {
@@ -50,3 +52,17 @@ export const barricadeScenarios: Record<string, ScenarioDefinition> = {
     barricadeSlots: [{ id: 'stress', groupId: 'defense', a: { x: -40, z: 0 }, b: { x: 40, z: 0 }, height: 1, initialHp: 1e9 }],
   },
 };
+registerScenarioSetup(['barricade-stress'], world => {
+  world.props!.awakeBudget = 60;
+  for (let i = 0; i < 30; i++) world.infected!.spawn('infected.runner', { x: (i - 15) * 0.65, z: -1.2 }, { state: 'chase' });
+  world.events.on(
+    'sim.tick',
+    () => {
+      for (const p of world.props!.items) {
+        const v = p.body.linvel();
+        p.body.setLinvel({ x: 0.1, y: v.y, z: 0 }, true);
+      }
+    },
+    SimPhase.ai,
+  );
+});

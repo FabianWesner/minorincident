@@ -1,9 +1,9 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-export const lightObstacles = ['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'] as const;
-export const heavyObstacles = ['jersey-barrier', 'wall', 'truck'] as const;
-export type ObstacleKind = (typeof lightObstacles)[number] | (typeof heavyObstacles)[number];
+const lightObstacles = ['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'] as const;
+const heavyObstacles = ['jersey-barrier', 'wall', 'truck'] as const;
+type ObstacleKind = (typeof lightObstacles)[number] | (typeof heavyObstacles)[number];
 interface Obstacle {
   entity: EntitySnapshot;
   collider: RAPIER.Collider;
