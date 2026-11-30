@@ -86,3 +86,32 @@ Open: war-waves L4 (both tiers now identical) war-3: armored id 322 stands at (-
 A wire-point slide to a visible spot made it far worse (bodies stacked at the NW corner (-39.2, -18) in every wave) and was reverted.
 Frame (HIGH, line-1, ~46 s): courier at 1/100 HP in a tight crowd with ~4 standing butchers around her — the slow 900 HP butchers
 outlive the rest, so the standing crowd still skews to chefs even with 1 in 20 offers.
+
+## Round 4
+
+1. L4-06 floors scaled ×0.67 with the PO's −33 % (orchestrator 2026-11-30): first breach ≥ 27, plaza floor ≥ 18 (doc, evaluate.ts, threat criteria/proof).
+2. Opening chefs: until line 1 falls at most one butcher (living or recoverable) exists; arrival/encounter draws drop the butcher while
+   one is up. Max living butchers in the opening (seed 1, complete): 1 (before: 2+, frame showed ~4 near the courier).
+3. Straggler fixed generically in `InfectedSystem.seek`: a seeker out of straight sight of its target that has not moved 0.3 m in 2 s
+   gets one private route search (4000 expansions), independent of the shared per-tick budget.
+   With one gameplay path, the old HIGH breach crossing left 3–6 bodies at the west wire (l4-contact); breach cohorts now stage
+   through the walkable mouth on both tiers (the former LOW routing) and re-aim at the moving hold only once inside the wire.
+4. After the fire change: L4-14 live fires 4 / windows 11–12 PASS; burning vehicles 3 (cars at (16,14), (−30,43), (−60,20); the
+   route-corner car no longer burns). Vehicle fixtures l4-parked PASS 5.7 cm, l4-tank PASS 3.2 cm. l4-contact remote PASS.
+
+| clause | HIGH | LOW |
+|---|---|---|
+| L4-04 living cap 55 | PASS 55 | PASS 55 |
+| L4-06 first breach (≥ 27) | 44 | 43 |
+| L4-06 plaza floor (≥ 18) | 34 | 20 |
+| L4-07 standing first attack (≤ 10 s) | 9.33 s | **10.33 s FAIL** |
+| L4-07 standing reach (≥ 90 %) | 94.9 % | 93.5 % |
+| L4-07 complete reach (known FAIL; main 78.9 / 80.5) | 66.0 % | 52.1 % |
+| G-22 opening cohort | PASS | PASS |
+| L4-08 Alphas | 5 | 5 |
+
+Nightly war-waves + alarm invariants L4 high/low: PASS (main high PASS). qa:threat L3,L4,L7,L8: L3/L7/L8 0 flags; L4 passive first
+attack 10.33 s (FIRST_ATTACK_OVER_10_SECONDS) — across round-3/4 variants 9.33–10.33 s.
+Frame (HIGH, line-1, zoom 1.5 per log, ~46 s): courier at 50/100 HP in the middle with the corgi; the living crowd is packed north
+around the soldiers at the light tower, one standing butcher in it; the foreground is mostly bodies on the ground. Fewer standing
+infected near her than in rounds 1–3.
