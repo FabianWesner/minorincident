@@ -13,9 +13,11 @@ import type { L2State } from './types';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, Point } from '../npc/types';
 import type { CoverWall } from '../combat/HitQuery';
+import { ringSearch, ticks } from '../../core/maths';
+import { spawnCorpse } from './kit/props';
+import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from './kit/relief';
+import { doorUsable, recordEmergence, SlotReservation } from './kit/emergence';
 
-const TICKS = 60,
-  ticks = (s: number) => Math.round(s * TICKS);
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
 const ESCAPE_PREPARE_M = 12,
@@ -93,7 +95,7 @@ const SHOUTS: readonly (readonly ['arrived' | 'exit' | 'doors', number, 'crew' |
  */
 export class LevelTwoRescue {
   private readonly walls = new Map<string, number>();
-  private reservedArrivals = 0;
+  private readonly arrivalSlots = new SlotReservation(() => this.world.infected?.director);
   private driver: L2TruckDrive | null = null;
   private route: { pts: Point[]; cum: number[]; length: number } | null = null;
   private readonly alarmDelayTicks: number;
@@ -123,19 +125,16 @@ export class LevelTwoRescue {
   /** Pending arrivals own slots before bites. A later encounter reserves its
    * quota only once queued, so the rescue still has room for systemic turns. */
   private reserveArrivals(): void {
-    const ai = this.world.infected!;
     // The finite market alarm owns its slots before ambient street arrivals or bites fill the cap.
     let count = this.s.doorsOpenAt
       ? Math.max(0, this.s.ambush.filter(a => !a.id).length - this.firefighterTurnReserve())
       : l2.rescue.ambushDoors.reduce((n, [, size]) => n + size, 0);
     count += this.s.pending.filter(q => q.id === 0 && q.door.startsWith('l2-route-edge-')).length;
     if (this.s.escapeSpawned) for (const q of this.s.pending) if (q.id === -2) count++;
-    ai.director.reserved += count - this.reservedArrivals;
-    this.reservedArrivals = count;
+    this.arrivalSlots.hold(count);
   }
   dispose(): void {
-    if (this.world.infected) this.world.infected.director.reserved -= this.reservedArrivals;
-    this.reservedArrivals = 0;
+    this.arrivalSlots.release();
   }
   /** Nearest point with `r` clearance (ring search, 0.5 m steps up to 6 m). */
   private snap(p: Point, r = 0.4): Point {
@@ -318,22 +317,14 @@ export class LevelTwoRescue {
     const o = this.outbreak();
     for (const d of l2Dressing)
       if (d.entity && d.kind === 'corpse') {
-        const p = this.snap({ x: d.x, z: d.z }, 0.35),
-          id = o.spawnPedestrian(p, { model: d.assetId, yaw: d.yaw, schedule: this.schedule(p, p) }),
-          e = this.world.entities.get(id)!;
-        e.civilian!.state = 'finished';
-        e.civilian!.entered = this.world.tick - 600;
-        e.appearance!.handProp = null;
+        const p = this.snap({ x: d.x, z: d.z }, 0.35);
+        spawnCorpse(this.world, o, p, { model: d.assetId, yaw: d.yaw, schedule: this.schedule(p, p) });
       }
     // Campaign continuity: the pedestrians who died in this run's L1 still lie where they fell (src/levels/continuity.ts).
     for (const body of this.world.aftermath?.bodies ?? [])
       if (clearOfL2Script(body)) {
-        const p = this.snap({ x: body.x, z: body.z }, 0.35),
-          id = o.spawnPedestrian(p, { model: body.model, tint: body.tint, yaw: body.yaw, schedule: this.schedule(p, p) }),
-          e = this.world.entities.get(id)!;
-        e.civilian!.state = 'finished';
-        e.civilian!.entered = this.world.tick - 600;
-        e.appearance!.handProp = null;
+        const p = this.snap({ x: body.x, z: body.z }, 0.35);
+        spawnCorpse(this.world, o, p, { model: body.model, tint: body.tint, yaw: body.yaw, schedule: this.schedule(p, p) });
       }
   }
   /** Every trapped civilian panics inside the market, then leaves through the forced doors. */
@@ -575,13 +566,7 @@ export class LevelTwoRescue {
   private offRoute(p: Point): Point {
     if (!this.nearRoute(p)) return p;
     const nav = this.world.infected!.nav;
-    for (let d = 1; d <= 14; d++)
-      for (let k = 0; k < 16; k++) {
-        const x = p.x + Math.cos((k * Math.PI) / 8) * d,
-          z = p.z + Math.sin((k * Math.PI) / 8) * d;
-        if (!this.nearRoute({ x, z }) && nav.clear(x, z, 0.4)) return { x, z };
-      }
-    return p;
+    return ringSearch(p, { from: 1, to: 14, step: 1 }, q => !this.nearRoute(q) && nav.clear(q.x, q.z, 0.4)) ?? p;
   }
   /** Continuous, right-lane curved motion shared with the isolated Scene Lab QA. */
   private ride(): void {
@@ -862,19 +847,14 @@ export class LevelTwoRescue {
       // Route corners use the director's normal 18 m exclusion: a courier waiting at the truck
       // is only 22 m from the first corner. The full silhouette must still be outside the frame.
       const exclusionM = q.door.startsWith('l2-route-edge-') ? 18 : 25;
-      if (!ai.director.offscreen(a) || Math.hypot(a.x - p.x, a.z - p.z) < exclusionM) continue;
+      if (!doorUsable(ai.director, a, p, exclusionM)) continue;
       const cluster = q.id === -2,
         id = this.emerge(q.door, q.home, q.home);
       if (!id) {
         if (ai.director.count >= ai.director.cap) break;
         continue;
       }
-      const e = world.entities.get(id)!;
-      q.id = id;
-      q.at = world.tick;
-      q.x = e.transform.x;
-      q.z = e.transform.z;
-      q.seen = !ai.director.offscreen(e.transform);
+      recordEmergence(world, q, id);
       spawned++;
       (cluster ? s.clusterIds : s.escapeIds).push(id);
     }
@@ -1145,7 +1125,7 @@ export class LevelTwoRescue {
       }
     }
     if (this.mercyDue) this.mercy();
-    this.calmCheckpoint(player);
+    takeCalmCheckpoints(this.world, this.s, player, l2.mercy, id => this.mission.requestCheckpoint(id));
     // The bridge receives a horde on arrival, even when the courier used the riverside bypass.
     // A fixed event position draws the approach group; ordinary sight still chooses every human target.
     const bridge = this.anchor('l2-gate');
@@ -1434,7 +1414,7 @@ export class LevelTwoRescue {
         { x: l2.checkpoint.gateX + 1, z: player.transform.z },
       )
     ) {
-      // L2-15: the slam must not depenetrate a pursuer pressed against the gate
+      // The slam must not depenetrate a pursuer pressed against the gate
       // through the new collider to the protected side (one infected crossed
       // inside in the closure tick). Clear living bodies out of the gate strip
       // before the colliders exist, on the same relocation contract as the
@@ -1506,24 +1486,13 @@ export class LevelTwoRescue {
    * PO 10-09 (as L3): the escape and cluster checkpoints used to be saved the moment the break-away began, with the horde on the courier's heels,
    * so every death respawned her into the same scrum. They now wait for a calm moment: nothing alive within `calmM` and health >= `calmHealth`.
    */
-  private calmCheckpoint(player: EntitySnapshot): void {
-    const s = this.s,
-      w = this.world;
-    if (!s.cpWait?.length || w.tick % 10 !== 0) return;
-    const p = player.transform;
-    if (
-      player.health.current <= 0 ||
-      player.health.current < player.health.max * l2.mercy.calmHealth ||
-      w.infected!.active.some(e => e.health.current > 0 && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < l2.mercy.calmM)
-    )
-      return;
-    const ids = s.cpWait;
-    s.cpWait = [];
-    for (const id of ids) this.mission.requestCheckpoint(id);
-  }
   /** Death-loop relief (data: `l2.mercy`), applied on the first tick after a respawn. */
   private mercyDue = false;
-  private readonly respawns: Record<string, number> = {};
+  private readonly respawnRelief = new RespawnRelief(l2.mercy);
+  /** Share of the infected spared at this respawn (`l2.mercy`). */
+  private relief(): number {
+    return this.respawnRelief.fraction(this.mission.state.checkpoint ?? 'start');
+  }
   private mercy(): void {
     this.mercyDue = false;
     const { world } = this.mission,
@@ -1533,10 +1502,6 @@ export class LevelTwoRescue {
     if (frac <= 0 || !ai) return;
     const p = world.entities.get(1)!.transform;
     const distance = (e: EntitySnapshot) => Math.hypot(e.transform.x - p.x, e.transform.z - p.z);
-    const thin = <T>(items: T[], remove: (item: T) => void) =>
-      items.forEach((item, i) => {
-        if (Math.floor((i + 1) * frac) > Math.floor(i * frac)) remove(item);
-      });
     // Recovering bodies keep cap slots too. Remove the closest share so repeated
     // retries open breathing room instead of leaving a dense inner ring by ID order.
     const nearby = [...ai.active].filter(
@@ -1546,24 +1511,18 @@ export class LevelTwoRescue {
       nearby.sort((a, b) => distance(a) - distance(b) || a.id - b.id);
       for (const e of nearby.slice(0, Math.floor(nearby.length * frac))) ai.release(e);
     } else
-      thin(
+      thinEvenly(
+        frac,
         nearby.sort((a, b) => a.id - b.id),
         e => ai.release(e),
       );
     // The doors ambush still waiting behind its doors thins too.
-    thin(
+    thinEvenly(
+      frac,
       s.ambush.filter(a => !a.id),
       a => {
         a.id = -1;
       },
-    );
-  }
-  /** Share of the infected spared at this respawn: grows by `stepFrac` per respawn at the same checkpoint from the `fromDeaths`-th on. */
-  private relief(): number {
-    const m = l2.mercy;
-    return Math.max(
-      0,
-      Math.min(m.maxFrac, m.stepFrac * ((this.respawns[this.mission.state.checkpoint ?? 'start'] ?? 0) - m.fromDeaths + 1)),
     );
   }
   /** Checkpoint restore: shift the timeline, re-seat or re-park the truck, rebuild the walls from state. */
@@ -1573,10 +1532,7 @@ export class LevelTwoRescue {
     this.reserveArrivals();
     this.world.infected!.director.strict = true;
     this.mercyDue = true;
-    {
-      const id = this.mission.state.checkpoint ?? 'start';
-      this.respawns[id] = (this.respawns[id] ?? 0) + 1;
-    }
+    this.respawnRelief.count(this.mission.state.checkpoint ?? 'start');
     for (const key of [
       'alarmAt',
       'departAt',

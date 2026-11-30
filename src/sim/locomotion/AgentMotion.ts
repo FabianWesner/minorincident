@@ -4,7 +4,7 @@ import { l2 } from '../../data/l2';
 import { l5 } from '../../data/l5';
 import { l7Departure } from '../../data/l7';
 import { FIXED_DT } from '../../core/Clock';
-import { SimPhase } from '../../core/EventBus';
+import { SimPhase, TickSlot } from '../../core/SimPhase';
 import type { NavGrid } from '../ai/NavGrid';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
@@ -12,14 +12,15 @@ import { angleDelta, faceMotion, motionLimits, motionResponse, resetResponse, re
 import { idleEligible, idleLookYaw, responseScale } from '../outbreak/groupNature';
 import { Status } from '../combat/Status';
 import { followerInCombat, l5CatchUp } from '../outbreak/Survivors';
+import { isLiveInfected } from '../../core/liveInfected';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */
 /** Calm followers track the courier's own (already limited) pace closely. */
-export const followerTracking = { acceleration: 12, jerk: 300, omega: 20 } as const;
+const followerTracking = { acceleration: 12, jerk: 300, omega: 20 } as const;
 // Keep the calm party responsive without overshooting its moving slots.
-// L5 (G-13/L5-08): the courier turns at 36 m/s²; a 12 m/s² follower lost up to
+// L5: the courier turns at 36 m/s²; a 12 m/s² follower lost up to
 // 3 m of its slot in every street corner, which a 1.05x catch-up cannot win back.
-export const l5FollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } as const;
+const l5FollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } as const;
 /** Mission catch-up/boarding keeps its authored response. Ordinary following retains
  * individual temperament; it must not dilute an urgent controller's steering limits. */
 export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<typeof respond>[3] {
@@ -193,7 +194,7 @@ export function installAgentMotion(world: SimWorld): void {
           if (e.infected?.state === 'attack') e.transform.yaw = yaw;
         }
     },
-    SimPhase.missions + 0.5,
+    TickSlot.agentResponse,
   );
   world.events.on(
     'sim.tick',
@@ -224,10 +225,7 @@ export function installAgentMotion(world: SimWorld): void {
                 ? followerInCombat(world, e)
                 : world.infected!.active.some(
                     o =>
-                      o.health.current > 0 &&
-                      !o.hidden &&
-                      !o.infected?.hidden &&
-                      !o.infectionRise &&
+                      isLiveInfected(o) &&
                       ((Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) <= 14 &&
                         world.infected!.nav.visible(e.transform, o.transform, 0)) ||
                         (Math.hypot(o.transform.x - player.transform.x, o.transform.z - player.transform.z) <= 18 &&
@@ -251,7 +249,7 @@ export function installAgentMotion(world: SimWorld): void {
           groundAgent(world, e);
         }
     },
-    SimPhase.cleanup + 0.5,
+    TickSlot.followerClamp,
   );
   // Facing is part of the long physical footprint and must precede the final contact transaction.
   world.events.on(
@@ -286,10 +284,7 @@ export function installAgentMotion(world: SimWorld): void {
         const aiming =
           !!a &&
           !!target?.infected &&
-          target.health.current > 0 &&
-          !target.hidden &&
-          !target.infected.hidden &&
-          !target.infectionRise &&
+          isLiveInfected(target) &&
           e.civilian?.story?.clip === 'shoot' &&
           world.tick >= (a.reloadUntil ?? 0) &&
           Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <=
@@ -310,7 +305,7 @@ export function installAgentMotion(world: SimWorld): void {
         }
       }
     },
-    SimPhase.cleanup + 0.6,
+    TickSlot.facing,
   );
   world.events.on(
     'sim.tick',
@@ -404,7 +399,7 @@ export function installAgentMotion(world: SimWorld): void {
             }
           }
     },
-    SimPhase.cleanup + 1,
+    TickSlot.motionPublish,
   );
 }
 
@@ -429,7 +424,7 @@ export function yieldsTo(e: EntitySnapshot): boolean {
   return e.id === 1 || (!e.companion && courierFollower(e));
 }
 
-/** r12-group: a resting follower records when it came to rest and, once settled, looks around
+/** A resting follower records when it came to rest and, once settled, looks around
  * (toward threats, the courier, a neighbour or a personal glance) instead of freezing in its last walking yaw. */
 function idleSurvivor(world: SimWorld, e: EntitySnapshot): void {
   const s = e.civilian!.survivor!,

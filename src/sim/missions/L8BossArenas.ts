@@ -22,6 +22,7 @@ import type { EntitySnapshot } from '../world/types';
 import { actorRadius } from '../world/SolidRegistry';
 import type { Mission } from './Mission';
 import { requireClearPoint } from './missionHelpers';
+import { dist } from '../../core/maths';
 
 export interface L8ArenaState {
   id: L8BossId;
@@ -33,7 +34,7 @@ export interface L8ArenaState {
   nextAt: number;
   cycle: number;
   wallHits: number;
-  /** L8-11: no close-range follow-up (zebra rear kick, elephant swipe) before this tick. */
+  /** No close-range follow-up (zebra rear kick, elephant swipe) before this tick. */
   graceAt?: number;
   ledgeAt?: number;
   /** PO 11-30: the elephant has been moved to its yard pocket (visible before its fight). */ housed?: boolean;
@@ -51,11 +52,10 @@ export interface L8ArenaState {
   /** First tick the courier stood inside the enclosure while no animal had turned yet. */
   zoneAt?: number;
 }
-const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Arena state belongs to the L8 checkpoint seam. Turns retain the original healthy animal's entity ID. */
 export class L8BossArenas {
   private readonly gateStates = new Map<string, boolean>();
-  /** L8-11: tick since which a live arena animal has stood outside its shut enclosure. */
+  /** Tick since which a live arena animal has stood outside its shut enclosure. */
   private readonly strays = new Map<number, number>();
   constructor(private readonly mission: Mission) {}
   private get w() {
@@ -201,7 +201,7 @@ export class L8BossArenas {
     this.w.solids.setBarrier(id, closed ? wall : null);
     this.w.events.emit({ type: 'world.blocker.changed', tick: this.w.tick, id: navId, blocked: closed, wall });
   }
-  /** L8-11: a landed gorilla hit (any source, thrown props included) gives the courier 2.5 s before its next move. */
+  /** A landed gorilla hit (any source, thrown props included) gives the courier 2.5 s before its next move. */
   courierHit(sourceId: number): void {
     const house = this.state.find(a => a.id === 'gorilla');
     const from = this.w.entities.get(sourceId)?.infected?.arenaBoss?.arena;
@@ -261,8 +261,8 @@ export class L8BossArenas {
       const routeOpen = previous ? previous.phase === 3 : !!this.mission.l8!.state.sealedAt;
       const stage = l8Route.find(r => r.id === arena.id)!,
         inZone = inRect(player.transform, stage.zone);
-      // r42-arenas: the gorilla house starts the fight only once she is well inside (not from the doorway, where the MG deleted it in 4 s).
-      const deep = inZone && (!stage.depth || !stage.entry || distance(player.transform, stage.entry) >= stage.depth);
+      // The gorilla house starts the fight only once she is well inside (not from the doorway, where the MG deleted it in 4 s).
+      const deep = inZone && (!stage.depth || !stage.entry || dist(player.transform, stage.entry) >= stage.depth);
       const entryGate = stage.entry ?? (arena.id === 'elephant' ? l8EncounterGates.elephantEntry : undefined);
       const cast = this.mission.l8!.state;
       const followers = [
@@ -301,7 +301,7 @@ export class L8BossArenas {
           bull.health.current > 0 &&
           !bull.emerging &&
           !bull.infectionRise &&
-          distance(player.transform, { x: 89, z: 42 }) > 40 &&
+          dist(player.transform, { x: 89, z: 42 }) > 40 &&
           w.solids.relocate(bull, { x: 89, z: 42, y: 0.7 }, 'l8.elephant-yard-pen', 2)
         ) {
           arena.housed = true;
@@ -332,7 +332,7 @@ export class L8BossArenas {
           w.infected!.pursueTarget(carrier.id, victim.id);
           carrier.infected.arenaCarrier = victim.id;
         }
-        if (distance(carrier.transform, victim.transform) < 1.8 && victim.civilian!.state !== 'grabbed')
+        if (dist(carrier.transform, victim.transform) < 1.8 && victim.civilian!.state !== 'grabbed')
           w.npcs!.civilians.outbreak!.grab(victim, carrier);
       }
       const live = arena.ids.map(id => w.entities.get(id)).filter((e): e is EntitySnapshot => !!e?.infected && e.health.current > 0);
@@ -347,7 +347,7 @@ export class L8BossArenas {
         this.cleared(arena);
         continue;
       }
-      // r33-l8route: the fight starts when the courier steps into the enclosure (the next one on the route), never from a distance. An animal that no
+      // The fight starts when the courier steps into the enclosure (the next one on the route), never from a distance. An animal that no
       // tunnel runner could reach through the closed gates turns the moment the courier is among them.
       if (
         arena.phase === 0 &&
@@ -369,7 +369,7 @@ export class L8BossArenas {
         arena.startedAt = w.tick;
         arena.nextAt = w.tick + 90;
         arena.armed = false;
-        // r42-arenas: the gorilla opens with a charge-and-pound (cycle 3), not a roar from across the house.
+        // The gorilla opens with a charge-and-pound (cycle 3), not a roar from across the house.
         if (arena.id === 'gorilla') {
           arena.cycle = 2;
           arena.nextAt = w.tick + 20;
@@ -379,7 +379,7 @@ export class L8BossArenas {
           // preserve the turned animal's entity and health for the whole fight.
           const elephant = live[0]!;
           const breached =
-            distance(elephant.transform, { x: 89, z: 42 }) <= 8 ||
+            dist(elephant.transform, { x: 89, z: 42 }) <= 8 ||
             w.solids.relocate(elephant, { x: 89, z: 42, y: 0.7 }, 'l8.elephant-wall-breach', 2);
           if (breached) {
             elephant.emerging = true;
@@ -436,7 +436,7 @@ export class L8BossArenas {
             entryGate.halfX < entryGate.halfZ
               ? Math.sign(e.transform.x - entryGate.x) !== Math.sign(def.centre.x - entryGate.x)
               : Math.sign(e.transform.z - entryGate.z) !== Math.sign(def.centre.z - entryGate.z);
-          if (!across || distance(e.transform, entryGate) > 14 || doorway(e) || e.infected!.specialAttack) {
+          if (!across || dist(e.transform, entryGate) > 14 || doorway(e) || e.infected!.specialAttack) {
             this.strays.delete(e.id);
             continue;
           }
@@ -533,7 +533,7 @@ export class L8BossArenas {
     // arena's primary carrier is also checked by update(), but additional
     // paddock attackers use this shared control path alone.
     if (
-      distance(e.transform, target.transform) < 1.8 &&
+      dist(e.transform, target.transform) < 1.8 &&
       target.civilian.state !== 'grabbed' &&
       this.w.combat!.query.visible(e.transform, target.transform, target.id)
     ) {
@@ -567,7 +567,7 @@ export class L8BossArenas {
       }
     }
     if (roofHarasser) {
-      const inArena = distance(p.transform, def.centre) <= def.radius;
+      const inArena = dist(p.transform, def.centre) <= def.radius;
       if (arena.phase > 0 && arena.phase < 3 && inArena && !boss.roof && !boss.traversal && !boss.scattered && w.tick >= boss.readyAt)
         this.traverse(e, { x: -12, y: 4.8, z: boss.slot === 2 ? 12.5 : 15.5 }, true);
       if ((!inArena || boss.scattered) && (boss.roof || boss.traversal?.roof) && (!boss.traversal || boss.traversal.roof)) {
@@ -631,8 +631,7 @@ export class L8BossArenas {
         this.walk(e, { x: def.centre.x + slot * 4, z: def.centre.z }, 2);
       } else if (victim) {
         this.walk(e, victim.transform, 3);
-        if (distance(e.transform, victim.transform) < 1.8 && victim.civilian!.state !== 'grabbed')
-          w.npcs!.civilians.outbreak!.grab(victim, e);
+        if (dist(e.transform, victim.transform) < 1.8 && victim.civilian!.state !== 'grabbed') w.npcs!.civilians.outbreak!.grab(victim, e);
       } else if (arena.id === 'elephant') {
         // r32 (PO "This guy is not doing anything"): a bull that turned before his finale paces his fence line
         // and rams it every few seconds instead of standing idle; his bar stays hidden until the fight engages.
@@ -650,7 +649,7 @@ export class L8BossArenas {
     if (p.health.current <= 0 || arena.phase === 3) return true;
     if (arena.id === 'zebra' || arena.id === 'elephant') {
       const progress = boss.motionProgress;
-      if (!progress || b.specialAttack || distance(e.transform, progress) > 0.02) boss.motionProgress = { ...e.transform, at: w.tick };
+      if (!progress || b.specialAttack || dist(e.transform, progress) > 0.02) boss.motionProgress = { ...e.transform, at: w.tick };
       else if (w.tick - progress.at >= 90 && w.tick >= (arena.id === 'elephant' ? (arena.graceAt ?? 0) : 0)) {
         // A blocked fence approach becomes a new, visible charge at the courier.
         // Never leave a large animal waiting indefinitely for its navigation goal.
@@ -672,7 +671,7 @@ export class L8BossArenas {
     }
     if (arena.id === 'monkey' && boss.slot === 6 && arena.phase === 2 && !boss.leaderEntered) {
       this.walk(e, { x: -6, z: 14 }, 6);
-      if (distance(e.transform, { x: -6, z: 14 }) < 1) boss.leaderEntered = true;
+      if (dist(e.transform, { x: -6, z: 14 }) < 1) boss.leaderEntered = true;
       else return true;
     }
     if (b.grabUntil > w.tick) {
@@ -684,7 +683,7 @@ export class L8BossArenas {
         if (
           (arena.id === 'monkey' || arena.id === 'lion') &&
           w.tick >= b.grabNextTick &&
-          distance(e.transform, p.transform) < 1.8 &&
+          dist(e.transform, p.transform) < 1.8 &&
           w.combat!.query.visible(e.transform, p.transform)
         ) {
           b.grabNextTick = w.tick + 30;
@@ -735,21 +734,21 @@ export class L8BossArenas {
       return true;
     }
     if (arena.id === 'gorilla' && this.gorillaCover(e, arena, p)) return true;
-    // L8-11: after a gorilla hit lands she gets 2.5 s before its next move starts (probe: throw then pound 1.5 s later, two pounds
+    // After a gorilla hit lands she gets 2.5 s before its next move starts (probe: throw then pound 1.5 s later, two pounds
     // 1.7 s apart, three ledge throws at 1.7 s; 3 low deaths). It prowls (or holds its shelf) meanwhile.
     if (arena.id === 'gorilla' && w.tick < (arena.graceAt ?? 0)) {
       if (!boss.roof) this.orbit(e, arena, p.transform, 3);
       return true;
     }
-    if (arena.id === 'lion' && distance(e.transform, p.transform) <= 2.8 && w.tick >= boss.readyAt && w.tick >= (arena.graceAt ?? 0)) {
+    if (arena.id === 'lion' && dist(e.transform, p.transform) <= 2.8 && w.tick >= boss.readyAt && w.tick >= (arena.graceAt ?? 0)) {
       this.start(e, 'lion.swipe', 24, 0, 2.8);
       boss.readyAt = w.tick + 210;
       return true;
     }
-    // L8-11: Hale's key beat can only fire in the first 30 ticks (LevelEightZoo); after that this opening loop re-charged her every
+    // Hale's key beat can only fire in the first 30 ticks (LevelEightZoo); after that this opening loop re-charged her every
     // ~4 s with no cooldown whenever Hale was absent or far, so it is limited to that window.
     if (arena.id === 'elephant' && !this.mission.state.states['hale-keys'] && w.tick - arena.startedAt < 30) {
-      const d = distance(e.transform, p.transform);
+      const d = dist(e.transform, p.transform);
       // Hale remains with the survivor group outside the yard; the elephant
       // commits its opening breach charge toward the courier inside.
       if (d > 10) this.walk(e, p.transform, 6);
@@ -773,14 +772,14 @@ export class L8BossArenas {
     if (boss.approach) {
       const move = boss.approach,
         radius = move === 'gorilla.roar' ? 8 : 5;
-      const gap = distance(e.transform, p.transform);
+      const gap = dist(e.transform, p.transform);
       if (gap > radius - 0.8) {
         // r39-markers (r38-vqa P2-4: 'the gorilla stayed 4.3 m away in chase for 3 min, the courier in the NE corner with her group between
         // them'): the walk to striking range is blocked by the group, so it never arrived and never struck. When it has not moved for 1.5 s
         // it strikes from where it stands if the area reaches her (the pound/roar radius, plus its 2 m body reach), and otherwise throws
         // a prop over the group (the barrage cycle); with nothing to throw it pounds regardless, so the fight always advances.
         const stuck = boss.approachProgress;
-        if (!stuck || distance(e.transform, stuck) > 0.25) boss.approachProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
+        if (!stuck || dist(e.transform, stuck) > 0.25) boss.approachProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
         else if (w.tick - stuck.at >= 90) {
           delete boss.approachProgress;
           b.path.length = 0;
@@ -821,11 +820,11 @@ export class L8BossArenas {
     if (boss.hunt) {
       const hunt = boss.hunt;
       const sprint = arena.phase === 2 ? 8 : 6.72;
-      if (distance(e.transform, hunt) > 1.2 && w.tick < hunt.until) {
+      if (dist(e.transform, hunt) > 1.2 && w.tick < hunt.until) {
         this.walk(e, hunt, hunt.flank || arena.phase === 2 ? sprint : 3.2);
         return true;
       }
-      if (distance(e.transform, p.transform) > 9) {
+      if (dist(e.transform, p.transform) > 9) {
         hunt.until = w.tick;
         this.walk(e, p.transform, sprint);
         return true;
@@ -854,7 +853,7 @@ export class L8BossArenas {
     if (boss.scavengeId) {
       if (arena.id === 'gorilla' || arena.id === 'monkey') {
         const progress = boss.scavengeProgress;
-        if (!progress || distance(e.transform, progress) > 0.25) boss.scavengeProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
+        if (!progress || dist(e.transform, progress) > 0.25) boss.scavengeProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
         else if (w.tick - progress.at >= 120) {
           // A displaced prop can leave a locally blocked route. Resume the fight
           // rather than spending the whole phase trying to walk through cover.
@@ -876,7 +875,7 @@ export class L8BossArenas {
       if (!pose) {
         delete boss.scavengeId;
         delete boss.scavengeProgress;
-      } else if (distance(e.transform, pose) > 2.4) {
+      } else if (dist(e.transform, pose) > 2.4) {
         this.walk(e, pose, arena.phase === 2 ? 5.5 : 4);
         return true;
       } else {
@@ -892,7 +891,7 @@ export class L8BossArenas {
       else {
         const pose = w.destruction!.pose(object).p,
           at = { x: pose[0], z: pose[2] };
-        if (distance(e.transform, at) > 1.6) {
+        if (dist(e.transform, at) > 1.6) {
           this.walk(e, at, 5);
           return true;
         }
@@ -904,7 +903,7 @@ export class L8BossArenas {
     // kicks (the move turns its rear to her; 36-tick windup to dodge) instead of needing her to stand exactly behind it.
     // L8-11 (PO: 'the player must have a fair chance'): each zebra kept its own 4 s kick timer, so the herd chained four kicks
     // in 4 s (100 HP, stand-and-shoot probe death at 9 m). The herd now kicks one at a time, at least 4 s apart (as one zebra did).
-    if (arena.id === 'zebra' && distance(e.transform, p.transform) < 2.4 && w.tick >= boss.readyAt && w.tick >= (arena.graceAt ?? 0)) {
+    if (arena.id === 'zebra' && dist(e.transform, p.transform) < 2.4 && w.tick >= boss.readyAt && w.tick >= (arena.graceAt ?? 0)) {
       this.start(e, 'zebra.kick', 36, 0, 2);
       boss.readyAt = w.tick + 240;
       arena.graceAt = w.tick + 240;
@@ -918,9 +917,7 @@ export class L8BossArenas {
       this.walk(e, goal, 7);
       const members = arena.ids.map(id => w.entities.get(id)).filter((v): v is EntitySnapshot => !!v?.infected && v.health.current > 0);
       const ready = members.every(v => !v.infected!.specialAttack && w.tick >= v.infected!.arenaBoss!.readyAt);
-      const aligned = members.every(
-        v => distance(v.transform, { x: lane.x + (v.infected!.arenaBoss!.slot - 1.5) * 0.95, z: goal.z }) < 1.6,
-      );
+      const aligned = members.every(v => dist(v.transform, { x: lane.x + (v.infected!.arenaBoss!.slot - 1.5) * 0.95, z: goal.z }) < 1.6);
       // A straggler at a fence must not leave the rest of the herd waiting.
       if ((ready && aligned) || w.tick - (lane.startedAt ?? w.tick) >= 90) {
         lane.staging = false;
@@ -934,8 +931,8 @@ export class L8BossArenas {
         const member = w.entities.get(id);
         return member && member.health.current > 0 && !member.infected?.arenaBoss?.roof && !member.infected?.arenaBoss?.traversal;
       }) === e.id;
-    // r31-flamingo: the flock stays home until the courier comes (it used to chase her to the plaza, where the soldiers shot it before its title showed).
-    if (arena.id === 'flamingo' && distance(p.transform, def.centre) > def.radius + 12) {
+    // The flock stays home until the courier comes (it used to chase her to the plaza, where the soldiers shot it before its title showed).
+    if (arena.id === 'flamingo' && dist(p.transform, def.centre) > def.radius + 12) {
       this.orbit(e, arena, def.centre, 5);
       return true;
     }
@@ -958,7 +955,7 @@ export class L8BossArenas {
     } else if (arena.id === 'lion' && arena.phase === 2 && boss.slot === 1 && w.tick >= boss.readyAt) {
       this.hunt(e, true);
       boss.readyAt = w.tick + 360;
-    } else if (arena.id === 'elephant' && distance(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0)) {
+    } else if (arena.id === 'elephant' && dist(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0)) {
       // PO 11-30: up close he alternates the trunk swipe with the reared stomp (leave the ring).
       if (arena.cycle % 2) this.start(e, 'elephant.swipe', 42, 0, 5.5);
       else this.start(e, 'elephant.stomp', 60, 0, 6);
@@ -972,7 +969,7 @@ export class L8BossArenas {
         w.tick >= boss.readyAt &&
         w.tick >= (arena.graceAt ?? 0) &&
         w.tick >= (arena.diveAt ?? 0) &&
-        distance(e.transform, p.transform) <= 18 &&
+        dist(e.transform, p.transform) <= 18 &&
         w.combat!.query.visible(e.transform, p.transform)
       ) {
         this.start(e, 'flamingo.dive', 36, 15, 1.1);
@@ -992,7 +989,7 @@ export class L8BossArenas {
       b = e.infected!;
     const mark = boss.hpMark;
     if (!mark || w.tick - mark.at > 90) boss.hpMark = { hp: e.health.current, at: w.tick };
-    const gap = distance(e.transform, p.transform);
+    const gap = dist(e.transform, p.transform);
     if (boss.cover) {
       const c = boss.cover;
       if (w.tick >= c.until || gap < 3) {
@@ -1002,7 +999,7 @@ export class L8BossArenas {
         boss.hpMark = { hp: e.health.current, at: w.tick };
         return false;
       }
-      if (distance(e.transform, c) > 1) {
+      if (dist(e.transform, c) > 1) {
         this.walk(e, c, 8.5);
         c.hold = w.tick;
         return true;
@@ -1026,10 +1023,8 @@ export class L8BossArenas {
           [0, 3.2],
         ].map(([ox, oz]) => ({ x: o.home.p[0] + ox, z: o.home.p[2] + oz })),
       )
-      .filter(c => !w.combat!.query.shotVisible(p.transform, { ...c, y: 0.7 }) && distance(c, p.transform) > 5)
-      .sort(
-        (a, c) => distance(p.transform, a) + 0.3 * distance(e.transform, a) - distance(p.transform, c) - 0.3 * distance(e.transform, c),
-      );
+      .filter(c => !w.combat!.query.shotVisible(p.transform, { ...c, y: 0.7 }) && dist(c, p.transform) > 5)
+      .sort((a, c) => dist(p.transform, a) + 0.3 * dist(e.transform, a) - dist(p.transform, c) - 0.3 * dist(e.transform, c));
     if (!spots.length) {
       boss.coverAt = w.tick + 240;
       return false;
@@ -1047,7 +1042,7 @@ export class L8BossArenas {
       return (
         e?.infected &&
         e.health.current > 0 &&
-        distance(e.transform, p.transform) <= 32 &&
+        dist(e.transform, p.transform) <= 32 &&
         (w.combat!.query.visible(e.transform, p.transform) || w.infected!.hearing.hears(e, p.transform, 1))
       );
     });
@@ -1069,7 +1064,7 @@ export class L8BossArenas {
     const p = this.w.entities.get(1)!.transform,
       t = arena.track;
     if (!t)
-      return this.w.combat!.query.visible(e.transform, p) && distance(e.transform, p) <= 32
+      return this.w.combat!.query.visible(e.transform, p) && dist(e.transform, p) <= 32
         ? { x: p.x, z: p.z }
         : { x: e.transform.x + Math.cos(e.transform.yaw) * 6, z: e.transform.z - Math.sin(e.transform.yaw) * 6 };
     if (this.w.tick - t.at > 2) return { x: t.x, z: t.z };
@@ -1088,7 +1083,7 @@ export class L8BossArenas {
       const lanes = live
         .filter(bird => !bird.infected!.specialAttack)
         .map(bird => {
-          const target = this.predict(bird, Math.min(2.5, 0.6 + distance(bird.transform, p.transform) / 17), arena);
+          const target = this.predict(bird, Math.min(2.5, 0.6 + dist(bird.transform, p.transform) / 17), arena);
           const dx = target.x - bird.transform.x,
             dz = target.z - bird.transform.z,
             length = Math.hypot(dx, dz) || 1;
@@ -1111,7 +1106,7 @@ export class L8BossArenas {
       // PO 2026-11-30 ('far too weak and boring. Doesn't make any special moves'): the climax cycles charge, trumpet and stomp.
       // Trumpet (0.8 s, trunk up): calls the infected of the yard to her and two runners through the nearest broken gate.
       // Stomp (1 s rear-up, 6 m ring): radial shockwave, 30 HP and a short knockdown; from afar it is a charge instead.
-      const d = distance(e.transform, this.w.entities.get(1)!.transform),
+      const d = dist(e.transform, this.w.entities.get(1)!.transform),
         turn = arena.cycle % 3;
       if (turn === 1) this.start(e, 'elephant.trumpet', 48, 0, 0);
       else if (turn === 2 && d <= 9) this.start(e, 'elephant.stomp', 60, 0, 6);
@@ -1122,18 +1117,17 @@ export class L8BossArenas {
           ? this.w.destruction?.objects
               .filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed)
               .sort(
-                (a, b) =>
-                  distance(e.transform, { x: a.home.p[0], z: a.home.p[2] }) - distance(e.transform, { x: b.home.p[0], z: b.home.p[2] }),
+                (a, b) => dist(e.transform, { x: a.home.p[0], z: a.home.p[2] }) - dist(e.transform, { x: b.home.p[0], z: b.home.p[2] }),
               )[0]
           : undefined;
       if (arena.cycle % 4 === 1) e.infected!.arenaBoss!.approach = 'gorilla.roar';
-      // L8-11: a ledge visit is at most two telegraphed throws (it was three, and a static courier on the floor could barely hit back),
+      // A ledge visit is at most two telegraphed throws (it was three, and a static courier on the floor could barely hit back),
       // and the climb waits for its 10 s floor time after the last visit.
       else if (arena.cycle % 4 === 2 && this.w.tick >= (arena.ledgeAt ?? 0)) {
         e.infected!.arenaBoss!.ledgeThrow = true;
         e.infected!.arenaBoss!.barrage = 2;
-      } else if (distance(e.transform, this.w.entities.get(1)!.transform) < 3.8) this.start(e, 'gorilla.grab-slam', 42, 0, 2.8);
-      else if (distance(e.transform, this.w.entities.get(1)!.transform) < 5 && this.w.infected!.props.nearestObject(e, 25, true)) {
+      } else if (dist(e.transform, this.w.entities.get(1)!.transform) < 3.8) this.start(e, 'gorilla.grab-slam', 42, 0, 2.8);
+      else if (dist(e.transform, this.w.entities.get(1)!.transform) < 5 && this.w.infected!.props.nearestObject(e, 25, true)) {
         e.infected!.arenaBoss!.barrage = 3;
         this.scavenge(e);
       } else if (pillar) e.infected!.arenaBoss!.smashId = pillar.id;
@@ -1168,7 +1162,7 @@ export class L8BossArenas {
     }
   }
   /** PO 2026-11-30: one monkey at a time picks up debris inside the pen and lobs it at the nearest waiting survivor (8 HP and a short
-   * knockdown on a survivor; the lob arcs over the fence and the gate barrier). The animal never leaves the pen (L8-06). */
+   * knockdown on a survivor; the lob arcs over the fence and the gate barrier). The animal never leaves the pen. */
   private lobAtGroup(arena: L8ArenaState, candidates: EntitySnapshot[]): EntitySnapshot | undefined {
     const w = this.w,
       stage = l8Route.find(r => r.id === arena.id)!,
@@ -1184,12 +1178,12 @@ export class L8BossArenas {
           !f.infection &&
           f.passengerOf === undefined &&
           !inRect(f.transform, stage.zone) &&
-          distance(f.transform, gate) <= 14,
+          dist(f.transform, gate) <= 14,
       )
-      .sort((a, b) => distance(a.transform, gate) - distance(b.transform, gate) || a.id - b.id);
+      .sort((a, b) => dist(a.transform, gate) - dist(b.transform, gate) || a.id - b.id);
     const thrower = candidates
       .filter(c => !c.infected!.arenaBoss!.scavengeId && w.infected!.props.nearestObject(c, 25))
-      .sort((a, b) => distance(a.transform, gate) - distance(b.transform, gate) || a.id - b.id)[0];
+      .sort((a, b) => dist(a.transform, gate) - dist(b.transform, gate) || a.id - b.id)[0];
     if (!group.length || !thrower) return undefined;
     thrower.infected!.arenaBoss!.throwAt = { id: group[0].id, x: group[0].transform.x, z: group[0].transform.z };
     this.scavenge(thrower);
@@ -1217,7 +1211,7 @@ export class L8BossArenas {
           cd = Math.hypot(cx, cz) || 1;
         return { x: x + (cx / cd) * 2, z: z + (cz / cd) * 2 };
       });
-      at = covers.sort((a, b) => distance(e.transform, a) - distance(e.transform, b))[0];
+      at = covers.sort((a, b) => dist(e.transform, a) - dist(e.transform, b))[0];
     }
     e.infected!.arenaBoss!.hunt = { ...at, until: this.w.tick + (flank ? 150 : 120), flank };
     if (!flank) this.announce('A low growl behind the rocks — watch for the pounce.');
@@ -1244,12 +1238,12 @@ export class L8BossArenas {
       boss.roof = t.roof;
       e.infected!.perched = t.roof;
       delete boss.traversal;
-      // c8-D1: the descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
+      // The descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
       // for minutes. Settle on the nearest clear floor instead.
       if (!t.roof) this.w.solids.relocate(e, { x: t.to.x, y: 0.7, z: t.to.z }, 'l8.gorilla-landing', 6);
     }
   }
-  /** c8-D1: a body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
+  /** A body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
    * with a free line toward the courier, at most 4.5 m away, so the fight always advances. */
   private unwedge(e: EntitySnapshot, goal: { x: number; z: number }): boolean {
     const w = this.w,
@@ -1320,7 +1314,7 @@ export class L8BossArenas {
       }
       delete e.infected!.arenaBoss!.throwAt;
     }
-    const predicted = throwAt ?? this.predict(e, Math.min(2.5, windup / 60 + distance(e.transform, p.transform) / speed), arena);
+    const predicted = throwAt ?? this.predict(e, Math.min(2.5, windup / 60 + dist(e.transform, p.transform) / speed), arena);
     const target = { id: throwAt?.id ?? 1, x: predicted.x, z: predicted.z };
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
@@ -1406,7 +1400,7 @@ export class L8BossArenas {
       return;
     }
     if (a.move === 'gorilla.grab-slam') {
-      const d = distance(e.transform, p.transform),
+      const d = dist(e.transform, p.transform),
         dot = ((p.transform.x - e.transform.x) * a.area.dx + (p.transform.z - e.transform.z) * a.area.dz) / (d || 1);
       if (d <= a.area.radius && dot > 0.45) this.hit(e, boss.enraged ? 72 : 54, 150);
       this.recover(e, 150);
@@ -1416,7 +1410,7 @@ export class L8BossArenas {
       // A dive has one damaging outbound lane. Its return is a visible flight
       // to this bird's lit pad, never another pass through the courier.
       const landing = l8FlamingoLanding(boss.slot);
-      if (distance(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300) this.recover(e, 120);
+      if (dist(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300) this.recover(e, 120);
       else this.walk(e, landing, 6);
       return;
     }
@@ -1426,7 +1420,7 @@ export class L8BossArenas {
     }
     if (a.move === 'elephant.trumpet') {
       for (const o of w.infected!.active)
-        if (o.health.current > 0 && !o.infected!.arenaBoss && !o.hidden && distance(o.transform, e.transform) <= 30)
+        if (o.health.current > 0 && !o.infected!.arenaBoss && !o.hidden && dist(o.transform, e.transform) <= 30)
           w.infected!.pursueTarget(o.id, 1);
       for (let n = 0; n < (w.infected!.director.tier === 'low' ? 1 : 2); n++) this.mission.l8!.arenaCarrier(1);
       this.announce('The elephant trumpets — the infected are coming!');
@@ -1438,7 +1432,7 @@ export class L8BossArenas {
         const object = w.destruction?.objects.find(o => o.id === boss.smashId);
         if (
           object &&
-          distance(e.transform, { x: object.home.p[0], z: object.home.p[2] }) <= 1.8 &&
+          dist(e.transform, { x: object.home.p[0], z: object.home.p[2] }) <= 1.8 &&
           w.destruction!.impact(object.id, 'boss.gorilla.smash', 300)
         ) {
           arena.counters++;
@@ -1493,8 +1487,8 @@ export class L8BossArenas {
       }
       return;
     }
-    const range = distance(a.area, a.destination!),
-      travelled = distance(e.transform, a.area);
+    const range = dist(a.area, a.destination!),
+      travelled = dist(e.transform, a.area);
     const speed =
       arena.id === 'elephant'
         ? arena.phase === 2
@@ -1544,7 +1538,7 @@ export class L8BossArenas {
       clear = 0;
     const leap = arena.id === 'lion' && (a.move === 'lion.pounce' || a.move === 'lion.flank');
     if (leap) {
-      // r32: the pounce lands with the muzzle at the courier (same contact rule as the shared pounce), not through her.
+      // The pounce lands with the muzzle at the courier (same contact rule as the shared pounce), not through her.
       const px = p.transform.x - e.transform.x,
         pz = p.transform.z - e.transform.z,
         along = px * a.area.dx + pz * a.area.dz,
@@ -1555,7 +1549,7 @@ export class L8BossArenas {
     w.solids.wrote(e, 'l8.arena-special');
     e.transform.x += a.area.dx * clear;
     e.transform.z += a.area.dz * clear;
-    // r32: a real leap arc (0.8 m at mid-flight) for the lion's pounce; the renderer poses the body over it.
+    // A real leap arc (0.8 m at mid-flight) for the lion's pounce; the renderer poses the body over it.
     if (leap)
       e.transform.y =
         (w.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) +
@@ -1563,7 +1557,7 @@ export class L8BossArenas {
         Math.sin(Math.PI * Math.min(1, (travelled + clear) / Math.max(0.5, range))) * 0.8;
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     if (
-      distance(e.transform, p.transform) <=
+      dist(e.transform, p.transform) <=
       (leap
         ? Math.max(a.area.radius + 0.35, infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + 0.1)
         : a.area.radius + 0.35)
@@ -1595,14 +1589,13 @@ export class L8BossArenas {
       }
     }
     const landed =
-      leap &&
-      distance(e.transform, p.transform) <= infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + 0.05;
+      leap && dist(e.transform, p.transform) <= infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + 0.05;
     if (landed || clear + 0.001 < step || travelled + step >= range || w.tick - a.activeTick > (range / speed + 1) * 60) {
       if (leap) e.transform.y = (w.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
       const side = Math.abs((p.transform.x - a.area.x) * a.area.dz - (p.transform.z - a.area.z) * a.area.dx);
       const barrier = arena.id === 'elephant' && staticClear + 0.001 < step ? this.elephantBarrier(e) : undefined;
       // A near wall/truck still counts after a real lured run and sidestep; the elephant need not pass the old bait pose.
-      if (arena.id === 'elephant' && barrier && distance(e.transform, a.area) >= 1 && side > a.area.radius + 0.35) {
+      if (arena.id === 'elephant' && barrier && dist(e.transform, a.area) >= 1 && side > a.area.radius + 0.35) {
         (arena.wallContacts ??= []).push(barrier);
         arena.wallHits++;
         arena.counters++;
@@ -1748,7 +1741,7 @@ export class L8BossArenas {
     // and the slam punishes a courier who walks into it.
     const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? 12 : 7;
     const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + Math.cos(angle) * r, z: at.z + Math.sin(angle) * r };
-    this.walk(e, distance(e.transform, def.centre) > def.radius ? def.centre : target, speed);
+    this.walk(e, dist(e.transform, def.centre) > def.radius ? def.centre : target, speed);
   }
   private walk(e: EntitySnapshot, at: { x: number; z: number }, speed: number): void {
     this.w.npcs!.move(
@@ -1768,7 +1761,7 @@ export class L8BossArenas {
   }
   statusText(): string | null {
     const p = this.w.entities.get(1)!.transform;
-    const arena = this.state.find(a => a.phase > 0 && a.phase < 3 && distance(p, l8BossArenas.find(d => d.id === a.id)!.centre) < 32);
+    const arena = this.state.find(a => a.phase > 0 && a.phase < 3 && dist(p, l8BossArenas.find(d => d.id === a.id)!.centre) < 32);
     if (!arena) return null;
     const name = l8BossArenas.find(d => d.id === arena.id)!.name;
     if (arena.id === 'flamingo' && arena.phase === 2) {
@@ -1786,7 +1779,7 @@ export class L8BossArenas {
     this.gateStates.clear();
     this.updateGates();
     for (const a of this.state) {
-      // L8-11: a retry inside a live arena opens with 3 s before the next move (the gorilla used to pound her 0.3 s after the restore).
+      // A retry inside a live arena opens with 3 s before the next move (the gorilla used to pound her 0.3 s after the restore).
       if (a.phase === 1 || a.phase === 2) {
         a.nextAt = Math.max(a.nextAt + delta, this.w.tick + 180) - delta;
         a.graceAt = Math.max((a.graceAt ?? 0) + delta, this.w.tick + 180) - delta;

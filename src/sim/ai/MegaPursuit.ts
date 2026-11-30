@@ -1,5 +1,5 @@
 import { megaCueInterval } from '../../data/megaPresentation';
-import { SimPhase } from '../../core/EventBus';
+import { TickSlot } from '../../core/SimPhase';
 import { megaAlpha } from '../../data/megaAlpha';
 import { finale } from '../../data/l10Finale';
 import { Status } from '../combat/Status';
@@ -8,6 +8,7 @@ import { moveAgent } from '../locomotion/AgentMotion';
 import { NavGrid } from './NavGrid';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { dist } from '../../core/maths';
 
 /**
  * E32 §5.4 / AC10 (lane L10-S3): the one persistent Mega Alpha and its global pursuit.
@@ -23,7 +24,7 @@ import type { EntitySnapshot } from '../world/types';
  *
  * The residency query is the seam to L9-S4 streaming: `resident(x, z)` is true where collision/nav for that point is loaded.
  */
-export interface PursuitNode {
+interface PursuitNode {
   id: string;
   x: number;
   z: number;
@@ -36,7 +37,7 @@ export interface PursuitRoute {
   /** Final courier approach: close the distant gap on connected offscreen links, then resume ordinary cruise and detailed steering. */
   pressure?: { from: string; trailM: number };
 }
-export interface PursuitOptions {
+interface PursuitOptions {
   route?: PursuitRoute;
   /** L9-S4 seam: true where detailed collision/nav is loaded. Default: inside the AI nav grid and its active-district mask. */
   resident?: (x: number, z: number) => boolean;
@@ -45,7 +46,7 @@ export interface PursuitOptions {
   /** Absolute tick of the automatic introduction; null = the mission calls introduce(). Default: install tick + introduceS. */
   introduceTick?: number | null;
 }
-export type PursuitMode = 'dormant' | 'detailed' | 'close' | 'coarse' | 'recover' | 'breach' | 'dead';
+type PursuitMode = 'dormant' | 'detailed' | 'close' | 'coarse' | 'recover' | 'breach' | 'dead';
 export type PursuitBand = 'distant' | 'approaching' | 'near';
 export interface MegaPursuitState {
   /** Capture tick: restore shifts every stored tick by the checkpoint delta, like entity timers. */
@@ -70,7 +71,7 @@ export interface MegaPursuitState {
   breach: { link: string; until: number } | null;
   stuck: { level: number; since: number; sampleAt: number; x: number; z: number; noPath: number; goal: { x: number; z: number } | null };
   lastDamage: { tick: number; amount: number; sourceId: number } | null;
-  /** L10-02: true once the Mega has stood unoccluded in the widest frame; until then it closes the gap faster (megaAlpha.firstSightingSurge). */
+  /** True once the Mega has stood unoccluded in the widest frame; until then it closes the gap faster (megaAlpha.firstSightingSurge). */
   sighted?: boolean;
   /** Metres advanced while coarse (telemetry). */
   coarseM: number;
@@ -78,7 +79,6 @@ export interface MegaPursuitState {
   audio?: { next: number; step: number; index: number; last?: { x: number; z: number } };
 }
 const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const BLOCKED_COST = 1e6;
 
 export class MegaPursuit {
@@ -172,7 +172,7 @@ export class MegaPursuit {
     // Its slot is held from install, so the one introduction can never fail on a full cap.
     ai.director.reserved++;
     this.reservation = true;
-    this.stops.push(world.events.on('sim.tick', () => this.tick(), SimPhase.ai - 0.05));
+    this.stops.push(world.events.on('sim.tick', () => this.tick(), TickSlot.megaPursuit));
     this.stops.push(
       world.events.on('combat.hit', ev => {
         if (ev.type === 'combat.hit' && ev.targetId === this.state.id && ev.amount > 0)

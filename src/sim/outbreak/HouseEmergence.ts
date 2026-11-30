@@ -16,7 +16,7 @@ export const SCRIPTED_WALKER_NOTICE_M = 9;
  * AI takes over. Nobody ever appears on the yard or the pavement. Shared by LevelOneOutbreak and Scene Lab (`emerge`),
  * so the lab scene runs the game's own emergence.
  */
-export interface HouseDoor {
+interface HouseDoor {
   /** Refuge-door number at this house's gate (the house is also a flee refuge), 0 when it has none. */
   door: number;
   /** The house placement id. */
@@ -64,7 +64,7 @@ export interface HouseEmergence extends HouseDoor {
     stall?: number;
   }[];
 }
-export type LayoutDoor = Omit<HouseDoor, 'sx' | 'sz' | 'route' | 'ox' | 'oz'> & {
+type LayoutDoor = Omit<HouseDoor, 'sx' | 'sz' | 'route' | 'ox' | 'oz'> & {
   depth: number;
   width: number;
   gate: { x: number; z: number };
@@ -72,7 +72,7 @@ export type LayoutDoor = Omit<HouseDoor, 'sx' | 'sz' | 'route' | 'ox' | 'oz'> & 
 /** Scripted pace out of the door (a stumble, slower than the AI run), metres per second. */
 export const emergeSpeedMs = 1.25;
 /** Spawn depth behind the threshold: the resident is inside, out of sight, while the door swings (0.45 s). */
-export const emergeInsideM = 0.9;
+const emergeInsideM = 0.9;
 
 /**
  * Every door infected can come out of in a district layout (world metres; `origin` is the district origin): any placement
@@ -170,7 +170,7 @@ export function doorExit(
 export const doorId = (door: Pick<HouseDoor, 'door' | 'house'>) => (door.door ? `door-${door.door}` : `door-${door.house}`);
 
 /** Floor height `s` metres past the threshold (inside: the porch/hall floor), eased over 10 cm at each tread edge. */
-export function floorAt(door: Pick<HouseDoor, 'floor'>, s: number): number {
+function floorAt(door: Pick<HouseDoor, 'floor'>, s: number): number {
   const f = door.floor;
   if (!f.length) return 0;
   let y = f[0][1];

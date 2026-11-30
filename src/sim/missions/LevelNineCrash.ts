@@ -108,7 +108,7 @@ export class LevelNineCrash {
       for (const actor of saved.actors ?? []) w.entities.replace(structuredClone(actor));
       this.restore(saved);
       if (saved.chunks) w.chunks?.load(saved.chunks);
-      // r30-l9bridge: a resumed world starts at tick 0 but the saved entities carry absolute ticks (the APC's impact stall alone
+      // A resumed world starts at tick 0 but the saved entities carry absolute ticks (the APC's impact stall alone
       // froze it for 2.5 min after Continue). Rebase them as Mission.restore does for a retry.
       const delta = w.tick - saved.tick;
       for (const e of w.entities.iterate()) {

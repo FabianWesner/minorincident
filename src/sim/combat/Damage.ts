@@ -157,7 +157,7 @@ export class Damage {
       if (!(back && (target.infected.megaWeakTicks ?? 0) > 0)) amount *= 0.35;
     }
     const arena = target.infected?.arenaBoss;
-    // r31-flamingo: allies (soldiers, group) only scratch the animals, so the courier owns the boss fight and the flock is not gone before its title shows.
+    // Allies (soldiers, group) only scratch the animals, so the courier owns the boss fight and the flock is not gone before its title shows.
     if (arena && hit.actionId !== 'arena.elephant.wall') {
       const exposed = this.world.tick < arena.exposedUntil;
       // The gorilla keeps its authored 1,200 HP. Its thick hide and shorter
@@ -355,7 +355,7 @@ export class Damage {
     }
     const megaThrownFall = hit.actionId === 'infected.throw-fall' && !!source.infected?.pursuit && !!target.infected;
     if (hit.type !== 'explosive' && hit.type !== 'status' && target.faction === source.faction && !hardHit && !megaThrownFall) return 0;
-    // s178: in Simple, friendly-capable bullets never damage the courier. No path produces such a hit today
+    // In Simple, friendly-capable bullets never damage the courier. No path produces such a hit today
     // (allies only ever aim at infected and hold fire through humans, HitQuery.alliedShotClear); the guard
     // makes the no-friendly-fire rule explicit at the damage seam. Hard removes it.
     if ((hit.type === 'bullet' || hit.type === 'projectile') && target.id === 1 && !hardHit && friendlyCapable(source)) return 0;

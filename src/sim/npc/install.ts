@@ -163,9 +163,8 @@ export function rebuildNpcNavigation(world: SimWorld): void {
   const walls = world.combat!.definition.walls!;
   walls.splice(0, walls.length, ...campaignWalls(world));
   world.combat!.query.invalidate();
-  world.infected.nav.rebake(world.preparedNpcNavigation.get(world.districts.composition.tier));
-  if (world.infected.infectedNav !== world.infected.nav)
-    world.infected.infectedNav.rebake(world.preparedNpcNavigation.get(world.districts.composition.tier));
+  world.infected.nav.rebake();
+  if (world.infected.infectedNav !== world.infected.nav) world.infected.infectedNav.rebake();
   for (const e of world.entities.iterate()) {
     const brain = e.civilian ?? e.escort ?? e.companion ?? e.infected;
     if (brain) {
@@ -183,9 +182,4 @@ export function rebuildNpcNavigation(world: SimWorld): void {
       }
     }
   }
-}
-
-/** Static occupancy only: dynamic doors/barricades are reconciled at the actual swap. */
-export function prepareNpcNavigation(world: SimWorld, districts: DistrictWorld): Uint8Array | undefined {
-  return world.infected?.nav.prepare(campaignWalls(world, districts));
 }

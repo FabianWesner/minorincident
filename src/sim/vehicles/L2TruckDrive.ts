@@ -6,9 +6,9 @@ import type { EntitySnapshot } from '../world/types';
 import type { CoverWall } from '../combat/HitQuery';
 
 export type TruckRideState = { truckId: number; rideS: number; rideV: number };
-export type TruckPose = { x: number; z: number; yaw: number };
+type TruckPose = { x: number; z: number; yaw: number };
 /** Rectangle SAT; dimensions are the full drawn/physics footprint, never a centre-point distance. */
-export function truckBoxOverlap(p: TruckPose, length: number, width: number, q: TruckPose, qLength: number, qWidth: number): boolean {
+function truckBoxOverlap(p: TruckPose, length: number, width: number, q: TruckPose, qLength: number, qWidth: number): boolean {
   if (Math.abs(q.x - p.x) > (length + width + qLength + qWidth) / 2 || Math.abs(q.z - p.z) > (length + width + qLength + qWidth) / 2)
     return false;
   const c = Math.cos(p.yaw),

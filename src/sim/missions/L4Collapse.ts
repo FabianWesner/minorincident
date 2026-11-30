@@ -5,9 +5,8 @@ import type { Mission } from './Mission';
 import type { L4Director, L4Line, L4State } from './types';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
+import { dist, ticks } from '../../core/maths';
 
-const ticks = (s: number) => Math.round(s * 60);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const D = l4.director;
 const pt = (p: readonly [number, number]): Point => ({ x: p[0], z: p[1] });
 
@@ -34,7 +33,7 @@ export function postLine(role: 'qm' | 'line' | 'hmg' | 'truck' | 'gate'): number
 }
 
 /** What the director needs from the war controller (shared helpers; the controller owns waves, emergence and the final break). */
-export interface CollapseHost {
+interface CollapseHost {
   mission: Mission;
   s: () => L4State;
   low: () => boolean;

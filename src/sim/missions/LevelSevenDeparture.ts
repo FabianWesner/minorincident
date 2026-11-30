@@ -9,7 +9,8 @@ import { l7Departure as cfg } from '../../data/l7';
 import { l7Bus, l7CorridorAnchors } from '../../levels/L7/corridor';
 import { spawnSetPiece } from './L4Spectacle';
 import { emitEngine, stopEngine } from '../vehicles/ConvoySound';
-import { SimPhase } from '../../core/EventBus';
+import { TickSlot } from '../../core/SimPhase';
+import { dist as distance } from '../../core/maths';
 
 export interface L7DepartureState {
   phase: 'waiting' | 'boarding' | 'departing' | 'done';
@@ -27,7 +28,6 @@ export interface L7DepartureState {
 }
 const NAV_BUS = 900_700;
 const ease = (t: number) => t * t * (3 - 2 * t);
-const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
  * L7-E2: boarding of the living survivors, the departure shot and the L8 handover. The bus is a set piece (kinematic, like
@@ -74,7 +74,7 @@ export class LevelSevenDeparture {
       () => {
         if (this.state.phase === 'departing') this.clearGuards(this.bus.transform.x);
       },
-      SimPhase.cleanup + 1,
+      TickSlot.motionPublish,
     );
   }
   private get bus(): EntitySnapshot {

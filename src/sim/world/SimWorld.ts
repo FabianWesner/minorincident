@@ -26,15 +26,13 @@ import { destructionRollout } from '../../levels/destructionRollout';
 import type { L1Aftermath } from '../../levels/continuity';
 import { levelTwoLayouts } from '../../levels/L2/layout';
 import { ControlIntent } from '../entities/ControlIntent';
-import { installCampaignNpcs, rebuildNpcNavigation, prepareNpcNavigation } from '../npc/install';
+import { installCampaignNpcs, rebuildNpcNavigation } from '../npc/install';
 import { Npcs } from '../npc/Npcs';
-import { populateHorde } from '../../../tests/fixtures/scenarios/performance';
 import { InfectedSystem } from '../ai/InfectedSystem';
 import { Mission } from '../missions/Mission';
 import type { ActorDef, MissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
-import { installVfxScenario } from '../../../tests/fixtures/scenarios/vfx';
-import { installBlastScenario } from '../../../tests/fixtures/scenarios/blasts';
+import { runScenarioSetup } from './scenarioSetups';
 import { survivor } from '../../data/survivor';
 import { Combat } from '../combat/Combat';
 import { MountedGun } from '../combat/MountedGun';
@@ -49,7 +47,8 @@ import { campaignBarricadeSlots } from '../../levels/barricadeSlots';
 import { PropSystem } from '../interact/PropSystem';
 import { Status } from '../combat/Status';
 import { Player } from '../entities/Player';
-import { EventBus, SimPhase } from '../../core/EventBus';
+import { EventBus } from '../../core/EventBus';
+import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { Rng } from '../../core/Rng';
 import type { Lifecycle } from '../../core/Lifecycle';
 import { DistrictWorld } from './DistrictWorld';
@@ -71,7 +70,7 @@ import type { Difficulty } from '../progression/Campaign';
 
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */
 /** An open building door (see SimWorld.openDoors). */
-export interface OpenDoor {
+interface OpenDoor {
   x: number;
   z: number;
   nx: number;
@@ -95,25 +94,6 @@ export class SimWorld implements Lifecycle {
   chunks: ChunkResidency | null = null;
   /** L1 decay is baked during loading, before its first objective can fire. */
   readonly preparedDistricts = new Map<number, DistrictWorld>();
-  readonly preparedNpcNavigation = new Map<number, Uint8Array>();
-  prepareTier(tier: Tier): void {
-    if (!isWorldTier(tier)) throw new RangeError('Tier must be W0…W6');
-    const current = this.districts;
-    if (!current) return;
-    if (!this.preparedDistricts.has(tier))
-      this.preparedDistricts.set(
-        tier,
-        new DistrictWorld(
-          { ...current.composition, tier },
-          current.districts.map(d => d.layout),
-          this.seed,
-        ),
-      );
-    if (!this.preparedNpcNavigation.has(tier)) {
-      const blocked = prepareNpcNavigation(this, this.preparedDistricts.get(tier)!);
-      if (blocked) this.preparedNpcNavigation.set(tier, blocked);
-    }
-  }
   player: Player | null = null;
   combat: Combat | null = null;
   infected: InfectedSystem | null = null;
@@ -262,7 +242,7 @@ export class SimWorld implements Lifecycle {
     this.scenario = name;
     this.rng = new Rng(seed, 'fixture');
     this.weather = new WeatherSystem(this, seed);
-    this.events.on('sim.tick', () => this.weather?.update(), SimPhase.input - 1);
+    this.events.on('sim.tick', () => this.weather?.update(), TickSlot.weather);
     this.physics.load(definition);
     this.entities.create({
       kind: 'player',
@@ -284,15 +264,6 @@ export class SimWorld implements Lifecycle {
     if (this.player) {
       this.lightPower = new LightPower(this);
       this.events.on('sim.tick', () => this.lightPower?.update(), SimPhase.input);
-    }
-    if (name === 'drive-course') {
-      this.vehicles!.spawn('vehicle.sedan', { x: 0, z: 0 });
-      this.vehicles!.spawn('vehicle.police', { x: 0, z: 12 });
-      for (let x = 25; x <= 575; x += 25) {
-        const z = Math.sin(x / 40) * 3;
-        this.vehicles!.obstacles.spawn('cone', { x, z: z - 2 });
-        this.vehicles!.obstacles.spawn('cone', { x, z: z + 2 });
-      }
     }
     this.events.on(
       'sim.tick',
@@ -407,27 +378,13 @@ export class SimWorld implements Lifecycle {
       this.events.on('sim.tick', () => this.props?.postPhysics(), SimPhase.physics);
     }
     for (const slot of definition.barricadeSlots ?? []) this.barricades!.spawn(slot);
-    if (name === 'barricade-stress') {
-      this.props!.awakeBudget = 60;
-      for (let i = 0; i < 30; i++) this.infected!.spawn('infected.runner', { x: (i - 15) * 0.65, z: -1.2 }, { state: 'chase' });
-      this.events.on(
-        'sim.tick',
-        () => {
-          for (const p of this.props!.items) {
-            const v = p.body.linvel();
-            p.body.setLinvel({ x: 0.1, y: v.y, z: 0 }, true);
-          }
-        },
-        SimPhase.ai,
-      );
-    }
     this.events.on('sim.tick', () => this.physics.update(), SimPhase.physics);
     this.events.on(
       'sim.tick',
       () => {
         for (const entity of this.entities.iterate()) if (entity.knockbackSlide) this.slideKnockback(entity);
       },
-      SimPhase.combat - 0.1,
+      TickSlot.knockback,
     );
     this.events.on(
       'sim.tick',
@@ -484,13 +441,8 @@ export class SimWorld implements Lifecycle {
       },
       SimPhase.cleanup,
     );
-    this.events.on('sim.tick', () => this.solids.commit(), SimPhase.cleanup + 0.75);
-    installVfxScenario(this);
-    installBlastScenario(this);
-    if (name === 'perf-horde-200' || name === 'perf-horde-100') {
-      this.infected!.director.tier = name === 'perf-horde-100' ? 'low' : 'high';
-      populateHorde(this, name === 'perf-horde-100' ? 100 : 200);
-    }
+    this.events.on('sim.tick', () => this.solids.commit(), TickSlot.solidsCommit);
+    runScenarioSetup(this, name);
     this.events.emit({ tick: 0, type: 'scenario.loaded', name, seed });
   }
   /** E10 composition hook; missions/controllers continue to use their existing scenario lifecycle. */
@@ -557,7 +509,7 @@ export class SimWorld implements Lifecycle {
     if (streamed) {
       this.chunks = new ChunkResidency(this, layoutTerrainChunks(streamed.layout, streamed.origin), streamed.layout.terrainChunks![0].size);
       this.chunks.update();
-      this.events.on('sim.tick', () => this.chunks?.update(), SimPhase.input - 0.5);
+      this.events.on('sim.tick', () => this.chunks?.update(), TickSlot.chunks);
     } else {
       for (const d of districts.districts)
         for (const aabb of d.decay.colliders.map(c => c.aabb).concat(d.blockers)) this.physics.addStatic(aabb, d.origin);
@@ -589,22 +541,22 @@ export class SimWorld implements Lifecycle {
     installCampaignNpcs(this, carriedCompanion);
     if (districts.districts.some(d => d.decay.placements.some(p => p.destruction))) {
       this.destruction = new Destruction(this);
-      this.events.on('sim.tick', () => this.destruction?.update(), SimPhase.missions + 0.1);
+      this.events.on('sim.tick', () => this.destruction?.update(), TickSlot.destruction);
     }
     if (composition.id === 'L10') {
-      // s213: one reusable ride for the evac road trial; s212 owns later route placements.
+      // One reusable ride for the evac road trial; s212 owns later route placements.
       if (![...this.entities.iterate()].some(e => e.bicycle)) this.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
       installMegaPursuit(this, { route: curePursuitRoute });
       const d = districts.districts.find(d => d.id === 'D-CURE');
       const at = d?.layout.anchors['dispersal-origin'];
       if (d && at) this.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));
       this.l10Encounters = new LevelTenEncounters(this);
-      this.events.on('sim.tick', () => this.l10Encounters?.update(), SimPhase.missions - 0.1);
+      this.events.on('sim.tick', () => this.l10Encounters?.update(), TickSlot.l10Encounters);
     }
     if (composition.id === 'L7') {
       installL7Dressing(this);
       this.l7Encounters = new LevelSevenEncounters(this, carriedSurvivors);
-      this.events.on('sim.tick', () => this.l7Encounters?.reserveSlots(), SimPhase.ai - 0.1);
+      this.events.on('sim.tick', () => this.l7Encounters?.reserveSlots(), TickSlot.l7Reservations);
       this.events.on('sim.tick', () => this.l7Encounters?.update(), SimPhase.missions);
       this.l7Departure = new LevelSevenDeparture(this);
       this.l7Departure.install();
@@ -883,7 +835,7 @@ export class SimWorld implements Lifecycle {
     this.solids.wrote(entity, 'combat.knockback');
     const distance = this.combat!.query.clearDistance(entity.transform, direction, impulse + (entity.combat?.radius ?? 0.4));
     let move = Math.max(0, Math.min(impulse, distance - (entity.combat?.radius ?? 0.4)));
-    // r36-l8gates: sim barriers (arena/plaza gates, yard walls) are neither combat cover nor Rapier colliders. A one-tick
+    // Sim barriers (arena/plaza gates, yard walls) are neither combat cover nor Rapier colliders. A one-tick
     // shove (charge 3.2 m, zebra kick/elephant swipe 3 m, Alpha throw 6 m, blasts) moved the courier's capsule straight
     // past a 0.5 m gate and the commit only validated the clear far side. Sweep the real footprint against every static solid.
     if (entity.id === 1 && move > 0) move = Math.min(move, this.solids.sweep(entity, direction, move, actorRadius(entity), false, false));
@@ -969,7 +921,6 @@ export class SimWorld implements Lifecycle {
     this.spatial.reset();
     this.events.reset();
     this.preparedDistricts.clear();
-    this.preparedNpcNavigation.clear();
     this.tick = 0;
     this.districts = null;
     this.aftermath = null;

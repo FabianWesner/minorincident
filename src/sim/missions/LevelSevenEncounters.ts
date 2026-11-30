@@ -10,6 +10,7 @@ import { infectedHumanBite } from '../../data/infected';
 import { corpseDetour, formationSlot, leaderHeading, requireClearPoint, snapToClear } from './missionHelpers';
 import { NavGrid } from '../ai/NavGrid';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
+import { dist as distance } from '../../core/maths';
 
 export interface L7EncounterState {
   started: boolean;
@@ -21,7 +22,6 @@ export interface L7EncounterState {
   requestedGroups?: number[];
   alarm?: { key: string; id: number; x: number; z: number; text: string; until: number; kind: 'wait' | 'attack' | 'lost' };
 }
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Eighteen metres covers the three-column formation (corridor group check and straggler warnings). */
 const l7FollowerRangeM = 18;
 /** L7-E1 owns population and physical group passage. Boarding/departure is owned by L7-E2. */
@@ -100,7 +100,6 @@ export class LevelSevenEncounters {
     // The shared director halves levelCap for LOW, yielding the authored 100.
     director.levelCap = l7Encounters.concurrentCap.high;
     director.strict = true;
-    director.ambientTarget = 0;
     director.reserved = 0;
     director.pendingTurns = 0;
     w.npcs!.setAmbient(0);
@@ -231,7 +230,7 @@ export class LevelSevenEncounters {
     }
     return this.clearPoint(centre, radius);
   }
-  /** r42: Alpha slots in encounter order (opening street = Brute, 2nd street = Screamer, 4th street = Thrower, then the two final-corridor Alphas Brute + Thrower) take the shared L7 mix (Brute, Thrower, Screamer). */
+  /** Alpha slots in encounter order (opening street = Brute, 2nd street = Screamer, 4th street = Thrower, then the two final-corridor Alphas Brute + Thrower) take the shared L7 mix (Brute, Thrower, Screamer). */
   private alphaType(group: number, i: number) {
     const first = l7Encounters.firstStreetGroup,
       mix = alphaMixFor('L7');
@@ -964,7 +963,6 @@ export class LevelSevenEncounters {
     director.queue.splice(0, director.queue.length, ...structuredClone(record.queue));
     director.levelCap = l7Encounters.concurrentCap.high;
     director.strict = true;
-    director.ambientTarget = 0;
     this.reserveSlots();
   }
   /** Keep authored Alpha slots and their actors through a checkpoint retry; the PO total is per full run. */

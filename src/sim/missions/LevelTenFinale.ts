@@ -19,8 +19,8 @@ export function perimeterBoxes(c: { x: number; z: number }): { x: number; z: num
     { x: c.x - h, z: c.z + gate + seg, halfX: t, halfZ: seg },
   ];
 }
-export const cureChargeTicks = 3600;
-export const cureChargeRadius = finale.holdRadius;
+const cureChargeTicks = 3600;
+const cureChargeRadius = finale.holdRadius;
 /** The existing mission flags/counter are the entire serialized device predicate.
  * Called in the mission phase, so pause/focus cannot advance a second clock. */
 export class LevelTenFinale {
@@ -35,7 +35,7 @@ export class LevelTenFinale {
     if (console) mission.def.anchors['cure-mega'] = { ...console };
   }
   private perimeterOn: boolean | null = null;
-  /** r42-arenas: a closed service-fence square around the console (sim barriers; the drawn fence follows `perimeter-up`). */
+  /** A closed service-fence square around the console (sim barriers; the drawn fence follows `perimeter-up`). */
   private perimeter(up: boolean): void {
     if (this.perimeterOn === up || (this.perimeterOn === null && !up)) {
       this.perimeterOn = up;
@@ -182,7 +182,7 @@ export function cureFinaleText(mission: Mission | null): string | null {
     hint = base ? arenaHint(mission) : null;
   return hint ? `${base} · ${hint}` : base;
 }
-/** r31-megafight: short tool hints while the Mega fights: a fuel tank next to it, an armed gate. */
+/** Short tool hints while the Mega fights: a fuel tank next to it, an armed gate. */
 function arenaHint(mission: Mission | null): string | null {
   if (!mission || mission.def.id !== 'L10') return null;
   const { state, world } = mission,

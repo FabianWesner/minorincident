@@ -8,9 +8,9 @@ import { emitBlocker, snapToClear } from './missionHelpers';
 import type { L5State } from './types';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
+import { dist, ticks } from '../../core/maths';
+import { emitGunfire, spawnCorpse, spawnMedkits } from './kit/props';
 
-const ticks = (s: number) => Math.round(s * 60);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const NEVER = Number.MAX_SAFE_INTEGER;
 const fresh = (): L5State => ({
   phase: 'cellar',
@@ -152,7 +152,7 @@ export class LevelFiveAftermath {
     this.spawnCorpses();
     this.spawnFires();
     this.spawnWanderers();
-    this.spawnMedkits();
+    spawnMedkits(this.world, l5.medkits, (p, r) => this.snap(p, r), this.s.medkitIds);
     this.spawnStation();
     // Every machine-gun burst is a loud event (30 m, E21 section 5.3): non-chasing infected come to the shot.
     world.events.on('combat.attack', e => {
@@ -243,23 +243,18 @@ export class LevelFiveAftermath {
     }
   }
   private spawnCorpses(): void {
-    const o = this.outbreak(),
-      s = this.s,
-      tick = this.world.tick;
+    const o = this.outbreak();
     for (const d of l5Dressing)
       if (d.entity && d.kind === 'corpse') {
         const p = this.snap({ x: d.x, z: d.z }, 0.35);
-        const id = o.spawnPedestrian(p, {
-          model: d.assetId,
-          yaw: d.yaw,
-          ...(d.uniform ? { role: 'soldier', tint: '#4b5a3a' } : {}),
-          schedule: [{ activity: 'look', anchor: 'l5/corpse', target: p, facing: p, ticks: 60 * 60 * 6 }],
-        });
-        const e = this.entity(id)!;
-        e.civilian!.state = 'finished';
-        e.civilian!.entered = tick - 600;
-        e.appearance!.handProp = null;
-        s.corpseIds.push(id);
+        this.s.corpseIds.push(
+          spawnCorpse(this.world, o, p, {
+            model: d.assetId,
+            yaw: d.yaw,
+            ...(d.uniform ? { role: 'soldier', tint: '#4b5a3a' } : {}),
+            schedule: [{ activity: 'look', anchor: 'l5/corpse', target: p, facing: p, ticks: 60 * 60 * 6 }],
+          }),
+        );
       }
   }
   private spawnFires(): void {
@@ -334,16 +329,6 @@ export class LevelFiveAftermath {
       if (Math.hypot(at.x - (a.x + t * dx), at.z - (a.z + t * dz)) < corridorM) return true;
     }
     return false;
-  }
-  private spawnMedkits(): void {
-    for (const [x, z] of l5.medkits.positions) {
-      const snapped = this.snap({ x, z }, 0.3),
-        p = this.world.trapRescue?.nearestReachable(snapped) ?? snapped,
-        id = this.world.pickups!.spawn('medkit', p);
-      const e = this.world.entities.get(id)!;
-      if (e.pickup && 'kind' in e.pickup) e.pickup.amount = l5.medkits.heal;
-      this.s.medkitIds.push(id);
-    }
   }
 
   /** Join the opening search encounter without drawing the rescue group off its first route. */
@@ -781,18 +766,7 @@ export class LevelFiveAftermath {
     const s = this.mission.state.l5,
       world = this.world;
     if (!s || !world.infected) return;
-    const last = s.lastShot[1] ?? -Infinity;
-    if (world.tick - last < ticks(0.5)) return;
-    s.lastShot[1] = world.tick;
-    world.events.emit({
-      type: 'outbreak.distraction',
-      tick: world.tick,
-      id: 500_000 + world.tick * 64,
-      kind: 'gunfire',
-      position: { x: at.x, z: at.z },
-      radius,
-      until: world.tick + ticks(6),
-    });
+    emitGunfire(world, s.lastShot, 1, at, { idBase: 500_000, radius, minGapS: 0.5, holdS: 6, slot: 0 });
   }
 
   // ---------------------------------------------------------------------------------------------------------- tick

@@ -78,7 +78,7 @@ export interface CampaignSave {
   /** Campaign world-state continuity: what this run's L1 left behind in the town (src/levels/continuity.ts). */
   world?: { L1?: L1Aftermath; infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
 }
-export const fixedUnlocks: Readonly<Record<Level, readonly string[]>> = {
+const fixedUnlocks: Readonly<Record<Level, readonly string[]>> = {
   // L1 v2 (spec section 10): the baseball bat found in the garage is the permanent unlock, not a choice.
   // E21: the handgun from the L3 armory is carried on (L4 starts with it). L2's fire axe is a pickup, not an unlock.
   1: ['weapon.bat'],

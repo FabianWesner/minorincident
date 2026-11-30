@@ -47,9 +47,9 @@ import type { L4State } from './types';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, Point } from '../npc/types';
 import type { CoverWall } from '../combat/HitQuery';
+import { dist, ringSearch, ticks } from '../../core/maths';
+import { emitGunfire, spawnMedkits } from './kit/props';
 
-const ticks = (s: number) => Math.round(s * 60);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const NAV_CONVOY = 900_500,
   NAV_GATE = 900_520;
 const WEAPONS: readonly L4Weapon[] = [
@@ -274,7 +274,7 @@ export class LevelFourWar {
     }
     return need;
   }
-  /** fix69-r: a breach still without its spearhead two seconds after opening at a full cap retires distant,
+  /** A breach still without its spearhead two seconds after opening at a full cap retires distant,
    * off-screen, non-engaged ordinary infected (never Alphas or authored collapse set pieces) for it, as L6 does. */
   private retireIdleForSpearhead(fresh: readonly ('west' | 'north' | 'south')[]): void {
     const { world } = this.mission,
@@ -387,13 +387,7 @@ export class LevelFourWar {
   }
   private snap(p: Point, r = 0.4): Point {
     const nav = this.infected.nav;
-    for (let d = 0; d <= 6; d += 0.5)
-      for (let k = 0; k < (d ? 16 : 1); k++) {
-        const x = p.x + Math.cos((k * Math.PI) / 8) * d,
-          z = p.z + Math.sin((k * Math.PI) / 8) * d;
-        if (nav.clear(x, z, Math.max(r, 0.36))) return { x, z };
-      }
-    return { x: p.x, z: p.z };
+    return ringSearch(p, { from: 0, to: 6, step: 0.5 }, q => nav.clear(q.x, q.z, Math.max(r, 0.36))) ?? { x: p.x, z: p.z };
   }
   private doors(): { name: string; x: number; z: number }[] {
     return Object.keys(this.mission.def.anchors)
@@ -451,7 +445,7 @@ export class LevelFourWar {
     this.spawnPeople();
     this.spawnSoldiers();
     this.spawnCars();
-    this.spawnMedkits();
+    spawnMedkits(this.world, l4.medkits, (p, r) => this.snap(p, r), this.s.medkitIds);
     this.spectacle.spawnFuelTruck();
     this.clearance.install();
     // PO 10-23: the wall is the front. A segment breaks only by logged E26 damage; its body/nav blockers go and the horde floods in.
@@ -706,16 +700,6 @@ export class LevelFourWar {
       const id = v.spawn(c.def, { x: c.at[0], z: c.at[1] }, c.yaw);
       this.s.carIds.push(id);
       v.cars.get(id)!.noEnterUntil = Number.MAX_SAFE_INTEGER;
-    }
-  }
-  private spawnMedkits(): void {
-    for (const [x, z] of l4.medkits.positions) {
-      const snapped = this.snap({ x, z }, 0.3),
-        p = this.world.trapRescue?.nearestReachable(snapped) ?? snapped,
-        id = this.world.pickups!.spawn('medkit', p);
-      const e = this.world.entities.get(id)!;
-      if (e.pickup && 'kind' in e.pickup) e.pickup.amount = l4.medkits.heal;
-      this.s.medkitIds.push(id);
     }
   }
 
@@ -1734,7 +1718,7 @@ export class LevelFourWar {
   }
   private emergenceRoom(push = false, headroom: number = this.headroom(), reservedSlot = false, authored = false): number {
     const ai = this.infected;
-    // An authored street encounter (r37) draws on the live cap itself: the quotas other cohorts reserve wait behind it.
+    // An authored street encounter draws on the live cap itself: the quotas other cohorts reserve wait behind it.
     if (authored) return Math.max(0, ai.director.cap - ai.director.pendingTurns - ai.director.count);
     const reserved = Math.max(0, ai.director.reserved - (reservedSlot ? 1 : 0));
     const keep = reservedSlot ? 0 : Math.max(0, headroom - this.streetReserve());
@@ -2069,7 +2053,7 @@ export class LevelFourWar {
       }
     }
   }
-  /** Replenish pressure from exterior approaches to the open physical breaches (Q-192). */
+  /** Replenish pressure from exterior approaches to the open physical breaches. */
   private emergePerimeterPressure(): void {
     const { world } = this.mission,
       s = this.s,
@@ -2172,7 +2156,7 @@ export class LevelFourWar {
       // A cohort can span several mouths, but each street mouth
       // still releases the authored small group rather than one large burst.
       if ((released.get(source.k) ?? 0) >= l4.war.group[1]) continue;
-      // G-22: the first three bodies through a new breach are fast runners
+      // The first three bodies through a new breach are fast runners
       // that press the courier (`l4.war.spearhead`).
       const breach = source.side ? s.breaches?.[source.side] : undefined;
       const priorBreach = Object.values(s.breaches ?? {}).some(
@@ -2182,7 +2166,7 @@ export class LevelFourWar {
       // keep the other two arrivals and all later breach cohorts on the usual roster.
       const spearhead =
         !!breach && ((source.side === 'west' && (breach.arrivals ?? 0) === 0) || ((breach.arrivals ?? 0) < 3 && priorBreach));
-      // fix69-r: the first three bodies of an open breach use the slots reserveSlots() holds for them.
+      // The first three bodies of an open breach use the slots reserveSlots() holds for them.
       const owed = !!breach && (breach.arrivals ?? 0) < 3;
       const id = this.emerge(
         { x: source.at.x + ((lane % 3) - 1) * 0.55, z: source.at.z + Math.floor(lane / 3) * 0.55 },
@@ -2551,7 +2535,7 @@ export class LevelFourWar {
       ai = this.infected,
       player = world.entities.get(1)!.transform;
     const authored = new Set<number>([...s.alphaIds, ...s.pendingDoor.map(q => q.id)]);
-    // r41: on the low tier (cap 80) the war fills the cap and nothing is idle; an unseen body 30 m or more away that is not in melee is as good (it cannot reach the courier before the encounter matters).
+    // On the low tier (cap 80) the war fills the cap and nothing is idle; an unseen body 30 m or more away that is not in melee is as good (it cannot reach the courier before the encounter matters).
     let pick: EntitySnapshot | undefined,
       far = 40,
       farEngaged = 30,
@@ -2617,7 +2601,7 @@ export class LevelFourWar {
       // Passed groups must not claim the slots reserved for the streets ahead.
       const ahead = remaining - l4CellarDistance(q.home);
       // Existing camp stragglers need time to reach the next block on foot.
-      // r41: authored street fights stand at their homes from the start of the collapse (out of view, 24 m away), so a courier who sprints out of the plaza cannot pass them before they exist.
+      // Authored street fights stand at their homes from the start of the collapse (out of view, 24 m away), so a courier who sprints out of the plaza cannot pass them before they exist.
       if (ahead < 0 || ahead > 72 || dist(q.home, p) > 72 || (!onStreets && !early && !q.roster)) continue;
       const a = this.anchor(q.door);
       if (this.inGap(q.home) || !ai.director.offscreen(a) || dist(a, p) < 24) continue;
@@ -2626,7 +2610,7 @@ export class LevelFourWar {
       const roster = q.roster ? (q.roster === 'alpha' ? ['infected.alpha'] : l4EncounterRoster) : undefined;
       let id = this.emerge(a, false, keep, !!q.reserved, roster, !!q.roster),
         straggler = false;
-      // Street-north encounters (r37): a war population that still fills the cap yields one far, idle, unseen regular for each heavy/Alpha body.
+      // Street-north encounters: a war population that still fills the cap yields one far, idle, unseen regular for each heavy/Alpha body.
       if (!id && roster && this.retireIdleFor()) id = this.emerge(a, false, keep, !!q.reserved, roster, true);
       if (!id && onStreets && !q.reserved) {
         // A full war population already contains the stragglers. Send nearby unseen
@@ -2788,18 +2772,7 @@ export class LevelFourWar {
     const s = this.mission.state.l4,
       world = this.world;
     if (!s || !world.infected) return;
-    const last = s.lastShot[sourceId] ?? -Infinity;
-    if (world.tick - last < ticks(0.5)) return;
-    s.lastShot[sourceId] = world.tick;
-    world.events.emit({
-      type: 'outbreak.distraction',
-      tick: world.tick,
-      id: 400_000 + world.tick * 64 + (sourceId % 64),
-      kind: 'gunfire',
-      position: { x: at.x, z: at.z },
-      radius,
-      until: world.tick + ticks(6),
-    });
+    emitGunfire(world, s.lastShot, sourceId, at, { idBase: 400_000, radius, minGapS: 0.5, holdS: 6 });
   }
   private hmgShot(sourceId: number): void {
     const s = this.mission.state.l4;

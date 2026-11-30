@@ -315,7 +315,7 @@ export class Companion {
     w.npcs!.move(e, best, 3, e.companion!, 0.1);
     return true;
   }
-  /** G-27: where the courier actually walked (0.5 m spacing, last ~400 m). Only read when grid routing fails. */
+  /** Where the courier actually walked (0.5 m spacing, last ~400 m). Only read when grid routing fails. */
   private readonly trail: { x: number; z: number }[] = [];
   private recordTrail(p: { x: number; z: number }): void {
     const last = this.trail[this.trail.length - 1];
@@ -381,7 +381,7 @@ export class Companion {
           // PO 2026-11-30 (threat G-13 passive, corgi #354): a dog more than 10 m from its lookout spot stood still for the rest of
           // the level when its own route search failed (seed 1 low: parked at (15, -1.3), 22 m from the courier at the pond gate).
           // Cause: the 0.65 m infected bake closes the pond-side doors the 0.35 m dog walks through (no route at all from there).
-          // Far from the spot it routes on the survivors' 0.4 m follower grid, like separated followers (c1-l8).
+          // Far from the spot it routes on the survivors' 0.4 m follower grid, like separated followers.
           this.world.npcs!.move(e, arenaWait, 6, c, 0.3, 16000, away > 10 ? this.world.missions?.l8?.followerNav() : undefined);
         } else {
           if (c.velocity) c.velocity.x = c.velocity.z = 0;
@@ -571,7 +571,7 @@ export class Companion {
           // A separated L8 dog can need a long detour around the zoo's fixed
           // fences; the ordinary short search otherwise leaves it stationary.
           const budget = this.world.scenario === 'L8' && distance > 6 ? 16000 : 1600;
-          // c1-l8 (G-13): on the breached zoo escort the dog trots the courier's trail at her shoulder in short bursts: it
+          // On the breached zoo escort the dog trots the courier's trail at her shoulder in short bursts: it
           // stops to sniff for 2/3 s every 3 1/3 s while nothing infected is near, then catches up at the survivors' 1.2x
           // catch-up pace. Gliding at exactly her pace it read as the one slow member of the group.
           const escort =

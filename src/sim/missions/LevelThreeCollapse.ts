@@ -12,10 +12,11 @@ import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { CivilianActivity, Point } from '../npc/types';
 import type { CoverWall } from '../combat/HitQuery';
+import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../core/maths';
+import { emitGunfire, spawnCorpse, spawnMedkits } from './kit/props';
+import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from './kit/relief';
+import { doorUsable, recordEmergence, SlotReservation } from './kit/emergence';
 
-const TICKS = 60,
-  ticks = (s: number) => Math.round(s * TICKS);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 type Dir = 'river' | 'blvd' | 'oak' | 'commerce' | 'station';
 const DIRS: readonly Dir[] = ['commerce', 'river', 'blvd', 'oak'];
 /** Where each attack direction runs at: outside the river-path gate, the north-east and the south-east gate, the east gate, and
@@ -95,19 +96,16 @@ export function l3CourierFight(world: SimWorld, e: EntitySnapshot): boolean {
 }
 export class LevelThreeCollapse {
   private readonly walls = new Map<string, number>();
-  private reservedWaves = 0;
+  private readonly waveSlots = new SlotReservation(() => this.world.infected?.director);
   private readonly alarmCoverWalls: CoverWall[] = [];
   private readonly alarmCoverSources: Point[] = [];
   constructor(private readonly mission: Mission) {}
   /** Keep the announced cohorts' slots while systemic bites use the remaining headroom. */
   private reserveWaves(): void {
-    const count = this.s.waves.filter(q => !q.id).length;
-    this.world.infected!.director.reserved += count - this.reservedWaves;
-    this.reservedWaves = count;
+    this.waveSlots.hold(this.s.waves.filter(q => !q.id).length);
   }
   dispose(): void {
-    if (this.world.infected) this.world.infected.director.reserved -= this.reservedWaves;
-    this.reservedWaves = 0;
+    this.waveSlots.release();
   }
   /** Static collider + navigation blocker; recreated from state on checkpoint restore. */
   private wall(id: string, blocked: boolean): void {
@@ -208,7 +206,7 @@ export class LevelThreeCollapse {
     this.spawnWaitingSurvivors();
     this.spawnCorpses();
     this.spawnFires();
-    this.spawnMedkits();
+    spawnMedkits(this.world, l3.medkits, (p, r) => this.snap(p, r), this.s.medkitIds);
     this.mission.radio('L3.briefing');
     // Gunfire is a loud event (section 5.3): the player's handgun and every ally shot.
     world.events.on('combat.attack', e => {
@@ -339,17 +337,13 @@ export class LevelThreeCollapse {
     const o = this.outbreak();
     for (const d of l3Dressing)
       if (d.entity && d.kind === 'corpse') {
-        const p = this.snap({ x: d.x, z: d.z }, 0.35),
-          id = o.spawnPedestrian(p, {
-            model: d.assetId,
-            yaw: d.yaw,
-            ...(d.assetId === 'npc.police-officer' ? { role: 'officer', tint: '#2f4858' } : {}),
-            schedule: this.schedule(p, p),
-          }),
-          e = this.world.entities.get(id)!;
-        e.civilian!.state = 'finished';
-        e.civilian!.entered = this.world.tick - 600;
-        e.appearance!.handProp = null;
+        const p = this.snap({ x: d.x, z: d.z }, 0.35);
+        spawnCorpse(this.world, o, p, {
+          model: d.assetId,
+          yaw: d.yaw,
+          ...(d.assetId === 'npc.police-officer' ? { role: 'officer', tint: '#2f4858' } : {}),
+          schedule: this.schedule(p, p),
+        });
       }
   }
   /** Fires (E27 hazards: flame cards, light pool, smoke column) on the wrecks and deep inside the blocks. They burn all level. */
@@ -357,16 +351,6 @@ export class LevelThreeCollapse {
     for (const d of l3Dressing)
       if (d.entity && (d.kind === 'fire' || d.kind === 'smoke'))
         this.world.hazards?.spawn('fire', { x: d.x, z: d.z }, { radius: 1.1 * (d.scale ?? 1), duration: 3600 });
-  }
-  private spawnMedkits(): void {
-    for (const [x, z] of l3.medkits.positions) {
-      const snapped = this.snap({ x, z }, 0.3),
-        p = this.world.trapRescue?.nearestReachable(snapped) ?? snapped,
-        id = this.world.pickups!.spawn('medkit', p);
-      const e = this.world.entities.get(id)!;
-      if (e.pickup && 'kind' in e.pickup) e.pickup.amount = l3.medkits.heal;
-      this.s.medkitIds.push(id);
-    }
   }
 
   // ---------------------------------------------------------------------------------------------------------- beats
@@ -486,7 +470,7 @@ export class LevelThreeCollapse {
             .sort((a, b) => dist(a, player) - dist(b, player));
         let pts = usable(sources, cover),
           coverEntry = cover;
-        // r2-l3 (L3-02): the six cover points sit a few metres from a courier who holds the yard. Once the horde around her
+        // The six cover points sit a few metres from a courier who holds the yard. Once the horde around her
         // stands on all of them, the remaining cover share of the wave never entered (high stationary: 90/100). After the
         // 2 s in-frame window the member uses its own street direction instead, still off screen.
         if (!pts.length && cover && !retreating && !doors.length && tick - q.at >= ticks(2)) {
@@ -747,18 +731,13 @@ export class LevelThreeCollapse {
     const s = this.mission.state.l3,
       world = this.world;
     if (!s || !world.infected) return;
-    const last = s.lastShot[sourceId] ?? -Infinity;
-    if (world.tick - last < ticks(l3.gunfire.minGapS)) return;
-    s.lastShot[sourceId] = world.tick;
-    world.events.emit({
-      type: 'outbreak.distraction',
-      tick: world.tick,
-      id: 300_000 + world.tick * 64 + (sourceId % 64),
-      kind: 'gunfire',
-      position: { x: at.x, z: at.z },
+    const fired = emitGunfire(world, s.lastShot, sourceId, at, {
+      idBase: 300_000,
       radius: l3.gunfire.radiusM,
-      until: world.tick + ticks(l3.gunfire.holdS),
+      minGapS: l3.gunfire.minGapS,
+      holdS: l3.gunfire.holdS,
     });
+    if (!fired) return;
     world.events.emit({ type: 'l3.gunfire', tick: world.tick, sourceId, position: { x: at.x, z: at.z } });
     this.spill(at);
   }
@@ -910,7 +889,7 @@ export class LevelThreeCollapse {
     }
     w.infected!.rush(id, goal, w.tick + ticks(l3.finale.chaseS));
   }
-  /** r42: the route Alphas. Admitted out of view ahead of the courier on her street (retried every call until the point is unseen), then pressed at her. */
+  /** The route Alphas. Admitted out of view ahead of the courier on her street (retried every call until the point is unseen), then pressed at her. */
   private alphas(): void {
     const { world } = this.mission,
       s = this.s,
@@ -973,7 +952,7 @@ export class LevelThreeCollapse {
       // ten metres let a moving courier outrun its admitted pressure curve.
       if (q.id !== 0 || (yard && q.streetExtra) || (q.horde && p.x < l3.finale.startX) || closed.has(q.door)) continue;
       const a = this.anchor(q.door);
-      if (!ai.director.offscreen(a) || Math.hypot(a.x - p.x, a.z - p.z) < (q.kind === 'pressure' ? 15 : 25)) {
+      if (!doorUsable(ai.director, a, p, q.kind === 'pressure' ? 15 : 25)) {
         closed.add(q.door);
         continue;
       }
@@ -983,12 +962,8 @@ export class LevelThreeCollapse {
         closed.add(q.door);
         continue;
       }
+      recordEmergence(world, q, id);
       const e = world.entities.get(id)!;
-      q.id = id;
-      q.at = world.tick;
-      q.x = e.transform.x;
-      q.z = e.transform.z;
-      q.seen = !ai.director.offscreen(e.transform);
       spawned++;
       if (q.horde) this.rushPursuer(id, q.home);
       else if (q.kind === 'spill') {
@@ -1066,7 +1041,7 @@ export class LevelThreeCollapse {
     s.pressureAt = tick;
     const [b0, b1] = l3.density.pressure.behindM,
       rng = new Rng(world.seed, `l3-pressure:${tick}`);
-    // r2-l3 (L3-10): admission (emergePending) refuses a pressure door closer than 15 m to the courier. A door inside the
+    // Admission (emergePending) refuses a pressure door closer than 15 m to the courier. A door inside the
     // band behind the line but within 15 m of a courier who stepped back held its share of the batch for the whole window.
     const doors = this.doors().filter(
       d => d.x <= s.furthest - b0 && d.x >= s.furthest - b1 && ai.director.offscreen(d) && dist(d, p) >= b0,
@@ -1200,25 +1175,11 @@ export class LevelThreeCollapse {
           (s.cpSeen ??= []).push(id);
           (s.cpWait ??= []).push(id);
         }
-      this.calmCheckpoint(player);
+      takeCalmCheckpoints(this.world, this.s, player, { calmM: 10, calmHealth: 0.7 }, id => this.mission.requestCheckpoint(id));
       this.zone(tick, player);
       // No corridor steer (PO 10-31: "let the user find the way by themselves. You just show the final checkpoint"):
       // the marker and HUD arrow point at the army checkpoint itself.
     }
-  }
-  /**
-   * PO 10-09: a checkpoint taken with a crowd on the courier's heels or at low health respawns the courier into the same fight
-   * (death loops of 15+ on one spot). The segment checkpoints wait for a calm moment: nothing alive within 10 m and health >= 70 %.
-   */
-  private calmCheckpoint(player: EntitySnapshot): void {
-    const s = this.s,
-      w = this.world;
-    if (!s.cpWait?.length || w.tick % 10 !== 0) return;
-    const p = player.transform;
-    if (player.health.current < player.health.max * 0.7 || w.infected!.active.some(e => e.health.current > 0 && dist(e.transform, p) < 10))
-      return;
-    for (const id of s.cpWait) this.mission.requestCheckpoint(id);
-    s.cpWait = [];
   }
   private rescueReachable?: Uint8Array;
   private boom?: ArmyCheckpointBoom;
@@ -1466,14 +1427,9 @@ export class LevelThreeCollapse {
   private mercyTo = -Infinity;
   /** Side-street spills used before the last death (kept through the checkpoint restore). */
   private spentSpills: L3State['spills'] = {};
-  /** Respawns per checkpoint (a death loop is several deaths at the same checkpoint, not the level's death total). */
-  private readonly respawns: Record<string, number> = {};
+  private readonly relief = new RespawnRelief(l3.mercy);
   private mercyFraction(later = 0): number {
-    const m = l3.mercy;
-    return Math.max(
-      0,
-      Math.min(m.maxFrac, m.stepFrac * ((this.respawns[this.mission.state.checkpoint ?? 'start'] ?? 0) - m.fromDeaths - later + 1)),
-    );
+    return this.relief.fraction(this.mission.state.checkpoint ?? 'start', later);
   }
   /** Apply relief once to a new queue, or to the restored queue. Running IDs and entries outside its window stay intact. */
   private easePending(entries: Pending[]): Pending[] {
@@ -1532,12 +1488,8 @@ export class LevelThreeCollapse {
       this.retryIgnoreUntil = world.tick + ticks(l3.mercy.respawnDelayS);
       for (const e of ai.active) this.delayRetryPursuit(e);
     }
-    const thinBy = <T>(f: number, items: T[], remove: (item: T) => void) =>
-      items.forEach((item, i) => {
-        if (Math.floor((i + 1) * f) > Math.floor(i * f)) remove(item);
-      });
     if (live > 0)
-      thinBy(
+      thinEvenly(
         live,
         [...ai.active].filter(e => e.health.current > 0 && ahead(e.transform.x)).sort((x, y) => x.id - y.id),
         e => ai.release(e),
@@ -1553,10 +1505,7 @@ export class LevelThreeCollapse {
     this.retryEndX = -Infinity;
     this.retryIgnoreUntil = 0;
     this.mercyDue = true;
-    {
-      const id = this.mission.state.checkpoint ?? 'start';
-      this.respawns[id] = (this.respawns[id] ?? 0) + 1;
-    }
+    this.relief.count(this.mission.state.checkpoint ?? 'start');
     for (const key of [
       'handgunAt',
       'attackAt',

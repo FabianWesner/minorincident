@@ -18,11 +18,11 @@ import { updateAlly } from './Allies';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
 import { updateSurvivor } from './Survivors';
 import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier, Vec2 } from './types';
+import { ticks } from '../../core/maths';
 
-const ticks = (seconds: number) => Math.round(seconds * 60);
 const civ = l1v2.civilians;
-/** PO Q-159: a sheltering or hiding person cowers only while a live infected is this close (metres). */
-export const cowerThreatM = 15;
+/** A sheltering or hiding person cowers only while a live infected is this close (metres). */
+const cowerThreatM = 15;
 /** Seconds of each transformation phase except collapse, which takes the rest of the 3.0 +/- 0.5 s (section 5.7). */
 const phaseS = { stagger: 0.5, eyes: 0.7, rise: 0.6 } as const;
 /** PO 11-29: longest wait (s) of a turned body for a free infected slot before it stays dead. */
@@ -40,7 +40,7 @@ export interface Refuge {
   x: number;
   z: number;
 }
-export interface OutbreakOptions {
+interface OutbreakOptions {
   /** Refuge doors and map edges a fleeing pedestrian runs to (anchors `refuge-door-*`, `edge-in-*`). */
   refuges: Refuge[];
   /** Named positions for anchor-only accident events (`l1.blast` at `lab-door`, ...). */
@@ -69,7 +69,7 @@ export interface PedestrianOptions {
 /** HP multiplier of the infected archetype a turned armed ally becomes, by ally role.
  * PO 2026-10-13: "When a solidier becomes a Zombie, then this Zombie has 50% more health";
  * "When a police officer becomes a Zombie, then this Zombie has 25% more health". Other roles are unchanged. */
-export const TURNED_ALLY_HP: Readonly<Record<string, number>> = { soldier: 1.5, officer: 1.25 };
+const TURNED_ALLY_HP: Readonly<Record<string, number>> = { soldier: 1.5, officer: 1.25 };
 
 /**
  * L1 v2 pedestrians and systemic outbreak (specs/epic-19 sections 5.1, 5.7, 5.9). Replaces the E08 civilian lifecycle
@@ -501,7 +501,7 @@ export class Outbreak {
     const c = e.civilian!;
     if (c.state === 'grabbed' && state !== 'grabbed') this.world.npcs!.civilians.release(c.attacker);
     if (state !== 'calm' && state !== 'alarmed') leaveSeat(e);
-    // PO Q-159: a sheltering cower ends when the person runs again.
+    // A sheltering cower ends when the person runs again.
     if (state !== 'calm' && c.story?.clip === 'npc-cower' && !c.survivor) c.story = null;
     if (state === 'finished') e.health.current = 0;
     c.state = state;
@@ -721,7 +721,7 @@ export class Outbreak {
       c.scheduleStep = 0;
       c.activityUntil = 0;
       c.pauseUntil = 0;
-      // A person hiding from a gunfight crouches there, back to the fight (PO Q-159), while infected are close.
+      // A person hiding from a gunfight crouches there, back to the fight, while infected are close.
       if (h.cower && !c.ally && this.threatNear(e)) c.story = { clip: 'npc-cower', start: tick };
       return;
     }
@@ -847,7 +847,7 @@ export class Outbreak {
     c.path.length = 0;
     c.goal = -1;
     delete c.l1!.doorAt;
-    // PO Q-159: huddle facing the shelter (the doorway, the tent), back to the threat; the cower lasts only while infected are close (`shelterCower`).
+    // Huddle facing the shelter (the doorway, the tent), back to the threat; the cower lasts only while infected are close (`shelterCower`).
     const refuge = this.refuges.find(r => r.id === c.l1!.refuge),
       facing =
         refuge && Math.hypot(refuge.x - at.x, refuge.z - at.z) > 0.3

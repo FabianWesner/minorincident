@@ -7,7 +7,6 @@ import { civilianRoles, npcs } from '../../data/npcs';
 import { Traffic } from './Traffic';
 import { Companion } from './Companion';
 import { Escorts } from './Escorts';
-import { populateMorning } from './MorningRoutines';
 import { Civilians } from './Civilians';
 import { moveAgent, trackingFor } from '../locomotion/AgentMotion';
 import type { Point } from './types';
@@ -20,7 +19,6 @@ export class Npcs {
   readonly escorts: Escorts;
   readonly traffic: Traffic;
   private ambientTarget = 0;
-  private slice = false;
   private readonly waypoint = { x: 0, z: 0 };
   /** Last walk-out search per follower: repeated only after the body moved or half a second passed (E18 sim budget). */
   private readonly escapes = new Map<number, { x: number; z: number; tick: number; cell: number; step?: Point }>();
@@ -102,7 +100,7 @@ export class Npcs {
     if (follow && leader) {
       // Match nearby formation travel and tactical sidesteps to the courier.
       // Sprinting into a moving slot repeatedly brakes individual officers.
-      // fix67-a (L3-06): a calm officer behind his slot gets headroom over her pace in proportion to the slot error;
+      // A calm officer behind his slot gets headroom over her pace in proportion to the slot error;
       // capped at exactly her pace he could never close a gap once it opened.
       const leaderSpeed = Math.hypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
       const slotError = Math.max(0, Math.hypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
@@ -113,7 +111,7 @@ export class Npcs {
     const survivor = e.civilian?.survivor;
     // R12 remains disabled for L7: its authored queue and encounter lanes stay exact.
     if (this.world.scenario !== 'L7' && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
-      // r12-group: a resting follower sets off a personal beat after it is asked to.
+      // A resting follower sets off a personal beat after it is asked to.
       if (this.reacting(e, target, stop)) return true;
       target = this.sway(e, target, nav);
     }
@@ -192,7 +190,7 @@ export class Npcs {
       this.waypoint.z = step?.z ?? nav.z(escape);
     } else if (flowNext >= 0 && flowNext !== cell) {
       // Reuse the shared reverse field rather than starving a long per-officer A* search.
-      // L3-14: the routed speed cap (4 × waypoint distance) held a far L3 corgi on the adjacent half-metre cell to ~2 m/s,
+      // The routed speed cap (4 × waypoint distance) held a far L3 corgi on the adjacent half-metre cell to ~2 m/s,
       // so it crawled 40 m to the army boom while the evacuation waited for it. Look further along the same field.
       const step =
         e.companion && (this.world.missions?.def.l3 || this.world.scenario === 'L8')
@@ -225,7 +223,7 @@ export class Npcs {
         !nav.steer(e.transform, target, path, routeRadius, this.waypoint, budget) &&
         (routeRadius === footprint || !nav.steer(e.transform, target, path, footprint, this.waypoint, budget))
       ) {
-        // G-27 (blk-l3): an L3 corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
+        // An L3 corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
         // cut off from the street (the wreck's baked box closes the lane the courier and dog physically fit through).
         // Every route search from that pocket fails, so it stood there for the rest of the level and the army boom waited
         // for it forever. After 2 s without any route, body-swept movement toward the courier's own trail slides it back
@@ -333,58 +331,6 @@ export class Npcs {
     this.ambientTarget = count;
     this.populate(Math.floor(count));
   }
-  /** M1 morning is a small authored neighborhood, with exactly one companion. */
-  configureSlice(driver?: Point): void {
-    this.slice = true;
-    this.ambientTarget = 0;
-    for (const e of this.world.entities.iterate())
-      if (e.civilian?.ambient || e.traffic) {
-        this.world.entities.delete(e.id);
-        this.world.spatial.delete(e.id);
-      }
-    const nav = this.world.infected!.nav;
-    populateMorning(this.world);
-    if (driver) {
-      const cell = nav.nearestCell(driver.x, driver.z),
-        p = { x: nav.x(cell), z: nav.z(cell) };
-      if (nav.clear(p.x, p.z, 0.35)) this.civilians.spawn('delivery-driver', p, { waypoints: [p] });
-    }
-    this.world.infected!.director.levelCap = 15;
-  }
-  /** The healthy delivery driver becomes the slice's named infected actor at the incident. */
-  sliceIncident(position: Point): void {
-    for (const e of this.world.entities.iterate())
-      if (e.archetype === 'npc.delivery-driver' && e.civilian) {
-        e.civilian.state = 'infected';
-        e.hidden = true;
-        this.world.spatial.delete(e.id);
-        const infectedId = this.world.missions?.state.actors['incident-0'];
-        if (infectedId !== undefined)
-          this.world.events.emit({
-            type: 'civilian.turned',
-            tick: this.world.tick,
-            id: e.id,
-            infectedId,
-            variant: e.civilian.variant,
-            position: { ...e.transform },
-          });
-      }
-    this.civilians.alarm(position);
-  }
-  /** L1 story beat; placement is clamped to clear ground near the loaded diner anchor. */
-  dinerIncident(position: Point): void {
-    const nav = this.world.infected!.nav;
-    for (let radius = 1; radius <= 8; radius++)
-      for (let i = 0; i < 8; i++) {
-        const p = { x: position.x + Math.cos((i * Math.PI) / 4) * radius, z: position.z + Math.sin((i * Math.PI) / 4) * radius };
-        if (!nav.clear(p.x, p.z, 0.65)) continue;
-        const id = this.civilians.spawn('cashier', p, { waypoints: [p] }),
-          attacker = this.world.infected!.spawn('infected.runner', p);
-        this.civilians.grab(id, attacker, true);
-        return;
-      }
-    throw new Error('No safe diner incident placement');
-  }
   /** Checkpoint restoration rebinds E07's pooled brains and preserves remaining NPC timer durations. */
   restore(delta: number): void {
     const ai = this.world.infected!;
@@ -472,7 +418,6 @@ export class Npcs {
     this.ambientTarget = count;
   }
   setQuality(tier: 'high' | 'low'): void {
-    if (this.slice) return;
     // L10 is authored as an empty journey until the bounded epilogue cast emerges.
     if (this.world.scenario === 'L10') {
       this.world.infected!.director.setTier(tier);

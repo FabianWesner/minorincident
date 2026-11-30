@@ -507,7 +507,7 @@ export class ChunkResidency {
   }
   /** Living ordinary infected asleep within one chunk ring beyond the residency window around `at`. The director trims
    * bodies for cap room, and the prefetch lead drops the chunk behind a moving courier and loads it again when she
-   * stops; either way they wake as soon as the count allows, so a population budget that ignores them overfills (L10-04). */
+   * stops; either way they wake as soon as the count allows, so a population budget that ignores them overfills. */
   sleepingInfectedNear(at: { x: number; z: number }): number {
     const reach = (this.tier === 'high' ? 2 : 1) + 1,
       cx = Math.floor((at.x - this.min[0]) / this.size),

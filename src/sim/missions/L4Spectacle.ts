@@ -5,9 +5,9 @@ import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { L4State } from './types';
 import type { Point } from '../npc/types';
+import { dist, ticks } from '../../core/maths';
+import { isLiveInfected } from '../../core/liveInfected';
 
-const ticks = (s: number) => Math.round(s * 60);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const CELL = 5;
 /** Scripted actors (tank, helicopter, fuel truck) are plain rigid entities (`kind: 'setpiece'`, archetype = the manifest asset id); no combat component, never in the spatial hash. */
 export function spawnSetPiece(world: SimWorld, asset: string, at: { x: number; z: number; y?: number; yaw?: number }): EntitySnapshot {
@@ -49,7 +49,7 @@ export class L4Spectacle {
   cluster(min: number, ok: (p: Point) => boolean): { at: Point; count: number } | null {
     const cells = new Map<string, { x: number; z: number; n: number }[]>(),
       live: EntitySnapshot[] = [];
-    for (const e of this.ai.active) if (e.health.current > 0 && !e.hidden && !e.infected?.hidden && !e.infectionRise) live.push(e);
+    for (const e of this.ai.active) if (isLiveInfected(e)) live.push(e);
     const key = (x: number, z: number) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
     for (const e of live) {
       const k = key(e.transform.x, e.transform.z);
@@ -154,7 +154,7 @@ export class L4Spectacle {
   /** The street mouth (no building doors) that is clear of the courier and every ally and has the most infected within 25 m (ties: nearest to the courier). */
   private streetBarrage(clear: (p: Point) => boolean): { at: Point; count: number } | null {
     let best: { at: Point; count: number; d: number } | null = null;
-    const live = this.ai.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden && !e.infectionRise);
+    const live = this.ai.active.filter(e => isLiveInfected(e));
     for (const m of l4Emergence) {
       if (m.door) continue;
       const at = { x: m.at[0], z: m.at[1] };

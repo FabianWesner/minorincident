@@ -33,7 +33,7 @@ export interface PushProp {
 export type PropSnapshot = { id: string; p: [number, number, number]; q: [number, number, number, number] }[];
 
 /** Simultaneously simulated props; the farthest settle first beyond this (Bruno keeps most asleep). */
-export const MAX_AWAKE_PROPS = 12;
+const MAX_AWAKE_PROPS = 12;
 /** Running infected shove props up to this speed (m/s) along their approach. */
 const SHOVE_SPEED = 1.6;
 const yawPose = (p: Placement): PropPose => ({ p: [...p.position], q: [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)] });

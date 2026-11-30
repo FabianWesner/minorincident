@@ -46,7 +46,7 @@ const pacedWaveSize = 5;
 /** A wave also opens once at most this many living members remain anywhere in the cohort. */
 const pacedWaveLiving = 2;
 /** PO 2026-11-08 route budget: ordinary infected alive at once outside the finale assault. */
-export const cureRouteBudget = 15;
+const cureRouteBudget = 15;
 /** Budget left free by cohort admissions for the farm scares and story beats that admit on their own clocks. */
 const cureBeatHeadroom = 2;
 /** Replacement pressure tops up only to this many, so authored cohorts keep their headroom in the budget. */
@@ -69,7 +69,7 @@ interface CarriedMember {
   region: CureRegion;
   engaged: boolean;
 }
-export interface CureEncounterState {
+interface CureEncounterState {
   finaleEntry?: HouseEmergence;
   finaleEntryNext?: number;
   finaleEntrySlot?: boolean;
@@ -944,7 +944,7 @@ export class LevelTenEncounters {
         // the budgeted number of ordinary infected. The assault (its apron-staged opening wave included) is the finale and keeps
         // its own reserved crowd (L10-04: "finale is the only crowd fight"; L10-11 needs that opening fight at the console).
         if (!assault && this.ordinaryAlive() >= cureRouteBudget - cureBeatHeadroom) continue;
-        // L10-11: the apron-staged opening wave tops up to the final assault bound (14 low / 22 high living ordinary infected),
+        // The apron-staged opening wave tops up to the final assault bound (14 low / 22 high living ordinary infected),
         // counting the route stragglers who followed her in, so the finale never starts above its own crowd bound.
         if (
           assault &&

@@ -1,3 +1,4 @@
+import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
 import type { ScenarioDefinition } from '../../../src/levels/loader';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { InfectedSystem } from '../../../src/sim/ai/InfectedSystem';
@@ -199,3 +200,7 @@ function installZooOutbreak(world: SimWorld, tier: QualityTier): void {
   }
   if (ai.director.count !== ai.director.cap) throw new Error('Zoo stress fixture lacks mixed crowd positions');
 }
+registerScenarioSetup(['perf-horde-200', 'perf-horde-100'], world => {
+  world.infected!.director.tier = world.scenario === 'perf-horde-100' ? 'low' : 'high';
+  populateHorde(world, world.scenario === 'perf-horde-100' ? 100 : 200);
+});

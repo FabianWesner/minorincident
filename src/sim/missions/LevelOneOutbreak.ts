@@ -9,8 +9,8 @@ import { L1Story } from './L1Story';
 import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } from '../outbreak/HouseEmergence';
 import { respawnAtCheckpoint } from './Respawn';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
+import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 
-const TICKS = 60;
 /** Story-only numbers; spec section 3 beats 4 to 6. Everything systemic lives in the C/D lanes. */
 const story = {
   techWalkMs: 1.6,
@@ -679,7 +679,7 @@ export class LevelOneOutbreak {
     if (house.ids.length) world.openDoor(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick - 60);
     for (const id of walkResidents(world, house, tick)) ai.rush(id, { x: p.x, z: p.z }, tick + story.exitSearchS * TICKS);
     if (house.ids.length >= h.count || tick < house.next || !ai.pool.length) return;
-    // L1-14: the residents outrank bodies turning or waiting to rise (they wait, Outbreak.transform); at a full cap (turns may have used the
+    // The residents outrank bodies turning or waiting to rise (they wait, Outbreak.transform); at a full cap (turns may have used the
     // reservation before the house was picked) a downed or idle off-screen street infected makes room. Cap unchanged.
     if (ai.director.count >= ai.director.cap && !(ai.director.count - 1 < ai.director.cap && outbreak?.makeRoom())) return;
     const rng = new Rng(world.seed, `l1-house-${house.ids.length}`);

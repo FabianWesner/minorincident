@@ -26,7 +26,7 @@ export interface L9ScriptedAlpha {
   nextStrike?: number;
   throwPropId?: number;
 }
-export interface L9Flight {
+interface L9Flight {
   obstacleId: number;
   from: { x: number; z: number };
   to: { x: number; z: number };

@@ -27,14 +27,14 @@ export const qualityBudgets = {
     cullDistance: 45,
   },
 } as const;
-export interface QualityDevice {
+interface QualityDevice {
   userAgent: string;
   touchPoints: number;
   coarsePointer: boolean;
   memoryGB?: number;
 }
 /** Port of Bruno's mobile heuristic, including touch-only tablets and small-memory devices. */
-export function startingTier(device: QualityDevice): QualityTier {
+function startingTier(device: QualityDevice): QualityTier {
   return /Mobi|Android|iPhone|iPad|iPod/i.test(device.userAgent) ||
     (device.touchPoints > 0 && device.coarsePointer) ||
     (device.memoryGB !== undefined && device.memoryGB <= 4)

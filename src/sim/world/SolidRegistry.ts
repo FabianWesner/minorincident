@@ -29,7 +29,7 @@ interface Hull {
   navYaw?: number;
   navGrid?: import('../ai/NavGrid').NavGrid;
 }
-export interface CollisionOffender {
+interface CollisionOffender {
   tick: number;
   actor: number;
   other: number | string;
@@ -50,7 +50,7 @@ export function actorRadius(e: EntitySnapshot): number {
   return e.companion ? 0.44 : e.survivor ? survivor.radius : (e.combat?.radius ?? 0.35);
 }
 export function solidLargeCorpse(e: EntitySnapshot): boolean {
-  // r31-flamingo: the flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
+  // The flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
   if (e.archetype === 'infected.flamingo') return false;
   // Rage can die across the platform's sole 1.3 m stair. Keep its rendered
   // body, but let the courier step over it like other fallen infected there.
@@ -300,7 +300,7 @@ export class SolidRegistry {
     this.barrierRevision++;
   }
 
-  /** r36-l8gates: does the straight centre path from `a` to `b` cross the drawn core of a sim barrier (a closed gate)?
+  /** Does the straight centre path from `a` to `b` cross the drawn core of a sim barrier (a closed gate)?
    * End-point clearance alone let a shove, a projection or a nearest-free-spot search put a body on the far side of a 0.5 m gate. */
   crossesBarrier(a: Point, b: Point): boolean {
     if (!this.barriers.size) return false;

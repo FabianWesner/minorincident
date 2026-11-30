@@ -15,7 +15,7 @@ import { bakeNav } from './NavGrid';
 import { pushableProps } from '../../data/pushableProps';
 /** Sim-side level assembly. Render consumes the same immutable loaded layouts/placements. */
 /** Horizontal reach of a walkable support past its collider edge (m): closes authoring seams between tiled slabs. */
-export const supportSeam = 0.03;
+const supportSeam = 0.03;
 /** perf-w6: `inside` for a scalar point, with the identical crossing arithmetic (ground queries run per actor per tick). */
 function insideXZ(px: number, pz: number, polygon: readonly (readonly [number, number])[]): boolean {
   let result = false;

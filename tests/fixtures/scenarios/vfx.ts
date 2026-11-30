@@ -1,3 +1,4 @@
+import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
 import { combatArena } from './combat-arena';
 import type { ScenarioDefinition } from '../../../src/levels/loader';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
@@ -63,3 +64,4 @@ export function installVfxScenario(world: SimWorld): void {
     6,
   );
 }
+registerScenarioSetup(Object.keys(vfxScenarios), installVfxScenario);

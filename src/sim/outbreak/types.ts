@@ -6,7 +6,7 @@
 export type Vec2 = { x: number; z: number };
 
 /** Anything an infected may perceive, chase or bite. The corgi is never a HumanTarget. */
-export type HumanKind = 'player' | 'civilian' | 'animal';
+type HumanKind = 'player' | 'civilian' | 'animal';
 export interface HumanTarget {
   id: number;
   kind: HumanKind;
@@ -64,13 +64,13 @@ export interface DistractionEvent {
   until: number;
 }
 /** Emitted when a civilian reaches a refuge door or an edge and leaves the map ("escaped"). */
-export interface CivilianEscapedEvent {
+interface CivilianEscapedEvent {
   tick: number;
   type: 'outbreak.civilian-escaped';
   id: number;
   refuge: string;
 }
-export interface InfectionEvent {
+interface InfectionEvent {
   tick: number;
   type: 'outbreak.infection';
   entityId: number;
@@ -91,7 +91,6 @@ export interface LosBlocker {
 export interface LosBlockerRegistry {
   register(blocker: LosBlocker): void;
   setActive(id: string, active: boolean): void;
-  unregister(id: string): void;
   /** True when the segment a-b is not blocked by any active blocker. */
   clear(a: Vec2, b: Vec2): boolean;
 }
@@ -103,9 +102,8 @@ export interface NoBikeZone {
 }
 
 /** Accident sequence events of beat 5 (section 3); emitted by lane E in this order, consumed by H (FX, sound). */
-export const l1AccidentEvents = ['l1.flicker', 'l1.blast', 'l1.ringing', 'l1.smoke', 'l1.screams', 'l1.infectedExit'] as const;
-export type L1AccidentEventName = (typeof l1AccidentEvents)[number];
-export interface L1AccidentEvent {
+export type L1AccidentEventName = 'l1.flicker' | 'l1.blast' | 'l1.ringing' | 'l1.smoke' | 'l1.screams' | 'l1.infectedExit';
+interface L1AccidentEvent {
   tick: number;
   type: L1AccidentEventName;
   /** Anchor or position the effect is centred on (lab-smoke-vent, lab-exit-window, ...). */

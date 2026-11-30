@@ -12,7 +12,6 @@ test('director pressure brings every native role to its human without replacing 
     try {
       const ai = world.infected!;
       for (const e of [...ai.active]) ai.release(e);
-      ai.director.ambientTarget = 0;
       ai.director.queue.length = 0;
       world.npcs!.setAmbient(0);
       const at = { x: 12, z: 12 },

@@ -974,7 +974,7 @@ export class Mission {
       entities[index].health.current = Math.min(entities[index].health.current, wound);
     }
     // Combat timers are absolute ticks. A live-save resume restarts the clock, so a Mega staggered at capture (tick ~50000) stayed stunned
-    // for minutes after loading (r29-l10mega). Keep the remaining time instead (the player's own vitals are reset separately).
+    // for minutes after loading. Keep the remaining time instead (the player's own vitals are reset separately).
     for (const e of entities)
       if (e.id !== 1 && e.combat) {
         if (e.combat.staggerUntil) e.combat.staggerUntil += delta;
