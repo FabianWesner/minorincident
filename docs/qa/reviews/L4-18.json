@@ -1,28 +1,33 @@
 {
   "row": "L4-18",
-  "status": "PASS",
-  "reviewer": "Codex/final-b",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
-  "clauses": [
-    {
-      "clause": "Frames: `l4-plaza-safe` clean and alive; war frames read \"huge mixed war\"; player readable in the battle.",
-      "verdict": "PASS",
-      "note": "Objective scene/frame review: authored l4-plaza-safe frame80 clean and alive both tiers; exact physical war frames low8489/high5930 show mixed living enemies, separate corpse field and identifiable heroine. Nearby global living76/72 versus tracked corpses100/58 are not image-local counts. P: huge mixed war remains for PO judgment on the retained exact frames."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "docs/reports/final-b/L4-war-review.json",
-      "sha256": "59c79b8b78a5dc022785b6e42423ff9e6c0cbfd0f8122a08e486dbb8833050c0",
-      "what": "Objective scene/frame review: authored l4-plaza-safe frame80 clean and alive both tiers; exact physical war frames low8489/high5930 show mixed living enemies, separate corpse field and identifiable heroine. Nearby global living76/72 versus tracked corpses100/58 are not image-local counts. P: huge mixed war remains for PO judgment on the retained exact frames."
+      "file": "docs/reports/v3-l4l5/L4-north-breach-high-t5424.jpg",
+      "what": "L4 high t5424: \"North wall breached! Hold the gap!\", courier 100/100 with MG among riot, hazmat, firefighter, brute and ordinary-clothes infected, many corpses, soldiers and civilians fighting",
+      "sha256": "abfa0796a59b776ffdc6de3e2a56108826361d04af5c2d1935e26b8119201309"
     },
     {
-      "file": "docs/reports/final-b/L4-native.json.gz",
-      "sha256": "ccc8b1981bd291bf8099489e26cb27a2ccb26664b349a2a33cc5709039832757",
-      "what": "Fresh actual native look census, preserved canonical route; raw per-sample identities and model variants."
+      "file": "docs/reports/v3-l4l5/L4-south-breach-high-t13543.jpg",
+      "what": "L4 high t13543: \"Hold the south breach\", courier 10/100 at the centre of a dense mixed melee, cyan marker over her, corgi beside her, corpse piles on every side",
+      "sha256": "47761b2f17dd2829ff11543f99d297e2e83dd221feb9b45a23e223fa8b453a7e"
+    },
+    {
+      "file": "docs/reports/v3-l4l5/L4-line1-weapons-high-t2769.jpg",
+      "what": "L4 high t2769 (line-1 checkpoint): \"South wall breached! Hold the gap!\", several hundred small rifle and pistol models scattered over the plaza floor around the courier",
+      "sha256": "06bcbf7e5806428c3f85c172a3de700c57dd324c5de6f494649bd47c777c5727"
     }
   ],
-  "notes": "PO: do the exact retained war frames read as a huge mixed war? Especially judge low8489 dense centre versus high5930 broad fight and close crowding. This subjective choice is pending.",
-  "sourceDigest": "e3dafe0694468ae05c6e72a1f303adf938a6c33391416d38d67a60534e2fe51b"
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "War frames read as a huge mixed war; player readable",
+      "verdict": "P",
+      "note": "t5424, t13543 and t2769 read as a huge mixed war (soldiers, civilians, riot, hazmat, brutes, corpses, muzzle flashes). Player readable with the cyan check marker; at t13543 (10/100 HP) she is partly hidden among bodies. For the PO."
+    }
+  ],
+  "sourceDigest": "4de906201329cb23429323ac2d084d07dbf5034207e1be84012ce432bb89e92e"
 }

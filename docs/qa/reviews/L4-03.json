@@ -1,23 +1,23 @@
 {
   "row": "L4-03",
-  "status": "PASS",
-  "reviewer": "Codex/v2-l2l4",
-  "date": "2026-11-28",
-  "commit": "f2132cb71f491875fa5f1492817d58e008aca39e",
-  "clauses": [
-    {
-      "clause": "Alarm (klaxon) and attack start **on the MG pickup tick**. PO: \"start the alam and attack at the moment when I picked up the MP\".",
-      "verdict": "PASS",
-      "note": "Physical MG pickup, gun and first-turn events, active positive-gain klaxon graph, and 36 living infected admissions share tick: high zoom 1.5/1 = 2091/2239; low = 2173/2235. Four voices per cell; 28 delayed/missing controls reject PASS."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "docs/reports/v2-l2l4/L4-03-opening.json",
-      "sha256": "a19e7128d735699cdb89a044d16078cc0d9efad08768508bb253eda4936e01b8",
-      "what": "Four bounded real-input opening ledgers, run metadata, measured results and 28 negative controls."
+      "file": "docs/reports/v3-l4l5/v3-L4-high-summary.json",
+      "what": "L4 high full run: finished, 9 deaths, hold 2183 to 13581, hide 13581 to 15524, wait 15817",
+      "sha256": "7a0753506b11996bdace11eb8f55a101201153d51b498bad0b7cf508052096f9"
     }
   ],
-  "notes": "Opening only; does not establish level completion, mortal fairness, or subjective presentation.",
-  "sourceDigest": "8d3b3d9f387952aa2e1fbc95a47bf3762e369e42c1c661ded46179eb89a2f69f"
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Alarm on the MG pickup tick",
+      "verdict": "P",
+      "note": "Runs show weaponsEnd containing weapon.army-mg and the hold step starting at tick 2183; no frame on the exact pickup tick. Native PASS."
+    }
+  ],
+  "sourceDigest": "4de906201329cb23429323ac2d084d07dbf5034207e1be84012ce432bb89e92e"
 }

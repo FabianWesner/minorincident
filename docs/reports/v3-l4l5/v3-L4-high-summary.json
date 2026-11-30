@@ -1,0 +1,258 @@
+{
+  "mode": "campaign",
+  "checkpointIds": {
+    "L1": {
+      "ids": [
+        "accident",
+        "bat"
+      ]
+    },
+    "L2": {
+      "ids": [
+        "axe",
+        "doors",
+        "escape",
+        "cluster"
+      ]
+    },
+    "L3": {
+      "ids": [
+        "armory",
+        "fallback",
+        "segment-2",
+        "segment-2b",
+        "segment-3",
+        "segment-3b"
+      ]
+    },
+    "L4": {
+      "ids": [
+        "arrival",
+        "turn",
+        "line-1",
+        "nests",
+        "armor",
+        "line-break"
+      ]
+    },
+    "L5": {
+      "ids": [
+        "outside",
+        "survivor-1",
+        "survivor-2",
+        "survivor-3",
+        "survivor-4",
+        "survivor-5"
+      ]
+    },
+    "L6": {
+      "ids": [
+        "shelter",
+        "abandon",
+        "retreat-pressure",
+        "gate-90",
+        "mid-tunnel",
+        "gate-150",
+        "gate-210",
+        "exit-platform"
+      ]
+    },
+    "L7": {
+      "ids": [
+        "night-exit",
+        "rocket",
+        "corridor"
+      ]
+    },
+    "L8": {
+      "ids": [
+        "sanctuary",
+        "breach",
+        "sealed",
+        "escape-route",
+        "arena-flamingo",
+        "arena-lion",
+        "arena-monkey",
+        "arena-zebra",
+        "arena-gorilla",
+        "arena-elephant",
+        "cleared-flamingo",
+        "cleared-lion",
+        "cleared-monkey",
+        "cleared-zebra",
+        "cleared-gorilla"
+      ]
+    },
+    "L9": {
+      "ids": [
+        "crossing-start",
+        "mid-crossing",
+        "evac-point",
+        "bridge",
+        "outskirts-approach"
+      ]
+    },
+    "L10": {
+      "ids": [
+        "cure-crash",
+        "cure-residential",
+        "cure-industrial",
+        "cure-military",
+        "cure-research-entry",
+        "cure-corridor",
+        "cure-complex",
+        "l10-quarantine-gate",
+        "l10-convoy-7",
+        "l10-field-hospital",
+        "cure-research",
+        "cure-disperse-ready"
+      ]
+    }
+  },
+  "acceptanceMode": "STANDARD",
+  "immortal": false,
+  "routeOnly": false,
+  "quality": "high",
+  "heroine": "female",
+  "zoom": 1.5,
+  "levels": [
+    "L4"
+  ],
+  "runs": [
+    {
+      "level": "L4",
+      "entry": "debug",
+      "heroine": "female",
+      "finished": true,
+      "skipped": [],
+      "wallSeconds": 275,
+      "simSeconds": 0,
+      "maxNoProgressSeconds": 3,
+      "deaths": 9,
+      "assists": 0,
+      "attacks": {
+        "weapon.army-mg": 1457
+      },
+      "weaponsStart": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "ability.corgi-lure"
+      ],
+      "weaponsEnd": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "ability.corgi-lure"
+      ],
+      "steps": [
+        {
+          "id": "ride",
+          "text": "",
+          "tick": 11,
+          "marker": {
+            "anchor": "l4-plaza",
+            "ring": {
+              "x": -17,
+              "y": 0,
+              "z": 3
+            },
+            "drawn": null,
+            "playerY": 0.7049999833106995,
+            "pinVisible": false
+          }
+        },
+        {
+          "id": "quartermaster",
+          "text": "Report to the quartermaster · 10 m",
+          "tick": 1833,
+          "marker": {
+            "anchor": "l4-quartermaster",
+            "ring": {
+              "x": -23.2,
+              "y": 0,
+              "z": 0.6
+            },
+            "drawn": [
+              -23.2,
+              0.05,
+              0.6
+            ],
+            "playerY": 0.7049999833106995,
+            "pinVisible": true
+          }
+        },
+        {
+          "id": "hold",
+          "text": "Hold the plaza with the army · 3:10 remaining",
+          "tick": 2183,
+          "marker": {
+            "anchor": "l4-quartermaster",
+            "ring": null,
+            "drawn": null,
+            "playerY": 0.7049999833106995,
+            "pinVisible": false
+          }
+        },
+        {
+          "id": "hide",
+          "text": "Run to the cellar via Lakeshore, Metro Road and Harbor Street · 69 m",
+          "tick": 13581,
+          "marker": {
+            "anchor": "l4-cellar-door",
+            "ring": {
+              "x": -79.29999999999998,
+              "y": 0,
+              "z": -45.2801
+            },
+            "drawn": [
+              -79.3,
+              0.13,
+              -45.28
+            ],
+            "playerY": 0.7099999785423279,
+            "pinVisible": true
+          }
+        },
+        {
+          "id": "bar",
+          "text": "Bar the cellar door · 5 m",
+          "tick": 15524,
+          "marker": {
+            "anchor": "l4-brace",
+            "ring": {
+              "x": 74.6,
+              "y": 0,
+              "z": -1.7999999999999998
+            },
+            "drawn": [
+              74.6,
+              0.05,
+              -1.8
+            ],
+            "playerY": 0.7049999833106995,
+            "pinVisible": true
+          }
+        },
+        {
+          "id": "wait",
+          "text": "Stay down · 0:07 remaining",
+          "tick": 15817,
+          "marker": {
+            "anchor": "l4-brace",
+            "ring": null,
+            "drawn": null,
+            "playerY": 0.7049999833106995,
+            "pinVisible": false
+          }
+        }
+      ]
+    }
+  ],
+  "issues": 0,
+  "bySeverity": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+  }
+}

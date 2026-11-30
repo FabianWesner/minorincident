@@ -1,42 +1,23 @@
 {
   "row": "L4-10",
-  "status": "PASS",
-  "reviewer": "Codex/final-b",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
-  "sourceDigest": "e3dafe0694468ae05c6e72a1f303adf938a6c33391416d38d67a60534e2fe51b",
-  "clauses": [
-    {
-      "clause": "Spectacle: \u2265 2 HMGs fire, tank enters at +22 s and fires every 8\u201312 s (never within 15 m of player/ally), never through the barrier wall; helicopter orbits and withdraws.",
-      "verdict": "PASS",
-      "note": "Both tiers:2 actual HMG sources; tank enters tick3289, exactly22s after turn1969. Fresh mortal routes14 shots/tier, ordinary inter-shot intervals8.0167\u201311.7333s; every actual impact including forced truck shell clears living player/registered allies by\u226515.1449m low/15.3692m high. Actual helicopter orbit unwrapped angle spans>42radians and withdraws. Full renderer16/15 shot segments intersect no concrete/wire barrier triangles; positive across-wall controls do hit. Three shots contact decorative sign planes above the concrete crest; recorded explicitly, not mislabelled concrete wall impacts. No game changes. Protected courier only in supplementary renderer route; ordinary native clearance is mortal."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "docs/reports/final-b/L4-10-proof.json",
-      "sha256": "b624dbfa4adbc2020ff86c9af402c578a2b42daa3ea04ab84cd111945f50152f",
-      "what": "Both tiers:2 actual HMG sources; tank enters tick3289, exactly22s after turn1969. Fresh mortal routes14 shots/tier, ordinary inter-shot intervals8.0167\u201311.7333s; every actual impact including forced truck shell clears living player/registered allies by\u226515.1449m low/15.3692m high. Actual helicopter orbit unwrapped angle spans>42radians and withdraws. Full renderer16/15 shot segments intersect no concrete/wire barrier triangles; positive across-wall controls do hit. Three shots contact decorative sign planes above the concrete crest; recorded explicitly, not mislabelled concrete wall impacts. No game changes. Protected courier only in supplementary renderer route; ordinary native clearance is mortal."
-    },
-    {
-      "file": "docs/reports/final-b/L4-native-ledger.json.gz",
-      "sha256": "e58087fab4794a1c1afeedf0039c17ee44d5066a5393a75cfb4079a6527a9299",
-      "what": "Both tiers:2 actual HMG sources; tank enters tick3289, exactly22s after turn1969. Fresh mortal routes14 shots/tier, ordinary inter-shot intervals8.0167\u201311.7333s; every actual impact including forced truck shell clears living player/registered allies by\u226515.1449m low/15.3692m high. Actual helicopter orbit unwrapped angle spans>42radians and withdraws. Full renderer16/15 shot segments intersect no concrete/wire barrier triangles; positive across-wall controls do hit. Three shots contact decorative sign planes above the concrete crest; recorded explicitly, not mislabelled concrete wall impacts. No game changes. Protected courier only in supplementary renderer route; ordinary native clearance is mortal."
-    },
-    {
-      "file": "docs/reports/final-b/L4-tank-clearance.json.gz",
-      "sha256": "7307e42029ee76da5f55d995b17c2dba95572204daccc01d4332d1857e63d720",
-      "what": "Both tiers:2 actual HMG sources; tank enters tick3289, exactly22s after turn1969. Fresh mortal routes14 shots/tier, ordinary inter-shot intervals8.0167\u201311.7333s; every actual impact including forced truck shell clears living player/registered allies by\u226515.1449m low/15.3692m high. Actual helicopter orbit unwrapped angle spans>42radians and withdraws. Full renderer16/15 shot segments intersect no concrete/wire barrier triangles; positive across-wall controls do hit. Three shots contact decorative sign planes above the concrete crest; recorded explicitly, not mislabelled concrete wall impacts. No game changes. Protected courier only in supplementary renderer route; ordinary native clearance is mortal."
-    },
-    {
-      "file": "docs/reports/final-b/corpses-final-low-full-receipt.json.gz",
-      "sha256": "60e598c1ca27cc94ba7dfd15427d4d2d1c7896c7dd31df5f5ddafa14083a196c",
-      "what": "Both tiers:2 actual HMG sources; tank enters tick3289, exactly22s after turn1969. Fresh mortal routes14 shots/tier, ordinary inter-shot intervals8.0167\u201311.7333s; every actual impact including forced truck shell clears living player/registered allies by\u226515.1449m low/15.3692m high. Actual helicopter orbit unwrapped angle spans>42radians and withdraws. Full renderer16/15 shot segments intersect no concrete/wire barrier triangles; positive across-wall controls do hit. Three shots contact decorative sign planes above the concrete crest; recorded explicitly, not mislabelled concrete wall impacts. No game changes. Protected courier only in supplementary renderer route; ordinary native clearance is mortal."
-    },
-    {
-      "file": "docs/reports/final-b/corpses-final-high-receipt.json.gz",
-      "sha256": "a4a522ff959e8c2519a06488463d358fd232ecea57721b992ce502d9722ea37c",
-      "what": "Both tiers:2 actual HMG sources; tank enters tick3289, exactly22s after turn1969. Fresh mortal routes14 shots/tier, ordinary inter-shot intervals8.0167\u201311.7333s; every actual impact including forced truck shell clears living player/registered allies by\u226515.1449m low/15.3692m high. Actual helicopter orbit unwrapped angle spans>42radians and withdraws. Full renderer16/15 shot segments intersect no concrete/wire barrier triangles; positive across-wall controls do hit. Three shots contact decorative sign planes above the concrete crest; recorded explicitly, not mislabelled concrete wall impacts. No game changes. Protected courier only in supplementary renderer route; ordinary native clearance is mortal."
+      "file": "docs/reports/v3-l4l5/L4-north-breach-high-t5424.jpg",
+      "what": "L4 high t5424: \"North wall breached! Hold the gap!\", courier 100/100 with MG among riot, hazmat, firefighter, brute and ordinary-clothes infected, many corpses, soldiers and civilians fighting",
+      "sha256": "abfa0796a59b776ffdc6de3e2a56108826361d04af5c2d1935e26b8119201309"
     }
-  ]
+  ],
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "HMGs, tank and helicopter spectacle",
+      "verdict": "P",
+      "note": "Neither tank nor helicopter nor HMG fire framed in the cited windows; native HMG sources 2."
+    }
+  ],
+  "sourceDigest": "4de906201329cb23429323ac2d084d07dbf5034207e1be84012ce432bb89e92e"
 }

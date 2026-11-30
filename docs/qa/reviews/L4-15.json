@@ -1,27 +1,28 @@
 {
   "row": "L4-15",
-  "status": "PASS",
-  "reviewer": "Codex/final-b",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
-  "clauses": [
-    {
-      "clause": "Camera never snaps to top-down; sandbag/pallet structures are textured, solid and readable (no void beyond).",
-      "verdict": "PASS",
-      "note": "Both tiers: all60 actual military wall capsules block actual Rapier courier; fixed follow/cinematic orientation family36..41.85deg above ground.62 actual physical camera samples stay oblique. Four personally reviewed hide frames at both zooms show textured sandbags/wood dressing/tents and continuous ground, no void. High hide-prefix frame is valid; later incomplete run is not a completion claim."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "docs/reports/final-b/L4-15-proof.json",
-      "sha256": "cfccae47db657b7be8e6a36b7735232066954a787412ef4b151ba4a2eee2f7ad",
-      "what": "Both tiers: all60 actual military wall capsules block actual Rapier courier; fixed follow/cinematic orientation family36..41.85deg above ground.62 actual physical camera samples stay oblique. Four personally reviewed hide frames at both zooms show textured sandbags/wood dressing/tents and continuous ground, no void. High hide-prefix frame is valid; later incomplete run is not a completion claim."
+      "file": "docs/reports/v3-l4l5/L4-north-breach-high-t5424.jpg",
+      "what": "L4 high t5424: \"North wall breached! Hold the gap!\", courier 100/100 with MG among riot, hazmat, firefighter, brute and ordinary-clothes infected, many corpses, soldiers and civilians fighting",
+      "sha256": "abfa0796a59b776ffdc6de3e2a56108826361d04af5c2d1935e26b8119201309"
     },
     {
-      "file": "docs/reports/final-b/L4-solids.json.gz",
-      "sha256": "c6e02ac02caf1eac54604ccea2c472959e07d0ce5cd182f97f5f15700db84025",
-      "what": "All60 actual military barricade capsules blocked the normal production Rapier courier capsule at each quality. No colliders removed. Fixture is explicit opening-war setup; not a playthrough."
+      "file": "docs/reports/v3-l4l5/L4-linebreak-high-t5608.jpg",
+      "what": "L4 high t5608 (line-break checkpoint): \"Fall back! Get to the cellar!\", courier ringed by hazmat, riot and brute infected on the plaza slab, flames at the left edge; the slab ends in a hard edge against bare green ground with dithered strips",
+      "sha256": "378ad3aad0f6c8609640388a32f2b799afd36a544941da803df5bb221989ad79"
     }
   ],
-  "sourceDigest": "e3dafe0694468ae05c6e72a1f303adf938a6c33391416d38d67a60534e2fe51b"
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "No top-down snap; sandbag/pallet structures solid and readable",
+      "verdict": "P",
+      "note": "No top-down camera snap in any of 40+ frames. Textured pallets and sandbags read well (t5424). Open point: in the line-break checkpoint frames (t5608) the plaza slab ends in a hard edge with dithered hatch strips against bare green ground; taste call whether that is the intended city edge or void."
+    }
+  ],
+  "sourceDigest": "4de906201329cb23429323ac2d084d07dbf5034207e1be84012ce432bb89e92e"
 }

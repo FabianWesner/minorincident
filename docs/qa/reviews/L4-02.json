@@ -1,32 +1,28 @@
 {
   "row": "L4-02",
-  "status": "PASS",
-  "reviewer": "Codex/final-b",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
-  "clauses": [
-    {
-      "clause": "Until pickup: 0 infected, 0 combat, 0 damage decals; ≥ 40 civilians in routines at high, ≥ 30 at low (orchestrator 2026-11-04: low follows the L4-04 50 % low budget, 30–35; the old ≥ 40 at low contradicted L4-04); soldiers relaxed (chat/coffee/patrol). Civilians do not clump outside the camp or overlap.",
-      "verdict": "PASS",
-      "note": "Fresh physical reception low32/high64 civilians;13/14 half-second plaza samples. Zero infected, damage decals, combat windups or engaged soldiers; every civilian has calm purposeful activity. Minimum normal-human centre separation0.713771/0.702961m exceeds0.7m summed radii. Six current frames personally inspected at both zooms/tiers: clean camp/shops, lowered guard rifles, separated people. Outside connected groups of6/12 are orderly queues alongside the second bus, not overlapping clumps; a camera-only replay matches the physical positions exactly. The convoy ride is excluded from this quartermaster-phase census."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "docs/reports/final-b/L4-02-proof.json",
-      "sha256": "bedb48da53dbeb88daef46f9095f8d0926a4a21669d702570a2c1e0a05b3554f",
-      "what": "Fresh physical reception low32/high64 civilians;13/14 half-second plaza samples. Zero infected, damage decals, combat windups or engaged soldiers; every civilian has calm purposeful activity. Minimum normal-human centre separation0.713771/0.702961m exceeds0.7m summed radii. Six current frames personally inspected at both zooms/tiers: clean camp/shops, lowered guard rifles, separated people. Outside connected groups of6/12 are orderly queues alongside the second bus, not overlapping clumps; a camera-only replay matches the physical positions exactly. The convoy ride is excluded from this quartermaster-phase census."
+      "file": "docs/reports/v3-l4l5/L4-arrival-high-t11.jpg",
+      "what": "L4 high t11: EVAC bus with passengers visible through the windows, convoy trucks with lit headlamps, corgi on the pavement, caption \"Fairhaven. A city the outbreak has not reached...\"",
+      "sha256": "8e69fd2704dfd0bbd9444f66b967cba2b8eb93c1ffbf0588ea2f92314208819a"
     },
     {
-      "file": "docs/reports/final-b/L4-low-physical.json.gz",
-      "sha256": "24bb97cf30e4e9d3ba13a82e00b7da9a1f45e13a1626ecaa27d82c9bab0a5c61",
-      "what": "Fresh physical reception low32/high64 civilians;13/14 half-second plaza samples. Zero infected, damage decals, combat windups or engaged soldiers; every civilian has calm purposeful activity. Minimum normal-human centre separation0.713771/0.702961m exceeds0.7m summed radii. Six current frames personally inspected at both zooms/tiers: clean camp/shops, lowered guard rifles, separated people. Outside connected groups of6/12 are orderly queues alongside the second bus, not overlapping clumps; a camera-only replay matches the physical positions exactly. The convoy ride is excluded from this quartermaster-phase census."
-    },
-    {
-      "file": "docs/reports/final-b/L4-high-opening-physical.json.gz",
-      "sha256": "81502974ece4ec840999900852f723f20627c704221f842ba9ef68cca1caa843",
-      "what": "Fresh physical reception low32/high64 civilians;13/14 half-second plaza samples. Zero infected, damage decals, combat windups or engaged soldiers; every civilian has calm purposeful activity. Minimum normal-human centre separation0.713771/0.702961m exceeds0.7m summed radii. Six current frames personally inspected at both zooms/tiers: clean camp/shops, lowered guard rifles, separated people. Outside connected groups of6/12 are orderly queues alongside the second bus, not overlapping clumps; a camera-only replay matches the physical positions exactly. The convoy ride is excluded from this quartermaster-phase census."
+      "file": "docs/reports/v3-l4l5/v3-L4-high-summary.json",
+      "what": "L4 high full run: finished, 9 deaths, hold 2183 to 13581, hide 13581 to 15524, wait 15817",
+      "sha256": "7a0753506b11996bdace11eb8f55a101201153d51b498bad0b7cf508052096f9"
     }
   ],
-  "sourceDigest": "e3dafe0694468ae05c6e72a1f303adf938a6c33391416d38d67a60534e2fe51b"
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Calm camp, no infected before the pickup",
+      "verdict": "P",
+      "note": "Arrival frame t11 is clean (bus, convoy, corgi). The calm walk to the quartermaster was not captured at close zoom; native census PASS."
+    }
+  ],
+  "sourceDigest": "4de906201329cb23429323ac2d084d07dbf5034207e1be84012ce432bb89e92e"
 }

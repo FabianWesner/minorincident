@@ -1,42 +1,33 @@
 {
   "row": "L4-05",
-  "status": "PASS",
-  "reviewer": "Codex/final-b",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
-  "clauses": [
-    {
-      "clause": "Infected arrive from \u2265 3 street edges \u2265 60\u00b0 apart and through wall breaches, staggered groups of 2\u20135 (not bulk); **none from tents/inside buildings**.",
-      "verdict": "PASS",
-      "note": "Both tiers6 actual street edges and3 directions\u226560\u00b0 apart. Low67/high40 actual cohorts, each2\u20135 same-origin/same-tick bodies. All162/110 observed births outside all65 conservative building envelopes and outside tent camp. Separate unmodified-input90s controls record13/7 short grounded crossings through actually broken wall slots after the breach opens; observed/control state hashes match. Bounds use1\u00b5m numeric-boundary tolerance, not a gameplay margin."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "docs/reports/final-b/L4-05-proof.json",
-      "sha256": "c4f65886183fc471e8f68461a69b1cd98557388ac6a95a39016a291616a374ba",
-      "what": "Both tiers6 actual street edges and3 directions\u226560\u00b0 apart. Low67/high40 actual cohorts, each2\u20135 same-origin/same-tick bodies. All162/110 observed births outside all65 conservative building envelopes and outside tent camp. Separate unmodified-input90s controls record13/7 short grounded crossings through actually broken wall slots after the breach opens; observed/control state hashes match. Bounds use1\u00b5m numeric-boundary tolerance, not a gameplay margin."
+      "file": "docs/reports/v3-l4l5/L4-north-breach-high-t5424.jpg",
+      "what": "L4 high t5424: \"North wall breached! Hold the gap!\", courier 100/100 with MG among riot, hazmat, firefighter, brute and ordinary-clothes infected, many corpses, soldiers and civilians fighting",
+      "sha256": "abfa0796a59b776ffdc6de3e2a56108826361d04af5c2d1935e26b8119201309"
     },
     {
-      "file": "docs/reports/final-b/L4-cohorts.json.gz",
-      "sha256": "ee442c530511bfe7953152a0c8534140a966b5e6809667b310f2ce6ede572e04",
-      "what": "Fresh actual admission, building-envelope and broken-slot crossing source records."
+      "file": "docs/reports/v3-l4l5/L4-south-breach-high-t13543.jpg",
+      "what": "L4 high t13543: \"Hold the south breach\", courier 10/100 at the centre of a dense mixed melee, cyan marker over her, corgi beside her, corpse piles on every side",
+      "sha256": "47761b2f17dd2829ff11543f99d297e2e83dd221feb9b45a23e223fa8b453a7e"
     },
     {
-      "file": "docs/reports/final-b/L4-birth-solids.json.gz",
-      "sha256": "a20c5bb5cc76bf6219f1e1892266acb7be55e6624f4e1580515f2d446e45504b",
-      "what": "Fresh actual admission, building-envelope and broken-slot crossing source records."
-    },
-    {
-      "file": "docs/reports/final-b/L4-crossing-control.json.gz",
-      "sha256": "32f93a65a593c9e2f2093df1407dcebd2703d7d107b63bb133d19734c70dce20",
-      "what": "Fresh actual admission, building-envelope and broken-slot crossing source records."
-    },
-    {
-      "file": "docs/reports/final-b/l4-wall-slots.json.gz",
-      "sha256": "ff2b259caacf3422f37bcba3b28771fa56f94f412813b7867a21a708115c4bb5",
-      "what": "Fresh actual admission, building-envelope and broken-slot crossing source records."
+      "file": "docs/reports/v3-l4l5/L4-line1-weapons-high-t2769.jpg",
+      "what": "L4 high t2769 (line-1 checkpoint): \"South wall breached! Hold the gap!\", several hundred small rifle and pistol models scattered over the plaza floor around the courier",
+      "sha256": "06bcbf7e5806428c3f85c172a3de700c57dd324c5de6f494649bd47c777c5727"
     }
   ],
-  "sourceDigest": "e3dafe0694468ae05c6e72a1f303adf938a6c33391416d38d67a60534e2fe51b"
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Infected arrive through wall breaches in staggered groups",
+      "verdict": "P",
+      "note": "North breach (t5424) and south breach (t2769, t13543) captions fire and infected pour through the gaps; distinct edges and group sizes not counted from frames."
+    }
+  ],
+  "sourceDigest": "4de906201329cb23429323ac2d084d07dbf5034207e1be84012ce432bb89e92e"
 }

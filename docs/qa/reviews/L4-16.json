@@ -1,58 +1,28 @@
 {
   "row": "L4-16",
   "status": "P",
-  "reviewer": "perf-qa lane (Sonnet 5.5, exclusive quiet window)",
-  "date": "2026-11-29",
-  "commit": "1f665b324d6f3f756e671d0f6adf88255e3aa245",
-  "clauses": [
-    {
-      "clause": "[perf-quiet 2026-11-29, head 1f665b32] L5 loads in the same basement within the handover budget",
-      "verdict": "PASS",
-      "note": "L4>L5 2205-2591 ms"
-    },
-    {
-      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Door barred in 1.0 s; battle audible >= 6 s; entry roster",
-      "verdict": "P",
-      "note": "door timing from earlier receipt; audio and roster not measured here"
-    }
-  ],
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "docs/reports/final-b/L4-16-proof.json",
-      "sha256": "9def0d0e69115651418be4e138b96bfcf22e21712f12512e88defdc6c31e4fa7",
-      "what": "Both tiers only courier/corgi in cellar; native full uninterrupted bar60ticks. Actual decoded RMS≥.001 filtered battle spans6.8667s low,6.8833/6.7s high at zoom1.5/0.5, maximum750Hz; onset≤.067s and gaps≤.984s. L5 loads same basement within1m. Low full physical completion; high source-matched actual reached-brace Resume plus physical E continuation. Six frames personally reviewed, both tiers/zooms; saved1tick retained and not misrepresented as a full physical60tick bar."
+      "file": "docs/reports/v3-l4l5/v3-L4-high-summary.json",
+      "what": "L4 high full run: finished, 9 deaths, hold 2183 to 13581, hide 13581 to 15524, wait 15817",
+      "sha256": "7a0753506b11996bdace11eb8f55a101201153d51b498bad0b7cf508052096f9"
     },
     {
-      "file": "docs/reports/final-b/L4-low-physical.json.gz",
-      "sha256": "24bb97cf30e4e9d3ba13a82e00b7da9a1f45e13a1626ecaa27d82c9bab0a5c61",
-      "what": "Current actual saved state, executed driver and decoded audio/roster source receipt."
-    },
-    {
-      "file": "docs/reports/final-b/L4-cellar-high-z1.5.json.gz",
-      "sha256": "c2567bcbb70398b7034b85af2aed90080cb2074d991786fffd3cfb7bfb354b61",
-      "what": "Current actual saved state, executed driver and decoded audio/roster source receipt."
-    },
-    {
-      "file": "docs/reports/final-b/L4-cellar-high-z0.5.json.gz",
-      "sha256": "1bbf41da89cfc971f8b9d62fc2d39f7269e0308b745e1ef22bc89d6e349f32ac",
-      "what": "Current actual saved state, executed driver and decoded audio/roster source receipt."
-    },
-    {
-      "file": "docs/reports/final-b/L4-cellar-cellar-driver.ts.gz",
-      "sha256": "cd49ec4ad074c0b986a9717f36a73aa3d8e59c8b33d6597734ad4d5f7406fcfc",
-      "what": "Current actual saved state, executed driver and decoded audio/roster source receipt."
-    },
-    {
-      "file": "docs/reports/final-b/L4-cellar-cellar-brace-resume-high.json.gz",
-      "sha256": "667135259e19149dc6211bc3b1499c02ee8f42aa1fd4d068defa256a4c118d43",
-      "what": "Current actual saved state, executed driver and decoded audio/roster source receipt."
-    },
-    {
-      "file": "docs/reports/perf-quiet-1129/g02-handovers.json",
-      "sha256": "25983c428299120c715b5bff025bdf411de8ef3bd22496a34d0acd2ab40cf202",
-      "what": "[perf-quiet 2026-11-29, head 1f665b32] 36 campaign handover timings, L1>L2 .. L9>L10, 4 backend/tier configs"
+      "file": "docs/reports/v3-l4l5/v3-L4-low-summary.json",
+      "what": "L4 low full run: finished, 16 deaths, hold 2090 to 13485, hide 13485 to 18858, wait 18996",
+      "sha256": "1c430e47410c8a3d3ed191166c8c4315591a07381b74d43b4bec1574df1ec890"
     }
   ],
-  "notes": "[perf-quiet 2026-11-29, head 1f665b32] Door-barred 1.0 s: earlier native receipt (60 ticks). Same-basement L5 load: L4>L5 handover 2.2-2.6 s on all four configs (<= 6 s). Audibility is not a timing clause.",
-  "sourceDigest": "c5d19c02d8984008695252ae64155ca0c44ef127baab549ff9bd6755d561ca5a"
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Bar the cellar and stay down",
+      "verdict": "P",
+      "note": "Both runs reached bar then wait and L5 loaded (high wait at tick 15817, then the L5 loading card); 1.0 s timing and low-pass battle audio are native or audio clauses."
+    }
+  ],
+  "sourceDigest": "4de906201329cb23429323ac2d084d07dbf5034207e1be84012ce432bb89e92e"
 }

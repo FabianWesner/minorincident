@@ -1,27 +1,28 @@
 {
   "row": "L4-08",
-  "status": "PASS",
-  "reviewer": "Codex/final-b",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
-  "clauses": [
-    {
-      "clause": "Alphas **8 high / 6 low**, staggered from ≥ 6 directions, ≥ 3 reach a line; no Alpha \"appears out of nothing\".",
-      "verdict": "PASS",
-      "note": "Current low6/high8 actual Alphas,6/8 distinct source anchors and6/8 different admission ticks. Every actual body is offscreen at admission and≥30.6678/30.5676m from courier. Four low/three high unique IDs actually damage defensive line. Read-only full-route hashes18e71cbb/86ab19e8 match current controls. Birth visibility is measured by live frustum telemetry, not guessed from sparse frames."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "docs/reports/final-b/L4-08-proof.json",
-      "sha256": "f12ec3b8825d00dbb5da4600f522819e2767e30b11f62512a385171e56ba8199",
-      "what": "Current low6/high8 actual Alphas,6/8 distinct source anchors and6/8 different admission ticks. Every actual body is offscreen at admission and≥30.6678/30.5676m from courier. Four low/three high unique IDs actually damage defensive line. Read-only full-route hashes18e71cbb/86ab19e8 match current controls. Birth visibility is measured by live frustum telemetry, not guessed from sparse frames."
+      "file": "docs/reports/v3-l4l5/L4-north-breach-high-t5424.jpg",
+      "what": "L4 high t5424: \"North wall breached! Hold the gap!\", courier 100/100 with MG among riot, hazmat, firefighter, brute and ordinary-clothes infected, many corpses, soldiers and civilians fighting",
+      "sha256": "abfa0796a59b776ffdc6de3e2a56108826361d04af5c2d1935e26b8119201309"
     },
     {
-      "file": "docs/reports/final-b/L4-native-ledger.json.gz",
-      "sha256": "e58087fab4794a1c1afeedf0039c17ee44d5066a5393a75cfb4079a6527a9299",
-      "what": "Read-only actual events and every-tick actor identities; nearest20 living infected sampled at2Hz; no authored positions substituted for admissions. Canonical final-state hashes must match."
+      "file": "docs/reports/v3-l4l5/L4-south-breach-high-t13543.jpg",
+      "what": "L4 high t13543: \"Hold the south breach\", courier 10/100 at the centre of a dense mixed melee, cyan marker over her, corgi beside her, corpse piles on every side",
+      "sha256": "47761b2f17dd2829ff11543f99d297e2e83dd221feb9b45a23e223fa8b453a7e"
     }
   ],
-  "sourceDigest": "e3dafe0694468ae05c6e72a1f303adf938a6c33391416d38d67a60534e2fe51b"
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Alphas staggered, none out of nothing",
+      "verdict": "P",
+      "note": "Brutes and armored infected are visible in the breach frames; arrival directions not measured from the browser."
+    }
+  ],
+  "sourceDigest": "4de906201329cb23429323ac2d084d07dbf5034207e1be84012ce432bb89e92e"
 }

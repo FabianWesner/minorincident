@@ -1,0 +1,409 @@
+{
+  "mode": "campaign",
+  "checkpointIds": {
+    "L1": {
+      "ids": [
+        "accident",
+        "bat"
+      ]
+    },
+    "L2": {
+      "ids": [
+        "axe",
+        "doors",
+        "escape",
+        "cluster"
+      ]
+    },
+    "L3": {
+      "ids": [
+        "armory",
+        "fallback",
+        "segment-2",
+        "segment-2b",
+        "segment-3",
+        "segment-3b"
+      ]
+    },
+    "L4": {
+      "ids": [
+        "arrival",
+        "turn",
+        "line-1",
+        "nests",
+        "armor",
+        "line-break"
+      ]
+    },
+    "L5": {
+      "ids": [
+        "outside",
+        "survivor-1",
+        "survivor-2",
+        "survivor-3",
+        "survivor-4",
+        "survivor-5"
+      ]
+    },
+    "L6": {
+      "ids": [
+        "shelter",
+        "abandon",
+        "retreat-pressure",
+        "gate-90",
+        "mid-tunnel",
+        "gate-150",
+        "gate-210",
+        "exit-platform"
+      ]
+    },
+    "L7": {
+      "ids": [
+        "night-exit",
+        "rocket",
+        "corridor"
+      ]
+    },
+    "L8": {
+      "ids": [
+        "sanctuary",
+        "breach",
+        "sealed",
+        "escape-route",
+        "arena-flamingo",
+        "arena-lion",
+        "arena-monkey",
+        "arena-zebra",
+        "arena-gorilla",
+        "arena-elephant",
+        "cleared-flamingo",
+        "cleared-lion",
+        "cleared-monkey",
+        "cleared-zebra",
+        "cleared-gorilla"
+      ]
+    },
+    "L9": {
+      "ids": [
+        "crossing-start",
+        "mid-crossing",
+        "evac-point",
+        "bridge",
+        "outskirts-approach"
+      ]
+    },
+    "L10": {
+      "ids": [
+        "cure-crash",
+        "cure-residential",
+        "cure-industrial",
+        "cure-military",
+        "cure-research-entry",
+        "cure-corridor",
+        "cure-complex",
+        "l10-quarantine-gate",
+        "l10-convoy-7",
+        "l10-field-hospital",
+        "cure-research",
+        "cure-disperse-ready"
+      ]
+    }
+  },
+  "segments": [
+    {
+      "checkpoint": "survivor-1",
+      "level": "L5",
+      "deaths": 1,
+      "finished": false,
+      "wallSeconds": 90,
+      "simSeconds": 90,
+      "steps": [
+        "look"
+      ]
+    },
+    {
+      "checkpoint": "survivor-2",
+      "level": "L5",
+      "deaths": 0,
+      "finished": false,
+      "wallSeconds": 90,
+      "simSeconds": 90,
+      "steps": [
+        "look"
+      ]
+    },
+    {
+      "checkpoint": "survivor-3",
+      "level": "L5",
+      "deaths": 0,
+      "finished": false,
+      "wallSeconds": 91,
+      "simSeconds": 90,
+      "steps": [
+        "look"
+      ]
+    },
+    {
+      "checkpoint": "survivor-4",
+      "level": "L5",
+      "deaths": 0,
+      "finished": false,
+      "wallSeconds": 90,
+      "simSeconds": 90,
+      "steps": [
+        "look"
+      ]
+    },
+    {
+      "checkpoint": "survivor-5",
+      "level": "L5",
+      "deaths": 0,
+      "finished": true,
+      "wallSeconds": 32,
+      "simSeconds": -1,
+      "steps": [
+        "metro"
+      ]
+    }
+  ],
+  "acceptanceMode": "STANDARD",
+  "immortal": false,
+  "routeOnly": false,
+  "quality": "high",
+  "heroine": "female",
+  "zoom": 1.5,
+  "levels": [
+    "L5"
+  ],
+  "runs": [
+    {
+      "checkpoint": "survivor-1",
+      "level": "L5",
+      "entry": "debug",
+      "heroine": "female",
+      "finished": false,
+      "skipped": [],
+      "wallSeconds": 90,
+      "simSeconds": 90,
+      "maxNoProgressSeconds": 17.783333333333335,
+      "deaths": 1,
+      "assists": 2,
+      "attacks": {
+        "weapon.shotgun": 40
+      },
+      "weaponsStart": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "weaponsEnd": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "steps": [
+        {
+          "id": "look",
+          "text": "Look for anyone still alive · 42 m",
+          "tick": 60,
+          "marker": {
+            "anchor": "null",
+            "ring": null,
+            "drawn": [
+              -33.5,
+              0.05,
+              -2.7
+            ],
+            "playerY": 0.8500000238418579,
+            "pinVisible": true
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "survivor-2",
+      "level": "L5",
+      "entry": "debug",
+      "heroine": "female",
+      "finished": false,
+      "skipped": [],
+      "wallSeconds": 90,
+      "simSeconds": 90,
+      "maxNoProgressSeconds": 22.419,
+      "deaths": 0,
+      "assists": 2,
+      "attacks": {
+        "weapon.shotgun": 39
+      },
+      "weaponsStart": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "weaponsEnd": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "steps": [
+        {
+          "id": "look",
+          "text": "Look for anyone still alive",
+          "tick": 61,
+          "marker": {
+            "anchor": null,
+            "ring": null,
+            "drawn": null,
+            "playerY": 0.7049999833106995,
+            "pinVisible": false
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "survivor-3",
+      "level": "L5",
+      "entry": "debug",
+      "heroine": "female",
+      "finished": false,
+      "skipped": [],
+      "wallSeconds": 91,
+      "simSeconds": 90,
+      "maxNoProgressSeconds": 16.35,
+      "deaths": 0,
+      "assists": 1,
+      "attacks": {
+        "weapon.shotgun": 63
+      },
+      "weaponsStart": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "weaponsEnd": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "steps": [
+        {
+          "id": "look",
+          "text": "Look for anyone still alive",
+          "tick": 64,
+          "marker": {
+            "anchor": null,
+            "ring": null,
+            "drawn": null,
+            "playerY": 0.8500000238418579,
+            "pinVisible": false
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "survivor-4",
+      "level": "L5",
+      "entry": "debug",
+      "heroine": "female",
+      "finished": false,
+      "skipped": [],
+      "wallSeconds": 90,
+      "simSeconds": 90,
+      "maxNoProgressSeconds": 29.969,
+      "deaths": 0,
+      "assists": 1,
+      "attacks": {
+        "weapon.shotgun": 43
+      },
+      "weaponsStart": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "weaponsEnd": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "steps": [
+        {
+          "id": "look",
+          "text": "Look for anyone still alive",
+          "tick": 60,
+          "marker": {
+            "anchor": null,
+            "ring": null,
+            "drawn": null,
+            "playerY": 0.7049999833106995,
+            "pinVisible": false
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "survivor-5",
+      "level": "L5",
+      "entry": "debug",
+      "heroine": "female",
+      "finished": true,
+      "skipped": [],
+      "wallSeconds": 32,
+      "simSeconds": -1,
+      "maxNoProgressSeconds": 2.8833333333333333,
+      "deaths": 0,
+      "assists": 0,
+      "attacks": {
+        "weapon.shotgun": 30
+      },
+      "weaponsStart": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "weaponsEnd": [
+        "weapon.fire-axe",
+        "weapon.handgun",
+        "weapon.army-mg",
+        "weapon.shotgun"
+      ],
+      "steps": [
+        {
+          "id": "metro",
+          "text": "Lead the survivors down into the Metro · Survivors in 0/5 · 92 m",
+          "tick": 61,
+          "marker": {
+            "anchor": "l5-metro-in",
+            "ring": {
+              "x": 37.485400000000006,
+              "y": 0.94,
+              "z": -48.44
+            },
+            "drawn": [
+              37.49,
+              0.94,
+              -48.44
+            ],
+            "playerY": 0.8500000238418579,
+            "pinVisible": true
+          }
+        }
+      ]
+    }
+  ],
+  "issues": 3,
+  "bySeverity": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 3,
+    "P3": 0
+  }
+}

@@ -1,0 +1,259 @@
+{
+  "mode": "campaign",
+  "checkpointIds": {
+    "L1": {
+      "ids": [
+        "accident",
+        "bat"
+      ]
+    },
+    "L2": {
+      "ids": [
+        "axe",
+        "doors",
+        "escape",
+        "cluster"
+      ]
+    },
+    "L3": {
+      "ids": [
+        "armory",
+        "fallback",
+        "segment-2",
+        "segment-2b",
+        "segment-3",
+        "segment-3b"
+      ]
+    },
+    "L4": {
+      "ids": [
+        "arrival",
+        "turn",
+        "line-1",
+        "nests",
+        "armor",
+        "line-break"
+      ]
+    },
+    "L5": {
+      "ids": [
+        "outside",
+        "survivor-1",
+        "survivor-2",
+        "survivor-3",
+        "survivor-4",
+        "survivor-5"
+      ]
+    },
+    "L6": {
+      "ids": [
+        "shelter",
+        "abandon",
+        "retreat-pressure",
+        "gate-90",
+        "mid-tunnel",
+        "gate-150",
+        "gate-210",
+        "exit-platform"
+      ]
+    },
+    "L7": {
+      "ids": [
+        "night-exit",
+        "rocket",
+        "corridor"
+      ]
+    },
+    "L8": {
+      "ids": [
+        "sanctuary",
+        "breach",
+        "sealed",
+        "escape-route",
+        "arena-flamingo",
+        "arena-lion",
+        "arena-monkey",
+        "arena-zebra",
+        "arena-gorilla",
+        "arena-elephant",
+        "cleared-flamingo",
+        "cleared-lion",
+        "cleared-monkey",
+        "cleared-zebra",
+        "cleared-gorilla"
+      ]
+    },
+    "L9": {
+      "ids": [
+        "crossing-start",
+        "mid-crossing",
+        "evac-point",
+        "bridge",
+        "outskirts-approach"
+      ]
+    },
+    "L10": {
+      "ids": [
+        "cure-crash",
+        "cure-residential",
+        "cure-industrial",
+        "cure-military",
+        "cure-research-entry",
+        "cure-corridor",
+        "cure-complex",
+        "l10-quarantine-gate",
+        "l10-convoy-7",
+        "l10-field-hospital",
+        "cure-research",
+        "cure-disperse-ready"
+      ]
+    }
+  },
+  "segments": [
+    {
+      "checkpoint": "line-1",
+      "level": "L4",
+      "deaths": 14,
+      "finished": false,
+      "wallSeconds": 201,
+      "simSeconds": 201,
+      "steps": [
+        "hold",
+        "hide"
+      ]
+    },
+    {
+      "checkpoint": "line-break",
+      "level": "L4",
+      "deaths": 13,
+      "finished": false,
+      "wallSeconds": 201,
+      "simSeconds": 201,
+      "steps": [
+        "hide"
+      ]
+    }
+  ],
+  "acceptanceMode": "STANDARD",
+  "immortal": false,
+  "routeOnly": false,
+  "quality": "high",
+  "heroine": "female",
+  "zoom": 1.5,
+  "levels": [
+    "L4"
+  ],
+  "runs": [
+    {
+      "checkpoint": "line-1",
+      "level": "L4",
+      "entry": "debug",
+      "heroine": "female",
+      "finished": false,
+      "skipped": [],
+      "wallSeconds": 201,
+      "simSeconds": 201,
+      "maxNoProgressSeconds": 0,
+      "deaths": 14,
+      "assists": 0,
+      "attacks": {},
+      "weaponsStart": [
+        "weapon.fire-axe",
+        "weapon.army-mg",
+        "weapon.handgun",
+        "ability.corgi-lure"
+      ],
+      "weaponsEnd": [
+        "weapon.fire-axe",
+        "weapon.army-mg",
+        "weapon.handgun",
+        "ability.corgi-lure"
+      ],
+      "steps": [
+        {
+          "id": "hold",
+          "text": "",
+          "tick": 61,
+          "marker": {
+            "anchor": "l4-breach-west",
+            "ring": {
+              "x": -31.200000000000003,
+              "y": 0,
+              "z": 6.105882352941178
+            },
+            "drawn": null,
+            "playerY": 0.7049999833106995,
+            "pinVisible": false
+          }
+        },
+        {
+          "id": "hide",
+          "text": "",
+          "tick": 6960,
+          "marker": {
+            "anchor": "l4-cellar-door",
+            "ring": {
+              "x": -79.29999999999998,
+              "y": 0,
+              "z": -45.2801
+            },
+            "drawn": null,
+            "playerY": 0.7049999833106995,
+            "pinVisible": false
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "line-break",
+      "level": "L4",
+      "entry": "debug",
+      "heroine": "female",
+      "finished": false,
+      "skipped": [],
+      "wallSeconds": 201,
+      "simSeconds": 201,
+      "maxNoProgressSeconds": 0,
+      "deaths": 13,
+      "assists": 0,
+      "attacks": {},
+      "weaponsStart": [
+        "weapon.fire-axe",
+        "weapon.army-mg",
+        "weapon.handgun",
+        "ability.corgi-lure"
+      ],
+      "weaponsEnd": [
+        "weapon.fire-axe",
+        "weapon.army-mg",
+        "weapon.handgun",
+        "ability.corgi-lure"
+      ],
+      "steps": [
+        {
+          "id": "hide",
+          "text": "",
+          "tick": 61,
+          "marker": {
+            "anchor": "l4-cellar-door",
+            "ring": {
+              "x": -79.29999999999998,
+              "y": 0,
+              "z": -45.2801
+            },
+            "drawn": null,
+            "playerY": 0.7049999833106995,
+            "pinVisible": false
+          }
+        }
+      ]
+    }
+  ],
+  "issues": 2,
+  "bySeverity": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 2,
+    "P3": 0
+  }
+}
