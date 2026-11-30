@@ -37,7 +37,6 @@ import { BicycleView } from './BicycleView';
 import { combatPhotoSpots } from '../../tests/fixtures/scenarios/combat-arena';
 import { ActionView } from './ActionView';
 import { CharacterView } from './characters/CharacterView';
-import { useSkinnedCourier } from './characters/RiderContacts';
 import { corpseLayout } from './characters/CorpseLayout';
 import {
   Box3,
@@ -60,14 +59,13 @@ import { lerp } from '../core/maths';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Transform } from '../sim/world/types';
 import { MeshGridMaterial } from './MeshGridMaterial';
-import { PhysicsWireframe } from './PhysicsWireframe';
+import type { PhysicsWireframe } from './PhysicsWireframe';
 import { View, playerSteers } from './View';
 import { Renderer } from './Renderer';
 import { compileLanes, incrementalPreRender, preRender } from './PreRenderer';
 import { Lighting } from './Lighting';
 import { Materials } from './Materials';
-import { Lookdev } from './Lookdev';
-import { photoSpots } from '../../tests/fixtures/scenarios/lookdev';
+import type { Lookdev } from './Lookdev';
 import { Occlusion } from './Occlusion';
 import { projectHullReveal, projectReveal, seeThrough } from './SeeThrough';
 import { PostFx } from './PostFx';
@@ -83,7 +81,8 @@ import { DistrictView } from './DistrictView';
 import { PaletteMaterial } from './PaletteMaterial';
 import { InteractionView } from './InteractionView';
 import { MountedGunView } from './MountedGunView';
-import { RenderProbes, type ProbeTargets } from './RenderProbes';
+import type { ProbeTargets, RenderProbes } from './RenderProbes';
+import type { ViewQa } from './ViewQa';
 import { EntityAssets } from './EntityAssets';
 import { loadMeasure } from '../assets/loadTiming';
 import { compileShadowMaps } from './ShadowWarmup';
@@ -281,8 +280,8 @@ export class GameView implements Lifecycle {
   private readonly torchAim = new Vector2();
   private readonly projection = new Vector3();
   private weatherPowerRevision = 0;
-  /** QA builds only (__QA_HOOKS__): Scene Lab / e2e render probes. */
-  private readonly probes = __QA_HOOKS__ ? new RenderProbes(this.probeTargets()) : null;
+  /** Scene Lab / e2e render probes (QA builds only). */
+  private readonly probes: RenderProbes | null;
   weatherMask(asset: string | null): void {
     if (this.probes) this.probes.weatherAsset = asset;
   }
@@ -292,10 +291,12 @@ export class GameView implements Lifecycle {
   private shutterClosedAt: number | null = null;
   constructor(
     private readonly world: SimWorld,
-    private readonly params: URLSearchParams,
     private quality: QualityTier = 'high',
+    /** QA switches and probes (src/debug/viewQa); null in production. */
+    readonly qa: ViewQa | null = null,
   ) {
-    this.renderer = new Renderer(params);
+    this.renderer = new Renderer(undefined, qa?.renderer);
+    this.probes = qa?.probes(this.probeTargets()) ?? null;
     this.courier = new CourierPresenter(world);
     this.scene.background = new Color('#293447');
   }
@@ -314,7 +315,7 @@ export class GameView implements Lifecycle {
     window.addEventListener('resize', this.resize);
   }
   private readonly resize = (): void => {
-    const dpr = Number(__QA_HOOKS__ ? (this.params.get('dpr') ?? devicePixelRatio) : devicePixelRatio);
+    const dpr = Number(this.qa?.dpr ?? devicePixelRatio);
     this.renderer.setPixelRatio(Math.min(Number.isFinite(dpr) && dpr > 0 ? dpr : 1, qualityBudgets[this.quality].pixelRatio));
     const width = document.documentElement.clientWidth,
       height = document.documentElement.clientHeight;
@@ -362,7 +363,7 @@ export class GameView implements Lifecycle {
     this.environment = undefined;
     await this.lostRendererDisposal;
     this.lostRendererDisposal = null;
-    this.renderer = new Renderer(this.params, canvas);
+    this.renderer = new Renderer(canvas, this.qa?.renderer);
     await this.renderer.init();
     this.resize();
     await this.load();
@@ -423,8 +424,8 @@ export class GameView implements Lifecycle {
       ground.receiveShadow = true;
       this.meshes.push(ground);
       this.scene.add(ground);
-      if (__QA_HOOKS__ && this.world.scenario === 'horde-readability') {
-        this.labView = new Lookdev(this.materials, this.occlusion, false);
+      if (this.qa && this.world.scenario === 'horde-readability') {
+        this.labView = this.qa.lookdev(this.materials, this.occlusion, false);
         this.scene.add(this.labView);
       }
       // Isolated survivor labs use the production composite too: courier scene
@@ -441,11 +442,11 @@ export class GameView implements Lifecycle {
         this.world.scenario === 'survivor' ? player?.survivor?.variant : undefined,
       );
       this.scene.add(this.character);
-    } else if (__QA_HOOKS__ && this.world.scenario === 'lookdev') {
+    } else if (this.qa && this.world.scenario === 'lookdev') {
       this.renderer.shadowMap.enabled = true;
       this.lighting = new Lighting(this.scene, this.look, this.renderer, (this.environment ??= new Environment(this.renderer)));
       this.materials = new Materials(this.lighting, this.renderer);
-      this.labView = new Lookdev(this.materials, this.occlusion);
+      this.labView = this.qa.lookdev(this.materials, this.occlusion);
       this.scene.add(this.labView);
       this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
     } else {
@@ -544,8 +545,8 @@ export class GameView implements Lifecycle {
     t = loadMeasure('view:actors', t);
     if (this.world.combat && this.materials) this.createVfx(this.materials);
     if (this.world.scenario === 'drive-course') this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
-    if (__QA_HOOKS__ && this.params.get('debug') === 'physics') {
-      this.wireframe = new PhysicsWireframe(this.world.physics);
+    if (this.qa?.physicsDebug) {
+      this.wireframe = this.qa.wireframe(this.world.physics);
       this.scene.add(this.wireframe.lines);
     }
     this.lighting?.applyLook();
@@ -653,7 +654,7 @@ export class GameView implements Lifecycle {
       // Camera/paused-step LOD requests can precede the deferred five-second
       // stream. Prepare their GPU buffers before any replacement becomes visible.
       for (const view of this.preparedDistrictViews.values()) view.warmHero = batch => this.warmHidden(batch);
-      if (this.probes) this.probes.idPass = this.params.get('idpass') === '1';
+      if (this.probes) this.probes.idPass = !!this.qa?.idPass;
       this.update(1);
       this.missionUI?.prepare();
       // L3/L5 high can request street LOD1 before deferred preparation starts.
@@ -808,7 +809,7 @@ export class GameView implements Lifecycle {
         this.world.districts!.composition.scene?.courier
         ? 'courier'
         : 'survivor',
-      useSkinnedCourier(this.params),
+      this.qa?.skinnedCourier ?? true,
       this.world.missions?.state?.id === 'L10',
       this.world.scenario === 'L1' ? (this.missionHidden ? null : player?.survivor?.variant) : undefined,
       this.world.scenario === 'L6',
@@ -1085,7 +1086,7 @@ export class GameView implements Lifecycle {
     if (this.world.combat && this.character) {
       this.actions = new ActionView(this.world, this.character, this.materials!, this.renderer);
       this.actions.ground = this.drawnGround;
-      this.actions.showCone = __QA_HOOKS__ && (this.params.has('debug') || this.params.get('aimcone') === '1');
+      this.actions.showCone = !!this.qa?.aimCone;
     }
     if (this.character && this.world.combat) {
       this.crowd = new CrowdView(this.world, this.quality === 'low', this.materials!, this.accessories, registry);
@@ -1140,10 +1141,7 @@ export class GameView implements Lifecycle {
       if (stale()) return;
       // A preload may finish while a briefing is still open. Downloads start only after
       // the first five seconds of gameplay have settled; test mode keeps readiness with a paused sim.
-      while (
-        this.world.missions?.state.phase === 'briefing' ||
-        (this.playSeconds < 5 && !(__QA_HOOKS__ && this.params.get('test') === '1'))
-      ) {
+      while (this.world.missions?.state.phase === 'briefing' || (this.playSeconds < 5 && !this.qa?.testMode)) {
         await frame();
         if (stale()) return;
       }
@@ -1344,13 +1342,13 @@ export class GameView implements Lifecycle {
   get backgroundReady(): boolean {
     return (
       this.world.missions?.state.phase !== 'briefing' &&
-      ((__QA_HOOKS__ && this.params.get('test') === '1') || (!this.warming && !this.background && this.playSeconds > 0.25))
+      (!!this.qa?.testMode || (!this.warming && !this.background && this.playSeconds > 0.25))
     );
   }
   /** L10's required tiers must swap within its two-second walking prefetch horizon.
    * Other levels retain their startup admission; all swaps use the load gate. */
   private async swapSlot(): Promise<void> {
-    while (this.world.scenario !== 'L10' && this.playSeconds < 4 && !(__QA_HOOKS__ && this.params.get('test') === '1'))
+    while (this.world.scenario !== 'L10' && this.playSeconds < 4 && !this.qa?.testMode)
       await new Promise(resolve => setTimeout(resolve, 250));
     await loadGate.wait();
   }
@@ -1557,12 +1555,12 @@ export class GameView implements Lifecycle {
         this.view.snapTo(focus);
       } else this.view.update(focus, seconds);
       this.playerPosition.set(player.transform.x, player.transform.y - 0.5, player.transform.z);
-      if (__QA_HOOKS__ && this.labView) this.occlusion.update(this.camera, this.playerPosition, seconds, this.labView.playerMeshes);
+      if (this.labView) this.occlusion.update(this.camera, this.playerPosition, seconds, this.labView.playerMeshes);
     }
   }
-  /** PO 10-30 wider L10 road camera; QA builds accept `l10cam=<scale>,<fovDeg>` to compare framings. */
+  /** Wider L10 road camera; QA builds accept `l10cam=<scale>,<fovDeg>` to compare framings. */
   private l10Framing(): (x: number, z: number) => { scale: number; fovDeg: number } {
-    const qa = __QA_HOOKS__ ? this.params.get('l10cam')?.split(',').map(Number) : undefined;
+    const qa = this.qa?.l10Camera;
     const wide =
       qa && qa.every(Number.isFinite) ? { scale: qa[0] ?? l10RoadFraming.scale, fovDeg: qa[1] ?? l10RoadFraming.fovDeg } : l10RoadFraming;
     return (x, z) => {
@@ -1656,8 +1654,8 @@ export class GameView implements Lifecycle {
       this.update(1);
       return;
     }
-    if (__QA_HOOKS__) {
-      const photo = photoSpots[name as keyof typeof photoSpots];
+    if (this.qa) {
+      const photo = this.qa.photoSpot(name);
       if (!this.labView || !photo) throw new Error(`Unknown photo spot: ${name}`);
       this.view.preset(name, photo);
       this.update(1);
@@ -1933,13 +1931,12 @@ export class GameView implements Lifecycle {
       occlusion: this.occlusion.getState(),
       courierForeground: this.courierForeground,
       courierOccluder: this.districts?.occlusion.occluderId ?? '',
-      probes:
-        __QA_HOOKS__ && this.labView
-          ? {
-              lamp: this.project(...(this.labView.lampHead.position.toArray() as [number, number, number])),
-              shadow: this.project(...(this.labView.shadowProbe.position.toArray() as [number, number, number])),
-            }
-          : null,
+      probes: this.labView
+        ? {
+            lamp: this.project(...(this.labView.lampHead.position.toArray() as [number, number, number])),
+            shadow: this.project(...(this.labView.shadowProbe.position.toArray() as [number, number, number])),
+          }
+        : null,
     };
   }
   private syncMission(): void {
@@ -2013,7 +2010,7 @@ export class GameView implements Lifecycle {
     corpseLayout(this.world).beginFrame();
     this.militaryPerimeter?.update();
     this.updateDestinationRing();
-    const profileStart = __QA_HOOKS__ && this.renderer.profile ? performance.now() : 0;
+    const profileStart = this.renderer.profile ? performance.now() : 0;
     // The rig steps with the sim; render it between the last two tick poses like every other transform.
     if (this.cameraSnap) this.advance(0);
     this.view.present(alpha);
@@ -2079,7 +2076,7 @@ export class GameView implements Lifecycle {
       );
       this.cube.rotation.y = current.yaw;
     }
-    if (__QA_HOOKS__ && this.labView && current && !this.crowd) {
+    if (this.labView && current && !this.crowd) {
       this.labView.player.position.set(
         lerp(previous?.x ?? current.x, current.x, alpha),
         current.y - 0.5,
@@ -2106,7 +2103,7 @@ export class GameView implements Lifecycle {
       courierPinWanted(
         walking,
         !this.world.entities.get(1)?.hidden,
-        !this.view.storyShot || (__QA_HOOKS__ && this.view.spot === 'scene-lab'),
+        !this.view.storyShot || this.view.spot === 'scene-lab',
         nearbyBodies || bodyBoss,
       );
     const x = lerp(previous?.x ?? current.x, current.x, alpha),
@@ -2259,7 +2256,7 @@ export class GameView implements Lifecycle {
       this.lighting?.preset === 'L6',
     );
     syncArmyBoom(this.world, this.districts);
-    if (!__QA_HOOKS__ || this.params.get('doors') !== '0') this.districts?.updateDoors(this.doorBodies(), this.world.openDoors.values());
+    if (!this.qa?.doorsFrozen) this.districts?.updateDoors(this.doorBodies(), this.world.openDoors.values());
     syncDistrictDoors(this.world, this.districts);
     this.wireframe?.update();
   }
@@ -2495,7 +2492,7 @@ export class GameView implements Lifecycle {
     await this.prepareCharacterVariant();
     // Once a test has begun the mission, snapshots/heap checks settle the same streamed
     // residency on every load. A briefing snapshot waits only for its visible assets.
-    if (__QA_HOOKS__ && this.params.get('test') === '1' && this.world.missions?.state.phase !== 'briefing') await this.preparation;
+    if (this.qa?.testMode && this.world.missions?.state.phase !== 'briefing') await this.preparation;
     this.accessories?.begin();
     this.districts?.updateLods(this.view);
     this.crowd?.update(this.view);

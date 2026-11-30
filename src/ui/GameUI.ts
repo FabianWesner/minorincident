@@ -59,8 +59,8 @@ export class GameUI {
   private readonly homeButton = homeButton('home-button', () => this.show('title'));
   constructor(private readonly game: Game) {
     this.debugInfoEnabled = debugFlagEnabled(game.params);
-    this.debugEnabled = __QA_HOOKS__ && this.debugInfoEnabled;
-    this.enabled = !__QA_HOOKS__ || game.params.get('test') !== '1' || game.params.get('ui') === '1';
+    this.debugEnabled = !!game.view.qa?.ui.unlockLevels;
+    this.enabled = game.view.qa?.ui.fullUi ?? true;
     let storage: Storage | undefined;
     try {
       storage = localStorage;
@@ -76,7 +76,7 @@ export class GameUI {
     if (force) this.enabled = true;
     if (!this.enabled) return;
     document.body.classList.add('full-ui');
-    document.body.classList.toggle('debug-ui', __QA_HOOKS__ && this.game.params.has('debug'));
+    document.body.classList.toggle('debug-ui', !!this.game.view.qa?.ui.debugClass);
     document.body.classList.toggle('touch-ui', navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches);
     this.root.className = 'menus';
     this.root.prepend(homeArt());
@@ -167,7 +167,7 @@ export class GameUI {
       const b = button(`level-L${i}`, `L${i} · ${levelTitles[i - 1]}`, () => {
         // Locked levels stay focusable (aria-disabled) so a tap or keyboard focus can explain why; activation is blocked.
         // Debug builds (?debug=1) keep the lock styling but let a click start the level anyway (PO 10-20 #76).
-        if (b.getAttribute('aria-disabled') === 'true' && (!__QA_HOOKS__ || !this.debugEnabled)) {
+        if (b.getAttribute('aria-disabled') === 'true' && !this.debugEnabled) {
           lockHint.textContent = `Complete Level ${i - 1} first`;
           lockHint.hidden = false;
           return;
@@ -504,8 +504,7 @@ export class GameUI {
         }
     this.show('loading');
     try {
-      if (__QA_HOOKS__ && this.debugEnabled && !resume)
-        this.game.campaign = debugCampaign(Number(id.slice(1)) as Level, this.game.campaign);
+      if (this.debugEnabled && !resume) this.game.campaign = debugCampaign(Number(id.slice(1)) as Level, this.game.campaign);
       if (this.game.campaign) await this.game.continueCampaign(this.game.campaign, resume ? undefined : (Number(id.slice(1)) as Level));
       else {
         await this.game.loadLevel(id);

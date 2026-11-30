@@ -6,6 +6,8 @@ import { authoredSoles } from './footSoles';
 
 /** Draw-submission and ankle probes, read only by the query-gated test API. */
 export class CrowdFigureProbe {
+  /** QA builds keep `figures` index-aligned with the instances of the batch or corpse page that owns this probe. */
+  readonly recording = __QA_HOOKS__;
   private readonly enabled = __QA_HOOKS__ && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
   /** Native timing retains submission proof without collecting footwork diagnostics. */
   readonly details =

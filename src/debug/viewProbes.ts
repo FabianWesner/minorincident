@@ -9,6 +9,7 @@ export function installViewProbes(params: URLSearchParams): void {
   const test = params.has('test');
   viewProbes.healthBars = test;
   viewProbes.routineHands = test;
+  viewProbes.workerCpuRate = Number(params.get('workerCpu') ?? 1);
   viewProbes.mapPin = (pin, x, z) => {
     attribute(pin, 'data-world-x', String(x));
     attribute(pin, 'data-world-z', String(z));

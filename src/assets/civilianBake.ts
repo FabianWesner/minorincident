@@ -2,6 +2,7 @@ import type { PreparedCivilian } from '../render/npc/prepareCivilianGeometry';
 import { decodeCivilianBake } from './civilianBakeData';
 import { registerDeathPoseRepair, type DeathPoseRepair } from '../render/characters/deathPose';
 import deliveries from './civilianBakes.json' with { type: 'json' };
+import { viewProbes } from '../render/viewProbes';
 export const civilianBakeStats = { workers: 0, submitted: 0, completed: 0, prebuilt: 0, failed: 0 };
 type Job = {
   id: number;
@@ -78,7 +79,7 @@ function drain(): void {
       slot.job = queue.shift()!;
       // CDP's page CPU throttle does not cover worker threads. The diagnostic
       // phone run scales preparation time; the worker excludes HTTP wait time.
-      const cpuRate = __QA_HOOKS__ ? Number(new URLSearchParams(location.search).get('workerCpu') ?? 1) : 1;
+      const cpuRate = viewProbes.workerCpuRate;
       slot.worker.postMessage({
         id: slot.job.id,
         model: slot.job.model,

@@ -1,0 +1,60 @@
+/**
+ * QA switches and probe factories for GameView, its Renderer and GameUI. `src/debug/viewQa.ts` builds them from the
+ * page parameters in QA builds; production passes null, so every switch is off and no QA module is bundled. The views
+ * only read these fields; none of them reads the URL or the QA build flag itself.
+ */
+import type { Physics } from '../physics/Physics';
+import type { Lookdev } from './Lookdev';
+import type { Materials } from './Materials';
+import type { Occlusion } from './Occlusion';
+import type { PhysicsWireframe } from './PhysicsWireframe';
+import type { ProbeTargets, RenderProbes } from './RenderProbes';
+import type { Renderer } from './Renderer';
+import type { CameraPose } from './View';
+
+export interface RendererQa {
+  /** ?renderer=webgl */
+  readonly forceWebGL: boolean;
+  /** ?test=1&tone=agx|aces */
+  readonly toneMapping: 'agx' | 'aces' | null;
+  /** ?profile: per-category draw/triangle breakdown (Renderer.profile). */
+  readonly profile: boolean;
+  /** Runs once the backend exists (installs the draw profile). */
+  afterInit(renderer: Renderer): void;
+  /** ?loadProfile: counts node builds per material/scope (Renderer.nodeBuildMaterials). */
+  onNodeBuild(renderer: Renderer, object: unknown): void;
+}
+
+export interface UiQa {
+  /** False in test mode unless ?ui=1: the full menu UI stays off. */
+  readonly fullUi: boolean;
+  /** ?debug: debug styling class on the body. */
+  readonly debugClass: boolean;
+  /** ?debug=1|true: locked levels start anyway, with a debug campaign. */
+  readonly unlockLevels: boolean;
+}
+
+export interface ViewQa {
+  /** ?test=1: e2e / Scene Lab mode (no intro holds; extras load at once; snapshots wait for streamed residency). */
+  readonly testMode: boolean;
+  /** ?dpr */
+  readonly dpr: number | null;
+  /** ?debug or ?aimcone=1 */
+  readonly aimCone: boolean;
+  /** ?debug=physics */
+  readonly physicsDebug: boolean;
+  /** ?idpass=1 */
+  readonly idPass: boolean;
+  /** ?doors=0: door bodies are not synced. */
+  readonly doorsFrozen: boolean;
+  /** ?skin (other than 1) draws the rigid courier. */
+  readonly skinnedCourier: boolean;
+  /** ?l10cam=<scale>,<fovDeg> */
+  readonly l10Camera: readonly number[] | undefined;
+  readonly renderer: RendererQa;
+  readonly ui: UiQa;
+  probes(targets: ProbeTargets): RenderProbes;
+  lookdev(materials: Materials, occlusion: Occlusion, characters?: boolean): Lookdev;
+  photoSpot(name: string): CameraPose | undefined;
+  wireframe(physics: Physics): PhysicsWireframe;
+}

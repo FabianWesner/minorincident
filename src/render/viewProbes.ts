@@ -10,4 +10,6 @@ export const viewProbes: {
   routineHands: boolean;
   /** Called after a minimap pin is placed, with the world position it marks. */
   mapPin: ((pin: HTMLElement, x: number, z: number) => void) | null;
-} = { healthBars: false, routineHands: false, mapPin: null };
+  /** CPU slowdown the crowd bake worker simulates (?workerCpu; page CPU throttling does not reach workers). */
+  workerCpuRate: number;
+} = { healthBars: false, routineHands: false, mapPin: null, workerCpuRate: 1 };

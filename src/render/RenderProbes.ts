@@ -51,7 +51,7 @@ export interface ProbeTargets {
 }
 
 /** QA-only render probes (Scene Lab, e2e masks): id/mask/weather passes, visibility hides, the solid-cut reference and
- * the screen-hit readback. GameView creates this only in QA builds (__QA_HOOKS__); production frames never see it. */
+ * the screen-hit readback. Only QA builds create it (debug/viewQa); production frames never see it. */
 export class RenderProbes {
   idPass: boolean | 'skyline' = false;
   windowMask = false;
