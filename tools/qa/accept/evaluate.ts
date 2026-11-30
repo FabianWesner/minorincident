@@ -414,7 +414,11 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
         !!zoo?.breachedAt && Math.abs(observation.calm.ticks - expectedBreachTicks) <= 1 && observation.calm.markerTicks === observation.calm.ticks && observation.calm.combatEvents === 0 && observation.calm.maxAlive === 0);
       const markerChanges = observation.markerChanges as { tick: number; step: string; marker: string | null }[];
       const tour = markerChanges.find(change => change.marker === 'l8-route');
-      const hold = markerChanges.find(change => !!zoo?.breachedAt && change.tick >= zoo.breachedAt && change.tick < zoo.breachedAt + 1800 + (zoo?.protectAway ?? 0) && change.marker === null);
+      // Checker fix (PO 11-30 lane, receipt test-results/accept-lane3 high complete): a courier death later in the run restores the
+      // breach checkpoint and shifts the final zoo.breachedAt by the restore delta (1200 -> 2044 after one death), while the marker
+      // changes keep their original ticks. The breach tick on the marker timeline is the first escape-step change.
+      const breachTick = markerChanges.find(change => change.step === 'escape')?.tick ?? zoo?.breachedAt ?? 0;
+      const hold = markerChanges.find(change => !!zoo?.breachedAt && change.tick >= breachTick && change.tick < breachTick + 1800 + (zoo?.protectAway ?? 0) && change.marker === null);
       const apc = markerChanges.find(change => change.step === 'escape' && change.marker === 'exit');
       const noEarlyExit = markerChanges.every(change => change.marker !== 'exit' || change.step === 'escape' || change.step === 'depart');
       add('L8-02', 'guided-tour marker, markerless protect hold, then APC route', { tour, hold, apc, noEarlyExit },
