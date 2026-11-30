@@ -345,6 +345,19 @@ async function checkCheckpointRacks() {
       expect(fresh.entities.get(openGate)?.interactable?.open, 'opened roadblock survives cold resume').toBe(true);
       expect(fresh.interactables!.walls.some(w => w.entityId === openGate), 'opened roadblock leaves a gap').toBe(false);
     } finally { fresh.dispose(); }
+    // L4 cold resume (Continue / playtest checkpoint): a fresh load seats her on the bus (story lock = no HUD, no input); the restored
+    // state has her off the bus, so the lock must be gone.
+    const l4Save = preset('L4-default'), l4 = await loadLevel('L4', 1, l4Save, 0, { quality: 'low' });
+    try {
+      l4.missions!.state.l4!.seated = false; l4.storyLock = null;
+      l4.missions!.checkpoint('line-1');
+      const l4Resume = l4.missions!.saveResume(), l4Fresh = await loadLevel('L4', 1, l4Save, 0, { quality: 'low' });
+      try {
+        expect(l4Fresh.storyLock, 'a fresh L4 load starts on the bus').not.toBeNull();
+        l4Fresh.missions!.loadResume(l4Resume);
+        expect(l4Fresh.storyLock, 'L4 cold resume off the bus keeps no story lock (HUD hidden, input dead)').toBeNull();
+      } finally { l4Fresh.dispose(); }
+    } finally { l4.dispose(); }
   } finally { l10.dispose(); }
 }
 

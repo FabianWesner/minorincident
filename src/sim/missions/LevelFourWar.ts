@@ -1681,6 +1681,8 @@ export class LevelFourWar {
   /** Checkpoint restore: shift the timeline. Entities (soldiers, convoy, tank, infected, pickups) come back from the snapshot. */
   restore(delta: number): void {
     const s = this.mission.state.l4; if (!s) return;
+    // The ride's story lock is world state, not snapshot state: a resume on a fresh load runs board() first and keeps its lock (HUD hidden, no input).
+    this.world.storyLock = s.seated ? { scripted: null, skip: false } : null;
     for (const key of ['rideAt', 'arrivedAt', 'gunAt', 'turnDueAt', 'turnAt', 'warAt', 'lineBreakAt', 'descendAt', 'barredAt', 'doneAt', 'markerAt', 'waveAt', 'collapseWaveAt', 'tankFireAt', 'heliAt', 'heliBurstAt'] as const) if (s[key]) s[key] += delta;
     const d = s.director;
     for (const l of d.lines) { if (l.brokeAt) l.brokeAt += delta; if (l.pushAt) l.pushAt += delta; }
