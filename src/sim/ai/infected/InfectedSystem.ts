@@ -8,21 +8,14 @@ import { catalog as actionCatalog, mountedActions } from '../../../data/actions/
 import { l3BaseCollision } from '../../../levels/L3/collision';
 import { megaAlpha } from '../../../data/megaAlpha';
 import { regularInfectedModels } from '../../../data/crowdAppearance';
-import { isCorgi, storyProtected } from '../../npc/storyProtection';
+import { storyProtected } from '../../npc/storyProtection';
 import { installAgentMotion, moveAgent } from '../../locomotion/AgentMotion';
 import { resetResponse } from '../../locomotion/MotionResponse';
 import { infectedContactDistance, installCharacterSeparation } from '../CharacterSeparation';
-import {
-  infectedHumanBite,
-  infectedSpecialMoves,
-  infectedSpecialRecoveryTicks,
-  type InfectedSpecialMove,
-  validateInfected,
-} from '../../../data/infected';
-import { l1v2 } from '../../../data/l1v2';
+import { infectedSpecialMoves, infectedSpecialRecoveryTicks, type InfectedSpecialMove, validateInfected } from '../../../data/infected';
 import { isOutbreakDistrict } from '../../../levels/districts/types';
-import type { HumanTarget, HumanTargetQuery } from '../../outbreak/types';
-import { Perception, WorldHumans } from '../Perception';
+import type { HumanTargetQuery } from '../../outbreak/types';
+import { Perception } from '../Perception';
 import { planSearch, type L1Brain } from '../Search';
 import { Rng } from '../../../core/Rng';
 import { Status } from '../../combat/Status';
@@ -45,7 +38,7 @@ import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, 
 import { updateArchetype, attackObstacle } from './archetypeBrain';
 import { barricadeDamage } from './melee';
 import { place, depenetrate, down, loseLeg, hitFlock } from './bodies';
-import { configureHumanBrain, updateHuman, perceive, courierStill, l1PrepareForecourt } from './humanBrain';
+import { configureHumanBrain, updateHuman, courierStill, l1PrepareForecourt } from './humanBrain';
 import { startSearch, rush, press, distraction, holding } from './humanSearch';
 import { l1Ticks, hearingTurnRadS, wideBodyRadius } from './constants';
 export { type InfectedSpawn } from './pool';
@@ -601,131 +594,6 @@ export class InfectedSystem {
   /** Director pressure: direct an arrival at a human, retaining its archetype's movement and attacks. */
   press(id: number, targetId: number, untilTick: number, focusBiasM?: number, authoredAssault = false): boolean {
     return press(this, id, targetId, untilTick, focusBiasM, authoredAssault);
-  }
-
-  /** PO 2026-11-07 ("The police crew that should follow me has zero chance to survive"): like the L7 evacuees (r5-l7), a bite on
-   * a following L3 squad officer costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
-  isL3Officer(id: number): boolean {
-    return this.world.scenario === 'L3' && !!this.world.missions?.state.l3?.squad.some(m => m.id === id);
-  }
-  /** A normal melee hit on a following L3 squad officer (Damage ignores civilians): same damage as on the courier; the last hit kills. */
-  hitL3Officer(e: EntitySnapshot, target: EntitySnapshot, amount: number): void {
-    const prev = target.health.current;
-    target.health.current = Math.max(0, prev - amount);
-    const amountDealt = prev - target.health.current;
-    // PO 11-29: the last hit turns him like a bite (fatalByInfected); he only stays dead where turning is impossible.
-    if (target.health.current <= 0 && target.civilian && !this.world.npcs?.civilians.outbreak?.fatalByInfected(target, e.id)) {
-      target.civilian.state = 'finished';
-      target.civilian.entered = this.world.tick;
-      target.civilian.story = null;
-    }
-    this.world.events.emit({
-      type: 'infected.attack',
-      tick: this.world.tick,
-      sourceId: e.id,
-      attackId: e.infected!.attackId,
-      targetId: target.id,
-      special: e.infected!.special,
-      amount: amountDealt,
-    });
-  }
-  woundL3Officer(target: EntitySnapshot, biter: EntitySnapshot): boolean {
-    const squad = this.world.scenario === 'L3' ? this.world.missions?.state.l3?.squad : undefined;
-    if (!squad?.some(m => m.id === target.id)) return false;
-    const { damage, shoveTicks } = infectedHumanBite,
-      tick = this.world.tick;
-    if (target.health.current <= damage) return false;
-    target.health.current -= damage;
-    if (biter.combat) biter.combat.staggerUntil = Math.max(biter.combat.staggerUntil, tick + shoveTicks);
-    this.world.events.emit({
-      type: 'infected.attack',
-      tick,
-      sourceId: biter.id,
-      attackId: 0,
-      targetId: target.id,
-      special: 'bite',
-      amount: damage,
-    });
-    return true;
-  }
-  startBite(e: EntitySnapshot, b: InfectedState, brain: L1Brain, target: HumanTarget): void {
-    const tick = this.world.tick,
-      victim = this.world.entities.get(target.id);
-    brain.mode = 'bite';
-    b.state = 'bite';
-    brain.biteTargetId = target.id;
-    b.grabHits = 0;
-    b.grabUntil = tick + l1Ticks(l1v2.civilians.grabS);
-    e.combat!.attacking = true;
-    e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
-    this.world.events.emit({
-      type: 'civilian.grabbed',
-      tick,
-      sourceId: e.id,
-      targetId: target.id,
-      variant: victim?.civilian?.variant ?? victim?.archetype ?? '',
-      rescueUntil: b.grabUntil,
-    });
-  }
-  updateBite(e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
-    const victim = this.victimPosition(brain.biteTargetId);
-    // Any hit on the infected during the grab rescues the victim (rescue window = the 1.0 s grab).
-    if (
-      b.grabHits > 0 ||
-      !victim ||
-      !this.world.entities.get(brain.biteTargetId) ||
-      !combatHeightReachable(e, this.world.entities.get(brain.biteTargetId)!) ||
-      Math.hypot(victim.x - e.transform.x, victim.z - e.transform.z) >
-        e.combat!.radius + (this.world.entities.get(brain.biteTargetId)?.combat?.radius ?? 0.35) + 1.1 ||
-      !this.l1!.lineOfSight(e.transform, victim)
-    ) {
-      this.endBite(e, b, brain, false);
-      return;
-    }
-    e.transform.yaw = -Math.atan2(victim.z - e.transform.z, victim.x - e.transform.x);
-    if (this.world.tick >= b.grabUntil) this.endBite(e, b, brain, true);
-  }
-  /** A grabbed civilian may leave the huntable set (lane D marks it grabbed); its body is still where the bite lands. */
-  victimPosition(id: number): { x: number; z: number } | undefined {
-    const human = this.l1!.humans.get(id);
-    if (human) return human.position;
-    const e = this.world.entities.get(id);
-    return e?.civilian && e.health.current > 0 && !e.hidden && ['grabbed', 'calm', 'alarmed', 'flee', 'hide'].includes(e.civilian.state)
-      ? e.transform
-      : undefined;
-  }
-  endBite(e: EntitySnapshot, b: InfectedState, brain: L1Brain, bitten: boolean): void {
-    const tick = this.world.tick,
-      victimId = brain.biteTargetId,
-      victim = this.victimPosition(victimId);
-    b.grabUntil = 0;
-    e.combat!.attacking = false;
-    brain.biteTargetId = 0;
-    const target = this.world.entities.get(victimId);
-    // r5-l7: an L7 evacuee's bite costs its shown health first; only the bite that empties it kills or turns.
-    if (bitten && victim && target && this.world.l7Encounters?.woundFollower(target, e)) bitten = false;
-    if (bitten && victim && target && this.woundL3Officer(target, e)) bitten = false;
-    if (bitten && victim && (!target || (!isCorgi(target) && !storyProtected(this.world, target)))) {
-      if (this.l1!.humans instanceof WorldHumans) this.l1!.humans.bitten.add(victimId);
-      this.world.events.emit({
-        type: 'outbreak.bite',
-        tick,
-        sourceId: e.id,
-        targetId: victimId,
-        position: { x: victim.x, z: victim.z },
-        turns: true,
-      });
-      // PO 11-29: every bite turns; at a full infected cap the body waits for a free slot (Outbreak.transform).
-    }
-    // Back to the closest visible human at once (switch back to the player after a bite); else look around.
-    brain.mode = 'wander';
-    b.state = 'wander';
-    brain.targetId = 0;
-    brain.hasGoal = false;
-    brain.looking = true;
-    brain.lookYaw = e.transform.yaw + Math.PI * 0.6;
-    brain.pauseUntil = tick + (bitten ? 30 : 24);
-    perceive(this, e, b, brain);
   }
 
   /** Civilians (never the survivor) within 18 m of a point: wander drifts toward populated blocks. */

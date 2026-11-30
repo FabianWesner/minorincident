@@ -12,6 +12,7 @@ import { l4InfectedArchetypes } from '../../../data/l4';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import { place } from './bodies';
+import { l3IsOfficer, l3HitOfficer } from './bites';
 import { l1Ticks, lungeActiveTicks, movingReachBudget } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -280,8 +281,8 @@ export function attackVictim(sys: InfectedSystem, e: EntitySnapshot, damage: num
     });
     return;
   }
-  if (sys.isL3Officer(targetId)) {
-    sys.hitL3Officer(e, target, damage * e.combat!.damageMultiplier);
+  if (l3IsOfficer(sys, targetId)) {
+    l3HitOfficer(sys, e, target, damage * e.combat!.damageMultiplier);
     return;
   }
   const amount = sys.world.combat!.damage.apply({

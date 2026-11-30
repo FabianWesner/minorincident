@@ -18,6 +18,7 @@ import { alerted } from './perception';
 import { windup, lungeStartRange, lungeRangeM, resolve } from './melee';
 import { place } from './bodies';
 import { startSearch, attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
+import { startBite, updateBite, endBite, l3IsOfficer } from './bites';
 import { l1Ticks, hearingReactionTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -111,7 +112,7 @@ export function initHumanBrain(sys: InfectedSystem, e: EntitySnapshot, tier: Inf
 export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
   const tick = sys.world.tick;
   if (Status.stunned(e, tick)) {
-    if (brain.mode === 'bite') sys.endBite(e, b, brain, false);
+    if (brain.mode === 'bite') endBite(sys, e, b, brain, false);
     if (b.state === 'attack') {
       b.state = 'chase';
       e.combat!.attacking = false;
@@ -186,7 +187,7 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
     }
   }
   if (brain.mode === 'bite') {
-    sys.updateBite(e, b, brain);
+    updateBite(sys, e, b, brain);
     return;
   }
   if (brain.cueUntil > 0) {
@@ -404,7 +405,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
   const victimEntity = sys.world.entities.get(target.id);
   if (distance <= contact && victimEntity && combatHeightReachable(e, victimEntity) && sys.l1!.lineOfSight(e.transform, target.position)) {
     // PO 2026-11-10 (option B): on a following L3 squad officer the infected also land their normal melee hit, not only bites.
-    if (sys.isL3Officer(target.id) && ((e.id + ((sys.world.tick / 120) | 0)) & 1) === 0) {
+    if (l3IsOfficer(sys, target.id) && ((e.id + ((sys.world.tick / 120) | 0)) & 1) === 0) {
       e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
       if (sys.world.tick >= b.cooldown) {
         b.combo = 0;
@@ -412,7 +413,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
       }
       return;
     }
-    sys.startBite(e, b, brain, target);
+    startBite(sys, e, b, brain, target);
     return;
   }
   sys.steerL1(e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
@@ -427,7 +428,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     combatHeightReachable(e, victimEntity) &&
     sys.l1!.lineOfSight(e.transform, target.position)
   )
-    sys.startBite(e, b, brain, target);
+    startBite(sys, e, b, brain, target);
 }
 /** The courier moved less than 1 m/s this tick. */
 export function courierStill(sys: InfectedSystem): boolean {
@@ -485,7 +486,7 @@ export function l1DivertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b:
   brain.ignoreId = 1;
   brain.ignoreUntil = tick + 90;
   if (!resident && brain.mode === 'wander') return false;
-  if (resident && brain.mode === 'bite') sys.endBite(e, b, brain, false);
+  if (resident && brain.mode === 'bite') endBite(sys, e, b, brain, false);
   brain.targetId = 0;
   brain.cueUntil = 0;
   brain.biteTargetId = 0;
