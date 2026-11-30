@@ -1,17 +1,51 @@
 # Deploy gate (PROD batches)
 
-The orchestrator runs this on `main` before every PROD deploy (PO rules 10-07 / 10-09; long bot batteries are not part of it). Which test lives where: [test strategy](test-strategy.md) (PO 10-27 rewrite, budget-enforced).
+The orchestrator runs this on `main` before every PROD deploy (PO rules 10-07 / 10-09; long bot batteries are not part of it). Which test lives where: [test strategy](test-strategy.md).
 
-Lanes run focused tests and `npm run test:gate`; the orchestrator runs the full suite and `npm run test:nightly` once per batch. CPU test commands use `sh tools/remote/run.sh "$PWD" -- <command>` and may fall back to one admitted Mac slot when the remote pool is full. The browser/performance gates below remain coordinated local GPU/quiet-Mac work.
+## `npm run gate`
 
-1. `npm run typecheck`, `npm run lint`
-2. `npm test`: engine and shared-code tests (`tests/engine`, `tests/shared`, `tests/tools`), at most four Vitest workers, ≤ 4 min including the test budget check (15 s on the Mac, 45 s on a runner). Lanes run it too; it is cheap enough to run locally.
-3. `npm run test:smoke` (builds `build:qa`, then 6 browser tests in `tests/e2e`: boot, L1 pedestrians drawn on WebGL2 and WebGPU, unflagged WebGPU menu → L1 pipelines, compiled-program GPU limits on both backends).
-4. Scene Lab for the touched areas, **both quality tiers and both zooms**: `npm run scene:gate` (curated rows in `specs/scenes/gate-list.json`, one reason per row, currently 62 rows in batches of ≤ 15, each batch inside the 10-min browser cap; skinned figure families, corpses, L4 war/breach, L10 boss arrival, see-through, seats, vehicles; every row one tier x one zoom (0.5/1/1.5) x one backend, alternating webgl2/webgpu; target ≤ 8 min; triaged known failures are listed in the file under `known` and reported, not failed; add a row when a PO finding needs a visual check) plus `npm run scene:catalog -- --matrix --filter '<area>*'` for other touched areas (L9 crash site: `--filter 'l9-crash-*'`; L9 drive/damage/handover QA: `--filter 'qa-l9-*,l9-enc-*,veh-apc-*,area-l9-*'`, on both `--backend webgl2` and `webgpu`; night route read E31-AC16 / L10 R1-R6: `--matrix --filter 'night-read-*'`, nav contrast gate (typical >= 2.5, floor 2.0), see scene-lab.md "Night navigation contrast"). Open the sheets (`test-results/scene-gate/<batch>/<row>/sheet.jpg`). L8 animal bosses and the L10 Mega have curated zoo/night rows at zoom 1.5 on both backends and tiers; their flat-silhouette gate records per-actor crop luminance standard deviation and distinct 5-bit RGB buckets per crop pixel. The L8 lineup checks flamingo, zebra, monkey, lion, lioness, gorilla and elephant separately; an additional isolated lion row preserves the calibrated regression proof. Each fixture samples idle, walking and hit states. Run only these rows with `SCENE_PORT=4912 E2E_UNITS=1 npm run scene:gate -- --filter 'night-*'`. The numerical floors are luminance standard deviation 14 and bucket share 0.005 for body bounds diagonals ≥ 2 m. Daylight lion/gorilla references remain in `night-calibration-*-day` scenes. Review their contact sheets with the metric results: the crop is the actor's projected posed-body bounds, and the numeric gate supplements rather than replaces image inspection. Keep the zoo-night lion/gorilla failures visible until the render fix makes those captures pass; dog and regular infected night controls must remain above the same calibrated thresholds. The full 2,000+-row matrix (`npm run scene:matrix`, ~5 h) is not a gate: it runs as `npm run scene:matrix:nightly` on an idle machine (12-row chunks under the cap, resumable with `--resume`, `--shard i/n` to split across machines, summary in `test-results/scene-nightly/summary.md`). L10 cure-* scenes also gate `lodPlaceholderFramesMax: 0` (no placement drawn from a coarser stand-in mesh than its LOD band); `--throttle 4` slows the CPU to expose load-dependent races, and `tools/qa/lod-pop-probe.ts --walk` samples `placeholderDraws` while walking a streamed level.
-5. Once per merged batch (not per lane): `npm run test:nightly:remote` (≤ 20 min): the seed-1 L1 → credits campaign bot with real handovers, the content ratchets (LOD fidelity of every static asset, decoration surfaces, support seams, placement vs solids, and ground cover against road lanes/paved surfaces across L1–L10; backlogs in `tests/nightly/*.baseline.json`), the Node sim budget and the headless QA invariants. Plus the regression gate (`docs/qa/regression-gate.md`: `npm run qa:invariants`, visual A/B, PO-style QA). Native frame budgets: `npm run test:perf` in a quiet window.
+One checked-in command (`tools/qa/gate/run.ts`) runs every gate step with real exit codes and writes `test-results/gate/summary.json` (commit, dirty flag, per step: status, exit code, seconds, attempts, note, log path) plus one log per step (`test-results/gate/<step>.log`). It ends with a one-screen table and exits 0 only when every selected step passed.
+
+```
+npm run gate                              # everything
+npm run gate -- --only typecheck,lint,unit
+npm run gate -- --skip threat,scene
+npm run gate -- --list                    # step ids
+```
+
+| Step           | What                                                                                                                    | Where                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `typecheck`    | `tsc --noEmit` for `tsconfig.json` and `tsconfig.sim.json`                                                              | Mac                   |
+| `lint`         | ESLint over src, tests, tools, functions, configs; errors fail; writes `test-results/gate/eslint.json`                  | Mac                   |
+| `lint-ratchet` | per-rule warning counts against `tools/qa/lint-baseline.json`; a rising count fails (needs `lint`)                      | Mac                   |
+| `unit`         | `npm test` (engine/shared/tools Vitest, 240 s wall-time budget)                                                         | Hetzner, Mac fallback |
+| `interactions` | `tests/nightly/mission-interactions.test.ts`                                                                            | Hetzner               |
+| `build`        | `npm run build` (public build, QA-hook check); copied to `test-results/gate/dist-public`                                | Mac                   |
+| `smoke`        | `npm run test:smoke` with `SMOKE_PUBLIC_DIST` = the build above, so the public build is not built twice (needs `build`) | Mac, 1 GPU browser    |
+| `scene`        | `npm run scene:gate` (curated rows in `specs/scenes/gate-list.json`)                                                    | Mac, 1 GPU browser    |
+| `vehicle`      | `npm run qa:vehicle-motion`                                                                                             | Mac, 1 GPU browser    |
+| `threat`       | `qa:threat` in two shards + merge; also fails when any level's skilled route is not complete                            | Mac                   |
+
+Phase 1 runs the static steps, `unit` and `interactions` in parallel (the last two on the runners); phase 2 runs the browser steps one after another next to the threat audit. Ports: `GATE_PORT_BASE` (default 4860; smoke +1, scene +2, vehicle +3).
+
+**Flake policy.** A failing step is retried once automatically only when its log shows a known transient signature; the retry and the matched text are recorded in the step's `note` and `attempts`. Anything else fails at once.
+
+- `smoke`: closed browser/context, failed browser launch, refused preview connection, tests failing in 0-1 ms (stale browser pool), or the 240 s smoke budget overrun under load.
+- `scene`, `vehicle`: `Execution context was destroyed` (navigation race in the Scene Lab client), closed browser/context, refused connection.
+- `unit`: when the remote run ends without a Vitest verdict (runner timeout, queue or SSH failure; no `FAIL`/`AssertionError`/failed counts), the suite runs once locally instead. A real test failure is never retried.
+- Timing assertions are not functional gates: the 200 ms frame limit runs in the perf window (`tools/perf/frame-hitch.ts`).
+
+Add a signature only with evidence (log of the flake and of the passing rerun) and never for an assertion message.
+
+## Also before PROD
+
+Once per merged batch (not per lane): `npm run test:nightly:remote` (≤ 20 min): the seed-1 L1 → credits campaign bot with real handovers, the content ratchets (LOD fidelity of every static asset, decoration surfaces, support seams, placement vs solids, and ground cover against road lanes/paved surfaces across L1–L10; backlogs in `tests/nightly/*.baseline.json`), the Node sim budget and the headless QA invariants. Plus the regression gate (`docs/qa/regression-gate.md`: `npm run qa:invariants`, visual A/B, PO-style QA). Native frame budgets: `npm run test:perf` and `tools/perf/frame-hitch.ts` in a quiet window.
+
+Scene Lab for touched areas beyond the curated gate rows, **both quality tiers and both zooms**: `npm run scene:catalog -- --matrix --filter '<area>*'` (L9 crash site: `--filter 'l9-crash-*'`; L9 drive/damage/handover QA: `--filter 'qa-l9-*,l9-enc-*,veh-apc-*,area-l9-*'`, on both `--backend webgl2` and `webgpu`; night route read E31-AC16 / L10 R1-R6: `--matrix --filter 'night-read-*'`, nav contrast gate (typical >= 2.5, floor 2.0), see scene-lab.md "Night navigation contrast"). Open the sheets (`test-results/scene-gate/<batch>/<row>/sheet.jpg`). Gate rows: one tier x one zoom (0.5/1/1.5) x one backend each, alternating webgl2/webgpu, in batches inside the 10-min browser cap; triaged known failures are listed under `known` in the gate list and reported, not failed; add a row when a PO finding needs a visual check. L8 animal bosses and the L10 Mega have curated zoo/night rows at zoom 1.5 on both backends and tiers; their flat-silhouette gate records per-actor crop luminance standard deviation and distinct 5-bit RGB buckets per crop pixel (floors: luminance standard deviation 14, bucket share 0.005 for body bounds diagonals ≥ 2 m; daylight references in `night-calibration-*-day`). Run only these rows with `SCENE_PORT=4912 E2E_UNITS=1 npm run scene:gate -- --filter 'night-*'`. The full 2,000+-row matrix (`npm run scene:matrix`, ~5 h; filter shared in `tools/scenelab/matrix-filter.json`, selected with `--filter @matrix`) is not a gate: it runs as `npm run scene:matrix:nightly` on an idle machine (12-row chunks under the cap, resumable with `--resume`, `--shard i/n` to split across machines, summary in `test-results/scene-nightly/summary.md`). L10 cure-\* scenes also gate `lodPlaceholderFramesMax: 0`; `--throttle 4` slows the CPU to expose load-dependent races, and `tools/qa/lod-pop-probe.ts --walk` samples `placeholderDraws` while walking a streamed level.
+
+Lanes run focused tests plus `npm run gate -- --only typecheck,lint,lint-ratchet,unit`; the orchestrator runs the full gate. CPU test commands use `sh tools/remote/run.sh "$PWD" -- <command>` and may fall back to one admitted Mac slot when the remote pool is full.
 
 Details and the reasoning behind each guard: `docs/tools/scene-lab.md`, section "Quality x zoom matrix".
-
 
 ## Browser admission (2026-10-23)
 
@@ -23,6 +57,6 @@ The daemon reserves legacy slots 0–3 before launching Chrome, samples WindowSe
 
 Native timing and uncapped probes use `tools/perf/quiet-run.sh` directly. It starts the pool when needed, requests exclusive admission, blocks new shared steps, and waits for current contexts to close or expire. It retains load < 3, no foreign headless Chrome, no local Vitest/Blender/build, the one-minute cooldown and 30-minute admission deadline; the held command is capped at 10 minutes including cleanup. Native channel/launch flags can restart Chrome after draining; Playwright fixtures reconnect per test context. Set `E2E_LEGACY=1` only for a command that must use legacy admission. Report unmeasured timing whenever quiet admission is unavailable.
 
-The orchestrator's existing `npm run scene:matrix` filter, WebGPU coverage and `E2E_UNITS=2` declaration stay valid: pooled admission counts contexts, and the declaration remains useful in fallback. See [pool operation and lifecycle validation](../../tools/browser-pool/README.md).
+The `npm run scene:matrix` filter (`tools/scenelab/matrix-filter.json`), WebGPU coverage and `E2E_UNITS=2` declaration stay valid: pooled admission counts contexts, and the declaration remains useful in fallback. See [pool operation and lifecycle validation](../../tools/browser-pool/README.md).
 
 Hetzner handles CPU work (unit, levels and sim, at most four Vitest workers). Browser runs there are opt-in: `npm run scene:matrix:remote` uses WebGL2/SwiftShader with the same scene filter; `npm run test:e2e:remote` uses one worker and excludes WebGPU, `@perf` and `@gpu` titles. Remote scene artifacts are copied back even on failed row gates; select a distinct `--out` directory when comparing backends. Software-rendered runs are unsuitable as the deploy gate or native timing evidence. The attempted full remote matrix was stopped after 13/1,026 rows in about 50 minutes. See the [final report](../reports/gpu-offload/README.md).

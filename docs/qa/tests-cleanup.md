@@ -12,7 +12,7 @@ This report lives under `docs/qa/` because the task reserves `docs/reports/` and
 
 Baseline: `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/unit tests/sim tests/levels --maxWorkers=4` (default and JSON reporters added for measurement).
 
-`npm run test:gate` selects every untagged unit/sim/level/headless QA invariant assertion; extended scenario replays and geometry sweeps also move nightly to meet the measured budget (see [per-file scheduling decisions](tests-cleanup-partition.md)); `npm run test:nightly` selects `@nightly` assertions from that same inventory. Worker limit: four. Timing files retain serial execution ahead of functional tests. Browser smoke remains a separate headless, at most two-worker check, with `E2E_PORT=4701 SCENE_PORT=4702`.
+`npm test` selects every untagged unit/sim/level/headless QA invariant assertion; extended scenario replays and geometry sweeps also move nightly to meet the measured budget (see [per-file scheduling decisions](tests-cleanup-partition.md)); `npm run test:nightly` selects `@nightly` assertions from that same inventory. Worker limit: four. Timing files retain serial execution ahead of functional tests. Browser smoke remains a separate headless, at most two-worker check, with `E2E_PORT=4701 SCENE_PORT=4702`.
 
 The baseline completed all assertions: **659 files, 4,073 cases, 4,048 passed, 16 failed, 9 skipped; 4,419.21 s** on a shared remote runner. Its launcher returned exit 2 after writing the complete JSON because an in-flight launcher edit was reverted; this is separate from the 16 recorded assertion failures. Launcher files are now unchanged and frozen during runs. The revised scope ends further full-suite measurement; completed checkpoint measurements appear below.
 

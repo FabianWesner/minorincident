@@ -3,7 +3,7 @@ import { basename, relative, resolve } from 'node:path';
 import { SceneSession, readSpec, stopServer, type Backend } from './session';
 import { runSpec } from './run';
 import type { SceneSpec } from '../../src/debug/scenelab/spec';
-import { catalogFlag } from './catalog-args';
+import { catalogFlag, sceneFilter } from './catalog-args';
 import { zoomLimits } from '../../src/render/View';
 
 /** npm run scene:catalog [-- --filter <glob>] [--dir <scene directory>] [--jobs 2] [--backend webgl2|webgpu] [--tier high|low] [--matrix] [--only scene@tier-zoom,...] [--throttle 4] [--query key=value] [--size 960x540] [--out dir] [--list]
@@ -23,7 +23,7 @@ const backend = (flag('backend') ?? 'webgl2') as Backend, matrix = args.includes
 const tiers = (matrix && !flag('tier') ? ['high', 'low'] : [flag('tier') ?? 'high']) as ('high' | 'low')[];
 const [width, height] = (flag('size') ?? '960x540').split('x').map(Number);
 const jobs = Math.max(1, Math.min(2, Number(flag('jobs') ?? 2)));
-const globs = (flag('filter') ?? '*').split(',').map(g => new RegExp(`^${g.trim().replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`));
+const globs = (sceneFilter(flag('filter')) ?? '*').split(',').map(g => new RegExp(`^${g.trim().replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`));
 
 interface Entry { name: string; file: string; spec: SceneSpec; tier: 'high' | 'low' }
 const zoomed = (spec: SceneSpec) => spec.camera?.mode === 'game' || spec.camera?.mode === 'follow';

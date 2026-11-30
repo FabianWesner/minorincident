@@ -42,7 +42,7 @@ sets `NODE_ENV=production`, including when invoked from a test process.
 npm run typecheck
 npm run lint
 npm run build
-npm run test:unit
+npm test
 npm run sim -- --scenario empty --ticks 600 --seed 1
 npm run verify -- E01
 ```

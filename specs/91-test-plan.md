@@ -7,7 +7,7 @@ This file puts the [test concept](90-test-concept.md) into practice. It lists th
 | Command | Contents | Target duration |
 | --- | --- | --- |
 | `npm run typecheck` / `lint` | L0 static | < 1 min |
-| `npm run test:unit` | all Vitest unit tests | < 1 min |
+| `npm test` | all Vitest unit tests | < 1 min |
 | `npm run test:sim` | all sim tests incl. scenario tests (no full-level bot runs) | < 5 min |
 | `npm run test:levels` | bot playthroughs: `complete` ×20 seeds and `newbie` ×20 per available level (sim-runner, parallel workers) | < 15 min |
 | `npm run test:balance` | `test:levels` + the balance band report + the TTK table | < 20 min |
@@ -30,7 +30,7 @@ Tests carry tags in their titles: `@E05`, `@E05-AC03`, `@smoke`, `@visual`, `@pe
 ```
 stage 1  static     : typecheck, lint, schema + manifest + inventory-sync validators, assets:validate + layout cross-validation on the committed GLBs/JSON;
                        where Blender is available: assets:build/layouts:build --changed + hash check against the committed files
-stage 2  fast       : test:unit, test:sim
+stage 2  fast       : npm test, test:sim
 stage 3  browser    : test:smoke, test:e2e (sharded with ≤ 2 local Playwright workers), test:e2e:mobile, test:visual
 stage 4  gameplay   : test:levels (nightly + on changes to src/sim, src/levels, src/data)
 stage 5  perf       : test:perf (nightly + on src/render, src/assets changes)

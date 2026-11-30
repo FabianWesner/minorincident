@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { catalogFlag } from './catalog-args';
+import { catalogFlag, matrixFilter, sceneFilter } from './catalog-args';
 import { validateGateSelection } from './gate-arguments';
 import { childFailedUnexpectedly } from './gate-child';
 import { resultKey, sameWork } from './gate-identity';
@@ -52,13 +52,13 @@ function selectRows(): { rows: Row[]; known: Map<string, string> } {
   if (mode === 'gate') {
     const list = JSON.parse(readFileSync('specs/scenes/gate-list.json', 'utf8')) as { rows: { scene: string; tier: 'high' | 'low'; zoom: number | null; backend: string }[]; known?: Record<string, string> };
     const backend = flag('backend');
-    const filter = flag('filter');
+    const filter = sceneFilter(flag('filter'));
     const selected = (scene: string) => !filter || filter.split(',').some(pattern => new RegExp('^' + pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(scene));
     if (backend !== undefined && backend !== 'webgl2' && backend !== 'webgpu') throw new Error('Unknown gate backend');
     return { rows: list.rows.filter(r => (backend === undefined || r.backend === backend) && selected(r.scene)).map(r => ({ name: rowName(r.scene, r.tier, r.zoom), scene: r.scene, tier: r.tier, backend: r.backend })), known: new Map(Object.entries(list.known ?? {})) };
   }
   const backend = flag('backend') ?? 'webgpu';
-  const filter = flag('filter') ?? /--filter '([^']+)'/.exec(JSON.parse(readFileSync('package.json', 'utf8')).scripts['scene:matrix'] as string)![1];
+  const filter = sceneFilter(flag('filter')) ?? matrixFilter();
   const res = spawnSync('npx', ['tsx', 'tools/scenelab/catalog.ts', '--reuse-session', '--matrix', '--list', '--filter', filter], { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (res.status !== 0) { console.error(res.stderr); process.exit(2); }
   return { rows: res.stdout.split('\n').filter(Boolean).map(name => ({ name, scene: name.split('@')[0], tier: name.includes('@low') ? 'low' as const : 'high' as const, backend })), known: new Map() };
