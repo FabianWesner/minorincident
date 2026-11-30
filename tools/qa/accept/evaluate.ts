@@ -271,27 +271,27 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       add('L4-02', 'pre-pickup combat and living infected', observation.calm, 'zero infected; zero combat events', observation.calm.ticks ? observation.calm.maxAlive === 0 && observation.calm.combatEvents === 0 : undefined);
       number('L4-03', 'war starts on MG pickup tick', s4?.warAt && s4.gunAt ? s4.warAt - s4.gunAt : null, 0, 0);
       const scale = observation.l4Scale;
-      number('L4-04', 'soldiers at turn', scale?.turn?.soldiers.length, low ? 9 : 18, low ? 11 : 22);
-      number('L4-04', 'civilian census at turn excluding soldiers', scale?.turn?.civilians.length, low ? 30 : 60, low ? 35 : 70);
+      number('L4-04', 'soldiers at turn', scale?.turn?.soldiers.length, 18, 22); // PO 2026-11-30: tiers share gameplay
+      number('L4-04', 'civilian census at turn excluding soldiers', scale?.turn?.civilians.length, 60, 70);
       // HIGH caps raised 2026-11-19 to the 2026-11-14 alarm-horde decision (160 infected +
       // reservations / 230 characters, batch 99); LOW keeps its 80/120 perf budget (s167/s171).
-      number('L4-04', 'war-phase concurrent infected cap', observation.phasePeaks.war?.alive, 0, low ? 80 : 160);
-      number('L4-04', 'war-phase concurrent character cap', observation.phasePeaks.war?.characters, 0, low ? 120 : 230);
+      number('L4-04', 'war-phase concurrent infected cap', observation.phasePeaks.war?.alive, 0, 55); // PO 2026-11-30: -33 % living, one cap for both tiers (l4.war.caps)
+      number('L4-04', 'war-phase concurrent character cap', observation.phasePeaks.war?.characters, 0, 145);
       add('L4-04', 'every war tick observed from turn through line break', scale ? { ticks: scale.ticks, firstTick: scale.firstTick, lastTick: scale.lastTick, turnAt: s4?.turnAt, lineBreakAt: s4?.lineBreakAt } : null,
         'one contiguous observation per simulation tick from turn through the tick before collapse', scale?.turn && s4?.lineBreakAt ?
           scale.firstTick === s4.turnAt && scale.lastTick === s4.lineBreakAt - 1 && scale.ticks === s4.lineBreakAt - s4.turnAt ? true : undefined : undefined);
       number('L4-04', 'actual armed civilian share at turn', scale?.turn?.civilians.length ? scale.turn.armed.length / scale.turn.civilians.length : null, .4, 1);
-      number('L4-04', 'war living infected plus reserved slots and pending turns', scale?.ticks ? scale.peakSlots?.total : null, 0, low ? 80 : 160);
-      number('L4-04', 'war living character identity census', scale?.ticks ? scale.peakCharacters?.ids.length : null, 0, low ? 120 : 230);
+      number('L4-04', 'war living infected plus reserved slots and pending turns', scale?.ticks ? scale.peakSlots?.total : null, 0, 55);
+      number('L4-04', 'war living character identity census', scale?.ticks ? scale.peakCharacters?.ids.length : null, 0, 145);
       if (receipt.highHold) {
         const h = receipt.highHold;
         number('L4-05', 'distinct arrival street edges', h.arrivalEdges.length, 3, Infinity);
         add('L4-05', 'separated directions and group limit', h, '≥3 directions ≥60° apart; ≤5 at one source/tick', h.threeDirectionsAtLeast60Degrees && h.maxGroupAtOneSourcePerTick <= 5);
         number('L4-06', 'first physical breach level clock', h.firstBreachLevelSeconds, 30, 60);
-        number('L4-06', 'living infected at first breach', h.aliveAtFirstBreach, 60, Infinity);
-        number('L4-06', 'sustained plaza living minimum after +45 s', h.holdComplete && h.samplesAfter45Seconds ? h.minPlazaAliveAfter45Seconds : null, 40, Infinity);
+        number('L4-06', 'living infected at first breach', h.aliveAtFirstBreach, 27, Infinity); // PO 2026-11-30 -33 %: 40 -> 27 (orchestrator, scaled x0.67)
+        number('L4-06', 'sustained plaza living minimum after +45 s', h.holdComplete && h.samplesAfter45Seconds ? h.minPlazaAliveAfter45Seconds : null, 18, Infinity);
       }
-      number('L4-08', 'actual Alpha identity count', s4?.alphaIds.length, low ? 6 : 8, low ? 6 : 8);
+      number('L4-08', 'actual Alpha identity count', s4?.alphaIds.length, 5, 5); // PO 2026-11-30: 8/6 -> 5 on both tiers
       number('L4-10', 'HMG firing sources', s4 ? Object.keys(s4.hmgLastAt).length : null, 2, Infinity);
       if (competent && receipt.run?.completed) {
         number('L4-14', 'live fire count at end of route', s4?.fires, 4, Infinity);

@@ -5,7 +5,7 @@ import type { Combat } from '../combat/Combat';
 import { survivor } from '../../data/survivor';
 import { l4PerimeterSegments, l4WallSlots, l4BreachOf, l4Breaches, l4BreachSite, type L4BreachSide } from '../../data/l4Perimeter';
 import { Rng } from '../../core/Rng';
-import { l4, l4ArrivalRoster, l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks, l4Anchors, l4Cars, l4CellarDistance, l4CollapseGroups, l4EncounterRoster, l4Crowd, l4Edges, l4Emergence, l4OffscreenMouths, l4BreachApproaches, l4Pockets, l4Posts, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyGate, l4ConvoyPose, type L4Weapon } from '../../data/l4';
+import { l4, l4ArrivalRoster, l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks, l4Anchors, l4Cars, l4CellarDistance, l4CollapseGroups, l4EncounterRoster, l4EncounterDraw, l4Crowd, l4Edges, l4Emergence, l4OffscreenMouths, l4BreachApproaches, l4Pockets, l4Posts, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyGate, l4ConvoyPose, type L4Weapon } from '../../data/l4';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { l4AlphaEmergence } from '../../levels/L4/layout';
 import { infectedDef } from '../../data/infected';
@@ -99,9 +99,9 @@ export class LevelFourWar {
   private reserveSlots(): void {
     const ai = this.infected, s = this.s;
     const pockets = s.phase === 'collapse' ? s.pockets.reduce((sum, i) => sum + (this.low ? 3 : 6) - (s.pocketSpawned?.[i] ?? 0), 0) : 0;
-    // Low's opening needs living pressure now. Keep the later street quotas
-    // pending, reserving their capacity once the collapse actually starts.
-    const streets = this.low && s.phase !== 'collapse' ? 0 : this.streetReserve();
+    // A living-only cap (low; high since PO 2026-11-30) needs living pressure now. Keep the later
+    // street quotas pending, reserving their capacity once the collapse actually starts.
+    const streets = ai.director.downedExcluded && s.phase !== 'collapse' ? 0 : this.streetReserve();
     // Hold the next two collapse cohorts during the last defensive line too;
     // otherwise ordinary arrivals fill every character slot before Fall back.
     const collapse = s.phase === 'collapse' || s.phase === 'war' && this.director.current() === 2
@@ -113,7 +113,7 @@ export class LevelFourWar {
     ai.director.pendingTurns = turning;
     // Pending authored cohorts keep their quotas; only free living capacity can
     // be reserved. A recovering body never creates extra low-tier capacity.
-    ai.director.reserved = this.low ? Math.min(wanted, Math.max(0, ai.director.cap - ai.director.count - turning)) : wanted;
+    ai.director.reserved = ai.director.downedExcluded ? Math.min(wanted, Math.max(0, ai.director.cap - ai.director.count - turning)) : wanted;
   }
   /** Slots owed to the first three bodies of each breach. LOW holds these before
    * opening: persistent recovering bodies can otherwise occupy every slot first.
@@ -177,7 +177,9 @@ export class LevelFourWar {
     }
     this.reserveSlots();
   }
-  private get low(): boolean { return this.infected.director.tier === 'low'; }
+  /** PO 2026-11-30 (binding): "Low and high should not make any difference to the gameplay." L4 plays the one (former high-tier) war
+   * on both quality tiers; the tier only changes rendering. Kept as a getter so the old tier branches read as one path. */
+  private get low(): boolean { return false; }
   /** Legacy convoy riders have an explicit owner in the existing seated/roster state. */
   passengerHull(e: EntitySnapshot): number | undefined {
     const s = this.mission.state.l4;
@@ -613,7 +615,11 @@ export class LevelFourWar {
           return (e.transform.x - w!.transform.x) * inward.x + (e.transform.z - w!.transform.z) * inward.z < 0 && this.world.barricades!.withinReach(e, w!);
         });
         if (wall && this.world.barricades!.vault(e, wall)) continue;
-        if (wall && b.breachApproach !== 'vault') {
+        // l4-contact LOW perimeter clause (from the parked l4-door-killzone lane): a body that reached its vault approach but cannot
+        // vault there (the landing is clear for the slot sampler's clearance but not for its own radius) picks another one, else drops it;
+        // before, it stood at the rail for good.
+        const stuck = b.breachApproach === 'vault' && !!b.scripted && dist(e.transform, b.scripted) < .8;
+        if (wall && (b.breachApproach !== 'vault' || stuck)) {
           // Walk along this rail to an actual landing between parked hulls.
           // Crossing at the nearest projected point can put a body in a bus;
           // taking the distant west breach instead makes this short approach
@@ -628,12 +634,14 @@ export class LevelFourWar {
               const pad = (slot.depth ?? .7) / 2 + .7;
               const outside = { x: x - normal.x * pad, z: z - normal.z * pad };
               const landing = { x: x + normal.x * pad, z: z + normal.z * pad };
-              if (!nav.clear(outside.x, outside.z, nav.clearance) || !nav.clear(landing.x, landing.z, nav.clearance)) continue;
+              if (!nav.clear(outside.x, outside.z, nav.clearance) || !nav.clear(landing.x, landing.z, Math.max(nav.clearance, e.combat?.radius ?? 0))
+                || stuck && dist(outside, e.transform) < 1.2) continue;
               const score = dist(e.transform, outside);
               if (score < best) { best = score; approach = outside; }
             }
           }
           if (approach) { b.scripted = approach; b.breachApproach = 'vault'; }
+          else if (stuck) { delete b.scripted; delete b.breachApproach; }
         }
       }
       if ((!nativeArrival && (!l1 || l1.mode !== 'attracted' || !l1.hasGoal || !inside({ x: l1.goalX, z: l1.goalZ }))) || b.scripted || e.health.current <= 0 || inside(e.transform)) continue;
@@ -650,7 +658,9 @@ export class LevelFourWar {
       const { centre } = l4BreachSite(side), o = l4Breaches[side].out, mouth = this.s.breaches?.[side]?.mouth;
       // LOW ends the outside leg at the site's actually walkable crossing, so the
       // inside leg is a clear straight step instead of a budgeted route search.
-      return { outer: this.low && mouth ? mouth.outer : this.snap({ x: centre.x + o.x * 1.6, z: centre.z + o.z * 1.6 }, .45), mouth };
+      // One gameplay for both tiers (PO 2026-11-30): every breach cohort stages through the site's walkable mouth (the former LOW
+      // routing; the old HIGH per-body crossing left bodies standing at the west wire, l4-contact perimeter clause).
+      return { outer: mouth ? mouth.outer : this.snap({ x: centre.x + o.x * 1.6, z: centre.z + o.z * 1.6 }, .45), mouth };
     });
     const player = this.world.entities.get(1)!.transform;
     for (const e of this.infected.active) {
@@ -674,13 +684,13 @@ export class LevelFourWar {
         const flip = b.breachApproach === 'outside' && (inside(e.transform) || dist(e.transform, b.scripted) < 1.4);
         // Follow a moving hold position while crossing the plaza. A cached
         // inside waypoint otherwise strands a slow cohort at the previous post.
-        if (flip || followsHold && b.breachApproach === 'inside' && (inside(e.transform) || !this.low) && dist(b.scripted, target) > 10) {
+        if (flip || followsHold && b.breachApproach === 'inside' && inside(e.transform) && dist(b.scripted, target) > 10) {
           // LOW stages the crossing through the walkable mouth: the flip happens
           // at the gap itself, so the inside leg steers straight in without a
           // per-body route the full horde can starve. HIGH keeps the direct hold
           // waypoint; its shipped behaviour must not change.
           const mouth = flip && !inside(e.transform) ? sites.reduce((best, site) => dist(site.outer, e.transform) < dist(best.outer, e.transform) ? site : best).mouth : undefined;
-          b.scripted = this.low && mouth ? { x: mouth.inner.x, z: mouth.inner.z } : { x: target.x, z: target.z };
+          b.scripted = mouth ? { x: mouth.inner.x, z: mouth.inner.z } : { x: target.x, z: target.z };
           b.breachApproach = 'inside';
         } else if (b.breachApproach === 'inside' && (dist(e.transform, b.scripted) < 1.4 || dist(e.transform, target) < 3 && this.infected.hearing.notices(e, target))) {
           delete b.scripted; delete b.breachApproach;
@@ -994,6 +1004,9 @@ export class LevelFourWar {
       if (!id) { s.alarmCursor++; if (s.alarmCursor >= mouths.length * 6) break; continue; }
       ids.push(id); s.emergedIds.push(id); s.origin[id] = mouth.index;
       ai.press(id, 1, world.tick + ticks(30), 40);
+      // PO 2026-11-30 (smaller living cap): the three alarm runners get the breach spearhead's grace (allies engage them only at contact
+      // until their first windup), so the thinner opening still reaches a courier who stands in the camp (L4-07 <= 10 s, G-22).
+      if (spearhead) { const b = world.entities.get(id)!.infected!; b.spearheadUntil = world.tick + ticks(l4.war.spearhead.untilS); if (b.l1) b.l1.search.completeApproach = true; }
       s.alarmPending--; s.alarmCursor++;
     }
     return ids;
@@ -1029,7 +1042,12 @@ export class LevelFourWar {
     // PO 11-10: the default roster offers only two rotating heavies (l4ArrivalRoster); explicit rosters (spearhead) are unchanged.
     const seed = this.s.emergedIds.length + this.s.collapseIds.length;
     const near = neighbours.map(e => ({ model: e.archetype!, x: e.transform.x, z: e.transform.z }));
-    const archetype = balancedCrowdModel(roster === l4InfectedArchetypes ? l4ArrivalRoster(seed) : roster, near, at, seed);
+    let offered = roster === l4InfectedArchetypes ? l4ArrivalRoster(seed) : roster === l4EncounterRoster ? l4EncounterDraw(seed) : roster;
+    // PO 2026-11-30 ("let's not have so many chefs"): the 900 HP butchers outlive the rest of the opening crowd and gathered around the
+    // courier (~4 standing in the line-1 frame). Until the first line falls at most one butcher is alive at a time; stats are unchanged.
+    if (this.s.phase === 'war' && !this.s.director.lines[0].brokeAt && offered.includes('infected.butcher')
+      && ai.active.some(e => e.archetype === 'infected.butcher' && !e.hidden && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0))) offered = offered.filter(a => a !== 'infected.butcher');
+    const archetype = balancedCrowdModel(offered, near, at, seed);
     // Street-north encounter leader: an Alpha outside the war's alphaIds (no war job), brute/armoured/thrower by the L4 mix.
     const lead = archetype === 'infected.alpha';
     const id = lead ? ai.spawn(archetype, at, { state: 'idle', alphaType: alphaTypeFor('L4', seed), yaw: -Math.PI / 2 }) : ai.spawn(archetype, at), e = world.entities.get(id)!;
@@ -1163,6 +1181,9 @@ export class LevelFourWar {
           // ten-second investigation cutoff stranded the new distant sources.
           const brain = world.entities.get(id)?.infected?.l1;
           if (brain) brain.search.completeApproach = true;
+          // PO 2026-11-30 (smaller living cap): the first three courier-bound bodies of the opening wave get the spearhead grace
+          // (allies engage them only at contact until their first windup), so the thinner opening still reaches her (G-22 <= 20 s).
+          if (!this.low && s.wave === 1 && target?.id === 1 && (s.war0Spear ?? 0) < 3) { s.war0Spear = (s.war0Spear ?? 0) + 1; state.spearheadUntil = tick + ticks(l4.war.spearhead.untilS); }
         }
         // If this mouth became blocked after eligibility was measured, keep
         // the remainder queued and try the next authored mouth this tick.
@@ -1266,7 +1287,7 @@ export class LevelFourWar {
       // LOW walks its breach cohort in through the site's walkable mouth (a clear
       // straight crossing), not a per-body route across the wall that the full
       // horde can starve on the shared budget; the authored courier press is unchanged.
-      const mouth = this.low && breach ? breach.mouth : undefined;
+      const mouth = breach ? breach.mouth : undefined;
       state.breachApproach = mouth ? 'outside' : 'inside';
       state.scripted = mouth ? { x: mouth.outer.x, z: mouth.outer.z } : this.snap(target.transform, .45);
       if (spearhead) state.spearheadUntil = tick + ticks(l4.war.spearhead.untilS);
@@ -1449,7 +1470,13 @@ export class LevelFourWar {
   /** One car per call (staggered after the break, l4-collapse perf: the fuel-truck chain and three car blasts used to land in one frame). */
   private burnCars(): void {
     const s = this.s, v = this.world.vehicles; if (!v) { s.director.burnAt = 0; return; }
-    const near = s.carIds.filter(id => v.cars.has(id) && !s.burning.includes(id)).sort((a, b) => dist(v.cars.get(a)!.entity.transform, l4.map.centre) - dist(v.cars.get(b)!.entity.transform, l4.map.centre));
+    // l4-fewer round 3: the car parked at the escape street's corner (-6, 43.3) burned 2 m from the route and its fire (radius 1.8 +
+    // spread) sat on the courier's way out; the native bot died to it every ~6.6 s. Cars within 4 m of the escape route never burn.
+    const route = l4.director.escape.route, offRoute = (p: Point) => Math.min(...route.slice(1).map(([bx, bz], i) => {
+      const [ax, az] = route[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(p.x - ax - t * dx, p.z - az - t * dz);
+    })) >= 4;
+    const near = s.carIds.filter(id => v.cars.has(id) && !s.burning.includes(id) && offRoute(v.cars.get(id)!.entity.transform)).sort((a, b) => dist(v.cars.get(a)!.entity.transform, l4.map.centre) - dist(v.cars.get(b)!.entity.transform, l4.map.centre));
     if (near.length && s.burning.length < l4.collapse.burningCars) { v.damage(near[0], 99999); s.burning.push(near[0]); }
     s.director.burnAt = near.length > 1 && s.burning.length < l4.collapse.burningCars ? this.world.tick + ticks(.7) : 0;
   }

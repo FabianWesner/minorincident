@@ -207,7 +207,7 @@ export interface L4State {
    * points); queued exterior breach pressure (tick/cursor/count); `origin` identifies the street or wire source for each arrived id.
    */
   edgeNext: number[]; edgeCursor: number[]; perimeterAt: number; perimeterCursor: number; perimeterPending: number; origin: Record<number, number>;
-  alarmPending: number; alarmCursor: number;
+  alarmPending: number; alarmCursor: number; /** PO 2026-11-30: opening-wave members given the spearhead grace. */ war0Spear?: number;
   /** PO 10-13 perimeter: the jersey barriers that close the convoy gate (entity ids) and the next "stay inside" call. */
   gateIds: number[]; barkAt: number;
   /** Collapse: infected planned at doors along both routes (emerge out of view) and the soldier pockets still to be placed. */

@@ -9,14 +9,21 @@ export const l4InfectedArchetypes = ['infected.runner', 'infected.crawler', 'inf
  * one (2 of 8), so a few set-piece pairs remain and all three heavies still appear. Least-represented-first, no gameplay RNG, no stat,
  * count or wave-size change. */
 export const l4HeavyArchetypes = ['infected.brute', 'infected.armored', 'infected.butcher'] as const;
+/** PO 2026-11-30 ("let's not have so many chefs (the white Zombies)"): the rotating heavy cycles brute/armored/brute/armored/butcher and the
+ * every-third second heavy is never a butcher, so the butcher is offered in 3 of 20 heavy slots (was 1 of 3); it still appears. */
+const l4HeavyCycle = ['infected.brute', 'infected.armored', 'infected.brute', 'infected.armored', 'infected.butcher'] as const;
 const l4OrdinaryArchetypes = l4InfectedArchetypes.filter(a => !(l4HeavyArchetypes as readonly string[]).includes(a));
 export function l4ArrivalRoster(index: number): readonly string[] {
-  const h = Math.floor(Math.abs(index) / 3) % 3;
-  return index % 3 === 2 ? [...l4OrdinaryArchetypes, l4HeavyArchetypes[h], l4HeavyArchetypes[(h + 1) % 3]] : [...l4OrdinaryArchetypes, l4HeavyArchetypes[h]];
+  const h = Math.floor(Math.abs(index) / 3) % l4HeavyCycle.length, second = l4HeavyCycle[h] === 'infected.brute' ? 'infected.armored' : 'infected.brute';
+  return index % 3 === 2 ? [...l4OrdinaryArchetypes, l4HeavyCycle[h], second] : [...l4OrdinaryArchetypes, l4HeavyCycle[h]];
 }
 /** Street-north encounter kinds (see `l4CollapseGroups`): a heavy-rich explicit roster, optionally led by an Alpha. */
 export type L4EncounterKind = 'heavy' | 'alpha';
 export const l4EncounterRoster: readonly string[] = ['infected.brute', 'infected.armored', 'infected.butcher', 'infected.riot', 'infected.firefighter', 'infected.hazmat', 'infected.runner'];
+/** PO 2026-11-30 (fewer butchers): an encounter draw offers the butcher only every third admission; otherwise the roster without it. */
+export function l4EncounterDraw(index: number): readonly string[] {
+  return Math.abs(index) % 3 === 0 ? l4EncounterRoster : l4EncounterRoster.filter(a => a !== 'infected.butcher');
+}
 export const l4InfectedLooks = ['inf.common-worker', 'npc.national-guard', ...l1Pedestrians.models] as const;
 /** Two registered responder bodies share the same firefighter combat role. */
 export const l4FirefighterLooks = ['infected.firefighter', 'npc.firefighter-alive'] as const;
@@ -70,12 +77,14 @@ export const l4 = {
   /** Beat 2: free walk, the quartermaster issues the machine gun. */
   calm: {
     /** Civilians already in the city before the convoy arrives, and the evacuees who step off the buses. */
-    residents: { high: 40, low: 20 }, evacuees: { high: 24, low: 12 },
-    /** PO 2026-10-13: new infected at the alarm, preserving the previous pressure count without converting evacuees. */
-    alarmInfected: { high: 36, low: 36 },
+    residents: { high: 40, low: 40 }, evacuees: { high: 24, low: 24 },
+    /** PO 2026-10-13: new infected at the alarm, preserving the previous pressure count without converting evacuees.
+     * PO 2026-11-30 ("L4 initial fight, Reduce nr of Zombies by 33%"): 36 -> 32; the war counts below are scaled by ~0.67 and the living
+     * caps decide the on-screen count. 24 left the opening too thin (first attack on a standing courier 18-26 s, L4-07 <= 10 s). */
+    alarmInfected: { high: 32, low: 32 },
     /** Where the evacuees beyond the eight queue slots wait: two rows between the armory table and the tents, facing the registration. */
     waiting: [5.8, 10].flatMap(z => [-31, -29.5, -28, -24.5, -23, -21.5, -18.5, -17, -15.5].map(x => [x, z] as P)) as readonly P[],
-    soldiers: { high: 20, low: 10 },
+    soldiers: { high: 20, low: 20 },
     /**
      * PO 10-13: "before the alarm let solidiers be relaxed. The take their position when the alarm is running." Off duty until the turn,
      * rifles lowered: chatting pairs, coffee (the cup hold), short patrols; the quartermaster, the HMG crews and the gate guards stay at
@@ -101,7 +110,9 @@ export const l4 = {
      * resistance, counts and caps are unchanged. The first (west) breach opens beside the courier and keeps its ordinary cohort. */
     spearhead: { untilS: 20, selfDefenceM: 1.5, archetypes: ['infected.runner', 'infected.sprinter'] as readonly string[] },
     /** Infected per wave per street edge, the first waves small; `waveScale` multiplies them (PO 2026-10-12 design: outside infected x3-5, peak alive capped by `caps`). */
-    waveSize: [6, 9, 12, 14, 14, 14, 14, 14, 14, 14] as readonly number[], edgesPerWave: 3, waveScale: 2.5,
+    /** PO 2026-11-30 (-33 %): waveScale 2.5 -> 1.67. The opening wave keeps its 8 per edge (9 x 1.67): it is the cohort that reaches a
+     * courier who stands still in the camp within 10 s (L4-07, G-22); at 6 per edge that took 18-26 s. */
+    waveSize: [9, 9, 12, 14, 14, 14, 14, 14, 14, 14] as readonly number[], edgesPerWave: 3, waveScale: 1.67,
     /** Keep slots free for bites; downed infected retain their own slots until they recover. */
     headroom: 12, /** The low tier keeps half the high-tier bite margin. */ headroomLow: 6,
     /** Corpse-pile telemetry cells; bodies persist for the whole level (PO 10-14). */
@@ -109,17 +120,18 @@ export const l4 = {
     /** Seconds the streets keep emerging after the line break (collapse). */
     collapseWaveEveryS: 9, collapseWaveSize: 3, collapseCapInfected: 120,
     /** L4-04 (amended 2026-11-02 to retain ≥60 living at first breach): "downed/recoverable bodies excluded from low
-     * living cap". The low tier counts living infected only; a rising body waits for a free living slot and character
-     * room like any admission (SpawnDirector.recoveryRoom), so living + reservations stay ≤ 80 and characters ≤ 120.
-     * HIGH keeps false: a recoverable body reserves its slot there, as shipped. */
-    caps: { infected: { high: 160, low: 80 }, characters: { high: 230, low: 120 }, downedExcluded: { high: false, low: true } },
+     * living cap". Both tiers count living infected only (HIGH since PO 2026-11-30); a rising body waits for a free living slot and
+     * character room like any admission (SpawnDirector.recoveryRoom), so living + reservations stay ≤ 64 / 56 and characters ≤ 156 / 96.
+     * PO 2026-11-30 ("L4 initial fight, Reduce nr of Zombies by 33%"): living caps 64 / 56 (peak living was 82 / 80 on main; HIGH used
+     * to count ~80 recoverable downed bodies inside 160). Measured: first breach 52 / 41 living, plaza floor 41 / 31 (L4-06 >= 40 / 27). */
+    caps: { infected: { high: 55, low: 55 }, characters: { high: 145, low: 145 }, downedExcluded: { high: true, low: true } },
     /**
      * PO 10-13: "Let them come from all directios, not in bulk." Each wave adds to every street edge; an edge releases a small group
      * (`group`, seeded) from one of its emergence points (`l4Emergence`, in turn) every `groupEveryS` (seeded), so the infected arrive spread
      * and staggered. `perimeterPressure`: during the war grouped arrivals come from open breach approaches outside the wire,
      * only when a source is out of view or occluded and at least `minM` from the courier.
      */
-    group: [2, 5] as P, groupEveryS: [2, 4] as P, perimeterPressure: { everyS: 1, group: [14, 16] as P, minM: 6, bodyField: { radiusM: 6, count: 40, activeFloor: 8, outerCount: 115 } },
+    group: [2, 5] as P, groupEveryS: [2, 4] as P, perimeterPressure: { everyS: 1, group: [9, 11] as P, minM: 6, bodyField: { radiusM: 6, count: 27, activeFloor: 5, outerCount: 77 } },
     emergeLeashM: 26,
   },
   /**
@@ -135,7 +147,7 @@ export const l4 = {
    * holds when and what each one does), inside the ordinary caps. `allyResist` scales the damage they take from anyone but the courier
    * (soldiers, HMG nests, tank, helicopter, armed civilians); the courier's damage is unchanged.
    */
-  alphas: { count: { high: 8, low: 6 }, allyResist: .5, lineHp: 300 },
+  alphas: { count: { high: 5, low: 5 }, allyResist: .5, lineHp: 300 },
   /** Section 5.6 (changed by the l4-collapse design): the final "Fall back!" comes `fallBackS` after the third line broke, at the latest `defenseS` after the turn. */
   lineBreak: { defenseS: 200, fallBackS: 8, mockupLatestS: 120 },
   /**
@@ -150,9 +162,9 @@ export const l4 = {
       { id: 'nests', earliestS: 110, dueS: 124, pushS: 104 },
       { id: 'armor', earliestS: 170, dueS: 182, pushS: 150 },
     ] as readonly { id: 'line-1' | 'nests' | 'armor'; earliestS: number; dueS: number; pushS: number }[],
-    pushEveryS: 4, push: { high: 20, low: 5 }, frontWave: { high: 30, low: 15 }, standing: .5,
+    pushEveryS: 4, push: { high: 13, low: 13 }, frontWave: { high: 20, low: 20 }, standing: .5,
     /** Per push at line 1: bitten refugees that run in behind a soldier and turn there (at the latest after `refugeeTurnS`). */
-    refugees: { high: 5, low: 3 }, refugeeTurnS: 7,
+    refugees: { high: 3, low: 3 }, refugeeTurnS: 7,
     /** Alive infected allowed per stage (share of the tier cap): the pressure grows with the beats; full cap after the fall back. */
     alive: [.9, 1, 1] as readonly number[], aliveLow: [1, 1, 1] as readonly number[],
     /** Fallback posts: line 1 falls back to the reception and the nests, the nests to the convoy, the convoy retreats in small groups. */
@@ -172,7 +184,7 @@ export const l4 = {
     /** Where they wait (out of the plaza sight lines) until the beat: the NW alley and Lakeshore Avenue. */
     alphaHold: { north: [-39, -25] as P, south: [-21, 38] as P },
     /** The armour beat: infected swarm the tank; it goes silent once `swarm` infected are within `swarmM`. */
-    swarm: 6, swarmM: 6.5, cutOff: { high: 6, low: 3 },
+    swarm: 6, swarmM: 6.5, cutOff: { high: 4, low: 4 },
     /** The escape window: at "Fall back!" (and on a respawn in the collapse) infected farther than `nearM` from the courier ignore her for `s` (busy with the army). */
     escape: {
       /** First open Lakeshore route leg beyond the perimeter: the escape checkpoint after Fall back. */

@@ -122,7 +122,7 @@ export class L4Collapse {
     if (!tank || s.tankPhase === 'silent' || s.tankPhase === 'gone') { if (!this.d.swarmedAt && this.t >= D.lines[2].earliestS) this.d.swarmedAt = world.tick; return; }
     const at = { x: tank.transform.x, z: tank.transform.z };
     for (const e of ai.active) if (e.health.current > 0 && !e.hidden && e.infected?.l1 && dist(e.transform, at) < 30) ai.rush(e.id, at, world.tick + ticks(15));
-    if (world.tick % 60 === 0) for (const edge of [5, 4]) s.pend[edge] += this.tier({ high: 6, low: 3 });
+    if (world.tick % 60 === 0) for (const edge of [5, 4]) s.pend[edge] += this.tier({ high: 4, low: 2 }); // PO 2026-11-30: x0.67
     const near = ai.active.filter(e => e.health.current > 0 && !e.hidden && dist(e.transform, at) <= D.swarmM).length;
     if (near >= D.swarm && this.t >= D.lines[2].earliestS - 6) this.silenceTank();
   }

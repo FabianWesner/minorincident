@@ -2288,6 +2288,14 @@ export class InfectedSystem {
       } else if (useFlow) next = nav.flowWaypoint(from, e.transform, e.combat!.radius);
       else {
         const wide = nav === this.wideNav;
+        // A body whose target is not in straight sight and that has not moved 0.3 m in 2 s gets one private route search (it stood
+        // behind a crate block for minutes while earlier bodies spent the shared budget each tick: L4 war-waves war-3, armored 322).
+        const stall = b.seekStall, tick = this.world.tick;
+        if (!stall || Math.hypot(e.transform.x - stall.x, e.transform.z - stall.z) > .3) b.seekStall = { x: e.transform.x, z: e.transform.z, at: tick };
+        else if (tick - stall.at >= 120 && from >= 0 && to >= 0) {
+          b.seekStall = { x: e.transform.x, z: e.transform.z, at: tick };
+          if (nav.path(from, to, b.path, 4000) || wide && this.reachableWideGoal(nav, from, x, z, b.path, 4000)) { b.pathIndex = 0; b.goal = to; delete b.pathRetryAt; }
+        }
         if ((b.goal !== to || b.pathIndex >= b.path.length) && (wide ? this.wideBudget > 0 : this.budget > 0) && (!yieldsFailedRoute || this.world.tick >= (b.pathRetryAt ?? 0))) {
           let found = nav.path(from, to, b.path, wide ? this.wideBudget : this.budget); if (wide) this.wideBudget -= nav.expansions; else this.budget -= nav.expansions;
           if (!found && wide) { found = this.reachableWideGoal(nav, from, x, z, b.path, Math.max(this.wideBudget, 0)); this.wideBudget -= nav.expansions; } b.pathIndex = 0; b.goal = to;

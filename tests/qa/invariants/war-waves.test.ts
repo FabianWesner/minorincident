@@ -83,7 +83,8 @@ for (const tier of ['high', 'low'] as const) test(`5 @nightly L4 ${tier}: every 
       // the full-hold action census measures both populations together.
       s.perimeterAt = Infinity; s.perimeterPending = 0;
       const base = collapse ? l4.war.collapseWaveSize : l4.war.waveSize[wave];
-      const n = Math.max(1, Math.ceil(base * (tier === 'low' ? .5 : 1) * (collapse ? 1 : l4.war.waveScale)));
+      // PO 2026-11-30: L4 gameplay is the same on both tiers (no low-tier half waves).
+      const n = Math.max(1, Math.ceil(base * (collapse ? 1 : l4.war.waveScale)));
       const ring = l4Edges.length - 1, expected = collapse ? n * l4.war.edgesPerWave : Math.ceil(n * l4.war.edgesPerWave / ring) * ring;
       // Authored group cadence plus the longest emergence approach at walking pace, with a 15 s admission margin.
       const approach = Math.max(...l4Emergence.map(e => Math.hypot(e.at[0] - l4.map.centre.x, e.at[1] - l4.map.centre.z)));
