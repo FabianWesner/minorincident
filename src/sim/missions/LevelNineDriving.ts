@@ -49,9 +49,18 @@ const tuneStall = l9SetPieceTuning.stall;
 const busRamCap = 3;
 const stallTicks = 20 * 60;
 /** Hold hint: on the hatch she may climb out; on foot she gets back in at the door. */
-const w1 = (w: { vehicles?: { active: number | null } | null }) => w.vehicles?.active != null ? 'shoot boarders · E climb out and fight' : 'fight around the APC · E at the door to get back in';
+const w1 = (w: { vehicles?: { active: number | null } | null }) => w.vehicles?.active != null ? 'shoot boarders · E climb out and fight' : 'fight around the APC · E next to it to get back in';
 const busTelegraphTicks = 90;
-const evacuationFallbackTicks = 8 * 60;
+/**
+ * l9-evac-redesign (PO 2026-11-30: "I'm somehow stuck, I cannot move the car anymore ... not clear for how long I need to do it"; "the
+ * bus is not doing anything"). The bridgehead hand-off is one fixed, visible countdown (`defendTicks`): the APC stops in the bay with
+ * the hatch open, the survivors walk straight to the trucks under the guard line, the guards stop the chasing bus at the gate, and
+ * when the countdown ends the bridge gate opens and the APC is free, whatever happened. Reinforcements are two authored packs.
+ */
+const handoffWaves = [{ at: 300, size: 5 }, { at: 840, size: 5 }];
+const busCalloutTicks = 240;
+/** The chasing bus brakes this far before the evacuation gate once the hand-off has started. */
+const busGateStopM = 14;
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const alive = (e: EntitySnapshot | undefined): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && !e.infection;
 
@@ -272,7 +281,8 @@ export class LevelNineDriving {
     const s = this.state;
     const courier = this.w.entities.get(1)!, waited = s.evacuationAt === null ? 0 : this.w.tick - s.evacuationAt;
     if (courier.health.current <= courier.health.max * cfg.evacuation.releaseCourierHp) return false;
-    return s.evacuationAt !== null && !s.evacuationDone && waited < cfg.evacuation.defendTicks
+    // l9-evac-redesign: they wait inside for a clear door at most `doorWaitTicks`, then walk under the guard line (the countdown never stretches).
+    return s.evacuationAt !== null && !s.evacuationDone && waited < cfg.evacuation.doorWaitTicks
       && (this.car.entity.vehicle!.passengers ?? []).some(p => p.id !== s.samId && !this.w.entities.get(p.id)?.companion && p.phase === 'seated');
   }
   /** r42-l9pin: live infected at the passenger door or on the hull; survivors wait inside while any are there. */
@@ -297,7 +307,9 @@ export class LevelNineDriving {
     const input = w.inputFrame, gas = Math.abs(input.drive?.throttle ?? 0) > .5 || Math.hypot(input.move.x, input.move.z) > .5 || input.left.held;
     if (!driving || !gas) this.pin = null;
     else if (!this.pin || distance(p, this.pin) > cfg.pin.moveM) this.pin = { x: p.x, z: p.z, tick };
-    const pinned = !!this.pin && tick - this.pin.tick >= cfg.pin.ticks;
+    // l9-evac-redesign: leaving the bay after the gate opens must never feel stuck; a pinned hull there is set free after 2.5 s.
+    const pinTicks = this.state.evacuationDone && p.x < cfg.bridge.x ? cfg.pin.bayTicks : cfg.pin.ticks;
+    const pinned = !!this.pin && tick - this.pin.tick >= pinTicks;
     if (!driving || !pinned && (this.recoveryAt.length < 3 || car.physics.speed > 1.5)) return;
     const def = car.physics.def, r = def.width / 2 + .3;
     // The whole hull (rear bumper to nose) plus an 8 m lane ahead must be clear; r41 put the rear half inside the shut gate. `bodies`
@@ -400,7 +412,7 @@ export class LevelNineDriving {
       s.stallAt = tick; s.hatchOpen = true; s.hatchInteractHeld = false; this.line('L9.stall.sam'); this.signal('rail-stall'); this.checkpoint('mid-crossing');
     }
     if (s.stallAt !== null && !s.restarted && tick - s.stallAt >= stallTicks) { s.restarted = true; this.line('L9.stall.restart'); this.signal('engine-restarted'); }
-    car.entity.vehicle!.boardSpacing = s.stallAt !== null && !s.restarted ? tuneStall.boardSpacingTicks : 0;
+    car.entity.vehicle!.boardSpacing = s.stallAt !== null && !s.restarted || s.evacuationAt !== null && !s.evacuationDone ? tuneStall.boardSpacingTicks : 0;
     s.repairActive = this.canRepair() && (w.inputFrame.interactHeld ?? w.inputFrame.interact);
     if (s.repairActive) {
       s.repairTicks++; car.entity.health.current = Math.min(car.entity.health.max, car.entity.health.current + cfg.repair.durability / cfg.repair.ticks);
@@ -527,6 +539,8 @@ export class LevelNineDriving {
     if (this.state.stallAt !== null && !this.state.restarted && bus.transform.x >= cfg.railX - 10) {
       intent.throttle = 0; intent.brake = true;
     }
+    // l9-evac-redesign: the guard line stops the chase at the evacuation gate; the bus never follows the APC into the bay.
+    if (this.state.evacuationAt !== null && bus.transform.x >= cfg.gate.x - busGateStopM) { intent.throttle = 0; intent.brake = true; }
     if (this.state.evacuationAt !== null && !this.state.evacuationDone) {
       const gap = this.car.physics.hullDistance(bus.transform.x, bus.transform.z) - this.w.vehicles!.cars.get(this.state.busId)!.physics.def.length / 2;
       const allowed = 2.5 + Math.max(0, gap - 4.5) * .6;
@@ -604,7 +618,14 @@ export class LevelNineDriving {
     const bus = w.vehicles!.cars.get(s.busId); if (!bus) return;
     if (s.busStoppedAt === null && w.tick % 6 === 0) emitEngine(w, s.busId, bus.physics.speed);
     const ramAt = s.busRamAt ?? 0;
-    if (s.busStoppedAt === null && !ramAt && s.busRams < busRamCap && w.tick - s.busHitAt >= 300 && Math.max(bus.physics.speed, car.physics.speed) > 2 && distance(bus.entity.transform, p) < Math.max(18, 42 - bus.physics.speed * 2) && Math.abs(bus.entity.transform.z - p.z) < 8) {
+    if (s.evacuationAt !== null && s.busStoppedAt === null && !bus.entity.hidden && (bus.physics.speed < 1.5 || bus.entity.transform.x >= cfg.gate.x - busGateStopM)) {
+      // l9-evac-redesign (PO 2026-11-30: "I can see the bus, but the bus is not doing anything"): the chase has a visible end. The
+      // guards shoot the bus to a burning wreck where it stands (no blast near the courier); its infected spill out as part of the hold.
+      s.busStoppedAt = w.tick; s.busRamAt = 0; w.vehicles!.autopilot.delete(s.busId); stopEngine(w, s.busId);
+      w.vehicles!.damage(s.busId, Math.max(0, bus.entity.health.current - bus.entity.health.max * .1));
+      this.signal('bus-wrecked', s.busId);
+    }
+    if (s.busStoppedAt === null && !ramAt && !this.holding(car.entity.id) && s.busRams < busRamCap && w.tick - s.busHitAt >= 300 && Math.max(bus.physics.speed, car.physics.speed) > 2 && distance(bus.entity.transform, p) < Math.max(18, 42 - bus.physics.speed * 2) && Math.abs(bus.entity.transform.z - p.z) < 8) {
       s.busRamAt = w.tick + busTelegraphTicks; s.busRamZ = p.z; this.signal('bus-ram-windup', bus.entity.id);
       w.events.emit({ type: 'vehicle.sound', tick: w.tick, sourceId: bus.entity.id, position: { x: bus.entity.transform.x, y: bus.entity.transform.y, z: bus.entity.transform.z }, velocity: { x: bus.physics.forwardSpeed, z: 0 }, rpm: 0, speed: bus.physics.speed, health: bus.entity.health.current / bus.entity.health.max, phase: 'horn' });
       // Reuse the pooled directional telegraph renderer for a broad red lane
@@ -657,10 +678,13 @@ export class LevelNineDriving {
   private evacuate(): void {
     const w = this.w, s = this.state, p = this.car.entity.transform;
     const inBay = p.x >= cfg.bay.x0 && p.x <= cfg.bay.x1 && Math.abs(p.z) <= cfg.bay.halfZ;
-    if (s.evacuationAt === null && (distance(p, cfg.evacuation) < cfg.evacuation.radius || inBay) && this.car.physics.speed < 1) {
-      s.evacuationAt = w.tick; this.checkpoint('evac-point'); this.signal('evacuation-started');
+    // l9-evac-redesign: driving into the ring starts the hand-off at any speed (`holding` brakes the hull to a scripted stop, no hunting
+    // for a stop speed); a stop anywhere else in the bay starts it too. The hatch opens for the countdown.
+    if (s.evacuationAt === null && (distance(p, cfg.evacuation) < cfg.evacuation.radius || inBay && this.car.physics.speed < 1) && w.vehicles!.active === this.car.entity.id) {
+      s.evacuationAt = w.tick; s.hatchOpen = true; this.checkpoint('evac-point'); this.signal('evacuation-started');
     }
-    if (s.evacuationAt === null || s.evacuationDone) return;
+    if (s.evacuationAt === null) return;
+    if (s.evacuationDone) { this.walkers(w.tick - s.evacuationAt); return; }
     this.evacProgress = Math.max(this.evacProgress, w.tick - s.evacuationAt);
     for (const id of s.evacuated) if (!this.evacSaved.includes(id)) this.evacSaved.push(id);
     this.keepSaved();
@@ -672,7 +696,7 @@ export class LevelNineDriving {
     // A dense crowd can make every ordinary disembark slot fail its clearance
     // test. After the same ten-second grace window, stage a real stand-up/exit
     // animation to the nearest clear point beside the passenger door.
-    if (waited >= cfg.evacuation.defendTicks + evacuationFallbackTicks) for (const id of s.roster) {
+    if (waited >= cfg.evacuation.fallbackTicks) for (const id of s.roster) {
       const actor = w.entities.get(id);
       if (id === s.samId || !alive(actor) || s.evacuated.includes(id)) continue;
       if (actor.passengerOf !== this.car.entity.id) {
@@ -694,10 +718,69 @@ export class LevelNineDriving {
       passenger.to = { ...exit, y: actor.transform.y, yaw: this.car.entity.transform.yaw };
       if (!s.evacuating.includes(id)) s.evacuating.push(id);
     }
-    if (w.tick % 45 === 0 && (this.doorThreats() === 0 || hurt || waited >= cfg.evacuation.defendTicks)) {
+    if (w.tick % 45 === 0 && (this.doorThreats() === 0 || hurt || !this.waiting())) {
       const next = passengers.find(p => p.id !== s.samId && alive(w.entities.get(p.id)) && !w.entities.get(p.id)?.companion && p.phase === 'seated');
       if (next && w.vehicles!.disembarkPassenger(this.car.entity.id, next.id)) s.evacuating.push(next.id);
     }
+    this.walkers(waited);
+    const living = s.roster.filter(id => id !== s.samId && alive(w.entities.get(id)));
+    if (s.living !== undefined && living.length < s.living) {
+      const gone = s.roster.find(id => id !== s.samId && !alive(w.entities.get(id)) && !s.evacuated.includes(id) && w.entities.get(id)?.civilian?.survivor?.key !== s.lost?.key);
+      const key = w.entities.get(gone ?? -1)?.civilian?.survivor?.key ?? 'a survivor';
+      s.lost = { key, at: w.tick }; this.signal('survivor-lost', gone);
+    }
+    s.living = living.length;
+    const corgi = [...w.entities.iterate()].find(e => e.companion);
+    const rosaWaiting = s.roster.some(id => { const e = w.entities.get(id); return alive(e) && e.civilian?.survivor?.key === 'rosa' && !s.hugDone; });
+    if (corgi && corgi.passengerOf === undefined && !rosaWaiting) {
+      if (corgi.contactExempt !== undefined) { delete corgi.contactExempt; delete corgi.companion!.transitionUntil; corgi.transform.y = .3; }
+      corgi.companion!.transitionUntil = w.tick + 2;
+      const door = w.vehicles!.passengerDoor(this.car.entity.id);
+      w.npcs!.move(corgi, door, 2.5, corgi.companion!, .15);
+      w.vehicles!.boardPassenger(this.car.entity.id, corgi.id, this.doorReach(corgi, door));
+    }
+    const dogAboard = !corgi || this.car.entity.vehicle!.passengers?.some(p => p.id === corgi.id && p.phase === 'seated');
+    const research = w.entities.get(s.samId);
+    if (alive(research) && research.passengerOf !== this.car.entity.id) {
+      w.npcs!.move(research, w.vehicles!.passengerDoor(this.car.entity.id), 3, research.civilian!, .2);
+      w.vehicles!.boardPassenger(this.car.entity.id, research.id, this.doorReach(research, w.vehicles!.passengerDoor(this.car.entity.id)));
+    }
+    const researchAboard = !alive(research) || this.car.entity.vehicle!.passengers?.some(p => p.id === research.id && p.phase === 'seated');
+    // l9-evac-redesign: the countdown is the whole hold. At zero the gate opens whatever happened: anyone still seated hands over to the
+    // trucks through the APC's rear door, walkers finish their walk visibly (walkers()), and the corgi and Sam climb in at once.
+    if (w.tick - s.evacuationAt >= cfg.evacuation.defendTicks) {
+      if (!dogAboard || !researchAboard || living.some(id => !s.evacuated.includes(id))) this.release(corgi);
+      s.evacuationDone = true; s.boostUntil = w.tick + 420; this.line('L9.sam-stays'); this.rebuild(); this.signal('evacuation-complete');
+      // A bridge retry restarts on the authored bridge-start pose (safeBridgeStart), so the checkpoint records that pose (G-21).
+      this.checkpoint('bridge', { x: cfg.bridgeStart.x, z: cfg.bridgeStart.z });
+    }
+  }
+  /** Countdown over: nobody holds the gate. Seated evacuees transfer to their truck, the corgi and Sam board the APC immediately. */
+  private release(corgi: EntitySnapshot | undefined): void {
+    const w = this.w, s = this.state, car = this.car, vehicle = car.entity.vehicle!;
+    for (const id of s.roster) {
+      const e = w.entities.get(id);
+      if (id === s.samId || !alive(e) || s.evacuated.includes(id) || e.passengerOf !== car.entity.id) continue;
+      vehicle.passengers = (vehicle.passengers ?? []).filter(p => p.id !== id);
+      const slot = s.roster.filter(other => other !== s.samId).indexOf(id);
+      e.hidden = true; e.passengerOf = s.trucks[Math.max(0, slot) % 3]; w.spatial.delete(id);
+      s.evacuated.push(id); s.evacuating = s.evacuating.filter(other => other !== id); this.signal('survivor-evacuated', id);
+    }
+    if (!s.hugDone) {
+      s.hugDone = true;
+      const rosa = s.roster.map(id => w.entities.get(id)).find(e => e?.civilian?.survivor?.key === 'rosa');
+      if (rosa?.civilian?.story?.clip === 'npc-hug') rosa.civilian.story = null;
+    }
+    if (corgi && corgi.passengerOf === undefined) {
+      delete corgi.contactExempt; delete corgi.companion!.transitionUntil; corgi.transform.y = .3;
+      w.vehicles!.boardPassenger(car.entity.id, corgi.id, Infinity);
+    }
+    const research = w.entities.get(s.samId);
+    if (alive(research) && research.passengerOf === undefined) w.vehicles!.boardPassenger(car.entity.id, research.id, Infinity);
+  }
+  /** Evacuees on foot walk to the truck row and sit in (also after the gate opened: a late walker finishes visibly, never teleports). */
+  private walkers(waited: number): void {
+    const w = this.w, s = this.state;
     for (const id of s.evacuating) {
       const e = w.entities.get(id); if (!alive(e) || e.passengerOf || s.evacuated.includes(id)) continue;
       if (e.civilian?.survivor?.key === 'rosa' && !s.hugDone && !this.hugCorgi(e)) continue;
@@ -712,7 +795,7 @@ export class LevelNineDriving {
       const open = (p: { x: number; z: number }) => w.infected!.nav.clear(p.x, p.z, .5) && w.solids.clear({ ...p, y: e.transform.y }, .35, e.id, false);
       const usable = spots.filter(open), skip = this.spotSkip.get(id) ?? 0;
       const cached = this.truckApproach.get(id);
-      const nearest = waited >= cfg.evacuation.defendTicks && usable.length > 0 && (cached !== undefined || s.truckEntering[id] === undefined);
+      const nearest = waited >= cfg.evacuation.doorWaitTicks && usable.length > 0 && (cached !== undefined || s.truckEntering[id] === undefined);
       // Lock the closest clear lane after defence. Indexing a filtered list
       // changes the destination when the bus moves a wreck into another slot.
       let target = nearest ? cached && open(cached) ? cached : usable.reduce((best, spot) => distance(e.transform, spot) < distance(e.transform, best) ? spot : best)
@@ -727,7 +810,7 @@ export class LevelNineDriving {
       // not a relocation: the actor remains alive, targetable, and in the world.
       const fallback = (s.fallbackBoarding ??= {})[id];
       let usingFallback = false;
-      if (waited >= cfg.evacuation.defendTicks + evacuationFallbackTicks) {
+      if (waited >= cfg.evacuation.fallbackTicks) {
         usingFallback = true;
         let rescueTarget = fallback;
         if (!rescueTarget) {
@@ -768,7 +851,7 @@ export class LevelNineDriving {
       // fence. Approach the open end before turning east toward the trucks.
       const approach = e.transform.x < cfg.gate.x + 1 && target.x > cfg.gate.x && e.transform.z < 15
         ? { x: cfg.gate.x - 3, z: 16 } : target;
-      const moved = approaching && !usingFallback && w.npcs!.move(e, approach, 3, e.civilian!, .6, 8000);
+      const moved = approaching && !usingFallback && w.npcs!.move(e, approach, cfg.evacuation.runMs, e.civilian!, .6, 8000);
       // A reachable nearby cell can still leave an evacuee stationary short of the truck.
       if (approaching && !usingFallback && (!moved || distance(e.transform, target) >= 1.2 && distance(e.transform, before) < .001)) {
         // No route to this spot for 1.5 s: take the next open one.
@@ -794,34 +877,6 @@ export class LevelNineDriving {
         this.signal('survivor-evacuated', id);
         if (e.civilian?.survivor?.key === 'okafor') this.line('L9.okafor');
       }
-    }
-    const living = s.roster.filter(id => id !== s.samId && alive(w.entities.get(id)));
-    if (s.living !== undefined && living.length < s.living) {
-      const gone = s.roster.find(id => id !== s.samId && !alive(w.entities.get(id)) && !s.evacuated.includes(id) && w.entities.get(id)?.civilian?.survivor?.key !== s.lost?.key);
-      const key = w.entities.get(gone ?? -1)?.civilian?.survivor?.key ?? 'a survivor';
-      s.lost = { key, at: w.tick }; this.signal('survivor-lost', gone);
-    }
-    s.living = living.length;
-    const corgi = [...w.entities.iterate()].find(e => e.companion);
-    const rosaWaiting = s.roster.some(id => { const e = w.entities.get(id); return alive(e) && e.civilian?.survivor?.key === 'rosa' && !s.hugDone; });
-    if (corgi && corgi.passengerOf === undefined && !rosaWaiting) {
-      if (corgi.contactExempt !== undefined) { delete corgi.contactExempt; delete corgi.companion!.transitionUntil; corgi.transform.y = .3; }
-      corgi.companion!.transitionUntil = w.tick + 2;
-      const door = w.vehicles!.passengerDoor(this.car.entity.id);
-      w.npcs!.move(corgi, door, 2.5, corgi.companion!, .15);
-      w.vehicles!.boardPassenger(this.car.entity.id, corgi.id, this.doorReach(corgi, door));
-    }
-    const dogAboard = !corgi || this.car.entity.vehicle!.passengers?.some(p => p.id === corgi.id && p.phase === 'seated');
-    const research = w.entities.get(s.samId);
-    if (alive(research) && research.passengerOf !== this.car.entity.id) {
-      w.npcs!.move(research, w.vehicles!.passengerDoor(this.car.entity.id), 3, research.civilian!, .2);
-      w.vehicles!.boardPassenger(this.car.entity.id, research.id, this.doorReach(research, w.vehicles!.passengerDoor(this.car.entity.id)));
-    }
-    const researchAboard = !alive(research) || this.car.entity.vehicle!.passengers?.some(p => p.id === research.id && p.phase === 'seated');
-    if (w.tick - s.evacuationAt >= cfg.evacuation.defendTicks && living.every(id => s.evacuated.includes(id)) && dogAboard && researchAboard) {
-      s.evacuationDone = true; s.boostUntil = w.tick + 420; this.line('L9.sam-stays'); this.rebuild(); this.signal('evacuation-complete');
-      // A bridge retry restarts on the authored bridge-start pose (safeBridgeStart), so the checkpoint records that pose (G-21).
-      this.checkpoint('bridge', { x: cfg.bridgeStart.x, z: cfg.bridgeStart.z });
     }
   }
   /** r43-l9loop: put survivors that were already at the trucks before a reload back there (hidden in the truck, out of the APC). */
@@ -855,7 +910,9 @@ export class LevelNineDriving {
     if (!corgi) { s.hugDone = true; return true; }
     // An unstarted goodbye cannot hold the evacuation after defence. Crowds
     // can keep the pair apart even when both positions are clear.
-    if (s.hugAt === null && s.evacuationAt !== null && w.tick - s.evacuationAt >= cfg.evacuation.defendTicks) {
+    // l9-evac-redesign: the goodbye is a quiet beat; with infected closing in she runs for the trucks instead.
+    const pressed = s.hugAt === null && w.infected!.active.some(i => i.health.current > 0 && !i.hidden && distance(i.transform, rosa.transform) < cfg.evacuation.hugClearM);
+    if (s.hugAt === null && s.evacuationAt !== null && (pressed || w.tick - s.evacuationAt >= cfg.evacuation.fallbackTicks)) {
       s.hugDone = true; rosa.civilian!.story = null;
       delete corgi.contactExempt; delete corgi.companion!.transitionUntil;
       return true;
@@ -913,50 +970,53 @@ export class LevelNineDriving {
     const w = this.w, s = this.state;
     // r42-l9pin: no reinforcements while the evacuees wait inside for a clear door: with waves every 6 s the guards never cleared it
     // and the 45 s fallback walked them into the refilled pack (14 of 19 losses at 47-55 s). Waves resume once they are out.
-    if (w.tick < s.nextWave || !this.holding(this.car.entity.id) || this.waiting()) return;
+    const handoff = s.evacuationAt !== null && !s.evacuationDone;
+    // l9-evac-redesign: the hand-off gets two authored packs (handoffWaves), not a wave every 6 s for as long as the hold lasts.
+    let size = 8;
+    if (handoff) {
+      const due = handoffWaves.findIndex(wave => w.tick - s.evacuationAt! >= wave.at && s.nextWave <= s.evacuationAt! + wave.at);
+      if (due < 0) return;
+      size = handoffWaves[due].size; s.nextWave = s.evacuationAt! + handoffWaves[due].at + 1;
+    } else if (w.tick < s.nextWave || !this.holding(this.car.entity.id)) return;
     const at = this.car.entity.transform, ai = w.infected!;
-    for (let i = 0; i < 8 && ai.director.count + 1 < ai.director.cap && ai.pool.length; i++) {
+    for (let i = 0; i < size && ai.director.count + 1 < ai.director.cap && ai.pool.length; i++) {
       const angle = Math.PI + (i - 3.5) * .13, p = { x: at.x + Math.cos(angle) * 105, z: at.z + Math.sin(angle) * 105 }, archetype = ['infected.sprinter', 'infected.dog', 'infected.runner', 'infected.armored'][i % 4];
       if (!w.chunks?.resident(p.x, p.z) || !ai.director.safe(archetype, p)) continue;
       const id = ai.spawn(archetype, p, { state: 'chase' }); ai.pursueTarget(id, 1); pursueCrossingVehicle(w, id); s.waves.push(id);
     }
-    s.nextWave = w.tick + 360;
+    if (!handoff) s.nextWave = w.tick + 360;
   }
   text(): string {
     const s = this.state, p = this.car.entity.transform, tick = this.w.tick;
-    if (s.evacuationAt !== null && !s.evacuationDone && tick - s.evacuationAt >= cfg.evacuation.defendTicks + evacuationFallbackTicks && s.roster.some(id => id !== s.samId && alive(this.w.entities.get(id)) && !s.evacuated.includes(id))) {
-      const living = s.roster.filter(id => id !== s.samId && alive(this.w.entities.get(id))).length;
-      return `Survivors sprint to the trucks · ${s.evacuated.length}/${living} at the trucks`;
-    }
     if (s.stallAt !== null && !s.restarted) {
       const remaining = Math.max(0, stallTicks - tick + s.stallAt), seconds = Math.ceil(remaining / 60), filled = Math.ceil(remaining / stallTicks * 10);
       const bar = `[${'■'.repeat(filled)}${'·'.repeat(10 - filled)}]`;
       return `Engine stalled — hold out (0:${String(seconds).padStart(2, '0')}) ${bar} · ${w1(this.w)}`;
     }
-    if ((s.busRamAt ?? 0) > tick) return `School bus lining up a ram · dodge now! ${Math.ceil(((s.busRamAt ?? tick) - tick) / 60)} s`;
+    if ((s.busRamAt ?? 0) > tick && !this.holding(this.car.entity.id)) return `School bus lining up a ram · dodge now! ${Math.ceil(((s.busRamAt ?? tick) - tick) / 60)} s`;
     if (s.stallAt !== null && s.restarted && tick - s.stallAt < stallTicks + 180) return this.w.vehicles!.active === this.car.entity.id ? 'Engine restarted — drive! (W)' : 'Engine restarted — back in the APC (E at the door)';
     if (s.evacuationAt !== null && !s.evacuationDone) {
+      // l9-evac-redesign: one line says what is happening, what to do and exactly how long: the gate countdown never stretches.
       const living = s.roster.filter(id => id !== s.samId && alive(this.w.entities.get(id))).length;
-      const count = `${s.evacuated.length}/${living} at the trucks`;
-      const defendRemaining = Math.max(0, cfg.evacuation.defendTicks - (tick - s.evacuationAt));
-      const defend = defendRemaining > 0
-        ? `Hatch defense ${Math.ceil(defendRemaining / 60)} s · ${count}`
-        : `Defense complete · ${count}`;
-      // r42-l9pin (r41-vqa P2-4: survivors died with no word on the HUD): name the loss for 4 s, and say why they wait inside.
-      if (s.lost && tick - s.lost.at < 240) return `${s.lost.key === 'a survivor' ? 'A survivor' : s.lost.key[0].toUpperCase() + s.lost.key.slice(1)} was bitten · shoot from the hatch · ${defend}`;
-      const threats = this.waiting() ? this.doorThreats() : 0;
-      if (threats) return `Clear the door · ${threats} infected at the APC · shoot from the hatch · ${defend}`;
-      return `Cover the survivors · ${defend}`;
+      const remaining = Math.max(0, cfg.evacuation.defendTicks - (tick - s.evacuationAt)), seconds = Math.ceil(remaining / 60);
+      const filled = Math.ceil(remaining / cfg.evacuation.defendTicks * 10), bar = `[${'■'.repeat(filled)}${'·'.repeat(10 - filled)}]`;
+      const head = `Hold the bridgehead · gate opens in 0:${String(seconds).padStart(2, '0')} ${bar} · ${s.evacuated.length}/${living} survivors at the trucks`;
+      const hint = this.w.vehicles!.active === this.car.entity.id ? 'shoot from the hatch · E climb out' : 'fight by the APC · E next to it to get back in';
+      // r42-l9pin (r41-vqa P2-4: survivors died with no word on the HUD): name the loss for 4 s.
+      if (s.lost && tick - s.lost.at < 240) return `${s.lost.key === 'a survivor' ? 'A survivor' : s.lost.key[0].toUpperCase() + s.lost.key.slice(1)} was bitten · ${head}`;
+      if (s.busStoppedAt !== null && s.busStoppedAt >= s.evacuationAt && tick - s.busStoppedAt < busCalloutTicks) return `Guards stopped the infected bus at the gate · ${head}`;
+      return `${head} · ${hint}`;
     }
+    if (s.evacuationDone && p.x < cfg.bridge.x && this.mission.l9?.state.phase === 'driving' && this.w.vehicles!.active !== this.car.entity.id) return 'Gate open · get back in the APC (E next to it)';
     const alphas = s.setPieces?.alphas ?? [];
     if (alphas.some(a => a.phase === 'hull') && !this.holding(this.car.entity.id)) return 'Leaper on the hull · swerve hard or handbrake (Space) to throw it off';
     if (this.car.entity.vehicle!.attached.length && !this.holding(this.car.entity.id)) return 'Shake off boarders · swerve or handbrake (Space) while moving';
     if (alphas.some(a => a.role === 'thrower' && (a.phase === 'throw' || a.phase === 'cool' && a.uses < 4)) && !this.holding(this.car.entity.id)) return 'Thrower ahead · dodge the debris or smash through';
-    if (s.evacuationDone) return 'Drive onto the bridge';
+    if (s.evacuationDone) return p.x < cfg.bridge.x ? 'Gate open · drive onto the bridge' : 'Drive onto the bridge';
     if (s.tankerFuseAt !== null && !s.tankerExploded && distance(p, cfg.tanker) < 30) return `Get clear of the tanker · ${Math.max(0, Math.ceil((s.tankerFuseAt - tick) / 60))} s`;
     if (s.fireAt !== null && !s.fireIds.length && distance(p, cfg.fire) < 70) return `Cross the fire line · ${Math.max(0, Math.ceil((cfg.fire.closeTicks - tick + s.fireAt) / 60))} s`;
     if (distance(p, cfg.repair) < 15) return `Hold E to repair from the hatch · ${Math.round(s.repairTicks / cfg.repair.ticks * 100)}%`;
-    if (p.x > cfg.gate.x - 12) return 'Stop in the evacuation bay';
+    if (p.x > cfg.gate.x - 12) return 'Drive into the evacuation bay';
     if (this.boosting(this.car.entity.id)) return 'Boost · open road, floor it';
     if (s.gateAt !== null) return `Reach the evacuation gate · ${s.gateClosed ? 'Gate shut · ram the side fence' : `${Math.max(0, Math.ceil(cfg.gate.seconds - (tick - s.gateAt) / 60))} s`}`;
     return 'Drive to the evacuation point';
