@@ -380,6 +380,16 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   encounterClock.restore(encounterSnapshot);
   expect(encounterClock.state.billboardFallAt).toBe(1570);
   expect(encounterClock.state.hospitalOpenAt).toBe(1585);
+  // PO 2026-11-30 (farmstead "no zombie"): hunters lost far behind her out of frame leave the route budget; their slot retires.
+  const body = (id: number, x: number) => ({ id, transform: { x, z: 0 }, health: { current: 10 }, infected: {} });
+  const strays = [body(7, 860), body(8, 980), body(9, 1060)], released: number[] = [];
+  const strayWorld = { tick: 0, events: { on: () => {} }, entities: { get: () => ({ transform: { x: 1000, z: 0 } }) },
+    infected: { active: strays, director: { inFrame: () => false }, release: (e: { id: number }) => released.push(e.id) } } as unknown as import('../../src/sim/world/SimWorld').SimWorld;
+  const strayEncounters = new LevelTenEncounters(strayWorld);
+  strayEncounters.state.spawned = { 'farmhouse-defense:3:0': 7, 'farmhouse-defense:4:0': 8 };
+  (strayEncounters as unknown as { releaseLostStragglers(): void }).releaseLostStragglers();
+  expect(released, 'only the hunter 140 m behind her is lost').toEqual([7]);
+  expect(strayEncounters.state.spawned['farmhouse-defense:3:0']).toBe(-1);
   expect(dispersalBeats.map(g => g.setPiece)).toEqual([
     'quarantine-gate', 'propaganda-billboard', 'scarecrow-field', 'burning-convoy', 'dark-underpass', 'field-hospital',
   ]);

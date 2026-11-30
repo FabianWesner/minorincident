@@ -5,6 +5,7 @@ import { markerAnchor } from '../../../src/sim/missions/markerAnchor';
 import { cure } from '../../../src/levels/L10/district';
 import { cureEncounters } from '../../../src/levels/L10/encounters';
 import { finale } from '../../../src/data/l10Finale';
+import { insideCureHangar } from '../../../src/data/l10Story';
 import { cureHangarWeapons } from '../../../src/levels/L10/mission';
 import { observeAttackStarts } from '../threat/attackStarts';
 import { L5FormationObserver } from './l5-formation';
@@ -27,7 +28,10 @@ export class AcceptanceObserver {
   private peakAlive = 0;
   private peakCharacters = 0;
   private firstMinute = { ticks: 0, regularPeak: 0, dogPeak: 0, alphaPeak: 0 };
-  private l10Story = { firstMegaVisibleSeconds: null as number | null, closeSections: [] as number[], seen: 0, idleEntries: [] as number[], fullArsenal: false, outsideAssaultPeak: 0, assaultPeak: 0 };
+  private l10Story = { firstMegaVisibleSeconds: null as number | null, closeSections: [] as number[], seen: 0, idleEntries: [] as number[], fullArsenal: false, outsideAssaultPeak: 0, assaultPeak: 0,
+    /** PO 2026-11-30 ("Walking through an empty space without any fights"): longest stretch, in seconds, with no living ordinary infected within 12 m of the courier (hangar, story locks and death windows excluded; ends at the cure installation). */
+    longestEncounterGap: 0, encounterGapAt: null as [number, number] | null };
+  private l10LastContact = 0;
   private l10Moved = new Set<number>();
   private l10FirstSightings: { id: number; seconds: number; archetype: string; state: string; speed: number; x: number; z: number }[] = [];
   private l10Seen = new Set<number>();
@@ -284,6 +288,15 @@ export class AcceptanceObserver {
       const onApron = !!consoleAt && !!courierAt && Math.hypot(courierAt.x - consoleAt.x, courierAt.z - consoleAt.z) <= finale.holdRadius - 20;
       if (s.states['charge-active'] || onApron || s.states['cure-installed']) story.assaultPeak = Math.max(story.assaultPeak, ordinary);
       else story.outsideAssaultPeak = Math.max(story.outsideAssaultPeak, ordinary);
+      if (s.phase === 'playing' && !s.states['cure-installed']) {
+        const contact = insideCureHangar(player.transform) || !!w.storyLock || player.health.current <= 0 ||
+          alive.some(e => !e.infected?.pursuit && distance(e.transform, player.transform) <= 12);
+        if (contact) this.l10LastContact = w.tick;
+        else if ((w.tick - this.l10LastContact) / 60 > story.longestEncounterGap) {
+          story.longestEncounterGap = +((w.tick - this.l10LastContact) / 60).toFixed(1);
+          story.encounterGapAt = [Math.round(player.transform.x), Math.round(player.transform.z)];
+        }
+      }
       for (const e of alive) {
         if ((e.motion?.speed ?? 0) > .1) this.l10Moved.add(e.id);
         if (e.hidden || e.infected?.hidden || !w.infected!.director.inFrame(e.transform, 1, true) || w.infected!.director.occluded(e.transform)) continue;
