@@ -31,6 +31,121 @@ export interface InfectedSpawn {
   /** L1 v2 speed tier; derived from the variant when omitted. */ tier?: InfectedSpeedTier;
   /** E32 Mega Alpha introduced in a non-resident region (no loaded nav to validate against). */ offNav?: boolean;
 }
+const transientEntityKeys = [
+  'motion',
+  'ashDeath',
+  'emerging',
+  'doorLane',
+  'infectionRise',
+  'appearance',
+  'noiseTarget',
+  'attachedTo',
+  'hidden',
+  'corpse',
+  'squashed',
+  'corpseThrown',
+  'corpseBlast',
+] as const satisfies readonly (keyof EntitySnapshot)[];
+const transientInfectedKeys = [
+  'scripted',
+  'clearingStreet',
+  'breachApproach',
+  'l4FlankTarget',
+  'investigate',
+  'model',
+  'birdDeadMask',
+  'roar',
+  'pursuit',
+  'megaStaggerReady',
+  'pipeBombReady',
+  'staggerReady',
+  'megaRocketIds',
+  'proximityNotice',
+  'provoked',
+  'pressureTarget',
+  'arenaBoss',
+  'arenaCarrier',
+  'megaPhase',
+  'megaWeakTicks',
+  'megaBurnTicks',
+  'megaArmourBroken',
+  'knockdowns',
+  'cureRegion',
+  'territory',
+  'vault',
+  'specialAttack',
+  'specialCooldowns',
+  'specialRecoveryUntil',
+  'alphaType',
+  'alphaSpecialStarted',
+  'birdMotion',
+  'birdVertical',
+] as const satisfies readonly (keyof InfectedState)[];
+const transientCombatKeys = ['reaction', 'shieldStress', 'shieldBrokenAt', 'shieldBrokenUntil'] as const;
+/** Clears every optional field a previous life may have left on a pooled record; spawn then sets the required ones.
+ * A new optional field on EntitySnapshot/InfectedState that must not survive a respawn belongs in these lists. */
+export function resetInfectedState(entity: EntitySnapshot): void {
+  for (const key of transientEntityKeys) delete entity[key];
+  const b = entity.infected!;
+  for (const key of transientInfectedKeys) delete b[key];
+  if (b.l1) {
+    delete b.l1.focusId;
+    delete b.l1.focusUntil;
+  }
+  for (const key of transientCombatKeys) delete entity.combat![key];
+}
+/** A prewarmed, idle pool record (the system allocates 350 at load). */
+export function pooledInfected(): EntitySnapshot {
+  const brain: InfectedState = {
+    state: 'idle',
+    pathGrid: -1,
+    grabNextTick: 0,
+    combo: 0,
+    targetId: 0,
+    activeUntil: 0,
+    speed: 0,
+    until: 0,
+    cooldown: 0,
+    attackId: 0,
+    special: '',
+    hidden: false,
+    deadAt: -1,
+    recoverAt: -1,
+    downs: 0,
+    revived: false,
+    reviveUsed: false,
+    legLost: false,
+    detached: false,
+    pack: 0,
+    packIndex: 0,
+    birds: 0,
+    birdPositions: new Array(60).fill(0),
+    birdAlive: new Array(20).fill(0),
+    scatterUntil: 0,
+    variant: '',
+    path: [],
+    pathIndex: 0,
+    goal: -1,
+    dx: 0,
+    dz: 0,
+    grabHits: 0,
+    grabUntil: 0,
+    grabX: 0,
+    grabZ: 0,
+    perched: false,
+    staggerReady: 0,
+  };
+  return {
+    id: 0,
+    kind: 'infected',
+    archetype: '',
+    faction: 'infected',
+    health: { current: 0, max: 0 },
+    transform: { x: 0, y: 0.7, z: 0, yaw: 0 },
+    infected: brain,
+    combat: { radius: 0.35, armor: 0, shield: false, staggerUntil: 0, attacking: false, damageMultiplier: 1, statuses: [] },
+  };
+}
 /** The director validates the same authored perch that spawn will use. */
 export function perchFor(
   sys: InfectedSystem,
@@ -83,56 +198,7 @@ export function spawn(
   if (!entity) throw new Error('Infected pool exhausted');
   if (l3Human) sys.l3HumanSpawns++;
   entity.locomotion = motionResponse();
-  delete entity.motion;
-  // A released tent resident no longer owns its old doorway. Pooled street
-  // arrivals must receive normal movement and body separation again.
-  delete entity.ashDeath;
-  delete entity.emerging;
-  delete entity.doorLane;
-  delete entity.infected!.scripted;
-  delete entity.infected!.clearingStreet;
-  delete entity.infected!.breachApproach;
-  delete entity.infected!.l4FlankTarget;
-  delete entity.infected!.investigate;
-  delete entity.infected!.model;
-  delete entity.infected!.birdDeadMask;
-  delete entity.infectionRise;
-  delete entity.appearance;
-  delete entity.noiseTarget;
-  delete entity.attachedTo;
-  delete entity.hidden;
-  delete entity.corpse;
-  delete entity.squashed;
-  delete entity.infected!.roar;
-  delete entity.corpseThrown;
-  delete entity.corpseBlast;
-  delete entity.infected!.pursuit;
-  delete entity.infected!.megaStaggerReady;
-  delete entity.infected!.pipeBombReady;
-  delete entity.infected!.staggerReady;
-  delete entity.infected!.megaRocketIds;
-  delete entity.infected!.proximityNotice;
-  delete entity.infected!.provoked;
-  delete entity.infected!.pressureTarget;
-  delete entity.infected!.arenaBoss;
-  delete entity.infected!.arenaCarrier;
-  delete entity.infected!.megaPhase;
-  delete entity.infected!.megaWeakTicks;
-  delete entity.infected!.megaBurnTicks;
-  delete entity.infected!.megaArmourBroken;
-  if (entity.infected!.l1) {
-    delete entity.infected!.l1.focusId;
-    delete entity.infected!.l1.focusUntil;
-  }
-  delete entity.infected!.knockdowns;
-  delete entity.infected!.cureRegion;
-  delete entity.infected!.territory;
-  delete entity.infected!.vault;
-  delete entity.infected!.specialAttack;
-  delete entity.infected!.specialCooldowns;
-  delete entity.infected!.specialRecoveryUntil;
-  delete entity.infected!.alphaType;
-  delete entity.infected!.alphaSpecialStarted;
+  resetInfectedState(entity);
   entity.archetype = id;
   const hp = def.hp * INFECTED_TOUGHNESS * (sys.world.scenario === 'L7' && id === 'infected.alpha' ? 1.5 : 1);
   entity.health.current = entity.health.max = hp;
@@ -154,10 +220,6 @@ export function spawn(
     damageMultiplier: 1,
   });
   entity.combat!.statuses.length = 0;
-  delete entity.combat!.reaction;
-  delete entity.combat!.shieldStress;
-  delete entity.combat!.shieldBrokenAt;
-  delete entity.combat!.shieldBrokenUntil;
   Object.assign(entity.infected!, {
     hitByPlayer: false,
     state: opts.state ?? 'idle',
@@ -200,8 +262,6 @@ export function spawn(
   });
   entity.infected!.path.length = 0;
   if (entity.infected!.l1) entity.infected!.l1.directTick = -1;
-  delete entity.infected!.birdMotion;
-  delete entity.infected!.birdVertical;
   for (let bird = 0; bird < 20; bird++) {
     entity.infected!.birdAlive[bird] = Number(bird < entity.infected!.birds);
     entity.infected!.birdPositions[bird * 3] = position.x + Math.cos(bird * 2.399963) * 2;

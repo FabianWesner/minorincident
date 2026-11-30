@@ -24,7 +24,7 @@ import { PropThrows } from '../PropThrows';
 import { SpawnDirector } from '../SpawnDirector';
 import { NavGrid } from '../NavGrid';
 import type { InfectedState } from '../types';
-import { perchFor, spawn, release, settle, settleBodies, type InfectedSpawn } from './pool';
+import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
 import { provoke, hearNoise, alert, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './perception';
 import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, l10HangarBoundary, obstacleOf } from './gates';
 import { updateArchetype, attackObstacle } from './archetypeBrain';
@@ -167,55 +167,7 @@ export class InfectedSystem {
     this.props = new PropThrows(world);
     this.alphaSupport = new AlphaSupportMoves(this);
     for (let i = 0; i < 350; i++) {
-      const brain: InfectedState = {
-        state: 'idle',
-        pathGrid: -1,
-        grabNextTick: 0,
-        combo: 0,
-        targetId: 0,
-        activeUntil: 0,
-        speed: 0,
-        until: 0,
-        cooldown: 0,
-        attackId: 0,
-        special: '',
-        hidden: false,
-        deadAt: -1,
-        recoverAt: -1,
-        downs: 0,
-        revived: false,
-        reviveUsed: false,
-        legLost: false,
-        detached: false,
-        pack: 0,
-        packIndex: 0,
-        birds: 0,
-        birdPositions: new Array(60).fill(0),
-        birdAlive: new Array(20).fill(0),
-        scatterUntil: 0,
-        variant: '',
-        path: [],
-        pathIndex: 0,
-        goal: -1,
-        dx: 0,
-        dz: 0,
-        grabHits: 0,
-        grabUntil: 0,
-        grabX: 0,
-        grabZ: 0,
-        perched: false,
-        staggerReady: 0,
-      };
-      this.pool.push({
-        id: 0,
-        kind: 'infected',
-        archetype: '',
-        faction: 'infected',
-        health: { current: 0, max: 0 },
-        transform: { x: 0, y: 0.7, z: 0, yaw: 0 },
-        infected: brain,
-        combat: { radius: 0.35, armor: 0, shield: false, staggerUntil: 0, attacking: false, damageMultiplier: 1, statuses: [] },
-      });
+      this.pool.push(pooledInfected());
       this.counters.allocated++;
     }
     for (const [id, wall] of world.props?.navWalls ?? []) {
