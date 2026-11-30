@@ -97,6 +97,11 @@ export function look(): Eyes {
   const enemies: Body[] = [], allies: Body[] = [];
   const figures = new Map(a.crowdFigures().filter(f => f.drawn).map(f => [f.id, f]));
   const rect = document.querySelector('canvas')!.getBoundingClientRect();
+  // L8-11 (gorilla checkpoint segments, 4 deaths per 200 s): the ground ray (NavGrid.visible from her feet) hid the engaged gorilla in
+  // ~49 % of the browser observations (18 % of floor time natively, behind a dead tree, a pillar or the rock shelf, and on the shelf
+  // itself) although it stood drawn on screen 1-2 m from her with its boss bar, pounding her; the driver stood idle on the ring. A player
+  // sees an engaged arena boss (drawn, its bar always shown) over low cover and on its shelf, so the ground ray does not hide it.
+  const bossInView = (e: { id: number; infected?: { arenaBoss?: { engaged?: boolean } } }) => !!e.infected?.arenaBoss?.engaged && figures.has(e.id);
   if (p) {
     const near = a.query({ within: { x: p.transform.x, z: p.transform.z, r: 32 } });
     for (const e of near) {
@@ -112,7 +117,7 @@ export function look(): Eyes {
       if (enemy && m?.id === 'L4') {
         const world = (window.__SCENE__ as unknown as { game: { world: import('../../src/sim/world/SimWorld').SimWorld } }).game.world;
         if (world.infected?.director.occluded(e.transform)) continue;
-      } else if (!(enemy && m?.id === 'L9' && /hold the hatch|hold out/i.test(document.body.innerText)) && !(m?.id === 'L9' && e.attachedTo !== undefined && figures.has(e.id)) && !a.input.visible(e.transform)) continue;
+      } else if (!(enemy && m?.id === 'L9' && /hold the hatch|hold out/i.test(document.body.innerText)) && !(m?.id === 'L9' && e.attachedTo !== undefined && figures.has(e.id)) && !bossInView(e) && !a.input.visible(e.transform)) continue;
       const s = a.input.project(e.transform, 'player');
       const joints = figures.get(e.id)?.joints;
       if (enemy && !figures.has(e.id)) continue;

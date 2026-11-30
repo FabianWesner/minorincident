@@ -7,7 +7,7 @@ import { emptyInput } from '../../../src/input/InputFrame';
 const seed = Number(process.argv[2] ?? 1808), tier = (process.env.TIER ?? 'low') as 'low' | 'high', arenaId = process.env.ARENA ?? 'lion';
 const weapon = process.env.WEAPON ?? 'weapon.army-mg', stand = Number(process.env.STAND ?? 4), dodge = process.env.DODGE === '1';
 const capSeconds = Number(process.env.CAP ?? 360);
-const dmg = new Map<string, number>(), deaths: string[] = [];
+const dmg = new Map<string, number>(), deaths: string[] = [], vis = new Map<string, { seen: number; all: number }>();
 let report: Awaited<ReturnType<typeof runLevel>> | undefined;
 let engagedAt = 0, attemptAt = 0, done = false;
 try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, undefined, 0, { quality: tier, stopWhen: w => done || (engagedAt > 0 && w.tick - engagedAt > capSeconds * 60), beforeBegin: w => {
@@ -21,6 +21,11 @@ try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, u
     // KILL_AT=<s>: the courier dies that many seconds after the engagement (retry check); POS=1 logs the animals every 5 s.
     if (process.env.KILL_AT && w.tick === engagedAt + Number(process.env.KILL_AT) * 60) p.health.current = 0;
     if (process.env.POS && (w.tick - engagedAt) % 300 === 0) console.log('pos', w.tick, arena.phase, arena.ids.map(id => { const e = w.entities.get(id); return e ? `${id}:${e.health.current | 0}@${e.transform.x.toFixed(0)},${e.transform.z.toFixed(0)}:${e.infected?.state ?? e.civilian?.state}${e.hidden ? ':hidden' : ''}` : `${id}:gone`; }).join(' '), 'p', p.transform.x.toFixed(0), p.transform.z.toFixed(0));
+    // VIS=1: how often the playtest eyes (testApi input.visible = NavGrid.visible from the courier, radius 0) would see each live animal.
+    if (process.env.VIS) for (const id of arena.ids) { const e = w.entities.get(id); if (!e?.infected || e.health.current <= 0) continue;
+      const k = e.infected.arenaBoss?.roof || e.transform.y > 2 ? 'ledge' : 'floor', seen = !!w.infected!.nav.visible(p.transform, e.transform, 0), row = vis.get(k) ?? { seen: 0, all: 0 };
+      row.all++; if (seen) row.seen++; vis.set(k, row);
+      if (!seen && k === 'floor' && (w.tick - engagedAt) % 120 === 0) console.log('unseen', w.tick, `g@${e.transform.x.toFixed(1)},${e.transform.z.toFixed(1)} clear=${w.infected!.nav.clear(e.transform.x, e.transform.z, 0)} p@${p.transform.x.toFixed(1)},${p.transform.z.toFixed(1)} d=${Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z).toFixed(1)}`); }
     if (p.health.current <= 0) { apply(emptyInput(), scheme); return; }
     const live = arena.ids.map(id => w.entities.get(id)!).filter(e => e?.infected && e.health.current > 0)
       .sort((a, b) => Math.hypot(a.transform.x - p.transform.x, a.transform.z - p.transform.z) - Math.hypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z));
@@ -58,6 +63,7 @@ try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, u
   if (process.env.RESTORE) w.events.on('mission.checkpoint.restored' as never, () => console.log('restored', hpLeft()));
 } }); } catch (error) { if (!String(error).includes('stopped')) throw error; }
 console.log('arena', arenaId, 'tier', tier, 'outcome', report?.outcome, 'deaths', deaths.length);
+if (process.env.VIS) console.log('eyes visibility', JSON.stringify(Object.fromEntries(vis)));
 console.log(deaths.join('\n'));
 console.log([...dmg.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v.toFixed(0).padStart(5)} ${k}`).join('\n'));
 process.exit(0);
