@@ -8,7 +8,6 @@ import { deterministicSin, deterministicCos } from '../../../core/deterministicM
 import { catalog as actionCatalog, mountedActions } from '../../../data/actions/catalog';
 import { l3BaseCollision } from '../../../levels/L3/collision';
 import { megaAlpha } from '../../../data/megaAlpha';
-import { cureHangar, insideCureHangar } from '../../../data/l10Story';
 import { regularInfectedModels } from '../../../data/crowdAppearance';
 import { isCorgi, storyProtected } from '../../npc/storyProtection';
 import { installAgentMotion, moveAgent } from '../../locomotion/AgentMotion';
@@ -51,7 +50,6 @@ import type { InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, type InfectedSpawn } from './pool';
 import {
   provoke,
-  provokerOf,
   hearNoise,
   alert,
   alerted,
@@ -61,6 +59,7 @@ import {
   perceiveTargets,
   seesPlayer,
 } from './perception';
+import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, l10HangarBoundary, obstacleOf } from './gates';
 import { l1Ticks, hearingReactionTicks, lungeActiveTicks, movingReachBudget, hearingTurnRadS, wideBodyRadius } from './constants';
 export { type InfectedSpawn } from './pool';
 
@@ -456,12 +455,12 @@ export class InfectedSystem {
       if (e.pendingAdmission && e.health.current > 0) continue;
       this.world.solids.wrote(e, 'infected.update');
       const b = e.infected!;
-      if (this.heldOrDead(e, b, courier)) continue;
+      if (heldOrDead(this, e, b, courier)) continue;
       if (b.arenaCarrier && this.world.missions?.l8?.bosses.controlCarrier(e)) continue;
       if (b.arenaBoss && this.world.missions?.l8?.bosses.control(e)) continue;
-      if (this.hangarBoundary(e, courier)) continue;
-      if (this.pursuitOrVault(e, b)) continue;
-      if (this.farCrowdSlot(e, b, courier)) continue;
+      if (l10HangarBoundary(this, e, courier)) continue;
+      if (pursuitOrVault(this, e, b)) continue;
+      if (farCrowdSlot(this, e, b, courier)) continue;
       if (
         !b.specialAttack &&
         !e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick) &&
@@ -473,230 +472,22 @@ export class InfectedSystem {
       )
         this.depenetrate(e);
       noticeDuringApproach(this, e, courier);
-      if (this.followScript(e, b)) continue;
+      if (followScript(this, e, b)) continue;
       if (perceiveTargets(this, e, b)) continue;
       if (this.updateSpecial(e)) continue;
-      if (this.roarOrPinHold(e, b)) continue;
+      if (roarOrPinHold(this, e, b)) continue;
       if (b.l1) this.updateL1(e, b, b.l1);
       else this.updateArchetype(e, b);
     }
     settleBodies(this);
     // The player consumes borrowed transform references, never renderer state.
-    for (const e of this.active) if (e.health.current > 0) this.crowd.push(this.obstacle(e));
+    for (const e of this.active) if (e.health.current > 0) this.crowd.push(obstacleOf(this, e));
     if (this.world.player) this.world.player.locomotion.crowd = this.crowd;
   }
   readonly hangarWaypoint = { x: 0, z: 0 };
-  /** Researchers hold the sealed doorway. The hunt walks to the exterior and resumes as soon as the courier leaves. */
-  hangarBoundary(e: EntitySnapshot, courier: EntitySnapshot): boolean {
-    if (this.world.scenario !== 'L10' || Math.hypot(e.transform.x - cureHangar.centre.x, e.transform.z - cureHangar.centre.z) > 65)
-      return false;
-    const b = e.infected!,
-      target = this.world.entities.get(b.targetId || b.pressureTarget?.id || 1);
-    // Guards/researchers cannot lure hunters through the doorway before the courier arrives.
-    if (!insideCureHangar(courier.transform) && !insideCureHangar(e.transform) && !(target?.civilian && insideCureHangar(target.transform)))
-      return false;
-    const at = { x: cureHangar.outside.x + ((e.id % 5) - 2) * 2, z: cureHangar.outside.z };
-    b.hidden = false;
-    if (b.pursuit && this.world.megaPursuit) this.world.megaPursuit.state.mode = 'detailed';
-    if (b.specialAttack) this.cancelSpecial(e.id);
-    b.state = 'wander';
-    b.grabUntil = 0;
-    e.combat!.attacking = false;
-    const distance = Math.hypot(e.transform.x - at.x, e.transform.z - at.z);
-    let vx = 0,
-      vz = 0;
-    if (!Status.stunned(e, this.world.tick) && distance > 1 && this.nav.steer(e.transform, at, b, e.combat!.radius, this.hangarWaypoint)) {
-      const dx = this.hangarWaypoint.x - e.transform.x,
-        dz = this.hangarWaypoint.z - e.transform.z,
-        d = Math.hypot(dx, dz) || 1;
-      vx = (dx / d) * b.speed;
-      vz = (dz / d) * b.speed;
-    }
-    moveAgent(e, vx, vz, this.infectedNav, this.world.tick, e.combat!.radius, true);
-    this.place(e);
-    return true;
-  }
 
   readonly approachParty: EntitySnapshot[] = [];
 
-  /** Phase 1: civilian holds, death, rising, attachment and the L10 cure release leave no brain tick. */
-  heldOrDead(e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
-    if (this.world.npcs?.civilians.holds(e.id)) {
-      e.combat!.attacking = false;
-      return true;
-    }
-    if (e.health.current <= 0) {
-      this.dead(e);
-      return true;
-    }
-    if (e.infectionRise && this.world.tick < e.infectionRise.until) {
-      e.combat!.attacking = false;
-      return true;
-    }
-    if (e.attachedTo !== undefined || b.thrownBy !== undefined) {
-      e.combat!.attacking = false;
-      return true;
-    }
-    if (this.world.missions?.state.states['cure-released']) {
-      this.cancelSpecial(e.id);
-      if (b.special === 'pin' || b.alphaType === 'leaper') this.releasePin(e);
-      e.combat!.attacking = false;
-      b.grabUntil = 0;
-      b.state = 'chase';
-      this.seek(e, courier.transform);
-      this.place(e);
-      return true;
-    }
-    return false;
-  }
-  /** Phase 2: the Mega Alpha's proximity notice and global pursuit, then barricade vaults for everyone. */
-  pursuitOrVault(e: EntitySnapshot, b: InfectedState): boolean {
-    // The temporary L10 overpass stunt uses the Mega's special-move presentation,
-    // but MegaPursuit must continue owning the real actor's route and identity.
-    if (b.pursuit && this.world.missions?.state.actors['l10-overpass-stunt'] === e.id) {
-      this.updateSpecial(e);
-      e.combat!.attacking = false;
-      return true;
-    }
-    // PO 10-16: Mega notices nearby humans too, while its E32 global target stays the courier.
-    if (
-      b.pursuit &&
-      !b.specialAttack &&
-      b.state !== 'attack' &&
-      b.state !== 'stagger' &&
-      b.grabUntil <= this.world.tick &&
-      this.world.tick >= (b.specialRecoveryUntil ?? 0) &&
-      !Status.stunned(e, this.world.tick)
-    ) {
-      const heard = this.hearing.closestHeard(e);
-      if (!heard) delete b.proximityNotice;
-      else {
-        if (!b.proximityNotice) {
-          b.proximityNotice = { id: heard.id, until: this.world.tick + 36 };
-          alerted(this, e, heard.id, 'hearing');
-          this.roarTelegraph(e);
-        }
-        if (heard.id !== 1 && this.world.tick < b.proximityNotice.until) {
-          this.turnToward(e, heard.position);
-          if (e.locomotion) resetResponse(e.locomotion);
-          e.combat!.attacking = false;
-          return true;
-        }
-      }
-    }
-    // E32 Mega Alpha: global pursuit owns its movement; close range and recovery hand the tick to the Alpha brain below.
-    if (b.pursuit && !Status.stunned(e, this.world.tick) && this.alphaSupport.tryStart(e, this.world.entities.get(1)!)) return false;
-    if (b.pursuit && this.world.megaPursuit?.drive(e)) return true;
-    return this.world.barricades?.vault(e) ?? false;
-  }
-  /** Phase 3 (E18): far L3 crowds keep swept motion every tick, with decision work spread over six stable slots.
-   * Nearby humans, reactions and the rescue fight retain the full-rate brain. */
-  farCrowdSlot(e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
-    if (
-      this.world.scenario !== 'L3' ||
-      this.world.missions?.state.l3?.finaleAt ||
-      !b.l1 ||
-      !e.locomotion ||
-      b.specialAttack ||
-      e.emerging ||
-      this.world.tick % 6 === e.id % 6 ||
-      Math.hypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z) <= 35 ||
-      (e.combat?.reaction && this.world.tick < e.combat.reaction.until) ||
-      !this.director.offscreen(e.transform, e.transform.y - 0.7) ||
-      this.hearing.humans.within(e.transform, 18).length !== 0
-    )
-      return false;
-    if (!b.l1.looking) moveAgent(e, e.locomotion.vx, e.locomotion.vz, this.infectedNav, this.world.tick, e.combat!.radius, true);
-    e.transform.y = (this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
-    this.place(e);
-    return true;
-  }
-  /** Phase 4: an unnoticed scripted walker keeps its authored point. */
-  followScript(e: EntitySnapshot, b: InfectedState): boolean {
-    const provoker = provokerOf(this, b);
-    const l8GateApproach = this.world.scenario === 'L8' && b.breachApproach?.startsWith('l8-');
-    // A hit interrupts authored travel, except for actors still crossing an
-    // authored breach mouth before they resume ordinary pursuit.
-    if (provoker && !l8GateApproach && !(this.world.scenario === 'L4' && b.breachApproach && b.scripted)) {
-      delete b.scripted;
-      delete b.breachApproach;
-      return false;
-    }
-    // A windup already in progress must resolve before scripted travel resumes.
-    if (!b.scripted || b.specialAttack || b.state === 'attack') return false;
-    const retreatRun = b.clearingStreet || (b.l4ArmyApproach && this.world.missions?.state.l4?.phase === 'collapse');
-    const scriptedSpeed = retreatRun
-      ? (b.l1?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
-      : b.breachApproach
-        ? b.l1?.runSpeed
-        : undefined;
-    const line = this.world.scenario === 'L4' && b.alphaType ? this.world.missions?.state.l4 : undefined;
-    const breach = line?.director.alphaJobs.find(job => job.alphaId === e.id)?.breach;
-    // The generic arrival band can stop just beyond the rail's attack reach.
-    const arrival = breach && !line?.breaches?.[breach]?.openAt ? 0.1 : 0.6;
-    const remaining = Math.hypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
-    if (remaining > arrival) {
-      if (!Status.stunned(e, this.world.tick)) {
-        this.seek(e, b.scripted, scriptedSpeed);
-      }
-    } else if (l8GateApproach && b.breachApproach === 'l8-north-gate') {
-      b.scripted = { x: e.id % 2 ? -7 : 7, z: 82 };
-      b.breachApproach = 'l8-north-side';
-    } else if (l8GateApproach && b.breachApproach === 'l8-north-side') {
-      b.scripted = { x: b.scripted.x, z: 70 };
-      b.breachApproach = 'l8-north-attack';
-    } else if (l8GateApproach) pursueTarget(this, e.id, b.pressureTarget?.id ?? 1, 30);
-    e.combat!.attacking = false;
-    this.place(e);
-    return true;
-  }
-
-  /** Phase 6: a roar buff drives its follower to the roarer; a pin holds its victim (or releases a lost one). */
-  roarOrPinHold(e: EntitySnapshot, b: InfectedState): boolean {
-    if (b.roar) {
-      const roar = b.roar;
-      if (this.world.tick >= roar.until) {
-        this.world.events.emit({
-          type: 'infected.roar-buff',
-          tick: this.world.tick,
-          sourceId: roar.sourceId,
-          targetId: e.id,
-          attackId: roar.attackId,
-          stage: 'expiry',
-          until: roar.until,
-        });
-        delete b.roar;
-        b.path.length = 0;
-        b.goal = -1;
-      } else if (!Status.stunned(e, this.world.tick)) {
-        e.combat!.attacking = false;
-        if (b.l1)
-          this.steerL1(
-            e,
-            b.l1,
-            roar,
-            b.l1.runSpeed * (roar.speedUntil === undefined || this.world.tick < roar.speedUntil ? (roar.speedScale ?? 1.25) : 1),
-          );
-        else this.seek(e, roar);
-        this.place(e);
-        return true;
-      }
-    }
-    if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabHits >= 2) this.releasePin(e);
-    if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabUntil > this.world.tick) {
-      const held = this.world.entities.get(b.heardTargetId || 1);
-      if (!held || held.health.current <= 0 || held.hidden || this.world.inspectionGhost) this.releasePin(e);
-      else {
-        if (b.alphaType === 'leaper' && this.world.tick >= b.grabNextTick && b.grabNextTick > 0) {
-          this.attackVictim(e, 10);
-          b.grabNextTick = 0;
-        }
-        e.combat!.attacking = false;
-        return true;
-      }
-    }
-    return false;
-  }
   /** Phase 7 (archetype brains): hearing, smoke, lures, clings, then the idle/wander → alerted → chase/attack state machine. */
   updateArchetype(e: EntitySnapshot, b: InfectedState): void {
     if (b.heardTargetId && !this.hearing.humans.get(b.heardTargetId)) {
@@ -1052,14 +843,7 @@ export class InfectedSystem {
       }
   }
   readonly obstacles = new WeakMap<EntitySnapshot, { transform: EntitySnapshot['transform']; radius: number }>();
-  obstacle(e: EntitySnapshot) {
-    let obstacle = this.obstacles.get(e);
-    if (!obstacle) {
-      obstacle = { transform: e.transform, radius: e.combat!.radius };
-      this.obstacles.set(e, obstacle);
-    } else obstacle.radius = e.combat!.radius;
-    return obstacle;
-  }
+
   playerSpeedScale(): number {
     for (const e of this.active) {
       const b = e.infected!;
