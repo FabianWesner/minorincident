@@ -5,7 +5,8 @@
 import { runLevel } from '../../sim-runner/levels';
 import { emptyInput } from '../../../src/input/InputFrame';
 const seed = Number(process.argv[2] ?? 1808), tier = (process.env.TIER ?? 'low') as 'low' | 'high', arenaId = process.env.ARENA ?? 'lion';
-const weapon = process.env.WEAPON ?? 'weapon.army-mg', stand = Number(process.env.STAND ?? 4), dodge = process.env.DODGE === '1';
+// DODGE=2 also sidesteps a throw wind-up at any range up to 16 m (the tools/playtest driver policy).
+const weapon = process.env.WEAPON ?? 'weapon.army-mg', stand = Number(process.env.STAND ?? 4), dodge = !!process.env.DODGE && process.env.DODGE !== '0', dodgeThrows = process.env.DODGE === '2';
 const capSeconds = Number(process.env.CAP ?? 360);
 const dmg = new Map<string, number>(), deaths: string[] = [], vis = new Map<string, { seen: number; all: number }>();
 let report: Awaited<ReturnType<typeof runLevel>> | undefined;
@@ -35,7 +36,7 @@ try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, u
     if (slot) { f.selectedSlot = slot; f[slot.side === 'LEFT' ? 'left' : 'right'].held = true; }
     f.aim = { x: dx / d, z: dz / d }; f.aimPoint = { x: g.transform.x, z: g.transform.z }; f.aimSource = 'pointer'; f.strafe = true;
     const threat = live.find(e => e.infected!.specialAttack?.stage === 'telegraph');
-    if (dodge && threat) { const tx = threat.transform.x - p.transform.x, tz = threat.transform.z - p.transform.z, td = Math.hypot(tx, tz) || 1; if (td < threat.infected!.specialAttack!.area.radius + 4) f.move = { x: -tz / td, z: tx / td }; }
+    if (dodge && threat) { const tx = threat.transform.x - p.transform.x, tz = threat.transform.z - p.transform.z, td = Math.hypot(tx, tz) || 1; if (td < (dodgeThrows && /throw|debris/.test(threat.infected!.specialAttack!.move) ? 16 : threat.infected!.specialAttack!.area.radius + 4)) f.move = { x: -tz / td, z: tx / td }; }
     else if (d > stand + 1) f.move = { x: dx / d, z: dz / d };
     apply(f, scheme);
   };
