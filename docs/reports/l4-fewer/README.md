@@ -58,3 +58,31 @@ Same result with the stuck-vault rule disabled, so it comes from the new wave si
   opening spearhead grace existed; 58 with the grace is untested.
 - L4-07 complete-bot reach is noisy (HIGH 52–80 % across variants).
 - Bot fire loop in the HIGH collapse at (−7.6, 44.7).
+
+## Round 3 (orchestrator: one gameplay for both tiers, PO 2026-11-30 "Low and high should not make any difference to the gameplay")
+
+- `LevelFourWar.low` is now always false: L4 plays the former high-tier war path on both tiers. One set of numbers: living cap 55,
+  characters 145, alarm 32, Alphas 5, residents 40 / evacuees 24 / soldiers 20, push 13, frontWave 20, refugees 3, cutOff 4.
+  Other systems still read `director.tier` (InfectedSystem/SpawnDirector budgets, Outbreak), so the two tiers are close but not identical.
+- Evaluator L4-04/L4-08 and the war-waves expectation use the single numbers.
+- Cars within 4 m of the escape route never burn (`burnCars`). The car at (-6, 43.3) burned 2 m from the route corner (-4, 43); its fire
+  is where the native bot died every ~6.6 s at (-7.6, 44.7) — a fire on the way out, not a bot detour. The authored fire (8, 42) is the
+  6th spot and unused (`fires: 4`).
+
+Single cap sweep (qa:threat stationary hold, first breach / plaza floor / first attack):
+
+| cap | HIGH | LOW | passive first attack |
+|---|---|---|---|
+| 55 | 44 / 29 / 9.7 s | 43 / 26 / 9.7 s | 9.33 s PASS |
+| 56 | 44 / 30 / 9.7 s | 45 / 21 / 10.7 s | 10.33 s FAIL |
+| 57 | 45 / 31 / 18.1 s | 47 / 32 / 10.7 s | 10.33 s FAIL |
+
+qa:accept at cap 55: HIGH L4-04/06/08 PASS (44 / 29), L4-07 standing 9.33 s / 95 %, complete reach 52.4 (known FAIL); G-22 PASS.
+LOW L4-06 plaza floor **26 (FAIL by 1)**, first breach 43; L4-07 standing 9.33 s / 94.1 %, complete reach 76.1; G-22 PASS.
+Hold-fair deaths (cap 55): HIGH 6 (all war, no collapse fire loop), LOW 7.
+
+Open: war-waves L4 (both tiers now identical) war-3: armored id 322 stands at (-14.26, -22.75), breachApproach 'wire', scripted
+(-13.89, -18) straight behind a 2 x 1.5 m blocked block at x -15..-13, z -20..-19 (nav path around exists; native seek does not take it).
+A wire-point slide to a visible spot made it far worse (bodies stacked at the NW corner (-39.2, -18) in every wave) and was reverted.
+Frame (HIGH, line-1, ~46 s): courier at 1/100 HP in a tight crowd with ~4 standing butchers around her — the slow 900 HP butchers
+outlive the rest, so the standing crowd still skews to chefs even with 1 in 20 offers.
