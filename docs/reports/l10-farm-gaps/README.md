@@ -54,3 +54,9 @@ L10-04 gains `longest gap between encounters on the complete route` (<= 120 s, c
 - Restricted zone 2007 -> 2307 stays ~75 s (military-breach -> military-exit), inside the 120 s bound.
 - Dark underpass (3380,75) and research-quarantine (2816-2849, bike approach into the Alpha group) are the new death spots for the bot.
 - Browser real-input segment not run (see report).
+
+## Follow-up: L10-07 Mega 1.046 m step (low)
+- Writer trace (`MEGA=1 MEGATRACE=42407 DEPTH=14 ... l10-encounter-timeline.ts low`): in `coarse` mode (ticks 42402-42406) the Mega walked inside `blocker:1368620348` at (3200,84.7), 1.04-1.08 m deep, because the coarse grid lacks that blocker. On the switch to `recover` the commit's static repair (`SolidRegistry.commit` -> `projectStatics`) pushed it out in one tick: z 84.83 -> 85.81 plus the 0.09 m walk = 1.046 m.
+- Fix (src/sim/world/SolidRegistry.ts): the pursuit body's repair is spread at 0.3 m per tick from its committed pose (or this tick's proposal when it re-enters after hidden travel); barrier crossing is still refused.
+- qa:accept both tiers after the fix: L10-07 low 0.400 PASS, high 0.382 PASS; L10-03 low 1056.7 s, high 1156.0 s (was 1085.3; still <= 1200); L10-04 13/13, gap 74.9 / 74.6 s; L10-01/02 PASS. Remaining low FAIL: L10-11 complete-policy hold windups 0 (open since l10-gate-stall).
+- Steps > 100 m in the diag are death-restore relocations; the observer skips them.

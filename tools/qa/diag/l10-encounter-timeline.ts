@@ -23,6 +23,23 @@ const r = await runLevel('L10', 'complete', Number(process.env.SEED ?? 1), undef
         if (mega && mega.tick === world.tick - 1) { const d = Math.hypot(me.transform.x - mega.x, me.transform.z - mega.z); if (d > .6) console.log(JSON.stringify({ megaStep: +d.toFixed(3), s: +(world.tick / 60).toFixed(2), mode: boss!.state.mode, at: [Math.round(me.transform.x), Math.round(me.transform.z)] })); }
         mega = { x: me.transform.x, z: me.transform.z, tick: world.tick };
       }
+      if (me && process.env.MEGATRACE && Math.abs(world.tick - Number(process.env.MEGATRACE)) <= 4) {
+        const id = (me as unknown as { id: number }).id, r = (boss as unknown as { radius: number }).radius;
+        console.log(JSON.stringify({ contactsAt: world.tick, mode: boss!.state.mode, at: [+me.transform.x.toFixed(2), +me.transform.z.toFixed(2)], r, contacts: world.solids.staticContacts(me.transform as never, r, id) }));
+      }
+      // MEGATRACE=<tick>: log every write to the Mega's transform x/z with its stack from 3 ticks before that tick.
+      const traceAt = Number(process.env.MEGATRACE ?? -1);
+      if (me && traceAt > 0 && world.tick >= traceAt - 3 && world.tick <= traceAt + 1 && !(me.transform as { __traced?: boolean }).__traced) {
+        const t = me.transform as unknown as Record<string, number> & { __traced?: boolean };
+        for (const key of ['x', 'z']) {
+          let value = t[key];
+          Object.defineProperty(t, key, { configurable: true, enumerable: true, get: () => value, set: (v: number) => {
+            if (Math.abs(v - value) > .05) console.log(JSON.stringify({ write: key, tick: world.tick, from: +value.toFixed(3), to: +v.toFixed(3), stack: new Error().stack!.split('\n').slice(2, Number(process.env.DEPTH ?? 7)).map(l => l.trim().replace(/\(.*\/src\//, '(src/')) }));
+            value = v;
+          } });
+        }
+        Object.defineProperty(t, '__traced', { value: true, enumerable: false });
+      }
       const m = world.missions!.state, p = world.entities.get(1)!;
       if (m.phase !== 'playing' || m.states['cure-installed']) return;
       const at: [number, number] = [Math.round(p.transform.x), Math.round(p.transform.z)];

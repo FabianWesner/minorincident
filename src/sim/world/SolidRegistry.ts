@@ -13,6 +13,9 @@ interface BodyProof { tick: number; radius: number; exemption: number | string |
 interface Hull { entity: EntitySnapshot; boxes: SolidBox[]; pose: Transform; dirty: boolean; quiet: number; quietTick: number; nav?: SolidBox; navYaw?: number; navGrid?: import('../ai/NavGrid').NavGrid }
 export interface CollisionOffender { tick: number; actor: number; other: number | string; depth: number; inside: boolean; writer: string }
 const tolerance = .02, skin = .001;
+/** The L10 Mega's static repair is spread over ticks at this rate: its coarse off-grid travel can end ~1 m deep in a blocker,
+ * and one full projection moved it 1.05 m in a single tick (low/complete s 706.78 at 3200,86; L10-07 bound 1 m/tick). */
+const pursuitRepairStep = .3;
 /** One physical footprint. Reach, crowd spacing and animation envelopes are owned by combat/presentation. */
 export function actorRadius(e: EntitySnapshot): number {
   // Corgi uses a 0.88 m wide capsule, with fore/aft probes for its longer body.
@@ -759,8 +762,15 @@ export class SolidRegistry {
             p.x = from.x + displacement.x; p.y = from.y + displacement.y; p.z = from.z + displacement.z;
           }
         }
+        let spread = false;
+        if (e.infected?.pursuit) {
+          // Measured from the committed pose, or from this tick's proposal when the Mega re-enters the registry after hidden travel.
+          const from = old ?? proposed, dx = p.x - from.x, dz = p.z - from.z, d = Math.hypot(dx, dz);
+          if (d > pursuitRepairStep) { p.x = from.x + dx / d * pursuitRepairStep; p.z = from.z + dz / d * pursuitRepairStep; spread = true; }
+        }
         const y = p.y; groundAgent(this.world, e);
-        if (!valid || p.y !== y) valid = this.clear(p, radius, e.id, true, tolerance);
+        if (spread) valid = !this.crossesBarrier(proposed, p);
+        else if (!valid || p.y !== y) valid = this.clear(p, radius, e.id, true, tolerance);
         // A correction pushes a body out of contacts; it never carries it through a closed gate.
         if (valid && this.crossesBarrier(proposed, p)) { valid = false; this.barrierHolds++; }
         if (!valid) {
