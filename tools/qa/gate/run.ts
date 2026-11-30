@@ -298,4 +298,9 @@ async function main(): Promise<number> {
   return ok ? 0 : 1;
 }
 
-process.exitCode = await main();
+try {
+  process.exitCode = await main();
+} catch (error) {
+  console.error(`[gate] ${error instanceof Error ? error.message : String(error)}`);
+  process.exitCode = 2;
+}
