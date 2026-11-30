@@ -244,11 +244,13 @@ export class L8BossArenas {
           const breached = distance(elephant.transform, { x: 89, z: 42 }) <= 8 || w.solids.relocate(elephant, { x: 89, z: 42, y: .7 }, 'l8.elephant-wall-breach', 2);
           if (breached) {
             elephant.emerging = true; elephant.infected!.path.length = 0; elephant.infected!.goal = -1;
-            elephant.transform.yaw = -Math.atan2(player.transform.z - elephant.transform.z, player.transform.x - elephant.transform.x);
-            const target = player.transform, dx = target.x - elephant.transform.x, dz = target.z - elephant.transform.z, d = Math.hypot(dx, dz) || 1;
+            // PO 2026-11-30: the housed bull breaks out of its pocket through the yard's north wall (88, 46) into the open yard, so the
+            // fight is in the yard, not in the entry strip beside her (browser: the strip start cost 5 deaths in 150 s).
+            const target = arena.housed ? { x: 88, z: 51 } : player.transform, dx = target.x - elephant.transform.x, dz = target.z - elephant.transform.z, d = Math.hypot(dx, dz) || 1;
+            elephant.transform.yaw = -Math.atan2(dz, dx);
             // L8-11 (probe: this opening charge hit her 1.2 s after the engagement, 70 HP, while the camera was on Hale's cinematic):
             // the wall breach is a story beat. It stops 3 m short of her and never damages her; the fight starts 4 s after it lands.
-            this.start(elephant, 'elephant.charge', 60, Math.max(0, d - 3), 1.75, { x: dx / d, z: dz / d });
+            this.start(elephant, 'elephant.charge', 60, arena.housed ? d : Math.max(0, d - 3), 1.75, { x: dx / d, z: dz / d });
             arena.openingAttack = elephant.infected!.specialAttack!.attackId;
             arena.nextAt = w.tick + 360; arena.graceAt = Math.max(arena.graceAt ?? 0, w.tick + 300);
             // L8-11 rest beat (high browser run: she reached the yard at 32 HP after the gorilla, the first swipe killed her 5.6 s in;
@@ -780,7 +782,7 @@ export class L8BossArenas {
       const dot = (dx * a.area.dx + dz * a.area.dz) / (d || 1);
       if (a.move === 'lion.swipe' && a.impactTick !== undefined && w.tick < a.impactTick + 12) return;
       if (a.move === 'lion.swipe' && a.impactTick !== undefined) { a.hitIds.length = 0; a.attackId = w.infected!.arenaAttackId(); }
-      if (d <= a.area.radius && (a.move !== 'elephant.swipe' || dot >= 0) && (a.move !== 'zebra.kick' || dot >= Math.SQRT1_2)) this.hit(e, a.move === 'gorilla.roar' ? (boss.enraged ? 16 : 8) : a.move === 'zebra.kick' ? 25 : a.move === 'elephant.swipe' ? 55 : a.move === 'elephant.stomp' ? 30 : a.move === 'lion.swipe' ? 24 : boss.enraged ? 48 : 30, a.move === 'gorilla.roar' ? 60 : a.move === 'gorilla.pound' || a.move === 'elephant.stomp' ? 90 : 30);
+      if (d <= a.area.radius && (a.move !== 'elephant.swipe' || dot >= 0) && (a.move !== 'zebra.kick' || dot >= Math.SQRT1_2)) this.hit(e, a.move === 'gorilla.roar' ? (boss.enraged ? 16 : 8) : a.move === 'zebra.kick' ? 25 : a.move === 'elephant.swipe' ? 40 : a.move === 'elephant.stomp' ? 25 : a.move === 'lion.swipe' ? 24 : boss.enraged ? 48 : 30, a.move === 'gorilla.roar' ? 60 : a.move === 'gorilla.pound' || a.move === 'elephant.stomp' ? 90 : 30);
       if (a.move === 'lion.swipe' && a.impactTick === undefined) { a.impactTick = w.tick; return; }
       this.recover(e, a.move === 'lion.swipe' ? 90 : 120); return;
     }
@@ -820,7 +822,7 @@ export class L8BossArenas {
     if (distance(e.transform, p.transform) <= (leap ? Math.max(a.area.radius + .35, infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + .1) : a.area.radius + .35)) {
       const firstContact = !a.hitIds.includes(1);
       const mateLunge = leap && !!boss.mateLunge;
-      this.hit(e, arena.id === 'elephant' ? 70 : arena.id === 'monkey' ? 35 : arena.id === 'flamingo' ? 30 : arena.id === 'lion' ? mateLunge ? 40 : 70 : 35, arena.id === 'elephant' ? 70 : mateLunge ? 45 : leap ? 120 : arena.id === 'zebra' ? 90 : 0);
+      this.hit(e, arena.id === 'elephant' ? 60 : arena.id === 'monkey' ? 35 : arena.id === 'flamingo' ? 30 : arena.id === 'lion' ? mateLunge ? 40 : 70 : 35, arena.id === 'elephant' ? 70 : mateLunge ? 45 : leap ? 120 : arena.id === 'zebra' ? 90 : 0);
       if (firstContact && !mateLunge && a.hitIds.includes(1) && (arena.id === 'lion' || arena.id === 'monkey')) { b.grabUntil = w.tick + 120; b.grabNextTick = w.tick + 30; b.grabHits = 0; b.heardTargetId = 1; arena.grabs++; if (arena.id === 'lion' && p.survivor?.knockdown) p.survivor.knockdown.pinned = true; }
     }
     const landed = leap && distance(e.transform, p.transform) <= infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + .05;
@@ -867,7 +869,7 @@ export class L8BossArenas {
     // gets 5 s to rise and step clear before the trunk swipe.
     // Native probe (high, stand 4 m): a cycle charge 5.4 s after the first one, 70 + 70 HP from full. Any elephant hit now holds
     // every next elephant move (charge or swipe) for 6 s, so she can rise, step clear and fire back.
-    if (a.move === 'elephant.charge' || a.move === 'elephant.swipe' || a.move === 'elephant.stomp') { const yard = this.state.find(s => s.id === 'elephant')!; yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 360); }
+    if (a.move === 'elephant.charge' || a.move === 'elephant.swipe' || a.move === 'elephant.stomp') { const yard = this.state.find(s => s.id === 'elephant')!; yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 480); }
     if (a.move === 'zebra.stampede') { const herd = this.state.find(s => s.id === 'zebra')!; herd.graceAt = Math.max(herd.graceAt ?? 0, w.tick + 240); }
     if (a.move === 'zebra.stampede') for (const id of this.state.find(s => s.id === 'zebra')!.ids) {
       const other = w.entities.get(id)?.infected?.specialAttack;
