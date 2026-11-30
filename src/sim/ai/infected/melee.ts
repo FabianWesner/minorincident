@@ -1,0 +1,347 @@
+/**
+ * Melee strikes shared by both brains: windup, reach and lunge ranges, hit resolution against the courier,
+ * followers, civilians and barricades.
+ */
+import { isCorgi } from '../../npc/storyProtection';
+import { moveAgent } from '../../locomotion/AgentMotion';
+import { animalSpine } from '../CharacterSeparation';
+import { noise } from '../../../data/noise';
+import { infectedDef } from '../../../data/infected';
+import { l1v2 } from '../../../data/l1v2';
+import { l4InfectedArchetypes } from '../../../data/l4';
+import { combatHeightReachable } from '../../combat/height';
+import type { EntitySnapshot } from '../../world/types';
+import { place } from './bodies';
+import { l3IsOfficer, l3HitOfficer } from './bites';
+import { physicalPropVisible } from './physical';
+import { l1Ticks, lungeActiveTicks, movingReachBudget } from './constants';
+import type { InfectedSystem } from './InfectedSystem';
+
+export function victimOf(sys: InfectedSystem, e: EntitySnapshot): EntitySnapshot {
+  const b = e.infected!,
+    pressure = b.pressureTarget;
+  const assigned = pressure && sys.world.tick < pressure.until ? sys.world.entities.get(pressure.id) : undefined;
+  const target =
+    assigned && assigned.health.current > 0 && !assigned.hidden ? assigned : sys.world.entities.get(b.l1?.targetId || b.heardTargetId || 1);
+  return target && !isCorgi(target) ? target : sys.world.entities.get(1)!;
+}
+export function windup(sys: InfectedSystem, e: EntitySnapshot, target = victimOf(sys, e)): void {
+  const b = e.infected!,
+    def = infectedDef(e.archetype);
+  b.state = 'attack';
+  b.attackId = sys.nextAttackId();
+  // Starting an ordinary attack consumes its cycle even if a hit interrupts
+  // the windup. Otherwise a short flinch grants another immediate attempt.
+  if (b.l1) b.cooldown = sys.world.tick + l1Ticks(l1v2.infected.attackCycleS);
+  b.until = sys.world.tick + Math.ceil(def.windup * 60);
+  e.combat!.attacking = true;
+  // A runner's lunge is a short homing burst; charges, pounces and leaps keep
+  // their committed line. Turning out of that line can still avoid a strike.
+  b.activeUntil = b.until + (b.special === 'lunge' ? lungeActiveTicks : 120);
+  delete b.chargeStep;
+  const player = target;
+  // Aim ahead of a moving victim, with a bounded ordinary lunge lead.
+  // The strike still checks live position and obstruction at impact.
+  const velocity = player.survivor?.velocity ?? player.motion?.velocity;
+  const vx = velocity?.x ?? 0,
+    vz = velocity?.z ?? 0,
+    lead = capsMovingLunge(e) ? Math.min(def.windup, movingReachBudget / Math.max(0.001, Math.hypot(vx, vz))) : def.windup;
+  const dx = player.transform.x + vx * lead - e.transform.x,
+    dz = player.transform.z + vz * lead - e.transform.z,
+    distance = Math.hypot(dx, dz);
+  b.dx = distance ? dx / distance : 1;
+  b.dz = distance ? dz / distance : 0;
+  if (distance > 0.001) e.transform.yaw = -Math.atan2(dz, dx);
+  if (target.id === 1) delete b.spearheadUntil;
+  sys.world.events.emit({
+    type: 'telegraph',
+    tick: sys.world.tick,
+    sourceId: e.id,
+    attackId: b.attackId,
+    special: b.special,
+    duration: def.windup,
+    target: { id: target.id, x: target.transform.x + vx * lead, z: target.transform.z + vz * lead },
+  });
+}
+export function revivable(sys: InfectedSystem, e: EntitySnapshot): EntitySnapshot | undefined {
+  for (const other of sys.world.entities.iterate())
+    if (
+      other.archetype === 'infected.runner' &&
+      other.health.current <= 0 &&
+      other.infected!.recoverAt >= 0 &&
+      !other.infected!.revived &&
+      sys.world.tick - other.infected!.deadAt <= 2700 &&
+      Math.hypot(e.transform.x - other.transform.x, e.transform.z - other.transform.z) <= 6
+    )
+      return other;
+  return undefined;
+}
+export function capsMovingLunge(e: EntitySnapshot): boolean {
+  return e.infected?.special === 'lunge';
+}
+/** Ordinary lunges must reach the live body; other attack families include their windup travel. */
+export function strikeRange(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot): number {
+  const def = infectedDef(e.archetype),
+    velocity = target.survivor?.velocity ?? target.motion?.velocity;
+  const speed = Math.hypot(velocity?.x ?? 0, velocity?.z ?? 0);
+  // Slow grabs/animal attacks retain their windup travel envelope. Ordinary
+  // lunges already approach during the warning and active burst.
+  const margin = e.infected?.special === 'lunge' ? 0 : speed * def.windup;
+  return (
+    def.range +
+    (capsMovingLunge(e) ? Math.min(movingReachBudget, margin) : margin) +
+    (target.survivor ? Math.max(0, e.combat!.radius - 0.35) + (animalSpine[e.archetype ?? ''] ?? 0) : 0)
+  );
+}
+/** Start a reachable warning before the pursuer enters a moving courier's weapon ring. */
+export function lungeStartRange(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, base: number): number {
+  const velocity = target.survivor?.velocity;
+  if (!velocity || Math.hypot(velocity.x, velocity.z) < 0.2) return base;
+  const dx = target.transform.x - e.transform.x,
+    dz = target.transform.z - e.transform.z,
+    distance = Math.max(0.001, Math.hypot(dx, dz));
+  const closing = Math.max(0, ((e.locomotion?.vx ?? 0) * dx + (e.locomotion?.vz ?? 0) * dz) / distance);
+  const away = (velocity.x * dx + velocity.z * dz) / distance,
+    windup = infectedDef(e.archetype).windup;
+  const reach = strikeRange(sys, e, target),
+    burst = lungeActiveTicks / 60;
+  // Bound the extra approach by the existing burst's travel; an early cue
+  // must still leave enough active time to catch the target at live reach.
+  const reachable = reach + (closing - away) * windup + (7 - away) * burst;
+  const approach = base + Math.max(0, closing - away) * windup;
+  return Math.max(base, Math.min(Math.max(reach, approach), reachable));
+}
+/** Shared ordinary lunge acquisition distance; prediction remains physically bounded. */
+export function lungeRangeM(): number {
+  return l1v2.infected.lungeRangeM;
+}
+export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
+  const b = e.infected!,
+    player = victimOf(sys, e),
+    def = infectedDef(e.archetype);
+  if (b.targetId) {
+    const target = sys.world.entities.get(b.targetId);
+    b.targetId = 0;
+    if (
+      target &&
+      target.health.current > 0 &&
+      (target.barricade || target.kind === 'physics-prop'
+        ? sys.world.barricades!.withinReach(e, target)
+        : combatHeightReachable(e, target) && Math.hypot(e.transform.x - target.transform.x, e.transform.z - target.transform.z) <= 2)
+    ) {
+      const amount = sys.world.combat!.damage.apply({
+        sourceId: e.id,
+        targetId: target.id,
+        attackId: b.attackId,
+        actionId: e.archetype,
+        origin: e.transform,
+        direction: { x: 0, z: 0 },
+        base: barricadeDamage(sys, e.id, def.damage) * (e.archetype !== 'infected.alpha' ? (target.barricade?.slot.hordeShare ?? 1) : 1),
+        multiplier: 1,
+        type: 'melee',
+        knockback: 0,
+        stagger: 0,
+      });
+      sys.world.events.emit({
+        type: 'infected.attack',
+        tick: sys.world.tick,
+        sourceId: e.id,
+        targetId: target.id,
+        attackId: b.attackId,
+        special: 'barricade',
+        amount,
+      });
+    }
+    return true;
+  }
+  if (b.special === 'scream') {
+    sys.world.events.emit({
+      type: 'noise',
+      tick: sys.world.tick,
+      sourceId: e.id,
+      actionId: e.archetype,
+      position: { ...e.transform },
+      ...noise.scream,
+      kind: 'scream',
+    });
+    return true;
+  }
+  if (b.special === 'revive' && !b.reviveUsed) {
+    const downed = revivable(sys, e);
+    if (downed && sys.director.count + (sys.director.strict && !sys.director.downedExcluded ? 0 : 1) <= sys.director.cap) {
+      downed.health.current = downed.health.max;
+      downed.infected!.recoverAt = -1;
+      downed.infected!.revived = true;
+      downed.infected!.deadAt = -1;
+      downed.infected!.state = 'chase';
+      b.reviveUsed = true;
+      sys.world.events.emit({ type: 'infected.revived', tick: sys.world.tick, sourceId: e.id, targetId: downed.id });
+      return true;
+    }
+  }
+  if (b.special === 'dive') {
+    if (sys.world.tick - b.until < 120) {
+      if ((sys.world.tick - b.until) % 30 === 29) attackVictim(sys, e, 5);
+      return false;
+    }
+    return true;
+  }
+  if (
+    b.special === 'grab' ||
+    b.special === 'lunge' ||
+    b.special === 'charge' ||
+    b.special === 'pounce' ||
+    b.special === 'cling' ||
+    (b.special === 'pin' && e.archetype !== 'infected.lion')
+  ) {
+    const distance = Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
+    if (b.special === 'lunge' && distance > 0.01) {
+      // The lunge homes on the courier (bounded turn, 7 rad/s) and ends once she is behind it.
+      const tx = (player.transform.x - e.transform.x) / distance,
+        tz = (player.transform.z - e.transform.z) / distance;
+      if (tx * b.dx + tz * b.dz < 0) return true;
+      const turn = Math.atan2(b.dx * tz - b.dz * tx, b.dx * tx + b.dz * tz),
+        a = Math.atan2(b.dz, b.dx) + Math.max(-7 / 60, Math.min(7 / 60, turn));
+      b.dx = Math.cos(a);
+      b.dz = Math.sin(a);
+    }
+    if (b.special === 'grab' && distance > 0.01) {
+      b.dx = (player.transform.x - e.transform.x) / distance;
+      b.dz = (player.transform.z - e.transform.z) / distance;
+    }
+    let step = Math.min(
+      Math.max(0, distance - strikeRange(sys, e, player)),
+      (b.special === 'grab' ? b.speed : b.special === 'charge' ? 8 : b.special === 'cling' ? 6 : b.special === 'pin' ? 7.5 : 7) / 60,
+    );
+    if (b.special === 'pounce' || b.special === 'pin') step = sys.world.solids.sweep(e, { x: b.dx, z: b.dz }, step);
+    if (b.special === 'cling') e.transform.y = 0.7 + Math.sin(Math.min(1, (sys.world.tick - b.until) / 60) * Math.PI) * 1.5;
+    // A charge its own packed crowd pushes back (two ticks) ends; the strike below still lands when the victim is in reach.
+    let blocked = false;
+    if (b.special === 'charge') {
+      const last = b.chargeStep,
+        tick = sys.world.tick;
+      const held =
+        !!last &&
+        last.tick === tick - 1 &&
+        last.step > 0.01 &&
+        (e.transform.x - last.x) * b.dx + (e.transform.z - last.z) * b.dz < last.step * 0.25;
+      const count = held ? last!.blocked + 1 : 0;
+      blocked = count >= 2;
+      b.chargeStep = { x: e.transform.x, z: e.transform.z, step, tick, blocked: count };
+    }
+    // Authored leap/charge timing is a combat impulse, like knockback.
+    if (!blocked) {
+      moveAgent(e, b.dx * step * 60, b.dz * step * 60, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
+      place(sys, e);
+    }
+    if (distance > strikeRange(sys, e, player) + 0.15) return blocked || sys.world.tick >= b.activeUntil;
+  }
+  if (
+    Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) >
+      (b.special === 'aura' ? 3 : strikeRange(sys, e, player)) + 0.15 ||
+    !sys.world.combat!.query.visible(e.transform, player.transform) ||
+    !physicalPropVisible(sys, e.transform, player.transform)
+  )
+    return true;
+  attackVictim(sys, e, def.damage);
+  if (b.special === 'aura')
+    sys.world.combat!.status.apply(player, { kind: 'toxic', duration: 2, dps: 3, maxStacks: 1, slow: 0.25 }, e.id, e.archetype, b.attackId);
+  if (
+    b.special === 'grab' ||
+    b.special === 'combo-grab' ||
+    b.special === 'cling' ||
+    b.special === 'pounce' ||
+    (b.special === 'pin' && e.archetype !== 'infected.lion')
+  ) {
+    b.grabUntil = sys.world.tick + (b.special === 'cling' ? 120 : b.special === 'pounce' ? 36 : 90);
+    b.grabHits = 0;
+    b.grabNextTick = sys.world.tick + 60;
+    b.grabX = player.transform.x;
+    b.grabZ = player.transform.z;
+  }
+  return true;
+}
+export function attackVictim(sys: InfectedSystem, e: EntitySnapshot, damage: number): void {
+  const b = e.infected!,
+    targetId = victimOf(sys, e).id;
+  sys.struck = e.id;
+  const target = victimOf(sys, e);
+  if (!combatHeightReachable(e, target)) return;
+  if (nativeCivilianContact(sys, e, target, Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z))) {
+    sys.world.events.emit({
+      type: 'infected.attack',
+      tick: sys.world.tick,
+      sourceId: e.id,
+      attackId: b.attackId,
+      targetId,
+      special: b.special,
+      amount: 0,
+    });
+    return;
+  }
+  if (l3IsOfficer(sys, targetId)) {
+    l3HitOfficer(sys, e, target, damage * e.combat!.damageMultiplier);
+    return;
+  }
+  const amount = sys.world.combat!.damage.apply({
+    attackId: b.attackId,
+    actionId: e.archetype,
+    sourceId: e.id,
+    targetId,
+    origin: e.transform,
+    direction: { x: b.dx, z: b.dz },
+    base: damage,
+    multiplier: e.combat!.damageMultiplier,
+    type: 'melee',
+    knockback: b.special === 'charge' ? 3.2 : 0,
+    stagger: 0,
+  });
+  sys.world.events.emit({
+    type: 'infected.attack',
+    tick: sys.world.tick,
+    sourceId: e.id,
+    attackId: b.attackId,
+    targetId,
+    special: b.special,
+    amount,
+  });
+}
+/** Native L4 humans share the outbreak contact hold, rescue and turning rules. */
+export function nativeCivilianContact(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, distance: number): boolean {
+  const c = target.civilian;
+  if (
+    sys.world.scenario !== 'L4' ||
+    e.infected!.l1 ||
+    !(l4InfectedArchetypes as readonly string[]).includes(e.archetype) ||
+    !c?.l1 ||
+    target.health.current <= 0 ||
+    target.infection ||
+    !combatHeightReachable(e, target)
+  )
+    return false;
+  // A neighbour's attack must not invoke the generic civilian hit reaction:
+  // that reaction releases an existing grab as though the player rescued it.
+  if (c.state === 'grabbed') return true;
+  if (
+    sys.world.tick < (c.l1.graceUntil ?? 0) ||
+    !['calm', 'alarmed', 'flee'].includes(c.state) ||
+    distance > strikeRange(sys, e, target) ||
+    !sys.world.combat!.query.visible(e.transform, target.transform)
+  )
+    return false;
+  sys.world.npcs?.civilians.outbreak?.grab(target, e);
+  return true;
+}
+/** E26 uses the same authored attack damage when resolving barricades. */
+export function barricadeDamage(sys: InfectedSystem, sourceId: number, base: number): number {
+  return sys.world.entities.get(sourceId)?.archetype === 'infected.alpha'
+    ? 100
+    : base *
+        (sys.world.entities.get(sourceId)?.archetype === 'infected.gorilla'
+          ? 6
+          : sys.world.entities.get(sourceId)?.archetype === 'infected.brute'
+            ? 5
+            : sys.world.entities.get(sourceId)?.archetype === 'infected.butcher'
+              ? 8
+              : 1);
+}

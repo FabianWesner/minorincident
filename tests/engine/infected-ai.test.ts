@@ -384,7 +384,7 @@ async function alphaTypeContracts() {
     }
     {
       const missileWorld = await arena(1, false);
-      missileWorld.infected!.configureL1v2();
+      missileWorld.infected!.configureHumanBrain();
       const thrower = missileWorld.entities.get(
         missileWorld.infected!.spawn('infected.alpha', { x: 10, z: 0 }, { alphaType: 'thrower', state: 'chase' }),
       )!;
@@ -643,7 +643,7 @@ test('every human and animal role validates and spawns with its catalog health a
   for (const level of Array.from({ length: 10 }, (_, i) => `L${i + 1}`)) {
     const w = await arena();
     w.scenario = level;
-    w.infected!.configureL1v2();
+    w.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 2),
       brain = e.infected!.l1!;
     brain.mode = 'chase';
@@ -660,7 +660,7 @@ test('every human and animal role validates and spawns with its catalog health a
   {
     const w = await arena();
     w.scenario = 'L3';
-    w.infected!.configureL1v2();
+    w.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 1.8),
       b = e.infected!,
       brain = b.l1!;
@@ -693,7 +693,7 @@ test('every human and animal role validates and spawns with its catalog health a
   {
     const w = await arena(1, false);
     w.scenario = 'L5';
-    w.infected!.configureL1v2();
+    w.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 9),
       brain = e.infected!.l1!;
     brain.mode = 'chase';
@@ -718,7 +718,7 @@ test('every human and animal role validates and spawns with its catalog health a
 
     const resting = await arena();
     resting.scenario = 'L5';
-    resting.infected!.configureL1v2();
+    resting.infected!.configureHumanBrain();
     const stopped = spawn(resting, 'runner', 6),
       stoppedBrain = stopped.infected!.l1!;
     stoppedBrain.mode = 'chase';
@@ -815,7 +815,7 @@ test('every human and animal role validates and spawns with its catalog health a
   {
     const w = await arena();
     w.scenario = 'L6';
-    w.infected!.configureL1v2();
+    w.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 1.8),
       decoy = w.spawnDummy('human.decoy', { x: 24, z: 0 }, { faction: 'civilian' });
     const b = e.infected!,
@@ -1350,7 +1350,7 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
   const downTicks: number[] = [];
   for (const seed of [1, 2, 3, 1]) {
     const w = await arena(seed);
-    w.infected!.configureL1v2();
+    w.infected!.configureHumanBrain();
     const e = w.entities.get(w.infected!.spawn('infected.runner', { x: 6, z: 0 }, { yaw: 0, variant: 'inf.cashier' }))!;
     step(w, 2);
     hit(w, e);
@@ -1385,7 +1385,7 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
   expect(new Set(downTicks.slice(0, 3)).size).toBeGreaterThan(1);
 
   const w = await arena(3);
-  w.infected!.configureL1v2();
+  w.infected!.configureHumanBrain();
   const z = (x: number, zz: number) =>
     w.entities.get(w.infected!.spawn('infected.runner', { x, z: zz }, { yaw: 0, variant: 'inf.cashier' }))!;
   const blasted = z(6, 0),
@@ -1532,7 +1532,7 @@ test('bodies: a pile-up holds the melee ring yet keeps landing hits; large roles
 
 test('recovered infected forget the chase: re-acquisition needs sight, not memory', async () => {
   const w = await arena(4);
-  w.infected!.configureL1v2();
+  w.infected!.configureHumanBrain();
   const player = w.entities.get(1)!;
   const e = w.entities.get(
     w.infected!.spawn('infected.runner', { x: player.transform.x + 6, z: player.transform.z }, { yaw: Math.PI, variant: 'inf.cashier' }),

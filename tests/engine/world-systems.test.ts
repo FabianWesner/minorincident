@@ -1008,7 +1008,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(bare.pavingHeight(px, pz)).toBeCloseTo(3.08);
   expect(bare.supportBelow(px, pz, 0), 'a ground-level infected under the deck stays below it').toBe(0);
   expect(bare.supportBelow(px + 8.1, pz, 0), 'the lowest stair tread remains a valid first step').toBeCloseTo(0.1);
-  const { heightRouteWaypoint } = await import('../../src/sim/ai/InfectedSystem');
+  const { heightRouteWaypoint } = await import('../../src/sim/ai/infected/InfectedSystem');
   const waypoint = heightRouteWaypoint(bare, { transform: { x: px + 10, y: 0.7, z: pz, yaw: 0 } } as never, { x: px, y: 3.78, z: pz });
   expect(waypoint?.x).toBeCloseTo(px + 8.07, 1);
   const chase = await world('survivor', true);

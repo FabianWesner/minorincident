@@ -1,6 +1,6 @@
 import { l7Contains } from '../../levels/L7/layout';
 import { SimPhase } from '../../core/EventBus';
-import { InfectedSystem } from '../ai/InfectedSystem';
+import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Combat } from '../combat/Combat';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';

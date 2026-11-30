@@ -2,7 +2,7 @@ import { humanInfected, infectedSpecialMoves, type InfectedSpecialMove } from '.
 import { alphaTypes } from '../../data/alphaTypes';
 import { megaAlpha } from '../../data/megaAlpha';
 import type { EntitySnapshot } from '../world/types';
-import type { InfectedSystem } from './InfectedSystem';
+import type { InfectedSystem } from './infected/InfectedSystem';
 
 /** Alpha and zoo support moves use the shared scheduler and entity-owned checkpoint state. */
 export class AlphaSupportMoves {

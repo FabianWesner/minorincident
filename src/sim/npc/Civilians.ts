@@ -196,8 +196,8 @@ export class Civilians {
     )
       return false;
     if (this.holds(attackerId)) return false;
-    if (!scripted && !this.world.infected!.tryGrabCivilian(attackerId, { id, adult: c.adult, variant: c.variant, position: e.transform }))
-      return false;
+    // Infected bites come from the infected brain (BiteEvent); only scripted grabs start here.
+    if (!scripted) return false;
     if (scripted)
       this.world.events.emit({
         type: 'civilian.grabbed',

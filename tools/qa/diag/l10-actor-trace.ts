@@ -4,7 +4,7 @@
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { emptyInput } from '../../../src/input/InputFrame';
-import { InfectedSystem } from '../../../src/sim/ai/InfectedSystem';
+import { InfectedSystem } from '../../../src/sim/ai/infected/InfectedSystem';
 import { NavGrid } from '../../../src/sim/ai/NavGrid';
 
 const [tier, policy, idArg, fromArg, toArg] = process.argv.slice(2);

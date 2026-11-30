@@ -4,7 +4,7 @@ import { l3 } from '../../data/l3';
 import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';
 import { cureAlphaPopulation, cureAlphaCap, cureRegularAlphaCount } from '../../levels/L10/alphaContracts';
 import { infectedDef } from '../../data/infected';
-import type { InfectedSystem, InfectedSpawn } from './InfectedSystem';
+import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
 /** Conservative ground camera footprint, authored with the gameplay camera. Expanded 10% at query time. */
 interface CameraEnvelope {
