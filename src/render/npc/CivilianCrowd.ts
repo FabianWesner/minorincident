@@ -981,7 +981,7 @@ class CivilianBatch extends Group {
     else this.shirt.copy(crowdShirt(e.id));
     writeCrowdAppearance(this.tint, index, e.id, this.shirt, blend, this.accessories?.slot(e), this.accessories?.hidesHair(e, this.lod));
     const figure = this.probe.figures.at(-1);
-    if (__QA_HOOKS__ && this.probe.details && figure?.id === e.id)
+    if (this.probe.details && figure?.id === e.id)
       figure.appearance = renderedCrowdLook(
         e.id,
         this.model,

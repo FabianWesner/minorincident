@@ -42,6 +42,7 @@ import { markerAnchor } from '../sim/missions/markerAnchor';
 import { checkpointName } from '../data/checkpointNames';
 import type { ObjectiveDef } from '../sim/missions/types';
 import type { Level } from '../sim/progression/Campaign';
+import { viewProbes } from '../render/viewProbes';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const sides = ['LEFT', 'RIGHT'] as const;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
@@ -500,10 +501,7 @@ export class Hud {
     dz *= scale;
     style(pin, 'left', `${50 + dx}%`);
     style(pin, 'top', `${50 + dz}%`);
-    if (__QA_HOOKS__) {
-      attribute(pin, 'data-world-x', String(x));
-      attribute(pin, 'data-world-z', String(z));
-    }
+    viewProbes.mapPin?.(pin, x, z);
     attribute(pin, 'data-clamped', String(scale < 1));
   }
   private readonly weatherIcon = node('output', 'weather-icon');

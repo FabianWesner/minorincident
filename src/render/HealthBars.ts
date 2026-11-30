@@ -27,6 +27,7 @@ import type { SimWorld } from '../sim/world/SimWorld';
 import { pickBodies } from './characters/PickBodies';
 import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { EntityCache } from './EntityCache';
+import { viewProbes } from './viewProbes';
 
 /** PO #26: all five L5 followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;
@@ -161,7 +162,6 @@ export class HealthBars extends Group {
     new SphereGeometry(0.42, 12, 8),
     new MeshBasicNodeMaterial({ color: 0xff5a2a, toneMapped: false, fog: false, depthTest: false, transparent: true, opacity: 0.9 }),
   );
-  private readonly probing = __QA_HOOKS__ && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
   constructor(
     private readonly world: SimWorld,
     private readonly courierBounds?: (out: Box3) => boolean,
@@ -243,7 +243,7 @@ export class HealthBars extends Group {
       this.megaWeakSpot.scale.setScalar(0.9 + 0.15 * Math.sin(this.world.tick / 6));
     }
     this.tint(cityNight ? nightHealthBarGains.outline : 1, cityNight ? nightHealthBarGains.fill : 1);
-    if (__QA_HOOKS__) this.probes.length = 0;
+    this.probes.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.count = 0;
     if (
       this.world.l7Departure?.cinematic ||
@@ -417,7 +417,7 @@ export class HealthBars extends Group {
         this.enemyMeshes[3].setMatrixAt(index, this.barMatrix);
         this.enemyMeshes[3].count++;
       }
-      if (__QA_HOOKS__ && this.probing)
+      if (viewProbes.healthBars)
         this.probes.push({
           id: e.id,
           fraction,

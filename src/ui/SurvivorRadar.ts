@@ -1,5 +1,6 @@
 import type { EntityStore } from '../sim/world/EntityStore';
 import { attribute, node, setHidden, style } from './dom';
+import { viewProbes } from '../render/viewProbes';
 
 /** Persistent pins read live components in every level, including shelters and allied squads. */
 export class SurvivorRadar {
@@ -47,10 +48,7 @@ export class SurvivorRadar {
       attribute(pin, 'data-entity-id', String(entity.id));
       attribute(pin, 'aria-label', civilian?.survivor?.key ?? 'Survivor');
       attribute(pin, 'data-clamped', String(Math.hypot(dx, dz) > 30));
-      if (__QA_HOOKS__) {
-        attribute(pin, 'data-world-x', String(entity.transform.x));
-        attribute(pin, 'data-world-z', String(entity.transform.z));
-      }
+      viewProbes.mapPin?.(pin, entity.transform.x, entity.transform.z);
       style(pin, 'left', `${50 + dx * scale}%`);
       style(pin, 'top', `${50 + dz * scale}%`);
     }

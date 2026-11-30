@@ -5,6 +5,10 @@ import { installAssetVersions } from './assets/assetUrl';
 installAssetVersions();
 
 const params = new URLSearchParams(location.search);
+if (__QA_HOOKS__) {
+  const { installViewProbes } = await import('./debug/viewProbes');
+  installViewProbes(params);
+}
 if (__QA_HOOKS__ && params.has('motionlab')) {
   const { startMotionLab } = await import('./debug/motionlab/MotionLab');
   await startMotionLab(params);

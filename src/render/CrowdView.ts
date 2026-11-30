@@ -2075,7 +2075,7 @@ export class CrowdView extends Group {
           (feedback?.mask ?? 0) | (b.legLost ? 4 : 0),
         );
         const figure = batch.probe.figures.at(-1);
-        if (__QA_HOOKS__ && batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.zooAnimal)
+        if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.zooAnimal)
           figure.appearance = renderedCrowdLook(
             e.id,
             this.definitions.get(key)!.asset,

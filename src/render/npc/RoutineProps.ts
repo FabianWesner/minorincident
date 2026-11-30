@@ -22,6 +22,7 @@ import { crowdWeaponAssets, crowdWeaponGeometry, isCrowdGun, type CrowdGun } fro
 import type { CivilianProp } from '../../sim/npc/types';
 import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
+import { viewProbes } from '../viewProbes';
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
 export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];
@@ -48,7 +49,6 @@ export class RoutineProps extends Group {
   private readonly point = new Vector3();
   private readonly contactPool: RoutineProps['contacts'] = [];
   private readonly gunPool: (RoutineProps['guns'][number] & { muzzle: Vector3 })[] = [];
-  private readonly probeHands = __QA_HOOKS__ && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
   constructor(
     shading?: Materials,
     private readonly epochs: EpochClock = fixedEpoch,
@@ -214,7 +214,7 @@ export class RoutineProps extends Group {
       this.muzzles.set(entity, gun.muzzle);
       this.guns.push(gun);
     }
-    if (__QA_HOOKS__ && hand && this.probeHands) {
+    if (hand && viewProbes.routineHands) {
       const contact = (this.contactPool[this.contacts.length] ??= {
         entity,
         prop,
