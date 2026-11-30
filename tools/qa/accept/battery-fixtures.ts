@@ -251,7 +251,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
           const densityVote = l3SeedVerdict(densityVotes);
           add('L3-08', 'median live within30m by traversed segment and concurrent cap', { seeds: densityVotes.map(({ seed, density }) => ({ seed, ...density })), vote: `${densityVote.within}/${densityVote.measured}` }, `medianS1<S2<S3;max≤${l3.density.caps[tier]}; 2 of 3 valid seeds pass`, densityVote.pass);
           const followRange = report.squad?.followRange ?? [];
-          add('L3-06', 'calm squad following distance by member', followRange, 'every sampled living officer follows 3–6 m from the courier outside combat', report.squad && report.outcome === 'complete' && followRange.length > 0 ? followRange.every(member => member.samples > 0 && member.within3to6 === member.samples) : undefined);
+          add('L3-06', 'calm squad following distance by member', followRange, 'PO 2026-11-30 (the L5-08 tolerance): every living officer is 3–6 m from the courier on ≥95 % of calm ticks, no out-of-band run longer than 2 s', report.squad && report.outcome === 'complete' && followRange.length > 0 ? followRange.every(member => member.samples > 0 && member.within3to6 / member.samples >= .95 && (member.maxBadRunTicks ?? 0) <= 120) : undefined);
           add('L3-11', 'initial authored medkit entities by street', medkits, '≥2 perstreet;≥7total', Object.values(medkits).every(n => n >= 2) && Object.values(medkits).reduce((a, b) => a + b, 0) >= 7);
           add('L3-01', 'actual first handgun acquisition clock', report.handgunS, '≤40s', report.handgunS !== null ? report.handgunS <= 40 : undefined);
         }

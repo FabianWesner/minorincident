@@ -18,7 +18,7 @@ export interface L3Report {
   /** Section 5.5: officers at the start, attack directions that emerged, officers turned during the attack, the fallback. */
   attack: { officers: number; directions: string[]; turnedDuring: number; sameLook: boolean; fallbackCause: string; fallbackAfterS: number } | null;
   /** Section 5.4: squad at the fallback, per-segment-end sizes, losses with causes, officers turned in the corridor. */
-  squad: { atFallback: number; segmentEnds: number[]; atCheckpoint: number; losses: { cause: string; t: number }[]; turnedInCorridor: number; protected: number; maxJumpM: number; near8Share: number; followRange: { id: number; samples: number; within3to6: number; minM: number; medianM: number; maxM: number }[] } | null;
+  squad: { atFallback: number; segmentEnds: number[]; atCheckpoint: number; losses: { cause: string; t: number }[]; turnedInCorridor: number; protected: number; maxJumpM: number; near8Share: number; followRange: { id: number; samples: number; within3to6: number; maxBadRunTicks?: number; minM: number; medianM: number; maxM: number }[] } | null;
   /** Section 5.4 AC09: segment 1 officer hits/kills, player kills and player damage. */
   s1: { completed: boolean; officerHits: number; officerKills: number; playerKills: number; damage: number } | null;
   /** AC05: distances of the player's handgun and melee knockdowns. */
@@ -83,7 +83,7 @@ export function runL3(world: SimWorld, mission: Mission, profile: L3Profile, opt
   const prepopulated = [0, 0, 0];
   let maxConcurrent = 0, low = 0, samples = 0, medkits = 0, regression = 0, maxJump = 0, nearTicks = 0, calmTicks = 0, protectedFlags = 0;
   const lastPos = new Map<number, { x: number; z: number }>(), squadIds = new Set<number>();
-  const followDistances = new Map<number, number[]>();
+  const followDistances = new Map<number, number[]>(), followBadRun = new Map<number, number>(), followBadMax = new Map<number, number>();
   const offs = [
     ...(['l3.handgun', 'l3.attack', 'l3.wave', 'l3.fallback', 'l3.squad-lost', 'l3.segment', 'l3.crossed'] as const).map(type => world.events.on(type, e => timeline.push({ type: e.type, t: (e.tick - start) / 60 }))),
     world.events.on('objective.completed', e => { if (e.type === 'objective.completed') timeline.push({ type: `objective:${e.id}`, t: (e.tick - start) / 60 }); }),
@@ -143,10 +143,13 @@ export function runL3(world: SimWorld, mission: Mission, profile: L3Profile, opt
         const last = lastPos.get(q.id); if (last) maxJump = Math.max(maxJump, dist(last, e.transform)); lastPos.set(q.id, { x: e.transform.x, z: e.transform.z });
         if (e.survivor || e.companion || (e.civilian?.l1?.graceUntil ?? 0) > world.tick + 60) protectedFlags++;
         if (calm && seg === 0) { calmTicks++; if (dist(e.transform, p) <= 8) nearTicks++; }
-        if (calm && seg >= 0 && seg <= 2 && world.tick % 30 === 0 && e.health.current > 0 && !e.infection) {
-          const distances = followDistances.get(q.id) ?? [];
-          distances.push(dist(e.transform, p)); followDistances.set(q.id, distances);
-        }
+        // L3-06 (PO 2026-11-30: the L5-08 tolerance): every calm tick is sampled, with the longest out-of-band run per officer.
+        if (calm && seg >= 0 && seg <= 2 && e.health.current > 0 && !e.infection) {
+          const distances = followDistances.get(q.id) ?? [], d = dist(e.transform, p);
+          distances.push(d); followDistances.set(q.id, distances);
+          const run = d >= 3 && d <= 6 ? 0 : (followBadRun.get(q.id) ?? 0) + 1; followBadRun.set(q.id, run);
+          followBadMax.set(q.id, Math.max(followBadMax.get(q.id) ?? 0, run));
+        } else followBadRun.set(q.id, 0);
       }
     }
     followFrustum(world); world.applyInput(bot.sample(), 'keyboard'); world.update();
@@ -162,7 +165,7 @@ export function runL3(world: SimWorld, mission: Mission, profile: L3Profile, opt
     timeline, handgunS: firstGun >= 0 ? (firstGun - start) / 60 : s.handgunAt ? (s.handgunAt - start) / 60 : null, handgunShots,
     attack: s.attackAt ? { officers: officersAtStart, directions: [...dirs], turnedDuring, sameLook, fallbackCause: s.fallbackCause, fallbackAfterS: s.fallbackAt ? (s.fallbackAt - s.attackAt) / 60 : -1 } : null,
     squad: s.fallbackAt ? { atFallback: squadAtFallback, segmentEnds: [0, 1, 2].map(k => s.segmentSquad[k] ?? -1), atCheckpoint: s.crossedAt ? s.squad.length : -1, losses: s.lost.map(l => ({ cause: l.cause, t: (l.tick - start) / 60 })), turnedInCorridor, protected: protectedFlags, maxJumpM: maxJump, near8Share: calmTicks ? nearTicks / calmTicks : 1,
-      followRange: [...followDistances].map(([id, values]) => { const sorted = [...values].sort((a, b) => a - b); return { id, samples: values.length, within3to6: values.filter(d => d >= 3 && d <= 6).length, minM: sorted[0] ?? 0, medianM: sorted[Math.floor(sorted.length / 2)] ?? 0, maxM: sorted.at(-1) ?? 0 }; }) } : null,
+      followRange: [...followDistances].map(([id, values]) => { const sorted = [...values].sort((a, b) => a - b); return { id, samples: values.length, within3to6: values.filter(d => d >= 3 && d <= 6).length, maxBadRunTicks: followBadMax.get(id) ?? 0, minM: sorted[0] ?? 0, medianM: sorted[Math.floor(sorted.length / 2)] ?? 0, maxM: sorted.at(-1) ?? 0 }; }) } : null,
     s1: s.fallbackAt ? s1 : null,
     killDistances: { gun, melee },
     regressionM: regression, streets: [...streets],
