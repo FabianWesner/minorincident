@@ -666,12 +666,31 @@ export class L8BossArenas {
       else if (pillar) e.infected!.arenaBoss!.smashId = pillar.id;
       else e.infected!.arenaBoss!.approach = 'gorilla.pound';
     } else {
+      // PO 2026-11-30 ('They should do more, eg attacking my survivors while I fight'): every other cycle one monkey grabs debris
+      // and lobs it over the fence at the waiting group (telegraphed landing ring; it stays inside its pen).
+      const thrower = arena.cycle % 2 === 0 ? this.lobAtGroup(arena, live.filter(m => !m.infected!.arenaBoss!.roof && !m.infected!.arenaBoss!.traversal && ![2, 5, 6].includes(m.infected!.arenaBoss!.slot) && !m.infected!.specialAttack)) : undefined;
       for (const member of live) {
-      if (member.infected!.arenaBoss!.roof || member.infected!.arenaBoss!.traversal || member.infected!.arenaBoss!.slot === 6 && arena.phase < 2) continue;
+      if (member === thrower || member.infected!.arenaBoss!.roof || member.infected!.arenaBoss!.traversal || member.infected!.arenaBoss!.slot === 6 && arena.phase < 2) continue;
       if ((arena.cycle + member.id) % 3 === 0) this.scavenge(member);
       else this.start(member, 'monkey.grab', 48 + member.infected!.arenaBoss!.slot * 2, 10, .8);
       }
     }
+  }
+  /** PO 2026-11-30: one monkey at a time picks up debris inside the pen and lobs it at the nearest waiting survivor (8 HP and a short
+   * knockdown on a survivor; the lob arcs over the fence and the gate barrier). The animal never leaves the pen (L8-06). */
+  private lobAtGroup(arena: L8ArenaState, candidates: EntitySnapshot[]): EntitySnapshot | undefined {
+    const w = this.w, stage = l8Route.find(r => r.id === arena.id)!, gate = stage.entry;
+    if (!gate || arena.phase < 1 || arena.phase > 2 || arena.ids.some(id => !!w.entities.get(id)?.infected?.arenaBoss?.throwAt)) return undefined;
+    const group = this.mission.l8!.followers().filter(f => f.health.current > 0 && !f.infected && !f.infection && f.passengerOf === undefined && !inRect(f.transform, stage.zone) && distance(f.transform, gate) <= 14)
+      .sort((a, b) => distance(a.transform, gate) - distance(b.transform, gate) || a.id - b.id);
+    const thrower = candidates.filter(c => !c.infected!.arenaBoss!.scavengeId && w.infected!.props.nearestObject(c, 25)).sort((a, b) => distance(a.transform, gate) - distance(b.transform, gate) || a.id - b.id)[0];
+    if (!group.length || !thrower) return undefined;
+    thrower.infected!.arenaBoss!.throwAt = { id: group[0].id, x: group[0].transform.x, z: group[0].transform.z };
+    this.scavenge(thrower);
+    if (!thrower.infected!.arenaBoss!.scavengeId && !thrower.infected!.specialAttack) { delete thrower.infected!.arenaBoss!.throwAt; return undefined; }
+    w.events.emit({ type: 'mission.signal', tick: w.tick, name: `l8.arena.${arena.id}.lob`, actorId: thrower.id });
+    this.announce('A monkey is lobbing debris at your group!');
+    return thrower;
   }
   private hunt(e: EntitySnapshot, flank: boolean): void {
     const p = this.w.entities.get(1)!.transform;
@@ -722,13 +741,15 @@ export class L8BossArenas {
   private scavenge(e: EntitySnapshot): void {
     const object = this.w.infected!.props.nearestObject(e, 25, (e.infected!.arenaBoss!.barrage ?? 0) > 0);
     if (object) { e.infected!.arenaBoss!.scavengeId = object.id; delete e.infected!.arenaBoss!.scavengeProgress; }
-    else { e.infected!.arenaBoss!.barrage = 0; if (e.archetype === 'infected.monkey') this.start(e, 'monkey.grab', 60, 10, .8); else e.infected!.arenaBoss!.approach = 'gorilla.pound'; }
+    else { e.infected!.arenaBoss!.barrage = 0; delete e.infected!.arenaBoss!.throwAt; if (e.archetype === 'infected.monkey') this.start(e, 'monkey.grab', 60, 10, .8); else e.infected!.arenaBoss!.approach = 'gorilla.pound'; }
   }
   private start(e: EntitySnapshot, move: InfectedSpecialMove, windup: number, range: number, radius: number, axis?: { x: number; z: number }): void {
     const w = this.w, p = w.entities.get(1)!, arena = this.state.find(a => a.id === e.infected!.arenaBoss!.arena)!;
     const speed = arena.id === 'flamingo' ? 17 : arena.id === 'zebra' ? 15 : (move === 'gorilla.grab-throw' || move === 'monkey.debris') && arena.phase === 2 ? 18 : 12;
-    const predicted = this.predict(e, Math.min(2.5, windup / 60 + distance(e.transform, p.transform) / speed), arena);
-    const target = { id: 1, ...predicted };
+    const throwAt = move === 'monkey.debris' ? e.infected!.arenaBoss!.throwAt : undefined;
+    if (throwAt) { const victim = w.entities.get(throwAt.id); if (victim && victim.health.current > 0) { throwAt.x = victim.transform.x; throwAt.z = victim.transform.z; } delete e.infected!.arenaBoss!.throwAt; }
+    const predicted = throwAt ?? this.predict(e, Math.min(2.5, windup / 60 + distance(e.transform, p.transform) / speed), arena);
+    const target = { id: throwAt?.id ?? 1, x: predicted.x, z: predicted.z };
     const dx = target.x - e.transform.x, dz = target.z - e.transform.z, d = Math.hypot(dx, dz) || 1;
     const attackId = w.infected!.arenaAttackId();
     const a = e.infected!.specialAttack = { move, attackId, stage: 'telegraph', startTick: w.tick, activeTick: w.tick + windup, cooldownExpiry: w.tick + 420, recoveryUntil: 0, target, area: { x: e.transform.x, z: e.transform.z, radius, dx: axis?.x ?? dx / d, dz: axis?.z ?? dz / d }, hitIds: [], ...(arena.id === 'elephant' ? { bait: { x: p.transform.x, z: p.transform.z } } : {}), destination: { x: e.transform.x + (axis?.x ?? dx / d) * range, z: e.transform.z + (axis?.z ?? dz / d) * range } };
