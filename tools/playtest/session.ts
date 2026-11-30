@@ -200,6 +200,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         const holders = [...g.world.entities.iterate()].filter(e => e.appearance?.handProp && e.health.current > 0 && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 10).length;
         return { tick: g.world.tick, courier: { ...p }, droppedPropsNear: props, liveHoldersNear: holders, batches: out };
       }), null, 1));
+      if (process.env.PLAYTEST_MESH_BISECT === '1' && /-t\d+$|checkpoint/.test(name) && Number(name.split('-t').at(-1)) >= Number(process.env.PLAYTEST_MESH_BISECT_MIN_TICK ?? 0)) await (await import('./mesh-bisect')).meshBisect(page, o.out, file.replace(/\.jpg$/, ''));
       // Reveal diagnostics beside each capture (courier, camera, see-through cut placements, foreground state).
       if (process.env.PLAYTEST_REVEAL_AUDIT === '1') writeFileSync(join(o.out, file.replace(/\.jpg$/, '.json')), JSON.stringify(await page.evaluate(() => {
         const g = (window.__SCENE__ as unknown as { game: Game }).game as unknown as { world: Game['world']; clock: { paused: boolean }; view: { districts?: { seeThroughAudit(): unknown }; view: { getState(): unknown }; marker?: import('three/webgpu').Group; courierForeground?: boolean } };
