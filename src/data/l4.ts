@@ -79,9 +79,8 @@ export const l4 = {
     /** Civilians already in the city before the convoy arrives, and the evacuees who step off the buses. */
     residents: { high: 40, low: 20 }, evacuees: { high: 24, low: 12 },
     /** PO 2026-10-13: new infected at the alarm, preserving the previous pressure count without converting evacuees.
-     * PO 2026-11-30 ("L4 initial fight, Reduce nr of Zombies by 33%"): 36 -> 32; the war counts below are scaled by ~0.67. 24 (x0.67) left the
-     * opening cohort too thin: the first attack on a stationary courier came at 20.8 s (L4-07 <= 10 s, G-22 <= 20 s) and low had 32 living
-     * at the first breach (L4-06 >= 40). */
+     * PO 2026-11-30 ("L4 initial fight, Reduce nr of Zombies by 33%"): 36 -> 32; the war counts below are scaled by ~0.67 and the living
+     * caps decide the on-screen count. 24 left the opening too thin (first attack on a standing courier 18-26 s, L4-07 <= 10 s). */
     alarmInfected: { high: 32, low: 32 },
     /** Where the evacuees beyond the eight queue slots wait: two rows between the armory table and the tents, facing the registration. */
     waiting: [5.8, 10].flatMap(z => [-31, -29.5, -28, -24.5, -23, -21.5, -18.5, -17, -15.5].map(x => [x, z] as P)) as readonly P[],
@@ -121,13 +120,11 @@ export const l4 = {
     /** Seconds the streets keep emerging after the line break (collapse). */
     collapseWaveEveryS: 9, collapseWaveSize: 3, collapseCapInfected: 120,
     /** L4-04 (amended 2026-11-02 to retain ≥60 living at first breach): "downed/recoverable bodies excluded from low
-     * living cap". The low tier counts living infected only; a rising body waits for a free living slot and character
-     * room like any admission (SpawnDirector.recoveryRoom), so living + reservations stay ≤ 60 and characters ≤ 100.
-     * PO 2026-11-30 ("Reduce nr of Zombies by 33%"): 160/80 -> 145/60, characters 230/120 -> 215/100. HIGH's cap also holds ~80
-     * recoverable downed bodies during the hold, so 145 cuts the living plaza horde to a mean of ~47 (was 60) with a floor >= 27 between
-     * kills (L4-06); a x0.67 cap (107) left 12-25 living, 135-140 dipped to 17-26.
-     * HIGH keeps false: a recoverable body reserves its slot there, as shipped. */
-    caps: { infected: { high: 145, low: 60 }, characters: { high: 215, low: 100 }, downedExcluded: { high: false, low: true } },
+     * living cap". Both tiers count living infected only (HIGH since PO 2026-11-30); a rising body waits for a free living slot and
+     * character room like any admission (SpawnDirector.recoveryRoom), so living + reservations stay ≤ 64 / 56 and characters ≤ 156 / 96.
+     * PO 2026-11-30 ("L4 initial fight, Reduce nr of Zombies by 33%"): living caps 64 / 56 (peak living was 82 / 80 on main; HIGH used
+     * to count ~80 recoverable downed bodies inside 160). Measured: first breach 52 / 41 living, plaza floor 41 / 31 (L4-06 >= 40 / 27). */
+    caps: { infected: { high: 64, low: 56 }, characters: { high: 156, low: 96 }, downedExcluded: { high: true, low: true } },
     /**
      * PO 10-13: "Let them come from all directios, not in bulk." Each wave adds to every street edge; an edge releases a small group
      * (`group`, seeded) from one of its emergence points (`l4Emergence`, in turn) every `groupEveryS` (seeded), so the infected arrive spread

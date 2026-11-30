@@ -99,9 +99,9 @@ export class LevelFourWar {
   private reserveSlots(): void {
     const ai = this.infected, s = this.s;
     const pockets = s.phase === 'collapse' ? s.pockets.reduce((sum, i) => sum + (this.low ? 3 : 6) - (s.pocketSpawned?.[i] ?? 0), 0) : 0;
-    // Low's opening needs living pressure now. Keep the later street quotas
-    // pending, reserving their capacity once the collapse actually starts.
-    const streets = this.low && s.phase !== 'collapse' ? 0 : this.streetReserve();
+    // A living-only cap (low; high since PO 2026-11-30) needs living pressure now. Keep the later
+    // street quotas pending, reserving their capacity once the collapse actually starts.
+    const streets = ai.director.downedExcluded && s.phase !== 'collapse' ? 0 : this.streetReserve();
     // Hold the next two collapse cohorts during the last defensive line too;
     // otherwise ordinary arrivals fill every character slot before Fall back.
     const collapse = s.phase === 'collapse' || s.phase === 'war' && this.director.current() === 2
@@ -113,7 +113,7 @@ export class LevelFourWar {
     ai.director.pendingTurns = turning;
     // Pending authored cohorts keep their quotas; only free living capacity can
     // be reserved. A recovering body never creates extra low-tier capacity.
-    ai.director.reserved = this.low ? Math.min(wanted, Math.max(0, ai.director.cap - ai.director.count - turning)) : wanted;
+    ai.director.reserved = ai.director.downedExcluded ? Math.min(wanted, Math.max(0, ai.director.cap - ai.director.count - turning)) : wanted;
   }
   /** Slots owed to the first three bodies of each breach. LOW holds these before
    * opening: persistent recovering bodies can otherwise occupy every slot first.
@@ -613,7 +613,11 @@ export class LevelFourWar {
           return (e.transform.x - w!.transform.x) * inward.x + (e.transform.z - w!.transform.z) * inward.z < 0 && this.world.barricades!.withinReach(e, w!);
         });
         if (wall && this.world.barricades!.vault(e, wall)) continue;
-        if (wall && b.breachApproach !== 'vault') {
+        // l4-contact LOW perimeter clause (from the parked l4-door-killzone lane): a body that reached its vault approach but cannot
+        // vault there (the landing is clear for the slot sampler's clearance but not for its own radius) picks another one, else drops it;
+        // before, it stood at the rail for good.
+        const stuck = b.breachApproach === 'vault' && !!b.scripted && dist(e.transform, b.scripted) < .8;
+        if (wall && (b.breachApproach !== 'vault' || stuck)) {
           // Walk along this rail to an actual landing between parked hulls.
           // Crossing at the nearest projected point can put a body in a bus;
           // taking the distant west breach instead makes this short approach
@@ -628,12 +632,14 @@ export class LevelFourWar {
               const pad = (slot.depth ?? .7) / 2 + .7;
               const outside = { x: x - normal.x * pad, z: z - normal.z * pad };
               const landing = { x: x + normal.x * pad, z: z + normal.z * pad };
-              if (!nav.clear(outside.x, outside.z, nav.clearance) || !nav.clear(landing.x, landing.z, nav.clearance)) continue;
+              if (!nav.clear(outside.x, outside.z, nav.clearance) || !nav.clear(landing.x, landing.z, Math.max(nav.clearance, e.combat?.radius ?? 0))
+                || stuck && dist(outside, e.transform) < 1.2) continue;
               const score = dist(e.transform, outside);
               if (score < best) { best = score; approach = outside; }
             }
           }
           if (approach) { b.scripted = approach; b.breachApproach = 'vault'; }
+          else if (stuck) { delete b.scripted; delete b.breachApproach; }
         }
       }
       if ((!nativeArrival && (!l1 || l1.mode !== 'attracted' || !l1.hasGoal || !inside({ x: l1.goalX, z: l1.goalZ }))) || b.scripted || e.health.current <= 0 || inside(e.transform)) continue;
@@ -994,6 +1000,9 @@ export class LevelFourWar {
       if (!id) { s.alarmCursor++; if (s.alarmCursor >= mouths.length * 6) break; continue; }
       ids.push(id); s.emergedIds.push(id); s.origin[id] = mouth.index;
       ai.press(id, 1, world.tick + ticks(30), 40);
+      // PO 2026-11-30 (smaller living cap): the three alarm runners get the breach spearhead's grace (allies engage them only at contact
+      // until their first windup), so the thinner opening still reaches a courier who stands in the camp (L4-07 <= 10 s, G-22).
+      if (spearhead) { const b = world.entities.get(id)!.infected!; b.spearheadUntil = world.tick + ticks(l4.war.spearhead.untilS); if (b.l1) b.l1.search.completeApproach = true; }
       s.alarmPending--; s.alarmCursor++;
     }
     return ids;
@@ -1163,6 +1172,9 @@ export class LevelFourWar {
           // ten-second investigation cutoff stranded the new distant sources.
           const brain = world.entities.get(id)?.infected?.l1;
           if (brain) brain.search.completeApproach = true;
+          // PO 2026-11-30 (smaller living cap): the first three courier-bound bodies of the opening wave get the spearhead grace
+          // (allies engage them only at contact until their first windup), so the thinner opening still reaches her (G-22 <= 20 s).
+          if (!this.low && s.wave === 1 && target?.id === 1 && (s.war0Spear ?? 0) < 3) { s.war0Spear = (s.war0Spear ?? 0) + 1; state.spearheadUntil = tick + ticks(l4.war.spearhead.untilS); }
         }
         // If this mouth became blocked after eligibility was measured, keep
         // the remainder queued and try the next authored mouth this tick.
