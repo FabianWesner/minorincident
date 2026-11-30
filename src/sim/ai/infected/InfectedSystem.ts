@@ -18,17 +18,13 @@ import {
   infectedSpecialMoves,
   infectedSpecialRecoveryTicks,
   type InfectedSpecialMove,
-  infectedDef,
-  l1ReactionS,
-  l1TierSpeed,
   validateInfected,
-  type InfectedSpeedTier,
 } from '../../../data/infected';
 import { l1v2 } from '../../../data/l1v2';
 import { isOutbreakDistrict } from '../../../levels/districts/types';
 import type { DistractionEvent, HumanTarget, HumanTargetQuery } from '../../outbreak/types';
 import { Perception, WorldHumans } from '../Perception';
-import { planSearch, searchPlan, wanderGoal, type L1Brain } from '../Search';
+import { planSearch, wanderGoal, type L1Brain } from '../Search';
 import { Rng } from '../../../core/Rng';
 import { Status } from '../../combat/Status';
 import { combatHeightReachable } from '../../combat/height';
@@ -45,11 +41,12 @@ import { SpawnDirector } from '../SpawnDirector';
 import { NavGrid } from '../NavGrid';
 import type { InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, type InfectedSpawn } from './pool';
-import { provoke, hearNoise, alert, alerted, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './perception';
+import { provoke, hearNoise, alert, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './perception';
 import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, l10HangarBoundary, obstacleOf } from './gates';
 import { updateArchetype, attackObstacle } from './archetypeBrain';
-import { windup, lungeStartRange, lungeRangeM, resolve, barricadeDamage } from './melee';
+import { barricadeDamage } from './melee';
 import { place, depenetrate, down, loseLeg, hitFlock } from './bodies';
+import { configureHumanBrain, updateHuman, perceive, courierStill, l1PrepareForecourt } from './humanBrain';
 import { l1Ticks, hearingReactionTicks, hearingTurnRadS, wideBodyRadius } from './constants';
 export { type InfectedSpawn } from './pool';
 
@@ -342,7 +339,7 @@ export class InfectedSystem {
       if (event.type === 'outbreak.distraction') this.distraction(event);
     });
     if (/^L(?:[1-9]|10)$/.test(world.scenario ?? '') || world.districts?.districts.some(d => isOutbreakDistrict(d.id)))
-      this.configureHumanBrain();
+      configureHumanBrain(this);
     world.events.on('combat.hit', event => {
       if (event.type !== 'combat.hit' || event.amount <= 0) return;
       const target = world.entities.get(event.targetId);
@@ -436,7 +433,7 @@ export class InfectedSystem {
         if (human.hidden || human.health.current <= 0 || human.infection || human.infected) continue;
         if (partyMember(human)) this.approachParty.push(human);
       }
-    this.prepareForecourt(courier.transform);
+    l1PrepareForecourt(this, courier.transform);
     this.barricades.length = 0;
     for (const e of this.world.entities.iterate()) if (e.kind === 'barricade' && e.health.current > 0) this.barricades.push(e);
     if (this.active.length > 20) this.navigation.flow(courier.transform, 1500);
@@ -466,7 +463,7 @@ export class InfectedSystem {
       if (perceiveTargets(this, e, b)) continue;
       if (this.updateSpecial(e)) continue;
       if (roarOrPinHold(this, e, b)) continue;
-      if (b.l1) this.updateL1(e, b, b.l1);
+      if (b.l1) updateHuman(this, e, b, b.l1);
       else updateArchetype(this, e, b);
     }
     settleBodies(this);
@@ -586,90 +583,7 @@ export class InfectedSystem {
   readonly tierCount = { frail: 0, average: 0, athletic: 0 };
   /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
   configureHumanBrain(humans?: HumanTargetQuery): Perception {
-    if (!this.l1) {
-      this.l1 = this.hearing;
-      this.l1Rng = new Rng(this.world.seed, 'infected-l1');
-      for (const tier of ['frail', 'average', 'athletic'] as const) this.tierStart[tier] = this.l1Rng.next();
-    }
-    if (humans) this.l1.humans = humans;
-    return this.l1;
-  }
-  initL1(e: EntitySnapshot, tier: InfectedSpeedTier): void {
-    // Per-tier golden-ratio sequence from a seeded start: jitter is uniform over the run, fixed per entity, and
-    // infected of one tier spawned together never share a speed (no synchronized group).
-    const u = (this.tierStart[tier] + this.tierCount[tier]++ * 0.6180339887498949) % 1,
-      rng = this.l1Rng!;
-    const brain: L1Brain = e.infected!.l1 ?? {
-      mode: 'wander',
-      tier,
-      runSpeed: 0,
-      wanderSpeed: 0,
-      targetId: 0,
-      seenX: 0,
-      seenZ: 0,
-      seenTick: 0,
-      headingX: 0,
-      headingZ: 0,
-      looking: false,
-      lookYaw: 0,
-      pauseUntil: 0,
-      goalX: 0,
-      goalZ: 0,
-      hasGoal: false,
-      search: searchPlan(),
-      episodes: 0,
-      distractionId: 0,
-      biteTargetId: 0,
-      direct: false,
-      directTick: -1,
-      directX: 0,
-      directZ: 0,
-      homeX: 0,
-      homeZ: 0,
-      cueUntil: 0,
-      cueYaw: 0,
-      cueSource: 0,
-      stuckX: 0,
-      stuckZ: 0,
-      stuckTick: 0,
-      stuckCount: 0,
-      ignoreId: 0,
-      ignoreUntil: 0,
-    };
-    const [low, high] = l1v2.infected.wanderSpeed;
-    Object.assign(brain, {
-      mode: 'wander',
-      hearingUntil: 0,
-      leashM: 0,
-      tier,
-      runSpeed: l1TierSpeed(tier, u),
-      reaction: Math.round(l1ReactionS(u) * 60),
-      wanderSpeed: low + rng.next() * (high - low),
-      targetId: 0,
-      headingX: 0,
-      headingZ: 0,
-      looking: true,
-      lookYaw: e.transform.yaw,
-      pauseUntil: this.world.tick + 20 + Math.floor(rng.next() * 40),
-      hasGoal: false,
-      episodes: 0,
-      distractionId: 0,
-      biteTargetId: 0,
-      directTick: -1,
-      homeX: e.transform.x,
-      homeZ: e.transform.z,
-      cueUntil: 0,
-      stuckTick: this.world.tick,
-      stuckCount: 0,
-      ignoreId: 0,
-      ignoreUntil: 0,
-      routeAt: 0,
-      escapeUntil: 0,
-    });
-    brain.search.until = 0;
-    e.infected!.l1 = brain;
-    e.infected!.speed = brain.runSpeed;
-    e.infected!.state = 'wander';
+    return configureHumanBrain(this, humans);
   }
 
   /** Infected currently holding `civilianId` in a bite grab, or 0. Lane D freezes the victim while this is set. */
@@ -809,323 +723,7 @@ export class InfectedSystem {
       this.goTo(e.id, event.position, event.until + l1Ticks(low + rng.next() * (high - low)), event.id);
     }
   }
-  updateL1(e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
-    const tick = this.world.tick;
-    if (Status.stunned(e, tick)) {
-      if (brain.mode === 'bite') this.endBite(e, b, brain, false);
-      if (b.state === 'attack') {
-        b.state = 'chase';
-        e.combat!.attacking = false;
-      }
-      return;
-    }
-    // Respawn's cleared ring lasts for the full pause. Forecourt diversion and
-    // noticing another human must not replace that pause with a new approach.
-    if (this.world.scenario === 'L1' && brain.ignoreId === 1 && tick < brain.ignoreUntil && tick < brain.pauseUntil) {
-      this.look(e, brain);
-      return;
-    }
-    if (this.divertFromForecourt(e, b, brain)) return;
-    if (b.state === 'attack') {
-      // Keep the approach moving during a visible warning. Planted windups
-      // give a moving courier a free head start on every attack cycle.
-      if (b.special === 'lunge' && !b.targetId && brain.targetId === 1 && tick < b.until) {
-        const target = this.world.entities.get(1)!;
-        if (this.l1!.lineOfSight(e.transform, target.transform)) {
-          this.steerL1(e, brain, target.transform, brain.runSpeed, true, true);
-          place(this, e);
-        }
-      }
-      const serviceGate = this.world.entities.get(b.targetId)?.archetype === 'l6.service-gate';
-      if (tick >= b.until && ((this.struck = 0), resolve(this, e))) {
-        // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
-        // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
-        if (!serviceGate && b.special === 'lunge' && this.struck !== e.id && brain.targetId === 1) {
-          const p = this.world.entities.get(1)!.transform;
-          brain.pauseUntil = tick + 30;
-          brain.looking = true;
-          brain.lookYaw = -Math.atan2(p.z - e.transform.z, p.x - e.transform.x);
-        }
-        b.state = 'chase';
-        b.cooldown = Math.max(
-          b.cooldown,
-          tick + (serviceGate ? 60 : Math.max(0, l1Ticks(l1v2.infected.attackCycleS) - Math.ceil(infectedDef(e.archetype).windup * 60))),
-        );
-        e.combat!.attacking = false;
-        // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
-        const m = e.locomotion,
-          v = m ? Math.hypot(m.vx, m.vz) : 0;
-        if (m && v > 2.5) {
-          m.vx *= 2.5 / v;
-          m.vz *= 2.5 / v;
-          m.ax = m.az = 0;
-        }
-      }
-      return;
-    }
-    // Metro gates stop a remembered pursuit or an assigned entrance approach.
-    // Use the last sighting/assigned point, never a hidden human's live position.
-    const metroApproach = brain.mode === 'attracted' && brain.hasGoal;
-    if (
-      this.world.missions?.state.l6 &&
-      (brain.seenTick > 0 || metroApproach) &&
-      (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')
-    ) {
-      const obstacle = this.world.barricades!.attackTarget(
-        e,
-        metroApproach ? { x: brain.search.originX, z: brain.search.originZ } : { x: brain.seenX, z: brain.seenZ },
-      );
-      if (obstacle?.archetype === 'l6.service-gate') {
-        if (!this.world.barricades!.withinReach(e, obstacle))
-          this.steerL1(e, brain, this.world.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
-        else if (tick >= b.cooldown) {
-          windup(this, e, obstacle);
-          b.targetId = obstacle.id;
-        }
-        place(this, e);
-        return;
-      }
-    }
-    if (brain.mode === 'bite') {
-      this.updateBite(e, b, brain);
-      return;
-    }
-    if (brain.cueUntil > 0) {
-      this.herdTurn(e, b, brain);
-      place(this, e);
-      return;
-    }
-    if ((tick + e.id) % l1Ticks(l1v2.infected.targetReevalS) === 0) this.perceive(e, b, brain);
-    if (brain.mode === 'chase') this.chaseL1(e, b, brain);
-    else if (brain.mode === 'attracted') this.attractedL1(e, b, brain);
-    else if (brain.mode === 'search') this.searchL1(e, b, brain);
-    else this.wanderL1(e, brain);
-    place(this, e);
-  }
-  /** PO 10-15 #4b: while the courier is at the garage (bat pickup) only the nearest `maxPursuers` infected may pursue her.
-   * Recomputed from live positions every tick (also after a checkpoint restore); the rest are handled in `divertFromForecourt`.
-   * Beyond the garage radius everyone resumes normal pursuit and combat. */
-  prepareForecourt(player: { x: number; z: number }): void {
-    this.forecourt = null;
-    this.forecourtPursuers.clear();
-    if (this.world.scenario !== 'L1') return;
-    const district = this.world.districts?.districts[0],
-      anchor = district?.layout.anchors['garage-door']?.position;
-    if (!district || !anchor) return;
-    const garage = { x: anchor[0] + district.origin[0], z: anchor[2] + district.origin[1] };
-    if (Math.hypot(player.x - garage.x, player.z - garage.z) > l1v2.forecourt.playerRadiusM) return;
-    this.forecourt = garage;
-    const cfg = l1v2.forecourt;
-    const nearby = this.active.filter(
-      e =>
-        e.health.current > 0 &&
-        e.infected?.l1 &&
-        !e.emerging &&
-        !e.infectionRise &&
-        Math.hypot(e.transform.x - garage.x, e.transform.z - garage.z) < cfg.divertRadiusM,
-    );
-    nearby.sort(
-      (a, b) =>
-        Math.hypot(a.transform.x - player.x, a.transform.z - player.z) - Math.hypot(b.transform.x - player.x, b.transform.z - player.z) ||
-        a.id - b.id,
-    );
-    for (const e of nearby.slice(0, cfg.maxPursuers)) this.forecourtPursuers.add(e.id);
-  }
-  /** The excess lose the courier while she is at the bat, like after a respawn. Those already on their way to her wait `holdM` behind the
-   * garage, on the side away from her route to the fire station (a hold ring around her pinned her in; a diversion to the street groups
-   * or leaving them where they stood put the pack on her route: complete bot 16 deaths, 464 s). Street wanderers keep their block.
-   * Everyone notices her normally again once she is beyond `playerRadiusM`. Population and speeds are untouched. */
-  divertFromForecourt(e: EntitySnapshot, b: InfectedState, brain: L1Brain): boolean {
-    const garage = this.forecourt,
-      cfg = l1v2.forecourt;
-    if (!garage || this.forecourtPursuers.has(e.id)) return false;
-    const houseIds = this.world.missions?.state.l1?.house?.ids,
-      residentIndex = houseIds?.indexOf(e.id) ?? -1;
-    const resident = residentIndex >= 0;
-    const away = Math.hypot(e.transform.x - garage.x, e.transform.z - garage.z);
-    if (!resident && away >= cfg.divertRadiusM) return false;
-    // Keep systemic street fights. Only courier pursuit and approaches into the apron are rerouted.
-    if (!resident && brain.targetId > 1 && (brain.mode === 'chase' || brain.mode === 'bite') && away > cfg.playerRadiusM) return false;
-    const tick = this.world.tick;
-    brain.ignoreId = 1;
-    brain.ignoreUntil = tick + 90;
-    if (!resident && brain.mode === 'wander') return false;
-    if (resident && brain.mode === 'bite') this.endBite(e, b, brain, false);
-    brain.targetId = 0;
-    brain.cueUntil = 0;
-    brain.biteTargetId = 0;
-    brain.looking = false;
-    brain.pauseUntil = 0;
-    b.targetId = 0;
-    b.grabUntil = 0;
-    e.combat!.attacking = false;
-    const station = this.world.missions?.def.anchors['fire-bay-trigger'];
-    const bx = station ? garage.x - station.x : 1,
-      bz = station ? garage.z - station.z : 0,
-      bl = Math.hypot(bx, bz) || 1;
-    // Each resident needs its own waiting place: modulo slots stacked up to
-    // three bodies on one goal and separation pushed them inside the hold line.
-    const side = (resident ? residentIndex - (l1v2.house.count - 1) / 2 : (e.id % 7) - 3) * 2.5;
-    let cell = this.nav.nearestCell(
-      garage.x + (bx / bl) * cfg.holdM - (bz / bl) * side,
-      garage.z + (bz / bl) * cfg.holdM + (bx / bl) * side,
-      e.combat!.radius,
-    );
-    if (resident) {
-      // Leave room for the arrival tolerance and nav-cell snap so the actual
-      // waiting body stays at least holdM back, including two-body separation.
-      const margin = 0.5 + this.nav.cellSize + e.combat!.radius * 2;
-      for (let hold = cfg.holdM + margin; hold < cfg.divertRadiusM; hold += 0.5) {
-        cell = this.nav.nearestCell(
-          garage.x + (bx / bl) * hold - (bz / bl) * side,
-          garage.z + (bz / bl) * hold + (bx / bl) * side,
-          e.combat!.radius,
-        );
-        if (cell >= 0 && Math.hypot(this.nav.x(cell) - garage.x, this.nav.z(cell) - garage.z) >= cfg.holdM + margin) break;
-        cell = -1;
-      }
-    }
-    if (cell < 0) {
-      brain.mode = 'wander';
-      brain.hasGoal = false;
-      b.state = 'wander';
-      return false;
-    }
-    brain.mode = 'attracted';
-    brain.goalX = this.nav.x(cell);
-    brain.goalZ = this.nav.z(cell);
-    brain.hasGoal = true;
-    brain.search.until = tick + 90;
-    b.state = 'attracted';
-    if (resident) {
-      // The authored waiting residents keep this assignment through civilian
-      // sightings; ordinary perception resumes when the courier leaves.
-      if (Math.hypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z) > 0.5)
-        this.steerL1(e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * 0.85);
-      else this.look(e, brain);
-      place(this, e);
-      return true;
-    }
-    return false;
-  }
-  /** Re-evaluates the closest visible human (0.25 s cadence); losing every human while chasing starts a search. */
-  perceive(e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
-    // Metro arrivals must enter the defence before selecting seated bystanders.
-    // The courier and following party can still interrupt via noticeDuringApproach.
-    if (
-      brain.mode === 'attracted' &&
-      brain.search.completeApproach &&
-      (this.world.scenario === 'L6' ||
-        ((this.world.scenario === 'L3' || this.world.scenario === 'L4' || (this.world.scenario === 'L8' && brain.focusBiasM === 30)) &&
-          brain.focusId === 1 &&
-          this.world.tick < (brain.focusUntil ?? 0)))
-    )
-      return;
-    const seen = this.l1!.closest(e, brain.mode === 'chase' ? brain.targetId : 0, this.world.tick < brain.ignoreUntil ? brain.ignoreId : 0);
-    if (seen && this.sight(e, b, brain, seen)) return;
-    if (brain.mode === 'chase') this.startSearch(b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
-    else this.herdCue(e, brain);
-  }
-  /**
-   * Herd cue (PO request 2026-10-07): an infected that SEES another infected chasing or biting (cone + LOS) snaps toward
-   * the attacker's running direction (~0.3 s), then looks again; with no human in view it follows that heading for a
-   * few seconds. Sight only: the cue is a visible attacker, so chains propagate naturally.
-   */
-  herdCue(e: EntitySnapshot, brain: L1Brain): void {
-    // A visible victim may interrupt an approach; another infected's heading must not erase its authored destination.
-    if (brain.mode === 'attracted' && brain.search.completeApproach) return;
-    this.query.x = e.transform.x;
-    this.query.z = e.transform.z;
-    this.query.r = this.l1!.rangeM;
-    this.world.spatial.query(this.query, this.neighbors, false);
-    // Sort only potential cues, retaining the original lowest-ID visible choice.
-    let count = 0;
-    for (const id of this.neighbors) {
-      const other = this.world.entities.get(id),
-        ob = other?.infected?.l1;
-      if (
-        other &&
-        other !== e &&
-        ob &&
-        other.health.current > 0 &&
-        (ob.mode === 'chase' || ob.mode === 'bite' || other.infected!.state === 'attack')
-      )
-        this.neighbors[count++] = id;
-    }
-    this.neighbors.length = count;
-    this.neighbors.sort((a, b) => a - b);
-    for (const id of this.neighbors) {
-      const other = this.world.entities.get(id),
-        ob = other?.infected?.l1;
-      if (
-        !other ||
-        other === e ||
-        !ob ||
-        other.health.current <= 0 ||
-        (ob.mode !== 'chase' && ob.mode !== 'bite' && other.infected!.state !== 'attack')
-      )
-        continue;
-      if (!this.l1!.sees(e, other.transform)) continue;
-      const v = other.locomotion,
-        speed = v ? Math.hypot(v.vx, v.vz) : 0;
-      brain.cueYaw = speed > 0.3 ? -Math.atan2(v!.vz, v!.vx) : other.transform.yaw;
-      brain.cueUntil = this.world.tick + 24;
-      brain.cueSource = other.id;
-      brain.looking = true;
-      brain.lookYaw = brain.cueYaw;
-      return;
-    }
-  }
-  herdTurn(e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
-    const tick = this.world.tick,
-      delta = Math.atan2(Math.sin(brain.cueYaw - e.transform.yaw), Math.cos(brain.cueYaw - e.transform.yaw)),
-      step = 10 / 60;
-    e.transform.yaw += Math.abs(delta) <= step ? delta : Math.sign(delta) * step;
-    if (Math.abs(delta) > step && tick < brain.cueUntil) return;
-    brain.cueUntil = 0;
-    const seen = this.l1!.closest(e, 0, this.world.tick < brain.ignoreUntil ? brain.ignoreId : 0);
-    if (seen && this.sight(e, b, brain, seen)) return;
-    if (brain.distractionId !== 0) return; // a car alarm outranks a cue that showed no human (visible human > distraction > wander)
-    const rng = this.l1Rng!,
-      run = 8 + rng.next() * 4,
-      fx = Math.cos(brain.cueYaw),
-      fz = -Math.sin(brain.cueYaw);
-    this.goTo(e.id, { x: e.transform.x + fx * run, z: e.transform.z + fz * run }, tick + l1Ticks(2 + rng.next()), 0);
-  }
-  sight(e: EntitySnapshot, b: InfectedState, brain: L1Brain, seen: HumanTarget): boolean {
-    const tick = this.world.tick,
-      heard = !this.l1!.sees(e, seen.position);
-    if (brain.mode === 'chase' && brain.targetId === seen.id) {
-      const dx = seen.position.x - brain.seenX,
-        dz = seen.position.z - brain.seenZ,
-        d = Math.hypot(dx, dz);
-      if (d > 0.05) {
-        brain.headingX = dx / d;
-        brain.headingZ = dz / d;
-      }
-    } else {
-      // A fresh sighting from calm: a brief readable "notice" beat (stop, snap toward the human), then the run.
-      // Searching infected are already hunting and re-acquire without it.
-      const reacting = brain.mode === 'wander' || (brain.mode === 'search' && brain.distractionId !== 0) || brain.mode === 'attracted';
-      if (reacting) {
-        brain.pauseUntil = tick + (heard ? hearingReactionTicks : 12 + (brain.reaction ?? 0));
-        brain.looking = true;
-        brain.lookYaw = -Math.atan2(seen.position.z - e.transform.z, seen.position.x - e.transform.x);
-      }
-      brain.hearingUntil = heard && reacting ? tick + hearingReactionTicks : 0;
-      brain.headingX = brain.headingZ = 0;
-      brain.distractionId = 0;
-      brain.cueUntil = 0;
-      alerted(this, e, seen.id, heard ? 'hearing' : 'sight');
-    }
-    brain.mode = 'chase';
-    b.state = 'chase';
-    brain.targetId = seen.id;
-    brain.seenX = seen.position.x;
-    brain.seenZ = seen.position.z;
-    brain.seenTick = tick;
-    return true;
-  }
+
   startSearch(b: InfectedState, brain: L1Brain, origin: { x: number; z: number }, heading: { x: number; z: number }): void {
     const [low, high] = l1v2.infected.search.durationS,
       rng = this.l1Rng!;
@@ -1137,121 +735,7 @@ export class InfectedSystem {
     brain.pauseUntil = 0;
     brain.episodes++;
   }
-  chaseL1(e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
-    const target = this.l1!.humans.get(brain.targetId);
-    if (!target) {
-      this.startSearch(b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
-      return;
-    }
-    if (this.world.tick < brain.pauseUntil) {
-      this.look(e, brain);
-      return;
-    }
-    brain.looking = false;
-    const victim = this.world.entities.get(target.id);
-    if (victim && !combatHeightReachable(e, victim)) {
-      this.seek(e, victim.transform, brain.runSpeed);
-      return;
-    }
-    const distance = Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z);
-    let lunge = lungeRangeM();
-    if (target.kind === 'player') {
-      lunge = lungeStartRange(this, e, this.world.entities.get(target.id)!, lunge);
-      // Strike with clear sight, or at arm's reach even past a thin post/lamp (PO-QA #13: no frozen stand-off).
-      const strikable = this.l1!.lineOfSight(e.transform, target.position) || distance <= 1.6;
-      if (distance <= lunge && this.world.tick >= b.cooldown && strikable) {
-        b.combo = 0;
-        windup(this, e);
-        return;
-      }
-      // QA2-04: hold at arm's reach between swings instead of walking into the courier's body.
-      if (distance < Math.min(lunge, Math.max(1.3, infectedContactDistance(e.combat!.radius))) && strikable) {
-        brain.stuckTick = this.world.tick;
-        brain.stuckX = e.transform.x;
-        brain.stuckZ = e.transform.z;
-        e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
-        return;
-      }
-      // L4 (l4-collapse-2: "corpse heaps around a camping courier"): around a courier standing still the chasers take a slot on a ring
-      // (per id, at most ~90 degrees around from where they come) instead of queueing behind the first one; past the first eight closer
-      // chasers a body waits on an outer ring (1.1 m further out per eight) rather than pressing into a mound. The strike rule is unchanged.
-      if (distance > 1.7 && distance < 7 && this.world.missions?.state.l4 && this.courierStill()) {
-        let ahead = 0;
-        const d2 = distance * distance;
-        for (const o of this.active)
-          if (
-            o !== e &&
-            o.health.current > 0 &&
-            o.infected?.l1?.targetId === 1 &&
-            (o.transform.x - target.position.x) ** 2 + (o.transform.z - target.position.z) ** 2 < d2
-          )
-            ahead++;
-        const ring = Math.min(4.7, 1.4 + 1.1 * Math.floor(ahead / 8));
-        const slot = (e.id * 2.399963) % (Math.PI * 2),
-          bearing = Math.atan2(e.transform.z - target.position.z, e.transform.x - target.position.x);
-        const a = bearing + Math.max(-1.6, Math.min(1.6, Math.atan2(Math.sin(slot - bearing), Math.cos(slot - bearing))));
-        this.ringPoint.x = target.position.x + Math.cos(a) * ring;
-        this.ringPoint.z = target.position.z + Math.sin(a) * ring;
-        if (ring > 1.4 && Math.abs(distance - ring) < 0.5) {
-          e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
-          return;
-        }
-        if (this.infectedNav.clear(this.ringPoint.x, this.ringPoint.z, e.combat!.radius)) {
-          this.steerL1(e, brain, this.ringPoint, brain.runSpeed, true, true);
-          return;
-        }
-      }
-      this.steerL1(e, brain, target.position, brain.runSpeed, true, true);
-      // L3 has a short retreat lunge. Resolve reaching it during this
-      // move before crowd separation can push the runner outside it again.
-      if (
-        this.world.scenario === 'L3' &&
-        (this.director.tier === 'high' || (this.world.missions?.state.l3?.segment ?? -1) >= 1) &&
-        this.world.tick >= b.cooldown &&
-        Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
-        (this.l1!.lineOfSight(e.transform, target.position) ||
-          Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= 1.6)
-      ) {
-        b.combo = 0;
-        windup(this, e);
-      }
-      return;
-    }
-    // Civilians: runner lunge burst inside 2.5 m, then grab on contact.
-    const contact = e.combat!.radius + (this.world.entities.get(target.id)?.combat?.radius ?? 0.35) + 0.3;
-    const victimEntity = this.world.entities.get(target.id);
-    if (
-      distance <= contact &&
-      victimEntity &&
-      combatHeightReachable(e, victimEntity) &&
-      this.l1!.lineOfSight(e.transform, target.position)
-    ) {
-      // PO 2026-11-10 (option B): on a following L3 squad officer the infected also land their normal melee hit, not only bites.
-      if (this.isL3Officer(target.id) && ((e.id + ((this.world.tick / 120) | 0)) & 1) === 0) {
-        e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
-        if (this.world.tick >= b.cooldown) {
-          b.combo = 0;
-          windup(this, e, victimEntity);
-        }
-        return;
-      }
-      this.startBite(e, b, brain, target);
-      return;
-    }
-    this.steerL1(e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
-    // L4 high resolves contact reached during this move. Separation runs afterward;
-    // checking only before steering can leave a moving human just outside the
-    // grab boundary on every tick, despite the runner reaching it each time.
-    if (
-      this.world.scenario === 'L4' &&
-      this.director.tier === 'high' &&
-      Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= contact &&
-      victimEntity &&
-      combatHeightReachable(e, victimEntity) &&
-      this.l1!.lineOfSight(e.transform, target.position)
-    )
-      this.startBite(e, b, brain, target);
-  }
+
   /** PO 2026-11-07 ("The police crew that should follow me has zero chance to survive"): like the L7 evacuees (r5-l7), a bite on
    * a following L3 squad officer costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
   isL3Officer(id: number): boolean {
@@ -1374,7 +858,7 @@ export class InfectedSystem {
     brain.looking = true;
     brain.lookYaw = e.transform.yaw + Math.PI * 0.6;
     brain.pauseUntil = tick + (bitten ? 30 : 24);
-    this.perceive(e, b, brain);
+    perceive(this, e, b, brain);
   }
   attractedL1(e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
     const s = brain.search,
@@ -2592,14 +2076,7 @@ export class InfectedSystem {
    * shared flow field when chasing the survivor in a crowd. `pursue` keeps full speed onto a moving human.
    */
   readonly ringPoint = { x: 0, z: 0 };
-  /** The courier moved less than 1 m/s this tick. */
-  courierStill(): boolean {
-    // AI runs before physics, after previousPlayer has been reset to the current
-    // pose. Compare the collision-resolved step prepared by the controller;
-    // comparing those two poses here labels every moving courier stationary.
-    const step = this.world.player?.locomotion.displacement;
-    return !!step && Math.hypot(step.x, step.z) * 60 < 1;
-  }
+
   steerL1(e: EntitySnapshot, brain: L1Brain, goal: { x: number; z: number }, speed: number, survivor = false, pursue = false): void {
     const b = e.infected!,
       tick = this.world.tick,
@@ -2685,7 +2162,7 @@ export class InfectedSystem {
     // rings. Noise investigations otherwise cut through the ring without using
     // the chaser slots, bunching against her while still heading for the army.
     const l4Phase = this.world.missions?.state.l4?.phase;
-    if (!survivor && (l4Phase === 'war' || l4Phase === 'collapse') && this.courierStill()) {
+    if (!survivor && (l4Phase === 'war' || l4Phase === 'collapse') && courierStill(this)) {
       const p = this.world.entities.get(1)!.transform,
         dx = x - e.transform.x,
         dz = z - e.transform.z,

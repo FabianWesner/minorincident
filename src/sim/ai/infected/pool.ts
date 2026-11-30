@@ -15,6 +15,7 @@ import { l3 } from '../../../data/l3';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypeFor, alphaTypes, type AlphaType } from '../../../data/alphaTypes';
 import type { InfectedState } from '../types';
+import { initHumanBrain, perceive } from './humanBrain';
 import type { InfectedSystem } from './InfectedSystem';
 
 export interface InfectedSpawn {
@@ -208,7 +209,7 @@ export function spawn(
     entity.infected!.birdPositions[bird * 3 + 2] = position.z + Math.sin(bird * 2.399963) * 2;
   }
   if (id === 'infected.crow') entity.health.current = entity.health.max = entity.infected!.birds * INFECTED_TOUGHNESS;
-  if (sys.l1 && def.special === 'lunge') sys.initL1(entity, opts.tier ?? l1SpeedTier(entity.infected!.variant));
+  if (sys.l1 && def.special === 'lunge') initHumanBrain(sys, entity, opts.tier ?? l1SpeedTier(entity.infected!.variant));
   else delete entity.infected!.l1;
   sys.world.entities.adopt(entity);
   if (
@@ -254,7 +255,7 @@ export function spawn(
     !entity.pendingAdmission &&
     (entity.transform.x !== requestedX || entity.transform.z !== requestedZ)
   )
-    sys.perceive(entity, entity.infected!, entity.infected!.l1);
+    perceive(sys, entity, entity.infected!, entity.infected!.l1);
   return entity.id;
 }
 export function release(sys: InfectedSystem, entity: EntitySnapshot): void {
