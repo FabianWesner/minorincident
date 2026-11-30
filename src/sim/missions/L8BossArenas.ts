@@ -368,8 +368,6 @@ export class L8BossArenas {
         return true;
       }
     }
-    if (boss.raid && boss.traversal) { this.traverseStep(e); return true; }
-    if (boss.raid?.back) delete boss.raid;
     if (arena.id === 'gorilla' && boss.traversal) { this.traverseStep(e); return true; }
     if (arena.id === 'gorilla' && boss.ledgeThrow) {
       // The rock shelf top is at y=3; place the body's centre above it,
@@ -443,7 +441,6 @@ export class L8BossArenas {
     if (arena.id === 'lion' && w.tick < boss.exposedUntil && !b.specialAttack) return true;
     if (b.specialAttack?.move === 'gorilla.roar' && b.specialAttack.stage === 'telegraph' && boss.displayHp !== undefined && e.health.current < boss.displayHp) { arena.counters++; boss.enraged = false; this.recover(e, 150); this.announce('Chest beat interrupted — punish the stagger!'); return true; }
     if (b.specialAttack) { this.advanceMove(e, arena); return true; }
-    if (boss.raid) { this.raidStep(e, arena); return true; }
     if (arena.id === 'gorilla' && this.gorillaCover(e, arena, p)) return true;
     // L8-11: after a gorilla hit lands she gets 2.5 s before its next move starts (probe: throw then pound 1.5 s later, two pounds
     // 1.7 s apart, three ledge throws at 1.7 s; 3 low deaths). It prowls (or holds its shelf) meanwhile.
@@ -635,7 +632,6 @@ export class L8BossArenas {
         return { bird, length, clear };
       }).sort((a, b) => b.clear / b.length - a.clear / a.length || a.length - b.length);
       for (const { bird } of lanes.slice(0, 3)) this.start(bird, 'flamingo.dive', 36, 15, 1.1);
-      if (arena.cycle % 2 === 1) this.launchRaid(arena, lanes.slice(3).map(l => l.bird));
     }
     else if (arena.id === 'zebra') {
       const side = arena.cycle % 2 ? 1 : -1, predicted = this.predict(e, 2.2, arena);
@@ -668,53 +664,12 @@ export class L8BossArenas {
       else if (pillar) e.infected!.arenaBoss!.smashId = pillar.id;
       else e.infected!.arenaBoss!.approach = 'gorilla.pound';
     } else {
-      // PO 2026-11-30 ('They should do more, eg attacking my survivors while I fight'): every other cycle one monkey climbs out
-      // over the fence at the waiting group.
-      const raider = arena.cycle % 2 === 0 ? this.launchRaid(arena, live.filter(m => !m.infected!.arenaBoss!.roof && !m.infected!.arenaBoss!.traversal && ![2, 5, 6].includes(m.infected!.arenaBoss!.slot) && !m.infected!.specialAttack)) : undefined;
       for (const member of live) {
-      if (member === raider || member.infected!.arenaBoss!.raid || member.infected!.arenaBoss!.roof || member.infected!.arenaBoss!.traversal || member.infected!.arenaBoss!.slot === 6 && arena.phase < 2) continue;
+      if (member.infected!.arenaBoss!.roof || member.infected!.arenaBoss!.traversal || member.infected!.arenaBoss!.slot === 6 && arena.phase < 2) continue;
       if ((arena.cycle + member.id) % 3 === 0) this.scavenge(member);
       else this.start(member, 'monkey.grab', 48 + member.infected!.arenaBoss!.slot * 2, 10, .8);
       }
     }
-  }
-  /** PO 2026-11-30: the waiting survivors (outside the entry gate) are fair game for the flock and the pack. One animal at a time
-   * leaps/flies over the fence at the nearest waiting member, attacks it (8 HP per second) for up to 8 s, then returns over the
-   * fence. Outside the cage it is an ordinary target for her and for the soldiers. */
-  private launchRaid(arena: L8ArenaState, candidates: EntitySnapshot[]): EntitySnapshot | undefined {
-    const w = this.w, stage = l8Route.find(r => r.id === arena.id)!, gate = stage.entry;
-    if (!gate || arena.phase < 1 || arena.phase > 2) return undefined;
-    if (arena.ids.some(id => !!w.entities.get(id)?.infected?.arenaBoss?.raid)) return undefined;
-    const group = this.mission.l8!.followers().filter(f => f.health.current > 0 && !f.infected && !f.infection && f.passengerOf === undefined && !inRect(f.transform, stage.zone) && distance(f.transform, gate) <= 14);
-    if (!group.length) return undefined;
-    const raider = candidates.filter(c => !c.infected!.specialAttack && !c.infected!.arenaBoss!.raid).sort((a, b) => distance(a.transform, gate) - distance(b.transform, gate) || a.id - b.id)[0];
-    if (!raider) return undefined;
-    const target = group.sort((a, b) => distance(a.transform, gate) - distance(b.transform, gate) || a.id - b.id)[0];
-    const dx = gate.x - target.transform.x, dz = gate.z - target.transform.z, d = Math.hypot(dx, dz) || 1;
-    const land = { x: target.transform.x + dx / d * 1.2, z: target.transform.z + dz / d * 1.2 };
-    if (inRect(land, stage.zone) || !w.infected!.nav.clear(land.x, land.z, .35)) return undefined;
-    raider.infected!.arenaBoss!.raid = { targetId: target.id, until: w.tick + 90 + 480, nextBite: w.tick + 90 + 20, back: false };
-    raider.infected!.path.length = 0; raider.infected!.goal = -1;
-    this.traverse(raider, { x: land.x, y: raider.transform.y, z: land.z }, false);
-    w.events.emit({ type: 'mission.signal', tick: w.tick, name: `l8.arena.${arena.id}.raid`, actorId: raider.id });
-    this.announce(arena.id === 'flamingo' ? 'A flamingo flies over the fence at your group!' : 'A monkey climbs out at your group!');
-    return raider;
-  }
-  private raidStep(e: EntitySnapshot, arena: L8ArenaState): void {
-    const w = this.w, boss = e.infected!.arenaBoss!, r = boss.raid!, target = w.entities.get(r.targetId);
-    const stage = l8Route.find(s => s.id === arena.id)!, gate = stage.entry!;
-    if (!target || target.health.current <= 0 || target.infected || target.infection || target.passengerOf !== undefined || w.tick >= r.until || arena.phase === 3) {
-      const cx = (stage.zone.x0 + stage.zone.x1) / 2 - gate.x, cz = (stage.zone.z0 + stage.zone.z1) / 2 - gate.z, cd = Math.hypot(cx, cz) || 1;
-      r.back = true; this.traverse(e, { x: gate.x + cx / cd * 4, y: e.transform.y, z: gate.z + cz / cd * 4 }, false); return;
-    }
-    const d = distance(e.transform, target.transform);
-    if (d > 1.3) { this.walk(e, target.transform, arena.id === 'flamingo' ? 6 : 7); return; }
-    e.transform.yaw = -Math.atan2(target.transform.z - e.transform.z, target.transform.x - e.transform.x);
-    if (w.tick < r.nextBite) return;
-    r.nextBite = w.tick + 60;
-    const attackId = w.infected!.arenaAttackId();
-    const amount = w.combat!.damage.apply({ sourceId: e.id, targetId: target.id, attackId, actionId: `infected.${arena.id}.raid`, origin: e.transform, direction: { x: (target.transform.x - e.transform.x) / (d || 1), z: (target.transform.z - e.transform.z) / (d || 1) }, base: 8, multiplier: 1, type: 'melee', knockback: 0, stagger: .3 });
-    w.events.emit({ type: 'infected.attack', tick: w.tick, sourceId: e.id, targetId: target.id, attackId, special: `${arena.id}.raid`, amount });
   }
   private hunt(e: EntitySnapshot, flank: boolean): void {
     const p = this.w.entities.get(1)!.transform;
