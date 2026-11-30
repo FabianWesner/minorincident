@@ -1,0 +1,53 @@
+# Cleanup program (PO 2026-11-30)
+
+PO goal: stop feature work and get the core code right. Resolve every audit finding (all four phases), with
+separation of concerns, no logical duplication, no level-specific logic outside the level's own package, and every
+piece of code where an agent would expect it. Everything is tested and verified; Opus reviewers re-audit after changes
+and the program does not end while major findings remain.
+
+Audit sources (read before any lane): `docs/process/audit-2026-11-30/{sim-core,render-qa,missions}.md`.
+
+## Target layout (package principles)
+
+Dependencies point one way: `levels/* → sim/* → core`. Shared packages never import a level package.
+
+```
+src/core/            engine-agnostic: math, rng, event bus, timers (registered), ids, small helpers (dist, ticks)
+src/sim/world/       SimWorld, EntityStore (restoreEpoch), SolidRegistry, NavSet (all grids, one blocker fan-out)
+src/sim/ai/          infected: pool/spawn, human brain, archetype brain, perception, specials, bites, routing
+src/sim/steering/    ONE move-to-target core (path cache, back-off, stuck detection, pocket escape), Unstick service
+src/sim/followers/   ONE follower controller (slot provider, pace, catch-up, rejoin) used by survivors, squads, escorts, corgi
+src/sim/population/  PopulationBudget (named reservations; the only cap arithmetic)
+src/sim/vehicles/    vehicles + ONE boarding service (queue, cadence, stragglers, HUD status)
+src/sim/missions/    mission engine: LevelController interface, registry, objectives, checkpoints, encounter kit
+src/levels/L1..L10/  everything level-specific: controller, rules (LevelRules), data, set pieces/hooks, presentation, views
+src/render/, src/ui/ shared views; read only LevelPresentation + registered level views; EntityCache for id-keyed state
+tools/qa/gate/       `npm run gate` (single checked-in gate, JSON summary, real exit codes)
+tools/qa/accept/     ONE observer + ONE evaluator, targets from `acceptance/targets.ts`, per-level receipt hashes
+```
+
+Lint guards (ratchet: may only go down): `scenario ===`/level literals and `data/lN`/`levels/*` imports are
+forbidden in shared folders; `max-lines-per-function`; Prettier formatting.
+
+## Verification rules (every lane)
+
+- Behaviour-neutral steps (phases 1, 2): `npx tsx tools/sim-runner/fingerprint.ts --compare <baseline>` must report
+  all cases identical (every level, both tiers, empty input + complete bot). Run it remotely:
+  `sh tools/remote/run.sh $PWD -- npx tsx tools/sim-runner/fingerprint.ts --compare <baseline>`.
+- Behaviour-changing steps (phase 3+, tier unification): planned re-baseline; acceptance re-measured for every level
+  (`npm run qa:accept -- --level LN --skip-browser`, both tiers) and threat audit; no row may get worse without a
+  written orchestrator decision.
+- Typecheck, lint, focused unit tests; the orchestrator runs the full gate after each merge.
+- No feature or tuning changes inside cleanup lanes. A bug found while refactoring is reported, not silently fixed
+  inside a neutral step (it would break the fingerprint); it gets its own commit after the neutral step.
+
+## Waves
+
+| Wave | Kind | Lanes (parallel unless noted) |
+|---|---|---|
+| 0 | neutral, orchestrator alone | land the last game batches; fingerprint baseline; Prettier format of src/tests/tools in one commit; lint ratchet infra |
+| 1 | neutral | A tooling (gate command, delete one-off tools, test budget = time only, split mega cases, scripts); B sim dead code + test fixtures out of SimWorld + shared helpers + comment history; C split InfectedSystem; D render dead code + GameView/Hud split + QA hooks from outside + EntityCache/restoreEpoch |
+| 2 | neutral (except tiers) | E LevelController interface + registry + move level code to `src/levels/LN` (first, alone); then F LevelRules (numbers) + lint ban; G acceptance targets single source + merge accept/threat + per-level receipts; H PopulationBudget + NavSet fan-out + derived world flags (storyLock, caps); I LevelPresentation + level-view registry + one objective tracker + one vehicle occupant store; J tiers: one gameplay simulation (LOW fingerprint must equal HIGH) |
+| 3 | one re-baseline | K per-entity RNG, stable stagger keys, fair path queue, per-request A* search state; L one steering core (merge steerL1/seek/Npcs.move). Then re-measure all levels |
+| 4 | per level, measured | M one follower controller; N one boarding service; O unstick service + findClear; P relative timers + factory reset; Q encounter kit; R level set pieces (group B/C) into level packages via hooks; S trim mission-graph engine, one cinematic + one marker mechanism |
+| 5 | review loop | Opus code reviews of the whole tree against this document; fix every major finding; repeat until clean |
