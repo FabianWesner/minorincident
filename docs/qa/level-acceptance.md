@@ -157,7 +157,7 @@ L3-05 uses the actual scripted attack shot: its camera radius is 1.5× the pre-a
 
 ## L4 · The Safe City Falls (D-FAIR, false safety → war, +machine gun)
 
-Feel: "we actually escaped" → "everyone is fighting, and it is still not enough". Competent **245–460 s** (l4.bots; spec 4:20–7:40), deaths **0–2** (E22-AC03).
+Feel: "we actually escaped" → "everyone is fighting, and it is still not enough". Competent **245–460 s** (l4.bots; spec 4:20–7:40), deaths **≤ 6 per hold, with checkpoint respawns at each line** (PO 2026-11-30: "L4 is the hard war level" — the deliberately hardest level; four safer hold designs each broke another L4 row; was 0–2, E22-AC03).
 
 | Step | Objective text | Player does |
 |---|---|---|
