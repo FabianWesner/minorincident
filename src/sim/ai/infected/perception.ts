@@ -12,6 +12,7 @@ import { cornSightRange, cornBlocksSight } from '../../../levels/L10/farm';
 import type { InfectedState } from '../types';
 import { roarTelegraph } from './archetypeBrain';
 import { place } from './bodies';
+import { rush, press } from './humanSearch';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -33,7 +34,7 @@ export function provoke(sys: InfectedSystem, target: EntitySnapshot, sourceId: n
   b.provoked = { id: source.id, until: sys.world.tick + provokeTicks };
   if (sourceId === 1 && b.l1 && engageCourier(sys, target, b.l1, source)) return;
   // Active director pressure already owns this actor's attack move and target.
-  if (b.l1 && !(b.l1.focusId && sys.world.tick < (b.l1.focusUntil ?? 0))) sys.rush(target.id, source.transform, b.provoked.until);
+  if (b.l1 && !(b.l1.focusId && sys.world.tick < (b.l1.focusUntil ?? 0))) rush(sys, target.id, source.transform, b.provoked.until);
 }
 /** The shot human brain drops its survivor (or director focus), snaps toward the courier and chases her; a grab in contact is left to
  * finish/break off through the rescue rule (grabHits), after which `closest` prefers her through the focus bias. */
@@ -108,7 +109,7 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
         continue;
       delete b.scripted;
       delete b.breachApproach;
-      if (b.l1) sys.rush(e.id, position, sys.world.tick + 360);
+      if (b.l1) rush(sys, e.id, position, sys.world.tick + 360);
       else {
         b.investigate = { ...position };
         b.until = sys.world.tick + 360;
@@ -134,7 +135,7 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
         e.infected!.scatterUntil = sys.world.tick + 300;
       } else if (e.infected!.l1 && source && partyMember(source)) {
         if (sys.world.scenario !== 'L5' || Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= 12)
-          sys.rush(e.id, position, sys.world.tick + 360);
+          rush(sys, e.id, position, sys.world.tick + 360);
       } else alert(sys, e);
     }
 }
@@ -172,7 +173,7 @@ export function pursueTarget(sys: InfectedSystem, id: number, targetId: number, 
   b.targetId = 0;
   b.heardTargetId = 0;
   e.combat!.attacking = false;
-  return sys.press(id, targetId, sys.world.tick + 3600, focusBiasM, authoredAssault);
+  return press(sys, id, targetId, sys.world.tick + 3600, focusBiasM, authoredAssault);
 }
 /** Authored travel never disables the ordinary senses. Only the courier's party
  * interrupts a set-piece approach; distant camp defenders keep their authored battle. */
@@ -295,7 +296,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
     delete b.pressureTarget;
     if (b.l1) {
       const gateApproach = b.l1.focusId === 1 && b.l1.focusBiasM === 30 && sys.world.tick < (b.l1.focusUntil ?? 0);
-      sys.rush(e.id, sys.world.entities.get(1)!.transform, sys.world.tick + provokeTicks, gateApproach);
+      rush(sys, e.id, sys.world.entities.get(1)!.transform, sys.world.tick + provokeTicks, gateApproach);
     } else {
       b.heardTargetId = 1;
       delete b.investigate;

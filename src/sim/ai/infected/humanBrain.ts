@@ -17,6 +17,7 @@ import type { InfectedState } from '../types';
 import { alerted } from './perception';
 import { windup, lungeStartRange, lungeRangeM, resolve } from './melee';
 import { place } from './bodies';
+import { startSearch, attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
 import { l1Ticks, hearingReactionTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -120,7 +121,7 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
   // Respawn's cleared ring lasts for the full pause. Forecourt diversion and
   // noticing another human must not replace that pause with a new approach.
   if (sys.world.scenario === 'L1' && brain.ignoreId === 1 && tick < brain.ignoreUntil && tick < brain.pauseUntil) {
-    sys.look(e, brain);
+    look(sys, e, brain);
     return;
   }
   if (l1DivertFromForecourt(sys, e, b, brain)) return;
@@ -195,9 +196,9 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
   }
   if ((tick + e.id) % l1Ticks(l1v2.infected.targetReevalS) === 0) perceive(sys, e, b, brain);
   if (brain.mode === 'chase') chaseHuman(sys, e, b, brain);
-  else if (brain.mode === 'attracted') sys.attractedL1(e, b, brain);
-  else if (brain.mode === 'search') sys.searchL1(e, b, brain);
-  else sys.wanderL1(e, brain);
+  else if (brain.mode === 'attracted') attractedHuman(sys, e, b, brain);
+  else if (brain.mode === 'search') searchHuman(sys, e, b, brain);
+  else wanderHuman(sys, e, brain);
   place(sys, e);
 }
 /** Re-evaluates the closest visible human (0.25 s cadence); losing every human while chasing starts a search. */
@@ -215,7 +216,7 @@ export function perceive(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
     return;
   const seen = sys.l1!.closest(e, brain.mode === 'chase' ? brain.targetId : 0, sys.world.tick < brain.ignoreUntil ? brain.ignoreId : 0);
   if (seen && sight(sys, e, b, brain, seen)) return;
-  if (brain.mode === 'chase') sys.startSearch(b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
+  if (brain.mode === 'chase') startSearch(sys, b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
   else herdCue(sys, e, brain);
 }
 /**
@@ -282,7 +283,7 @@ export function herdTurn(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
     run = 8 + rng.next() * 4,
     fx = Math.cos(brain.cueYaw),
     fz = -Math.sin(brain.cueYaw);
-  sys.goTo(e.id, { x: e.transform.x + fx * run, z: e.transform.z + fz * run }, tick + l1Ticks(2 + rng.next()), 0);
+  goTo(sys, e.id, { x: e.transform.x + fx * run, z: e.transform.z + fz * run }, tick + l1Ticks(2 + rng.next()), 0);
 }
 export function sight(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain, seen: HumanTarget): boolean {
   const tick = sys.world.tick,
@@ -321,11 +322,11 @@ export function sight(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, 
 export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
   const target = sys.l1!.humans.get(brain.targetId);
   if (!target) {
-    sys.startSearch(b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
+    startSearch(sys, b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
     return;
   }
   if (sys.world.tick < brain.pauseUntil) {
-    sys.look(e, brain);
+    look(sys, e, brain);
     return;
   }
   brain.looking = false;
@@ -536,7 +537,7 @@ export function l1DivertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b:
     // sightings; ordinary perception resumes when the courier leaves.
     if (Math.hypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z) > 0.5)
       sys.steerL1(e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * 0.85);
-    else sys.look(e, brain);
+    else look(sys, e, brain);
     place(sys, e);
     return true;
   }
