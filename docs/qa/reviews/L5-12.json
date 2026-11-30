@@ -1,47 +1,23 @@
 {
   "row": "L5-12",
-  "status": "PASS",
-  "reviewer": "Codex/final-b",
-  "date": "2026-11-07",
-  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
-  "sourceDigest": "96b95aaf00218387ac838466ba4e849719809eef34f96b67f54241001dca8a39",
-  "clauses": [
-    {
-      "clause": "20\u201330 occupants (24) visible inside; every living follower and the corgi cross before the shutter; no body overlap at the shutter; end camera frames the group naturally.",
-      "verdict": "PASS",
-      "note": "Actual mortal reached-metro saves plus physical E continuation at both tiers.24 residents exist inside; introduction submits24 bodies, with20 low/21 high projected heads inside viewport at peak, within stated20\u201330 visible-occupant range. This does not claim all24 simultaneously unobscured. Fourteen actual arrival/pan/shutter frames personally inspected; occupants in lit station, heroine/all5 followers/corgi at descending entrance, closed shutter and ending caption frame the group. Exact production closure ticks185/230: all5 living followers>1m beyond shutter at closure, minimum pair separation0.745867/0.747639m (\u2265.7m). Corgi is inside at closure; low production insideBeforeClosing guard brings it in on that tick. No actor/objective/HP edits. PO natural-framing taste remains pending on retained labelled sheet; objective counts and ingress are measured."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "docs/reports/final-b/L5-12-proof.json",
-      "sha256": "a06555e7e0d74120ae42a63f1c5df230678e1b86e7dbf6ad4e6c5b7cd3a6be7d",
-      "what": "Actual mortal reached-metro saves plus physical E continuation at both tiers.24 residents exist inside; introduction submits24 bodies, with20 low/21 high projected heads inside viewport at peak, within stated20\u201330 visible-occupant range. This does not claim all24 simultaneously unobscured. Fourteen actual arrival/pan/shutter frames personally inspected; occupants in lit station, heroine/all5 followers/corgi at descending entrance, closed shutter and ending caption frame the group. Exact production closure ticks185/230: all5 living followers>1m beyond shutter at closure, minimum pair separation0.745867/0.747639m (\u2265.7m). Corgi is inside at closure; low production insideBeforeClosing guard brings it in on that tick. No actor/objective/HP edits. PO natural-framing taste remains pending on retained labelled sheet; objective counts and ingress are measured."
-    },
-    {
-      "file": "docs/reports/final-b/L5-metro-physical.json.gz",
-      "sha256": "51185af704fc0573d4a5b475e2ecadfbe8278840d741ce804e4a90202b4b5311",
-      "what": "Actual mortal reached-metro saves plus physical E continuation at both tiers.24 residents exist inside; introduction submits24 bodies, with20 low/21 high projected heads inside viewport at peak, within stated20\u201330 visible-occupant range. This does not claim all24 simultaneously unobscured. Fourteen actual arrival/pan/shutter frames personally inspected; occupants in lit station, heroine/all5 followers/corgi at descending entrance, closed shutter and ending caption frame the group. Exact production closure ticks185/230: all5 living followers>1m beyond shutter at closure, minimum pair separation0.745867/0.747639m (\u2265.7m). Corgi is inside at closure; low production insideBeforeClosing guard brings it in on that tick. No actor/objective/HP edits. PO natural-framing taste remains pending on retained labelled sheet; objective counts and ingress are measured."
-    },
-    {
-      "file": "docs/reports/final-b/L5-shutter-native.json.gz",
-      "sha256": "94ffcb73148060287ad6136d7645fc8d6839ef907c7b8b4970e5b7b3802664d4",
-      "what": "Actual mortal reached-metro saves plus physical E continuation at both tiers.24 residents exist inside; introduction submits24 bodies, with20 low/21 high projected heads inside viewport at peak, within stated20\u201330 visible-occupant range. This does not claim all24 simultaneously unobscured. Fourteen actual arrival/pan/shutter frames personally inspected; occupants in lit station, heroine/all5 followers/corgi at descending entrance, closed shutter and ending caption frame the group. Exact production closure ticks185/230: all5 living followers>1m beyond shutter at closure, minimum pair separation0.745867/0.747639m (\u2265.7m). Corgi is inside at closure; low production insideBeforeClosing guard brings it in on that tick. No actor/objective/HP edits. PO natural-framing taste remains pending on retained labelled sheet; objective counts and ingress are measured."
-    },
-    {
-      "file": "docs/reports/final-b/L5-metro-resume-native.json.gz",
-      "sha256": "aa59ecdce9627e617276dbb0a201a2d6ddf3027f4370284c5e57429e0fe817d2",
-      "what": "Actual mortal reached-metro saves plus physical E continuation at both tiers.24 residents exist inside; introduction submits24 bodies, with20 low/21 high projected heads inside viewport at peak, within stated20\u201330 visible-occupant range. This does not claim all24 simultaneously unobscured. Fourteen actual arrival/pan/shutter frames personally inspected; occupants in lit station, heroine/all5 followers/corgi at descending entrance, closed shutter and ending caption frame the group. Exact production closure ticks185/230: all5 living followers>1m beyond shutter at closure, minimum pair separation0.745867/0.747639m (\u2265.7m). Corgi is inside at closure; low production insideBeforeClosing guard brings it in on that tick. No actor/objective/HP edits. PO natural-framing taste remains pending on retained labelled sheet; objective counts and ingress are measured."
-    },
-    {
-      "file": "docs/reports/final-b/L5-metro-resume-low.json.gz",
-      "sha256": "860c5492b73f4096827db1b03a12b9a29be9cd7a380ee29150b3e628455ab1f8",
-      "what": "Actual mortal reached-metro saves plus physical E continuation at both tiers.24 residents exist inside; introduction submits24 bodies, with20 low/21 high projected heads inside viewport at peak, within stated20\u201330 visible-occupant range. This does not claim all24 simultaneously unobscured. Fourteen actual arrival/pan/shutter frames personally inspected; occupants in lit station, heroine/all5 followers/corgi at descending entrance, closed shutter and ending caption frame the group. Exact production closure ticks185/230: all5 living followers>1m beyond shutter at closure, minimum pair separation0.745867/0.747639m (\u2265.7m). Corgi is inside at closure; low production insideBeforeClosing guard brings it in on that tick. No actor/objective/HP edits. PO natural-framing taste remains pending on retained labelled sheet; objective counts and ingress are measured."
-    },
-    {
-      "file": "docs/reports/final-b/L5-metro-resume-high.json.gz",
-      "sha256": "b1181916901f1fa8f2e9cdcd5af7f2cbe6cb2d04128cd2bee5f5b9506d78ed7c",
-      "what": "Actual mortal reached-metro saves plus physical E continuation at both tiers.24 residents exist inside; introduction submits24 bodies, with20 low/21 high projected heads inside viewport at peak, within stated20\u201330 visible-occupant range. This does not claim all24 simultaneously unobscured. Fourteen actual arrival/pan/shutter frames personally inspected; occupants in lit station, heroine/all5 followers/corgi at descending entrance, closed shutter and ending caption frame the group. Exact production closure ticks185/230: all5 living followers>1m beyond shutter at closure, minimum pair separation0.745867/0.747639m (\u2265.7m). Corgi is inside at closure; low production insideBeforeClosing guard brings it in on that tick. No actor/objective/HP edits. PO natural-framing taste remains pending on retained labelled sheet; objective counts and ingress are measured."
+      "file": "docs/reports/v3-l4l5/v3-L5-cp-high-summary.json",
+      "what": "L5 high survivor-1 to survivor-5 segments: deaths 1, 0, 0, 0, 0; survivor-5 segment reaches the metro and loads L6",
+      "sha256": "c31633b835920fdeef10e88afd0db16cb88fd95cef863ee67e775d7e15eee9dd"
     }
-  ]
+  ],
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Metro occupants, crossing and end camera",
+      "verdict": "P",
+      "note": "The survivor-5 segment reached the metro and loaded L6 in 32 s; no occupant or shutter frame captured."
+    }
+  ],
+  "sourceDigest": "78e3a35e948f523a4b82b3b5eb3645deca0d81dd09f1690820d73e651e9baa90"
 }

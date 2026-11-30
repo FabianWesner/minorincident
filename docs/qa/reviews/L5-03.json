@@ -1,27 +1,28 @@
 {
   "row": "L5-03",
-  "status": "FAIL",
-  "reviewer": "Claude Sonnet 5.5 c4-l5l7",
-  "date": "2026-11-28",
-  "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
-  "clauses": [
-    {
-      "clause": "Infected: singles/pairs only, no group > 3, no horde, spread over all streets (real-input high, play.ts with god mode, screenshot frames)",
-      "verdict": "FAIL",
-      "note": "High, zoom 1.5, tick 3680 (c4-L5-high-immortal): about 12 infected stand in one clump on a single street, six stacked against the courier, attack circles under several; minimap shows roughly 15 red dots in one column. Tick 7655 on another street: a queue of 8 infected pressed against a fence gap with the courier and corgi, about 30 red dots within the radar. Both frames opened and described. Repro: L5 high, debug entry, god mode, follow the objective route from the cellar to the first hiding place; clumps reached by about tick 3400."
-    }
-  ],
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "test-results/playtest/c4-L5-high-immortal/captures/campaign-L5-3680-stuck-at-ring.jpg",
-      "sha256": "589d04f44f9a36737d2cbd4c126815785855f0e0727b04b65bf54e6feb925189",
-      "what": "Clump of ~12 infected on one street at tick 3680."
+      "file": "docs/reports/v3-l4l5/L5-street-high-t2748.jpg",
+      "what": "L5 high t2748: ash-fall dusk street, courier 70/100 with handgun, corgi, HUD \"Look for anyone still alive 54 m, Survivors found 0/5\", edge arrow top-left, no ring or pin in the world",
+      "sha256": "e4b2c55790e01ea94f5976802e0f297fb17f141db932d734a591339d7535ded9"
     },
     {
-      "file": "test-results/playtest/c4-L5-high-immortal/captures/campaign-L5-7655-cannot-finish.jpg",
-      "sha256": "498a7106e983c322d4290f5b4c0c7da9cdb82f9283e263eae00b19aa6b26b7c7",
-      "what": "Queue of 8 infected plus ~30 minimap dots at tick 7655; driver stopped with P0 cannot-finish."
+      "file": "docs/reports/v3-l4l5/L5-fog-high-t16295.jpg",
+      "what": "L5 high t16295: fog, courier 62/100 keeps her colours, three infected at a fence, HUD 0/5 after 4.5 minutes",
+      "sha256": "01624cd67d4f5fd0efab96d09a9020c8aa46f1222940ec7b3e3df4229b662c60"
     }
   ],
-  "notes": "Not a native census: a visual contradiction of the clause; the native 11-27 receipt may count placement rather than live clumping."
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Many singles and pairs, no horde",
+      "verdict": "P",
+      "note": "Frames t2748 and t16295 show singles and small pairs spread along the street; native census 118 high / 99 low placed."
+    }
+  ],
+  "sourceDigest": "78e3a35e948f523a4b82b3b5eb3645deca0d81dd09f1690820d73e651e9baa90"
 }

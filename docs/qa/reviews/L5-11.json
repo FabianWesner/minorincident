@@ -1,32 +1,28 @@
 {
   "row": "L5-11",
   "status": "P",
-  "reviewer": "Claude Sonnet 5.5 c4-l5l7",
-  "date": "2026-11-28",
-  "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
-  "clauses": [
-    {
-      "clause": "Heroine keeps her colour in fog (no pale/transparent hero)",
-      "verdict": "PASS",
-      "note": "High mortal run ticks 5418, 8127, 10838, 13543 in fog: heroine fully opaque, green jacket, brown ponytail, red shoes; corgi equally opaque. Low tick 5426 also fine."
-    },
-    {
-      "clause": "Bus hiding place readable at zoom 1.5",
-      "verdict": "P",
-      "note": "Not reached: 0/5 survivors found in 8 min on high (9 deaths) and low (7 deaths); immortal run stuck at 0/5. Bus frame not taken."
-    }
-  ],
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
   "evidence": [
     {
-      "file": "test-results/playtest/c4-L5-high/captures/campaign-L5-t8127.jpg",
-      "sha256": "2f828c93ad8e3be01662947d3effa93921f1190f63f96fd2070bcaa90a6145b7",
-      "what": "Heroine and corgi in fog, opaque, colours intact."
+      "file": "docs/reports/v3-l4l5/L5-fog-high-t16295.jpg",
+      "what": "L5 high t16295: fog, courier 62/100 keeps her colours, three infected at a fence, HUD 0/5 after 4.5 minutes",
+      "sha256": "01624cd67d4f5fd0efab96d09a9020c8aa46f1222940ec7b3e3df4229b662c60"
     },
     {
-      "file": "test-results/playtest/c4-L5-high/captures/campaign-L5-t10838.jpg",
-      "sha256": "473fa49df18f881a170a52550b458b831aa6d8c2d0f2a32e5511b5f5bbdfc261",
-      "what": "Heroine in fog 15 m from the radio."
+      "file": "docs/reports/v3-l4l5/L5-fog-low-t16261.jpg",
+      "what": "L5 low t16261: fog, courier 3/100 among infected, HUD 0/5 at 92 m",
+      "sha256": "167fbe92b049cde092da276da0130d41b809702e6232fe67939ba8e70e0389ab"
     }
   ],
-  "notes": "First clause PASS, second unobservable. Needs a run that reaches the bus."
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Heroine keeps her colour in fog; bus hiding place readable",
+      "verdict": "P",
+      "note": "Heroine fully coloured in fog on high (t16295) and low (t16261); bus hiding place not reached in a frame. PO taste call."
+    }
+  ],
+  "sourceDigest": "78e3a35e948f523a4b82b3b5eb3645deca0d81dd09f1690820d73e651e9baa90"
 }
