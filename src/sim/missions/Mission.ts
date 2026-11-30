@@ -13,7 +13,7 @@ import { LevelTwoRescue } from './LevelTwoRescue';
 import { LevelThreeCollapse } from './LevelThreeCollapse';
 import { LevelFourWar } from './LevelFourWar';
 import { LevelFiveAftermath } from './LevelFiveAftermath';
-import { captureSeams, restoreSeams } from './l1Seams';
+import { captureSeams, restoreSeams } from './checkpointSeams';
 import { respawnAtCheckpoint, runOutRule } from './Respawn';
 import { dialogue } from '../../data/dialogue';
 import { SimPhase } from '../../core/EventBus';
