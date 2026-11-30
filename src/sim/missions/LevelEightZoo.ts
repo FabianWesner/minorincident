@@ -1195,7 +1195,7 @@ export class LevelEightZoo {
   /** Survivor-body (0.4 m) variant of the infected nav for separated followers. Rebuilt from the live grid (gates and
    * blockers included) at most once a second after it changed; a separated follower's long route tolerates that lag. */
   private followerNavCache: { revision: number; tick: number; source: NavGrid; grid: NavGrid } | null = null;
-  private followerNav(): NavGrid {
+  followerNav(): NavGrid {
     const source = this.w.infected!.nav, cached = this.followerNavCache, tick = this.w.tick;
     if (cached && cached.source === source && (cached.revision === source.revision || tick - cached.tick < 60 && tick >= cached.tick)) return cached.grid;
     this.followerNavCache = { revision: source.revision, tick, source, grid: source.withClearance(.4) };
