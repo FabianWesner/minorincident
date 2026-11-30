@@ -10,6 +10,7 @@ import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
 import { provokerOf, alerted, pursueTarget } from './perception';
 import { turnToward, roarTelegraph } from './archetypeBrain';
+import { attackVictim } from './melee';
 import type { InfectedSystem } from './InfectedSystem';
 
 /** Phase 1: civilian holds, death, rising, attachment and the L10 cure release leave no brain tick. */
@@ -180,7 +181,7 @@ export function roarOrPinHold(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
     if (!held || held.health.current <= 0 || held.hidden || sys.world.inspectionGhost) sys.releasePin(e);
     else {
       if (b.alphaType === 'leaper' && sys.world.tick >= b.grabNextTick && b.grabNextTick > 0) {
-        sys.attackVictim(e, 10);
+        attackVictim(sys, e, 10);
         b.grabNextTick = 0;
       }
       e.combat!.attacking = false;

@@ -11,6 +11,17 @@ import { alphaTypes } from '../../../data/alphaTypes';
 import { updateFlock } from '../Flock';
 import type { InfectedState } from '../types';
 import { alert, alerted, seesPlayer } from './perception';
+import {
+  victimOf,
+  windup,
+  revivable,
+  strikeRange,
+  lungeStartRange,
+  lungeRangeM,
+  resolve,
+  attackVictim,
+  nativeCivilianContact,
+} from './melee';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -22,7 +33,7 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
     b.state = 'idle';
     e.combat!.attacking = false;
   }
-  const player = sys.victim(e);
+  const player = victimOf(sys, e);
   if (
     sys.world.scenario === 'L10' &&
     b.cureRegion &&
@@ -108,7 +119,7 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
   }
   if (b.grabUntil > sys.world.tick && b.special === 'cling') {
     if (sys.world.tick >= b.grabNextTick) {
-      sys.attackVictim(e, 3);
+      attackVictim(sys, e, 3);
       b.grabNextTick += 60;
     }
     e.transform.x = player.transform.x;
@@ -132,7 +143,7 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
   }
   if (b.state === 'migration') return;
   if (b.state === 'alerted') {
-    if (b.heardTargetId) turnToward(e, sys.victim(e).transform);
+    if (b.heardTargetId) turnToward(e, victimOf(sys, e).transform);
     if (sys.world.tick >= b.until) b.state = 'chase';
     else return;
   }
@@ -151,10 +162,10 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       sys.seek(e, player.transform);
       sys.place(e);
     }
-    if (sys.world.tick >= b.until && sys.resolve(e)) {
+    if (sys.world.tick >= b.until && resolve(sys, e)) {
       if (b.special === 'combo-grab' && b.combo < 2) {
         b.combo++;
-        sys.windup(e);
+        windup(sys, e);
         return;
       }
       const def = infectedDef(e.archetype);
@@ -180,7 +191,7 @@ export function chase(
   dz: number,
   distance: number,
 ): void {
-  if (sys.nativeCivilianContact(e, player, distance)) return;
+  if (nativeCivilianContact(sys, e, player, distance)) return;
   if (
     !sys.world.inspectionGhost &&
     combatHeightReachable(e, player) &&
@@ -253,13 +264,13 @@ export function chase(
     } else attackObstacle(sys, e.id, obstacle.id);
     return;
   }
-  let range = sys.strikeRange(e, player);
+  let range = strikeRange(sys, e, player);
   // Crawlers telegraph the reaching grab while closing the last short leg.
   // Waiting for contact lets the occupied melee ring hold them in chase
   // indefinitely. The active approach below keeps their ordinary crawl pace
   // and still requires the original strike distance before applying damage.
   if (b.special === 'grab') range += b.speed;
-  if (b.special === 'lunge') range = sys.lungeStartRange(e, player, sys.lungeRangeM());
+  if (b.special === 'lunge') range = lungeStartRange(sys, e, player, lungeRangeM());
   if (b.special === 'aura') range = 3;
   if (b.special === 'charge') range = 8;
   if (b.special === 'pin' && e.archetype !== 'infected.lion') range = 10;
@@ -270,12 +281,12 @@ export function chase(
   if (b.special === 'pounce') range = sys.world.scenario === 'L10' ? 8 : 4;
   if (b.special === 'dive') range = 6;
   if (b.special === 'scream') range = 20;
-  if (b.special === 'revive' && sys.revivable(e)) range = 20;
+  if (b.special === 'revive' && revivable(sys, e)) range = 20;
   const packAngle = (b.packIndex * Math.PI) / 2;
   const packReady =
     !b.pack ||
     b.special !== 'pounce' ||
-    distance <= sys.strikeRange(e, player) ||
+    distance <= strikeRange(sys, e, player) ||
     (-dx * Math.cos(packAngle) - dz * Math.sin(packAngle)) / Math.max(0.01, distance) >= 0.85;
   // PO 2026-11-22 (L10): "the camera is going over to the Mega ... at the same moment I'm attacked by zombies and I cannot do anything".
   // During the short scripted Mega reveal nobody starts a new swing at the courier; they keep closing in, so pressure resumes right after.
@@ -289,7 +300,7 @@ export function chase(
     sys.world.combat!.query.visible(e.transform, player.transform)
   ) {
     b.combo = 0;
-    sys.windup(e);
+    windup(sys, e);
     return;
   }
   if (b.special === 'pounce' && b.pack && combatHeightReachable(e, player) && (!packReady || distance > 4)) {
@@ -319,7 +330,7 @@ export function attackObstacle(sys: InfectedSystem, sourceId: number, targetId: 
     !sys.world.barricades?.withinReach(e, target)
   )
     return false;
-  sys.windup(e, target);
+  windup(sys, e, target);
   b.targetId = target.id;
   return true;
 }
