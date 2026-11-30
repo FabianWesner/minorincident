@@ -66,7 +66,7 @@ export function levelOwner(path: string): RunnerLevel | null {
  * `sim` hashes shared source without src/render and src/ui plus that level's own files (native and fixture rows; a HUD
  * or shader change keeps them valid); `view` hashes shared source including render/ui plus that level's files
  * (browser and visual rows). Files owned by another level never count. `observerHash` covers the code that produces
- * observations (observers, stage runner, sim runner, targets), not the evaluator or report.
+ * observations (observers, stage runner, sim runner, targets), not the evaluators (threat verdict/criteria) or reports.
  */
 export function provenance(revision = sourceRevision(), level?: RunnerLevel, layer: 'sim' | 'view' = 'sim') {
   sourceFiles ??= execFileSync('git', ['ls-files', '-z', '--', 'src', 'layouts', 'public/assets/layouts'], { encoding: 'utf8' })
@@ -86,7 +86,7 @@ export function provenance(revision = sourceRevision(), level?: RunnerLevel, lay
     'tools/qa/acceptance/targets.ts',
     ...['tools/qa/threat', 'tools/sim-runner'].flatMap(dir =>
       readdirSync(dir)
-        .filter(file => file.endsWith('.ts') && !['report.ts', 'criteria.ts'].includes(file))
+        .filter(file => file.endsWith('.ts') && !['report.ts', 'criteria.ts', 'verdict.ts'].includes(file))
         .map(file => join(dir, file)),
     ),
   ];
