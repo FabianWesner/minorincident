@@ -133,3 +133,19 @@ Frames (opened):
 - G-13: porting the rest of 89f9f108 (separated reach, 1 m trail rows) moved the monkey-fight timing and dropped L8-06 high
   to 0. It was reverted; the patch is in the scratchpad (`g13-port.diff`).
 - P2 `stuck-at-ring` (v2, cleared-gorilla): the elephant stood over the courier at the ring with a low bar for 20 s.
+
+## Follow-up (orchestrator decisions, same evening)
+- **Monkeys lob at the waiting group (3d5e38f4).** Every other monkey cycle, one monkey lobs debris over the fence at the
+  nearest waiting survivor. Before the throw there is a telegraphed landing ring. The arc peaks at about 5 m and clears the
+  3 m gate barrier. A lob that lands within 2 m of a survivor does 8 HP and the debris knockdown; against her the damage is
+  unchanged at 30. The animal stays in its pen.
+  - Native run with the handgun (a longer fight): 3 lobs, 1 hit a survivor for 9 HP.
+  - Native run with the MG: unchanged, high 0 deaths, low 1 death.
+- **Corgi #354 (4ef92b10).** From where it parked there was no route at all on the 0.65 m infected bake. More than 10 m from
+  its lookout it now routes on the 0.4 m follower grid. Threat audit: the SLOW_FOLLOWER:354 flag is gone (102 % of the
+  median).
+- **#356 (slot 1).** It stays 1–2.5 m behind the courier the whole time. Its slow samples come from settling into its slot,
+  not from falling behind, so it was left unchanged (94 %).
+- **#392 (94 %)** is a soldier who now stops to shoot (item 4). This is a trade-off of item 4.
+- **Rows:** `QA_ACCEPT_ROOT=test-results/accept-fu` qa:accept L8 on both tiers: 0 fresh failing rows, L8-06 PASS.
+  threat-audit L8: 0 passive threat flags. Remaining flags: SLOW_FOLLOWER 356 and 392 (G-13) and PARTIAL_LEVEL_SELECTION.
