@@ -145,6 +145,23 @@ if (process.argv.includes('--l1-pickup-prefix')) {
   if (!step) await page.evaluate(() => window.__SS__!.resume());
 }
 
+// l9-evac-redesign: the bridgehead hand-off is checked from an ordinary native InputFrame prefix that drives the crossing until the
+// APC is ~40 m short of the evacuation gate (after the rail stall); the agent owns every input from there (same rules as above).
+if (process.argv.includes('--l9-bay-prefix')) {
+  if (level !== 'L9') throw Error('Bay prefix requires L9');
+  const prefix = await page.evaluate(async stopX => {
+    const a = window.__SS__!, w = (window as unknown as { __SCENE__: { game: { world: { vehicles: { cars: Map<number, { entity: { transform: { x: number; z: number } } }> }; missions: { l9: { state: { carId: number } } } } } } }).__SCENE__.game.world;
+    const x = () => w.vehicles.cars.get(w.missions.l9.state.carId)!.entity.transform.x;
+    a.pause(); a.bot.start('complete');
+    try { for (let i = 0; i < 6000 && x() < stopX; i++) { a.pause(); await a.step(5); } } finally { a.bot.stop(); a.input.clear(); }
+    if (x() < stopX) throw Error('Native prefix did not reach the bridgehead approach');
+    a.camera.follow(); a.camera.zoom(1);
+    return { tick: a.getState().tick, apcX: x(), method: 'Ordinary native complete InputFrames to the bridgehead approach; no relocation or objective skips.' };
+  }, Number(process.env.L9_PREFIX_X ?? 400));
+  console.log(JSON.stringify({ l9BayPrefix: prefix }));
+  if (!step) await page.evaluate(() => window.__SS__!.resume());
+}
+
 if (step) await page.evaluate(() => window.__SS__!.pause());
 
 // PO 11-01: "a mode where the user cannot die, so an agent has a chance to play it. This is not for judging fun but to check

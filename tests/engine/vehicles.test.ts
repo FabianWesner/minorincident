@@ -337,7 +337,8 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
       expect(world.entities.get(1)!.passengerOf, 'on foot beside the APC').toBeUndefined();
       // l9-evac-redesign (PO 2026-11-30: "I also cannot re-enter the car easily"): E works from behind the hull, not only at the door.
       const c = car.entity.transform, behind = { x: c.x - Math.cos(c.yaw) * (car.physics.def.length / 2 + 1.2), z: c.z + Math.sin(c.yaw) * (car.physics.def.length / 2 + 1.2) };
-      Object.assign(world.entities.get(1)!.transform, behind); world.physics.playerBody!.setTranslation({ ...behind, y: world.entities.get(1)!.transform.y }, true);
+      const goBehind = () => { Object.assign(world.entities.get(1)!.transform, behind); world.physics.playerBody!.setTranslation({ ...behind, y: world.entities.get(1)!.transform.y }, true); };
+      goBehind(); for (let i = 0; i < 125; i++) world.update(); goBehind();
       expect(world.vehicles!.canInteract(), 'the E prompt shows behind the hull').toBe(true);
       for (let i = 0; i < 240 && world.vehicles!.active === null; i++) { toggle(true); world.update(); }
       toggle(false); world.update();
@@ -410,7 +411,9 @@ async function l9BayAndHatch(): Promise<void> {
     s.stallAt = world.tick; s.restarted = false; world.update();
     expect(car.entity.vehicle!.boardSpacing, 'stalled hatch: boarders are spaced').toBeGreaterThanOrEqual(150);
     s.restarted = true; world.update();
-    expect(car.entity.vehicle!.boardSpacing, 'after the restart the spacing is gone').toBe(0);
+    expect(car.entity.vehicle!.boardSpacing, 'the bridgehead hand-off keeps boarders spaced at the open hatch').toBeGreaterThanOrEqual(150);
+    s.evacuationDone = true; world.update();
+    expect(car.entity.vehicle!.boardSpacing, 'after the stall and the hand-off the spacing is gone').toBe(0);
   } finally { world.dispose(); }
 }
 

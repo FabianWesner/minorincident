@@ -988,13 +988,6 @@ export class LevelNineDriving {
   }
   text(): string {
     const s = this.state, p = this.car.entity.transform, tick = this.w.tick;
-    if (s.stallAt !== null && !s.restarted) {
-      const remaining = Math.max(0, stallTicks - tick + s.stallAt), seconds = Math.ceil(remaining / 60), filled = Math.ceil(remaining / stallTicks * 10);
-      const bar = `[${'■'.repeat(filled)}${'·'.repeat(10 - filled)}]`;
-      return `Engine stalled — hold out (0:${String(seconds).padStart(2, '0')}) ${bar} · ${w1(this.w)}`;
-    }
-    if ((s.busRamAt ?? 0) > tick && !this.holding(this.car.entity.id)) return `School bus lining up a ram · dodge now! ${Math.ceil(((s.busRamAt ?? tick) - tick) / 60)} s`;
-    if (s.stallAt !== null && s.restarted && tick - s.stallAt < stallTicks + 180) return this.w.vehicles!.active === this.car.entity.id ? 'Engine restarted — drive! (W)' : 'Engine restarted — back in the APC (E at the door)';
     if (s.evacuationAt !== null && !s.evacuationDone) {
       // l9-evac-redesign: one line says what is happening, what to do and exactly how long: the gate countdown never stretches.
       const living = s.roster.filter(id => id !== s.samId && alive(this.w.entities.get(id))).length;
@@ -1008,6 +1001,13 @@ export class LevelNineDriving {
       return `${head} · ${hint}`;
     }
     if (s.evacuationDone && p.x < cfg.bridge.x && this.mission.l9?.state.phase === 'driving' && this.w.vehicles!.active !== this.car.entity.id) return 'Gate open · get back in the APC (E next to it)';
+    if (s.stallAt !== null && !s.restarted) {
+      const remaining = Math.max(0, stallTicks - tick + s.stallAt), seconds = Math.ceil(remaining / 60), filled = Math.ceil(remaining / stallTicks * 10);
+      const bar = `[${'■'.repeat(filled)}${'·'.repeat(10 - filled)}]`;
+      return `Engine stalled — hold out (0:${String(seconds).padStart(2, '0')}) ${bar} · ${w1(this.w)}`;
+    }
+    if ((s.busRamAt ?? 0) > tick && !this.holding(this.car.entity.id)) return `School bus lining up a ram · dodge now! ${Math.ceil(((s.busRamAt ?? tick) - tick) / 60)} s`;
+    if (s.stallAt !== null && s.restarted && tick - s.stallAt < stallTicks + 180) return this.w.vehicles!.active === this.car.entity.id ? 'Engine restarted — drive! (W)' : 'Engine restarted — back in the APC (E at the door)';
     const alphas = s.setPieces?.alphas ?? [];
     if (alphas.some(a => a.phase === 'hull') && !this.holding(this.car.entity.id)) return 'Leaper on the hull · swerve hard or handbrake (Space) to throw it off';
     if (this.car.entity.vehicle!.attached.length && !this.holding(this.car.entity.id)) return 'Shake off boarders · swerve or handbrake (Space) while moving';

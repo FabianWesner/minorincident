@@ -359,7 +359,8 @@ export class Hud {
       const v = world.vehicles, carId = v?.active ?? null, car = carId !== null ? v!.cars.get(carId) : undefined;
       const l9 = mission?.l9 && mission.l9.state.carId === carId && mission.l9.state.phase === 'driving' ? mission.l9.driving : undefined;
       let action = '';
-      if (car && l9) action = l9.hatch ? 'Back inside the APC' : car.physics.speed < 1 ? 'Open the hatch' : '';
+      // l9-evac-redesign: during a hold (rail stall, bridgehead hand-off) E climbs out of the open hatch; at other times E does nothing.
+      if (car && l9) action = car.entity.vehicle?.exitOpen ? 'Climb out and fight' : '';
       else if (car) action = car.entity.vehicle?.floor ? '' : 'Get out';
       else if (v?.bicycle?.riding) action = 'Get off';
       else if (gun?.mounted) action = 'Leave the gun';
