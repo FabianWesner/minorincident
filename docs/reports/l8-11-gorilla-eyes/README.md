@@ -33,7 +33,18 @@ The arena's own counter text is "Dodge the throw and shockwave". The browser dri
   target gets a fresh 8 s window after its 20 s ignore instead of being re-flagged on sight.
 
 ## Deaths per 200 s gorilla segment (real input, pool, headless, ports 5497/5498, `--checkpoints arena-gorilla --session-seconds 200`)
-DEATHS_TABLE
+| Run | Tier | Driver | Deaths | Gorilla cleared | Boss in `enemies` | Killing combos (hit, hit, ... -> 0) |
+| --- | --- | --- | --- | --- | --- | --- |
+| gb2-high-1 | high | before (main) | **4** | 160 s | 64 % | throw 18, pound 30, slam; throw x3, slam 48; throw x3; throw, pound 30, slam 52 |
+| gb2-low-2 | low | before (main) | **4** | not in 200 s | 50 % | throw x3; throw x2, slam 50; throw x2, pound; throw x3, slam 47 |
+| ga1-high-1 | high | eyes only | 4 | 137 s | 87 % | throw, pound, slam; throw x2; throw x2; throw x3, slam 48 |
+| ga-low-a 1 / 2 | low | eyes + sidestep within r+4 (lockout bug) | 5 / 5 | no (HP stuck 841) | 99 % | throw x2-3 + slam/pound; roar + throw |
+| ga-high-b 1 | high | final | **1** | 100 s | 98 % | throw 18, pound |
+| ga-high-d 1 | high | final | **1** | 98 s | 99 % | pound 30, slam |
+| ga-high-d 2 | high | final | **1** | 115 s | 99 % | pound 30, pound 30, slam |
+| ga-low-c 1 | low | final | **1** | 123 s | 98 % | pound 48 x3 (phase 2) |
+LOW_E_ROWS
+Final driver: throw damage per segment 0-18 HP (before: 216-244). Every remaining death is a floor pound/slam combo.
 
 ## Tool fix: arena-elephant snapshot (`tools/playtest/checkpoint-snapshots.ts`)
 The L8 arena checkpoint is set inside the engagement tick; for the elephant that is the wall-breach tick (Hale's cinematic
@@ -45,7 +56,10 @@ death in the segment still retries from the arena checkpoint. Arenas without an 
 tick as before. Cache dir is `test-results/playtest/checkpoint-snapshots-v2` (old cached v1 snapshots are not reused).
 - v2 elephant snapshot: set at tick 19065, stored at 19251 (+3.1 s); native probe `tools/qa/diag/l8-snapshot-probe.ts`: phase 1,
   elephant 1200/1200 in `chase`, cycle charge at +4 s, swipe kills a passive courier at +12 s (the fight runs).
-- Browser: ELEPHANT_ROWS
+- Browser (real input, v2 snapshot): `ga-high-b` seg 2 high: start `phase: playing`, HP 100, elephant drawn through the breach
+  (capture `cp-2-arena-elephant-L8-t61`, opened: elephant at the breach top left, Hale's line on screen, "Kill elephant 0/1"),
+  0 deaths, elephant down at 22 s, boarding started, level finished (90 s). `ga-low-c` seg 2 low: 0 deaths, elephant down at
+  18 s, finished (71 s).
 - Not reproduced with v1 here: `eb-high-1` (v1 snapshot, start phase `cinematic`) also fought and cleared (1 death, 115 s). The P1
   "Stuck 120 s on Kill elephant 0/1" must have come from an older snapshot/build; the v2 start (`phase: playing`, after the beat)
   removes the breach-tick resume either way.
@@ -66,6 +80,10 @@ tick as before. Cache dir is `test-results/playtest/checkpoint-snapshots-v2` (ol
 - `tools/qa/diag/l8-snapshot-probe.ts <snapshot> [arena]`: load a checkpoint snapshot natively and print the arena every 2 s.
 
 ## Open
+- P2 (game, not investigated): `ga-low-c` seg 1 `enemy-frozen #398`: the gorilla stood still at (63.2, -29.3) in `chase` for ~7 s
+  (ticks 6458-6900) under MG fire, HP 156 -> 73, courier 6.3 m away (capture `6836-enemy-frozen`, opened: gorilla beside a dead tree,
+  bar almost empty, courier firing). Possibly the cover/pound approach wedged on the tree; harmless for the courier, but it reads as a
+  stuck boss.
 - The shelf gorilla takes no MG fire from the floor (native: HP unchanged across every ledge visit). By design per l8-11-ledge
   (short visit, max 2 throws); a player sees its bar and bullets doing nothing for ~5 s. Not changed here.
 - The other lane's L4 playtests shared the pool; each of my reservations waited ~6-10 min.
