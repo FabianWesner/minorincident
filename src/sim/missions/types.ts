@@ -166,6 +166,8 @@ export interface L3State {
   waitingIds?: number[]; finaleAt?: number; finaleNextAt?: number; finalePacks?: number[]; finaleIds?: number[]; barrierClosedAt?: number;
   /** Finale surges: since when the current group waits at the staging point, the last release, the released pursuers. */
   stagedAt?: number; surgeAt?: number; surgedIds?: number[];
+  /** Evacuation beat (the 15 s after the crossing): who boards the EVAC buses, and how many radio lines were sent. */
+  evacIds?: number[]; evacRadio?: number;
   /** All police (posts + squad designates), the squad designates, soldiers and medkit pickups. */
   officerIds: number[]; squadIds: number[]; soldierIds: number[]; medkitIds: number[];
   /** The live squad after the fallback (`farSince`: tick it first strayed beyond 40 m) and every loss with its cause. */

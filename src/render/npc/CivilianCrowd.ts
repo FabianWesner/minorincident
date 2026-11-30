@@ -251,7 +251,8 @@ class CivilianBatch extends Group {
       }
       if ((speaking || joining) && !conversation) {
         let start = e.transform;
-        if ((gateGuard || armoryBriefing) && !this.visibility.visible(e.transform.x, e.transform.y + .2, e.transform.z, 1.8)) {
+        // PO 11-30 ("this policeman spawns out of nothing"): the L3 sergeant's briefing walk starts at his real post and walks in; only the zoo gate guard may still start beside the courier.
+        if (gateGuard && !armoryBriefing && !this.visibility.visible(e.transform.x, e.transform.y + .2, e.transform.z, 1.8)) {
           const player = this.world.entities.get(1)!.transform, dx = e.transform.x - player.x, dz = e.transform.z - player.z;
           const length = Math.hypot(dx, dz) || 1;
           for (const angle of [0, .6, -.6, 1.2, -1.2, 1.8, -1.8, Math.PI]) {

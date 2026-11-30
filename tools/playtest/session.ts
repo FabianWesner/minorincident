@@ -262,6 +262,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
   const l6ShieldPhotos = new Set<number>();
   const l7DeparturePhotos = new Set<number>();
   const l7BoardingPhotos = new Set<string>();
+  const l3EvacPhotos = new Set<number>();
+  const l3ArmoryPhotos = new Set<number>();
   const l7RoutePhotos = new Set<string>();
   let l6GatePhoto = false;
   let l5GuardStarted = false, l5GuardDone = false, l5MetroPhoto = false;
@@ -307,6 +309,23 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             log({ l7RoutePhoto: { file, stage, tick: eyes.tick, position: { x: p.x, z: p.z }, quality: o.quality, zoom } });
           }
         } finally { await page.evaluate(z => { window.__SS__!.camera.zoom(z); window.__SS__!.resume(); }, o.zoom); }
+      }
+    }
+    if (eyes.level === 'L3' && process.env.PLAYTEST_L3_ARMORY_CAPTURES === '1') {
+      const sec = Math.floor(eyes.tick / 60);
+      if (sec >= 1 && sec <= 14 && !l3ArmoryPhotos.has(sec)) {
+        l3ArmoryPhotos.add(sec);
+        const officers = await page.evaluate(() => { const w = (window.__SCENE__ as unknown as { game: Game }).game.world, p = w.entities.get(1)!.transform; return [...w.entities.iterate()].filter(e => e.id !== 1).map(e => ({ id: e.id, k: Object.keys(e).filter(k => !['transform','health'].includes(k)).join(','), a: e.appearance?.asset, role: e.civilian?.ally?.role, x: +e.transform.x.toFixed(1), z: +e.transform.z.toFixed(1), hidden: !!e.hidden, d: +Math.hypot(e.transform.x - p.x, e.transform.z - p.z).toFixed(1) })).filter(o => o.d < 8); });
+        const file = await capture(`L3-armory-${o.quality}-s${sec}`);
+        log({ l3ArmoryPhoto: { file, sec, officers } });
+      }
+    }
+    if (eyes.level === 'L3' && process.env.PLAYTEST_L3_EVAC_CAPTURES === '1') {
+      const s = await page.evaluate(() => { const w = (window.__SCENE__ as unknown as { game: Game }).game.world, l = w.missions?.state.l3; return l?.barrierClosedAt ? { tick: w.tick, since: (w.tick - l.barrierClosedAt) / 60, hidden: (l.evacIds ?? []).filter(id => w.entities.get(id)?.hidden).length, total: l.evacIds?.length ?? 0 } : null; });
+      if (s) for (const seconds of [2, 8, 14]) if (s.since >= seconds && !l3EvacPhotos.has(seconds)) {
+        l3EvacPhotos.add(seconds);
+        const file = await capture(`L3-evac-${o.quality}-plus${seconds}s`);
+        log({ l3EvacPhoto: { file, requestedSeconds: seconds, ...s, ...await photoPresentation() } });
       }
     }
     if (eyes.level === 'L7' && process.env.PLAYTEST_L7_DEPARTURE_CAPTURES === '1') {
