@@ -11,6 +11,7 @@ import type { EntitySnapshot } from '../../world/types';
 import { cornSightRange, cornBlocksSight } from '../../../levels/L10/farm';
 import type { InfectedState } from '../types';
 import { roarTelegraph } from './archetypeBrain';
+import { place } from './bodies';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -337,7 +338,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       if (b.investigate && sys.world.tick < b.until) {
         if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - b.investigate.x, e.transform.z - b.investigate.z) > 1.5)
           sys.seek(e, b.investigate);
-        sys.place(e);
+        place(sys, e);
         return true;
       }
       delete b.investigate;
@@ -356,7 +357,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       e.combat!.attacking = false;
       if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - territory.x, e.transform.z - territory.z) > 1)
         sys.seek(e, territory);
-      sys.place(e);
+      place(sys, e);
       return true;
     }
   }

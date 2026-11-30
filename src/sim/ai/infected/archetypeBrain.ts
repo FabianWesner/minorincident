@@ -22,6 +22,7 @@ import {
   attackVictim,
   nativeCivilianContact,
 } from './melee';
+import { place } from './bodies';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -90,7 +91,7 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       sys.lureTarget.z = lure.transform.z + (dz / distance) * stop;
       sys.seek(e, sys.lureTarget);
     }
-    sys.place(e);
+    place(sys, e);
     return;
   }
   if (
@@ -125,14 +126,14 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
     e.transform.x = player.transform.x;
     e.transform.y = player.transform.y + 0.3;
     e.transform.z = player.transform.z;
-    sys.place(e);
+    place(sys, e);
     return;
   }
   if (b.state === 'idle' || b.state === 'wander') {
     if (!sys.world.inspectionGhost && seesPlayer(sys, e, player)) alert(sys, e);
     if (b.state === 'wander') {
       moveAgent(e, (b.dx * b.speed) / 2, (b.dz * b.speed) / 2, sys.infectedNav, sys.world.tick);
-      sys.place(e);
+      place(sys, e);
       if (sys.world.tick >= b.until) b.state = 'idle';
     } else if (sys.world.tick >= 240 && sys.world.tick % 240 === e.id % 240) {
       b.state = 'wander';
@@ -160,7 +161,7 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       sys.world.combat!.query.visible(e.transform, player.transform)
     ) {
       sys.seek(e, player.transform);
-      sys.place(e);
+      place(sys, e);
     }
     if (sys.world.tick >= b.until && resolve(sys, e)) {
       if (b.special === 'combo-grab' && b.combo < 2) {
@@ -260,7 +261,7 @@ export function chase(
     if (sys.world.barricades!.vault(e, obstacle)) return;
     if (!sys.world.barricades!.withinReach(e, obstacle)) {
       sys.seek(e, sys.world.barricades!.approach(e, obstacle));
-      sys.place(e);
+      place(sys, e);
     } else attackObstacle(sys, e.id, obstacle.id);
     return;
   }
@@ -308,7 +309,7 @@ export function chase(
     sys.waypoint.z = player.transform.z + Math.sin(packAngle) * 3;
     sys.seek(e, sys.waypoint);
   } else sys.seek(e, player.transform);
-  sys.place(e);
+  place(sys, e);
 }
 /** Authored Alpha jobs reuse the ordinary, telegraphed E26 strike rather than forcing another type's special. */
 export function attackObstacle(sys: InfectedSystem, sourceId: number, targetId: number): boolean {

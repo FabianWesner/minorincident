@@ -11,6 +11,7 @@ import { l1v2 } from '../../../data/l1v2';
 import { l4InfectedArchetypes } from '../../../data/l4';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
+import { place } from './bodies';
 import { l1Ticks, lungeActiveTicks, movingReachBudget } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -232,7 +233,7 @@ export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
     // Authored leap/charge timing is a combat impulse, like knockback.
     if (!blocked) {
       moveAgent(e, b.dx * step * 60, b.dz * step * 60, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
-      sys.place(e);
+      place(sys, e);
     }
     if (distance > strikeRange(sys, e, player) + 0.15) return blocked || sys.world.tick >= b.activeUntil;
   }

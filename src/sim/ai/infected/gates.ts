@@ -11,6 +11,7 @@ import type { InfectedState } from '../types';
 import { provokerOf, alerted, pursueTarget } from './perception';
 import { turnToward, roarTelegraph } from './archetypeBrain';
 import { attackVictim } from './melee';
+import { place, dead } from './bodies';
 import type { InfectedSystem } from './InfectedSystem';
 
 /** Phase 1: civilian holds, death, rising, attachment and the L10 cure release leave no brain tick. */
@@ -20,7 +21,7 @@ export function heldOrDead(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     return true;
   }
   if (e.health.current <= 0) {
-    sys.dead(e);
+    dead(sys, e);
     return true;
   }
   if (e.infectionRise && sys.world.tick < e.infectionRise.until) {
@@ -38,7 +39,7 @@ export function heldOrDead(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     b.grabUntil = 0;
     b.state = 'chase';
     sys.seek(e, courier.transform);
-    sys.place(e);
+    place(sys, e);
     return true;
   }
   return false;
@@ -102,7 +103,7 @@ export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: Infected
     return false;
   if (!b.l1.looking) moveAgent(e, e.locomotion.vx, e.locomotion.vz, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
   e.transform.y = (sys.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
-  sys.place(e);
+  place(sys, e);
   return true;
 }
 /** Phase 4: an unnoticed scripted walker keeps its authored point. */
@@ -141,7 +142,7 @@ export function followScript(sys: InfectedSystem, e: EntitySnapshot, b: Infected
     b.breachApproach = 'l8-north-attack';
   } else if (l8GateApproach) pursueTarget(sys, e.id, b.pressureTarget?.id ?? 1, 30);
   e.combat!.attacking = false;
-  sys.place(e);
+  place(sys, e);
   return true;
 }
 /** Phase 6: a roar buff drives its follower to the roarer; a pin holds its victim (or releases a lost one). */
@@ -171,7 +172,7 @@ export function roarOrPinHold(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
           b.l1.runSpeed * (roar.speedUntil === undefined || sys.world.tick < roar.speedUntil ? (roar.speedScale ?? 1.25) : 1),
         );
       else sys.seek(e, roar);
-      sys.place(e);
+      place(sys, e);
       return true;
     }
   }
@@ -217,7 +218,7 @@ export function l10HangarBoundary(sys: InfectedSystem, e: EntitySnapshot, courie
     vz = (dz / d) * b.speed;
   }
   moveAgent(e, vx, vz, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
-  sys.place(e);
+  place(sys, e);
   return true;
 }
 export function obstacleOf(sys: InfectedSystem, e: EntitySnapshot) {
