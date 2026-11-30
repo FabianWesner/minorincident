@@ -8,6 +8,15 @@ import { infectedSpecialMoves, infectedSpecialRecoveryTicks, type InfectedSpecia
 import { Status } from '../../combat/Status';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes } from '../../../data/alphaTypes';
+import {
+  resolvePhysical,
+  resolveFlockDive,
+  megaSpecialClear,
+  releaseMegaGrab,
+  resolveMegaGrab,
+  resolveAlphaHumanGrab,
+  physicalPropVisible,
+} from './physical';
 import { hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -57,7 +66,7 @@ export function startSpecial(
     b.pursuit &&
     (!(move in megaAlpha.moves) ||
       Math.hypot(target.x - e.transform.x, target.z - e.transform.z) > specialRange ||
-      !(rageSupport || extendedMove ? sys.infectedNav.clear(e.transform.x, e.transform.z, e.combat!.radius) : sys.megaSpecialClear(e)))
+      !(rageSupport || extendedMove ? sys.infectedNav.clear(e.transform.x, e.transform.z, e.combat!.radius) : megaSpecialClear(sys, e)))
   )
     return false;
   if (e.archetype === 'infected.alpha') {
@@ -105,7 +114,7 @@ export function startSpecial(
         Status.stunned(other, tick) ||
         Math.hypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) > 12 ||
         !sys.world.combat!.query.visible(e.transform, other.transform) ||
-        !sys.physicalPropVisible(e.transform, other.transform)
+        !physicalPropVisible(sys, e.transform, other.transform)
       )
         continue;
       members.push(other);
@@ -371,7 +380,7 @@ export function cancelSpecial(sys: InfectedSystem, sourceId: number): void {
     return;
   if (!e || !b || !a) return;
   if (b.pursuit || a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
-  sys.releaseMegaGrab(a);
+  releaseMegaGrab(sys, a);
   sys.props.settleSpecial(a);
   if (a.move === 'lion.pounce' || a.move === 'alpha.pounce')
     e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
@@ -436,16 +445,16 @@ export function updateSpecial(sys: InfectedSystem, e: EntitySnapshot): boolean {
   if (
     (b.pursuit &&
       a.stage !== 'recovery' &&
-      ((Status.stunned(e, tick) && !authoredOverpassThrow) || (!rageSupport && !sys.megaSpecialClear(e)))) ||
+      ((Status.stunned(e, tick) && !authoredOverpassThrow) || (!rageSupport && !megaSpecialClear(sys, e)))) ||
     (a.stage === 'active' && e.archetype === 'infected.alpha' && Status.stunned(e, tick) && !authoredOverpassThrow)
   ) {
     cancelSpecial(sys, e.id);
     return true;
   }
-  if (b.pursuit && a.move === 'alpha.grab-throw' && !rageSupport) sys.resolveMegaGrab(e);
-  else if (a.move === 'alpha.grab-human') sys.resolveAlphaHumanGrab(e);
+  if (b.pursuit && a.move === 'alpha.grab-throw' && !rageSupport) resolveMegaGrab(sys, e);
+  else if (a.move === 'alpha.grab-human') resolveAlphaHumanGrab(sys, e);
   else sys.alphaSupport.update(e);
-  if (a.stage === 'active' && a.move === 'flamingo.dive') sys.resolveFlockDive(e);
+  if (a.stage === 'active' && a.move === 'flamingo.dive') resolveFlockDive(sys, e);
   if (a.stage === 'recovery' && tick >= a.recoveryUntil) {
     sys.world.events.emit({ type: 'infected.special', tick, sourceId: e.id, move: a.move, attackId: a.attackId, stage: 'expiry' });
     delete b.specialAttack;
@@ -467,7 +476,7 @@ export function updateSpecial(sys: InfectedSystem, e: EntitySnapshot): boolean {
       'zebra.stampede',
     ].includes(a.move)
   )
-    sys.resolvePhysical(e);
+    resolvePhysical(sys, e);
   return true;
 }
 export function releasePin(sys: InfectedSystem, source: EntitySnapshot): void {

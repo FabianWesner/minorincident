@@ -13,6 +13,7 @@ import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import { place } from './bodies';
 import { l3IsOfficer, l3HitOfficer } from './bites';
+import { physicalPropVisible } from './physical';
 import { l1Ticks, lungeActiveTicks, movingReachBudget } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -242,7 +243,7 @@ export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
     Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) >
       (b.special === 'aura' ? 3 : strikeRange(sys, e, player)) + 0.15 ||
     !sys.world.combat!.query.visible(e.transform, player.transform) ||
-    !sys.physicalPropVisible(e.transform, player.transform)
+    !physicalPropVisible(sys, e.transform, player.transform)
   )
     return true;
   attackVictim(sys, e, def.damage);
