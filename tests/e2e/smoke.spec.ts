@@ -157,15 +157,25 @@ test('L1 handover + outbreak: no shader builds after warm-up and no frame over 2
     await new Promise(resolve => setTimeout(resolve, 1500)); a.pause();
     const drawnCorpses = a.crowdFigures().filter(f => f.drawn && corpses.some(c => c.id === f.id)).map(f => f.id);
     // A retry replaces the entity records but must retain the warmed corpse graphs.
-    a.missions.checkpoint('armory'); a.missions.restore('armory');
+    a.missions.checkpoint('armory');
+    // l4-weapon-litter: the retry resets the id counter, so the next spawns reuse ids the views built other objects for
+    // (a medkit's id became a barricade slot, InteractionView threw every frame and the frame tail stopped). Swap kinds across it.
+    const spot = { x: player.x + 5, z: player.z - 4 }, before = [a.spawn('pickup.medkit', spot), a.spawn('vehicle.sedan', { x: spot.x + 6, z: spot.z })];
+    await a.step(2); await a.screenshotReady();
+    a.missions.restore('armory');
+    const after = [a.spawn('vehicle.sedan', spot), a.spawn('pickup.medkit', { x: spot.x + 6, z: spot.z })];
     await a.step(3); await a.screenshotReady();
+    const reuse = { before, after, renderErrors: a.perf().renderErrors, lastRenderError: a.perf().lastRenderError, cars: a.getState().render.vehicles.map(v => v.id) };
     a.missions.completeObjective('armory'); a.missions.completeObjective('defend'); await a.step(30);
     const at = a.getEntity(1)!.transform;
     // The authored checkpoint is at (225, 0); marker and arrow point straight at it (PO 10-31: no route steering).
     const hud = { text: document.querySelector('[data-testid=objective-text]')?.textContent,
       expectedDistance: Math.round(Math.hypot(225 - at.x, at.z)), marker: a.missions.state()!.marker };
-    return { loaded, after: { ...a.perf().nodeBuildMaterials }, corpses, drawnCorpses, hud };
+    return { loaded, after: { ...a.perf().nodeBuildMaterials }, corpses, drawnCorpses, hud, reuse };
   });
+  expect(l3.reuse.after.slice().sort(), 'the retry hands discarded ids to new entities of another kind').toEqual(l3.reuse.before.slice().sort());
+  expect(l3.reuse.cars.filter(id => l3.reuse.before.includes(id)), 'only the car that now owns a reused id keeps a drawn body').toEqual([l3.reuse.after[0]]);
+  expect(l3.reuse.renderErrors, `no render update throws after an in-place restore with reused ids (${l3.reuse.lastRenderError})`).toBe(0);
   const lateCorpseBuilds = Object.entries(l3.after).filter(([key, count]) => key.startsWith('corpse_') && count !== l3.loaded[key]);
   mkdirSync('test-results/smoke', { recursive: true });
   writeFileSync('test-results/smoke/l3-corpse-builds.json', JSON.stringify({ level: 'L3', corpses: l3.corpses, before: l3.loaded, after: l3.after, lateCorpseBuilds: Object.fromEntries(lateCorpseBuilds) }, null, 2));

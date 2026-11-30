@@ -12,6 +12,7 @@ import type { Materials } from './Materials';
 import type { View } from './View';
 import type { AssetQuality } from '../assets/types';
 import type { SimWorld } from '../sim/world/SimWorld';
+import type { EntitySnapshot } from '../sim/world/types';
 
 const assetIds = new Set(manifest.map(asset => asset.id));
 
@@ -128,15 +129,27 @@ export class EntityAssets extends Group {
     });
     return reveal;
   }
+  /** The asset this view draws for an entity (undefined: another view owns it). Also the owner key of a record: an in-place checkpoint
+   * restore resets the id counter, so a later spawn can take the id of a discarded actor whose model is still here. */
+  private assetFor(entity: EntitySnapshot): string | undefined {
+    // BicycleView owns the animated cargo bike. Loading it again here draws a
+    // second rigid bike and downloads an unused phone LOD1 alongside its rig.
+    // Light anchors belong to DistrictView's existing placement, just like
+    // physics props have their own renderer. Avoid a full manifest scan per
+    // lamp on every frame (hundreds of anchors in production levels).
+    if (entity.kind === 'light' || entity.kind === 'physics-prop' || entity.id === 1 || entity.bicycle || this.world.npcs && (entity.companion || entity.escort || entity.civilian) || this.world.vehicles?.cars.has(entity.id) || entity.faction === 'infected') return undefined;
+    return productionObstacleAssets[entity.archetype] ?? actorAssets[entity.archetype] ?? (assetIds.has(entity.archetype) ? entity.archetype : entity.kind === 'escort' || entity.faction === 'civilian' ? 'npc.civilian-man-a' : undefined);
+  }
+  private drop(id: number): void {
+    this.records.get(id)?.model.removeFromParent(); this.records.delete(id);
+    for (const variant of this.vehicleVariants.get(id)?.values() ?? []) variant.model.removeFromParent();
+    this.vehicleVariants.delete(id);
+  }
   async ready(requestedLod?: AssetQuality, vehiclesOnly = false): Promise<void> {
     for (const entity of this.world.entities.iterate()) {
-      // BicycleView owns the animated cargo bike. Loading it again here draws a
-      // second rigid bike and downloads an unused phone LOD1 alongside its rig.
-      // Light anchors belong to DistrictView's existing placement, just like
-      // physics props have their own renderer. Avoid a full manifest scan per
-      // lamp on every frame (hundreds of anchors in production levels).
-      if (entity.kind === 'light' || entity.kind === 'physics-prop' || entity.id === 1 || entity.bicycle || this.world.npcs && (entity.companion || entity.escort || entity.civilian) || this.world.vehicles?.cars.has(entity.id) || entity.faction === 'infected' || this.pending.has(entity.id)) continue;
-      const id = productionObstacleAssets[entity.archetype] ?? actorAssets[entity.archetype] ?? (assetIds.has(entity.archetype) ? entity.archetype : entity.kind === 'escort' || entity.faction === 'civilian' ? 'npc.civilian-man-a' : undefined);
+      if (this.pending.has(entity.id)) continue;
+      const id = this.assetFor(entity);
+      if (this.records.has(entity.id) && this.records.get(entity.id)!.model.userData.assetId !== id) this.drop(entity.id);
       if (!id) continue;
       if (vehiclesOnly && !id.startsWith('veh.')) continue;
       const target = this.view?.cameraTarget ?? this.world.entities.get(1)!.transform;
@@ -152,7 +165,8 @@ export class EntityAssets extends Group {
         if (entity.archetype === 'kit.rail-crossing' && this.world.scenario === 'L9') {
           for (const geometry of widenL9Crossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
         }
-        if (!this.disposed && this.world.entities.get(entity.id)) {
+        const current = this.world.entities.get(entity.id);
+        if (!this.disposed && current && this.assetFor(current) === id) {
           model.userData.assetId = id;
           // An LOD swap keeps the interpolation history (a fresh record restarted at the tick pose: a one-frame snap per swap).
           const previous = this.records.get(entity.id);
@@ -198,8 +212,12 @@ export class EntityAssets extends Group {
       if (record.model.userData.assetId !== 'veh.evac-bus') continue;
       for (const actorId of this.busRoster(id, true)) {
         const entity = this.world.entities.get(actorId);
-        if (!entity || this.passengers.has(actorId) || this.passengerLoads.has(actorId)) continue;
+        if (!entity || this.passengerLoads.has(actorId)) continue;
         const asset = entity.escort?.child ? 'npc.brother' : entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.civilian-man-a';
+        // A restore can hand this id to another passenger with another look: rebuild its copy.
+        const held = this.passengers.get(actorId);
+        if (held && held.asset === asset) continue;
+        if (held) { held.removeFromParent(); held.dispose(); this.passengers.delete(actorId); }
         this.passengerLoads.set(actorId, VehicleOccupant.load(this.registry, actorId, asset, this.shading).then(copy => {
           if (this.disposed) { copy.dispose(); return; }
           copy.name = `evac-passenger-${actorId}`; copy.visible = false; this.passengers.set(actorId, copy);
@@ -302,7 +320,7 @@ export class EntityAssets extends Group {
     const player0 = this.world.entities.get(1)?.transform;
     for (const [id, rec] of this.records) {
       const model = rec.model, entity = this.world.entities.get(id);
-      if (!entity) { model.removeFromParent(); this.records.delete(id); continue; }
+      if (!entity || model.userData.assetId !== this.assetFor(entity)) { this.drop(id); continue; }
       const flat = entity.kind === 'obstacle', pose = rec.pose!;
       const a = Math.max(0, Math.min(1, alpha));
       const y = pose.py + (pose.y - pose.py) * a;

@@ -43,6 +43,7 @@ export class VehicleView extends Group {
   private readonly occupantLoads = new Map<number, Promise<void>>();
   private readonly occupantSeats = new Map<number, Group>();
   private readonly props = new Map<number, Mesh>();
+  private propStamp = 0;
   private readonly debris: Mesh[] = [];
   private readonly propGeometry = new BoxGeometry(1, 1, 1);
   private readonly puffGeometry = new SphereGeometry(.3, 8, 6);
@@ -220,8 +221,17 @@ export class VehicleView extends Group {
     if (activate) { const previous = this.records.get(id); if (previous) previous.parent.visible = false; this.records.set(id, record); }
     const feedback = this.feedbackEvents.get(id); if (feedback) this.feedback(feedback, this.bloodEnabled);
   }
+  /** Forget every variant built for an id. An in-place checkpoint restore rebuilds the car list and resets the id counter, so a car
+   * that only existed after the checkpoint stayed parked on screen, and a later car taking its id drew the old body. */
+  private dropCar(id: number): void {
+    for (const variant of new Set([...this.variants.get(id)?.values() ?? [], ...[this.records.get(id)].filter(r => !!r)])) { variant.parent.removeFromParent(); this.releaseRecord(variant); }
+    for (const material of this.paintCopies.get(id)?.values() ?? []) material.dispose();
+    this.records.delete(id); this.variants.delete(id); this.reveal.delete(id); this.paintCopies.delete(id); this.feedbackEvents.delete(id);
+  }
   update(alpha: number): void {
-    for (const [id, car] of this.world.vehicles!.cars) {
+    const cars = this.world.vehicles!.cars;
+    for (const [id, record] of this.records) { const car = cars.get(id); if (!car || record.model.userData.assetId !== car.physics.def.asset) this.dropCar(id); }
+    for (const [id, car] of cars) {
       let record = this.records.get(id);
       const distance = Math.hypot(car.entity.transform.x - this.view.cameraTarget.x, car.entity.transform.z - this.view.cameraTarget.z);
       const lod = modelLod(distance, record?.lod, this.low);
@@ -342,12 +352,16 @@ export class VehicleView extends Group {
       record.smoke.visible = !state.floor && state.damage !== 'normal'; record.fire.visible = state.damage === 'burning' || state.damage === 'exploded';
       record.smoke.position.y = (this.world.tick % 60) / 120;
     }
+    const stamp = ++this.propStamp;
     for (const item of this.world.vehicles!.obstacles.items) {
       if (productionObstacleAssets[item.entity.archetype]) continue;
       let mesh = this.props.get(item.entity.id);
-      if (!mesh) { mesh = new Mesh(this.propGeometry, this.materials.get(item.light ? 'orange' : 'asphalt')); mesh.scale.set(item.halfX * 2, 1, item.halfZ * 2); mesh.position.copy(item.entity.transform); mesh.castShadow = mesh.receiveShadow = true; this.props.set(item.entity.id, mesh); this.add(mesh); }
-      mesh.visible = !item.broken;
+      if (mesh && mesh.userData.owner !== item.entity.archetype) { mesh.removeFromParent(); mesh = undefined; }
+      if (!mesh) { mesh = new Mesh(this.propGeometry, this.materials.get(item.light ? 'orange' : 'asphalt')); mesh.scale.set(item.halfX * 2, 1, item.halfZ * 2); mesh.position.copy(item.entity.transform); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.owner = item.entity.archetype; this.props.set(item.entity.id, mesh); this.add(mesh); }
+      mesh.visible = !item.broken; mesh.userData.stamp = stamp;
     }
+    // Obstacles discarded by a checkpoint restore.
+    for (const [id, mesh] of this.props) if (mesh.userData.stamp !== stamp) { mesh.removeFromParent(); this.props.delete(id); }
     for (let i = 0; i < this.world.vehicles!.obstacles.debris.length; i++) {
       const d = this.world.vehicles!.obstacles.debris[i]; let mesh = this.debris[i];
       if (!mesh) { mesh = new Mesh(this.propGeometry, this.materials.get('woodWarm')); mesh.scale.setScalar(.24); this.debris.push(mesh); this.add(mesh); }

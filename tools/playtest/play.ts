@@ -104,7 +104,7 @@ try {
   }
 } finally { server?.kill(); }
 const checkpointIds = await (await import('./list-checkpoints')).listCheckpoints();
-const segments = checkpointList ? runs.map(r => ({ checkpoint: r.checkpoint, level: r.level, deaths: r.deaths, finished: r.finished, wallSeconds: r.wallSeconds, simSeconds: r.simSeconds, steps: r.steps.map(s => s.id) })) : undefined;
+const segments = checkpointList ? runs.map(r => ({ checkpoint: r.checkpoint, level: r.level, deaths: r.deaths, renderErrors: r.renderErrors ?? 0, finished: r.finished, wallSeconds: r.wallSeconds, simSeconds: r.simSeconds, steps: r.steps.map(s => s.id) })) : undefined;
 const summary = { mode, checkpointIds, segments, acceptanceMode: base.immortal ? 'IMMORTAL / ROUTE ONLY' : base.routeOnly ? 'ROUTE ONLY' : 'STANDARD', immortal: base.immortal, routeOnly: base.routeOnly, quality, heroine: base.heroine, zoom: base.zoom, levels, runs, issues: issues.length, bySeverity: Object.fromEntries(['P0', 'P1', 'P2', 'P3'].map(s => [s, issues.filter(x => x.severity === s).length])) };
 writeFileSync(join(out, 'summary.json'), JSON.stringify(summary, null, 2));
 if (!values['keep-profile']) rmSync(profile, { recursive: true, force: true });

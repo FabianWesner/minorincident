@@ -151,7 +151,8 @@ export class NpcView extends Group {
   }
   update(camera: Camera, alpha = 1, lodCamera = camera): void {
     this.civilians.update(alpha, camera, lodCamera); let cars = 0;
-    for (const [id, hero] of this.heroes) if (!this.world.entities.get(id)) { this.remove(hero.root); hero.humanAnimator?.dispose(); hero.badge?.remove(); this.heroes.delete(id); }
+    // A checkpoint restore can hand a hero's id to an entity that is no hero (an infected, a pickup): drop the stale figure too.
+    for (const [id, hero] of this.heroes) { const e = this.world.entities.get(id); if (e && (e.companion || e.escort || e.civilian?.pet)) continue; this.remove(hero.root); hero.humanAnimator?.dispose(); hero.badge?.remove(); this.heroes.delete(id); }
     for (const e of this.world.entities.iterate()) {
       if (e.traffic || e.convoy) { this.transform.makeRotationY(e.transform.yaw); this.transform.setPosition(e.transform.x, .6, e.transform.z); this.cars.setMatrixAt(cars++, this.transform); continue; }
       if (!e.companion && !e.escort && !e.civilian?.pet) continue;

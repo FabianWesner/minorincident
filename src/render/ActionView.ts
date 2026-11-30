@@ -452,6 +452,9 @@ export class ActionView extends Group {
       const { x, z } = entity.transform;
       const support = this.ground?.(x, z) ?? this.world.districts?.pavingHeight(x, z) ?? 0;
       let pickup = this.pickups.get(entity.id);
+      // Ids are reused after an in-place checkpoint restore: a model built for another weapon (or ring style) is rebuilt.
+      const owner = `${entity.pickup.actionId}|${entity.pickup.survivorOnly ? 1 : 0}|${entity.pickup.reachM ?? ''}`;
+      if (pickup && pickup.userData.owner !== owner) { pickup.removeFromParent(); this.pickups.delete(entity.id); pickup = undefined; }
       if (!pickup) {
         const group = new Group();
         // Q-302 (PO 10-31 "All the weapons that can be picked up by peds should not look like checkpoints"): the L5 street
@@ -464,7 +467,7 @@ export class ActionView extends Group {
           if (entity.pickup.surfaceY !== undefined && entity.pickup.surfaceY > support + .05) marker.scale.setScalar(.5);
           group.add(marker);
         }
-        pickup = group;
+        pickup = group; pickup.userData.owner = owner;
         this.pickups.set(entity.id, pickup); this.add(pickup);
       }
       // The marker is usable while the weapon GLB streams; loading art must not hide the pickup.

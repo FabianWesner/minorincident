@@ -80,7 +80,8 @@ export class HealthBars extends Group {
   private readonly solidCollider = (c: Collider) => !c.isSensor() && c.shapeType() === ShapeType.Cuboid;
   private readonly definitions = new Map(infectedDefinitions.map(def => [def.id, { ...def }]));
   private readonly probes: { id: number; fraction: number; x: number; y: number; width: number; height: number; gap: number; anchor: number[] }[] = [];
-  private readonly chips = new Map<number, { last: number; from: number; at: number }>();
+  /** Keyed by id; `owner` (archetype) resets a chip whose id a checkpoint restore handed to another infected. */
+  private readonly chips = new Map<number, { last: number; from: number; at: number; owner: string }>();
   private readonly stopHit: () => void;
   private readonly megaWeakSpot = new Mesh(new SphereGeometry(.42, 12, 8), new MeshBasicNodeMaterial({ color: 0xff5a2a, toneMapped: false, fog: false, depthTest: false, transparent: true, opacity: .9 }));
   private readonly probing = __QA_HOOKS__ && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
@@ -91,8 +92,8 @@ export class HealthBars extends Group {
       const e = world.entities.get(event.targetId);
       if (!e?.infected || !(e.infected.arenaBoss || e.infected.special === 'armor' || e.combat?.shield) || e.health.max <= 0) return;
       const current = healthFraction(e.health.current, e.health.max), previous = healthFraction(e.health.current + event.amount, e.health.max);
-      const chip = this.chips.get(e.id);
-      this.chips.set(e.id, { last: current, from: chip && world.tick - chip.at < bossChipHoldTicks + bossChipFadeTicks ? Math.max(chip.from, previous) : previous, at: world.tick });
+      const held = this.chips.get(e.id), chip = held?.owner === e.archetype ? held : undefined;
+      this.chips.set(e.id, { last: current, from: chip && world.tick - chip.at < bossChipHoldTicks + bossChipFadeTicks ? Math.max(chip.from, previous) : previous, at: world.tick, owner: e.archetype });
     });
     this.megaWeakSpot.visible = false; this.megaWeakSpot.renderOrder = 95; this.add(this.megaWeakSpot);
     // One material for every layer: the layer colour (with its night gain) is a per-instance
@@ -222,7 +223,7 @@ export class HealthBars extends Group {
       // Small hits on armored and shielded infected can move the red fill by
       // less than a pixel. Show the same damage chip used for arena bosses.
       if ((e.infected?.arenaBoss || e.infected?.special === 'armor' || e.combat?.shield) && !follower) {
-        const chip = this.chips.get(e.id) ?? { last: fraction, from: fraction, at: -Infinity };
+        const held = this.chips.get(e.id), chip = held?.owner === e.archetype && held.at <= this.world.tick ? held : { last: fraction, from: fraction, at: -Infinity, owner: e.archetype };
         if (fraction < chip.last - 1e-6) { chip.from = this.world.tick - chip.at < bossChipHoldTicks + bossChipFadeTicks ? Math.max(chip.from, chip.last) : chip.last; chip.at = this.world.tick; }
         chip.last = fraction; this.chips.set(e.id, chip);
         chipPx = bossChip(chip.from, fraction, this.world.tick - chip.at, displaySize.width, !!e.combat?.shield || e.infected?.special === 'armor');

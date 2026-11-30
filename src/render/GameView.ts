@@ -1130,11 +1130,21 @@ export class GameView implements Lifecycle {
   onRenderError: ((kind: string, error: unknown) => void) | null = null;
   /** Q-197: one failing subsystem must never stop the whole view. A throw in the frame's update work still draws the
    * scene as it stands (the failed part keeps its last state) and is reported; a throwing draw is reported too. */
+  /** Frames whose update or draw threw (never reset). l4-weapon-litter: one view threw every frame after a checkpoint restore and the
+   * frame tail (NPC props, accessories, flame jets) silently stopped for the rest of the level while only the first message was logged.
+   * Smoke and the real-input playtest fail on any increase (`perf().renderErrors`); repeats are logged again at 2, 60 and 3600 frames. */
+  renderErrors = 0;
+  lastRenderError = '';
+  private renderFailure(kind: string, error: unknown): void {
+    const n = ++this.renderErrors; this.lastRenderError = `${kind}: ${error instanceof Error ? error.message : String(error)}`;
+    if (n === 2 || n === 60 || n === 3600) console.error(`Render ${kind} failed on ${n} frames (last: ${this.lastRenderError})`);
+    this.onRenderError?.(kind, error);
+  }
   update(alpha = 1): void {
     try { this.updateFrame(alpha); } catch (error) {
-      this.onRenderError?.('update', error);
+      this.renderFailure('update', error);
       if (this.warming || this.frozenFrame || this.contextLost) return;
-      try { this.renderer.render(this.scene, this.camera); } catch (error) { this.onRenderError?.('render', error); }
+      try { this.renderer.render(this.scene, this.camera); } catch (error) { this.renderFailure('render', error); }
     }
   }
   private updateFrame(alpha: number): void {
