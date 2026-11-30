@@ -11,8 +11,13 @@ const selection = selectionFor(target);
 const output = `test-results/epics/${target}`;
 mkdirSync(output, { recursive: true });
 console.log(`[verify] ${target} (${selection.epics.join(', ')}): per-epic AC tests were retired; running the per-change gate.`);
-const checks = [['npm', 'run', 'typecheck'], ['npm', 'run', 'lint'], ['npm', 'test']].map(command => {
-  const started = Date.now(), result = spawnSync(command[0], command.slice(1), { stdio: 'inherit' });
+const checks = [
+  ['npm', 'run', 'typecheck'],
+  ['npm', 'run', 'lint'],
+  ['npm', 'test'],
+].map(command => {
+  const started = Date.now(),
+    result = spawnSync(command[0], command.slice(1), { stdio: 'inherit' });
   return { command: command.join(' '), status: result.status, seconds: (Date.now() - started) / 1000 };
 });
 writeFileSync(`${output}/checks.json`, JSON.stringify({ target, epics: selection.epics, checks }, null, 2) + '\n');

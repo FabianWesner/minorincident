@@ -14,18 +14,27 @@ const variants = [
 const l2 = ['assets/veh.school-bus/model.lod2.glb', 'public/assets/models/veh.school-bus.lod2.glb'];
 
 function addEmptyNodes(document: Document, source: Document, names: string[]): boolean {
-  const existing = new Set(document.getRoot().listNodes().map(node => node.getName()));
+  const existing = new Set(
+    document
+      .getRoot()
+      .listNodes()
+      .map(node => node.getName()),
+  );
   const scene = document.getRoot().listScenes()[0];
   if (!scene) throw new Error('School bus delivery has no scene');
   let changed = false;
   for (const name of names) {
     if (existing.has(name)) continue;
-    const original = source.getRoot().listNodes().find(node => node.getName() === name);
+    const original = source
+      .getRoot()
+      .listNodes()
+      .find(node => node.getName() === name);
     if (!original) throw new Error(`School bus source node missing: ${name}`);
     const matrix = Array.from(original.getWorldMatrix()) as Parameters<ReturnType<Document['createNode']>['setMatrix']>[0];
     const pivot = document.createNode(name).setMatrix(matrix);
     scene.addChild(pivot);
-    existing.add(name); changed = true;
+    existing.add(name);
+    changed = true;
   }
   return changed;
 }

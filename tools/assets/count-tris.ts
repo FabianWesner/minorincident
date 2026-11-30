@@ -8,7 +8,10 @@ for (const dir of readdirSync('assets').filter(d => filter.test(d))) {
   const cells: string[] = [];
   for (const file of ['model.glb', 'model.lod1.glb', 'model.lod2.glb']) {
     const path = `assets/${dir}/${file}`;
-    if (!existsSync(path)) { cells.push('-'); continue; }
+    if (!existsSync(path)) {
+      cells.push('-');
+      continue;
+    }
     const doc = await io.read(path);
     let tris = 0;
     const mats = new Set<string>();

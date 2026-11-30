@@ -3,12 +3,17 @@ import { MeshBasicNodeMaterial, Color, InstancedMesh, Matrix4, Vector3, type Mes
 import { attribute, instanceIndex, uniform, vec3, vec4 } from 'three/tsl';
 import type { Game } from '../../src/Game';
 export function installActorMask(game: Game, id: number) {
-  const saved = new Map<Mesh, Material | Material[]>(), masks: MeshBasicNodeMaterial[] = [], mode = uniform(0);
+  const saved = new Map<Mesh, Material | Material[]>(),
+    masks: MeshBasicNodeMaterial[] = [],
+    mode = uniform(0);
   const matched: { name: string; index: number; count: number }[] = [];
-  const actor = game.world.entities.get(id); if (!actor) throw new Error(`Missing actor${id}`);
-  const matrix = new Matrix4(), point = new Vector3();
+  const actor = game.world.entities.get(id);
+  if (!actor) throw new Error(`Missing actor${id}`);
+  const matrix = new Matrix4(),
+    point = new Vector3();
   game.view.scene.traverse(node => {
-    const mesh = node as Mesh; if (!mesh.geometry || !mesh.material || !mesh.visible) return;
+    const mesh = node as Mesh;
+    if (!mesh.geometry || !mesh.material || !mesh.visible) return;
     saved.set(mesh, mesh.material);
     const source = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as MeshBasicNodeMaterial;
     const material = new MeshBasicNodeMaterial({ color: new Color(0), side: source.side });
@@ -29,8 +34,9 @@ export function installActorMask(game: Game, id: number) {
     if (mesh instanceof InstancedMesh && mesh.parent?.name === 'crowd-accessories') {
       const near: number[] = [];
       for (let index = 0; index < mesh.count; index++) {
-        mesh.getMatrixAt(index, matrix); point.setFromMatrixPosition(matrix).applyMatrix4(mesh.matrixWorld);
-        if (Math.hypot(point.x - actor.transform.x, point.z - actor.transform.z) < .75) near.push(index);
+        mesh.getMatrixAt(index, matrix);
+        point.setFromMatrixPosition(matrix).applyMatrix4(mesh.matrixWorld);
+        if (Math.hypot(point.x - actor.transform.x, point.z - actor.transform.z) < 0.75) near.push(index);
       }
       if (near.length > 1) throw new Error(`Ambiguous accessory mask for actor${id}: ${mesh.name}`);
       if (near.length) {
@@ -38,12 +44,24 @@ export function installActorMask(game: Game, id: number) {
         material.outputNode = vec4(instanceIndex.equal(near[0]).and(mode.equal(1)).select(vec3(1), vec3(0)), 1);
       }
     }
-    mesh.material = material; masks.push(material);
+    mesh.material = material;
+    masks.push(material);
   });
-  if (!matched.length) { for (const [mesh, material] of saved) mesh.material = material; masks.forEach(m => m.dispose()); throw new Error(`Actor${id} has no production instance slot`); }
+  if (!matched.length) {
+    for (const [mesh, material] of saved) mesh.material = material;
+    masks.forEach(m => m.dispose());
+    throw new Error(`Actor${id} has no production instance slot`);
+  }
   return {
     matched,
-    set(value: number) { mode.value = value; game.view.update(1); },
-    restore() { for (const [mesh, material] of saved) mesh.material = material; masks.forEach(m => m.dispose()); game.view.update(1); },
+    set(value: number) {
+      mode.value = value;
+      game.view.update(1);
+    },
+    restore() {
+      for (const [mesh, material] of saved) mesh.material = material;
+      masks.forEach(m => m.dispose());
+      game.view.update(1);
+    },
   };
 }

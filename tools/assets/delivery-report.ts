@@ -11,7 +11,8 @@ export async function deliveryReport(): Promise<unknown> {
   const rows = [];
   for (const def of manifest as AssetDef[]) {
     if (!existsSync(`assets/${def.id}/model.glb`)) continue;
-    const lod0 = statSync(def.glb).size, triangles = triangleCount(await io.read(def.glb));
+    const lod0 = statSync(def.glb).size,
+      triangles = triangleCount(await io.read(def.glb));
     const lods = [];
     for (const [tier, path] of Object.entries(def.lods ?? {})) {
       if (!existsSync(path!)) continue;
@@ -33,9 +34,24 @@ export async function deliveryReport(): Promise<unknown> {
     if (['integrated', 'final'].includes(def.status)) paths.add(def.glb);
   }
   for (const path of paths) plannedPaths.add(path);
-  const bytes = (directory: string): number => readdirSync(directory, { withFileTypes: true }).reduce((sum, entry) => sum + (entry.isDirectory() ? bytes(`${directory}/${entry.name}`) : statSync(`${directory}/${entry.name}`).size), 0);
+  const bytes = (directory: string): number =>
+    readdirSync(directory, { withFileTypes: true }).reduce(
+      (sum, entry) => sum + (entry.isDirectory() ? bytes(`${directory}/${entry.name}`) : statSync(`${directory}/${entry.name}`).size),
+      0,
+    );
   const startDistrictBytes = [...paths].reduce((sum, path) => sum + statSync(path).size, 0);
-  return { shippedBytes: bytes('public'), layoutBytes: bytes('public/assets/layouts'), decoderBytes: bytes('public/assets/basis'), plannedStartDistrictBytes: [...plannedPaths].reduce((sum, path) => sum + statSync(path).size, 0), modelBytes: readdirSync('public/assets/models').filter(file => file.endsWith('.glb')).reduce((sum, file) => sum + statSync(`public/assets/models/${file}`).size, 0), startDistrictBytes, startDistrictFiles: [...paths], rows };
+  return {
+    shippedBytes: bytes('public'),
+    layoutBytes: bytes('public/assets/layouts'),
+    decoderBytes: bytes('public/assets/basis'),
+    plannedStartDistrictBytes: [...plannedPaths].reduce((sum, path) => sum + statSync(path).size, 0),
+    modelBytes: readdirSync('public/assets/models')
+      .filter(file => file.endsWith('.glb'))
+      .reduce((sum, file) => sum + statSync(`public/assets/models/${file}`).size, 0),
+    startDistrictBytes,
+    startDistrictFiles: [...paths],
+    rows,
+  };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   mkdirSync('test-results/assets', { recursive: true });

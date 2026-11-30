@@ -11,7 +11,14 @@ const data = (node: GltfNode): Record<string, unknown> | undefined => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error(`${node.name}: invalid ss_light`);
   return value as Record<string, unknown>;
 };
-const materials = (g: Gltf, n: GltfNode): string[] => n.mesh === undefined ? [] : [...new Set((g.meshes?.[n.mesh]?.primitives ?? []).flatMap(p => p.material === undefined ? [] : [g.materials?.[p.material]?.name ?? '']))];
+const materials = (g: Gltf, n: GltfNode): string[] =>
+  n.mesh === undefined
+    ? []
+    : [
+        ...new Set(
+          (g.meshes?.[n.mesh]?.primitives ?? []).flatMap(p => (p.material === undefined ? [] : [g.materials?.[p.material]?.name ?? ''])),
+        ),
+      ];
 const descendants = (g: Gltf, n: GltfNode): GltfNode[] => [n, ...(n.children ?? []).flatMap(i => descendants(g, g.nodes![i]))];
 function parents(g: Gltf, n: GltfNode): GltfNode[] {
   const p = g.nodes?.find(p => p.children?.includes(g.nodes!.indexOf(n)));
@@ -47,12 +54,25 @@ export function bindEmitter(g: Gltf, target: string, sources: Gltf[]): string[] 
   return candidates.length ? candidates.map(n => nameEmitter(g, n)) : exact ? [target] : [];
 }
 
-export interface MetadataProof { path: string; binarySHA256: string; binaryPayloadIdentical: boolean; onlyEmitterMetadataChanged: boolean; beforeBytes: number; afterBytes: number; addedAnchors?: string[]; bindings: { anchor: string; before: string[]; after: string[] }[] }
+export interface MetadataProof {
+  path: string;
+  binarySHA256: string;
+  binaryPayloadIdentical: boolean;
+  onlyEmitterMetadataChanged: boolean;
+  beforeBytes: number;
+  afterBytes: number;
+  addedAnchors?: string[];
+  bindings: { anchor: string; before: string[]; after: string[] }[];
+}
 export function writeMetadata(path: string, g: Gltf, before: Gltf, bindings: MetadataProof['bindings'] = []): MetadataProof | undefined {
   if (JSON.stringify(g) === JSON.stringify(before)) return undefined;
-  const oldCount = before.nodes?.length ?? 0, added = g.nodes?.slice(oldCount) ?? [];
-  for (const n of added) if (!n.name?.startsWith('light:') || !n.extras?.ss_light || n.mesh !== undefined || n.children?.length) throw Error(`${path}: only empty light anchors may be added`);
-  for (const [i, n] of (before.nodes ?? []).entries()) if (n.name && n.name !== g.nodes![i].name) throw Error(`${path}: changed existing node name ${n.name}`);
+  const oldCount = before.nodes?.length ?? 0,
+    added = g.nodes?.slice(oldCount) ?? [];
+  for (const n of added)
+    if (!n.name?.startsWith('light:') || !n.extras?.ss_light || n.mesh !== undefined || n.children?.length)
+      throw Error(`${path}: only empty light anchors may be added`);
+  for (const [i, n] of (before.nodes ?? []).entries())
+    if (n.name && n.name !== g.nodes![i].name) throw Error(`${path}: changed existing node name ${n.name}`);
   // Reject accidental geometry, pose, material, animation or scene edits.
   const normalize = (value: Gltf) => {
     const copy = structuredClone(value);
@@ -64,27 +84,57 @@ export function writeMetadata(path: string, g: Gltf, before: Gltf, bindings: Met
       if (n.extras) {
         delete n.extras.decorativeEmissive;
         const light = data(n);
-        if (light) { delete light.emissiveNodes; n.extras.ss_light = light; }
+        if (light) {
+          delete light.emissiveNodes;
+          n.extras.ss_light = light;
+        }
         if (!Object.keys(n.extras).length) delete n.extras;
       }
     }
     return copy;
   };
   deepStrictEqual(normalize(g), normalize(before), path);
-  const bytes = readFileSync(path), length = bytes.readUInt32LE(12), tail = bytes.subarray(20 + length);
-  let raw = Buffer.from(JSON.stringify(g)); raw = Buffer.concat([raw, Buffer.alloc((4 - raw.length % 4) % 4, 32)]);
-  const header = Buffer.from(bytes.subarray(0, 20)); header.writeUInt32LE(20 + raw.length + tail.length, 8); header.writeUInt32LE(raw.length, 12);
+  const bytes = readFileSync(path),
+    length = bytes.readUInt32LE(12),
+    tail = bytes.subarray(20 + length);
+  let raw = Buffer.from(JSON.stringify(g));
+  raw = Buffer.concat([raw, Buffer.alloc((4 - (raw.length % 4)) % 4, 32)]);
+  const header = Buffer.from(bytes.subarray(0, 20));
+  header.writeUInt32LE(20 + raw.length + tail.length, 8);
+  header.writeUInt32LE(raw.length, 12);
   const output = Buffer.concat([header, raw, tail]);
   if (!process.argv.includes('--dry-run')) writeFileSync(path, output);
-  return { path, binarySHA256: createHash('sha256').update(tail).digest('hex'), binaryPayloadIdentical: tail.equals(output.subarray(20 + raw.length)), onlyEmitterMetadataChanged: true, beforeBytes: bytes.length, afterBytes: output.length, ...(added.length ? { addedAnchors: added.map(n => n.name!) } : {}), bindings };
+  return {
+    path,
+    binarySHA256: createHash('sha256').update(tail).digest('hex'),
+    binaryPayloadIdentical: tail.equals(output.subarray(20 + raw.length)),
+    onlyEmitterMetadataChanged: true,
+    beforeBytes: bytes.length,
+    afterBytes: output.length,
+    ...(added.length ? { addedAnchors: added.map(n => n.name!) } : {}),
+    bindings,
+  };
 }
 
 if (process.argv[1]?.endsWith('e25-emitter-repair.ts')) {
-  const proof: MetadataProof[] = [], unresolved: unknown[] = [];
-  const exports = readdirSync('public/assets/models').filter(n => n.endsWith('.glb')).sort();
-  const paths = [...new Set(exports.flatMap(f => { const source = lightSourcePath(f); return source ? [source] : []; })), ...exports.map(f => `public/assets/models/${f}`)];
+  const proof: MetadataProof[] = [],
+    unresolved: unknown[] = [];
+  const exports = readdirSync('public/assets/models')
+    .filter(n => n.endsWith('.glb'))
+    .sort();
+  const paths = [
+    ...new Set(
+      exports.flatMap(f => {
+        const source = lightSourcePath(f);
+        return source ? [source] : [];
+      }),
+    ),
+    ...exports.map(f => `public/assets/models/${f}`),
+  ];
   for (const path of paths) {
-    const g = readGltfJson(path), before = structuredClone(g), sources: Gltf[] = [];
+    const g = readGltfJson(path),
+      before = structuredClone(g),
+      sources: Gltf[] = [];
     const authored = path.startsWith('public/') ? lightSourcePath(path) : path;
     if (authored && authored !== path) sources.push(readGltfJson(authored));
     const hero = authored?.replace(/\.lod[12]/, '');
@@ -94,8 +144,9 @@ if (process.argv[1]?.endsWith('e25-emitter-repair.ts')) {
     sources.push(before);
     const bindings: MetadataProof['bindings'] = [];
     for (const n of g.nodes ?? []) {
-      const light = data(n); if (!light) continue;
-      let targets = light.emissiveNodes as string[] ?? [];
+      const light = data(n);
+      if (!light) continue;
+      let targets = (light.emissiveNodes as string[]) ?? [];
       const broken = targets.some(target => {
         const node = g.nodes?.find(n => n.name === target);
         return !node || !descendants(g, node).some(n => n.mesh !== undefined);
@@ -106,12 +157,17 @@ if (process.argv[1]?.endsWith('e25-emitter-repair.ts')) {
       }
       // Earlier native exports left empty arrays after failing to match old material-batch names.
       if (!targets.length && Number(light.intensity) > 0 && g.nodes?.some(s => materials(g, s).some(m => m.startsWith('emi_')))) {
-        const original = sources.flatMap(s => s.nodes ?? []).find(s => strip(s.name ?? '') === strip(n.name ?? '') && (data(s)?.emissiveNodes as string[] | undefined)?.length);
+        const original = sources
+          .flatMap(s => s.nodes ?? [])
+          .find(s => strip(s.name ?? '') === strip(n.name ?? '') && (data(s)?.emissiveNodes as string[] | undefined)?.length);
         if (original) targets = data(original)!.emissiveNodes as string[];
       }
       const resolved = targets.flatMap(target => {
         const names = bindEmitter(g, target, sources);
-        if (!names.length) { unresolved.push({ path, anchor: n.name, target }); return [target]; }
+        if (!names.length) {
+          unresolved.push({ path, anchor: n.name, target });
+          return [target];
+        }
         return names;
       });
       const emits = (name: string) => {
@@ -122,16 +178,31 @@ if (process.argv[1]?.endsWith('e25-emitter-repair.ts')) {
       // emitting batch is found, a separate diffuse batch has no emissive state to bind.
       const next = [...new Set(Number(light.intensity) > 0 && resolved.some(emits) ? resolved.filter(emits) : resolved)];
       if (JSON.stringify(next) !== JSON.stringify(light.emissiveNodes)) {
-        bindings.push({ anchor: n.name!, before: light.emissiveNodes as string[] ?? [], after: next });
+        bindings.push({ anchor: n.name!, before: (light.emissiveNodes as string[]) ?? [], after: next });
         light.emissiveNodes = next;
         n.extras!.ss_light = typeof n.extras!.ss_light === 'string' ? JSON.stringify(light) : light;
       }
     }
-    const result = writeMetadata(path, g, before, bindings); if (result) proof.push(result);
+    const result = writeMetadata(path, g, before, bindings);
+    if (result) proof.push(result);
   }
   const dryRun = process.argv.includes('--dry-run');
   const out = process.env.E25_REPAIR_OUT ?? `docs/reports/e25-emitters/evidence/reference-repair${dryRun ? '-plan' : ''}.json`;
-  if (proof.length || !existsSync(out)) writeFileSync(out, JSON.stringify({ dryRun, method: 'Exact geometry-bearing target, otherwise source material plus surviving rigid ownership. Empty stale pivots are not emitter coverage. Binary payload/geometry/poses/materials/animations unchanged.', files: proof, unresolved }, null, 2) + '\n');
+  if (proof.length || !existsSync(out))
+    writeFileSync(
+      out,
+      JSON.stringify(
+        {
+          dryRun,
+          method:
+            'Exact geometry-bearing target, otherwise source material plus surviving rigid ownership. Empty stale pivots are not emitter coverage. Binary payload/geometry/poses/materials/animations unchanged.',
+          files: proof,
+          unresolved,
+        },
+        null,
+        2,
+      ) + '\n',
+    );
   console.log({ dryRun, files: proof.length, bindings: proof.flatMap(p => p.bindings).length, unresolved: unresolved.length, out });
   if (unresolved.length) console.log(unresolved);
 }

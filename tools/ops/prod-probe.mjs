@@ -7,7 +7,9 @@ const browser = await launchBrowser({ headless: true, args: ['--use-angle=metal'
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('console', m => {
+  if (m.type() === 'error') errors.push(m.text());
+});
 try {
   await page.goto(`${url}/?audio=muted`, { waitUntil: 'load', timeout: 60_000 });
   await page.getByRole('heading', { name: 'MINOR INCIDENT' }).waitFor({ timeout: 60_000 });

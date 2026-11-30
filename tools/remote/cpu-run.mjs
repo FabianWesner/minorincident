@@ -15,26 +15,46 @@ const exec = promisify(execFile);
 const probe = fileURLToPath(new URL('./local-slot.py', import.meta.url));
 const { filter, options } = parseCLI(['vitest', ...process.argv.slice(2)]);
 let preparing = true;
-let active = 0, yielded = false, firstFile = true, sample;
+let active = 0,
+  yielded = false,
+  firstFile = true,
+  sample;
 function title() {
   // Existing legacy and pooled quiet-run preflights recognize active Vitest.
   // Once the last file drains, only an idle coordinator remains, allowing quiet
   // preflight to proceed while browser locks keep subsequent workers waiting.
   process.title = active || preparing ? 'node node_modules/.bin/vitest [Mac CPU files]' : 'mi-local-cpu-yielded';
-  if (process.env.MI_LOCAL_STATE) writeFileSync(process.env.MI_LOCAL_STATE, JSON.stringify({
-    lane: process.env.MI_LOCAL_LANE, pid: process.pid, phase: active || preparing ? 'running' : 'yielded', files: active,
-  }) + '\n');
+  if (process.env.MI_LOCAL_STATE)
+    writeFileSync(
+      process.env.MI_LOCAL_STATE,
+      JSON.stringify({
+        lane: process.env.MI_LOCAL_LANE,
+        pid: process.pid,
+        phase: active || preparing ? 'running' : 'yielded',
+        files: active,
+      }) + '\n',
+    );
 }
 async function gate(alive) {
-  preparing = false; title();
+  preparing = false;
+  title();
   for (;;) {
     if (!alive()) return false;
     // Share concurrent probes, but never cache a clear result across files.
-    sample ??= exec('python3', ['-I', probe, 'file-admit'], { env: { ...process.env, E2E_LOCK: process.env.MI_LOCAL_HOST_LOCK ?? process.env.E2E_LOCK } }).then(() => true, () => false)
-      .finally(() => { sample = undefined; });
+    sample ??= exec('python3', ['-I', probe, 'file-admit'], {
+      env: { ...process.env, E2E_LOCK: process.env.MI_LOCAL_HOST_LOCK ?? process.env.E2E_LOCK },
+    })
+      .then(
+        () => true,
+        () => false,
+      )
+      .finally(() => {
+        sample = undefined;
+      });
     if (await sample) {
       if (yielded) console.log('[local] resuming file admission');
-      yielded = false; return alive();
+      yielded = false;
+      return alive();
     }
     if (!yielded) console.log('[local] yielding; current files drain, new files wait for GPU/quiet-run');
     yielded = true;
@@ -45,7 +65,11 @@ class AdmittedWorker extends ThreadsPoolWorker {
   counted = false;
   closed = false;
   finish = () => {
-    if (this.counted) { this.counted = false; active--; title(); }
+    if (this.counted) {
+      this.counted = false;
+      active--;
+      title();
+    }
   };
   async start() {
     await super.start();
@@ -59,8 +83,13 @@ class AdmittedWorker extends ThreadsPoolWorker {
       // start() would trip Vitest's 90-second startup timeout during long GPU jobs.
       void gate(() => !this.closed).then(allowed => {
         if (!allowed) return;
-        active++; this.counted = true; title();
-        if (firstFile) { firstFile = false; console.log('[local] first file started'); }
+        active++;
+        this.counted = true;
+        title();
+        if (firstFile) {
+          firstFile = false;
+          console.log('[local] first file started');
+        }
         super.send(message);
       });
     } else {
@@ -70,8 +99,11 @@ class AdmittedWorker extends ThreadsPoolWorker {
   }
   async stop() {
     this.closed = true;
-    try { await super.stop(); }
-    finally { this.finish(); }
+    try {
+      await super.stop();
+    } finally {
+      this.finish();
+    }
   }
 }
 const pool = { name: 'mi-local-cpu', createPoolWorker: opts => new AdmittedWorker(opts) };
@@ -81,8 +113,14 @@ process.env.VITEST = 'true';
 process.env.NODE_ENV ??= 'test';
 const maximum = Math.min(Number(options.maxWorkers) || 4, 4);
 const ctx = await createVitest({
-  ...options, run: true, watch: false, maxWorkers: maximum,
-  isolate: true, minWorkers: 1, pool, configLoader: options.configLoader ?? 'runner',
+  ...options,
+  run: true,
+  watch: false,
+  maxWorkers: maximum,
+  isolate: true,
+  minWorkers: 1,
+  pool,
+  configLoader: options.configLoader ?? 'runner',
 });
 try {
   // CLI pool objects apply to the root, but declared projects may retain their
@@ -97,5 +135,6 @@ try {
   if (ctx.state.getCountOfFailedTests() || ctx.state.getUnhandledErrors().length) process.exitCode = 1;
 } finally {
   await ctx.close();
-  preparing = false; title();
+  preparing = false;
+  title();
 }
