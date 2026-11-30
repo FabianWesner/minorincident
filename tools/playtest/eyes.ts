@@ -8,8 +8,8 @@
  * Ground-truth state used to locate the player when lost goes through `locate()` and is always logged.
  */
 export interface Body { id: number; x: number; z: number; hp: number; max: number; d: number; kind: string; archetype?: string; drawn: boolean; screen: { x: number; y: number }; aim: { x: number; y: number }; moving: boolean; speed: number; yaw: number; vx: number; vz: number; corpse: boolean; state?: string; attacking?: boolean; following?: boolean;
-  /** An engaged arena boss winding up a move: its drawn ground telegraph (area radius). */
-  tell?: { r: number } }
+  /** An engaged L8 arena boss (drawn, boss bar always shown); `tell` while it winds up a move (its move and drawn ground telegraph radius). */
+  arenaBoss?: boolean; tell?: { move: string; r: number } }
 export interface Eyes {
   tick: number; level: string | null; phase: string | null; step: string | null; checkpoint: string | null; completed: number;
   ending: boolean;
@@ -140,7 +140,8 @@ export function look(): Eyes {
       const b: Body = { id: e.id, x: e.transform.x, z: e.transform.z, hp: e.health.current, max: e.health.max, d: Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z), kind: e.kind, archetype: e.archetype, drawn, screen: s, aim,
         moving: !!e.motion?.moving || Math.abs(e.vehicle?.speed ?? 0) > .5, speed: e.motion?.speed ?? Math.abs(e.vehicle?.speed ?? 0), yaw: e.transform.yaw, vx: e.motion?.velocity.x ?? 0, vz: e.motion?.velocity.z ?? 0, corpse: !!e.corpse,
         state: e.infected?.state ?? e.escort?.state ?? e.companion?.state ?? e.civilian?.state, following: e.civilian?.survivor?.mode === 'follow', attacking: /^(windup|swing|dog-lunge-bite|zebra-rear-kick)$/.test(figures.get(e.id)?.clip ?? ''),
-        ...(bossInView(e) && e.infected?.specialAttack?.stage === 'telegraph' ? { tell: { r: e.infected.specialAttack.area.radius } } : {}) };
+        ...(bossInView(e) ? { arenaBoss: true } : {}),
+        ...(bossInView(e) && e.infected?.specialAttack?.stage === 'telegraph' ? { tell: { move: e.infected.specialAttack.move, r: e.infected.specialAttack.area.radius } } : {}) };
       (enemy ? enemies : allies).push(b);
     }
     enemies.sort((l, r) => l.d - r.d);

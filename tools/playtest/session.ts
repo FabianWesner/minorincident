@@ -917,6 +917,12 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       seen.ms = 0;
       await releaseAim();
     }
+    if (seen.ms > 8000 && threat.arenaBoss) {
+      // An L8 arena boss is the objective; it cannot be walked past. On its rock shelf the gorilla takes no floor fire for a few seconds
+      // (gb-low-a: the driver then ignored it for 20 s, and the unchanged HP re-flagged it at once, so it never fired again: HP 841
+      // from 27 s to 200 s, 5 deaths). Keep it as the target with a fresh observation window.
+      log({ arenaBossNoDamage: threat.id, hp: threat.hp, tick: e.tick }); seen.ms = 0;
+    }
     if (seen.ms > 8000) {
       // A target that takes no damage for 8 s is unreachable (behind a fence) or ignores hits: note it, walk on.
       const diagnostic = await page.evaluate(id => {
@@ -933,7 +939,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         log({ physicalAimRearmed: threat.id, tick: e.tick, diagnostic });
         return true;
       }
-      ignored.set(threat.id, Date.now() + 20_000); log({ unhittable: threat.id, d: threat.d, state: threat.state, hp: threat.hp, diagnostic }); await releaseAim();
+      // A fresh window after the 20 s: with unchanged HP the accumulated time re-flagged the target on sight, ignoring it for good.
+      ignored.set(threat.id, Date.now() + 20_000); seen.ms = 0; log({ unhittable: threat.id, d: threat.d, state: threat.state, hp: threat.hp, diagnostic }); await releaseAim();
       const resolvedRows = await page.evaluate(() => (window as unknown as { __playtestResolved?: ResolvedAttackEvidence[] }).__playtestResolved ?? []);
       const resolvedEvidence = qualifyingUnhittableAttacks(resolvedRows, threat.id, e.tick);
       log({ unchangedHpDiagnostic: threat.id, resolvedEvidence, reason: 'Observation time alone is not evidence of a qualifying attack' });
@@ -1050,9 +1057,10 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       // toward it while firing, so the shelter fight stays within view.
       const alarmKeys = e.level === 'L6' && e.step === 'stop' && e.alarmScreen ? wasdToward(e, e.alarmScreen.x, e.alarmScreen.y) : [];
       // L8-11 (gorilla checkpoint segments: 4 deaths per 200 s standing on the ring; native stand-and-shoot 2, native with this sidestep 0):
-      // a player sidesteps an arena boss's drawn ground telegraph while firing. Same policy as l8-arena-standshoot DODGE=1: a winding-up
-      // boss within its area radius + 4 m -> step 3 m perpendicular to it.
-      const tell = e.level === 'L8' && e.player ? e.enemies.find(b => b.drawn && b.tell && b.d < b.tell.r + 4) : undefined;
+      // a player sidesteps an arena boss's telegraphed move while firing. l8-arena-standshoot DODGE=1 policy (a winding-up boss within its
+      // area radius + 4 m -> step 3 m perpendicular to it), plus a visible throw wind-up at any range up to 16 m (the browser courier
+      // fights from 5-10 m, where every scavenge throw landed).
+      const tell = e.level === 'L8' && e.player ? e.enemies.find(b => b.drawn && b.tell && b.d < (/throw|debris/.test(b.tell.move) ? 16 : b.tell.r + 4)) : undefined;
       if (tell && e.player && !retreatKeys.length) {
         const tx = tell.x - e.player.x, tz = tell.z - e.player.z, td = Math.hypot(tx, tz) || 1;
         const points = await page.evaluate(({ p, goal }) => [window.__SS__!.input.project(p, 'player'), window.__SS__!.input.project(goal, 'player')],
