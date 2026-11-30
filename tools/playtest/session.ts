@@ -20,7 +20,7 @@ import { installL6HoldObserver } from './l6-hold-observer';
 import { crossing } from '../../src/levels/L9/district';
 import { cure } from '../../src/levels/L10/district';
 import { l9Course, l9Groups } from '../../src/data/l9';
-import { l5Survivors } from '../../src/data/l5';
+import { l5Fires, l5Survivors } from '../../src/data/l5';
 import { installAcceptanceLedger } from './acceptance-ledger';
 import { observeAttackStarts } from '../qa/threat/attackStarts';
 
@@ -754,6 +754,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
   let lastRingRead = 0;
   let ring: { x: number; y: number; z: number } | null = null, ringKey = '';
   const searchedL5Places = new Set<string>();
+  // D2: HUD 'Look for anyone still alive · N m' samples (player position + shown distance); a human closes in on the spot where the number is smallest.
+  let hudSamples: { x: number; z: number; d: number }[] = [];
   let l5SearchStop: { key: string; x: number; z: number } | null = null, l5SearchArrived = 0, l5SearchFound = 0;
 
   const startLevel = async (e: Eyes) => {
@@ -762,7 +764,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     trail.length = 0; lastErr = null; steering = false;
     vehicleRecovery = new VehicleRecovery();
     vehicleRouteRecovery = new VehicleRouteRecovery();
-    searchedL5Places.clear(); l5SearchStop = null; l5SearchArrived = 0; l5SearchFound = 0;
+    searchedL5Places.clear(); hudSamples = []; l5SearchStop = null; l5SearchArrived = 0; l5SearchFound = 0;
     cureConsole = null; lastE = lastClick = 0;
     escortClearance = new EscortClearance();
     if(process.env.PLAYTEST_GOD==='1'){await page.evaluate(()=>window.__SS__!.cheats.god(true));log({fixture:'god-mode',level:e.level});}
@@ -907,7 +909,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     const unarmed = !e.player?.current || /fists|kick|unarmed/.test(e.player.current);
     // While the objective is not progressing, only fight what is close: walking on matters more than ranged shots.
     const lostTime = (Date.now() - lastProgress.wall) / 1000 > 30;
-    const reach = e.level === 'L6' ? 22 : e.level === 'L10' && (e.step === 'mega' || e.step === 'hold') && ranged.test(e.player?.current ?? '') ? 30 : lostTime ? 3 : ranged.test(e.player?.current ?? '') ? 14 : unarmed ? 1.6 : 4.5;
+    const reach = e.level === 'L5' && process.env.PLAYTEST_L5_LOUD !== '1' ? 3 : e.level === 'L6' ? 22 : e.level === 'L10' && (e.step === 'mega' || e.step === 'hold') && ranged.test(e.player?.current ?? '') ? 30 : lostTime ? 3 : ranged.test(e.player?.current ?? '') ? 14 : unarmed ? 1.6 : 4.5;
     // Threats to the group within 16 m count too (keep the group alive).
     const ok = (b: Body) => (ignored.get(b.id) ?? 0) < Date.now();
     const nearby = campaignThreat(e.level, e.step, e.enemies.filter(ok), reach);
@@ -1085,6 +1087,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         retreatKeys = dodgeWalkKeys(points[1].x - points[0].x, points[1].y - points[0].y);
         if (now - lastCrowdKick > 750) { lastCrowdKick = now; log({ bossTelegraphSidestep: e.tick, enemy: tell.id, d: tell.d, r: tell.tell!.r, keys: retreatKeys }); }
       }
+      // L5 (D2): a runner biting every second is not walked away from; a player stops and shoots a contact within 3 m, then walks on.
+      if (e.level === 'L5' && retreatKeys.length && e.enemies.some(b => b.drawn && b.hp > 0 && !b.corpse && b.d < 3)) retreatKeys = [];
       await press(retreatKeys.length ? retreatKeys : alarmKeys);
       await page.mouse.move(threat.aim.x, threat.aim.y);
       if (aimHeld === null) { await page.mouse.down(); }
@@ -1556,19 +1560,42 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     }
     if (e.level === 'L5' && e.step === 'look' && e.player) {
       if (l5SearchStop?.key.startsWith('explore:') && e.cue && !searchedL5Places.has(`heard:${e.cue.x}:${e.cue.z}`)) l5SearchStop = null;
+      // Trilaterate the hiding place from the HUD distance read along the walk (visible numbers + own position only).
+      const lastSample = hudSamples.at(-1);
+      if (e.distance !== null && e.distance !== undefined) {
+        if (lastSample && Math.hypot(e.player.x - lastSample.x, e.player.z - lastSample.z) > 25) hudSamples = [];
+        const prev = hudSamples.at(-1);
+        if (prev && Math.abs(e.distance - prev.d) > Math.hypot(e.player.x - prev.x, e.player.z - prev.z) + 3) hudSamples = []; // the nearest target changed
+        if (!hudSamples.length || Math.hypot(e.player.x - hudSamples.at(-1)!.x, e.player.z - hudSamples.at(-1)!.z) >= 3) hudSamples.push({ x: e.player.x, z: e.player.z, d: e.distance });
+        if (hudSamples.length > 10) hudSamples.shift();
+      }
+      let hudGuess: { x: number; z: number; key: string } | null = null;
+      if (hudSamples.length >= 3 && (e.distance ?? 99) <= 30) {
+        let best: { x: number; z: number; err: number } | null = null;
+        for (let gx = e.player.x - 32; gx <= e.player.x + 32; gx += 1) for (let gz = e.player.z - 32; gz <= e.player.z + 32; gz += 1) {
+          let err = 0; for (const q of hudSamples) err += (Math.hypot(gx - q.x, gz - q.z) - q.d) ** 2;
+          err /= hudSamples.length;
+          if (!best || err < best.err - 1e-6 || Math.abs(err - best.err) <= 1e-6 && Math.hypot(gx - e.player.x, gz - e.player.z) < Math.hypot(best.x - e.player.x, best.z - e.player.z)) best = { x: gx, z: gz, err };
+        }
+        const key = best && `hud:${Math.round(best.x / 3)}:${Math.round(best.z / 3)}`;
+        if (best && best.err < 4 && !searchedL5Places.has(key!)) hudGuess = { x: best.x, z: best.z, key: key! };
+      }
+      if (hudGuess && l5SearchStop?.key.startsWith('explore:')) l5SearchStop = null;
+      if (hudGuess && l5SearchStop?.key.startsWith('hud:') && l5SearchStop.key !== hudGuess.key && Math.hypot(hudGuess.x - l5SearchStop.x, hudGuess.z - l5SearchStop.z) > 6) l5SearchStop = null;
       if (!l5SearchStop) {
         // Keep a heard, visible minimap cue after its short sound ping fades.
         // Otherwise every new decision loses the destination mid-approach.
         const cueKey = e.cue && `heard:${e.cue.x}:${e.cue.z}`;
-        const next = plannedL5Search && l5Order
+        const next: { key: string; ringAt: readonly number[]; place: string } | undefined = plannedL5Search && l5Order
           ? l5Survivors.filter(s => !searchedL5Places.has(s.key)).sort((a, b) => l5Order.indexOf(a.key) - l5Order.indexOf(b.key))[0]
           : e.cue && cueKey && !searchedL5Places.has(cueKey)
           ? { key: cueKey, ringAt: [e.cue.x, e.cue.z], place: e.cue.text }
+          : hudGuess ? { key: hudGuess.key, ringAt: [hudGuess.x, hudGuess.z], place: 'HUD distance trilateration' }
           : plannedL5Search ? l5Survivors.filter(s => !searchedL5Places.has(s.key)).sort((a, b) => Math.hypot(a.ringAt[0] - e.player!.x, a.ringAt[1] - e.player!.z) - Math.hypot(b.ringAt[0] - e.player!.x, b.ringAt[1] - e.player!.z))[0]
             : l5SearchStreets.filter(s => !searchedL5Places.has(s.key)).sort((a, b) => Math.hypot(a.ringAt[0] - e.player!.x, a.ringAt[1] - e.player!.z) - Math.hypot(b.ringAt[0] - e.player!.x, b.ringAt[1] - e.player!.z))[0];
         if (next) {
           l5SearchStop = { key: next.key, x: next.ringAt[0], z: next.ringAt[1] };
-          if (next.key.startsWith('explore:')) {
+          if (next.key.startsWith('explore:') || next.key.startsWith('hud:')) {
             // Public map intersections can be covered by a wreck. Exploration
             // stops at the reachable street beside it; a heard survivor cue
             // keeps its exact authored discovery destination.
@@ -1589,17 +1616,30 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           }
           l5SearchFound = Number(/Survivors found (\d+)\/5/.exec(e.tracker)?.[1] ?? 0);
           if (next.key.startsWith('heard:')) log({ heardL5Cue: { text: next.place, destination: l5SearchStop }, tick: e.tick });
+          else if (next.key.startsWith('hud:')) log({ l5HudSearch: l5SearchStop, samples: hudSamples.length, d: e.distance, tick: e.tick });
           else if (next.key.startsWith('explore:')) log({ l5StreetExploration: l5SearchStop, tick: e.tick });
           else { run.assists++; assist('planned L5 map search', { place: next.place, destination: l5SearchStop, input: 'physical WASD + mouse/E; static authored map, no hidden survivor-state reads or world writes' }); }
         }
       }
       if (l5SearchStop) {
         ring = { ...l5SearchStop, y: 0 };
+        // D2: the burning street fires (hazard.fire, 30-35 per tick window) killed the courier 30 times on the plaza route; a player sees the
+        // flames and steps round them: aim at a point beside a fire that sits on the straight line to the destination.
+        for (const f of l5Fires) {
+          const vx = ring.x - e.player.x, vz = ring.z - e.player.z, len = Math.hypot(vx, vz) || 1, t = Math.max(0, Math.min(1, ((f.at[0] - e.player.x) * vx + (f.at[1] - e.player.z) * vz) / (len * len)));
+          const off = Math.hypot(e.player.x + vx * t - f.at[0], e.player.z + vz * t - f.at[1]);
+          if (!f.deep && off < f.r + 2.4 && Math.hypot(f.at[0] - e.player.x, f.at[1] - e.player.z) < 12 && Math.hypot(f.at[0] - ring.x, f.at[1] - ring.z) > f.r + 3) {
+            const nx = -vz / len, nz = vx / len, side = (f.at[0] - e.player.x) * nx + (f.at[1] - e.player.z) * nz > 0 ? -1 : 1;
+            ring = { x: f.at[0] + nx * side * (f.r + 3.4), z: f.at[1] + nz * side * (f.r + 3.4), y: 0 };
+            if (e.tick % 120 < 4) log({ l5FireDetour: f.at, via: ring, tick: e.tick });
+            break;
+          }
+        }
         if (Number(/Survivors found (\d+)\/5/.exec(e.tracker)?.[1] ?? 0) > l5SearchFound) {
           searchedL5Places.add(l5SearchStop.key); l5SearchStop = null; l5SearchArrived = 0;
           await press([]); continue;
         }
-        if (Math.hypot(e.player.x - ring.x, e.player.z - ring.z) < 2) {
+        if (Math.hypot(e.player.x - l5SearchStop.x, e.player.z - l5SearchStop.z) < 2) {
           if (l5SearchStop.key.startsWith('explore:')) {
             searchedL5Places.add(l5SearchStop.key); l5SearchStop = null;
             await press([]); continue;
