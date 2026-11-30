@@ -9,7 +9,6 @@ import { SurvivorRadar } from './SurvivorRadar';
 import { healthFraction } from './health';
 import type { SimWorld } from '../sim/world/SimWorld';
 import { weatherLabels } from '../data/weather';
-import { l8BossArenas, l8Route, inRect } from '../data/l8Bosses';
 // Adapted from folio-2025 Map.js / Notifications.js by Bruno Simon (MIT, 41046b5):
 // world-to-map projection, persistent DOM pins, and identity-preserving text updates.
 import type { Game } from '../Game';
@@ -21,7 +20,23 @@ import { weaponRackSlots } from '../data/weaponSlots';
 import { actionIconUrl } from '../assets/icons';
 import { button, node, text as domText, setHidden, attribute, style } from './dom';
 import { Onboarding } from './Onboarding';
-import type { GameEvent } from '../sim/world/types';
+import {
+  activeArenaZone,
+  appendsRingPrompt,
+  completedObjective,
+  deadlinePrefix,
+  drivingHold,
+  escapeVehicle,
+  explicitConsolePrompt,
+  finaleConsoleStep,
+  hidesHomePin,
+  roadblockGates,
+  showsDiscoveries,
+  showsEmptyWeaponPanel,
+  threatPinShown,
+  trackerDistanceAnchor,
+} from './hud/levelReads';
+import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
 import { markerAnchor } from '../sim/missions/markerAnchor';
 import { checkpointName } from '../data/checkpointNames';
@@ -52,7 +67,6 @@ export class Hud {
   private readonly playerPin = this.pin('player', '▲');
   private readonly objectivePin = this.pin('objective');
   private readonly routePin = this.pin('route', '◆');
-  private readonly cellarTurn = { x: 0, z: 0 };
   private ringHold: { step: ObjectiveDef; until: number } | null = null;
   private readonly homePin = this.pin('home', '⌂');
   /** E23: the direction of the sign of life the courier just heard (4 s), and the survivors counter beside the objective. */
@@ -524,18 +538,34 @@ export class Hud {
     style(this.health.fill, 'width', `${hp * 100}%`);
     text(this.health.label, `${Math.ceil(player.health.current)} / ${player.health.max}`);
     attribute(this.health.root, 'aria-valuenow', String(hp * 100));
+    this.updateApcDurability(world, mission);
+    const gun = this.updateMinigunHeat(world);
+    this.updateVehicleHint(world, mission, gun);
+    attribute(this.portrait, 'data-variant', player.survivor?.variant ?? 'female');
+    const portrait = `url("/assets/ui/portrait-survivor-${player.survivor?.variant === 'male' ? 'm' : 'f'}.png")`;
+    style(this.portrait, 'background-image', portrait);
+    style(this.vignette, 'opacity', String(clamp((0.3 - hp) / 0.3)));
+    const px = player.transform.x,
+      pz = player.transform.z;
+    const anchor = this.updateMinimap(world, mission, player);
+    this.updateTracker(mission, anchor, px, pz);
+    this.updateSurvivors(mission, px, pz);
+    this.updateWeapons(world, mission, player, gun);
+    this.updateBossBar(world);
+    this.updateInteractionPrompt(world, player);
+    setHidden(this.damage, world.tick > this.damagedUntil);
+    setHidden(this.bark, world.tick > this.barkUntil);
+    setHidden(this.shieldBlock, world.tick > this.shieldBlockUntil);
+    setHidden(this.civilianBark, world.tick > this.civilianBarkUntil);
+    if (!preparing) {
+      this.updateStory();
+      this.onboarding.update(this.game.input.scheme, visible);
+    }
+  }
+  /** L8 APC armour bar while the escape vehicle is in play. */
+  private updateApcDurability(world: SimWorld, mission: Mission | null | undefined): void {
     const driven = world.vehicles?.active != null ? world.vehicles.cars.get(world.vehicles.active)?.entity : undefined;
-    // L8's APC takes damage while the courier is still on foot at the boarding
-    // ring. Keep its durability visible throughout the escape, not only after
-    // entering the driver's seat.
-    // Only once the escape to the APC has begun (PO 2026-11-09: the bar showed during the calm tour).
-    // PO queue 11-09: not during the animal arenas either — only once every arena before the elephant is cleared (vehicle yard open).
-    const l8YardOpen = (mission?.l8?.state.arenas ?? []).every(a => a.id === 'elephant' || a.phase === 3);
-    const l8Escape =
-      !!mission?.def.l8 &&
-      ((mission.state.steps.escape?.status === 'active' && l8YardOpen) || mission.state.steps.depart?.status === 'active');
-    const l8CarId = l8Escape ? mission!.l8?.state.carId : undefined;
-    const escapeApc = l8CarId ? world.entities.get(l8CarId) : undefined;
+    const escapeApc = escapeVehicle(world, mission);
     const apc =
       driven?.archetype === 'vehicle.military-apc'
         ? driven
@@ -562,6 +592,9 @@ export class Hud {
       attribute(this.durabilityPanel, 'data-floor', String(floor));
       attribute(this.durabilityPanel, 'data-warning', String(!floor && fraction <= 0.25));
     }
+  }
+  /** Minigun heat bar and mount hint; returns the gun for the weapon panel. */
+  private updateMinigunHeat(world: SimWorld): SimWorld['mountedGun'] {
     const gun = world.mountedGun,
       near = !!gun && !gun.mounted && gun.canMount();
     setHidden(this.heatPanel, !gun || !(gun.mounted || near || gun.heat > 0.005));
@@ -576,35 +609,33 @@ export class Hud {
       attribute(this.heatPanel, 'data-state', state);
       attribute(this.heatPanel, 'data-mounted', String(gun.mounted));
     }
-    {
-      const v = world.vehicles,
-        carId = v?.active ?? null,
-        car = carId !== null ? v!.cars.get(carId) : undefined;
-      const l9 = mission?.l9 && mission.l9.state.carId === carId && mission.l9.state.phase === 'driving' ? mission.l9.driving : undefined;
-      let action = '';
-      // l9-evac-redesign: during a hold (rail stall, bridgehead hand-off) E climbs out of the open hatch; at other times E does nothing.
-      if (car && l9) action = car.entity.vehicle?.exitOpen ? 'Climb out and fight' : '';
-      else if (car) action = car.entity.vehicle?.floor ? '' : 'Get out';
-      else if (v?.bicycle?.riding) action = 'Get off';
-      else if (gun?.mounted) action = 'Leave the gun';
-      const key = this.game.input.scheme === 'touch' ? 'ACTION' : 'E';
-      setHidden(this.vehicleHint, !action);
-      if (action) text(this.vehicleHint, `${key} · ${action}`);
-    }
-    attribute(this.portrait, 'data-variant', player.survivor?.variant ?? 'female');
-    const portrait = `url("/assets/ui/portrait-survivor-${player.survivor?.variant === 'male' ? 'm' : 'f'}.png")`;
-    style(this.portrait, 'background-image', portrait);
-    style(this.vignette, 'opacity', String(clamp((0.3 - hp) / 0.3)));
+    return gun;
+  }
+  /** Key hint to leave the vehicle, bike or gun. */
+  private updateVehicleHint(world: SimWorld, mission: Mission | null | undefined, gun: SimWorld['mountedGun']): void {
+    const v = world.vehicles,
+      carId = v?.active ?? null,
+      car = carId !== null ? v!.cars.get(carId) : undefined;
+    let action = '';
+    // During a driving hold (rail stall, bridgehead hand-off) E climbs out of the open hatch; at other times E does nothing.
+    if (car && drivingHold(mission, carId)) action = car.entity.vehicle?.exitOpen ? 'Climb out and fight' : '';
+    else if (car) action = car.entity.vehicle?.floor ? '' : 'Get out';
+    else if (v?.bicycle?.riding) action = 'Get off';
+    else if (gun?.mounted) action = 'Leave the gun';
+    const key = this.game.input.scheme === 'touch' ? 'ACTION' : 'E';
+    setHidden(this.vehicleHint, !action);
+    if (action) text(this.vehicleHint, `${key} · ${action}`);
+  }
+  /** Minimap pins (threats, discoveries, player, objective, home), the L8 arena outline and the corgi status. */
+  private updateMinimap(world: SimWorld, mission: Mission | null | undefined, player: EntitySnapshot): ReturnType<typeof markerAnchor> {
     let corgi = null,
       pinCount = 0,
       discoveryCount = 0;
     const px = player.transform.x,
       pz = player.transform.z;
-    const activeL8Arena = mission?.def.l8 ? mission.l8?.state.arenas.find(a => a.phase > 0 && a.phase < 3) : undefined;
-    const arenaDef = activeL8Arena && l8BossArenas.find(a => a.id === activeL8Arena.id);
-    const arenaZone = arenaDef && l8Route.find(stage => stage.id === arenaDef.id)!.zone;
-    setHidden(this.arenaBoundary, !arenaDef);
-    if (arenaDef && arenaZone) {
+    const arenaZone = activeArenaZone(mission);
+    setHidden(this.arenaBoundary, !arenaZone);
+    if (arenaZone) {
       const dx = (((arenaZone.x0 + arenaZone.x1) / 2 - px) / 30) * 44,
         dz = (((arenaZone.z0 + arenaZone.z1) / 2 - pz) / 30) * 44;
       style(this.arenaBoundary, 'width', `${((arenaZone!.x1 - arenaZone!.x0) / 30) * 44}%`);
@@ -615,7 +646,7 @@ export class Hud {
     for (const entity of world.entities.iterate()) {
       if (entity.archetype.includes('corgi')) corgi = entity;
       if (
-        world.scenario === 'L10' &&
+        showsDiscoveries(world) &&
         entity.pickup &&
         !entity.hidden &&
         !('collected' in entity.pickup && entity.pickup.collected) &&
@@ -634,7 +665,7 @@ export class Hud {
         Math.hypot(entity.transform.x - px, entity.transform.z - pz) > (world.weather?.reveals.has(entity.id) ? 40 : 30)
       )
         continue;
-      if (mission?.def.l8 && (!arenaZone || !inRect(entity.transform, arenaZone))) continue;
+      if (!threatPinShown(mission, arenaZone, entity.transform)) continue;
       const pin = this.threats[pinCount];
       if (!pin) break;
       pinCount++;
@@ -671,46 +702,35 @@ export class Hud {
     this.place(this.playerPin, px, pz, px, pz);
     style(this.playerPin, 'rotate', `${-player.transform.yaw + Math.PI / 2}rad`);
     const anchor = markerAnchor(mission);
-    // Show the destination, leaving route discovery to the player (G-08 / Q-277).
-    const cellarDistance: number | null = null;
-    setHidden(
-      this.routePin,
-      cellarDistance === null || (!!anchor && Math.hypot(this.cellarTurn.x - anchor.x, this.cellarTurn.z - anchor.z) < 2),
-    );
-    if (cellarDistance !== null) this.place(this.routePin, this.cellarTurn.x, this.cellarTurn.z, px, pz, true);
+    // The map shows the destination only; route discovery is left to the player.
+    setHidden(this.routePin, true);
     setHidden(this.objectivePin, !anchor);
     if (anchor) this.place(this.objectivePin, anchor.x, anchor.z, px, pz, true);
     const home = mission?.def.anchors.home ?? player.survivor?.checkpoint;
-    setHidden(this.homePin, !home || !!mission?.def.l8);
+    setHidden(this.homePin, !home || hidesHomePin(mission));
     if (home) this.place(this.homePin, home.x, home.z, px, pz, true);
+    return anchor;
+  }
+  /** Objective tracker line: active step, deadline, distance, ring prompt and optional steps; L10 finale action. */
+  private updateTracker(mission: Mission | null | undefined, anchor: ReturnType<typeof markerAnchor>, px: number, pz: number): void {
     const objective = mission?.def.steps.find(step => mission.state.steps[step.id].status === 'active');
-    // L1 v2 beat 5: after the hand-over the panel shows the completed tick and no new objective.
-    const done =
-      !objective && mission?.def.l1
-        ? [...mission.def.steps].reverse().find(step => mission.state.steps[step.id].status === 'completed')
-        : undefined;
+    const done = completedObjective(mission, objective);
     setHidden(this.tracker, !objective && !done);
     if (done) text(this.trackerText, `✓ ${done.text}`);
-    const remaining = mission?.def.id === 'L3' && mission.state.deadlineTicks !== null ? Math.ceil(mission.state.deadlineTicks / 60) : null;
-    const deadline = remaining === null ? '' : `Gates close in ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')} · `;
+    const deadline = deadlinePrefix(mission);
     if (!objective && !done) text(this.trackerText, '');
-    const distanceAnchor = LevelSixSubway.regroupTarget(mission)
-      ? null
-      : mission?.def.l3 && objective
-        ? mission.def.anchors[objective.anchor]
-        : anchor;
+    const distanceAnchor = trackerDistanceAnchor(mission, objective, anchor);
     if (objective)
       text(
         this.trackerText,
-        `${deadline}${objectiveText(mission!, objective.text)}${distanceAnchor && !l8SanctuaryResting(mission!) ? ` · ${Math.round(cellarDistance ?? Math.hypot(distanceAnchor.x - px, distanceAnchor.z - pz))}\u00a0m` : ''}`,
+        `${deadline}${objectiveText(mission!, objective.text)}${distanceAnchor && !l8SanctuaryResting(mission!) ? ` · ${Math.round(Math.hypot(distanceAnchor.x - px, distanceAnchor.z - pz))}\u00a0m` : ''}`,
       );
-    const finaleStep = mission?.def.id === 'L10' ? mission.interactStepInRange() : null;
-    const finaleAction = !!finaleStep && ['install', 'hold', 'release'].includes(finaleStep.id);
-    setHidden(this.finaleAction, !finaleAction);
-    if (finaleAction)
+    const finaleStep = finaleConsoleStep(mission);
+    setHidden(this.finaleAction, !finaleStep);
+    if (finaleStep)
       text(
         this.finaleAction,
-        finaleStep!.id === 'install' ? 'Install cure' : finaleStep!.id === 'hold' ? 'Activate dispersal console' : 'Release cure',
+        finaleStep.id === 'install' ? 'Install cure' : finaleStep.id === 'hold' ? 'Activate dispersal console' : 'Release cure',
       );
     // Explain standing interactions in their ring; optional objectives remain visible alongside the main task.
     if (objective && mission) {
@@ -730,11 +750,11 @@ export class Hud {
       if (inRing) {
         const seconds = inRing.complete.kind === 'interact' ? inRing.complete.seconds : 0;
         const progress = seconds ? Math.min(100, Math.round((mission.state.steps[inRing.id].interaction / (seconds * 60)) * 100)) : 0;
-        const explicit = mission.def.id === 'L10' && ['hold', 'release'].includes(inRing.id);
+        const explicit = explicitConsolePrompt(mission, inRing);
         const line = explicit
           ? `Press E or tap the console action · ${inRing.text}`
           : `Hold still or press E · ${inRing.text.replace(/^Optional: /, '')} · ${progress}%`;
-        const duplicate = mission.def.id === 'L10' && !!this.trackerText.textContent?.includes(inRing.text);
+        const duplicate = appendsRingPrompt(mission) && !!this.trackerText.textContent?.includes(inRing.text);
         text(
           this.trackerText,
           duplicate
@@ -748,7 +768,9 @@ export class Hud {
           text(this.trackerText, `${current} · ${optional[0].text}`);
       }
     }
-    this.updateSurvivors(mission, px, pz);
+  }
+  /** Active weapon panel, touch weapon buttons, weapon rack and corgi lure tile. */
+  private updateWeapons(world: SimWorld, mission: Mission | null | undefined, player: EntitySnapshot, gun: SimWorld['mountedGun']): void {
     const label = weaponName;
     let shown: { id: string; name: string; stats: string; progress: number; ammo: number; charges: number; state: string } | null = null;
     for (const side of sides) {
@@ -954,7 +976,7 @@ export class Hud {
         charges: 0,
         state: gun.locked ? 'cooldown' : 'ready',
       };
-    setHidden(this.weapon.root, !shown || (!player.weapons?.LEFT && !player.weapons?.RIGHT && !mission?.def.l1));
+    setHidden(this.weapon.root, !shown || (!player.weapons?.LEFT && !player.weapons?.RIGHT && !showsEmptyWeaponPanel(mission)));
     if (shown) {
       const w = this.weapon.root;
       if (this.weaponActionId !== shown.id) {
@@ -1001,7 +1023,9 @@ export class Hud {
       attribute(w, 'data-charges', String(shown.charges));
       style(w, '--progress', String(shown.progress));
     }
-    this.updateBossBar(world);
+  }
+  /** Interaction ring prompt: device progress, L10 roadblock dismount and back-on-the-bike cues. */
+  private updateInteractionPrompt(world: SimWorld, player: EntitySnapshot): void {
     const id = world.interactables?.activeId,
       device = id != null ? world.entities.get(id)?.interactable : null;
     const bike = world.vehicles?.bicycle,
@@ -1009,7 +1033,7 @@ export class Hud {
     const roadblockAhead =
       !!bike?.riding &&
       !!bikeEntity?.bicycle?.motorbike &&
-      Object.values(world.l10Encounters?.state.roadblockGates ?? {}).some(gateId => {
+      roadblockGates(world).some(gateId => {
         const gate = world.entities.get(gateId);
         return (
           !!gate?.interactable &&
@@ -1022,7 +1046,7 @@ export class Hud {
       !!bikeEntity?.bicycle?.motorbike &&
       !bike?.riding &&
       Math.hypot(player.transform.x - bikeEntity.transform.x, player.transform.z - bikeEntity.transform.z) <= 40 &&
-      Object.values(world.l10Encounters?.state.roadblockGates ?? {}).some(gateId => {
+      roadblockGates(world).some(gateId => {
         const gate = world.entities.get(gateId);
         return !!gate?.interactable?.open && Math.hypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 45;
       });
@@ -1052,14 +1076,6 @@ export class Hud {
       this.interaction.style.background = `conic-gradient(#64dccc ${device.progress * 360}deg,#182333 0)`;
       text(this.interaction, device.hint || `${device.label} · ${Math.round(device.progress * 100)}%`);
       attribute(this.interaction, 'data-progress', String(device.progress));
-    }
-    setHidden(this.damage, world.tick > this.damagedUntil);
-    setHidden(this.bark, world.tick > this.barkUntil);
-    setHidden(this.shieldBlock, world.tick > this.shieldBlockUntil);
-    setHidden(this.civilianBark, world.tick > this.civilianBarkUntil);
-    if (!preparing) {
-      this.updateStory();
-      this.onboarding.update(this.game.input.scheme, visible);
     }
   }
   private bindRackTooltip(source: HTMLElement): void {
