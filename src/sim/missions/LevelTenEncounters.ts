@@ -31,7 +31,12 @@ export const cureRouteBudget = 15;
 /** Budget left free by cohort admissions for the farm scares and story beats that admit on their own clocks. */
 const cureBeatHeadroom = 2;
 /** Replacement pressure tops up only to this many, so authored cohorts keep their headroom in the budget. */
-const curePressureBudget = 10;
+const curePressureBudget = 6;
+/** PO 2026-11-30 ("Walking through an empty space without any fights"): a hunter this far behind the courier, out of frame,
+ * has lost her for good (high/complete: 7-10 of the 13 budgeted bodies stood 110-270 m behind her in wander/attracted on the
+ * whole farmstead, so the cohorts ahead deferred and 100 s passed without a contact). It wanders off into the fields and frees
+ * its route-budget slot for the next authored group ahead; no corpse is touched. */
+const lostStragglerM = 110;
 /** The charge gets a fresh escalation beat every four seconds. */
 const assaultWavePeriod = 240;
 /** The staged opening cohort gets one full half-minute to meet the courier before charging. */
@@ -71,6 +76,8 @@ export class LevelTenEncounters {
   /** Slot keys as they stood at the death; only these are consumed by the following restore. */
   private readonly deathLedger = new Set<string>();
   private died = false;
+  /** Consecutive roadblock presses that left a member more than 25 m from the courier (runtime only). */
+  private readonly roadblockPresses = new Map<number, number>();
   /** The respawn's cleared ring: carried members are not re-admitted inside it until its pursuit delay ends. */
   private retryHold: { x: number; z: number; radius: number; until: number } | null = null;
   state: CureEncounterState = { spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 };
@@ -141,9 +148,30 @@ export class LevelTenEncounters {
    * bodies asleep in the chunks around the courier; they wake as soon as the count allows, so leaving them out let
    * cohorts and pressure refill the budget first (low: six slept 150 m behind her, woke at once at 2699,65: 10 -> 16). */
   private ordinaryAlive(): number {
-    let n = this.world.chunks?.sleepingInfectedNear(this.world.entities.get(1)!.transform) ?? 0;
-    for (const e of this.world.infected!.active) if (!e.corpse && !e.infected?.pursuit && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)) n++;
+    const at = this.world.entities.get(1)!.transform;
+    let n = this.world.chunks?.sleepingInfectedNear(at) ?? 0;
+    // A recovering body left far behind her stands up as a lost straggler (released below); it holds no slot meanwhile.
+    for (const e of this.world.infected!.active) if (!e.corpse && !e.infected?.pursuit && (e.health.current > 0 ||
+      (e.infected?.recoverAt ?? -1) >= 0 && Math.hypot(e.transform.x - at.x, e.transform.z - at.z) <= lostStragglerM)) n++;
     return n;
+  }
+  /** Release living route hunters that fell far behind the courier out of her frame (see `lostStragglerM`). Their authored slot
+   * stays consumed, so a cohort never re-spawns a member (a lost roadblock member counts as cleared: high/complete held the
+   * quarantine gate shut with one runner searching 190 m back at the hangar while the Mega killed her 27 times at the barrier).
+   * The Mega, emerging figures and the finale stay. */
+  private releaseLostStragglers(): void {
+    const w = this.world, ai = w.infected!, player = w.entities.get(1)!.transform;
+    const slotOf = new Map<number, string>();
+    for (const [key, id] of Object.entries(this.state.spawned)) slotOf.set(id, key);
+    for (const e of [...ai.active]) {
+      if (e.corpse || e.health.current <= 0 || e.infected?.pursuit || e.emerging) continue;
+      if (e.transform.x > player.x - 40 || Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= lostStragglerM) continue;
+      if (ai.director.inFrame(e.transform, 1.1, true)) continue;
+      const key = slotOf.get(e.id);
+      if (key?.startsWith('dispersal-assault:')) continue;
+      if (key) this.state.spawned[key] = RETIRED_SLOT;
+      ai.release(e);
+    }
   }
   snapshot(): CureEncounterState { return structuredClone({ ...this.state, pressureTick: this.world.tick }); }
   restore(value: unknown): void {
@@ -237,6 +265,12 @@ export class LevelTenEncounters {
     for (const e of ai.active) if (e.health.current > 0 && e.infected && !e.infected.cureRegion && !e.infected.pursuit &&
         Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 60) hunting++;
     if (hunting >= 3) return;
+    // Never stage a replacement row beyond a shut roadblock: it bunches at the barrier out of her reach (high: four sprinters
+    // stood 8 m past the closed quarantine gate for minutes once the route budget had room).
+    for (const id of Object.values(this.state.roadblockGates ?? {})) {
+      const gate = w.entities.get(id);
+      if (gate?.interactable && !gate.interactable.open && gate.transform.x > player.transform.x - 5 && gate.transform.x < at.x + 40) return;
+    }
     let ordinary = this.ordinaryAlive();
     const room = () => ai.pool.length > 0 && ai.director.count < ai.director.cap - ai.director.reserved - ai.director.pendingTurns - 1 && ordinary < curePressureBudget;
     if (!room() || !chunks.resident(at.x, at.z)) return;
@@ -390,6 +424,7 @@ export class LevelTenEncounters {
     }
     this.updateRoadblockClearance();
     if (w.tick % 10 !== 0) return;
+    if (w.tick % 60 === 0 && !assaultActive) this.releaseLostStragglers();
     const player = w.entities.get(1)!;
     const current = cure.regions.find(r => player.transform.x >= r.envelope[0][0] && player.transform.x <= r.envelope[1][0]) ?? cure.regions.at(-1)!;
     const low = ai.director.tier === 'low', depth = cure.threatDepth.find(r => r.region === current.id)!;
@@ -427,8 +462,15 @@ export class LevelTenEncounters {
       if (Math.hypot(gate.transform.x - player.transform.x, gate.transform.z - player.transform.z) > 40) continue;
       for (const slot of cureEncounterSlots(group, ai.director.tier)) {
         const id = this.state.spawned[`${slot.key}:0`], e = id === undefined || id === RETIRED_SLOT ? undefined : w.entities.get(id);
-        if (e && e.health.current > 0 && !e.corpse && !e.emerging && Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 25)
+        if (e && e.health.current > 0 && !e.corpse && !e.emerging && Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 25) {
+          // A member that six presses (30 s) in a row could not bring within 25 m is wedged out of her sight (seed 2 low: a
+          // quarantine runner stood at 2979,55 in 'attracted' for the whole run and held the gate shut). It is lost: the slot
+          // retires, which counts as cleared, and the fight at the barrier ends with the members who did arrive.
+          const presses = (this.roadblockPresses.get(e.id) ?? 0) + 1;
+          this.roadblockPresses.set(e.id, presses);
+          if (presses >= 6 && !ai.director.inFrame(e.transform, 1.1, true)) { this.state.spawned[`${slot.key}:0`] = RETIRED_SLOT; ai.release(e); continue; }
           ai.press(e.id, 1, w.tick + 600, undefined, true);
+        } else if (e) this.roadblockPresses.delete(e.id);
       }
     }
     // Authored groups retain ordinary attacks, but never lapse into an idle line ahead of an approaching courier.
@@ -612,7 +654,10 @@ export class LevelTenEncounters {
         if (slot.archetype === 'infected.dog' && ai.active.filter(e => e.archetype === slot.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= (assault ? 4 : 2)) continue;
         if (assault && slot.archetype === 'infected.brute' && ai.active.filter(e => e.archetype === slot.archetype && e.health.current > 0).length >= 2) continue;
         if (slot.archetype === 'infected.alpha' && ai.active.filter(e => e.archetype === slot.archetype && !e.infected?.pursuit && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= cureAlphaCap(group.region, ai.director.tier)) continue;
-        const at = cureEncounterSpot(ai.nav, slot, (x, z) => !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(slot.archetype, { x, z }), assault ? 129 : 33);
+        // A roadblock member admitted past its own shut barrier can never reach her, and the gate opens only once it is down
+        // (seed 2 low: one sprinter stood 8 m past the quarantine gate until the tick budget ran out).
+        const nearSide = (x: number) => !roadblock || x < group.at[0] - 1;
+        const at = cureEncounterSpot(ai.nav, slot, (x, z) => nearSide(x) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(slot.archetype, { x, z }), assault ? 129 : 33);
         if (!at) continue;
         const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, cureRegion: group.region });
         this.state.spawned[key] = id;
