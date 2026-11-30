@@ -184,6 +184,22 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         } finally { await cdp.detach(); }
       }
       await page.screenshot({ path: join(o.out, file), type: 'jpeg', quality: 72 });
+      // PLAYTEST_MESH_AUDIT=1 (l4-hold-fair D3, floor weapon litter): every drawn instanced batch with instances lying low (< 0.5 m above
+      // the courier's feet) within 10 m of her, by batch name and parent, beside the capture.
+      if (process.env.PLAYTEST_MESH_AUDIT === '1') writeFileSync(join(o.out, file.replace(/\.jpg$/, '.mesh.json')), JSON.stringify(await page.evaluate(() => {
+        const g = (window.__SCENE__ as unknown as { game: Game }).game as unknown as { world: Game['world']; view: { scene: import('three/webgpu').Scene } };
+        const p = g.world.entities.get(1)!.transform, out: { mesh: string; parent: string; count: number; capacity: number; low: number; near: number }[] = [];
+        g.view.scene.traverse(o => {
+          const m = o as unknown as { count?: number; instanceMatrix?: { array: Float32Array; count: number }; name: string; parent: { name: string } | null; visible: boolean };
+          if (!m.instanceMatrix || !m.count || !m.visible) return;
+          let low = 0, near = 0; const a = m.instanceMatrix.array;
+          for (let i = 0; i < m.count; i++) { const x = a[i * 16 + 12], y = a[i * 16 + 13], z = a[i * 16 + 14]; if (Math.hypot(x - p.x, z - p.z) < 10) { near++; if (y - p.y < -.2) low++; } }
+          if (near) out.push({ mesh: m.name, parent: m.parent?.name ?? '', count: m.count, capacity: m.instanceMatrix.count, low, near });
+        });
+        const props = [...g.world.entities.iterate()].filter(e => e.droppedProp && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 10).length;
+        const holders = [...g.world.entities.iterate()].filter(e => e.appearance?.handProp && e.health.current > 0 && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 10).length;
+        return { tick: g.world.tick, courier: { ...p }, droppedPropsNear: props, liveHoldersNear: holders, batches: out };
+      }), null, 1));
       // Reveal diagnostics beside each capture (courier, camera, see-through cut placements, foreground state).
       if (process.env.PLAYTEST_REVEAL_AUDIT === '1') writeFileSync(join(o.out, file.replace(/\.jpg$/, '.json')), JSON.stringify(await page.evaluate(() => {
         const g = (window.__SCENE__ as unknown as { game: Game }).game as unknown as { world: Game['world']; clock: { paused: boolean }; view: { districts?: { seeThroughAudit(): unknown }; view: { getState(): unknown }; marker?: import('three/webgpu').Group; courierForeground?: boolean } };
