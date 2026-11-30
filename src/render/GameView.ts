@@ -5,7 +5,7 @@ import { solidLargeCorpse } from '../sim/world/SolidRegistry';
 import { l6Doors, l6Entries } from '../data/l6';
 import { MilitaryPerimeter } from './MilitaryPerimeter';
 import { l3, l3AttackView } from '../data/l3';
-import { l2RescueView, l2Station } from '../data/l2';
+import { l2RescueView } from '../data/l2';
 import { epiloguePull } from '../sim/missions/LevelTenEpilogue';
 import { l10Framing, l10RoadFraming } from '../levels/L10/cameraFraming';
 import { CrowdAccessories } from './characters/CrowdAccessories';
@@ -34,7 +34,6 @@ import { L8FlamingoLandings } from './L8FlamingoLandings';
 import { L8Gates } from './L8Gates';
 import { L10Perimeter } from './L10Perimeter';
 import { BicycleView } from './BicycleView';
-import { l8BossArenas } from '../data/l8Bosses';
 import { combatPhotoSpots } from '../../tests/fixtures/scenarios/combat-arena';
 import { ActionView } from './ActionView';
 import { CharacterView } from './characters/CharacterView';
@@ -95,6 +94,24 @@ import { timeOfDay as timeOfDayPresets } from '../data/timeOfDay';
 import { Environment } from './lighting/Environment';
 import { courierForegroundWanted, courierPinWanted, bodiesOccludeCourier, megaOccludesCourier } from './courierForeground';
 import { courierXray } from './characters/courierDepth';
+import { RevealSubject } from './game/RevealSubject';
+import {
+  applyCureLighting,
+  applyMetroSeeThrough,
+  applyPowerChange,
+  backdropHaze,
+  fireShutterClosed,
+  levelOcclusion,
+  objectiveMarkerShot,
+  revealRadius,
+  scriptedDismount,
+  scriptedSeat,
+  syncArmyBoom,
+  syncCanopyThinning,
+  syncCureProps,
+  syncDistrictDoors,
+  syncL10SetPieces,
+} from './game/levelFrame';
 
 /** Presentation composition: E01 fixture or E02 lookdev, with state flowing only from sim to view. */
 export class GameView implements Lifecycle {
@@ -111,13 +128,7 @@ export class GameView implements Lifecycle {
   private readonly l5Offset = new Vector3();
   private l3AttackScale = 1;
   private courierForeground = false;
-  private readonly revealSubject = new Box3();
-  private readonly revealCourier = new Box3();
-  private readonly revealNear: number[] = [];
-  private readonly revealVehicle = new Box3();
-  private readonly revealPet = new Box3();
-  private companionId = -1;
-  private companionSearch = 0;
+  private readonly reveal = new RevealSubject();
   private readonly storyFocus = new Vector3();
   private readonly rideFocus = new Vector3();
   private readonly storyOffset = new Vector3();
@@ -865,7 +876,8 @@ export class GameView implements Lifecycle {
   }
   /** Combat scenes: vehicle feedback, the effect system with its presentation hooks and the L1 lab accident. */
   private createVfx(materials: Materials): void {
-    this.vehicleFeedback = new VehicleFeedback(materials);
+    this.vehicleFeedback = new VehicleFeedback(materials, () => this.world.entities.restoreEpoch);
+    pickBodies.epochs = () => this.world.entities.restoreEpoch;
     this.scene.add(this.vehicleFeedback);
     this.vfx = new Vfx(this.world, {
       muzzle: (id, direction) => {
@@ -1434,7 +1446,7 @@ export class GameView implements Lifecycle {
               n++;
             }
           }
-        const pet = this.companionId >= 0 ? this.world.entities.get(this.companionId) : undefined;
+        const pet = this.reveal.companionId >= 0 ? this.world.entities.get(this.reveal.companionId) : undefined;
         if (!metro.shutterAt && pet?.companion && !pet.hidden) {
           x += pet.transform.x;
           z += pet.transform.z;
@@ -2029,9 +2041,7 @@ export class GameView implements Lifecycle {
     this.bicycle?.update(this.camera, alpha); // Sample one bike frame for its saddle, lean and rider.
     if (this.character && current && survivor) {
       this.courier.present(this.character, survivor, this.bicycle, this.vfx, carPose, alpha, this.camera.aspect);
-      const cureCollected = this.world.missions?.state?.id === 'L10' && this.world.missions.state.items.includes('cure-canister');
-      this.districts?.setCureCollected(!!cureCollected);
-      if (this.world.missions?.state.id === 'L10') this.districts?.setDispersalActive(!!this.world.missions.state.states['cure-released']);
+      syncCureProps(this.world, this.districts);
     }
     if (this.character && carPose) {
       this.character.position.set(carPose.x, carPose.y, carPose.z);
@@ -2070,7 +2080,7 @@ export class GameView implements Lifecycle {
         bodiesOccludeCourier(this.camera.position, current, this.world.entities.iterate()) || this.nearLargeCorpse(current);
       const bodyBoss = megaOccludesCourier(this.camera.position, current, this.world.entities.iterate());
       this.courierMark.visible =
-        !(this.world.scenario === 'L1' && this.world.missions?.state.gates['fire-shutter'] === false) &&
+        !fireShutterClosed(this.world) &&
         courierPinWanted(
           walking,
           !this.world.entities.get(1)?.hidden,
@@ -2099,10 +2109,8 @@ export class GameView implements Lifecycle {
     this.l8Gates?.update();
     this.l10Perimeter?.update();
     if (this.actions) this.actions.visible = !this.world.entities.get(1)?.hidden;
-    // P1-114: L3's pulled-back framing (station attack, army rescue) is gameplay, not a story shot; it used to hide the checkpoint ring
-    // and the route diamond for up to a minute ("There is no checkpoint for me to walk to"). The ring grows with the pull-back instead.
-    const markerShot = this.world.scenario === 'L3' ? false : this.view.storyShot;
-    this.marker?.update(markerShot, this.world.scenario === 'L3' ? this.view.encounterScale : 1);
+    const { hidden: markerShot, scale: markerScale } = objectiveMarkerShot(this.world, this.view.storyShot, this.view.encounterScale);
+    this.marker?.update(markerShot, markerScale);
     if (!this.missionHidden) this.missionUI?.update(this.camera, innerWidth, innerHeight, markerShot);
     pickBodies.begin();
     this.accessories?.begin();
@@ -2122,23 +2130,15 @@ export class GameView implements Lifecycle {
     this.fixtureProps?.update();
     if (this.world.hazards?.fieldFire) this.districts?.syncFieldFire(this.world.hazards.fieldFire.cells);
     if (this.world.hazards?.vegetationFire) this.districts?.syncVegetationFire(this.world.hazards.vegetationFire.objects);
-    if (this.world.scenario === 'L10' && this.world.l10Encounters) {
-      this.districts?.updateCureEffigies(this.world.tick);
-      const start = this.world.l10Encounters.state.billboardFallAt;
-      this.districts?.updateCureBillboard(start === undefined ? 0 : Math.min(1, Math.max(0, (this.world.tick - start) / 60)));
-      const hospital = this.world.l10Encounters.state.hospitalOpenAt;
-      this.districts?.updateCureHospital(hospital === undefined ? 0 : Math.min(1, Math.max(0, (this.world.tick - hospital) / 30)));
-    }
+    syncL10SetPieces(this.world, this.districts);
     if (this.world.props) this.districts?.syncProps(this.world.props.items);
     if (this.world.destruction) this.districts?.syncDestruction(this.world.destruction);
     if ((this.world.weather?.powerRevision ?? 0) !== this.weatherPowerRevision) {
       this.weatherPowerRevision = this.world.weather!.powerRevision;
       if (this.world.districts) this.lighting?.field.setStatic(layoutLights(this.world.districts));
-      const metro = this.world.missions?.state.l6;
-      if (metro) this.districts?.metroPower(metro.mainPower, metro.emergency);
-      else this.districts?.blackout();
+      applyPowerChange(this.world, this.districts);
     }
-    if (this.lighting) this.lighting.backdropHaze.value = this.world.l7Departure?.cinematic ? 1 : 0;
+    if (this.lighting) this.lighting.backdropHaze.value = backdropHaze(this.world);
     this.lighting?.update(this.view);
     this.updateLights();
     if (!this.weather && this.lighting && this.world.weather) {
@@ -2146,126 +2146,32 @@ export class GameView implements Lifecycle {
       this.scene.add(this.weather);
     }
     this.weather?.update(this.view, this.quality, this.vfxSettings.flashReduction ?? false);
-    // Weather restores the authored night key each frame. The released cure's
-    // dawn must be the final lighting write, including paused cinematic redraws.
-    const cureFront = this.world.missions?.state.cureFront;
-    if (this.world.scenario === 'L10' && this.weather && current) {
-      const dust = cureFront ? 0 : Math.max(0, Math.min(1, (current.x - 2880) / 120, (3650 - current.x) / 120));
-      this.lighting?.cureRoadDust(dust);
-    }
-    if (cureFront) this.lighting?.cureDawn(cureFront.elapsed / (8 * 60));
+    // Weather restores the authored night key each frame; the cure's dawn is the final lighting write.
+    applyCureLighting(this.world, this.lighting, !!this.weather, current);
     const drivenCar = this.world.vehicles?.cars.get(this.world.vehicles.active ?? -1);
     this.districts?.updateLods(this.view, drivenCar?.physics.body.linvel() ?? survivor?.velocity);
     this.districts?.cull(this.view, this.quality);
     let subject: Box3 | undefined, revealCompanion: { x: number; y: number; z: number } | undefined;
-    // Q-241: the whole L6 metro reveals with the clean cut (was the retreat only) and keeps its track rails whole.
-    const metro = this.world.scenario === 'L6' || !!this.world.districts?.composition.districts.some(d => d.id === 'D-SUBWAY');
-    const l6Shelter = metro && !!current && current.x < 30;
-    // Keep the tunnel's clean rail cut, but let the shelter use the ordinary
-    // noise feather so the courier reveal has no hard elliptical edge.
-    seeThrough.solidSilhouette.value = metro && !l6Shelter ? 1 : 0;
-    seeThrough.keepBand.value = metro ? 0.42 : 0.22;
+    applyMetroSeeThrough(this.world, current);
     if (current) {
-      const feet = current.y - 0.7;
-      this.revealSubject.min.set(current.x - 0.55, feet, current.z - 0.55);
-      this.revealSubject.max.set(current.x + 0.55, feet + 1.9, current.z + 0.55);
-      // Her own body only (no corgi or vehicle union), slimmer than the occluder subject: the on-foot hull disc.
-      this.revealCourier.min.set(current.x - 0.35, feet, current.z - 0.35);
-      this.revealCourier.max.set(current.x + 0.35, feet + 1.8, current.z + 0.35);
-      if (
-        (this.world.entities.get(1) as { riding?: number } | undefined)?.riding !== undefined &&
-        this.bicycle?.playerBounds(this.revealVehicle)
-      )
-        this.revealSubject.union(this.revealVehicle);
-      const inVehicle = !!(this.vehicles?.playerBounds(this.revealVehicle) || this.entityAssets?.playerBounds(this.revealVehicle));
-      if (inVehicle) {
-        if (this.world.missions?.state.l2?.seated) this.revealSubject.copy(this.revealVehicle);
-        else this.revealSubject.union(this.revealVehicle);
-      }
-      seeThrough.retain.value = this.world.missions?.state.l2?.seated
-        ? 0.18
-        : inVehicle || this.revealSubject.max.x - this.revealSubject.min.x > 2 || this.revealSubject.max.z - this.revealSubject.min.z > 2
-          ? 0.35
-          : 0;
-      // The final L5 building can cover the Metro stairs and ring even when the
-      // courier herself is visible. Reveal that nearby objective through the
-      // existing occluder cut; the camera and the frozen encounter stay put.
-      // The service vestibule is already open; preserve its frame during emergence.
-      if (this.districts) this.districts.occlusion.wholeBuildings = this.world.scenario === 'L10';
-      if (this.districts && this.world.scenario === 'L10')
-        this.districts.occlusion.keepWhole = current.x >= 2990 && current.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth';
-      if (this.world.scenario === 'L5') {
-        const mission = this.world.missions,
-          step = mission?.def.steps.find(item => item.id === 'metro' && mission.state.steps[item.id]?.status === 'active');
-        const anchor = step && mission?.def.anchors[step.anchor],
-          l5 = mission?.state.l5;
-        // l5-finale: the cut only clears the Metro kiosk itself while the group is on its stairs. On the approach it reads as
-        // the entrance (a cut kiosk was a bare shaft on the pavement), and once the shutter rolls the closing leaf stays drawn
-        // through the result, instead of the canopy popping back at the handover.
-        if (this.districts)
-          this.districts.occlusion.keepWhole = l5 && (step || l5.shutterAt) && !(l5.metroAt && !l5.shutterAt) ? 'bld.metro-entrance' : null;
-        if (anchor && !l5?.shutterAt && Math.hypot(anchor.x - current.x, anchor.z - current.z) <= 35) {
-          this.revealPet.min.set(anchor.x - 2, 0, anchor.z - 2);
-          this.revealPet.max.set(anchor.x + 2, 3.2, anchor.z + 2);
-          this.revealSubject.union(this.revealPet);
-        }
-      }
-      // Keep the fire station facade intact throughout the entry and shutter beat.
-      // Its cutaway triangles otherwise read as missing/dark facade panels in follow view.
-      // PO 11-29 (L2 start at Fire Station 3: "has a roof now, but behaves strange"): the same rule holds in L2, where the
-      // courier starts beside the bays; the roof and the facade (with its one authored sign) no longer pop as she walks past.
-      if ((this.world.scenario === 'L1' || this.world.scenario === 'L2') && this.districts) {
-        const bay = this.world.scenario === 'L2' ? { x: l2Station.x, z: l2Station.z } : this.world.missions?.def.anchors['fire-bay-door'];
-        const nearBay = Math.hypot(current.x - (bay?.x ?? Infinity), current.z - (bay?.z ?? Infinity)) <= 24;
-        this.districts.occlusion.keepWhole = nearBay ? 'bld.fire-station' : null;
-        this.districts.occlusion.keepRoof = nearBay ? 'bld.fire-station' : null;
-      }
-      // PO #45: the see-through disc must clear the corgi next to her too, else its tail dissolves into occluder dots.
-      let pet = this.companionId >= 0 ? this.world.entities.get(this.companionId) : undefined;
-      if (!pet?.companion) {
-        pet = undefined;
-        if (this.companionSearch++ % 60 === 0)
-          for (const e of this.world.entities.iterate())
-            if (e.companion) {
-              pet = e;
-              this.companionId = e.id;
-              break;
-            }
-      }
-      if (pet && !pet.hidden && Math.hypot(pet.transform.x - current.x, pet.transform.z - current.z) < 2.6) {
-        revealCompanion = pet.transform;
-        this.revealPet.min.set(pet.transform.x - 0.5, feet, pet.transform.z - 0.5);
-        this.revealPet.max.set(pet.transform.x + 0.5, feet + 0.8, pet.transform.z + 0.5);
-        this.revealSubject.union(this.revealPet);
-      }
-      // vqa-1 P2 (L10 R2 at max zoom): infected fighting her under a near-side roof read as faint ghosts in the disc rim or
-      // vanished under it. On foot, the disc also clears the living infected within 3.2 m (the melee ring around her).
-      // The finale fight spans the console yard, and a near-side tank can hide
-      // the Mega even while the courier remains visible. Include nearby living
-      // threats in the same projected reveal subject so the existing occluder
-      // cut follows the fight at both camera zooms.
-      const revealRadius = this.world.scenario === 'L10' ? 18 : 3.2;
-      if (!this.world.entities.get(1)?.hidden)
-        for (const id of this.world.spatial.query({ x: current.x, z: current.z, r: revealRadius }, this.revealNear, false)) {
-          const e = this.world.entities.get(id);
-          if (!e?.infected || e.hidden || e.infected.hidden || e.health.current <= 0) continue;
-          this.revealPet.min.set(e.transform.x - 0.45, feet, e.transform.z - 0.45);
-          this.revealPet.max.set(e.transform.x + 0.45, feet + 1.9, e.transform.z + 0.45);
-          this.revealSubject.union(this.revealPet);
-        }
-      subject = this.revealSubject;
+      const objective = levelOcclusion(this.world, this.districts, current);
+      revealCompanion = this.reveal.update(this.world, {
+        current,
+        bicycle: this.bicycle,
+        vehicles: this.vehicles,
+        entityAssets: this.entityAssets,
+        seated: scriptedSeat(this.world),
+        objective,
+        infectedRadius: revealRadius(this.world),
+      });
+      subject = this.reveal.subject;
     }
     seeThrough.hullClean.value = this.world.entities.get(1)?.hidden ? 0 : 1;
-    projectHullReveal(this.camera, subject && this.revealCourier);
-    this.vehicles?.updateReveal(subject, subject && this.revealCourier);
-    this.entityAssets?.updateReveal(subject, subject && this.revealCourier);
+    projectHullReveal(this.camera, subject && this.reveal.courier);
+    this.vehicles?.updateReveal(subject, subject && this.reveal.courier);
+    this.entityAssets?.updateReveal(subject, subject && this.reveal.courier);
     updateCorn(this.world);
-    // L8 enclosures (r27-visp2): while the courier stands inside one, the crowns above it thin out so the pack and her group stay visible.
-    const arena =
-      this.world.scenario === 'L8' && current
-        ? l8BossArenas.find(a => Math.hypot(current.x - a.centre.x, current.z - a.centre.z) < a.radius + 2)
-        : undefined;
-    this.districts?.setCanopyThinning(arena?.centre.x ?? 0, arena?.centre.z ?? 0, arena?.radius ?? 0);
+    syncCanopyThinning(this.world, this.districts, current);
     this.districts?.updateFoliage(this.view, current, undefined, subject, !this.world.entities.get(1)?.hidden, revealCompanion);
     // Scenes without a DistrictView (Scene Lab asphalt scenes with asset occluders) open the same bounded, immediate reveal.
     if (!this.districts) {
@@ -2287,7 +2193,7 @@ export class GameView implements Lifecycle {
     // L4's bulky riot/firefighter bodies overlap her well before five centres enter the usual 3 m band.
     // Tall static props already clear their foreground through the placement lens; proximity to that cut is not x-ray cover.
     const courier = this.world.entities.get(1);
-    const l2Dismount = this.world.missions?.state.l2?.phase === 'arrived' && courier?.survivor?.scriptedClip === 'dismount';
+    const l2Dismount = scriptedDismount(this.world, courier);
     const behindHull =
       !!current &&
       !!(
@@ -2297,7 +2203,7 @@ export class GameView implements Lifecycle {
         (courier && !courier.hidden && this.l8Gates?.courierOccluded(this.camera.position, courier.transform))
       );
     courierXray.value = behindHull ? 1 : 0;
-    const behindFireShutter = this.world.scenario === 'L1' && this.world.missions?.state.gates['fire-shutter'] === false;
+    const behindFireShutter = fireShutterClosed(this.world);
     this.courierForeground =
       !behindFireShutter &&
       !!current &&
@@ -2308,7 +2214,7 @@ export class GameView implements Lifecycle {
       );
     // The seated copy shares the courier's prewarmed depth slice: retain her
     // silhouette among the crew as the scripted truck turns under the camera.
-    this.character?.setForeground(this.courierForeground || !!this.world.missions?.state.l2?.seated);
+    this.character?.setForeground(this.courierForeground || scriptedSeat(this.world));
     this.healthBars?.update(
       this.camera,
       this.view.viewportHeight * this.camera.aspect,
@@ -2316,19 +2222,9 @@ export class GameView implements Lifecycle {
       this.barOccluded,
       this.lighting?.preset === 'L6',
     );
-    if (this.world.missions?.state.l3) {
-      const at = this.world.missions.state.l3.barrierClosedAt;
-      this.districts?.updateArmyBoom(at ? Math.max(0, 1 - (this.world.tick - at) / 42) : 1);
-    }
+    syncArmyBoom(this.world, this.districts);
     if (!__QA_HOOKS__ || this.params.get('doors') !== '0') this.districts?.updateDoors(this.doorBodies(), this.world.openDoors.values());
-    const marketState = this.world.missions?.state.l2;
-    if (marketState && this.districts) {
-      this.districts.marketDoors(marketState.doorsOpenAt > 0 && this.world.tick >= marketState.doorsOpenAt);
-      this.districts.occlusion.marketRescueCutaway = marketState.atDoorsAt > 0 && marketState.released < marketState.trappedIds.length;
-    }
-    const shutterAt = this.world.missions?.state.l5?.shutterAt;
-    if (this.world.scenario === 'L5')
-      this.districts?.updateMetroShutter(Math.min(1, Math.max(0, shutterAt ? (this.world.tick - shutterAt) / 120 : 0)));
+    syncDistrictDoors(this.world, this.districts);
     this.wireframe?.update();
     // A teleport snap can follow another render in the same browser frame (checkpoint/test teleports render at once).
     // FRAME-updated nodes, such as the PostFx scene pass, would keep that earlier camera's image: draw this pose.
