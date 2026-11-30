@@ -48,6 +48,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, Point } from '../npc/types';
 import type { CoverWall } from '../combat/HitQuery';
 import { dist, ringSearch, ticks } from '../../core/maths';
+import { emitGunfire, spawnMedkits } from './kit/props';
 
 const NAV_CONVOY = 900_500,
   NAV_GATE = 900_520;
@@ -444,7 +445,7 @@ export class LevelFourWar {
     this.spawnPeople();
     this.spawnSoldiers();
     this.spawnCars();
-    this.spawnMedkits();
+    spawnMedkits(this.world, l4.medkits, (p, r) => this.snap(p, r), this.s.medkitIds);
     this.spectacle.spawnFuelTruck();
     this.clearance.install();
     // PO 10-23: the wall is the front. A segment breaks only by logged E26 damage; its body/nav blockers go and the horde floods in.
@@ -699,16 +700,6 @@ export class LevelFourWar {
       const id = v.spawn(c.def, { x: c.at[0], z: c.at[1] }, c.yaw);
       this.s.carIds.push(id);
       v.cars.get(id)!.noEnterUntil = Number.MAX_SAFE_INTEGER;
-    }
-  }
-  private spawnMedkits(): void {
-    for (const [x, z] of l4.medkits.positions) {
-      const snapped = this.snap({ x, z }, 0.3),
-        p = this.world.trapRescue?.nearestReachable(snapped) ?? snapped,
-        id = this.world.pickups!.spawn('medkit', p);
-      const e = this.world.entities.get(id)!;
-      if (e.pickup && 'kind' in e.pickup) e.pickup.amount = l4.medkits.heal;
-      this.s.medkitIds.push(id);
     }
   }
 
@@ -2781,18 +2772,7 @@ export class LevelFourWar {
     const s = this.mission.state.l4,
       world = this.world;
     if (!s || !world.infected) return;
-    const last = s.lastShot[sourceId] ?? -Infinity;
-    if (world.tick - last < ticks(0.5)) return;
-    s.lastShot[sourceId] = world.tick;
-    world.events.emit({
-      type: 'outbreak.distraction',
-      tick: world.tick,
-      id: 400_000 + world.tick * 64 + (sourceId % 64),
-      kind: 'gunfire',
-      position: { x: at.x, z: at.z },
-      radius,
-      until: world.tick + ticks(6),
-    });
+    emitGunfire(world, s.lastShot, sourceId, at, { idBase: 400_000, radius, minGapS: 0.5, holdS: 6 });
   }
   private hmgShot(sourceId: number): void {
     const s = this.mission.state.l4;
