@@ -764,8 +764,9 @@ export class SolidRegistry {
         }
         let spread = false;
         if (e.infected?.pursuit) {
-          // Measured from the committed pose, or from this tick's proposal when the Mega re-enters the registry after hidden travel.
-          const from = old ?? proposed, dx = p.x - from.x, dz = p.z - from.z, d = Math.hypot(dx, dz);
+          // Only the repair push is limited: measured from this tick's proposal, so intended moves and scripted relocations
+          // (respawn, set-piece staging, tests) are never dragged back toward the previous pose.
+          const from = proposed, dx = p.x - from.x, dz = p.z - from.z, d = Math.hypot(dx, dz);
           if (d > pursuitRepairStep) { p.x = from.x + dx / d * pursuitRepairStep; p.z = from.z + dz / d * pursuitRepairStep; spread = true; }
         }
         const y = p.y; groundAgent(this.world, e);
