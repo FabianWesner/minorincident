@@ -1,22 +1,3 @@
-import { l6VisualReceipts } from './accept/l6-visual-receipts';
-import { l10EpilogueReceipts } from './accept/l10-epilogue-receipts';
-import { l10FramingReceipts } from './accept/l10-framing-receipts';
-import { l7RouteReceipts } from './accept/l7-route-receipts';
-import { l7CorridorReceipts } from './accept/l7-corridor-receipts';
-import { l7DirectionReceipts } from './accept/l7-direction-receipts';
-import { l7DepartureReceipts } from './accept/l7-departure-receipts';
-import { l7ReadabilityReceipts } from './accept/l7-readability-receipts';
-import { l7PickupReceipts } from './accept/l7-pickup-receipts';
-import { l9WedgeReceipts } from './accept/l9-wedge-receipts';
-import { l9StreamReceipts } from './accept/l9-stream-receipts';
-import { l9ArrivalReceipts } from './accept/l9-arrival-receipts';
-import { l8AnimalReceipts } from './accept/l8-animal-receipts';
-import { l8BreachReceipts } from './accept/l8-breach-receipts';
-import { l8PopulationReceipts } from './accept/l8-population-receipts';
-import { l9DetourReceipts } from './accept/l9-detour-receipts';
-import { l8HandoverReceipts } from './accept/l8-handover-receipts';
-import { l8BoardingReceipts } from './accept/l8-boarding-receipts';
-import { l10PresentationReceipts } from './accept/l10-presentation-receipts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -26,18 +7,6 @@ import { atomicJson, buildLevelReport, isMachineRow, machineVerdict, reportRoot,
 import { fixtureHash, runFixtures, type FixtureReceipt } from './accept/fixtures';
 import { checkpointHash, checkpointProbe, type CheckpointReceipt } from './accept/checkpoints';
 import { browserHash, browserProbes } from './accept/browser';
-import { fix55RocketReceipts } from './accept/fix55-rocket-receipts';
-import { fix55L9Receipts } from './accept/fix55-l9-receipts';
-import { fix55L10EndingReceipts } from './accept/fix55-l10-ending-receipts';
-import { l9RouteReceipts } from './accept/l9-route-receipts-r10';
-import { l8CalmReceipts } from './accept/l8-calm-receipts-r10';
-import { l8ArrivalReceipts } from './accept/l8-arrival-receipts-r10';
-import { sweepC4L10CureReceipts } from './accept/sweep-c4-l10-cure-receipts';
-import { l10CureReceipts } from './accept/l10-cure-receipts-r10';
-import { l10DogReceipts } from './accept/l10-dog-receipts-r10';
-import { sweepC3L9Receipts } from './accept/sweep-c3-l9-receipts';
-import { sweepC4L9RouteReceipts } from './accept/sweep-c4-l9-route-receipts';
-import { l9GroupCensusReceipts } from './accept/l9-group-census-receipts';
 
 const { values } = parseArgs({
   options: {
@@ -159,58 +128,6 @@ for (const level of selected) {
     const receipt = JSON.parse(readFileSync(path, 'utf8')) as FixtureReceipt & { browserHash: string };
     if (receipt.sourceHash === view.sourceHash && receipt.browserHash === browserHash()) fixtures.push({ path, receipt });
   }
-  if (level === 'L6') fixtures.push(...l6VisualReceipts(view.sourceHash, browserHash()));
-  if (level === 'L10')
-    fixtures.push(
-      /* PO 2026-11-29: the per-region 28–130 alive count (l10CompositionReceipts) is retired in favour of L10-04's bound. */ ...l10FramingReceipts(
-        view.sourceHash,
-        browserHash(),
-      ),
-      ...l10EpilogueReceipts(view.sourceHash, browserHash()),
-    );
-  if (level === 'L8')
-    fixtures.push(
-      ...l8AnimalReceipts(view.sourceHash, browserHash()),
-      ...l8BreachReceipts(view.sourceHash, browserHash()),
-      ...l8PopulationReceipts(view.sourceHash, browserHash()),
-      ...l8HandoverReceipts(view.sourceHash, browserHash()),
-      ...l8BoardingReceipts(view.sourceHash, sim.observerHash, browserHash()),
-      ...l8CalmReceipts(view.sourceHash, browserHash()),
-      ...l8ArrivalReceipts(view.sourceHash, browserHash()),
-    );
-  if (level === 'L7')
-    fixtures.push(
-      ...l7DirectionReceipts(view.sourceHash),
-      ...l7PickupReceipts(view.sourceHash, browserHash()),
-      ...l7CorridorReceipts(view.sourceHash, sim.observerHash, browserHash()),
-      ...l7DepartureReceipts(view.sourceHash, browserHash()),
-      ...l7RouteReceipts(view.sourceHash, browserHash()),
-      ...l7ReadabilityReceipts(view.sourceHash, browserHash()),
-      ...fix55RocketReceipts(view.sourceHash, browserHash()),
-    );
-  if (level === 'L9')
-    fixtures.push(
-      ...l9WedgeReceipts(view.sourceHash, sim.observerHash, browserHash()),
-      ...l9StreamReceipts(view.sourceHash, sim.observerHash, browserHash()),
-      ...l9ArrivalReceipts(view.sourceHash, browserHash()),
-      ...l9DetourReceipts(view.sourceHash, browserHash()),
-      ...l9RouteReceipts(view.sourceHash, browserHash()),
-      ...fix55L9Receipts(view.sourceHash),
-      ...l9GroupCensusReceipts(view.sourceHash),
-      ...sweepC3L9Receipts(view.sourceHash, browserHash()),
-      ...sweepC4L9RouteReceipts(view.sourceHash, browserHash()),
-      ...sweepC4L9RouteReceipts(view.sourceHash, browserHash(), 'docs/reports/fix65-c'),
-      ...sweepC4L9RouteReceipts(view.sourceHash, browserHash(), 'docs/reports/sweep-c5/L9-04'),
-    );
-  if (level === 'L10')
-    fixtures.push(
-      ...l10PresentationReceipts(view.sourceHash, browserHash()),
-      ...l10CureReceipts(view.sourceHash, browserHash()),
-      ...sweepC4L10CureReceipts(view.sourceHash, browserHash()),
-      ...l10DogReceipts(view.sourceHash, browserHash()),
-      ...fix55L10EndingReceipts(view.sourceHash, browserHash(), 3),
-      ...fix55L10EndingReceipts(view.sourceHash, browserHash(), 4),
-    );
   const report = buildLevelReport(level, receipts, fixtures, checkpointHash());
   atomicJson(join(reportRoot, `${level}.json`), report);
   failed ||=

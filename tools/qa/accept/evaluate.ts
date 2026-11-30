@@ -1,5 +1,5 @@
 import { cureRadius } from '../../../src/data/cureDust';
-import type { L8PathProof } from './fix55-l8-paths';
+import type { L8PathProof } from './l8-paths';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import type { NativeReceipt } from './probe';
@@ -876,7 +876,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
         if (
           proof.sourceHash === receipt.sourceHash &&
           proof.observerHash === receipt.observerHash &&
-          proof.toolSha256 === createHash('sha256').update(readFileSync('tools/qa/accept/fix55-l7-corridor.ts')).digest('hex') &&
+          proof.toolSha256 === createHash('sha256').update(readFileSync('tools/qa/accept/l7-corridor.ts')).digest('hex') &&
           row?.controlIdentical &&
           row.nativeStateHash === receipt.nativeStateHash
         ) {
@@ -956,9 +956,9 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
           const fresh =
             proof.sourceHash === receipt.sourceHash &&
             proof.observerHash === receipt.observerHash &&
-            proof.toolSha256 === sha('tools/qa/accept/l7-arrival-r10.ts') &&
+            proof.toolSha256 === sha('tools/qa/accept/l7-arrival.ts') &&
             producer.sourceHash === receipt.sourceHash &&
-            producer.toolSha256 === sha('tools/qa/accept/l7-carried-save-r10.ts') &&
+            producer.toolSha256 === sha('tools/qa/accept/l7-carried-save.ts') &&
             seed?.archiveSha256 === sha(`docs/reports/fix51-r10c/L7-${receipt.tier}-carried-save.json.gz`) &&
             result?.nativeStateHash === result?.controlHash &&
             result?.controlIdentical;
@@ -1022,7 +1022,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
             }[];
           };
           const result = proof.rows.find(item => item.tier === receipt.tier);
-          const hash = createHash('sha256').update(readFileSync('tools/qa/accept/l7-counter-r10.ts')).digest('hex');
+          const hash = createHash('sha256').update(readFileSync('tools/qa/accept/l7-counter.ts')).digest('hex');
           const fresh =
             proof.sourceHash === receipt.sourceHash &&
             proof.observerHash === receipt.observerHash &&
@@ -1131,7 +1131,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
         if (
           proof.sourceHash === receipt.sourceHash &&
           proof.observerHash === receipt.observerHash &&
-          proof.toolSha256 === createHash('sha256').update(readFileSync('tools/qa/accept/fix55-l8-paths.ts')).digest('hex') &&
+          proof.toolSha256 === createHash('sha256').update(readFileSync('tools/qa/accept/l8-paths.ts')).digest('hex') &&
           row
         ) {
           const pass =
@@ -1189,7 +1189,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
           }[];
         };
         const result = proof.rows.find(row => row.tier === receipt.tier && row.policy === receipt.policy);
-        const toolSha256 = createHash('sha256').update(readFileSync('tools/qa/accept/fix53-l8-observer.ts')).digest('hex');
+        const toolSha256 = createHash('sha256').update(readFileSync('tools/qa/accept/l8-contact-observer.ts')).digest('hex');
         if (
           proof.sourceHash === receipt.sourceHash &&
           proof.observerHash === receipt.observerHash &&
@@ -1289,7 +1289,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
             const fixture = bites.rows.find(row => row.tier === receipt.tier);
             if (
               bites.sourceHash === receipt.sourceHash &&
-              bites.toolSha256 === createHash('sha256').update(readFileSync('tools/qa/accept/fix55-l8-bites.ts')).digest('hex') &&
+              bites.toolSha256 === createHash('sha256').update(readFileSync('tools/qa/accept/l8-bites.ts')).digest('hex') &&
               fixture
             ) {
               const classes = ['civilian', 'soldier', 'staff', 'animal'].map(kind => ({
