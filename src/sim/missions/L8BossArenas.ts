@@ -14,7 +14,7 @@ export interface L8ArenaState {
   id: L8BossId; ids: number[]; carrier: number; phase: 0 | 1 | 2 | 3; startedAt: number; endedAt: number;
   nextAt: number; cycle: number; wallHits: number;
   /** L8-11: no close-range follow-up (zebra rear kick, elephant swipe) before this tick. */
-  graceAt?: number; ledgeAt?: number; /** PO 11-30: next tick a flamingo may start a solo dive (dives staggered). */ diveAt?: number; openingAttack?: number; wallContacts?: string[]; breachAt?: number; carrierRetryAt?: number; grabs: number; counters: number;
+  graceAt?: number; ledgeAt?: number; /** PO 11-30: the elephant has been moved to its yard pocket (visible before its fight). */ housed?: boolean; /** PO 11-30: next tick a flamingo may start a solo dive (dives staggered). */ diveAt?: number; openingAttack?: number; wallContacts?: string[]; breachAt?: number; carrierRetryAt?: number; grabs: number; counters: number;
   lane?: { x: number; side: 1 | -1; staging: boolean; startedAt?: number };
   track?: { x: number; z: number; vx: number; vz: number; turn: number; at: number };
   /** The entry gate shuts behind the courier; the group waits outside until the cage clears. */
@@ -193,6 +193,18 @@ export class L8BossArenas {
       for (const id of arena.ids) { const e = w.entities.get(id); if (e?.civilian && !e.infection && e.health.current > 0 && e.civilian.state !== 'grabbed') w.npcs!.civilians.outbreak!.infect(e, arena.carrier || 1); }
       // The elephant has turned at the breach, but the yard encounter waits
       // until the preceding enclosures are clear.
+      // PO 2026-11-30 ('The elephant only appears after I went on the yellow circle ... Why is it not there the whole time?'):
+      // the turned bull is moved once, at the outbreak (the courier is at the plaza, far out of view), from its west house to the
+      // strip pocket behind the yard's breakable north wall (89, 42). It paces and rams there in sight of the whole approach
+      // from the gorilla house, and the fight starts from where it stands (no relocation at the engagement).
+      if (arena.id === 'elephant' && arena.phase === 0 && !arena.housed) {
+        const bull = w.entities.get(arena.ids[0]);
+        if (bull?.infected && bull.health.current > 0 && !bull.emerging && !bull.infectionRise && distance(player.transform, { x: 89, z: 42 }) > 40
+          && w.solids.relocate(bull, { x: 89, z: 42, y: .7 }, 'l8.elephant-yard-pen', 2)) {
+          arena.housed = true; bull.infected.path.length = 0; bull.infected.goal = -1;
+          if (bull.infected.arenaBoss) delete bull.infected.arenaBoss.pace;
+        }
+      }
       if (arena.id === 'elephant' && !routeOpen) continue;
       this.observeMotion(arena, player);
       const healthy = arena.ids.map(id => w.entities.get(id)).filter(e => e?.civilian && !e.infection && e.health.current > 0);
@@ -229,7 +241,7 @@ export class L8BossArenas {
           // The old elephant breaks into the vehicle yard for the final stand;
           // preserve the turned animal's entity and health for the whole fight.
           const elephant = live[0]!;
-          const breached = w.solids.relocate(elephant, { x: 89, z: 42, y: .7 }, 'l8.elephant-wall-breach', 2);
+          const breached = distance(elephant.transform, { x: 89, z: 42 }) <= 8 || w.solids.relocate(elephant, { x: 89, z: 42, y: .7 }, 'l8.elephant-wall-breach', 2);
           if (breached) {
             elephant.emerging = true; elephant.infected!.path.length = 0; elephant.infected!.goal = -1;
             elephant.transform.yaw = -Math.atan2(player.transform.z - elephant.transform.z, player.transform.x - elephant.transform.x);
@@ -275,9 +287,9 @@ export class L8BossArenas {
       const pendingTurns = arena.ids.some(id => { const e = w.entities.get(id); return !!e?.infection || e?.civilian?.state === 'grabbed'; });
       const total = arena.ids.reduce((hp, id) => { const e = w.entities.get(id); return hp + (e?.civilian && e.health.current > 0 ? def.hp : Math.max(0, e?.health.current ?? 0)); }, 0);
       const halfDown = arena.ids.filter(id => { const e = w.entities.get(id); return e?.infected && e.health.current <= 0; }).length >= Math.ceil(def.count / 2);
-      const secondPhase = arena.id === 'lion' ? halfDown : arena.id === 'elephant' ? arena.wallHits > 0 || total <= def.hp / 2 : ['flamingo', 'zebra', 'monkey'].includes(arena.id) ? halfDown : total <= def.hp * def.count / 2;
+      const secondPhase = arena.id === 'lion' ? halfDown : arena.id === 'elephant' ? total <= def.hp / 2 : ['flamingo', 'zebra', 'monkey'].includes(arena.id) ? halfDown : total <= def.hp * def.count / 2;
       if (arena.phase === 1 && secondPhase) {
-        arena.phase = 2; if (arena.id === 'monkey') this.announce('The leader is coming out — clear the whole pack!'); if (arena.id !== 'elephant') arena.nextAt = Math.min(arena.nextAt, w.tick + 60); this.signal(arena, 'phase-2');
+        arena.phase = 2; if (arena.id === 'monkey') this.announce('The leader is coming out — clear the whole pack!'); if (arena.id === 'elephant') this.announce('The elephant is enraged — faster charges!'); if (arena.id !== 'elephant') arena.nextAt = Math.min(arena.nextAt, w.tick + 60); this.signal(arena, 'phase-2');
       }
       if (!pendingTurns && arena.ids.every(id => (w.entities.get(id)?.health.current ?? 0) <= 0)) {
         arena.phase = 3; arena.endedAt = w.tick;
@@ -546,11 +558,13 @@ export class L8BossArenas {
     // r31-flamingo: the flock stays home until the courier comes (it used to chase her to the plaza, where the soldiers shot it before its title showed).
     if (arena.id === 'flamingo' && distance(p.transform, def.centre) > def.radius + 12) { this.orbit(e, arena, def.centre, 5); return true; }
     if (lead && w.tick >= arena.nextAt && (arena.id !== 'elephant' || w.tick >= (arena.graceAt ?? 0))) {
-      arena.cycle++; arena.nextAt = w.tick + (arena.id === 'elephant' ? arena.phase === 2 && arena.wallHits === 0 ? 1080 : 1320 : arena.id === 'monkey' ? arena.phase === 2 ? 210 : 300 : arena.phase === 2 ? 300 : 420); this.beginCycle(e, arena);
+      arena.cycle++; arena.nextAt = w.tick + (arena.id === 'elephant' ? arena.phase === 2 ? 330 : 450 : arena.id === 'monkey' ? arena.phase === 2 ? 210 : 300 : arena.phase === 2 ? 300 : 420); this.beginCycle(e, arena);
     } else if (arena.id === 'lion' && arena.phase === 2 && boss.slot === 1 && w.tick >= boss.readyAt) {
       this.hunt(e, true); boss.readyAt = w.tick + 360;
     } else if (arena.id === 'elephant' && distance(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0)) {
-      this.start(e, 'elephant.swipe', 42, 0, 5.5); boss.readyAt = w.tick + 420;
+      // PO 11-30: up close he alternates the trunk swipe with the reared stomp (leave the ring).
+      if (arena.cycle % 2) this.start(e, 'elephant.swipe', 42, 0, 5.5); else this.start(e, 'elephant.stomp', 60, 0, 6);
+      boss.readyAt = w.tick + 300;
     } else if (arena.id === 'elephant') this.walk(e, this.predict(e, .8, arena), 5);
     else if (arena.id === 'flamingo') {
       // PO 2026-11-30 ('Flamingos ... are not really attacking, so I can shoot them one by one'): between the flock's volleys
@@ -634,7 +648,15 @@ export class L8BossArenas {
         if (lioness && !lioness.infected!.specialAttack) this.hunt(lioness, true);
       } else this.hunt(e, false);
     }
-    else if (arena.id === 'elephant') this.start(e, 'elephant.charge', 54, 44, 1.75);
+    else if (arena.id === 'elephant') {
+      // PO 2026-11-30 ('far too weak and boring. Doesn't make any special moves'): the climax cycles charge, trumpet and stomp.
+      // Trumpet (0.8 s, trunk up): calls the infected of the yard to her and two runners through the nearest broken gate.
+      // Stomp (1 s rear-up, 6 m ring): radial shockwave, 30 HP and a short knockdown; from afar it is a charge instead.
+      const d = distance(e.transform, this.w.entities.get(1)!.transform), turn = arena.cycle % 3;
+      if (turn === 1) this.start(e, 'elephant.trumpet', 48, 0, 0);
+      else if (turn === 2 && d <= 9) this.start(e, 'elephant.stomp', 60, 0, 6);
+      else this.start(e, 'elephant.charge', arena.phase === 2 ? 42 : 54, 44, 1.75);
+    }
     else if (arena.id === 'gorilla') {
       const pillar = arena.phase === 2 && arena.cycle % 2 === 0 ? this.w.destruction?.objects.filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed).sort((a, b) => distance(e.transform, { x: a.home.p[0], z: a.home.p[2] }) - distance(e.transform, { x: b.home.p[0], z: b.home.p[2] }))[0] : undefined;
       if (arena.cycle % 4 === 1) e.infected!.arenaBoss!.approach = 'gorilla.roar';
@@ -787,7 +809,13 @@ export class L8BossArenas {
       return;
     }
     if (a.move === 'lion.roar') { this.recover(e, 120); return; }
-    if (['gorilla.roar', 'gorilla.pound', 'elephant.swipe', 'zebra.kick', 'lion.swipe'].includes(a.move)) {
+    if (a.move === 'elephant.trumpet') {
+      for (const o of w.infected!.active) if (o.health.current > 0 && !o.infected!.arenaBoss && !o.hidden && distance(o.transform, e.transform) <= 30) w.infected!.pursueTarget(o.id, 1);
+      for (let n = 0; n < (w.infected!.director.tier === 'low' ? 1 : 2); n++) this.mission.l8!.arenaCarrier(1);
+      this.announce('The elephant trumpets — the infected are coming!');
+      this.recover(e, 90); return;
+    }
+    if (['gorilla.roar', 'gorilla.pound', 'elephant.swipe', 'elephant.stomp', 'zebra.kick', 'lion.swipe'].includes(a.move)) {
       if (a.move === 'gorilla.pound' && boss.smashId) {
         const object = w.destruction?.objects.find(o => o.id === boss.smashId);
         if (object && distance(e.transform, { x: object.home.p[0], z: object.home.p[2] }) <= 1.8 && w.destruction!.impact(object.id, 'boss.gorilla.smash', 300)) { arena.counters++; boss.followUpThrow = true; }
@@ -797,7 +825,7 @@ export class L8BossArenas {
       const dot = (dx * a.area.dx + dz * a.area.dz) / (d || 1);
       if (a.move === 'lion.swipe' && a.impactTick !== undefined && w.tick < a.impactTick + 12) return;
       if (a.move === 'lion.swipe' && a.impactTick !== undefined) { a.hitIds.length = 0; a.attackId = w.infected!.arenaAttackId(); }
-      if (d <= a.area.radius && (a.move !== 'elephant.swipe' || dot >= 0) && (a.move !== 'zebra.kick' || dot >= Math.SQRT1_2)) this.hit(e, a.move === 'gorilla.roar' ? (boss.enraged ? 16 : 8) : a.move === 'zebra.kick' ? 25 : a.move === 'elephant.swipe' ? 55 : a.move === 'lion.swipe' ? 24 : boss.enraged ? 48 : 30, a.move === 'gorilla.roar' ? 60 : a.move === 'gorilla.pound' ? 90 : 30);
+      if (d <= a.area.radius && (a.move !== 'elephant.swipe' || dot >= 0) && (a.move !== 'zebra.kick' || dot >= Math.SQRT1_2)) this.hit(e, a.move === 'gorilla.roar' ? (boss.enraged ? 16 : 8) : a.move === 'zebra.kick' ? 25 : a.move === 'elephant.swipe' ? 55 : a.move === 'elephant.stomp' ? 30 : a.move === 'lion.swipe' ? 24 : boss.enraged ? 48 : 30, a.move === 'gorilla.roar' ? 60 : a.move === 'gorilla.pound' || a.move === 'elephant.stomp' ? 90 : 30);
       if (a.move === 'lion.swipe' && a.impactTick === undefined) { a.impactTick = w.tick; return; }
       this.recover(e, a.move === 'lion.swipe' ? 90 : 120); return;
     }
@@ -806,7 +834,7 @@ export class L8BossArenas {
       if (w.infected!.props.updateSpecial(e, a)) { if (boss.barrage) boss.barrage--; this.recover(e, boss.barrage ? 48 : 120); } return;
     }
     const range = distance(a.area, a.destination!), travelled = distance(e.transform, a.area);
-    const speed = arena.id === 'elephant' ? 14 : arena.id === 'zebra' ? 15 : arena.id === 'flamingo' ? arena.phase === 2 ? 21 : 17 : 12;
+    const speed = arena.id === 'elephant' ? arena.phase === 2 ? 18 : 14 : arena.id === 'zebra' ? 15 : arena.id === 'flamingo' ? arena.phase === 2 ? 21 : 17 : 12;
     const step = Math.min(speed / 60, Math.max(0, range - travelled));
     if (arena.id === 'elephant' && !arena.breachAt && e.transform.x > 84 && e.transform.x < 92 && e.transform.z < 46 && e.transform.z + e.combat!.radius + step >= 45.35) {
       const wall = w.destruction?.objects.find(o => o.id === 'D-ZOO/l8-yard-north-wall');
@@ -884,13 +912,13 @@ export class L8BossArenas {
     // gets 5 s to rise and step clear before the trunk swipe.
     // Native probe (high, stand 4 m): a cycle charge 5.4 s after the first one, 70 + 70 HP from full. Any elephant hit now holds
     // every next elephant move (charge or swipe) for 6 s, so she can rise, step clear and fire back.
-    if (a.move === 'elephant.charge' || a.move === 'elephant.swipe') { const yard = this.state.find(s => s.id === 'elephant')!; yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 360); }
+    if (a.move === 'elephant.charge' || a.move === 'elephant.swipe' || a.move === 'elephant.stomp') { const yard = this.state.find(s => s.id === 'elephant')!; yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 360); }
     if (a.move === 'zebra.stampede') { const herd = this.state.find(s => s.id === 'zebra')!; herd.graceAt = Math.max(herd.graceAt ?? 0, w.tick + 240); }
     if (a.move === 'zebra.stampede') for (const id of this.state.find(s => s.id === 'zebra')!.ids) {
       const other = w.entities.get(id)?.infected?.specialAttack;
       if (other?.move === 'zebra.stampede' && !other.hitIds.includes(1)) other.hitIds.push(1);
     }
-    const damage = w.combat!.damage.apply({ sourceId: e.id, targetId: 1, attackId: a.attackId, actionId: `infected.${a.move}`, origin: e.transform, direction: { x: a.area.dx, z: a.area.dz }, base: amount, multiplier: 1, type: 'melee', knockback: ['zebra.kick', 'zebra.stampede', 'gorilla.grab-slam', 'elephant.swipe', 'lion.swipe'].includes(a.move) ? a.move === 'zebra.stampede' ? 2 : a.move === 'gorilla.grab-slam' ? 3.5 : 3 : 0, stagger: 0, knockdownTicks: stun });
+    const damage = w.combat!.damage.apply({ sourceId: e.id, targetId: 1, attackId: a.attackId, actionId: `infected.${a.move}`, origin: e.transform, direction: { x: a.area.dx, z: a.area.dz }, base: amount, multiplier: 1, type: 'melee', knockback: ['zebra.kick', 'zebra.stampede', 'gorilla.grab-slam', 'elephant.swipe', 'elephant.stomp', 'lion.swipe'].includes(a.move) ? a.move === 'zebra.stampede' ? 2 : a.move === 'gorilla.grab-slam' ? 3.5 : 3 : 0, stagger: 0, knockdownTicks: stun });
     w.events.emit({ type: 'infected.attack', tick: w.tick, sourceId: e.id, targetId: 1, attackId: a.attackId, special: a.move, amount: damage });
   }
   private recover(e: EntitySnapshot, ticks: number): void {

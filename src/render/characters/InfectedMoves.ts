@@ -99,6 +99,9 @@ export class InfectedMoves {
       if (special.move === 'alpha.roar') { layers.lean = -.2 * progress; layers.lunge = -.1 * progress; }
       if (special.move === 'alpha.pounce') { layers.lean = -.3 * progress; layers.lunge = -.18 * progress; }
       if (special.move === 'alpha.shield-bash') { layers.throwPose = .7 * progress; layers.lean = -.15 * progress; }
+      // PO 11-30 elephant: rears back before the stomp; raises the trunk (head up) before the trumpet.
+      if (special.move === 'elephant.stomp') { layers.lean = -.32 * progress; layers.lunge = -.1 * progress; }
+      if (special.move === 'elephant.trumpet') { layers.lean = -.18 * progress; layers.trunkSwipe = -Math.PI / 4 * progress; }
     }
     const flinch = InfectedMoves.flinch(e, renderTick);
     if (flinch) {
