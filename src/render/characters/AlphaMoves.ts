@@ -2,6 +2,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { InfectedSpecialMove } from '../../data/infected';
 import type { AlphaType } from '../../data/alphaTypes';
 import type { alphaMoveClips } from './crowdClipNames';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 export type AlphaMoveClip = (typeof alphaMoveClips)[number] | 'stagger-left';
 /** Presentation-only: one authored clip per move; `split` = end of the telegraph, `end` = end of the strike section. */
@@ -36,7 +37,8 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
  * though the brain is already back in chase. A special interrupted during its telegraph (roar hit, arm shot) staggers.
  */
 export class AlphaMoves {
-  private readonly strikes = new Map<number, number>();
+  constructor(private readonly epochs: EpochClock = fixedEpoch) {}
+  private readonly strikes = new EntityCache<number>(() => this.epochs());
   sample(e: EntitySnapshot, renderTick: number, windupSeconds: number, speed: number): { clip: AlphaMoveClip; phase: number } | undefined {
     const b = e.infected;
     if (!b || e.archetype !== 'infected.alpha' || b.pursuit || b.state === 'dead' || e.health.current <= 0) {

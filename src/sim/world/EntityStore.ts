@@ -22,6 +22,9 @@ export class EntityStore {
   private readonly entities = new Map<number, EntitySnapshot>();
   /** Membership changes invalidate lightweight actor query caches, including same-tick pool reuse. */
   revision = 0;
+  /** Bumped whenever ids may be handed to different entities (checkpoint restore, reset). Views key their per-id
+   * caches on it (render/EntityCache); it is not part of the simulated state. */
+  restoreEpoch = 0;
   private nextId = 1;
   private nextAuxiliaryId = 1_000_000_000;
   create(entity: Omit<EntitySnapshot, 'id'>): EntitySnapshot {
@@ -68,6 +71,7 @@ export class EntityStore {
   /** Checkpoint records keep numeric IDs stable for scripted actor references. */
   restore(records: EntitySnapshot[], player: EntitySnapshot): void {
     this.revision++;
+    this.restoreEpoch++;
     this.entities.clear();
     this.nextId = 1;
     this.nextAuxiliaryId = 1_000_000_000;
@@ -98,6 +102,7 @@ export class EntityStore {
   update(): void {}
   reset(): void {
     this.revision++;
+    this.restoreEpoch++;
     this.entities.clear();
     this.nextId = 1;
     this.nextAuxiliaryId = 1_000_000_000;

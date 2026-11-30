@@ -108,6 +108,7 @@ import { mergeCrowdVertices } from './characters/mergeCrowdVertices';
 import { skinnedCrowdMatrix, skinnedWoundNormal } from './characters/skinnedCrowd';
 import { loadSkinnedCrowdBake } from '../assets/civilianBake';
 import type { Node as TslNode } from 'three/webgpu';
+import { EntityCache } from './EntityCache';
 interface Batch {
   asset: string;
   animal: boolean;
@@ -182,16 +183,18 @@ export class CrowdView extends Group {
     return /^L(?:[1-9]|10)$/.test(this.world.scenario ?? '') && !!this.world.missions;
   }
   warmBatch?: (batch: import('three').Object3D) => Promise<void>;
+  /** Restore epoch for the per-id caches below (EntityCache). */
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
   private readonly modelAliases = new Map<string, string>();
   private readonly pending = new Map<string, Promise<void>>();
   private readonly heroSlots = new Map<string, InstancedMesh>();
-  private readonly visibility = new CrowdVisibility();
+  private readonly visibility = new CrowdVisibility(this.epoch);
   private readonly heroIds = new Set<number>();
   private readonly previousHeroes = new Set<number>();
   private readonly nearest: { id: number; distance: number; role: string }[] = [];
   private readonly nearBodies: { id: number; distance: number }[] = [];
   private readonly nearIds = new Set<number>();
-  private readonly heroBands = new Map<number, boolean>();
+  private readonly heroBands = new EntityCache<boolean>(this.epoch);
   private readonly rolePixels = new Map<string, number>();
   private readonly roleLods = new Map<string, 'lod1' | 'lod2'>();
   private readonly frustum = new Frustum();
@@ -208,16 +211,16 @@ export class CrowdView extends Group {
   >();
   private readonly transform = new Matrix4();
   /** Displayed turn rate cap (rad/s): sim facing snaps become stepped turns. */
-  private readonly presentation = new MotionPresentation(crowdTurnRate);
-  private readonly motion = new MotionPhase();
-  private readonly gait = new GaitPhase();
+  private readonly presentation = new MotionPresentation(crowdTurnRate, this.epoch);
+  private readonly motion = new MotionPhase(this.epoch);
+  private readonly gait = new GaitPhase(this.epoch);
   /** Courier footwork for the infected inside the close pixel band (budgeted per frame; phones solve fewer). */
-  private readonly footwork = new CrowdFootwork(40);
-  private readonly footBands = new Map<number, 'lod1' | 'lod2'>();
-  private readonly moves = new InfectedMoves();
-  private readonly alphaMoves = new AlphaMoves();
+  private readonly footwork = new CrowdFootwork(40, this.epoch);
+  private readonly footBands = new EntityCache<'lod1' | 'lod2'>(this.epoch);
+  private readonly moves = new InfectedMoves(this.epoch);
+  private readonly alphaMoves = new AlphaMoves(this.epoch);
   private readonly silhouette = new Vector3();
-  private readonly animalMoves = new AnimalMoves();
+  private readonly animalMoves = new AnimalMoves(this.epoch);
   /** Corpses persist until a level/checkpoint resets their sim IDs. */
   private get corpseTicks(): number {
     return Infinity;
@@ -235,7 +238,7 @@ export class CrowdView extends Group {
   private readonly figures: EntitySnapshot[] = [];
   private k9Vest?: K9Vest;
   private readonly shadows: InstancedMesh;
-  private readonly feedback = new Map<number, { mask: number; strength: number; at: number }>();
+  private readonly feedback = new EntityCache<{ mask: number; strength: number; at: number }>(this.epoch);
   private readonly caps = new InstancedMesh(new BoxGeometry(0.18, 0.06, 0.18), new MeshBasicNodeMaterial({ color: '#b3121f' }), 1750);
   /** A metal nail beside the planted foot for each currently pinned infected. */
   private readonly nails = new InstancedMesh(new BoxGeometry(0.07, 0.38, 0.07), new MeshBasicNodeMaterial({ color: '#c4c8c5' }), 350);
@@ -798,7 +801,7 @@ export class CrowdView extends Group {
       probe.animal(model);
     if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin')) throw new Error(`${asset} is missing the v2 skinned crowd contract`);
     this.accessories?.registerSkull(asset, baked.geometry);
-    const poses = new CrowdPosePalette(baked.clip, capacity),
+    const poses = new CrowdPosePalette(baked.clip, capacity, undefined, this.epoch),
       texture = poses.texture;
     const zooSurface =
       this.world.scenario === 'L8' && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
@@ -2159,7 +2162,7 @@ export class CrowdView extends Group {
     }
   }
   /** Scene Lab probe: frozen corpses as drawn (feet position). */
-  private readonly deadFeet = new Map<number, { id: number; x: number; y: number; z: number }>();
+  private readonly deadFeet = new EntityCache<{ id: number; x: number; y: number; z: number }>(this.epoch);
   drawnCorpses(): { id: number; x: number; y: number; z: number }[] {
     const frozen = this.staticCorpses.drawn(),
       ids = new Set(frozen.map(c => c.id));

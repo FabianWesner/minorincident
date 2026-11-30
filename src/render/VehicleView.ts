@@ -40,6 +40,7 @@ import { lerp } from '../core/maths';
 import { anchorsFor } from './WorldLights';
 import { footprint, type LightField } from './LightField';
 import { lightPalette } from '../data/lights';
+import { EntityCache } from './EntityCache';
 const lampPosition = new Vector3(),
   lampDirection = new Vector3(),
   beamColor = new Color();
@@ -74,7 +75,10 @@ interface Record {
 /** Registry models follow authoritative chassis/wheel snapshots; no render state feeds physics. */
 export class VehicleView extends Group {
   private readonly registry: AssetRegistry;
-  private readonly records = new Map<number, Record>();
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
+  /** The active record per car id. A restore epoch drops every car's records; `variants`, `paintCopies`, `reveal` and
+   * `feedbackEvents` are kept in step by `dropCar`. */
+  private readonly records = new EntityCache<Record>(this.epoch, (record, id) => this.dropCar(id, record));
   private readonly variants = new Map<number, Map<string, Record>>();
   /** Each car keeps its own damage/reveal uniforms, shared by its retained LODs. */
   private readonly paintCopies = new Map<number, Map<import('three').Material, Record['paint'][number]>>();
@@ -85,7 +89,8 @@ export class VehicleView extends Group {
   private readonly occupants = new Map<number, VehicleOccupant>();
   private readonly occupantLoads = new Map<number, Promise<void>>();
   private readonly occupantSeats = new Map<number, Group>();
-  private readonly props = new Map<number, Mesh>();
+  /** Owner key: archetype. */
+  private readonly props = new EntityCache<Mesh>(this.epoch, mesh => mesh.removeFromParent());
   private propStamp = 0;
   private readonly debris: Mesh[] = [];
   private readonly propGeometry = new BoxGeometry(1, 1, 1);
@@ -97,7 +102,7 @@ export class VehicleView extends Group {
   private disposed = false;
   private readonly contact = new Vector3();
   private readonly chassisRotation = new Quaternion();
-  private readonly pending = new Map<number, Promise<void>>();
+  private readonly pending = new EntityCache<Promise<void>>(this.epoch);
   constructor(
     private readonly world: SimWorld,
     private readonly materials: Materials,
@@ -431,10 +436,9 @@ export class VehicleView extends Group {
     const feedback = this.feedbackEvents.get(id);
     if (feedback) this.feedback(feedback, this.bloodEnabled);
   }
-  /** Forget every variant built for an id. An in-place checkpoint restore rebuilds the car list and resets the id counter, so a car
-   * that only existed after the checkpoint stayed parked on screen, and a later car taking its id drew the old body. */
-  private dropCar(id: number): void {
-    for (const variant of new Set([...(this.variants.get(id)?.values() ?? []), ...[this.records.get(id)].filter(r => !!r)])) {
+  /** Forget every variant built for an id (`active`: the record already taken out of `records`). */
+  private dropCar(id: number, active = this.records.get(id)): void {
+    for (const variant of new Set([...(this.variants.get(id)?.values() ?? []), ...[active].filter(r => !!r)])) {
       variant.parent.removeFromParent();
       this.releaseRecord(variant);
     }
@@ -642,24 +646,19 @@ export class VehicleView extends Group {
     const stamp = ++this.propStamp;
     for (const item of this.world.vehicles!.obstacles.items) {
       if (productionObstacleAssets[item.entity.archetype]) continue;
-      let mesh = this.props.get(item.entity.id);
-      if (mesh && mesh.userData.owner !== item.entity.archetype) {
-        mesh.removeFromParent();
-        mesh = undefined;
-      }
+      let mesh = this.props.get(item.entity.id, item.entity.archetype);
       if (!mesh) {
         mesh = new Mesh(this.propGeometry, this.materials.get(item.light ? 'orange' : 'asphalt'));
         mesh.scale.set(item.halfX * 2, 1, item.halfZ * 2);
         mesh.position.copy(item.entity.transform);
         mesh.castShadow = mesh.receiveShadow = true;
-        mesh.userData.owner = item.entity.archetype;
-        this.props.set(item.entity.id, mesh);
+        this.props.set(item.entity.id, mesh, item.entity.archetype);
         this.add(mesh);
       }
       mesh.visible = !item.broken;
       mesh.userData.stamp = stamp;
     }
-    // Obstacles discarded by a checkpoint restore.
+    // Obstacles the sim no longer lists.
     for (const [id, mesh] of this.props)
       if (mesh.userData.stamp !== stamp) {
         mesh.removeFromParent();

@@ -14,6 +14,7 @@ import type { VehicleFeedbackEvent } from './VehicleFeedback';
 import { HitStop } from './HitStop';
 import { Blasts } from './Blasts';
 import { ashPosition } from '../characters/CorpseLayout';
+import { EntityCache } from '../EntityCache';
 /** Mounted guns (the L10 rotary minigun) draw the same tracer and muzzle as a carried gun. */
 const actions: Readonly<Record<string, ActionDef>> = { ...catalog, ...mountedActions };
 
@@ -114,6 +115,8 @@ export const hitFlashPeak = 0.45,
 /** Event-driven view. All randomness, time, masks and bodies belong here, outside simulation.
  * Infrastructure presets deliberately leave E27's seven-beat choreography to E27. */
 export class Vfx extends Group {
+  /** Restore epoch for the per-id caches below (EntityCache). */
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
   readonly particles = new FxPool(2048, 'particle');
   readonly decals = new FxPool(600, 'ground', undefined, true);
   readonly surfaceSplats = new FxPool(64, 'wall', undefined, true);
@@ -143,14 +146,14 @@ export class Vfx extends Group {
   private readonly flameTraceDirection = { x: 0, y: 0, z: 0 };
   private readonly flameFallbackMuzzle = { x: 0, y: 0, z: 0 };
   private flameEmberAt = 0;
-  private readonly ashPuffAt = new Map<number, number>();
+  private readonly ashPuffAt = new EntityCache<number>(this.epoch);
   private lastSpray = { actionId: '', direction: { x: 1, z: 0 }, droplets: 0, chunks: 0, gravity: 9.81 };
   private readonly stops: (() => void)[] = [];
   private readonly tells = new Map<number, TelegraphThreat & { kind: TelegraphKind; spawned: number; sourceId?: number; color?: number }>();
   /** r32: per-attack cue counter for the animal telegraph effects (dust, stamps, eye glint), keyed by attack id. */
   private readonly animalCues = new Map<number, number>();
   /** Emission clock for the L3 Alpha's render-only thrown-body streak. */
-  private readonly thrownBodyTrails = new Map<number, number>();
+  private readonly thrownBodyTrails = new EntityCache<number>(this.epoch);
   private readonly hitIds = new Uint32Array(512);
   private readonly hitUntil = new Float64Array(512);
   private readonly hitPeak = new Float32Array(512);
@@ -160,8 +163,8 @@ export class Vfx extends Group {
   private hitCursor = 0;
   /** alpha-white: start time of each target's last hit flash. Sustained fire (a soldier line, pellets) re-flashed
    * every 0.1 s and left Alphas a permanent white mass; a target flashes at most once per rest period. */
-  private readonly hitStarted = new Map<number, number>();
-  private readonly vehicles = new Map<number, VehicleFeedbackEvent>();
+  private readonly hitStarted = new EntityCache<number>(this.epoch);
+  private readonly vehicles = new EntityCache<VehicleFeedbackEvent>(this.epoch);
   private enabled = true;
   private colorblind = false;
   private gore: Gore = 'Full';

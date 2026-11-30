@@ -1,13 +1,15 @@
 import { Frustum, Matrix4, Sphere, Vector3, type Camera } from 'three/webgpu';
 import { crowdLod } from './lodPolicy';
+import { EntityCache, fixedEpoch, type EpochClock } from './EntityCache';
 
 /** Shared render-only culling/LOD state. Simulation and animation remain independent. */
 export class CrowdVisibility {
+  constructor(private readonly epochs: EpochClock = fixedEpoch) {}
   private readonly frustum = new Frustum();
   private readonly projection = new Matrix4();
   private readonly bounds = new Sphere(new Vector3(), 1);
   private readonly point = new Vector3();
-  private readonly bands = new Map<number, 'lod1' | 'lod2'>();
+  private readonly bands = new EntityCache<'lod1' | 'lod2'>(() => this.epochs());
   private camera?: Camera;
   private lodCamera?: Camera;
   private height = 900;

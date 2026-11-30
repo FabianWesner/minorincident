@@ -10,6 +10,7 @@ import { authoredSoles } from './footSoles';
 import { LimbIK } from './LimbIK';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import type { AnimalPose } from './AnimalMoves';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /** Presentation-only pose layers on top of the baked clip (zombie move set, hunch). Body space: +x forward, +z lateral. */
 export interface CrowdLayers {
@@ -107,9 +108,9 @@ interface Footwork {
 }
 /** Per-figure footwork shared by every LOD batch of one crowd, with a per-frame budget of fully solved figures. */
 export class CrowdFootwork {
-  readonly states = new Map<number, Footwork>();
-  readonly animalContacts = new Map<number, { contacts: PawContacts; owner: CrowdLocomotion; time: number }>();
-  readonly far = new Map<number, { contacts: GroundContacts; owner: CrowdLocomotion; time: number }>();
+  readonly states = new EntityCache<Footwork>(() => this.epochs());
+  readonly animalContacts = new EntityCache<{ contacts: PawContacts; owner: CrowdLocomotion; time: number }>(() => this.epochs());
+  readonly far = new EntityCache<{ contacts: GroundContacts; owner: CrowdLocomotion; time: number }>(() => this.epochs());
   private frame = 0;
   private admitted = 0;
   get frameId(): number {
@@ -117,7 +118,10 @@ export class CrowdFootwork {
   }
   /** Figures solved this frame (tests and perf probes). */
   count = 0;
-  constructor(public cap = 64) {}
+  constructor(
+    public cap = 64,
+    readonly epochs: EpochClock = fixedEpoch,
+  ) {}
   begin(time: number): void {
     this.frame++;
     this.admitted = 0;
@@ -195,10 +199,12 @@ export class CrowdLocomotion {
   private readonly rotation = new Quaternion();
   private readonly rig: CharacterRig;
   private readonly soleLegs: LimbIK[] = [];
-  private readonly contacts = new Map<number, GroundContacts>();
-  private readonly heldPoses = new Map<number, { clip: string; frame: number; instance: Matrix4; time: number; seen: number }>();
+  private readonly contacts = new EntityCache<GroundContacts>(() => this.footwork.epochs());
+  private readonly heldPoses = new EntityCache<{ clip: string; frame: number; instance: Matrix4; time: number; seen: number }>(() =>
+    this.footwork.epochs(),
+  );
   private prunedAt = -1;
-  private readonly paws = new Map<number, PawContacts>();
+  private readonly paws = new EntityCache<PawContacts>(() => this.footwork.epochs());
   private readonly animal: boolean;
   private readonly animalSkin: boolean;
   private readonly openWingRest: boolean;

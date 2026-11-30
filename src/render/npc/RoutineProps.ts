@@ -21,6 +21,7 @@ import type { Materials } from '../Materials';
 import { crowdWeaponAssets, crowdWeaponGeometry, isCrowdGun, type CrowdGun } from './crowdWeapons';
 import type { CivilianProp } from '../../sim/npc/types';
 import { staticInstanceAttributes } from '../StaticInstanceAttributes';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
 export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];
@@ -29,10 +30,10 @@ export class RoutineProps extends Group {
   readonly contacts: { entity: number; prop: CivilianProp; hand: Float32Array; geometry: BufferGeometry; matrix: Matrix4 }[] = [];
   /** Authored barrel endpoints in prop-local metres (+Z). */
   readonly guns: { entity: number; geometry: BufferGeometry; matrix: Matrix4 }[] = [];
-  readonly muzzles = new Map<number, Vector3>();
+  readonly muzzles = new EntityCache<Vector3>(() => this.epochs());
   /** World position of a tilted watering can's spout while its holder pours (kept between frames; removed when the pour ends). */
-  readonly spouts = new Map<number, Vector3>();
-  readonly aiming = new Map<number, { until: number; direction: { x: number; y?: number; z: number } }>();
+  readonly spouts = new EntityCache<Vector3>(() => this.epochs());
+  readonly aiming = new EntityCache<{ until: number; direction: { x: number; y?: number; z: number } }>(() => this.epochs());
   private readonly weaponMuzzles = new Map<CrowdGun, Vector3>();
   private readonly meshes = new Map<CivilianProp | 'hmg', InstancedMesh>();
   /** Authored geometry per prop: a grown batch re-derives its placement geometry from it. */
@@ -48,7 +49,10 @@ export class RoutineProps extends Group {
   private readonly contactPool: RoutineProps['contacts'] = [];
   private readonly gunPool: (RoutineProps['guns'][number] & { muzzle: Vector3 })[] = [];
   private readonly probeHands = __QA_HOOKS__ && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
-  constructor(shading?: Materials) {
+  constructor(
+    shading?: Materials,
+    private readonly epochs: EpochClock = fixedEpoch,
+  ) {
     super();
     this.name = 'morning-props';
     this.material = shading?.shaded(attribute('color', 'vec3')) ?? new MeshLambertNodeMaterial({ vertexColors: true });

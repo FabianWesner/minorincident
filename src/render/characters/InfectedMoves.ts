@@ -1,6 +1,7 @@
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CrowdLayers } from './CrowdLocomotion';
 import type { GaitStyle } from './CourierGroundContacts';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 const ease = (u: number): number => {
   const t = Math.max(0, Math.min(1, u));
@@ -14,7 +15,8 @@ export const flinchSeconds = 0.3;
  * 0.30 s on planted feet. Knockdown/get-up stay with heavy reactions (deaths, finishers, blasts).
  */
 export class InfectedMoves {
-  private readonly strikes = new Map<number, number>();
+  constructor(private readonly epochs: EpochClock = fixedEpoch) {}
+  private readonly strikes = new EntityCache<number>(() => this.epochs());
   private readonly layers: CrowdLayers = {};
   private readonly style: GaitStyle = {};
   /**

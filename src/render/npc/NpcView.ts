@@ -35,6 +35,7 @@ import { l10Closing, l10ClosingPose } from '../characters/l10Closing';
 import { NpcAnimator } from '../characters/NpcAnimator';
 import { civilianHeight, fitCivilianHeight } from './figureHeight';
 import { attribute, style, text } from '../../ui/dom';
+import { EntityCache } from '../EntityCache';
 interface Hero {
   model: string;
   humanAnimator?: NpcAnimator;
@@ -55,7 +56,9 @@ interface Hero {
 export class NpcView extends Group {
   sidecarSeat?: (out: Vector3) => boolean;
   private readonly civilians: CivilianCrowd;
-  private readonly heroes = new Map<number, Hero>();
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
+  /** Owner key: the drawn model, so an id that now belongs to another look rebuilds its figure. */
+  private readonly heroes = new EntityCache<Hero>(this.epoch, hero => this.dropHero(hero));
   private readonly companionMaterials = new Set<Material>();
   private readonly registry: AssetRegistry;
   private dog!: Group;
@@ -70,8 +73,8 @@ export class NpcView extends Group {
   private readonly toyGeometry = new SphereGeometry(0.11, 10, 6);
   private toyBall: Mesh | null = null;
   private readonly transform = new Matrix4();
-  private readonly presentation = new MotionPresentation();
-  private readonly motion = new MotionPhase();
+  private readonly presentation = new MotionPresentation(Infinity, this.epoch);
+  private readonly motion = new MotionPhase(this.epoch);
   private readonly point = new Vector3();
   private readonly bark = document.createElement('div');
   private barkUntil = -1;
@@ -260,16 +263,18 @@ export class NpcView extends Group {
     }
     return pending;
   }
+  private dropHero(hero: Hero): void {
+    this.remove(hero.root);
+    hero.humanAnimator?.dispose();
+    hero.badge?.remove();
+  }
   update(camera: Camera, alpha = 1, lodCamera = camera): void {
     this.civilians.update(alpha, camera, lodCamera);
     let cars = 0;
-    // A checkpoint restore can hand a hero's id to an entity that is no hero (an infected, a pickup): drop the stale figure too.
     for (const [id, hero] of this.heroes) {
       const e = this.world.entities.get(id);
       if (e && (e.companion || e.escort || e.civilian?.pet)) continue;
-      this.remove(hero.root);
-      hero.humanAnimator?.dispose();
-      hero.badge?.remove();
+      this.dropHero(hero);
       this.heroes.delete(id);
     }
     for (const e of this.world.entities.iterate()) {
@@ -305,14 +310,7 @@ export class NpcView extends Group {
             : this.dog;
       if (!prototype) continue;
       const drawnModel = e.civilian?.pet === 'dog' ? model : (prototype.userData.assetId ?? model);
-      let hero = this.heroes.get(e.id);
-      if (hero && hero.model !== drawnModel) {
-        this.remove(hero.root);
-        hero.humanAnimator?.dispose();
-        hero.badge?.remove();
-        this.heroes.delete(e.id);
-        hero = undefined;
-      }
+      let hero = this.heroes.get(e.id, drawnModel);
       if (!hero) {
         const root = prototype.getObjectByName('skin_body') ? (cloneSkeleton(prototype) as Group) : prototype.clone(true);
         if (e.civilian?.pet) {
@@ -364,7 +362,7 @@ export class NpcView extends Group {
             node.material = Array.isArray(node.material) ? node.material.map(copy) : copy(node.material);
           });
         }
-        this.heroes.set(e.id, hero);
+        this.heroes.set(e.id, hero, drawnModel);
         this.add(root);
       }
       if (hero.tick !== this.world.tick) {

@@ -37,6 +37,7 @@ import type { Materials } from './Materials';
 import type { CharacterView } from './characters/CharacterView';
 import type { Side } from '../data/actions/schema';
 import type { PaletteMaterial } from './PaletteMaterial';
+import { EntityCache } from './EntityCache';
 
 interface LoadedActionAsset {
   model: Object3D;
@@ -81,7 +82,11 @@ export class ActionView extends Group {
   private readonly heldMaterials = new Map<Material, Material>();
   private readonly bloodMaterials: PaletteMaterial[] = [];
   private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tilt: number }>> = {};
-  private readonly pickups = new Map<number, Object3D>();
+  /** Owner key: weapon, survivor-only and reach, so a reused id with another pickup rebuilds its model. */
+  private readonly pickups = new EntityCache<Object3D>(
+    () => this.world.entities.restoreEpoch,
+    model => model.removeFromParent(),
+  );
   /** Same drawn paving height field used by vehicles; sim support height is the fallback. */
   ground: ((x: number, z: number) => number | null) | null = null;
   private readonly pickupRingGeometry = new RingGeometry(0.58, 0.63, 48).rotateX(-Math.PI / 2);
@@ -734,14 +739,8 @@ export class ActionView extends Group {
       if (entity.pickup && 'actionId' in entity.pickup) {
         const { x, z } = entity.transform;
         const support = this.ground?.(x, z) ?? this.world.districts?.pavingHeight(x, z) ?? 0;
-        let pickup = this.pickups.get(entity.id);
-        // Ids are reused after an in-place checkpoint restore: a model built for another weapon (or ring style) is rebuilt.
         const owner = `${entity.pickup.actionId}|${entity.pickup.survivorOnly ? 1 : 0}|${entity.pickup.reachM ?? ''}`;
-        if (pickup && pickup.userData.owner !== owner) {
-          pickup.removeFromParent();
-          this.pickups.delete(entity.id);
-          pickup = undefined;
-        }
+        let pickup = this.pickups.get(entity.id, owner);
         if (!pickup) {
           const group = new Group();
           // Q-302 (PO 10-31 "All the weapons that can be picked up by peds should not look like checkpoints"): the L5 street
@@ -756,8 +755,7 @@ export class ActionView extends Group {
             group.add(marker);
           }
           pickup = group;
-          pickup.userData.owner = owner;
-          this.pickups.set(entity.id, pickup);
+          this.pickups.set(entity.id, pickup, owner);
           this.add(pickup);
         }
         // The marker is usable while the weapon GLB streams; loading art must not hide the pickup.

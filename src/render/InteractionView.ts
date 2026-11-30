@@ -35,6 +35,7 @@ import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import './interaction.css';
 import { l6, l6Doors, l6Entries } from '../data/l6';
+import { EntityCache } from './EntityCache';
 const assetIds: Record<string, string> = {
   'hazard.propane': 'haz.propane-tank',
   'hazard.barrel': 'haz.propane-tank',
@@ -78,18 +79,23 @@ export function interactionOwner(e: Pick<EntitySnapshot, 'archetype' | 'barricad
 /** Registry objects and a constant-contrast ring/DOM prompt. The sim never reads this view. */
 export class InteractionView extends Group {
   private readonly registry: AssetRegistry;
-  private readonly objects = new Map<number, Object3D>();
+  /** Owner key: `interactionOwner(e)`, so an id that now belongs to another entity rebuilds its object. */
+  private readonly objects = new EntityCache<Object3D>(
+    () => this.world.entities.restoreEpoch,
+    (object, id) => {
+      object.removeFromParent();
+      this.release(id);
+    },
+  );
+  /** Kept in step with `objects` (released together). */
   private readonly occluderMaterials = new Map<number, PaletteMaterial[]>();
   private readonly lods = new Map<number, AssetQuality>();
-  /** Which entity each id's object was built for. An in-place checkpoint restore rebuilds the store and hands old ids to other
-   * entities (L4 line-1: a medkit's id became an l4-wall barricade); a foreign object then threw every frame before the NPC view. */
-  private readonly owners = new Map<number, string>();
   private readonly prototypes = new Map<string, Promise<Group>>();
   // As in DistrictAssets, equivalent asset/LOD features share the warmed graph.
   private readonly materialGraphs = new Map<string, Material>();
   private readonly geometries = new Set<BufferGeometry>();
   private readonly batchMaterials = new Set<Material>();
-  private readonly pending = new Map<number, Promise<void>>();
+  private readonly pending = new EntityCache<Promise<void>>(() => this.world.entities.restoreEpoch);
   private readonly corgiToy = new SphereGeometry(0.14, 12, 8);
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly led = new SphereGeometry(0.06, 8, 6);
@@ -298,11 +304,9 @@ export class InteractionView extends Group {
     }
     await Promise.all(this.pending.values());
   }
-  private drop(id: number): void {
-    this.objects.get(id)?.removeFromParent();
-    this.objects.delete(id);
+  /** Frees the LOD and occluder materials of an object that left `objects`. */
+  private release(id: number): void {
     this.lods.delete(id);
-    this.owners.delete(id);
     for (const material of this.occluderMaterials.get(id) ?? []) {
       material.dispose();
       this.batchMaterials.delete(material);
@@ -310,14 +314,14 @@ export class InteractionView extends Group {
     this.occluderMaterials.delete(id);
   }
   private ensure(e: EntitySnapshot): void {
-    if (this.objects.has(e.id) && this.owners.get(e.id) !== interactionOwner(e)) this.drop(e.id);
+    const owner = interactionOwner(e);
+    const held = this.objects.get(e.id, owner);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
     // L4 military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
     if (e.barricade?.slot.groupId === 'l4-wall') return;
     const distance = Math.hypot(e.transform.x - this.view.cameraTarget.x, e.transform.z - this.view.cameraTarget.z);
     const lod = !this.assetId(e) ? 'lod0' : modelLod(distance, this.lods.get(e.id), this.low);
-    if (this.objects.has(e.id) && this.lods.get(e.id) === lod) return;
-    const owner = interactionOwner(e);
+    if (held && this.lods.get(e.id) === lod) return;
     const load = this.create(e, lod).then(object => {
       if (!this.disposed) {
         // Moving gate leaves are loaded outside DistrictAssets' static occluder batches.
@@ -362,9 +366,8 @@ export class InteractionView extends Group {
           object.add(marker);
         }
         this.objects.get(e.id)?.removeFromParent();
-        this.objects.set(e.id, object);
+        this.objects.set(e.id, object, owner);
         this.lods.set(e.id, lod);
-        this.owners.set(e.id, owner);
         object.position.set(
           e.transform.x,
           e.archetype === 'l6.service-gate' ? e.transform.y : e.pickup && 'kind' in e.pickup ? e.transform.y - 0.3 : 0,
@@ -1096,7 +1099,6 @@ export class InteractionView extends Group {
     this.clear();
     this.objects.clear();
     this.lods.clear();
-    this.owners.clear();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.batchMaterials) material.dispose();
     this.geometries.clear();

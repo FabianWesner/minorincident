@@ -1,0 +1,90 @@
+/**
+ * EntityCache owns the lifetime rule for view state keyed by entity id. Entity ids are reused after an in-place
+ * checkpoint restore (EntityStore.restore resets the id counter), so every per-id cache in render/ui goes through this
+ * helper: it clears itself when the store's `restoreEpoch` changes (read through an EpochClock), and an optional owner key (archetype, asset id, …)
+ * makes a lookup miss when the id now belongs to a different owner. `onDrop` releases whatever an invalidated value holds
+ * (scene nodes, materials); it runs only for invalidation (epoch change, owner miss), never for the caller's own
+ * `set`/`delete`/`clear`, which keep plain Map semantics. Call sites read like a `Map<number, V>`.
+ */
+/** Reads the current restore epoch (normally `() => world.entities.restoreEpoch`). Read lazily, so a field
+ * initializer can build a cache before the owning view's constructor has assigned its world. */
+export type EpochClock = () => number;
+
+export class EntityCache<V> implements Iterable<[number, V]> {
+  private readonly items = new Map<number, V>();
+  private readonly owners = new Map<number, unknown>();
+  private epoch: number | undefined;
+
+  constructor(
+    private readonly clock: EpochClock,
+    private readonly onDrop?: (value: V, id: number) => void,
+  ) {}
+
+  /** The value for `id`; undefined when absent or held for another owner (the stale value is dropped). */
+  get(id: number, owner?: unknown): V | undefined {
+    return this.valid(id, owner) ? this.items.get(id) : undefined;
+  }
+  has(id: number, owner?: unknown): boolean {
+    return this.valid(id, owner) && this.items.has(id);
+  }
+  set(id: number, value: V, owner?: unknown): this {
+    this.sync();
+    this.items.set(id, value);
+    if (owner === undefined) this.owners.delete(id);
+    else this.owners.set(id, owner);
+    return this;
+  }
+  delete(id: number): boolean {
+    this.owners.delete(id);
+    return this.items.delete(id);
+  }
+  clear(): void {
+    this.items.clear();
+    this.owners.clear();
+  }
+  get size(): number {
+    this.sync();
+    return this.items.size;
+  }
+  keys(): MapIterator<number> {
+    this.sync();
+    return this.items.keys();
+  }
+  values(): MapIterator<V> {
+    this.sync();
+    return this.items.values();
+  }
+  entries(): MapIterator<[number, V]> {
+    this.sync();
+    return this.items.entries();
+  }
+  [Symbol.iterator](): MapIterator<[number, V]> {
+    return this.entries();
+  }
+  forEach(callback: (value: V, id: number) => void): void {
+    this.sync();
+    this.items.forEach(callback);
+  }
+  /** False (and the value is dropped) when `owner` is given and differs from the stored owner. */
+  private valid(id: number, owner: unknown): boolean {
+    this.sync();
+    if (owner === undefined || !this.items.has(id) || this.owners.get(id) === owner) return true;
+    const value = this.items.get(id) as V;
+    this.delete(id);
+    this.onDrop?.(value, id);
+    return false;
+  }
+  private sync(): void {
+    const now = this.clock();
+    if (this.epoch === now) return;
+    const first = this.epoch === undefined;
+    this.epoch = now;
+    if (first) return;
+    const dropped = this.onDrop ? [...this.items] : [];
+    this.clear();
+    for (const [id, value] of dropped) this.onDrop!(value, id);
+  }
+}
+
+/** A source whose epoch never changes: standalone tools and tests that never restore a checkpoint. */
+export const fixedEpoch: EpochClock = () => 0;

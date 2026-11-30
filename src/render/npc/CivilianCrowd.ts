@@ -84,6 +84,7 @@ import { loadCivilianBake } from '../../assets/civilianBake';
 import { keepsLook } from '../../sim/outbreak/appearance';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } from './prepareCivilianGeometry';
+import { EntityCache, fixedEpoch } from '../EntityCache';
 const finishedPose = (e: EntitySnapshot) => ({ ...e.transform, y: e.transform.y - 0.7 });
 // Cache prepared CPU geometry, including LOD simplification; each scene owns a clone.
 const preparedCrowds = new Map<string, PreparedCivilian>();
@@ -175,7 +176,8 @@ class CivilianBatch extends Group {
   private texture!: DataTexture;
   private readonly transform = new Matrix4();
   private readonly sway = new Matrix4();
-  private readonly motion = new MotionPhase();
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
+  private readonly motion = new MotionPhase(this.epoch);
   private strideScale = 1;
   private seatHipCorrection = 0;
   private readonly capacity: number;
@@ -207,7 +209,7 @@ class CivilianBatch extends Group {
     private readonly presentation = new MotionPresentation(crowdTurnRate),
     private readonly accessories?: CrowdAccessories,
     private readonly sharedRegistry?: AssetRegistry,
-    private readonly conversationPositions = new Map<number, ConversationPosition>(),
+    private readonly conversationPositions = new EntityCache<ConversationPosition>(fixedEpoch),
   ) {
     super();
     this.registry = sharedRegistry;
@@ -299,7 +301,7 @@ class CivilianBatch extends Group {
     baked.geometry.setAttribute('_variant', this.tint);
     baked.geometry.setAttribute('_overlay', this.overlay);
     this.bakedClip = baked.clip;
-    this.poses = new CrowdPosePalette(baked.clip, this.capacity);
+    this.poses = new CrowdPosePalette(baked.clip, this.capacity, undefined, this.epoch);
     this.texture = this.poses.texture;
     const shared = civilianMaterial(this.shading, baked.doubleSided, this.texture, {
       bindRow: this.poses.bindRow,
@@ -988,7 +990,7 @@ class CivilianBatch extends Group {
         this.accessories?.drawnSlot(e, this.lod) ?? null,
       );
   }
-  private readonly deadFeet = new Map<number, { id: number; x: number; y: number; z: number }>();
+  private readonly deadFeet = new EntityCache<{ id: number; x: number; y: number; z: number }>(this.epoch);
   /** Scene Lab probe: dead pedestrian-look infected as drawn (feet position), frozen corpses included. */
   drawnCorpses(): { id: number; x: number; y: number; z: number }[] {
     const frozen = this.corpses.drawn(),
@@ -1226,14 +1228,15 @@ export class CivilianCrowd extends Group {
   private readonly batches: CivilianBatch[];
   private readonly props: RoutineProps;
   private propRegistry?: AssetRegistry;
-  private readonly visibility = new CrowdVisibility();
-  private readonly gait = new GaitPhase();
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
+  private readonly visibility = new CrowdVisibility(this.epoch);
+  private readonly gait = new GaitPhase(this.epoch);
   /** Fully solved footwork figures per frame: every close pedestrian on desktop, the closest few on phones. */
-  private readonly footwork = new CrowdFootwork(48);
-  private readonly moves = new InfectedMoves();
+  private readonly footwork = new CrowdFootwork(48, this.epoch);
+  private readonly moves = new InfectedMoves(this.epoch);
   /** Shared across the near/far batches so a figure crossing the band keeps its displayed turn. */
-  private readonly presentation = new MotionPresentation(crowdTurnRate);
-  private readonly conversationPositions = new Map<number, ConversationPosition>();
+  private readonly presentation = new MotionPresentation(crowdTurnRate, this.epoch);
+  private readonly conversationPositions = new EntityCache<ConversationPosition>(this.epoch);
   private readonly figures = new Map<string, EntitySnapshot[]>();
   private low = false;
   setQuality(tier: 'high' | 'low'): void {
@@ -1279,7 +1282,7 @@ export class CivilianCrowd extends Group {
     private readonly registry?: AssetRegistry,
   ) {
     super();
-    this.props = new RoutineProps(shading);
+    this.props = new RoutineProps(shading, this.epoch);
     this.add(this.props);
     this.shading = shading;
     if (world.scenario === 'L4') this.matrixAutoUpdate = false;

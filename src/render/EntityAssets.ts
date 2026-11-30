@@ -13,6 +13,7 @@ import type { View } from './View';
 import type { AssetQuality } from '../assets/types';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
+import { EntityCache } from './EntityCache';
 
 const assetIds = new Set(manifest.map(asset => asset.id));
 
@@ -97,7 +98,9 @@ function widenL9Crossing(model: Object3D, width: number): BufferGeometry[] {
 export class EntityAssets extends Group {
   private readonly logs: { id: string; reason: string }[] = [];
   private readonly registry: AssetRegistry;
-  private readonly records = new Map<number, ActorRecord>();
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
+  /** Active record per entity id; `vehicleVariants` is kept in step by `drop`. */
+  private readonly records = new EntityCache<ActorRecord>(this.epoch, (record, id) => this.drop(id, record));
   private readonly vehicleVariants = new Map<number, Map<AssetQuality, ActorRecord>>();
   private readonly futureVehicles: ActorRecord[] = [];
   private readonly preparedVehicleCopies = new Map<string, Map<PaletteMaterial, PaletteMaterial>>();
@@ -107,10 +110,14 @@ export class EntityAssets extends Group {
   private readonly materialGraphs = new Map<string, Material>();
   private readonly geometries = new Set<BufferGeometry>();
   private readonly materials = new Set<Material>();
-  private readonly pending = new Map<number, Promise<void>>();
-  private readonly passengers = new Map<number, VehicleOccupant>();
-  private readonly passengerLoads = new Map<number, Promise<void>>();
-  private readonly passengerSeats = new Map<number, Group>();
+  private readonly pending = new EntityCache<Promise<void>>(this.epoch);
+  /** Owner key: the passenger's asset, so a reused id with another look rebuilds its copy. */
+  private readonly passengers = new EntityCache<VehicleOccupant>(this.epoch, copy => {
+    copy.removeFromParent();
+    copy.dispose();
+  });
+  private readonly passengerLoads = new EntityCache<Promise<void>>(this.epoch);
+  private readonly passengerSeats = new EntityCache<Group>(this.epoch);
   private companion?: Object3D;
   private disposed = false;
   constructor(
@@ -253,8 +260,9 @@ export class EntityAssets extends Group {
           : undefined)
     );
   }
-  private drop(id: number): void {
-    this.records.get(id)?.model.removeFromParent();
+  /** `active`: the record already taken out of `records` (restore epoch). */
+  private drop(id: number, active = this.records.get(id)): void {
+    active?.model.removeFromParent();
     this.records.delete(id);
     for (const variant of this.vehicleVariants.get(id)?.values() ?? []) variant.model.removeFromParent();
     this.vehicleVariants.delete(id);
@@ -366,14 +374,7 @@ export class EntityAssets extends Group {
         const entity = this.world.entities.get(actorId);
         if (!entity || this.passengerLoads.has(actorId)) continue;
         const asset = entity.escort?.child ? 'npc.brother' : (entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.civilian-man-a');
-        // A restore can hand this id to another passenger with another look: rebuild its copy.
-        const held = this.passengers.get(actorId);
-        if (held && held.asset === asset) continue;
-        if (held) {
-          held.removeFromParent();
-          held.dispose();
-          this.passengers.delete(actorId);
-        }
+        if (this.passengers.has(actorId, asset)) continue;
         this.passengerLoads.set(
           actorId,
           VehicleOccupant.load(this.registry, actorId, asset, this.shading)
@@ -384,7 +385,7 @@ export class EntityAssets extends Group {
               }
               copy.name = `evac-passenger-${actorId}`;
               copy.visible = false;
-              this.passengers.set(actorId, copy);
+              this.passengers.set(actorId, copy, asset);
             })
             .finally(() => this.passengerLoads.delete(actorId)),
         );

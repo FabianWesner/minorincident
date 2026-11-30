@@ -1,6 +1,7 @@
 import { Box3, Matrix4, Vector3, type BufferGeometry } from 'three';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import type { CrowdPosePalette } from './CrowdPosePalette';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /** World points of a drawn body: feet midpoint, hips, head centre (metres). */
 export interface PickBody {
@@ -37,7 +38,9 @@ interface Entry {
  * figure; the rig joints are evaluated only when a click asks for them (the palette rows stay valid until the next
  * render, which runs after input sampling). */
 export class PickBodies {
-  private readonly entries = new Map<number, Entry>();
+  /** The pick registry is one module instance; GameView points it at the live world's entity store. */
+  epochs: EpochClock = fixedEpoch;
+  private readonly entries = new EntityCache<Entry>(() => this.epochs());
   private frame = 0;
   private readonly skinSupports = new WeakMap<BufferGeometry, Map<number, Uint32Array>>();
   private readonly topBounds = new Box3();

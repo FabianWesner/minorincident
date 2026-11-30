@@ -23,7 +23,7 @@ export class ContactShadows extends InstancedMesh {
     this.frustumCulled = false;
     this.count = 0;
   }
-  private readonly presentation = new MotionPresentation();
+  private readonly presentation = new MotionPresentation(Infinity, () => this.world.entities.restoreEpoch);
   /** Footprints sit under the presented (alpha-interpolated) figures, not their tick transforms, or they stair-step under them. */
   update(alpha = 1): void {
     this.count = 0;

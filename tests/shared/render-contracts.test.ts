@@ -100,6 +100,7 @@ import { resolveRig, disposeCharacter } from '../../src/render/characters/rig';
 import { heroineStandingHeight } from '../../src/render/npc/figureHeight';
 import { CorpseLayout } from '../../src/render/characters/CorpseLayout';
 import { Vfx } from '../../src/render/vfx/Vfx';
+import { EntityCache } from '../../src/render/EntityCache';
 
 async function checkWarmPipelineDraws(): Promise<void> {
   {
@@ -1301,7 +1302,7 @@ test('textured corpse draws bind their surface and upload placements added after
   packCrowdParts(baked.geometry);
   const lighting = new Lighting(new Scene()),
     shading = new Materials(lighting);
-  const crowd = new CrowdView({ scenario: 'L1' } as SimWorld, false, shading);
+  const crowd = new CrowdView({ scenario: 'L1', entities: { restoreEpoch: 0 } } as unknown as SimWorld, false, shading);
   const pool = crowd.children.find(o => o instanceof StaticCorpses) as StaticCorpses;
   const material = shading.shaded(vec3(0.5)),
     bind = vi.fn();
@@ -1919,6 +1920,21 @@ test('LOD selection: authored distance bands with hysteresis; game-camera-size c
   expect(propLod(129)).toBe('lod0');
   expect(propLod(111, 'lod0')).toBe('lod1');
   expect(propLod(145, 'lod1')).toBe('lod0');
+  // Per-id view caches: a restore epoch clears them; an owner key makes a reused id with another owner miss.
+  let epoch = 0;
+  const dropped: number[] = [];
+  const cache = new EntityCache<string>(
+    () => epoch,
+    (_, id) => dropped.push(id),
+  );
+  cache.set(7, 'medkit', 'pickup.medkit').set(8, 'car');
+  expect(cache.get(7, 'pickup.medkit')).toBe('medkit');
+  expect(cache.get(7, 'l4-wall')).toBeUndefined();
+  expect(dropped).toEqual([7]);
+  expect(cache.get(8)).toBe('car');
+  epoch++;
+  expect(cache.has(8)).toBe(false);
+  expect(dropped).toEqual([7, 8]);
 });
 
 test('materials: palette program keys match Three through weather and node changes; uniforms share a render group per material only', () => {

@@ -2,13 +2,20 @@ import { BoxGeometry, Group, Mesh } from 'three/webgpu';
 import type { Materials } from '../Materials';
 import type { PaletteMaterial } from '../PaletteMaterial';
 import type { GameEvent } from '../../sim/world/types';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 export type VehicleFeedbackEvent = Extract<GameEvent, { type: 'vehicle.feedback' }>;
 /** Code vehicle surface used until E09 supplies its model view. E09 can bind the same
  * PaletteMaterial.bloodCoverage hook; this adapter consumes feedback without driving a vehicle. */
 export class VehicleFeedback extends Group {
   private readonly geometry = new BoxGeometry(1, 1, 1);
-  private readonly vehicles = new Map<number, { group: Group; paint: PaletteMaterial; glass: PaletteMaterial; blood: number }>();
-  constructor(private readonly materials: Materials) {
+  private readonly vehicles = new EntityCache<{ group: Group; paint: PaletteMaterial; glass: PaletteMaterial; blood: number }>(
+    () => this.epochs(),
+    vehicle => vehicle.group.removeFromParent(),
+  );
+  constructor(
+    private readonly materials: Materials,
+    private readonly epochs: EpochClock = fixedEpoch,
+  ) {
     super();
   }
   update(event: VehicleFeedbackEvent, bloodEnabled: boolean): void {

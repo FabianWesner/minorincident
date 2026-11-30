@@ -60,6 +60,7 @@ import { FxPool, groundShape, particleShape } from './FxPool';
 import type { LightField } from '../LightField';
 import { nightAccents, type AccentFire } from '../NightAccents';
 import { l3SmokePlumes } from '../../data/l3';
+import { EntityCache } from '../EntityCache';
 
 type Blast = Extract<GameEvent, { type: 'explosion' }>;
 interface Column {
@@ -160,6 +161,8 @@ function instanced(
  * was a hard rim: a fireball around her read as an opaque orange torus with a hole punched out. */
 const blastHole = () => seeThroughHole(1.9, seeThrough.solidRadius, 0.47);
 export class Blasts extends Group {
+  /** Restore epoch for the per-id caches below (EntityCache). */
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
   readonly clock = uniform(0);
   /** Fireball/glow emissive scale; flash reduction lowers it. */
   private readonly heat = uniform(1);
@@ -195,9 +198,9 @@ export class Blasts extends Group {
   private readonly projection = new Matrix4();
   private readonly sourcePoint = new Vector3();
   private readonly columns: Column[] = [];
-  private readonly fireColumns = new Map<number, Column>();
-  private readonly vehicleColumns = new Map<number, Column>();
-  private readonly cloudColumns = new Map<number, Column>();
+  private readonly fireColumns = new EntityCache<Column>(this.epoch);
+  private readonly vehicleColumns = new EntityCache<Column>(this.epoch);
+  private readonly cloudColumns = new EntityCache<Column>(this.epoch);
   private readonly glowList: Glow[] = [];
   private readonly partMatrix = new Matrix4();
   private readonly quat = new Quaternion();
