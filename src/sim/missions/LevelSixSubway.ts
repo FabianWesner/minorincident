@@ -266,7 +266,7 @@ export class LevelSixSubway {
         const rank=wave===4?this.s.spawnLog.filter(entry=>entry.wave===4&&entry.door===requested).length%2:0;
         const inward=wave===4?1.4+rank*1.4:wave===3?4.4:1.4;
         return {x:base.x+(wave===4?[-3,3][rank]:(i%2)*.8),z:base.z+(wave===1||wave===2?breachOffset:index>1&&base.z<l6.tunnel.z?inward:-inward)};};
-      let door:number|undefined,at:Point|undefined,snapped=false;
+      let door:number|undefined,at:Point|undefined,snapped=false,watched:{door:number;at:Point}|undefined;
       for(const index of candidates){
       // The first breach emerges on the corridor side of its service doors.
       // The former 20 m offset placed it among the shelter crowd, turning
@@ -277,9 +277,15 @@ export class LevelSixSubway {
           let candidate:Point;
           try{candidate=this.snap(mouth(index,offset),wave===4?w.entities.get(1)!.transform:undefined);snapped=true;}catch{continue;}
           if(ai.director.offscreen(candidate,.6)){door=index;at=candidate;break;}
+          if((wave===1||wave===2)&&!watched)watched={door:index,at:candidate};
         }
         if(door!==undefined)break;
       }
+      // PO-style real input (v3-l6l7 D1): a courier who stands and watches the
+      // shelter doors saw no breach at all, because every mouth was on screen.
+      // The shelter breaches come through those doors, so after 1.5 s of
+      // refusals they enter in view instead of never.
+      if((door===undefined||!at)&&watched&&w.tick>=(wave===1?this.s.breach1At:this.s.breach2At)+90){door=watched.door;at=watched.at;}
       if(door===undefined||!at){if(snapped)this.s.spawnRefusals.offscreen++;else this.s.spawnRefusals.snap++;continue;}
       const model=balancedCrowdModel(l6BreachModels,ai.active.filter(e=>e.health.current>0&&!e.hidden&&!e.infected?.hidden).map(e=>({model:e.appearance?.asset??e.infected!.variant,x:e.transform.x,z:e.transform.z})),at,w.entities.size);
       // Each shelter breach includes one catalog heavy. Without
