@@ -66,7 +66,9 @@ export const l9Course = {
    */
   // Trucks sit on the north-side shoulder beside the survivor egress line.
   // The old south row made evacuees cross the horde massed behind the APC.
-  evacuation: { x: 457, z: 0, radius: 11, defendTicks: 1800, truckX: 450, truckZ: 20, doorClearM: 8, waitMaxTicks: 2700,
+  /** l9-evac-redesign (PO 2026-11-30): `defendTicks` is the whole bridgehead hand-off (fixed HUD countdown, then the gate opens);
+   * survivors wait inside for a clear door at most `doorWaitTicks`, and from `fallbackTicks` the last ones walk straight to the trucks. */
+  evacuation: { x: 457, z: 0, radius: 11, defendTicks: 1500, doorWaitTicks: 480, fallbackTicks: 900, runMs: 6, hugClearM: 15, truckX: 450, truckZ: 20, doorClearM: 8, waitMaxTicks: 2700,
     /** r42 follow-up (orchestrator): after the 45 s wait they go once <= 2 infected are at the door; at 90 s they go regardless. */
     releaseThreats: 2, capTicks: 5400, releaseCourierHp: .5,
     /** r42 follow-up: during the evacuation the guards fan out this far from the passenger door (posts 3 m apart). */
@@ -74,7 +76,7 @@ export const l9Course = {
   /** r42 follow-up: the guard line takes its posts when the APC is this far west of the gate (earlier, the ambient pack killed it). */
   guardDeployM: 60,
   /** r42-l9pin: a driver holding the gas whose hull has not moved `moveM` for `ticks` is set free (any cause: pile, wedge, stall). */
-  pin: { ticks: 660, moveM: 5 },
+  pin: { ticks: 660, moveM: 5, bayTicks: 150 },
   bridge: { x: 482, z: 0, halfZ: 6, endX: 508 },
   /** r33-l9polish: the bridge-gate wall (was halfZ 13: an APC circling the bay drove round its open end). It now runs to +-34 m, and the evacuation also starts from anywhere in the bay box. */
   bridgeGate: { x: 472, halfZ: 34 },

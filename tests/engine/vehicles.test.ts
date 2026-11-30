@@ -178,7 +178,8 @@ async function l9InterruptedBoarding(): Promise<void> {
       // has elapsed and this survivor is well away from the truck row.
       actor.hidden = false; delete actor.passengerOf; actor.transform.x = 446; actor.transform.z = 13;
       world.spatial.set(last, actor.transform.x, actor.transform.z);
-      s.evacuationAt = world.tick - l9Course.evacuation.defendTicks - 480;
+      // l9-evac-redesign: inside the hand-off countdown, past the visible-sprint fallback point.
+      s.evacuationAt = world.tick - l9Course.evacuation.fallbackTicks - 30;
       // Interrupted disembark has not entered the walking roster yet.
       s.evacuating = s.evacuating.filter(id => id !== last);
       const grabber = world.infected!.spawn('infected.runner', { x: actor.transform.x, z: actor.transform.z }, { state: 'chase' });
@@ -199,14 +200,14 @@ async function l9InterruptedBoarding(): Promise<void> {
       expect(world.entities.get(grabber)!.health.current, 'escape leaves the attacker alive').toBeGreaterThan(0);
       s.evacuating.push(last);
       const beforeFallback = { x: actor.transform.x, z: actor.transform.z };
-      expect(l9.driving.text()).toContain('Survivors sprint to the trucks');
+      expect(l9.driving.text()).toContain('Hold the bridgehead · gate opens in 0:');
       world.update();
       expect(actor.hidden, 'fallback survivor stays visible while walking').toBe(false);
       expect(Math.hypot(actor.transform.x - beforeFallback.x, actor.transform.z - beforeFallback.z), 'fallback visibly moves the survivor toward the truck').toBeGreaterThan(0);
-      for (let i = 0; i < 1200 && !s.evacuationDone; i++) world.update();
+      for (let i = 0; i < 1200 && !(s.evacuationDone && s.evacuated.includes(last)); i++) world.update();
       expect(s.evacuated, `seed ${seed} ${quality}: fallback survivor reaches a truck`).toContain(last);
-      expect(s.evacuationDone, `seed ${seed} ${quality}: evacuation completes within 20 s after defense`).toBe(true);
-      expect(world.tick - (s.evacuationAt! + l9Course.evacuation.defendTicks)).toBeLessThanOrEqual(1200);
+      expect(s.evacuationDone, `seed ${seed} ${quality}: the gate opens when the countdown ends`).toBe(true);
+      expect(world.missions!.state.checkpoint, 'the gate opening records the bridge checkpoint').toBe('bridge');
     } finally { world.dispose(); }
   }
 }
@@ -334,6 +335,11 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
       toggle(true); world.update(); toggle(false); world.update();
       expect(world.vehicles!.active, `E climbs out of the hatch at stall age ${age}`).toBe(null);
       expect(world.entities.get(1)!.passengerOf, 'on foot beside the APC').toBeUndefined();
+      // l9-evac-redesign (PO 2026-11-30: "I also cannot re-enter the car easily"): E works from behind the hull, not only at the door.
+      const c = car.entity.transform, behind = { x: c.x - Math.cos(c.yaw) * (car.physics.def.length / 2 + 1.2), z: c.z + Math.sin(c.yaw) * (car.physics.def.length / 2 + 1.2) };
+      const goBehind = () => { Object.assign(world.entities.get(1)!.transform, behind); world.physics.playerBody!.setTranslation({ ...behind, y: world.entities.get(1)!.transform.y }, true); };
+      goBehind(); for (let i = 0; i < 125; i++) world.update(); goBehind();
+      expect(world.vehicles!.canInteract(), 'the E prompt shows behind the hull').toBe(true);
       for (let i = 0; i < 240 && world.vehicles!.active === null; i++) { toggle(true); world.update(); }
       toggle(false); world.update();
       expect(world.vehicles!.active, `E at the door gets back in at stall age ${age}`).toBe(car.entity.id);
@@ -360,16 +366,18 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
     expect(car.physics.speed, 'APC accepts drive input after the stall').toBeGreaterThan(1);
 
     s.evacuationAt = world.tick; s.evacuationDone = false;
-    expect(l9.driving.text()).toContain('Hatch defense 30 s');
+    // l9-evac-redesign: one fixed countdown with a bar, the survivor count and the action.
+    expect(l9.driving.text()).toContain(`gate opens in 0:${l9Course.evacuation.defendTicks / 60} [■■■■■■■■■■]`);
+    expect(l9.driving.text()).toContain('shoot from the hatch');
     world.tick += 60;
-    expect(l9.driving.text()).toContain('Hatch defense 29 s');
+    expect(l9.driving.text()).toContain(`gate opens in 0:${l9Course.evacuation.defendTicks / 60 - 1}`);
     s.evacuated.push(s.roster.find(id => id !== s.samId)!);
     expect(l9.driving.text()).toContain('1/');
     world.tick -= 60;
     s.evacuationAt -= l9Course.evacuation.defendTicks;
-    expect(l9.driving.text()).toContain('Defense complete');
+    expect(l9.driving.text()).toContain('gate opens in 0:00');
     s.evacuationDone = true;
-    expect(l9.driving.text()).toBe('Drive onto the bridge');
+    expect(l9.driving.text()).toContain('drive onto the bridge');
 
     const courier = world.entities.get(1)!;
     Object.assign(courier.survivor!, { animation: 'knockdown', attack: { started: 0, endsAt: 120 }, knockdown: { started: 0, until: 120 } });
@@ -403,7 +411,9 @@ async function l9BayAndHatch(): Promise<void> {
     s.stallAt = world.tick; s.restarted = false; world.update();
     expect(car.entity.vehicle!.boardSpacing, 'stalled hatch: boarders are spaced').toBeGreaterThanOrEqual(150);
     s.restarted = true; world.update();
-    expect(car.entity.vehicle!.boardSpacing, 'after the restart the spacing is gone').toBe(0);
+    expect(car.entity.vehicle!.boardSpacing, 'the bridgehead hand-off keeps boarders spaced at the open hatch').toBeGreaterThanOrEqual(150);
+    s.evacuationDone = true; world.update();
+    expect(car.entity.vehicle!.boardSpacing, 'after the stall and the hand-off the spacing is gone').toBe(0);
   } finally { world.dispose(); }
 }
 
@@ -471,8 +481,12 @@ async function l9BusVsParkedApc(): Promise<void> {
       moved = Math.max(moved, Math.hypot(apc.entity.transform.x - x0, apc.entity.transform.z - z0));
       closest = Math.min(closest, apc.entity.transform.x - bus.entity.transform.x);
     }
-    expect(closest, 'the bus really closed in on the APC').toBeLessThan(apc.physics.def.length / 2 + bus.physics.def.length / 2 + 7);
-    expect(moved, 'APC displacement over a 30 s hold with the bus pursuing').toBeLessThanOrEqual(1.5);
+    // l9-evac-redesign (PO 2026-11-30 "the bus is not doing anything"): the guards stop the chase at the gate as a burning wreck.
+    expect(s.busStoppedAt, 'the guards stop the bus during the hand-off').not.toBeNull();
+    expect(bus.entity.transform.x, 'the bus stays outside the evacuation gate').toBeLessThan(l9Course.gate.x - 8);
+    expect(bus.entity.vehicle!.damage, 'the stopped bus reads as a burning wreck').toBe('burning');
+    expect(closest, 'the bus never reaches the parked APC').toBeGreaterThan(apc.physics.def.length / 2 + bus.physics.def.length / 2 + 7);
+    expect(moved, 'APC displacement over the hand-off with the bus pursuing').toBeLessThanOrEqual(1.5);
   } finally { world.dispose(); }
 }
 

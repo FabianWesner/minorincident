@@ -11,6 +11,8 @@ import { Bicycle } from './Bicycle';
 import { Obstacles } from './Obstacles';
 import { VehicleBody } from './VehicleBody';
 import { emitEngine } from './ConvoySound';
+/** Mission APC re-entry reach from any point of the hull (see hullEntry). */
+const hullEntryM = 2;
 /** Serialized vehicle component. Native handles live only in Vehicles.cars. */
 export interface VehiclePassenger {
   id: number; seat?: number;
@@ -134,6 +136,7 @@ export class Vehicles {
       if (zoo?.state.carId === car.entity.id && !zoo.canBoardDriver()) continue;
       // The L8 escape APC and the L9 APC during a hatch hold (PO 11-25: climb out, get back in) use a wide door zone.
       const wide = zoo?.state.carId === car.entity.id || !!car.entity.vehicle!.exitOpen;
+      if (this.hullEntry(car, player.transform)) return true;
       this.localPoint(car, car.physics.def.doorX, car.physics.def.width / 2 + (wide ? 1 : .55));
       if (Math.hypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : .7)) return true;
     }
@@ -199,7 +202,7 @@ export class Vehicles {
         const near = Math.hypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : .7);
         const still = Math.hypot(frame.move.x, frame.move.z) < .05;
         car.doorTicks = near && still ? car.doorTicks + 1 : 0;
-        if (near && (car.doorTicks >= 36 || frame.interact)) this.enter(car);
+        if (near && (car.doorTicks >= 36 || frame.interact) || frame.interact && this.hullEntry(car, player.transform)) this.enter(car);
       } else car.doorTicks = 0;
       state.boosting = drive.boost;
       // The stuck-recovery reverse outranks a heavy stall: a pack hitting the reversing hull cancelled every recovery (r29-l9pin).
@@ -269,6 +272,15 @@ export class Vehicles {
     state.scriptedExplosionEmitted = true;
     this.world.events.emit({ type: 'vehicle.exploded', tick: this.world.tick, sourceId: id });
     this.world.explosions?.blast(vehicleExplosion, car.entity.transform, { sourceId: id, damage: false, fires: false, height: car.entity.transform.y - (car.physics.def.suspension + car.physics.def.wheelRadius + .15) + .7 });
+  }
+  /**
+   * l9-evac-redesign (PO 2026-11-30: "I also cannot re-enter the car easily"): the mission APCs (L8 escape, L9 crossing) take E from
+   * anywhere within `hullEntryM` of the hull, on either side or at either end, so a soldier, corpse, prop or the wall beside the door
+   * never blocks getting back in. Standing still at the door still boards on its own.
+   */
+  private hullEntry(car: Car, at: { x: number; z: number }): boolean {
+    const mission = car.entity.id === this.world.missions?.l9?.state.carId || car.entity.id === this.world.missions?.l8?.state.carId;
+    return mission && car.physics.hullDistance(at.x, at.z) <= hullEntryM;
   }
   private localPoint(car: Car, x: number, z: number): void {
     const p = car.entity.transform, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
