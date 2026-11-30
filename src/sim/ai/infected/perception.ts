@@ -14,6 +14,7 @@ import { roarTelegraph } from './archetypeBrain';
 import { place } from './bodies';
 import { rush, press } from './humanSearch';
 import { cancelSpecial } from './specials';
+import { seek } from './routing';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -339,7 +340,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       e.combat!.attacking = false;
       if (b.investigate && sys.world.tick < b.until) {
         if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - b.investigate.x, e.transform.z - b.investigate.z) > 1.5)
-          sys.seek(e, b.investigate);
+          seek(sys, e, b.investigate);
         place(sys, e);
         return true;
       }
@@ -358,7 +359,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       b.state = 'idle';
       e.combat!.attacking = false;
       if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - territory.x, e.transform.z - territory.z) > 1)
-        sys.seek(e, territory);
+        seek(sys, e, territory);
       place(sys, e);
       return true;
     }

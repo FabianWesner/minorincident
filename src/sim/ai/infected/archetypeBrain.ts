@@ -24,6 +24,7 @@ import {
 } from './melee';
 import { place } from './bodies';
 import { startSpecial, tryZooSpecial } from './specials';
+import { seek } from './routing';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -90,7 +91,7 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
     if (distance > stop + 0.5) {
       sys.lureTarget.x = lure.transform.x + (dx / distance) * stop;
       sys.lureTarget.z = lure.transform.z + (dz / distance) * stop;
-      sys.seek(e, sys.lureTarget);
+      seek(sys, e, sys.lureTarget);
     }
     place(sys, e);
     return;
@@ -161,7 +162,7 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       !b.targetId &&
       sys.world.combat!.query.visible(e.transform, player.transform)
     ) {
-      sys.seek(e, player.transform);
+      seek(sys, e, player.transform);
       place(sys, e);
     }
     if (sys.world.tick >= b.until && resolve(sys, e)) {
@@ -262,7 +263,7 @@ export function chase(
   if (obstacle) {
     if (sys.world.barricades!.vault(e, obstacle)) return;
     if (!sys.world.barricades!.withinReach(e, obstacle)) {
-      sys.seek(e, sys.world.barricades!.approach(e, obstacle));
+      seek(sys, e, sys.world.barricades!.approach(e, obstacle));
       place(sys, e);
     } else attackObstacle(sys, e.id, obstacle.id);
     return;
@@ -309,8 +310,8 @@ export function chase(
   if (b.special === 'pounce' && b.pack && combatHeightReachable(e, player) && (!packReady || distance > 4)) {
     sys.waypoint.x = player.transform.x + Math.cos(packAngle) * 3;
     sys.waypoint.z = player.transform.z + Math.sin(packAngle) * 3;
-    sys.seek(e, sys.waypoint);
-  } else sys.seek(e, player.transform);
+    seek(sys, e, sys.waypoint);
+  } else seek(sys, e, player.transform);
   place(sys, e);
 }
 /** Authored Alpha jobs reuse the ordinary, telegraphed E26 strike rather than forcing another type's special. */

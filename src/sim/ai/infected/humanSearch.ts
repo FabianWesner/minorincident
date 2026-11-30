@@ -9,6 +9,7 @@ import { planSearch, wanderGoal, type L1Brain } from '../Search';
 import { Rng } from '../../../core/Rng';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
+import { steerHuman } from './routing';
 import { l1Ticks, hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -71,7 +72,7 @@ export function attractedHuman(sys: InfectedSystem, e: EntitySnapshot, b: Infect
   // chase pace; the slower sound-investigation walk let the army kite it.
   const retreat =
     sys.world.missions?.state.l4?.director.lines[2].brokeAt && brain.focusId && brain.focusId !== 1 && tick < (brain.focusUntil ?? 0);
-  sys.steerL1(e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * (retreat ? 1 : 0.85));
+  steerHuman(sys, e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * (retreat ? 1 : 0.85));
 }
 export function searchHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
   const s = brain.search,
@@ -104,7 +105,7 @@ export function searchHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
     brain.pauseUntil = tick + 18 + Math.floor(rng.next() * 30);
     return;
   }
-  sys.steerL1(e, brain, { x: tx, z: tz }, s.next < 0 ? brain.runSpeed : brain.runSpeed * 0.7);
+  steerHuman(sys, e, brain, { x: tx, z: tz }, s.next < 0 ? brain.runSpeed : brain.runSpeed * 0.7);
 }
 export function toWander(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
   brain.mode = 'wander';
@@ -191,7 +192,7 @@ export function wanderHuman(sys: InfectedSystem, e: EntitySnapshot, brain: L1Bra
     return;
   }
   // Panic flow: drawn along the streets after the commotion, a brisk prowl instead of a drift.
-  sys.steerL1(e, brain, { x: brain.goalX, z: brain.goalZ }, flow ? brain.wanderSpeed * 1.5 : brain.wanderSpeed);
+  steerHuman(sys, e, brain, { x: brain.goalX, z: brain.goalZ }, flow ? brain.wanderSpeed * 1.5 : brain.wanderSpeed);
 }
 /** Standing look-around: turn the body toward `lookYaw` at a bounded rate, then sweep back the other way. */
 export function look(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain): void {

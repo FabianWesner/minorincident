@@ -13,6 +13,7 @@ import { turnToward, roarTelegraph } from './archetypeBrain';
 import { attackVictim } from './melee';
 import { place, dead } from './bodies';
 import { cancelSpecial, updateSpecial, releasePin } from './specials';
+import { steerHuman, seek } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 
 /** Phase 1: civilian holds, death, rising, attachment and the L10 cure release leave no brain tick. */
@@ -39,7 +40,7 @@ export function heldOrDead(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     e.combat!.attacking = false;
     b.grabUntil = 0;
     b.state = 'chase';
-    sys.seek(e, courier.transform);
+    seek(sys, e, courier.transform);
     place(sys, e);
     return true;
   }
@@ -133,7 +134,7 @@ export function followScript(sys: InfectedSystem, e: EntitySnapshot, b: Infected
   const remaining = Math.hypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
   if (remaining > arrival) {
     if (!Status.stunned(e, sys.world.tick)) {
-      sys.seek(e, b.scripted, scriptedSpeed);
+      seek(sys, e, b.scripted, scriptedSpeed);
     }
   } else if (l8GateApproach && b.breachApproach === 'l8-north-gate') {
     b.scripted = { x: e.id % 2 ? -7 : 7, z: 82 };
@@ -166,13 +167,14 @@ export function roarOrPinHold(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
     } else if (!Status.stunned(e, sys.world.tick)) {
       e.combat!.attacking = false;
       if (b.l1)
-        sys.steerL1(
+        steerHuman(
+          sys,
           e,
           b.l1,
           roar,
           b.l1.runSpeed * (roar.speedUntil === undefined || sys.world.tick < roar.speedUntil ? (roar.speedScale ?? 1.25) : 1),
         );
-      else sys.seek(e, roar);
+      else seek(sys, e, roar);
       place(sys, e);
       return true;
     }

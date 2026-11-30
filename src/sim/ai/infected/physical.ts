@@ -10,6 +10,7 @@ import type { EntitySnapshot } from '../../world/types';
 import { steerFlockDive } from '../Flock';
 import { place } from './bodies';
 import { specialHit, finishSpecial, cancelSpecial } from './specials';
+import { seek } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 
 /** Fixed, locked physical moves use combat hits, E26 blockers and the existing human hurt state. */
@@ -37,7 +38,7 @@ export function resolvePhysical(sys: InfectedSystem, e: EntitySnapshot): void {
       finishSpecial(sys, e.id);
       return;
     }
-    sys.seek(e, a.destination, 10);
+    seek(sys, e, a.destination, 10);
     sys.world.spatial.set(e.id, p.x, p.z);
     return;
   }

@@ -19,6 +19,7 @@ import { windup, lungeStartRange, lungeRangeM, resolve } from './melee';
 import { place } from './bodies';
 import { startSearch, attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
 import { startBite, updateBite, endBite, l3IsOfficer } from './bites';
+import { steerHuman, seek } from './routing';
 import { l1Ticks, hearingReactionTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -132,7 +133,7 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
     if (b.special === 'lunge' && !b.targetId && brain.targetId === 1 && tick < b.until) {
       const target = sys.world.entities.get(1)!;
       if (sys.l1!.lineOfSight(e.transform, target.transform)) {
-        sys.steerL1(e, brain, target.transform, brain.runSpeed, true, true);
+        steerHuman(sys, e, brain, target.transform, brain.runSpeed, true, true);
         place(sys, e);
       }
     }
@@ -177,7 +178,7 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
     );
     if (obstacle?.archetype === 'l6.service-gate') {
       if (!sys.world.barricades!.withinReach(e, obstacle))
-        sys.steerL1(e, brain, sys.world.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
+        steerHuman(sys, e, brain, sys.world.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
       else if (tick >= b.cooldown) {
         windup(sys, e, obstacle);
         b.targetId = obstacle.id;
@@ -333,7 +334,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
   brain.looking = false;
   const victim = sys.world.entities.get(target.id);
   if (victim && !combatHeightReachable(e, victim)) {
-    sys.seek(e, victim.transform, brain.runSpeed);
+    seek(sys, e, victim.transform, brain.runSpeed);
     return;
   }
   const distance = Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z);
@@ -380,11 +381,11 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
         return;
       }
       if (sys.infectedNav.clear(sys.ringPoint.x, sys.ringPoint.z, e.combat!.radius)) {
-        sys.steerL1(e, brain, sys.ringPoint, brain.runSpeed, true, true);
+        steerHuman(sys, e, brain, sys.ringPoint, brain.runSpeed, true, true);
         return;
       }
     }
-    sys.steerL1(e, brain, target.position, brain.runSpeed, true, true);
+    steerHuman(sys, e, brain, target.position, brain.runSpeed, true, true);
     // L3 has a short retreat lunge. Resolve reaching it during this
     // move before crowd separation can push the runner outside it again.
     if (
@@ -416,7 +417,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     startBite(sys, e, b, brain, target);
     return;
   }
-  sys.steerL1(e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
+  steerHuman(sys, e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
   // L4 high resolves contact reached during this move. Separation runs afterward;
   // checking only before steering can leave a moving human just outside the
   // grab boundary on every tick, despite the runner reaching it each time.
@@ -537,7 +538,7 @@ export function l1DivertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b:
     // The authored waiting residents keep this assignment through civilian
     // sightings; ordinary perception resumes when the courier leaves.
     if (Math.hypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z) > 0.5)
-      sys.steerL1(e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * 0.85);
+      steerHuman(sys, e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * 0.85);
     else look(sys, e, brain);
     place(sys, e);
     return true;
