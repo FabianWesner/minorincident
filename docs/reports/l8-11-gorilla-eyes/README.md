@@ -43,7 +43,11 @@ The arena's own counter text is "Dodge the throw and shockwave". The browser dri
 | ga-high-d 1 | high | final | **1** | 98 s | 99 % | pound 30, slam |
 | ga-high-d 2 | high | final | **1** | 115 s | 99 % | pound 30, pound 30, slam |
 | ga-low-c 1 | low | final | **1** | 123 s | 98 % | pound 48 x3 (phase 2) |
-LOW_E_ROWS
+| ga-low-e 1 | low | final | **0** | 94 s | 99 % | - |
+| ga-low-e 2 | low | final | **0** | 109 s | 99 % | - |
+
+**Before -> after (deaths per 200 s segment): high 4 -> 1, 1, 1; low 4 -> 1, 0, 0.** Target <= 2 met on every final segment; all
+six final segments cleared the gorilla (94-123 s), in line with the native clear times (81-127 s).
 Final driver: throw damage per segment 0-18 HP (before: 216-244). Every remaining death is a floor pound/slam combo.
 
 ## Tool fix: arena-elephant snapshot (`tools/playtest/checkpoint-snapshots.ts`)
