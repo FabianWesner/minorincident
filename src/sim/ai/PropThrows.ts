@@ -230,7 +230,7 @@ export class PropThrows {
     const object = this.nearestObject(source, radius, (source.infected?.arenaBoss?.barrage ?? 0) > 0); if (!object) return false;
     const dx = a.target.x - source.transform.x, dz = a.target.z - source.transform.z, distance = Math.hypot(dx, dz);
     if (distance < .01) return false;
-    a.projectile = { objectId: object.id, corpse: object.corpse, living: object.living, started: lift ? a.activeTick : this.world.tick, x: source.transform.x, z: source.transform.z, dx: dx / distance, dz: dz / distance, distance: 0, range: Math.max(.1, Math.min(range, distance - (object.living ? 2 : 0))), speed, ...(source.infected?.arenaBoss ? { fromY: source.transform.y + .6, toY: this.world.districts?.groundHeight(a.target.x, a.target.z) ?? 0 } : {}), ...(a.move === 'monkey.debris' && a.target.id !== 1 ? { lob: true } : {}) };
+    a.projectile = { objectId: object.id, corpse: object.corpse, living: object.living, started: lift ? a.activeTick : this.world.tick, x: source.transform.x, z: source.transform.z, dx: dx / distance, dz: dz / distance, distance: 0, range: Math.max(.1, Math.min(range, distance - (object.living ? 2 : 0))), speed, ...(source.infected?.arenaBoss ? { fromY: source.transform.y + .6, toY: this.world.districts?.groundHeight(a.target.x, a.target.z) ?? 0 } : {}) };
     const body = this.world.entities.get(object.id); if (object.corpse && body) { body.corpseThrown = true; delete body.corpseBlast; }
     if (object.living && body?.infected) { body.infected.thrownBy = source.id; body.infected.perched = true; this.world.infected!.cancelSpecial(body.id); }
     if (!lift) this.world.events.emit({ type: 'infected.prop-thrown', tick: this.world.tick, sourceId: source.id, propId: object.id, attackId: a.attackId });
@@ -243,7 +243,7 @@ export class PropThrows {
     const old = { x: f.x + f.dx * f.distance, y: this.flightY(a, f.distance), z: f.z + f.dz * f.distance };
     const next = Math.min(f.range, (this.world.tick - f.started) * (f.speed ?? 12) / 60), p = { x: f.x + f.dx * next, y: this.flightY(a, next), z: f.z + f.dz * next };
     // Full solid cover wins over a human behind it, including thin dynamic LOS blockers.
-    if (!f.lob && (f.fromY !== undefined ? !this.world.combat!.query.visible(old, p) : !this.world.infected!.hearing.lineOfSight(old, p))) { this.positionSpecial(a, true); return true; }
+    if (f.fromY !== undefined ? !this.world.combat!.query.visible(old, p) : !this.world.infected!.hearing.lineOfSight(old, p)) { this.positionSpecial(a, true); return true; }
     f.distance = next; this.positionSpecial(a, false);
     let victim: EntitySnapshot | undefined, along = Infinity;
     for (const human of this.world.infected!.hearing.humans.within(p, 1.2)) {
@@ -251,20 +251,11 @@ export class PropThrows {
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
       const vx = e.transform.x - old.x, vz = e.transform.z - old.z, t = Math.max(0, Math.min(Math.hypot(p.x - old.x, p.z - old.z), vx * f.dx + vz * f.dz));
       if (f.fromY !== undefined && Math.abs(old.y + (p.y - old.y) * t / (Math.hypot(p.x - old.x, p.z - old.z) || 1) - e.transform.y) > 1) continue;
-      if (Math.hypot(old.x + f.dx * t - e.transform.x, old.z + f.dz * t - e.transform.z) > 1 || !f.lob && (f.fromY !== undefined ? !this.world.combat!.query.visible(old, e.transform) : !this.world.infected!.hearing.lineOfSight(old, e.transform))) continue;
+      if (Math.hypot(old.x + f.dx * t - e.transform.x, old.z + f.dz * t - e.transform.z) > 1 || (f.fromY !== undefined ? !this.world.combat!.query.visible(old, e.transform) : !this.world.infected!.hearing.lineOfSight(old, e.transform))) continue;
       if (t < along || t === along && e.id < (victim?.id ?? Infinity)) { victim = e; along = t; }
     }
-    // A lob comes down on its landing ring: the nearest human within 2 m of where it lands (the group shuffles while it flies).
-    if (!victim && f.lob && next >= f.range) {
-      let best = 2;
-      for (const human of this.world.infected!.hearing.humans.within(p, 2)) {
-        const e = this.world.entities.get(human.id), d = e ? Math.hypot(e.transform.x - p.x, e.transform.z - p.z) : Infinity;
-        if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e) || d > best) continue;
-        best = d; victim = e;
-      }
-    }
     if (victim && this.world.infected!.specialHit(source.id, victim.id)) {
-      const amount = this.world.combat!.damage.apply({ sourceId: source.id, targetId: victim.id, attackId: a.attackId, actionId: `infected.${a.move}`, origin: old, direction: { x: f.dx, z: f.dz }, base: source.infected?.arenaBoss?.arena === 'gorilla' ? (source.infected.arenaBoss.barrage ? 18 : 65) : f.lob && victim.id !== 1 ? 8 : 30, multiplier: 1, type: 'projectile', knockback: 0, stagger: .8, knockdownTicks: 48 });
+      const amount = this.world.combat!.damage.apply({ sourceId: source.id, targetId: victim.id, attackId: a.attackId, actionId: `infected.${a.move}`, origin: old, direction: { x: f.dx, z: f.dz }, base: source.infected?.arenaBoss?.arena === 'gorilla' ? (source.infected.arenaBoss.barrage ? 18 : 65) : 30, multiplier: 1, type: 'projectile', knockback: 0, stagger: .8, knockdownTicks: 48 });
       this.world.events.emit({ type: 'infected.attack', tick: this.world.tick, sourceId: source.id, targetId: victim.id, attackId: a.attackId, special: a.move, amount });
       this.positionSpecial(a, true); return true;
     }
@@ -273,8 +264,7 @@ export class PropThrows {
   }
   private flightY(a: InfectedSpecialAttack, distance: number): number {
     const f = a.projectile!, t = distance / f.range, floor = this.world.districts?.groundHeight(f.x + f.dx * distance, f.z + f.dz * distance) ?? 0;
-    // PO 2026-11-30: a lob at the group outside the pen peaks ~5 m up, clear of the 3 m gate barrier and the pen fence.
-    return f.fromY === undefined ? floor + 1.3 * (1 - t) + Math.sin(Math.PI * t) * .6 : f.fromY * (1 - t) + (f.toY ?? floor) * t + Math.sin(Math.PI * t) * (f.lob ? 4.5 : 1.2);
+    return f.fromY === undefined ? floor + 1.3 * (1 - t) + Math.sin(Math.PI * t) * .6 : f.fromY * (1 - t) + (f.toY ?? floor) * t + Math.sin(Math.PI * t) * 1.2;
   }
   private positionArenaSpecial(a: InfectedSpecialAttack, settled: boolean): void {
     const f = a.projectile!, x = f.x + f.dx * f.distance, z = f.z + f.dz * f.distance;

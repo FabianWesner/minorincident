@@ -62,8 +62,6 @@ for (const [move, caption, duration] of [['monkey.grab', 'Monkey reaching: melee
 for (const move of ['alpha.living-missile', 'alpha.barrage']) telegraphCues[move] = telegraphCues['alpha.grab-throw'];
 telegraphCues['alpha.charge'] = telegraphCues['alpha.grab-human'] = 'telegraph.brute';
 telegraphCues['alpha.ground-slam'] = telegraphCues['gorilla.pound'];
-telegraphCues['elephant.stomp'] = telegraphCues['gorilla.pound'];
-telegraphCues['elephant.trumpet'] = telegraphCues['elephant.charge'];
 telegraphCues['alpha.pounce'] = telegraphCues['lion.pounce'];
 telegraphCues['alpha.shield-bash'] = telegraphCues['infected.riot'];
 cue('screamer.scream', 'telegraph', 'vocal', 1.2, 700, { gain: 0.65, caption: 'Screamer shrieking', antiSpam: 0.3, rateSpread: 0 });

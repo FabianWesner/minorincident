@@ -614,13 +614,7 @@ export class ThreatObserver {
     // c1-l8: the same census also leaves out an authored arena animal that is physically sealed in its own enclosure
     // (body-clear region inside the footprint, courier outside it), e.g. the elephant before its yard fight.
     const arenaAnimals = new Set(l8GateContext ? w.missions!.l8!.state.arenas.flatMap(a => a.ids) : []);
-    // Checker fix (PO 11-30 lane, receipt test-results/accept-lane3 low complete tick 9000: infected #480 at (-24.1, 23.2) with the waiting
-    // group outside the armed primate gate while the courier fights inside): the mirror of the rule below. While the courier is sealed
-    // in a boss pen (entry armed and exit shut, the PO's arena design), a body outside that pen is confined away from her the same way
-    // a body sealed inside a pen is confined away from a courier outside it.
-    const courierPen = l8GateContext && isConfinedInClosedL8Pen(player.transform, l8GateContext) ? l8Route.find(stage => inRect(player.transform, stage.zone)) : undefined;
     const excluded = new Set<string>(l8GateContext ? alive.filter(e => isConfinedInClosedL8Pen(e.transform, l8GateContext)
-      || !!courierPen && !inRect(e.transform, courierPen.zone)
       || arenaAnimals.has(e.id) && isSealedInL8Enclosure(this.paths.bodyGrid(w.infected!.navigation.grid(e.transform), e.combat?.radius ?? .35), e.transform, player.transform)).map(e => this.identity(e)) : []);
     // L4-07: the intact camp perimeter is intentional. Its scheduling clock
     // is not an opening; wait for a recorded physical breach or removed gate.

@@ -235,13 +235,8 @@ export class Companion {
       if (arenaWait) {
         this.rejoinProgress.delete(e); delete c.rejoining;
         c.state = 'follow'; c.arenaWait = true; c.pickup = null; c.following = false;
-        const away = Math.hypot(e.transform.x - arenaWait.x, e.transform.z - arenaWait.z);
-        if (away > .5) {
-          // PO 2026-11-30 (threat G-13 passive, corgi #354): a dog more than 10 m from its lookout spot stood still for the rest of
-          // the level when its own route search failed (seed 1 low: parked at (15, -1.3), 22 m from the courier at the pond gate).
-          // Cause: the 0.65 m infected bake closes the pond-side doors the 0.35 m dog walks through (no route at all from there).
-          // Far from the spot it routes on the survivors' 0.4 m follower grid, like separated followers (c1-l8).
-          this.world.npcs!.move(e, arenaWait, 6, c, .3, 16000, away > 10 ? this.world.missions?.l8?.followerNav() : undefined);
+        if (Math.hypot(e.transform.x - arenaWait.x, e.transform.z - arenaWait.z) > .5) {
+          this.world.npcs!.move(e, arenaWait, 6, c, .3, 16000);
         } else {
           if (c.velocity) c.velocity.x = c.velocity.z = 0;
           // A quiet lookout: hold at the fence and keep its attention on the

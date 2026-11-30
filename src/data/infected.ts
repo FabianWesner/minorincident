@@ -114,9 +114,6 @@ export const infectedSpecialMoves = {
   'gorilla.grab-throw': { archetype: 'infected.gorilla', windup: 48, cooldown: 600 },
   'elephant.charge': { archetype: 'infected.elephant', windup: 54, cooldown: 840 },
   'elephant.swipe': { archetype: 'infected.elephant', windup: 42, cooldown: 420 },
-  // PO 2026-11-30 (L8 climax): a reared ground stomp (radial shockwave) and a trumpet that calls the infected.
-  'elephant.stomp': { archetype: 'infected.elephant', windup: 60, cooldown: 480 },
-  'elephant.trumpet': { archetype: 'infected.elephant', windup: 48, cooldown: 900 },
   'zebra.kick': { archetype: 'infected.zebra', windup: 36, cooldown: 360 },
   'zebra.stampede': { archetype: 'infected.zebra', windup: 48, cooldown: 720 },
   'flamingo.dive': { archetype: 'infected.flamingo', windup: 36, cooldown: 480 },

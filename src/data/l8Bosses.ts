@@ -2,12 +2,12 @@
  * separately from ordinary infected; Damage.ts gives recovery windows extra
  * damage and limits allied damage. Entries sit on connected public paths. */
 export const l8BossArenas = [
-  { id: 'flamingo', name: 'Flamingo flock', count: 8, hp: 170, centre: { x: 0, z: -32 }, entry: { x: 0, z: -18 }, radius: 14, counter: 'Step out of the red lanes. Use the barriers and fire as the birds land.' },
-  { id: 'lion', name: 'Lion and lioness', count: 2, hp: 1000, centre: { x: -60, z: -32 }, entry: { x: -46, z: -32 }, radius: 14, counter: 'Face the roar. Watch the other lion circle behind you, dodge the pounce, then fire while it recovers.' },
-  { id: 'monkey', name: 'Monkey pack', count: 7, hp: 80, centre: { x: -6, z: 20 }, entry: { x: -20, z: 20 }, radius: 12, counter: 'Use the doorway to stop the pack surrounding you. Melee shakes off a grab.' },
+  { id: 'flamingo', name: 'Flamingo flock', count: 8, hp: 36, centre: { x: 0, z: -32 }, entry: { x: 0, z: -18 }, radius: 14, counter: 'Step out of the red lanes. Use the barriers and fire as the birds land.' },
+  { id: 'lion', name: 'Lion and lioness', count: 2, hp: 400, centre: { x: -60, z: -32 }, entry: { x: -46, z: -32 }, radius: 14, counter: 'Face the roar. Watch the other lion circle behind you, dodge the pounce, then fire while it recovers.' },
+  { id: 'monkey', name: 'Monkey pack', count: 7, hp: 36, centre: { x: -6, z: 20 }, entry: { x: -20, z: 20 }, radius: 12, counter: 'Use the doorway to stop the pack surrounding you. Melee shakes off a grab.' },
   { id: 'zebra', name: 'Zebra herd', count: 4, hp: 2000, centre: { x: 60, z: 32 }, entry: { x: 46, z: 32 }, radius: 14, counter: 'Leave the dust lane. The fence turns the herd; punish the stragglers before the rear kick.' },
   { id: 'gorilla', name: 'Gorilla', count: 1, hp: 1200, centre: { x: 60, z: -32 }, entry: { x: 60, z: -18 }, radius: 14, counter: 'Interrupt the chest beat. Dodge the throw and shockwave; punish after the slam or bluff.' },
-  { id: 'elephant', name: 'Elephant', count: 1, hp: 2400, centre: { x: 96, z: 64 }, entry: { x: 96, z: 39 }, radius: 14, counter: 'Lure his charge into the truck or perimeter wall. Leave the stomp ring. Three impacts stop him.' },
+  { id: 'elephant', name: 'Elephant', count: 1, hp: 1200, centre: { x: 96, z: 64 }, entry: { x: 96, z: 39 }, radius: 14, counter: 'Lure his charge into the truck or perimeter wall. Three impacts stop him.' },
 ] as const;
 export type L8BossId = typeof l8BossArenas[number]['id'];
 export const l8ArenaKeys = l8BossArenas.map(a => `arena-${a.id}`);

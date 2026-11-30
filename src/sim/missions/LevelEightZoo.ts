@@ -95,7 +95,6 @@ export class LevelEightZoo {
     // L8-11: any gorilla hit on the courier (slam, pound, roar or a thrown prop) opens a 2.5 s grace before its next move.
     this.cacheStops.push(mission.world.events.on('combat.hit', event => {
       if (event.type === 'combat.hit' && event.targetId === 1 && event.amount > 0) this.bosses.courierHit(event.sourceId);
-      else if (event.type === 'combat.hit' && event.amount > 0 && event.sourceId === 1) this.bosses.animalHit(event.targetId, event.sourceId);
     }));
     this.cacheStops.push(mission.world.events.on('civilian.turned', event => {
       if (event.type !== 'civilian.turned' || !this.state.animals.includes(event.id)) return;
@@ -1195,7 +1194,7 @@ export class LevelEightZoo {
   /** Survivor-body (0.4 m) variant of the infected nav for separated followers. Rebuilt from the live grid (gates and
    * blockers included) at most once a second after it changed; a separated follower's long route tolerates that lag. */
   private followerNavCache: { revision: number; tick: number; source: NavGrid; grid: NavGrid } | null = null;
-  followerNav(): NavGrid {
+  private followerNav(): NavGrid {
     const source = this.w.infected!.nav, cached = this.followerNavCache, tick = this.w.tick;
     if (cached && cached.source === source && (cached.revision === source.revision || tick - cached.tick < 60 && tick >= cached.tick)) return cached.grid;
     this.followerNavCache = { revision: source.revision, tick, source, grid: source.withClearance(.4) };
