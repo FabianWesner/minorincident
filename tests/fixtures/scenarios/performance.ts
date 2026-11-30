@@ -1,6 +1,6 @@
 import type { ScenarioDefinition } from '../../../src/levels/loader';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
-import { InfectedSystem } from '../../../src/sim/ai/InfectedSystem';
+import { InfectedSystem } from '../../../src/sim/ai/infected/InfectedSystem';
 import { Combat } from '../../../src/sim/combat/Combat';
 import { SimPhase } from '../../../src/core/EventBus';
 import type { QualityTier } from '../../../src/core/Quality';

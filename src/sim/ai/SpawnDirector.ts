@@ -5,7 +5,7 @@ import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';
 import { cureAlphaPopulation, cureAlphaCap, cureRegularAlphaCount } from '../../levels/L10/alphaContracts';
 import { moveAgent } from '../locomotion/AgentMotion';
 import { infectedDef } from '../../data/infected';
-import type { InfectedSystem, InfectedSpawn } from './InfectedSystem';
+import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { EntitySnapshot } from '../world/types';
 import type { CoverWall } from '../combat/HitQuery';
 /** Conservative ground camera footprint, authored with the gameplay camera. Expanded 10% at query time. */

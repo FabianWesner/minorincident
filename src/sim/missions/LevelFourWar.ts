@@ -1,6 +1,6 @@
 import { angleDelta } from '../locomotion/MotionResponse';
 import { alphaTypeFor } from '../../data/alphaTypes';
-import type { InfectedSystem } from '../ai/InfectedSystem';
+import type { InfectedSystem } from '../ai/infected/InfectedSystem';
 import type { Combat } from '../combat/Combat';
 import { survivor } from '../../data/survivor';
 import { l4PerimeterSegments, l4WallSlots, l4BreachOf, l4Breaches, l4BreachSite, type L4BreachSide } from '../../data/l4Perimeter';

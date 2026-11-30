@@ -29,7 +29,7 @@ import { ControlIntent } from '../entities/ControlIntent';
 import { installCampaignNpcs, rebuildNpcNavigation, prepareNpcNavigation } from '../npc/install';
 import { Npcs } from '../npc/Npcs';
 import { populateHorde } from '../../../tests/fixtures/scenarios/performance';
-import { InfectedSystem } from '../ai/InfectedSystem';
+import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
 import type { ActorDef, MissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';

@@ -11,7 +11,7 @@ for (const level of runnerLevels) {
   try {
     world.loadScenario('horde-arena', 1);
     world.scenario = level;
-    world.infected!.configureL1v2();
+    world.infected!.configureHumanBrain();
     const player = world.entities.get(1)!;
     player.health.current = player.health.max = 100;
     world.combat!.damage.god = false;

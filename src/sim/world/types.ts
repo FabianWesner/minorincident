@@ -360,7 +360,7 @@ export interface GameStateSnapshot {
   l7Departure?: import('../missions/LevelSevenDeparture').L7DepartureState;
   weather: ReturnType<import('../weather/WeatherSystem').WeatherSystem['snapshot']> | null;
   tick: number;
-  ai?: ReturnType<import('../ai/InfectedSystem').InfectedSystem['snapshot']>;
+  ai?: ReturnType<import('../ai/infected/InfectedSystem').InfectedSystem['snapshot']>;
   interactions?: {
     activeId: number | null;
     debris: ReturnType<import('../../physics/DebrisPool').DebrisPool['snapshot']>;

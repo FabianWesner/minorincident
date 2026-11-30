@@ -165,7 +165,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
   if (level === 'L1') await fixture('L1 tier run speeds', async () => {
     const world = await arena(tier);
     try {
-      world.scenario = 'L1'; world.infected!.configureL1v2();
+      world.scenario = 'L1'; world.infected!.configureHumanBrain();
       const cells: { id: number; tier: string; speed: number; upper: number }[] = [];
       // Absolute E19/acceptance bounds, independent of the production tuning.
       for (const [speedTier, base] of [['frail', 4.7], ['average', 5.3], ['athletic', 5.6]] as const) {

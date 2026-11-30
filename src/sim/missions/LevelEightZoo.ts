@@ -240,7 +240,7 @@ export class LevelEightZoo {
       civilians = w.npcs!.civilians;
     w.npcs!.setAmbient(0);
     const outbreak = (civilians.outbreak = new Outbreak(w, { refuges: [], tier: ai.director.tier }));
-    ai.configureL1v2(outbreak.humans);
+    ai.configureHumanBrain(outbreak.humans);
     ai.director.levelCap = 200;
     ai.director.strict = true;
     ai.director.ambientTarget = 0;
