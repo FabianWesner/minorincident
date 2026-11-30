@@ -95,6 +95,7 @@ export class LevelEightZoo {
     // L8-11: any gorilla hit on the courier (slam, pound, roar or a thrown prop) opens a 2.5 s grace before its next move.
     this.cacheStops.push(mission.world.events.on('combat.hit', event => {
       if (event.type === 'combat.hit' && event.targetId === 1 && event.amount > 0) this.bosses.courierHit(event.sourceId);
+      else if (event.type === 'combat.hit' && event.amount > 0 && event.sourceId === 1) this.bosses.animalHit(event.targetId, event.sourceId);
     }));
     this.cacheStops.push(mission.world.events.on('civilian.turned', event => {
       if (event.type !== 'civilian.turned' || !this.state.animals.includes(event.id)) return;

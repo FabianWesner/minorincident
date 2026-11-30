@@ -58,6 +58,7 @@ try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, u
   w.events.on('mission.signal', e => {
     if (e.type !== 'mission.signal') return;
     if (e.name === 'l8.elephant-wall-breach') console.log('wall breach t', e.tick);
+    if (e.name.endsWith('.raid')) console.log('raid', e.name, 't', e.tick, 'actor', e.actorId);
     if (e.name === `l8.arena.${arenaId}.engaged` && !engagedAt) {
       engagedAt = attemptAt = w.tick;
       // ENTRY_HP=<hp>: the courier enters the engagement with that much health (the browser runs arrive at 25-30 HP).
