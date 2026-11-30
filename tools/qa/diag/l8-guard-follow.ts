@@ -5,13 +5,21 @@
  * Usage: TIER=high node --import tsx/esm tools/qa/diag/l8-guard-follow.ts [seed] */
 import { runLevel } from '../../sim-runner/levels';
 const seed = Number(process.argv[2] ?? 1), tier = (process.env.TIER ?? 'high') as 'low' | 'high', until = Number(process.env.UNTIL ?? 0);
-const shots = new Map<number, number[]>(); let idleNear = 0, idleSamples = 0, nearSamples = 0;
+const shots = new Map<number, number[]>(); let idleNear = 0, nearSamples = 0;
 const clearedAt = new Map<string, number>();
+let boardStart = 0, boardDone = 0, firstSeat = 0;
 try { await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, undefined, 0, { quality: tier, stopWhen: w => !!until && w.tick > until, beforeBegin: w => {
   w.events.on('ally.attack', e => { if (e.type === 'ally.attack') { const l = shots.get(e.sourceId) ?? []; l.push(e.tick); shots.set(e.sourceId, l); } });
   w.events.on('mission.signal', e => { if (e.type === 'mission.signal' && /l8\.arena\.\w+\.(cleared|engaged)/.test(e.name)) { console.log('signal', e.name, 't', e.tick); if (e.name.endsWith('cleared')) clearedAt.set(e.name, e.tick); } });
 }, onTick: w => {
   const s = w.missions?.l8?.state; if (!s?.sealedAt) return;
+  // Boarding time: from the first boarding tick (courier at the APC, all arenas clear) to the whole group aboard.
+  const zoo = w.missions!.l8!;
+  if (!boardStart && zoo.boarding()) { boardStart = w.tick; console.log('boarding starts t', w.tick, 'group', zoo.passengers().length); }
+  const seated = w.vehicles!.cars.get(s.carId)?.entity.vehicle?.passengers?.filter(p => p.phase === 'seated').length ?? 0;
+  if (boardStart && !firstSeat && seated) firstSeat = w.tick;
+  if (boardStart && !boardDone && (w.tick - boardStart) % 120 === 0) { const out = zoo.passengers().map(id => w.entities.get(id)!).filter(e => e.passengerOf === undefined); const door = w.vehicles!.passengerDoor(s.carId); console.log(`board +${((w.tick - boardStart) / 60).toFixed(0)}s seated ${seated}/${zoo.passengers().length} driver=${w.vehicles!.active === s.carId} outside: ${out.map(e => `${e.id}:${Math.hypot(e.transform.x - door.x, e.transform.z - door.z).toFixed(1)}`).join(' ')}`); if (seated === zoo.passengers().length) { boardDone = w.tick; console.log(`BOARDED ${seated} in ${((w.tick - boardStart) / 60).toFixed(1)} s`); } }
+  if (boardStart && !boardDone && w.missions!.state.states.aboard) { boardDone = w.tick; console.log(`BOARDED ${seated} seated in ${((w.tick - boardStart) / 60).toFixed(1)} s (first seat +${((firstSeat - boardStart) / 60).toFixed(1)} s)`); }
   const soldiers = [...s.guards, s.haleId, s.reyesId].map(id => w.entities.get(id)).filter(e => e && e.health.current > 0 && e.civilian?.ally && e.passengerOf === undefined);
   if (w.tick % 30 === 0) for (const g of soldiers) {
     const near = w.infected!.active.filter(o => o.health.current > 0 && !o.hidden && !o.infected?.hidden && !o.emerging && !o.infectionRise && !o.infected?.arenaBoss && Math.hypot(o.transform.x - g!.transform.x, o.transform.z - g!.transform.z) <= 5 && w.combat!.query.shotVisible(g!.transform, o.transform, o.id));
@@ -20,7 +28,7 @@ try { await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, undefined,
     const fired = (shots.get(g!.id) ?? []).some(t => t > w.tick - 120);
     if (!fired) { idleNear++; if (idleNear % 10 === 1) { const a = g!.civilian!.ally!; console.log(`idle-near t${w.tick} soldier ${g!.id} @${g!.transform.x.toFixed(1)},${g!.transform.z.toFixed(1)} engaged=${a.engaged} target=${a.targetId} arenaWait=${!!a.arenaWait} hold=${a.hold} survivor=${!!g!.civilian!.survivor} infected ${near.map(o => `${o.id}:${o.infected!.state}@${Math.hypot(o.transform.x - g!.transform.x, o.transform.z - g!.transform.z).toFixed(1)}m t=${o.infected!.targetId}`).join(' ')}`); } }
   }
-  idleSamples++;
+
   for (const [name, at] of clearedAt) if ((w.tick - at) % 600 === 0 && w.tick - at <= 2400 && w.tick > at) {
     const p = w.entities.get(1)!;
     const f = w.missions!.l8!.followers().map(e => `${e.id}:${Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z).toFixed(0)}`);

@@ -10,7 +10,9 @@ const weapon = process.env.WEAPON ?? 'weapon.army-mg', stand = Number(process.en
 const capSeconds = Number(process.env.CAP ?? 360);
 const dmg = new Map<string, number>(), deaths: string[] = [], vis = new Map<string, { seen: number; all: number }>();
 let report: Awaited<ReturnType<typeof runLevel>> | undefined;
-let engagedAt = 0, attemptAt = 0, done = false;
+let engagedAt = 0, attemptAt = 0, done = false, endAt = 0;
+// Pressure: telegraphed moves by arena animals, hits on her, hits on others (survivors/allies), per minute of fight.
+const pressure = { tells: 0, herHits: 0, herDmg: 0, otherHits: 0, otherDmg: 0, otherKinds: new Map<string, number>() };
 try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, undefined, 0, { quality: tier, stopWhen: w => done || (engagedAt > 0 && w.tick - engagedAt > capSeconds * 60), beforeBegin: w => {
   const apply = w.applyInput.bind(w);
   const arenaOf = () => w.missions!.l8!.state.arenas.find(a => a.id === arenaId)!;
@@ -40,7 +42,14 @@ try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, u
     else if (d > stand + 1) f.move = { x: dx / d, z: dz / d };
     apply(f, scheme);
   };
+  const isArena = (id: number) => arenaOf().ids.includes(id);
+  w.events.on('telegraph', e => { if (e.type === 'telegraph' && engagedAt && !done && isArena(e.sourceId ?? -1)) pressure.tells++; });
   w.events.on('combat.hit', e => {
+    if (e.type === 'combat.hit' && engagedAt && !done && e.amount > 0 && isArena(e.sourceId ?? -1)) {
+      if (e.targetId === 1) { pressure.herHits++; pressure.herDmg += e.amount; }
+      else { const t = w.entities.get(e.targetId); pressure.otherHits++; pressure.otherDmg += e.amount; const k = t?.civilian?.ally ? 'ally' : t?.civilian?.survivor ? 'survivor' : t?.civilian ? 'civilian' : t?.companion ? 'companion' : t?.archetype ?? '?'; pressure.otherKinds.set(k, (pressure.otherKinds.get(k) ?? 0) + 1); }
+      endAt = e.tick;
+    }
     if (e.type !== 'combat.hit' || e.targetId !== 1 || e.amount <= 0 || !engagedAt || done) return;
     const s = w.entities.get(e.sourceId), key = `${s?.archetype ?? 'none'} ${e.actionId}`;
     dmg.set(key, (dmg.get(key) ?? 0) + e.amount);
@@ -57,13 +66,14 @@ try { report = await runLevel('L8', 'complete', seed, 1500, 'auto', undefined, u
     }
     // ARRIVE_HP=<hp>: the courier leaves the previous arena with that much health (browser-like arrival); KIT=1 logs pickups.
     if (process.env.ARRIVE_HP && !engagedAt && e.name.startsWith('l8.arena.') && e.name.endsWith('.cleared')) { w.entities.get(1)!.health.current = Number(process.env.ARRIVE_HP); console.log('arrive hp set', e.name, w.tick); }
-    if (e.name === `l8.arena.${arenaId}.cleared` && engagedAt) { console.log('CLEARED after', ((w.tick - engagedAt) / 60).toFixed(0), 's'); done = true; }
+    if (e.name === `l8.arena.${arenaId}.cleared` && engagedAt) { console.log('CLEARED after', ((w.tick - engagedAt) / 60).toFixed(0), 's'); done = true; endAt = w.tick; }
   });
   w.events.on('pickup.collected', e => { if (e.type === 'pickup.collected' && 'kind' in e) console.log('pickup', e.kind, 't', e.tick, 'courier hp', w.entities.get(1)!.health.current | 0, 'at', w.entities.get(1)!.transform.x.toFixed(1), w.entities.get(1)!.transform.z.toFixed(1)); });
   w.events.on('player.died', e => { if (!engagedAt || done) return; deaths.push(`t${e.tick} attempt ${((e.tick - attemptAt) / 60).toFixed(0)}s phase=${arenaOf().phase} ${hpLeft()}`); attemptAt = e.tick; });
   if (process.env.RESTORE) w.events.on('mission.checkpoint.restored' as never, () => console.log('restored', hpLeft()));
 } }); } catch (error) { if (!String(error).includes('stopped')) throw error; }
 console.log('arena', arenaId, 'tier', tier, 'outcome', report?.outcome, 'deaths', deaths.length);
+{ const min = Math.max(1 / 60, (done ? endAt - engagedAt : capSeconds * 60) / 3600); console.log(`pressure per min (fight ${(min * 60).toFixed(0)} s): telegraphs ${(pressure.tells / min).toFixed(1)}, hits on her ${(pressure.herHits / min).toFixed(1)} (${(pressure.herDmg / min).toFixed(0)} HP), hits on others ${(pressure.otherHits / min).toFixed(1)} (${(pressure.otherDmg / min).toFixed(0)} HP) ${JSON.stringify(Object.fromEntries(pressure.otherKinds))}`); }
 if (process.env.VIS) console.log('eyes visibility', JSON.stringify(Object.fromEntries(vis)));
 console.log(deaths.join('\n'));
 console.log([...dmg.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v.toFixed(0).padStart(5)} ${k}`).join('\n'));

@@ -32,6 +32,8 @@ export interface L8ZooState {
   /** Nadia's guided walk: 0 leading, 1 aborted (she is gone/turned), 2 arrived at the entry gate. */
   guideDone: number; guideLeg: number; guideArrivedAt: number; guideWaiting: boolean; lionUntil: number; guideRouteVersion?: number; guideAnimalLines?: number; infectionSetupAt?: number; infectionFeedLineAt?: number; infectionStoryLines?: number;
   lastJoinCue?: number;
+  /** PO 11-30 boarding: first boarding tick, last admission through the APC door, last stall-guard admission. */
+  boardingAt?: number; lastBoardAt?: number; boardForcedAt?: number;
   /** Keeper killed during the breach, retained in the lion enclosure. */
   lionStoryKeeperId?: number;
   /** Outbreak arrivals already placed inside the broken zebra paddock. */
@@ -672,7 +674,12 @@ export class LevelEightZoo {
           const count = ids.filter(id => seats.some(seat => seat.id === id && seat.phase === 'seated')).length;
           const boarding = this.boarding();
           const allAboard = count === ids.length;
-          step.text = allAboard ? `Board the armored vehicle · ${count}/${ids.length} aboard` : boarding ? `Cover the survivors while they board · ${count}/${ids.length} aboard` : 'Lead the group to the armored vehicle';
+          // PO 2026-11-30: name the farthest member still away from the APC (like L3's 'Waiting for your squad').
+          const door = w.vehicles!.passengerDoor(s.carId);
+          const away = boarding ? ids.map(id => w.entities.get(id)).filter((e): e is EntitySnapshot => !!e && e.passengerOf === undefined && distance(e.transform, door) > 12)
+            .sort((a, b) => distance(b.transform, door) - distance(a.transform, door)) : [];
+          const lag = away.length ? ` · ${away.length} still coming, farthest ${Math.round(distance(away[0].transform, door))} m away` : '';
+          step.text = allAboard ? `Board the armored vehicle · ${count}/${ids.length} aboard` : boarding ? `Cover the survivors while they board · ${count}/${ids.length} aboard${lag}` : 'Lead the group to the armored vehicle';
           step.anchor = 'exit'; step.waypoint = !boarding || allAboard;
         }
         this.mission.state.marker = 'exit';
@@ -745,6 +752,23 @@ export class LevelEightZoo {
         }
       }
     } else if (!s.departureAt) s.driverAt = 0;
+    // PO 2026-11-30 P1 guard: boarding never stalls. When nobody has climbed in for 5 s while members are still outside, the
+    // nearest one is helped through the door (the same placement as the driver-seat fallback above), then one every 1/3 s
+    // until the group moves again on its own.
+    if (this.boarding() && !s.departureAt) {
+      s.boardingAt ??= t;
+      const since = Math.max(s.lastBoardAt ?? 0, s.boardingAt);
+      if (t - since >= 300 && t - (s.boardForcedAt ?? -1e9) >= 20) {
+        const door = w.vehicles!.passengerDoor(s.carId);
+        const outside = this.passengers().map(id => w.entities.get(id)).filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && e.passengerOf === undefined)
+          .sort((a, b) => distance(a.transform, door) - distance(b.transform, door) || a.id - b.id);
+        const next = outside[0];
+        if (next) {
+          next.transform.x = door.x; next.transform.z = door.z; w.spatial.set(next.id, door.x, door.z);
+          if (w.vehicles!.boardPassenger(s.carId, next.id, 99)) s.boardForcedAt = t;
+        }
+      }
+    }
     if (w.vehicles!.groupBoarded(s.carId, this.passengers()) && !s.departureAt) this.mission.setState('aboard', true);
   }
   /** Nearby civilians and guards join without a prompt; their existing ally component (and weapon) is retained. */
@@ -851,7 +875,7 @@ export class LevelEightZoo {
   companion(e: EntitySnapshot): boolean {
     if (!this.boarding()) return false;
     const w = this.w, door = w.vehicles!.passengerDoor(this.state.carId);
-    if (distance(e.transform, door) < .7) w.vehicles!.boardPassenger(this.state.carId, e.id);
+    if (distance(e.transform, door) < .7) { if (w.vehicles!.boardPassenger(this.state.carId, e.id)) this.state.lastBoardAt = w.tick; }
     else { const target = this.boardingTarget(e, door); this.unjamBoarding(e, target); if (!this.approachBoardingSpot(e, target, 8)) w.npcs!.move(e, target, 8, e.companion!, .2, 2400); }
     return true;
   }
@@ -1041,6 +1065,10 @@ export class LevelEightZoo {
       for (const id of passengers) {
         if (seated.has(id)) continue;
         if (id === e.id) { queueIndex = ahead; break; }
+        // PO 2026-11-30 P1 ('they just stopped onboarding ... 21/35'): a member left far behind (or already stepping in)
+        // held the queue head, so everyone at the door waited for it. Only members near the APC hold a queue place.
+        const other = w.entities.get(id);
+        if (!other || other.passengerOf !== undefined || distance(other.transform, door) > 15) continue;
         ahead++;
       }
       if (queueIndex) {
@@ -1068,7 +1096,11 @@ export class LevelEightZoo {
       // Use the same physical corpse detour that already serves the APC queue.
       target = this.boardingTarget(e, target);
     }
-    if (boarding && queueIndex === 0 && distance(e.transform, door) < .7) w.vehicles!.boardPassenger(s.carId, e.id);
+    // PO 2026-11-30 ('They should just jump into the car very quickly'): like L7's bus (one passenger every 15 ticks from the
+    // queue), anyone of the group within 2.6 m of the door climbs in, one every 12 ticks (5 per second); the hull's enter
+    // animation carries them from where they stand. The old single-file rule admitted only the queue head at 0.7 m.
+    const admit = boarding && distance(e.transform, door) < 2.6 && w.tick - (s.lastBoardAt ?? -1e9) >= 12 && w.vehicles!.boardPassenger(s.carId, e.id, 2.6);
+    if (admit) s.lastBoardAt = w.tick;
     else if (distance(e.transform, target) > .3) {
       // The roster is healed on arrival and must keep pace through the long
       // board-up; a stale carried injury flag must not leave passengers behind.
@@ -1083,7 +1115,8 @@ export class LevelEightZoo {
       // c1-l8: a follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
       // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
       // gives up on the zoo's long cell detours: the straggler then stood still for the rest of the level.
-      const separated = this.breached && !boarding && gap > 10;
+      // PO 2026-11-30: a member still far from the APC when boarding starts walks there on the long-range route by itself.
+      const separated = this.breached && (boarding ? distance(e.transform, door) > 10 : gap > 10);
       if (separated) this.unjamEscort(e, target);
       if (!boarding || !this.approachBoardingSpot(e, target, speed)) w.npcs!.move(e, target, speed, c, boarding ? .2 : 0, separated ? 16000 : 2400, separated ? this.followerNav() : undefined);
     }
@@ -1181,6 +1214,8 @@ export class LevelEightZoo {
       for (const arena of this.state.arenas) for (const id of arena.ids) if (this.w.entities.get(id)?.infected && this.w.entities.get(id)!.health.current > 0) this.bosses.turned(id);
     }
     this.bosses.restore(delta);
+    // A restore restarts the boarding clocks (the stall guard waits its full 5 s again).
+    delete this.state.boardingAt; delete this.state.lastBoardAt; delete this.state.boardForcedAt;
     if (!this.breached) {
       const guide = guideRoute.at(-1)!;
       Object.assign(this.mission.def.anchors['l8-route'], { x: guide.x, z: guide.z });
