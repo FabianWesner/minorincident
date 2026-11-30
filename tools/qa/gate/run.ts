@@ -21,8 +21,11 @@ interface Command {
 interface Step {
   id: string;
   what: string;
-  /** Steps in the same lane run one after another; different lanes of one phase run in parallel. */
-  phase: 1 | 2;
+  /**
+   * 0: remote (runner) steps, started at once and running beside the local phases; 1, 2: local phases in order.
+   * Steps in the same lane run one after another; different lanes of one phase run in parallel.
+   */
+  phase: 0 | 1 | 2;
   lane: string;
   commands: () => Command[];
   /** Output signature of a known transient failure; a match earns one automatic retry. */
@@ -80,7 +83,7 @@ const steps: Step[] = [
   {
     id: 'unit',
     what: 'npm test (remote, local fallback on runner failure)',
-    phase: 1,
+    phase: 0,
     lane: 'unit',
     commands: () => [{ label: 'remote npm test', cmd: remote(['npm', 'test']) }],
     localFallback: { when: noVitestVerdict, commands: () => [{ label: 'local npm test', cmd: ['npm', 'test'] }] },
@@ -88,7 +91,7 @@ const steps: Step[] = [
   {
     id: 'interactions',
     what: 'tests/nightly/mission-interactions (remote)',
-    phase: 1,
+    phase: 0,
     lane: 'interactions',
     commands: () => [
       {
@@ -255,15 +258,19 @@ async function main(): Promise<number> {
   const startedAt = new Date().toISOString();
   const started = performance.now();
   const results = new Map<string, Result>();
-  for (const phase of [1, 2] as const) {
+  const runPhase = (phase: 0 | 1 | 2) => {
     const lanes = new Map<string, Step[]>();
     for (const s of selected.filter(s => s.phase === phase)) lanes.set(s.lane, [...(lanes.get(s.lane) ?? []), s]);
-    await Promise.all(
+    return Promise.all(
       [...lanes.values()].map(async lane => {
         for (const s of lane) await runStep(s, results);
       }),
     );
-  }
+  };
+  const remoteSteps = runPhase(0);
+  await runPhase(1);
+  await runPhase(2);
+  await remoteSteps;
   const ordered = steps.filter(s => results.has(s.id)).map(s => results.get(s.id)!);
   const ok = ordered.every(r => r.status === 'pass');
   const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();

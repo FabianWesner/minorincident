@@ -25,7 +25,7 @@ npm run gate -- --list                    # step ids
 | `scene`        | `npm run scene:gate`: curated rows in `specs/scenes/gate-list.json`, then `qa:vehicle-motion` (vehicle-contact fixtures) and `qa:vehicle-campaign-motion` (native L9/L7/L4 windows); ~10 min idle, ~28 min under lane load | Mac, 1 GPU browser    |
 | `threat`       | `qa:threat` in two shards + merge; also fails when any level's skilled route is not complete                                                                                                                               | Mac                   |
 
-Phase 1 runs the static steps, `unit` and `interactions` in parallel (the last two on the runners); phase 2 runs the browser steps one after another next to the threat audit. Ports: `GATE_PORT_BASE` (default 4860; smoke +1, scene +2).
+The runner steps (`unit`, `interactions`) start at once and run beside the local steps; locally the static steps run first, then the browser lane (build, smoke, scene) next to the threat audit. Ports: `GATE_PORT_BASE` (default 4860; smoke +1, scene +2).
 
 **Flake policy.** A failing step is retried once automatically only when its log shows a known transient signature; the retry and the matched text are recorded in the step's `note` and `attempts`. Anything else fails at once.
 
