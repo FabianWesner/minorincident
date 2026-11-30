@@ -944,7 +944,7 @@ export class LevelTenEncounters {
         // the budgeted number of ordinary infected. The assault (its apron-staged opening wave included) is the finale and keeps
         // its own reserved crowd (L10-04: "finale is the only crowd fight"; L10-11 needs that opening fight at the console).
         if (!assault && this.ordinaryAlive() >= cureRouteBudget - cureBeatHeadroom) continue;
-        // L10-11: the apron-staged opening wave tops up to the final assault bound (14 low / 22 high living ordinary infected),
+        // The apron-staged opening wave tops up to the final assault bound (14 low / 22 high living ordinary infected),
         // counting the route stragglers who followed her in, so the finale never starts above its own crowd bound.
         if (
           assault &&

@@ -1414,7 +1414,7 @@ export class LevelTwoRescue {
         { x: l2.checkpoint.gateX + 1, z: player.transform.z },
       )
     ) {
-      // L2-15: the slam must not depenetrate a pursuer pressed against the gate
+      // The slam must not depenetrate a pursuer pressed against the gate
       // through the new collider to the protected side (one infected crossed
       // inside in the closure tick). Clear living bodies out of the gate strip
       // before the colliders exist, on the same relocation contract as the

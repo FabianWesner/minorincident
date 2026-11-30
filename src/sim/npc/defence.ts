@@ -71,7 +71,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
     threat = o;
     best = d;
   }
-  // L5 escort (L5-08): an armed follower fights inside the shared escort
+  // L5 escort: an armed follower fights inside the shared escort
   // combat state. A distant target alone must not take over its movement:
   // holding fire position there left it standing until 5 m behind, then
   // chasing at the 3.8 m/s combat pace while the formation counted it calm.

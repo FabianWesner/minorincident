@@ -138,12 +138,12 @@ export interface SurvivorState {
   fearUntil?: number;
   waitAt: number;
   foundAt: number;
-  /** L5 calm travel tick: this tick the follower tracks the courier's pace without crowd response lag (L5-08). */ briskAt?: number;
+  /** L5 calm travel tick: this tick the follower tracks the courier's pace without crowd response lag. */ briskAt?: number;
   /** Swept L7 detour legs around a large solid corpse during L5 travel. */
   corpseRoute?: Point[];
   /** Courier travel velocity as this follower perceives it: rises with the courier at once, eases off over ~0.6 s. */
   pace?: { x: number; z: number; tick: number };
-  /** r12-group: tick this follower came to rest, and the tick a move was first asked of it since (personal reaction delay). */
+  /** Tick this follower came to rest, and the tick a move was first asked of it since (personal reaction delay). */
   restAt?: number;
   stirAt?: number;
 }

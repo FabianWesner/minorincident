@@ -274,7 +274,7 @@ export class LevelFourWar {
     }
     return need;
   }
-  /** fix69-r: a breach still without its spearhead two seconds after opening at a full cap retires distant,
+  /** A breach still without its spearhead two seconds after opening at a full cap retires distant,
    * off-screen, non-engaged ordinary infected (never Alphas or authored collapse set pieces) for it, as L6 does. */
   private retireIdleForSpearhead(fresh: readonly ('west' | 'north' | 'south')[]): void {
     const { world } = this.mission,
@@ -1718,7 +1718,7 @@ export class LevelFourWar {
   }
   private emergenceRoom(push = false, headroom: number = this.headroom(), reservedSlot = false, authored = false): number {
     const ai = this.infected;
-    // An authored street encounter (r37) draws on the live cap itself: the quotas other cohorts reserve wait behind it.
+    // An authored street encounter draws on the live cap itself: the quotas other cohorts reserve wait behind it.
     if (authored) return Math.max(0, ai.director.cap - ai.director.pendingTurns - ai.director.count);
     const reserved = Math.max(0, ai.director.reserved - (reservedSlot ? 1 : 0));
     const keep = reservedSlot ? 0 : Math.max(0, headroom - this.streetReserve());
@@ -2053,7 +2053,7 @@ export class LevelFourWar {
       }
     }
   }
-  /** Replenish pressure from exterior approaches to the open physical breaches (Q-192). */
+  /** Replenish pressure from exterior approaches to the open physical breaches. */
   private emergePerimeterPressure(): void {
     const { world } = this.mission,
       s = this.s,
@@ -2156,7 +2156,7 @@ export class LevelFourWar {
       // A cohort can span several mouths, but each street mouth
       // still releases the authored small group rather than one large burst.
       if ((released.get(source.k) ?? 0) >= l4.war.group[1]) continue;
-      // G-22: the first three bodies through a new breach are fast runners
+      // The first three bodies through a new breach are fast runners
       // that press the courier (`l4.war.spearhead`).
       const breach = source.side ? s.breaches?.[source.side] : undefined;
       const priorBreach = Object.values(s.breaches ?? {}).some(
@@ -2166,7 +2166,7 @@ export class LevelFourWar {
       // keep the other two arrivals and all later breach cohorts on the usual roster.
       const spearhead =
         !!breach && ((source.side === 'west' && (breach.arrivals ?? 0) === 0) || ((breach.arrivals ?? 0) < 3 && priorBreach));
-      // fix69-r: the first three bodies of an open breach use the slots reserveSlots() holds for them.
+      // The first three bodies of an open breach use the slots reserveSlots() holds for them.
       const owed = !!breach && (breach.arrivals ?? 0) < 3;
       const id = this.emerge(
         { x: source.at.x + ((lane % 3) - 1) * 0.55, z: source.at.z + Math.floor(lane / 3) * 0.55 },
@@ -2535,7 +2535,7 @@ export class LevelFourWar {
       ai = this.infected,
       player = world.entities.get(1)!.transform;
     const authored = new Set<number>([...s.alphaIds, ...s.pendingDoor.map(q => q.id)]);
-    // r41: on the low tier (cap 80) the war fills the cap and nothing is idle; an unseen body 30 m or more away that is not in melee is as good (it cannot reach the courier before the encounter matters).
+    // On the low tier (cap 80) the war fills the cap and nothing is idle; an unseen body 30 m or more away that is not in melee is as good (it cannot reach the courier before the encounter matters).
     let pick: EntitySnapshot | undefined,
       far = 40,
       farEngaged = 30,
@@ -2601,7 +2601,7 @@ export class LevelFourWar {
       // Passed groups must not claim the slots reserved for the streets ahead.
       const ahead = remaining - l4CellarDistance(q.home);
       // Existing camp stragglers need time to reach the next block on foot.
-      // r41: authored street fights stand at their homes from the start of the collapse (out of view, 24 m away), so a courier who sprints out of the plaza cannot pass them before they exist.
+      // Authored street fights stand at their homes from the start of the collapse (out of view, 24 m away), so a courier who sprints out of the plaza cannot pass them before they exist.
       if (ahead < 0 || ahead > 72 || dist(q.home, p) > 72 || (!onStreets && !early && !q.roster)) continue;
       const a = this.anchor(q.door);
       if (this.inGap(q.home) || !ai.director.offscreen(a) || dist(a, p) < 24) continue;
@@ -2610,7 +2610,7 @@ export class LevelFourWar {
       const roster = q.roster ? (q.roster === 'alpha' ? ['infected.alpha'] : l4EncounterRoster) : undefined;
       let id = this.emerge(a, false, keep, !!q.reserved, roster, !!q.roster),
         straggler = false;
-      // Street-north encounters (r37): a war population that still fills the cap yields one far, idle, unseen regular for each heavy/Alpha body.
+      // Street-north encounters: a war population that still fills the cap yields one far, idle, unseen regular for each heavy/Alpha body.
       if (!id && roster && this.retireIdleFor()) id = this.emerge(a, false, keep, !!q.reserved, roster, true);
       if (!id && onStreets && !q.reserved) {
         // A full war population already contains the stragglers. Send nearby unseen

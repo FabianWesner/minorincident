@@ -33,7 +33,7 @@ export class KinematicController {
   /** L7's raised Northgate road must continue supporting the courier during Alpha stun. */
   supportWhenDisabled = false;
   /**
-   * Keyboard/joystick corner slip (r2-bike): a head-on push into the edge of a static box or post that ends within
+   * Keyboard/joystick corner slip: a head-on push into the edge of a static box or post that ends within
    * `cornerSlipReach` sidesteps along the face at walking pace until the way ahead is clear, so the courier rounds lot
    * corners and lamp posts instead of stopping dead. Off while riding (the bicycle steers its own heading).
    */

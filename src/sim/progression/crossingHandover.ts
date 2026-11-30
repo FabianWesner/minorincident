@@ -11,7 +11,7 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
   const player = world.entities.get(1)!;
   // PO 2026-11-19: the crash takes the axe too. L10 starts on foot with no weapon (fists);
   // the crash-site machete (equal to the axe) is the first story find. The axe still
-  // rides the crawl (L9-17) and joins lostWeapons with the rest of the arsenal history.
+  // rides the crawl and joins lostWeapons with the rest of the arsenal history.
   const lostWeapons = [
     ...new Set([
       ...save.ownedActions,

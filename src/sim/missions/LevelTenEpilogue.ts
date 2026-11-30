@@ -75,7 +75,7 @@ export class LevelTenEpilogue {
     else if (ending.phase === 'credits' && ++ending.phaseTicks >= creditsTicks) this.phase('thanks');
     else if (ending.phase === 'thanks' && ++ending.phaseTicks >= 6 * 60) this.finish();
   }
-  /** r31-epilogue: the release beat always has people to see. When the fight ended away from the
+  /** The release beat always has people to see. When the fight ended away from the
    * infected, a small authored cured crowd kneels around her (cower) and then follows the normal
    * cured routine (sit, look around, walk to her). Bodies are never moved; spawns keep clear of them. */
   gatherCured(): void {

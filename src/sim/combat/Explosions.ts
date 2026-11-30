@@ -25,7 +25,7 @@ interface BlastOptions {
   multiplier?: number;
   directTargetId?: number;
 }
-/** Detached car body panels (E27-AC05): cosmetic physics bodies that tumble and settle; 30 s lifetime. */
+/** Detached car body panels: cosmetic physics bodies that tumble and settle; 30 s lifetime. */
 interface CarPart {
   body: RAPIER.RigidBody;
   kind: 'door' | 'hood';

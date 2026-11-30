@@ -338,7 +338,7 @@ export function updateAlly(
         ? l2.allies.officer.rangeM + 4
         : ff.engageM;
     let target = c.state === 'grabbed' ? world.entities.get(c.attacker) : a.targetId ? world.entities.get(a.targetId) : undefined;
-    // L4 G-22: a fresh breach cohort runs for the courier. Allies fire on it
+    // L4: a fresh breach cohort runs for the courier. Allies fire on it
     // only in close self-defence until it has made its first windup.
     const spared = (o: EntitySnapshot) =>
       (o.infected?.spearheadUntil ?? -1) > tick && dist(o.transform, e.transform) > l4.war.spearhead.selfDefenceM;
@@ -777,11 +777,11 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
     const usable = (q: Point) => d <= 10 && nav.clear(q.x, q.z, 0.4) && nav.visible(e.transform, q, 0.4) && nav.visible(q, p, 0.4);
     // Settle into individual spots even after the courier stops. Sending every
     // blocked slot to her feet left the pull-back squad packed over the van.
-    // fix67-a (L3-06): a slot beside a kerb car or frontage is blocked on most street samples. Falling back to the
+    // A slot beside a kerb car or frontage is blocked on most street samples. Falling back to the
     // courier herself (stop at minM, speed capped to hers) froze rear officers ~6.45 m back; try the same row centred,
     // the mirrored side and a short row before that.
     let goal: Point = [at(behind, side), at(behind, 0), at(behind, -side), at(f.minM + 0.7, side), at(f.minM + 0.7, 0)].find(usable) ?? p;
-    // fix67-a (L3-06): a calm officer walking to a moving slot settles where the arrival ramp ((distance - stop) * 4) matches
+    // A calm officer walking to a moving slot settles where the arrival ramp ((distance - stop) * 4) matches
     // her pace, i.e. stop + pace / 4 behind it (1.2 m at the street pace). Aim that far ahead of the slot so the officer
     // stands on it; Npcs.move grants the matching catch-up headroom. Fights keep the old movement.
     if (calm && moving && world.missions?.def.l3 && velocity && goal !== p) {

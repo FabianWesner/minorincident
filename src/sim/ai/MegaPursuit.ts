@@ -71,7 +71,7 @@ export interface MegaPursuitState {
   breach: { link: string; until: number } | null;
   stuck: { level: number; since: number; sampleAt: number; x: number; z: number; noPath: number; goal: { x: number; z: number } | null };
   lastDamage: { tick: number; amount: number; sourceId: number } | null;
-  /** L10-02: true once the Mega has stood unoccluded in the widest frame; until then it closes the gap faster (megaAlpha.firstSightingSurge). */
+  /** True once the Mega has stood unoccluded in the widest frame; until then it closes the gap faster (megaAlpha.firstSightingSurge). */
   sighted?: boolean;
   /** Metres advanced while coarse (telemetry). */
   coarseM: number;

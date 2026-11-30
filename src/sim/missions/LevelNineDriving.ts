@@ -70,8 +70,8 @@ export interface L9DrivingState {
   waves: number[];
   nextWave: number;
   lines: { id: string; at: number }[];
-  /** r32-l9fun: authored set pieces (leapers, throwers, roadblock, packs) and measured jump airtime per ramp. */
-  /** r42-l9pin: the last survivor lost during the evacuation (HUD callout) and how many were alive at the last check. */
+  /** Authored set pieces (leapers, throwers, roadblock, packs) and measured jump airtime per ramp. */
+  /** The last survivor lost during the evacuation (HUD callout) and how many were alive at the last check. */
   lost?: { key: string; at: number };
   living?: number;
   setPieces?: L9SetPieceState;
@@ -127,7 +127,7 @@ const emptyDriving = (): L9DrivingState => ({
   nextWave: 0,
   lines: [],
 });
-/** r27-l9board: total number of damaging bus rams per level (40 durability each). */
+/** Total number of damaging bus rams per level (40 durability each). */
 const tuneStall = l9SetPieceTuning.stall;
 const busRamCap = 3;
 const stallTicks = 20 * 60;
@@ -356,7 +356,7 @@ export class LevelNineDriving {
     for (const handle of this.rampHandles) w.physics.removeBlocker(handle);
     this.rampHandles.length = 0;
     for (const [i, ramp] of cfg.ramps.entries()) {
-      // r36-l9l5: the landing block is 0.5 m high (was 1 m): a floored APC (~9.5 m/s) lands at +9..+12 m, on the block's front edge, nose-first.
+      // The landing block is 0.5 m high (was 1 m): a floored APC (~9.5 m/s) lands at +9..+12 m, on the block's front edge, nose-first.
       const angle = 0.18;
       this.rampHandles.push(
         w.physics.world!.createCollider(
@@ -400,7 +400,7 @@ export class LevelNineDriving {
       }
     } else if (s.busId && s.busStoppedAt === null) w.vehicles!.autopilot.set(s.busId, this.busIntent);
   }
-  /** r30-l9bridge: true when nothing solid lies on the APC's heading (or `yaw`) for `metres`; `bodies` false ignores moving bodies (infected, vehicles). */
+  /** True when nothing solid lies on the APC's heading (or `yaw`) for `metres`; `bodies` false ignores moving bodies (infected, vehicles). */
   laneClear(metres = 8, yaw = this.car.entity.transform.yaw, bodies = true): boolean {
     const w = this.w,
       car = this.car,
@@ -479,12 +479,12 @@ export class LevelNineDriving {
    * nearest pose with 8 m of clear lane (behind, then to the sides, at 6-18 m), facing the clearest heading with a bias east.
    * Boarders ride along; no infected stat changes and nobody is removed.
    */
-  /** r42-l9pin: per evacuee, failed route ticks and how many truck spots were skipped (transient; a restore starts over). */
+  /** Per evacuee, failed route ticks and how many truck spots were skipped (transient; a restore starts over). */
   private readonly spotFail = new Map<number, number>();
   private readonly spotSkip = new Map<number, number>();
   private readonly truckApproach = new Map<number, { x: number; z: number }>();
   /**
-   * r43-l9loop: progress at the evacuation checkpoint that survives a death reload (the mission snapshot rewinds it). The passive courier at
+   * Progress at the evacuation checkpoint that survives a death reload (the mission snapshot rewinds it). The passive courier at
    * the open hatch died every ~23 s and each reload restarted the 30 s hold: a loop. From the 2nd death on, the reload keeps the hold
    * and wait progress and the survivors already at the trucks.
    */
@@ -527,7 +527,7 @@ export class LevelNineDriving {
       a.post = { x: nav.x(cell), z: nav.z(cell) };
     });
   }
-  /** r42-l9pin: evacuees are still seated in the APC inside the wait window. */
+  /** Evacuees are still seated in the APC inside the wait window. */
   private waiting(): boolean {
     const s = this.state;
     const courier = this.w.entities.get(1)!,
@@ -543,7 +543,7 @@ export class LevelNineDriving {
       )
     );
   }
-  /** r42-l9pin: live infected at the passenger door or on the hull; survivors wait inside while any are there. */
+  /** Live infected at the passenger door or on the hull; survivors wait inside while any are there. */
   doorThreats(): number {
     const w = this.w,
       door = w.vehicles!.passengerDoor(this.car.entity.id),
@@ -559,7 +559,7 @@ export class LevelNineDriving {
         n++;
     return n;
   }
-  /** r42-l9pin: where the hull stood when the driver last made progress with the gas held. */
+  /** Where the hull stood when the driver last made progress with the gas held. */
   private pin: { x: number; z: number; tick: number } | null = null;
   private breakFree(): void {
     const w = this.w,
@@ -658,11 +658,11 @@ export class LevelNineDriving {
     if (c.entity.vehicle) c.entity.vehicle.speed = c.entity.vehicle.forwardSpeed = 0;
     w.spatial.set(c.entity.id, x, z);
   }
-  /** r32-l9fun: the APC is on a boost strip's 4 s engine boost. */
+  /** The APC is on a boost strip's 4 s engine boost. */
   boosting(id: number): boolean {
     return id === this.mission.l9?.state.carId && this.w.tick < (this.state.boostUntil ?? -1) && !this.holding(id);
   }
-  /** r36-l9l5: the run from the bay to the bridge head (evacuation done): heavy contacts no longer stop the hull. */
+  /** The run from the bay to the bridge head (evacuation done): heavy contacts no longer stop the hull. */
   bridgeRun(id: number): boolean {
     return id === this.mission.l9?.state.carId && this.state.evacuationDone && this.mission.l9.state.phase === 'driving';
   }
@@ -715,7 +715,7 @@ export class LevelNineDriving {
       p = car.entity.transform,
       tick = w.tick;
     for (const id of s.soldiers) {
-      // r42-l9pin: the guards were found unhidden but still riding their truck at the level start (-550, 0): the old `hidden` test
+      // The guards were found unhidden but still riding their truck at the level start (-550, 0): the old `hidden` test
       // skipped them, so the bay had no guard line and the survivors walked out into the pack alone. A truck passenger deploys.
       // r42-l9pin follow-up: deployed as soon as the camp streamed in, the line stood alone for minutes and the ambient pack killed
       // all four before the APC arrived (seed 2: dead at ticks 19504-20560, APC at the bay at 24082). They take post when the APC nears.
@@ -1368,7 +1368,7 @@ export class LevelNineDriving {
       this.line('L9.sam-stays');
       this.rebuild();
       this.signal('evacuation-complete');
-      // A bridge retry restarts on the authored bridge-start pose (safeBridgeStart), so the checkpoint records that pose (G-21).
+      // A bridge retry restarts on the authored bridge-start pose (safeBridgeStart), so the checkpoint records that pose.
       this.checkpoint('bridge', { x: cfg.bridgeStart.x, z: cfg.bridgeStart.z });
     }
   }
@@ -1416,7 +1416,7 @@ export class LevelNineDriving {
       // The bus can push the camp wreck into the eastern boarding lane.
       // Use the clear side of the actual truck, outside its body/nav margin;
       // routing to the blocked side only reaches a nearby cell and circles.
-      // r42-l9pin: an APC parked in the truck lane covered the slot (and its 5 m fallback): Mia had no route and the evacuation never
+      // An APC parked in the truck lane covered the slot (and its 5 m fallback): Mia had no route and the evacuation never
       // finished. Try the slot, its fallback, then the far side of each truck, and take the first open spot.
       const base = { x: cfg.evacuation.truckX + (slot % 3) * 9 + 2.5, z: cfg.evacuation.truckZ + 1 + Math.floor(slot / 3) * 1.1 };
       const spots = [
@@ -1549,7 +1549,7 @@ export class LevelNineDriving {
       }
     }
   }
-  /** r43-l9loop: put survivors that were already at the trucks before a reload back there (hidden in the truck, out of the APC). */
+  /** Put survivors that were already at the trucks before a reload back there (hidden in the truck, out of the APC). */
   private keepSaved(): void {
     const w = this.w,
       s = this.state;
@@ -1571,7 +1571,7 @@ export class LevelNineDriving {
     }
   }
   /**
-   * r27-l9board: a diagonally parked APC puts the passenger door inside the hull's nav margin, so a companion routed to it
+   * A diagonally parked APC puts the passenger door inside the hull's nav margin, so a companion routed to it
    * halts on the nearest clear cell, 1.3 to 3 m out, just beyond the default 1.2 m / 0.7 m boarding radius, and the evacuation
    * never completes. A companion standing on the outer side of the door (farther from the hull centre than the door) within
    * 2 m may board; one beyond or across the hull may not.
@@ -1688,7 +1688,7 @@ export class LevelNineDriving {
   private waves(): void {
     const w = this.w,
       s = this.state;
-    // r42-l9pin: no reinforcements while the evacuees wait inside for a clear door: with waves every 6 s the guards never cleared it
+    // No reinforcements while the evacuees wait inside for a clear door: with waves every 6 s the guards never cleared it
     // and the 45 s fallback walked them into the refilled pack (14 of 19 losses at 47-55 s). Waves resume once they are out.
     const handoff = s.evacuationAt !== null && !s.evacuationDone;
     // l9-evac-redesign: the hand-off gets two authored packs (handoffWaves), not a wave every 6 s for as long as the hold lasts.

@@ -316,7 +316,7 @@ export function installCharacterSeparation(world: SimWorld): void {
         let sx = (distance ? dx / distance : Math.cos(angle)) * shift,
           sz = (distance ? dz / distance : Math.sin(angle)) * shift;
         if (column && e.civilian?.survivor?.briskAt === world.tick && other.civilian?.survivor?.briskAt === world.tick) {
-          // L5 calm column (G-13/L5-08): two followers walking with the courier
+          // L5 calm column: two followers walking with the courier
           // never shove each other backwards; the rear one sidesteps while the
           // front one takes the forward share, so nobody loses ground to spacing.
           const back = sx * column.x + sz * column.z;

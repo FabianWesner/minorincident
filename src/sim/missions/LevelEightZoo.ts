@@ -80,7 +80,7 @@ export interface L8ZooState {
   perimeterGateReleased?: boolean[];
   perimeterGateSounded?: boolean[];
   gateBreachLineAt?: number;
-  /** r33-l8route: tick the plaza doors shut (0 = not yet), the route-marker leg/node, and the regions whose first walk-in wave has run (bit 1 north, 2 south, 4 east). */
+  /** Tick the plaza doors shut (0 = not yet), the route-marker leg/node, and the regions whose first walk-in wave has run (bit 1 north, 2 south, 4 east). */
   sealedAt: number;
   routeStage: number;
   routeNode: number;
@@ -89,9 +89,9 @@ export interface L8ZooState {
   plazaBursts: number;
   driverAt?: number;
   departureRun?: number;
-  /** r36-l8gates: ticks of the "Protect the group" hold the courier spent away from the plaza (the hold pauses meanwhile). */
+  /** Ticks of the "Protect the group" hold the courier spent away from the plaza (the hold pauses meanwhile). */
   protectAway?: number;
-  /** c1-l8: ordinary infected returned to the pool while stranded out of view behind the sealed route gates. */
+  /** Ordinary infected returned to the pool while stranded out of view behind the sealed route gates. */
   strandedRecycled?: number;
 }
 /** One-way perimeter loop on the public lanes, ending at the ticket-gate approach. */
@@ -199,7 +199,7 @@ export class LevelEightZoo {
           mission.world.npcs?.civilians.outbreak?.infect(animal, event.sourceId);
       }),
     );
-    // L8-11: any gorilla hit on the courier (slam, pound, roar or a thrown prop) opens a 2.5 s grace before its next move.
+    // Any gorilla hit on the courier (slam, pound, roar or a thrown prop) opens a 2.5 s grace before its next move.
     this.cacheStops.push(
       mission.world.events.on('combat.hit', event => {
         if (event.type === 'combat.hit' && event.targetId === 1 && event.amount > 0) this.bosses.courierHit(event.sourceId);
@@ -448,7 +448,7 @@ export class LevelEightZoo {
       spawned: number[] = [];
     if (!gate) return spawned;
     // After the seal a broken perimeter gate opens only onto the outer ring, which the closed route gates cut off from
-    // the courier (c1-l8). A cohort hunting her then climbs in over the cell fence nearest that gate, out of view.
+    // the courier. A cohort hunting her then climbs in over the cell fence nearest that gate, out of view.
     const fence = targetId === 1 && this.state.sealedAt ? this.sealedEntry(gate) : undefined;
     if (fence === null) return spawned;
     for (let n = 0; n < count; n++) {
@@ -541,7 +541,7 @@ export class LevelEightZoo {
       }
     return best;
   }
-  /** c1-l8 (L8-06): after the seal the zoo is a line of gated cells (r33). Infected left in a cell the courier cannot
+  /** After the seal the zoo is a line of gated cells. Infected left in a cell the courier cannot
    * reach press on the route fences and never threaten anyone. Like L6's sealed tail (recycleFallenBehind), an ordinary
    * unengaged one that is out of view returns its living slot to the pool (never a corpse). Arena animals, carriers,
    * scripted arrivals and anything inside an enclosure keep their place. */
@@ -1026,7 +1026,7 @@ export class LevelEightZoo {
     this.mission.setState('apc-destroyed', w.entities.get(s.carId)!.health.current <= 0);
     const seated = this.w.vehicles!.active === s.carId;
     this.mission.setState('player-boarded', seated);
-    // r25-l8cues: while the group is under the opening shock the marker rings the plaza where they stand (it was blank for the first 30 s).
+    // While the group is under the opening shock the marker rings the plaza where they stand (it was blank for the first 30 s).
     if (!this.breached) {
       Object.assign(this.mission.def.anchors['l8-route'], this.mission.def.anchors['zoo-gate']);
       const step = this.mission.def.steps.find(value => value.id === 'sanctuary');
@@ -1039,7 +1039,7 @@ export class LevelEightZoo {
     } else if (seated) this.mission.state.marker = null;
     // PO 2026-11-18: "Back to the plaza!" must show the plaza on the radar, whichever step is active.
     else if (this.protecting()) {
-      // L8-02: no destination marker while she holds the group's spot (the arrival plaza where the breach catches them, not the
+      // No destination marker while she holds the group's spot (the arrival plaza where the breach catches them, not the
       // sealed central plaza cell); the ring returns only once she leaves it (PO 2026-11-18 'Back to the plaza!').
       const arrival = this.mission.def.anchors.arrival,
         at = this.w.entities.get(1)!.transform;
@@ -1157,7 +1157,7 @@ export class LevelEightZoo {
     // "Protect the group!" is a sustained fight: two more bursts come out of the plaza hatches at 12 s and 24 s of the 30 s hold.
     if (this.protecting() && s.plazaBursts < 2 && t >= s.breachedAt + (s.plazaBursts + 1) * 12 * 60) {
       s.plazaBursts++;
-      // G-22: every announced cohort admits at least three; LOW splits three runners over the two hatches.
+      // Every announced cohort admits at least three; LOW splits three runners over the two hatches.
       this.releaseGate(0, 2);
       this.releaseGate(1, ai.director.tier === 'low' ? 1 : 2);
     }
@@ -1618,7 +1618,7 @@ export class LevelEightZoo {
     // response: civilian steering overshoots these changing targets.
     if (this.breached) c.survivor!.briskAt = w.tick;
     const routeHeading = leaderHeading(p.transform.yaw, velocity);
-    // c1-l8 (G-13): while the courier walks, the breached group walks her trail. A rigid formation swung its rear rows
+    // While the courier walks, the breached group walks her trail. A rigid formation swung its rear rows
     // around every bend of the zoo's gated lanes faster than she walked, so front members and the corgi (at her pace)
     // read as slow against an inflated group median.
     const moving = Math.hypot(velocity.x, velocity.z) > 0.8;
@@ -1799,7 +1799,7 @@ export class LevelEightZoo {
       const gap = distance(e.transform, p.transform);
       const cap = !boarding && courierSpeed > 0.8 && gap <= 10 ? courierSpeed * (gap > 5 ? 1.2 : 1.12) : 6.4;
       const speed = Math.min(cap, 4.8 + Math.max(0, distance(e.transform, target) - 2) * 0.6);
-      // c1-l8: a follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
+      // A follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
       // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
       // gives up on the zoo's long cell detours: the straggler then stood still for the rest of the level.
       // PO 2026-11-30: a member still far from the APC when boarding starts walks there on the long-range route by itself.
@@ -1821,7 +1821,7 @@ export class LevelEightZoo {
     }
     return true;
   }
-  /** c1-l8 (G-13): the rescued column can lock solid in a narrow lane (seed 1: twenty bodies against the crowd fences at
+  /** The rescued column can lock solid in a narrow lane (seed 1: twenty bodies against the crowd fences at
    * the east service-lane corner while the courier walked on). Like the APC queue's unjam, a separated follower that made
    * no 0.25 m progress for 1.5 s steps at most 1 m along its own nav route to a physically clear spot. */
   private readonly escortProgress = new Map<number, { x: number; z: number; tick: number }>();

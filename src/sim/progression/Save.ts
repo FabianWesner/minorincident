@@ -589,7 +589,7 @@ export function decodeSave(text: string | null): SaveResult {
     } else raw = JSON.parse(text);
     const save = migrate(raw);
     if (validateSave(save)) return { status: 'ok', save: structuredClone(save) };
-    // r28: a mid-level resume record written by an older build (e.g. L10 steps renamed in batch 60) must never cost the
+    // A mid-level resume record written by an older build (e.g. L10 steps renamed in batch 60) must never cost the
     // whole campaign. Drop only the mid-level record; the player keeps gear, upgrades and progress and restarts that level.
     const salvaged = salvage(save);
     return salvaged

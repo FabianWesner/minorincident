@@ -1220,7 +1220,7 @@ export class LevelSixSubway {
     for (const gate of s.gates) {
       const e = w.entities.get(gate.id)!;
       const crossed = this.closable(gate);
-      // Q-305: a click on the gate (or its wait spot) asks to close it; the courier closes it on arrival from the far side.
+      // A click on the gate (or its wait spot) asks to close it; the courier closes it on arrival from the far side.
       const click = w.inputFrame.mouseAttack ? (w.inputFrame.aimPoint ?? null) : null;
       if (
         !gate.closedAt &&

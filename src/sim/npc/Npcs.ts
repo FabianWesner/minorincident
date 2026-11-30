@@ -100,7 +100,7 @@ export class Npcs {
     if (follow && leader) {
       // Match nearby formation travel and tactical sidesteps to the courier.
       // Sprinting into a moving slot repeatedly brakes individual officers.
-      // fix67-a (L3-06): a calm officer behind his slot gets headroom over her pace in proportion to the slot error;
+      // A calm officer behind his slot gets headroom over her pace in proportion to the slot error;
       // capped at exactly her pace he could never close a gap once it opened.
       const leaderSpeed = Math.hypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
       const slotError = Math.max(0, Math.hypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
@@ -111,7 +111,7 @@ export class Npcs {
     const survivor = e.civilian?.survivor;
     // R12 remains disabled for L7: its authored queue and encounter lanes stay exact.
     if (this.world.scenario !== 'L7' && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
-      // r12-group: a resting follower sets off a personal beat after it is asked to.
+      // A resting follower sets off a personal beat after it is asked to.
       if (this.reacting(e, target, stop)) return true;
       target = this.sway(e, target, nav);
     }
@@ -190,7 +190,7 @@ export class Npcs {
       this.waypoint.z = step?.z ?? nav.z(escape);
     } else if (flowNext >= 0 && flowNext !== cell) {
       // Reuse the shared reverse field rather than starving a long per-officer A* search.
-      // L3-14: the routed speed cap (4 × waypoint distance) held a far L3 corgi on the adjacent half-metre cell to ~2 m/s,
+      // The routed speed cap (4 × waypoint distance) held a far L3 corgi on the adjacent half-metre cell to ~2 m/s,
       // so it crawled 40 m to the army boom while the evacuation waited for it. Look further along the same field.
       const step =
         e.companion && (this.world.missions?.def.l3 || this.world.scenario === 'L8')
@@ -223,7 +223,7 @@ export class Npcs {
         !nav.steer(e.transform, target, path, routeRadius, this.waypoint, budget) &&
         (routeRadius === footprint || !nav.steer(e.transform, target, path, footprint, this.waypoint, budget))
       ) {
-        // G-27 (blk-l3): an L3 corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
+        // An L3 corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
         // cut off from the street (the wreck's baked box closes the lane the courier and dog physically fit through).
         // Every route search from that pocket fails, so it stood there for the rest of the level and the army boom waited
         // for it forever. After 2 s without any route, body-swept movement toward the courier's own trail slides it back

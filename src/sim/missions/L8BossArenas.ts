@@ -34,7 +34,7 @@ export interface L8ArenaState {
   nextAt: number;
   cycle: number;
   wallHits: number;
-  /** L8-11: no close-range follow-up (zebra rear kick, elephant swipe) before this tick. */
+  /** No close-range follow-up (zebra rear kick, elephant swipe) before this tick. */
   graceAt?: number;
   ledgeAt?: number;
   /** PO 11-30: the elephant has been moved to its yard pocket (visible before its fight). */ housed?: boolean;
@@ -55,7 +55,7 @@ export interface L8ArenaState {
 /** Arena state belongs to the L8 checkpoint seam. Turns retain the original healthy animal's entity ID. */
 export class L8BossArenas {
   private readonly gateStates = new Map<string, boolean>();
-  /** L8-11: tick since which a live arena animal has stood outside its shut enclosure. */
+  /** Tick since which a live arena animal has stood outside its shut enclosure. */
   private readonly strays = new Map<number, number>();
   constructor(private readonly mission: Mission) {}
   private get w() {
@@ -201,7 +201,7 @@ export class L8BossArenas {
     this.w.solids.setBarrier(id, closed ? wall : null);
     this.w.events.emit({ type: 'world.blocker.changed', tick: this.w.tick, id: navId, blocked: closed, wall });
   }
-  /** L8-11: a landed gorilla hit (any source, thrown props included) gives the courier 2.5 s before its next move. */
+  /** A landed gorilla hit (any source, thrown props included) gives the courier 2.5 s before its next move. */
   courierHit(sourceId: number): void {
     const house = this.state.find(a => a.id === 'gorilla');
     const from = this.w.entities.get(sourceId)?.infected?.arenaBoss?.arena;
@@ -261,7 +261,7 @@ export class L8BossArenas {
       const routeOpen = previous ? previous.phase === 3 : !!this.mission.l8!.state.sealedAt;
       const stage = l8Route.find(r => r.id === arena.id)!,
         inZone = inRect(player.transform, stage.zone);
-      // r42-arenas: the gorilla house starts the fight only once she is well inside (not from the doorway, where the MG deleted it in 4 s).
+      // The gorilla house starts the fight only once she is well inside (not from the doorway, where the MG deleted it in 4 s).
       const deep = inZone && (!stage.depth || !stage.entry || dist(player.transform, stage.entry) >= stage.depth);
       const entryGate = stage.entry ?? (arena.id === 'elephant' ? l8EncounterGates.elephantEntry : undefined);
       const cast = this.mission.l8!.state;
@@ -347,7 +347,7 @@ export class L8BossArenas {
         this.cleared(arena);
         continue;
       }
-      // r33-l8route: the fight starts when the courier steps into the enclosure (the next one on the route), never from a distance. An animal that no
+      // The fight starts when the courier steps into the enclosure (the next one on the route), never from a distance. An animal that no
       // tunnel runner could reach through the closed gates turns the moment the courier is among them.
       if (
         arena.phase === 0 &&
@@ -369,7 +369,7 @@ export class L8BossArenas {
         arena.startedAt = w.tick;
         arena.nextAt = w.tick + 90;
         arena.armed = false;
-        // r42-arenas: the gorilla opens with a charge-and-pound (cycle 3), not a roar from across the house.
+        // The gorilla opens with a charge-and-pound (cycle 3), not a roar from across the house.
         if (arena.id === 'gorilla') {
           arena.cycle = 2;
           arena.nextAt = w.tick + 20;
@@ -734,7 +734,7 @@ export class L8BossArenas {
       return true;
     }
     if (arena.id === 'gorilla' && this.gorillaCover(e, arena, p)) return true;
-    // L8-11: after a gorilla hit lands she gets 2.5 s before its next move starts (probe: throw then pound 1.5 s later, two pounds
+    // After a gorilla hit lands she gets 2.5 s before its next move starts (probe: throw then pound 1.5 s later, two pounds
     // 1.7 s apart, three ledge throws at 1.7 s; 3 low deaths). It prowls (or holds its shelf) meanwhile.
     if (arena.id === 'gorilla' && w.tick < (arena.graceAt ?? 0)) {
       if (!boss.roof) this.orbit(e, arena, p.transform, 3);
@@ -745,7 +745,7 @@ export class L8BossArenas {
       boss.readyAt = w.tick + 210;
       return true;
     }
-    // L8-11: Hale's key beat can only fire in the first 30 ticks (LevelEightZoo); after that this opening loop re-charged her every
+    // Hale's key beat can only fire in the first 30 ticks (LevelEightZoo); after that this opening loop re-charged her every
     // ~4 s with no cooldown whenever Hale was absent or far, so it is limited to that window.
     if (arena.id === 'elephant' && !this.mission.state.states['hale-keys'] && w.tick - arena.startedAt < 30) {
       const d = dist(e.transform, p.transform);
@@ -931,7 +931,7 @@ export class L8BossArenas {
         const member = w.entities.get(id);
         return member && member.health.current > 0 && !member.infected?.arenaBoss?.roof && !member.infected?.arenaBoss?.traversal;
       }) === e.id;
-    // r31-flamingo: the flock stays home until the courier comes (it used to chase her to the plaza, where the soldiers shot it before its title showed).
+    // The flock stays home until the courier comes (it used to chase her to the plaza, where the soldiers shot it before its title showed).
     if (arena.id === 'flamingo' && dist(p.transform, def.centre) > def.radius + 12) {
       this.orbit(e, arena, def.centre, 5);
       return true;
@@ -1121,7 +1121,7 @@ export class L8BossArenas {
               )[0]
           : undefined;
       if (arena.cycle % 4 === 1) e.infected!.arenaBoss!.approach = 'gorilla.roar';
-      // L8-11: a ledge visit is at most two telegraphed throws (it was three, and a static courier on the floor could barely hit back),
+      // A ledge visit is at most two telegraphed throws (it was three, and a static courier on the floor could barely hit back),
       // and the climb waits for its 10 s floor time after the last visit.
       else if (arena.cycle % 4 === 2 && this.w.tick >= (arena.ledgeAt ?? 0)) {
         e.infected!.arenaBoss!.ledgeThrow = true;
@@ -1162,7 +1162,7 @@ export class L8BossArenas {
     }
   }
   /** PO 2026-11-30: one monkey at a time picks up debris inside the pen and lobs it at the nearest waiting survivor (8 HP and a short
-   * knockdown on a survivor; the lob arcs over the fence and the gate barrier). The animal never leaves the pen (L8-06). */
+   * knockdown on a survivor; the lob arcs over the fence and the gate barrier). The animal never leaves the pen. */
   private lobAtGroup(arena: L8ArenaState, candidates: EntitySnapshot[]): EntitySnapshot | undefined {
     const w = this.w,
       stage = l8Route.find(r => r.id === arena.id)!,
@@ -1238,12 +1238,12 @@ export class L8BossArenas {
       boss.roof = t.roof;
       e.infected!.perched = t.roof;
       delete boss.traversal;
-      // c8-D1: the descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
+      // The descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
       // for minutes. Settle on the nearest clear floor instead.
       if (!t.roof) this.w.solids.relocate(e, { x: t.to.x, y: 0.7, z: t.to.z }, 'l8.gorilla-landing', 6);
     }
   }
-  /** c8-D1: a body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
+  /** A body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
    * with a free line toward the courier, at most 4.5 m away, so the fight always advances. */
   private unwedge(e: EntitySnapshot, goal: { x: number; z: number }): boolean {
     const w = this.w,
@@ -1538,7 +1538,7 @@ export class L8BossArenas {
       clear = 0;
     const leap = arena.id === 'lion' && (a.move === 'lion.pounce' || a.move === 'lion.flank');
     if (leap) {
-      // r32: the pounce lands with the muzzle at the courier (same contact rule as the shared pounce), not through her.
+      // The pounce lands with the muzzle at the courier (same contact rule as the shared pounce), not through her.
       const px = p.transform.x - e.transform.x,
         pz = p.transform.z - e.transform.z,
         along = px * a.area.dx + pz * a.area.dz,
@@ -1549,7 +1549,7 @@ export class L8BossArenas {
     w.solids.wrote(e, 'l8.arena-special');
     e.transform.x += a.area.dx * clear;
     e.transform.z += a.area.dz * clear;
-    // r32: a real leap arc (0.8 m at mid-flight) for the lion's pounce; the renderer poses the body over it.
+    // A real leap arc (0.8 m at mid-flight) for the lion's pounce; the renderer poses the body over it.
     if (leap)
       e.transform.y =
         (w.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) +
@@ -1779,7 +1779,7 @@ export class L8BossArenas {
     this.gateStates.clear();
     this.updateGates();
     for (const a of this.state) {
-      // L8-11: a retry inside a live arena opens with 3 s before the next move (the gorilla used to pound her 0.3 s after the restore).
+      // A retry inside a live arena opens with 3 s before the next move (the gorilla used to pound her 0.3 s after the restore).
       if (a.phase === 1 || a.phase === 2) {
         a.nextAt = Math.max(a.nextAt + delta, this.w.tick + 180) - delta;
         a.graceAt = Math.max((a.graceAt ?? 0) + delta, this.w.tick + 180) - delta;

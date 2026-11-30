@@ -75,7 +75,7 @@ export class Hazards {
   vegetationFire: VegetationFire | null = null;
   private fireLayouts: { layout: DistrictLayout; origin: readonly [number, number] }[] = [];
   private fallbackDamage: Damage | null = null;
-  /** r39-l10nan: campaign levels replace world.combat after the hazards exist (npc install). A cached Damage kept the old
+  /** Campaign levels replace world.combat after the hazards exist (npc install). A cached Damage kept the old
    * instance, so the god cheat (set on the live one) did not cover fire/toxic zones and the courier lost HP in god mode. */
   private get damage(): Damage {
     return this.world.combat?.damage ?? (this.fallbackDamage ??= new Damage(this.world));

@@ -18,7 +18,7 @@ import { isLiveInfected } from '../../core/liveInfected';
 /** Calm followers track the courier's own (already limited) pace closely. */
 const followerTracking = { acceleration: 12, jerk: 300, omega: 20 } as const;
 // Keep the calm party responsive without overshooting its moving slots.
-// L5 (G-13/L5-08): the courier turns at 36 m/s²; a 12 m/s² follower lost up to
+// L5: the courier turns at 36 m/s²; a 12 m/s² follower lost up to
 // 3 m of its slot in every street corner, which a 1.05x catch-up cannot win back.
 const l5FollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } as const;
 /** Mission catch-up/boarding keeps its authored response. Ordinary following retains
@@ -424,7 +424,7 @@ export function yieldsTo(e: EntitySnapshot): boolean {
   return e.id === 1 || (!e.companion && courierFollower(e));
 }
 
-/** r12-group: a resting follower records when it came to rest and, once settled, looks around
+/** A resting follower records when it came to rest and, once settled, looks around
  * (toward threats, the courier, a neighbour or a personal glance) instead of freezing in its last walking yaw. */
 function idleSurvivor(world: SimWorld, e: EntitySnapshot): void {
   const s = e.civilian!.survivor!,

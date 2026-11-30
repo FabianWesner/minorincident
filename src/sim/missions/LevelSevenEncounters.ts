@@ -230,7 +230,7 @@ export class LevelSevenEncounters {
     }
     return this.clearPoint(centre, radius);
   }
-  /** r42: Alpha slots in encounter order (opening street = Brute, 2nd street = Screamer, 4th street = Thrower, then the two final-corridor Alphas Brute + Thrower) take the shared L7 mix (Brute, Thrower, Screamer). */
+  /** Alpha slots in encounter order (opening street = Brute, 2nd street = Screamer, 4th street = Thrower, then the two final-corridor Alphas Brute + Thrower) take the shared L7 mix (Brute, Thrower, Screamer). */
   private alphaType(group: number, i: number) {
     const first = l7Encounters.firstStreetGroup,
       mix = alphaMixFor('L7');

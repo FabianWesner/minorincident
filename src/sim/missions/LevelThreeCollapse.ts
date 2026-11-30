@@ -470,7 +470,7 @@ export class LevelThreeCollapse {
             .sort((a, b) => dist(a, player) - dist(b, player));
         let pts = usable(sources, cover),
           coverEntry = cover;
-        // r2-l3 (L3-02): the six cover points sit a few metres from a courier who holds the yard. Once the horde around her
+        // The six cover points sit a few metres from a courier who holds the yard. Once the horde around her
         // stands on all of them, the remaining cover share of the wave never entered (high stationary: 90/100). After the
         // 2 s in-frame window the member uses its own street direction instead, still off screen.
         if (!pts.length && cover && !retreating && !doors.length && tick - q.at >= ticks(2)) {
@@ -889,7 +889,7 @@ export class LevelThreeCollapse {
     }
     w.infected!.rush(id, goal, w.tick + ticks(l3.finale.chaseS));
   }
-  /** r42: the route Alphas. Admitted out of view ahead of the courier on her street (retried every call until the point is unseen), then pressed at her. */
+  /** The route Alphas. Admitted out of view ahead of the courier on her street (retried every call until the point is unseen), then pressed at her. */
   private alphas(): void {
     const { world } = this.mission,
       s = this.s,
@@ -1041,7 +1041,7 @@ export class LevelThreeCollapse {
     s.pressureAt = tick;
     const [b0, b1] = l3.density.pressure.behindM,
       rng = new Rng(world.seed, `l3-pressure:${tick}`);
-    // r2-l3 (L3-10): admission (emergePending) refuses a pressure door closer than 15 m to the courier. A door inside the
+    // Admission (emergePending) refuses a pressure door closer than 15 m to the courier. A door inside the
     // band behind the line but within 15 m of a courier who stepped back held its share of the batch for the whole window.
     const doors = this.doors().filter(
       d => d.x <= s.furthest - b0 && d.x >= s.furthest - b1 && ai.director.offscreen(d) && dist(d, p) >= b0,

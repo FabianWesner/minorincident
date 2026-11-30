@@ -544,7 +544,7 @@ export class SimWorld implements Lifecycle {
       this.events.on('sim.tick', () => this.destruction?.update(), TickSlot.destruction);
     }
     if (composition.id === 'L10') {
-      // s213: one reusable ride for the evac road trial; s212 owns later route placements.
+      // One reusable ride for the evac road trial; s212 owns later route placements.
       if (![...this.entities.iterate()].some(e => e.bicycle)) this.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
       installMegaPursuit(this, { route: curePursuitRoute });
       const d = districts.districts.find(d => d.id === 'D-CURE');
@@ -835,7 +835,7 @@ export class SimWorld implements Lifecycle {
     this.solids.wrote(entity, 'combat.knockback');
     const distance = this.combat!.query.clearDistance(entity.transform, direction, impulse + (entity.combat?.radius ?? 0.4));
     let move = Math.max(0, Math.min(impulse, distance - (entity.combat?.radius ?? 0.4)));
-    // r36-l8gates: sim barriers (arena/plaza gates, yard walls) are neither combat cover nor Rapier colliders. A one-tick
+    // Sim barriers (arena/plaza gates, yard walls) are neither combat cover nor Rapier colliders. A one-tick
     // shove (charge 3.2 m, zebra kick/elephant swipe 3 m, Alpha throw 6 m, blasts) moved the courier's capsule straight
     // past a 0.5 m gate and the commit only validated the clear far side. Sweep the real footprint against every static solid.
     if (entity.id === 1 && move > 0) move = Math.min(move, this.solids.sweep(entity, direction, move, actorRadius(entity), false, false));

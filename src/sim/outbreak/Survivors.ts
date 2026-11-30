@@ -99,7 +99,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const inCombat = followerInCombat(world, e);
   if (inCombat) delete s.corpseRoute;
   const stop = formationBack(slot);
-  // Outside combat a follower behind its slot closes at 1.05x (L5-08). Waiting
+  // Outside combat a follower behind its slot closes at 1.05x. Waiting
   // until it is past the 5 m band edge let the column hover on that edge at the
   // courier's own speed (equal pace never closes a gap).
   const catchingUp = !inCombat && speed > 0.2 && behind > stop + 0.8;
@@ -109,7 +109,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     // Calm escort travel tracks the moving formation slot: walk with the
     // courier's velocity plus a correction toward the slot. A follower ahead
     // of its slot eases off instead of standing until it is passed, and one
-    // behind it closes at no more than 1.05x the courier's speed (L5-08), so
+    // behind it closes at no more than 1.05x the courier's speed, so
     // the group does not lag a full braking distance after every start. In
     // combat the authored 3.8 m/s run and defensive slot below apply. The
     // perceived pace rides through a courier's momentary stops, and beside a
@@ -136,13 +136,13 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
         cap = paceSpeed * l5CatchUp(behind);
       // A follower left in front of a courier who turned back towards it steps
       // out of her lane on its own side at once; easing towards a slot across
-      // her line kept it pinned in front of her body for over a second (L5-08).
+      // her line kept it pinned in front of her body for over a second.
       const ownBehind = (p.x - me.x) * heading.x + (p.z - me.z) * heading.z,
         ownSide = (me.z - p.z) * heading.x - (me.x - p.x) * heading.z;
       const inLane = ownBehind < 1.2 && Math.abs(ownSide) < 0.9;
       // A follower ahead of its slot (left beside her at a stop) drops back twice as briskly,
       // but only near her (within 2.2 m) or in her lane: inside the band it keeps at least
-      // 0.95x her pace, so a small slot error never reads as a slow follower (G-13).
+      // 0.95x her pace, so a small slot error never reads as a slow follower.
       const ahead = ex * heading.x + ez * heading.z;
       const along = Math.max(
         ahead < 0 && ownBehind > 2.2 && !inLane ? paceSpeed * 0.95 : 0,

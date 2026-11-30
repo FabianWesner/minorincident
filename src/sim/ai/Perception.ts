@@ -327,7 +327,7 @@ export class Perception {
     for (const h of this.humans.within(e.transform, this.rangeM)) {
       if (h.id === ignoreId) continue;
       const isCurrent = h.id === currentId;
-      // r31-aggro: whoever just shot this infected is known to it for the provocation window, whatever its facing (it turns toward her).
+      // Whoever just shot this infected is known to it for the provocation window, whatever its facing (it turns toward her).
       const shooter = h.id === focus && e.infected?.provoked?.id === h.id;
       if (!shooter && !(isCurrent ? this.tracks(e, h.position, h.id) : this.notices(e, h.position, h.id))) continue;
       // The L6 escort must remain the threat's centre of gravity: treating the courier as

@@ -21,7 +21,7 @@ import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier, Vec2 } f
 import { ticks } from '../../core/maths';
 
 const civ = l1v2.civilians;
-/** PO Q-159: a sheltering or hiding person cowers only while a live infected is this close (metres). */
+/** A sheltering or hiding person cowers only while a live infected is this close (metres). */
 const cowerThreatM = 15;
 /** Seconds of each transformation phase except collapse, which takes the rest of the 3.0 +/- 0.5 s (section 5.7). */
 const phaseS = { stagger: 0.5, eyes: 0.7, rise: 0.6 } as const;
@@ -501,7 +501,7 @@ export class Outbreak {
     const c = e.civilian!;
     if (c.state === 'grabbed' && state !== 'grabbed') this.world.npcs!.civilians.release(c.attacker);
     if (state !== 'calm' && state !== 'alarmed') leaveSeat(e);
-    // PO Q-159: a sheltering cower ends when the person runs again.
+    // A sheltering cower ends when the person runs again.
     if (state !== 'calm' && c.story?.clip === 'npc-cower' && !c.survivor) c.story = null;
     if (state === 'finished') e.health.current = 0;
     c.state = state;
@@ -721,7 +721,7 @@ export class Outbreak {
       c.scheduleStep = 0;
       c.activityUntil = 0;
       c.pauseUntil = 0;
-      // A person hiding from a gunfight crouches there, back to the fight (PO Q-159), while infected are close.
+      // A person hiding from a gunfight crouches there, back to the fight, while infected are close.
       if (h.cower && !c.ally && this.threatNear(e)) c.story = { clip: 'npc-cower', start: tick };
       return;
     }
@@ -847,7 +847,7 @@ export class Outbreak {
     c.path.length = 0;
     c.goal = -1;
     delete c.l1!.doorAt;
-    // PO Q-159: huddle facing the shelter (the doorway, the tent), back to the threat; the cower lasts only while infected are close (`shelterCower`).
+    // Huddle facing the shelter (the doorway, the tent), back to the threat; the cower lasts only while infected are close (`shelterCower`).
     const refuge = this.refuges.find(r => r.id === c.l1!.refuge),
       facing =
         refuge && Math.hypot(refuge.x - at.x, refuge.z - at.z) > 0.3

@@ -312,7 +312,7 @@ export interface L3State {
   wavesSpawned: number;
   /** Corridor population: segments populated, the planned emergences (with their first visible point for the audit) and ids. */
   populated: boolean[];
-  /** r42: authored Alpha encounters on the route (spawn tick per entry, 0 = not yet) and their entity ids. */ alphaAt?: number[];
+  /** Authored Alpha encounters on the route (spawn tick per entry, 0 = not yet) and their entity ids. */ alphaAt?: number[];
   alphaIds?: number[];
   pending: {
     id: number;
@@ -667,7 +667,7 @@ export interface L6State {
     closedAt: number;
     hold: number;
     passed?: boolean;
-    /** Q-305: the courier clicked the gate; she closes it on arrival without E. */ requested?: boolean;
+    /** The courier clicked the gate; she closes it on arrival without E. */ requested?: boolean;
   }[];
   /** Current service gate interaction target; independent of the fixed objective ring. */
   gateTargetId?: number | null;
