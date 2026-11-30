@@ -12,43 +12,71 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { emptyInput } from '../../src/input/InputFrame';
-import { stateHash } from '../../src/sim/world/stateHash';
+import { createHash } from 'node:crypto';
+import { canonicalJson, stateHash } from '../../src/sim/world/stateHash';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
 import { loadLevel, runLevel, type RunnerLevel } from './levels';
 
-type Row = { tick: number; hash: string };
-type Case = { level: RunnerLevel; tier: 'high' | 'low'; input: 'empty' | 'complete'; rows: Row[]; outcome?: string };
+type Row = { tick: number; hash: string; full?: string };
+type Input = 'empty' | 'complete' | 'retry';
+type Case = { level: RunnerLevel; tier: 'high' | 'low'; input: Input; rows: Row[]; outcome?: string };
 
-const { values } = parseArgs({ options: {
-  levels: { type: 'string', default: 'L1,L2,L3,L4,L5,L6,L7,L8,L9,L10' },
-  tiers: { type: 'string', default: 'high,low' },
-  inputs: { type: 'string', default: 'empty,complete' },
-  ticks: { type: 'string', default: '1800' },
-  seconds: { type: 'string', default: '240' },
-  every: { type: 'string', default: '120' },
-  seed: { type: 'string', default: '1' },
-  out: { type: 'string' },
-  compare: { type: 'string' },
-} });
+const { values } = parseArgs({
+  options: {
+    levels: { type: 'string', default: 'L1,L2,L3,L4,L5,L6,L7,L8,L9,L10' },
+    tiers: { type: 'string', default: 'high,low' },
+    inputs: { type: 'string', default: 'empty,complete,retry' },
+    'retry-at': { type: 'string', default: '3000' },
+    ticks: { type: 'string', default: '1800' },
+    seconds: { type: 'string', default: '240' },
+    every: { type: 'string', default: '120' },
+    seed: { type: 'string', default: '1' },
+    out: { type: 'string' },
+    compare: { type: 'string' },
+  },
+});
 
-const every = Number(values.every), seed = Number(values.seed);
-const sample = (world: SimWorld, rows: Row[]) => { if (world.tick % every === 0) rows.push({ tick: world.tick, hash: stateHash(world.getState()) }); };
+const every = Number(values.every),
+  seed = Number(values.seed);
+/** stateHash covers the core state; `full` digests every getState() key (level controllers, AI, pursuit) as well. */
+const row = (world: SimWorld): Row => {
+  const state = world.getState();
+  return { tick: world.tick, hash: stateHash(state), full: createHash('sha256').update(canonicalJson(state)).digest('hex').slice(0, 16) };
+};
+const sample = (world: SimWorld, rows: Row[]) => {
+  if (world.tick % every === 0) rows.push(row(world));
+};
 
-async function runCase(level: RunnerLevel, tier: 'high' | 'low', input: 'empty' | 'complete'): Promise<Case> {
+async function runCase(level: RunnerLevel, tier: 'high' | 'low', input: Input): Promise<Case> {
   const rows: Row[] = [];
   if (input === 'empty') {
     const world = await loadLevel(level, seed, undefined, 0, { quality: tier });
     try {
-      rows.push({ tick: world.tick, hash: stateHash(world.getState()) });
-      for (let i = 0; i < Number(values.ticks); i++) { world.applyInput(emptyInput(), 'keyboard'); world.update(); sample(world, rows); }
-    } finally { world.dispose(); }
+      rows.push(row(world));
+      for (let i = 0; i < Number(values.ticks); i++) {
+        world.applyInput(emptyInput(), 'keyboard');
+        world.update();
+        sample(world, rows);
+      }
+    } finally {
+      world.dispose();
+    }
     return { level, tier, input, rows };
   }
   const report = await runLevel(level, 'complete', seed, Number(values.seconds), undefined, undefined, undefined, 0, {
     quality: tier,
     beforeBegin(world) {
       const update = world.update.bind(world);
-      world.update = (...args) => { update(...args); sample(world, rows); };
+      // retry: the courier dies once at --retry-at, so checkpoint restore / respawn paths are covered.
+      const retryAt = input === 'retry' ? Number(values['retry-at']) : -1;
+      world.update = (...args) => {
+        update(...args);
+        if (world.tick === retryAt) {
+          const player = world.entities.get(1);
+          if (player) player.health.current = 0;
+        }
+        sample(world, rows);
+      };
     },
   });
   return { level, tier, input, rows, outcome: report.outcome };
@@ -57,11 +85,13 @@ async function runCase(level: RunnerLevel, tier: 'high' | 'low', input: 'empty' 
 const cases: Case[] = [];
 for (const level of values.levels!.split(',') as RunnerLevel[])
   for (const tier of values.tiers!.split(',') as ('high' | 'low')[])
-    for (const input of values.inputs!.split(',') as ('empty' | 'complete')[]) {
+    for (const input of values.inputs!.split(',') as Input[]) {
       const started = Date.now();
       const c = await runCase(level, tier, input);
       cases.push(c);
-      console.log(`[fingerprint] ${level} ${tier} ${input}: ${c.rows.length} samples, last tick ${c.rows.at(-1)?.tick}${c.outcome ? `, ${c.outcome}` : ''} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+      console.log(
+        `[fingerprint] ${level} ${tier} ${input}: ${c.rows.length} samples, last tick ${c.rows.at(-1)?.tick}${c.outcome ? `, ${c.outcome}` : ''} (${((Date.now() - started) / 1000).toFixed(1)} s)`,
+      );
     }
 
 if (values.out) {
@@ -72,15 +102,30 @@ if (values.out) {
 
 if (values.compare) {
   const base = JSON.parse(readFileSync(values.compare, 'utf8')) as { cases: Case[] };
-  let diverged = 0, compared = 0;
+  let diverged = 0,
+    compared = 0;
   for (const c of cases) {
     const b = base.cases.find(x => x.level === c.level && x.tier === c.tier && x.input === c.input);
-    if (!b) { console.log(`[fingerprint] ${c.level} ${c.tier} ${c.input}: no baseline case`); diverged++; continue; }
+    if (!b) {
+      console.log(`[fingerprint] ${c.level} ${c.tier} ${c.input}: no baseline case`);
+      diverged++;
+      continue;
+    }
     compared++;
     const expected = new Map(b.rows.map(r => [r.tick, r.hash]));
-    const first = c.rows.find(r => expected.has(r.tick) && expected.get(r.tick) !== r.hash);
+    const expectedFull = new Map(b.rows.map(r => [r.tick, r.full]));
+    const first = c.rows.find(
+      r =>
+        (expected.has(r.tick) && expected.get(r.tick) !== r.hash) ||
+        (expectedFull.get(r.tick) !== undefined && expectedFull.get(r.tick) !== r.full),
+    );
     const lengthDiff = b.rows.length !== c.rows.length;
-    if (first || lengthDiff) { diverged++; console.log(`[fingerprint] DIVERGED ${c.level} ${c.tier} ${c.input}: first tick ${first?.tick ?? 'length'} (${b.rows.length} vs ${c.rows.length} samples)`); }
+    if (first || lengthDiff) {
+      diverged++;
+      console.log(
+        `[fingerprint] DIVERGED ${c.level} ${c.tier} ${c.input}: first tick ${first?.tick ?? 'length'} (${b.rows.length} vs ${c.rows.length} samples)`,
+      );
+    }
   }
   console.log(`[fingerprint] ${compared - diverged}/${cases.length} cases identical`);
   if (diverged) process.exitCode = 1;
