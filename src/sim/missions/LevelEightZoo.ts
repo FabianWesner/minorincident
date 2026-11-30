@@ -1004,13 +1004,26 @@ export class LevelEightZoo {
     }
     // A blocked outside slot must never fall back to the courier inside the
     // cage. Search nearby clear ground on the outside of this encounter.
-    if (waitingOutside && stage && !w.infected!.nav.clear(goal.x, goal.z, .35)) {
-      const original = { ...goal };
-      for (let radius = 1; radius <= 8 && !w.infected!.nav.clear(goal.x, goal.z, .35); radius++) {
-        for (let i = 0; i < 16; i++) {
-          const angle = i * Math.PI / 8, candidate = { x: original.x + Math.cos(angle) * radius, z: original.z + Math.sin(angle) * radius };
-          if (!inRect(candidate, stage.zone) && w.infected!.nav.clear(candidate.x, candidate.z, .35)) { Object.assign(goal, candidate); break; }
+    // PO 2026-11-30 ("in the primate cage some are just standing outside"): the rear rows of a full roster (slots 15+, 4-5 rows
+    // back) landed beyond the corridor fence west of the primate gate (x -29.2: clear ground, but in the next lane), so three
+    // survivors walked an 880-cell detour through the pond during the fight and were 50-70 m behind when it cleared. A wait
+    // spot must also be in direct reach of the ground in front of the gate; otherwise the nearest such spot is used (cached).
+    if (waitingOutside && stage && gate) {
+      const key = `${stage.id}:${slot}`, cached = this.waitSlots.get(e.id);
+      if (cached?.key === key) Object.assign(goal, cached.at);
+      else {
+        const nav = w.infected!.nav, ox = gate.x - (stage.zone.x0 + stage.zone.x1) / 2, oz = gate.z - (stage.zone.z0 + stage.zone.z1) / 2, ol = Math.hypot(ox, oz) || 1;
+        const front = { x: gate.x + ox / ol * 1.6, z: gate.z + oz / ol * 1.6 };
+        const usable = (q: Point) => !inRect(q, stage.zone) && nav.clear(q.x, q.z, .35) && nav.visible(front, q, .35);
+        if (!usable(goal)) {
+          const original = { ...goal };
+          search: for (let radius = 1; radius <= 8; radius++) for (let i = 0; i < 16; i++) {
+            const angle = i * Math.PI / 8, candidate = { x: original.x + Math.cos(angle) * radius, z: original.z + Math.sin(angle) * radius };
+            if (usable(candidate)) { Object.assign(goal, candidate); break search; }
+          }
+          if (!usable(goal)) Object.assign(goal, front);
         }
+        this.waitSlots.set(e.id, { key, at: { x: goal.x, z: goal.z } });
       }
     }
     let target = boarding ? door : w.infected!.nav.clear(goal.x, goal.z, .35) ? goal : waitingOutside ? e.transform : p.transform;
@@ -1070,7 +1083,7 @@ export class LevelEightZoo {
       // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
       // gives up on the zoo's long cell detours: the straggler then stood still for the rest of the level.
       const separated = this.breached && !boarding && gap > 10;
-      if (separated) this.unjamEscort(e);
+      if (separated) this.unjamEscort(e, target);
       if (!boarding || !this.approachBoardingSpot(e, target, speed)) w.npcs!.move(e, target, speed, c, boarding ? .2 : 0, separated ? 16000 : 2400, separated ? this.followerNav() : undefined);
     }
     if (c.ally && !boarding) {
@@ -1083,17 +1096,27 @@ export class LevelEightZoo {
    * the east service-lane corner while the courier walked on). Like the APC queue's unjam, a separated follower that made
    * no 0.25 m progress for 1.5 s steps at most 1 m along its own nav route to a physically clear spot. */
   private readonly escortProgress = new Map<number, { x: number; z: number; tick: number }>();
-  private unjamEscort(e: EntitySnapshot): void {
+  /** Reachable arena wait spot per follower (key = stage:slot); transient like escortProgress. */
+  private readonly waitSlots = new Map<number, { key: string; at: Point }>();
+  private unjamEscort(e: EntitySnapshot, target: Point): void {
     const w = this.w, p = e.transform, seen = this.escortProgress.get(e.id), c = e.civilian!;
     if (!seen || w.tick < seen.tick || Math.hypot(p.x - seen.x, p.z - seen.z) > .25) { this.escortProgress.set(e.id, { x: p.x, z: p.z, tick: w.tick }); return; }
     if (w.tick - seen.tick < 90) return;
-    const nav = this.followerNav(), cell = c.path?.[Math.min(c.path.length - 1, (c.pathIndex ?? 0) + 2)];
-    if (cell === undefined || cell < 0) return;
-    const to = { x: nav.x(cell), z: nav.z(cell) }, d = distance(p, to);
-    if (d < .3 || !nav.visible(p, to, actorRadius(e))) return;
-    const step = Math.min(1, d);
-    if (w.solids.relocate(e, { x: p.x + (to.x - p.x) / d * step, y: p.y, z: p.z + (to.z - p.z) / d * step }, 'l8.escort-unjam', .4, false))
-      this.escortProgress.set(e.id, { x: e.transform.x, z: e.transform.z, tick: w.tick });
+    // G-13 (from lane l8-g13-stuck, 89f9f108): the route is empty whenever the current leg is directly visible (a corpse-detour
+    // leg or a short catch-up target), so the unjam used to bail out and a pressed cluster stood still for the rest of the level.
+    // Without a route cell, step toward the leg itself; when that spot is taken by another body, try the side steps around it.
+    const nav = this.followerNav(), cell = c.path?.length ? c.path[Math.min(c.path.length - 1, (c.pathIndex ?? 0) + 2)] : undefined;
+    const to = cell !== undefined && cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : target, d = distance(p, to);
+    if (d < .3) return;
+    const step = Math.min(1, d), radius = actorRadius(e), heading = Math.atan2(to.z - p.z, to.x - p.x);
+    for (const turn of [0, .5, -.5, 1, -1]) {
+      const angle = heading + turn, at = { x: p.x + Math.cos(angle) * step, z: p.z + Math.sin(angle) * step };
+      if (!nav.visible(p, at, radius)) continue;
+      if (w.solids.relocate(e, { x: at.x, y: p.y, z: at.z }, 'l8.escort-unjam', .4, false)) {
+        this.escortProgress.set(e.id, { x: e.transform.x, z: e.transform.z, tick: w.tick });
+        return;
+      }
+    }
   }
   /** The courier's recent walked line after the breach, newest last (transient, like the companion trail). */
   private readonly trail: Point[] = [];
