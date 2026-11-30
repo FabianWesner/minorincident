@@ -175,18 +175,50 @@ export function spawn(
   conversion = false,
 ): number {
   const l3Human = sys.world.scenario === 'L3' && (id === 'infected.runner' || id === 'infected.sprinter');
-  // Count successful emergences, including turned officers and civilians. Clothes do not determine chase speed.
-  if (l3Human) id = (sys.l3HumanSpawns + 1) % l3.infected.sprinterEvery === 0 ? 'infected.sprinter' : 'infected.runner';
-  // E32-AC08: no spawn may stand in for, or be drawn as, the player's corgi.
+  if (l3Human) id = l3HumanArchetype(sys);
+  // No spawn may stand in for, or be drawn as, the player's corgi.
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');
-  const def = infectedDef(id);
-  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset && (sys.world.scenario === 'L10' || opts.cureRegion)) {
-    if (!opts.cureRegion) throw new RangeError('L10 regular Alpha requires an authored cure region');
-    if (cureRegularAlphaCount(cureAlphaPopulation(sys.world), opts.cureRegion) >= cureAlphaCap(opts.cureRegion, sys.director.tier))
-      throw new Error('L10 regular Alpha region cap reached');
-  }
+  infectedDef(id); // throws on an unknown archetype before any other check
+  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset && (sys.world.scenario === 'L10' || opts.cureRegion))
+    l10CheckRegularAlpha(sys, opts.cureRegion);
   const perch = perchFor(sys, id, position, opts.perched);
   if (perch) position = perch;
+  checkSpawnSlot(sys, id, position, opts);
+  const entity = sys.pool.pop();
+  if (!entity) throw new Error('Infected pool exhausted');
+  if (l3Human) sys.l3HumanSpawns++;
+  entity.locomotion = motionResponse();
+  resetInfectedState(entity);
+  initRecord(sys, entity, id, position, perch, opts);
+  sys.world.entities.adopt(entity);
+  assignLook(sys, entity, id, position, opts);
+  sys.active.push(entity);
+  sys.world.spatial.set(entity.id, position.x, position.z);
+  sys.counters.reused++;
+  const requestedX = entity.transform.x,
+    requestedZ = entity.transform.z;
+  if (!conversion) sys.world.solids.admit(entity, 'infected.spawn', 4, !opts.offNav);
+  // A displaced chasing spawn reacquires from its admitted pose before its idle look-around turns it away.
+  if (
+    opts.state === 'chase' &&
+    entity.infected!.l1 &&
+    !entity.pendingAdmission &&
+    (entity.transform.x !== requestedX || entity.transform.z !== requestedZ)
+  )
+    perceive(sys, entity, entity.infected!, entity.infected!.l1);
+  return entity.id;
+}
+/** L3 counts successful human emergences (turned officers and civilians too): every Nth is a sprinter. */
+function l3HumanArchetype(sys: InfectedSystem): string {
+  return (sys.l3HumanSpawns + 1) % l3.infected.sprinterEvery === 0 ? 'infected.sprinter' : 'infected.runner';
+}
+/** L10 regular Alphas need an authored cure region with room under its cap. */
+function l10CheckRegularAlpha(sys: InfectedSystem, cureRegion: CureRegion | undefined): void {
+  if (!cureRegion) throw new RangeError('L10 regular Alpha requires an authored cure region');
+  if (cureRegularAlphaCount(cureAlphaPopulation(sys.world), cureRegion) >= cureAlphaCap(cureRegion, sys.director.tier))
+    throw new Error('L10 regular Alpha region cap reached');
+}
+function checkSpawnSlot(sys: InfectedSystem, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
   if (opts.yaw !== undefined && !Number.isFinite(opts.yaw)) throw new RangeError('Invalid infected facing');
   if (id === 'infected.crow' && opts.birds !== undefined && (!Number.isInteger(opts.birds) || opts.birds < 1 || opts.birds > 20))
     throw new RangeError('A flock contains 1–20 birds');
@@ -194,11 +226,17 @@ export function spawn(
   if (sys.director.count + weight > sys.director.cap) throw new Error('Infected concurrency cap reached');
   if (!Number.isFinite(position.x) || !Number.isFinite(position.z) || (!opts.offNav && sys.nav.cell(position.x, position.z) < 0))
     throw new RangeError('Infected spawn inside collider or outside grid');
-  const entity = sys.pool.pop();
-  if (!entity) throw new Error('Infected pool exhausted');
-  if (l3Human) sys.l3HumanSpawns++;
-  entity.locomotion = motionResponse();
-  resetInfectedState(entity);
+}
+/** Sets the archetype, health, pose, combat and brain fields of a freshly reset pool record. */
+function initRecord(
+  sys: InfectedSystem,
+  entity: EntitySnapshot,
+  id: string,
+  position: { x: number; y?: number; z: number },
+  perch: { y: number } | undefined,
+  opts: InfectedSpawn,
+): void {
+  const def = infectedDef(id);
   entity.archetype = id;
   const hp = def.hp * INFECTED_TOUGHNESS * (sys.world.scenario === 'L7' && id === 'infected.alpha' ? 1.5 : 1);
   entity.health.current = entity.health.max = hp;
@@ -271,7 +309,15 @@ export function spawn(
   if (id === 'infected.crow') entity.health.current = entity.health.max = entity.infected!.birds * INFECTED_TOUGHNESS;
   if (sys.l1 && def.special === 'lunge') initHumanBrain(sys, entity, opts.tier ?? l1SpeedTier(entity.infected!.variant));
   else delete entity.infected!.l1;
-  sys.world.entities.adopt(entity);
+}
+/** Alpha type, cure region and the visible model (dogs by seed, runners by the least crowded model nearby). */
+function assignLook(
+  sys: InfectedSystem,
+  entity: EntitySnapshot,
+  id: string,
+  position: { x: number; z: number },
+  opts: InfectedSpawn,
+): void {
   if (
     id === 'infected.alpha' &&
     opts.variant !== megaAlpha.asset &&
@@ -300,21 +346,6 @@ export function spawn(
       }
     entity.infected!.variant = leastCrowdedModel(regularInfectedModels, counts, entity.id);
   }
-  sys.active.push(entity);
-  sys.world.spatial.set(entity.id, position.x, position.z);
-  sys.counters.reused++;
-  const requestedX = entity.transform.x,
-    requestedZ = entity.transform.z;
-  if (!conversion) sys.world.solids.admit(entity, 'infected.spawn', 4, !opts.offNav);
-  // A displaced chasing spawn reacquires from its admitted pose before its idle look-around turns it away.
-  if (
-    opts.state === 'chase' &&
-    entity.infected!.l1 &&
-    !entity.pendingAdmission &&
-    (entity.transform.x !== requestedX || entity.transform.z !== requestedZ)
-  )
-    perceive(sys, entity, entity.infected!, entity.infected!.l1);
-  return entity.id;
 }
 export function release(sys: InfectedSystem, entity: EntitySnapshot): void {
   const index = sys.active.indexOf(entity);
