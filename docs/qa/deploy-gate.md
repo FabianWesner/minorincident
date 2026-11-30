@@ -13,25 +13,24 @@ npm run gate -- --skip threat,scene
 npm run gate -- --list                    # step ids
 ```
 
-| Step           | What                                                                                                                    | Where                 |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `typecheck`    | `tsc --noEmit` for `tsconfig.json` and `tsconfig.sim.json`                                                              | Mac                   |
-| `lint`         | ESLint over src, tests, tools, functions, configs; errors fail; writes `test-results/gate/eslint.json`                  | Mac                   |
-| `lint-ratchet` | per-rule warning counts against `tools/qa/lint-baseline.json`; a rising count fails (needs `lint`)                      | Mac                   |
-| `unit`         | `npm test` (engine/shared/tools Vitest, 240 s wall-time budget)                                                         | Hetzner, Mac fallback |
-| `interactions` | `tests/nightly/mission-interactions.test.ts`                                                                            | Hetzner               |
-| `build`        | `npm run build` (public build, QA-hook check); copied to `test-results/gate/dist-public`                                | Mac                   |
-| `smoke`        | `npm run test:smoke` with `SMOKE_PUBLIC_DIST` = the build above, so the public build is not built twice (needs `build`) | Mac, 1 GPU browser    |
-| `scene`        | `npm run scene:gate` (curated rows in `specs/scenes/gate-list.json`)                                                    | Mac, 1 GPU browser    |
-| `vehicle`      | `npm run qa:vehicle-motion`                                                                                             | Mac, 1 GPU browser    |
-| `threat`       | `qa:threat` in two shards + merge; also fails when any level's skilled route is not complete                            | Mac                   |
+| Step           | What                                                                                                                                                                                                                       | Where                 |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `typecheck`    | `tsc --noEmit` for `tsconfig.json` and `tsconfig.sim.json`                                                                                                                                                                 | Mac                   |
+| `lint`         | ESLint over src, tests, tools, functions, configs; errors fail; writes `test-results/gate/eslint.json`                                                                                                                     | Mac                   |
+| `lint-ratchet` | per-rule warning counts against `tools/qa/lint-baseline.json`; a rising count fails (needs `lint`)                                                                                                                         | Mac                   |
+| `unit`         | `npm test` (engine/shared/tools Vitest, 240 s wall-time budget)                                                                                                                                                            | Hetzner, Mac fallback |
+| `interactions` | `tests/nightly/mission-interactions.test.ts`                                                                                                                                                                               | Hetzner               |
+| `build`        | `npm run build` (public build, QA-hook check); copied to `test-results/gate/dist-public`                                                                                                                                   | Mac                   |
+| `smoke`        | `npm run test:smoke` with `SMOKE_PUBLIC_DIST` = the build above, so the public build is not built twice (needs `build`)                                                                                                    | Mac, 1 GPU browser    |
+| `scene`        | `npm run scene:gate`: curated rows in `specs/scenes/gate-list.json`, then `qa:vehicle-motion` (vehicle-contact fixtures) and `qa:vehicle-campaign-motion` (native L9/L7/L4 windows); ~10 min idle, ~28 min under lane load | Mac, 1 GPU browser    |
+| `threat`       | `qa:threat` in two shards + merge; also fails when any level's skilled route is not complete                                                                                                                               | Mac                   |
 
-Phase 1 runs the static steps, `unit` and `interactions` in parallel (the last two on the runners); phase 2 runs the browser steps one after another next to the threat audit. Ports: `GATE_PORT_BASE` (default 4860; smoke +1, scene +2, vehicle +3).
+Phase 1 runs the static steps, `unit` and `interactions` in parallel (the last two on the runners); phase 2 runs the browser steps one after another next to the threat audit. Ports: `GATE_PORT_BASE` (default 4860; smoke +1, scene +2).
 
 **Flake policy.** A failing step is retried once automatically only when its log shows a known transient signature; the retry and the matched text are recorded in the step's `note` and `attempts`. Anything else fails at once.
 
 - `smoke`: closed browser/context, failed browser launch, refused preview connection, tests failing in 0-1 ms (stale browser pool), or the 240 s smoke budget overrun under load.
-- `scene`, `vehicle`: `Execution context was destroyed` (navigation race in the Scene Lab client), closed browser/context, refused connection.
+- `scene`: `Execution context was destroyed` (navigation race in the Scene Lab client), closed browser/context, refused connection.
 - `unit`: when the remote run ends without a Vitest verdict (runner timeout, queue or SSH failure; no `FAIL`/`AssertionError`/failed counts), the suite runs once locally instead. A real test failure is never retried.
 - Timing assertions are not functional gates: the 200 ms frame limit runs in the perf window (`tools/perf/frame-hitch.ts`).
 

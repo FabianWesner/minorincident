@@ -118,19 +118,11 @@ const steps: Step[] = [
   },
   {
     id: 'scene',
-    what: 'npm run scene:gate (curated Scene Lab rows)',
-    phase: 2,
-    lane: 'browser',
-    flake: /Execution context was destroyed/,
-    commands: () => [{ label: 'scene:gate', cmd: ['npm', 'run', 'scene:gate'], env: { SCENE_PORT: String(port + 2) } }],
-  },
-  {
-    id: 'vehicle',
-    what: 'npm run qa:vehicle-motion',
+    what: 'npm run scene:gate (curated Scene Lab rows, then qa:vehicle-motion and the native L9/L7/L4 vehicle motion)',
     phase: 2,
     lane: 'browser',
     flake: /Execution context was destroyed|Target page, context or browser has been closed|ECONNREFUSED/,
-    commands: () => [{ label: 'vehicle motion', cmd: ['npm', 'run', 'qa:vehicle-motion'], env: { SCENE_PORT: String(port + 3) } }],
+    commands: () => [{ label: 'scene:gate', cmd: ['npm', 'run', 'scene:gate'], env: { SCENE_PORT: String(port + 2) } }],
   },
   {
     id: 'threat',
