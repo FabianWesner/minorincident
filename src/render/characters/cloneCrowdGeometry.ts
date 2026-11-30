@@ -9,7 +9,9 @@ export function cloneCrowdGeometry(source: BufferGeometry): BufferGeometry {
   clone.name = source.name;
   const attribute = (a: BufferAttribute) => {
     const copy = new BufferAttribute(a.array, a.itemSize, a.normalized);
-    copy.name = a.name; copy.setUsage(a.usage); copy.gpuType = a.gpuType;
+    copy.name = a.name;
+    copy.setUsage(a.usage);
+    copy.gpuType = a.gpuType;
     return copy;
   };
   if (source.index) clone.setIndex(attribute(source.index));
@@ -20,7 +22,7 @@ export function cloneCrowdGeometry(source: BufferGeometry): BufferGeometry {
   }
   for (const name of ['position', 'normal', 'color'] as const) {
     const channels = source.morphAttributes[name];
-    if (channels) clone.morphAttributes[name] = channels.map(a => 'data' in a ? a.clone() : attribute(a));
+    if (channels) clone.morphAttributes[name] = channels.map(a => ('data' in a ? a.clone() : attribute(a)));
   }
   clone.morphTargetsRelative = source.morphTargetsRelative;
   for (const group of source.groups) clone.addGroup(group.start, group.count, group.materialIndex);

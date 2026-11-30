@@ -9,7 +9,9 @@ export function updateWorldTranslation(root: Object3D): void {
 }
 
 function refresh(node: Object3D): void {
-  const p = node.parent!.matrixWorld.elements, local = node.matrix.elements, world = node.matrixWorld.elements;
+  const p = node.parent!.matrixWorld.elements,
+    local = node.matrix.elements,
+    world = node.matrixWorld.elements;
   world[12] = p[0] * local[12] + p[4] * local[13] + p[8] * local[14] + p[12] * local[15];
   world[13] = p[1] * local[12] + p[5] * local[13] + p[9] * local[14] + p[13] * local[15];
   world[14] = p[2] * local[12] + p[6] * local[13] + p[10] * local[14] + p[14] * local[15];

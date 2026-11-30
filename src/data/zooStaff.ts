@@ -4,7 +4,13 @@
  */
 import { l1Pedestrians } from './npcs';
 
-export interface ZooStaffLook { role: 'zookeeper' | 'vet' | 'groundskeeper'; model: string; tint: string; accessories: string[]; handProp: string }
+export interface ZooStaffLook {
+  role: 'zookeeper' | 'vet' | 'groundskeeper';
+  model: string;
+  tint: string;
+  accessories: string[];
+  handProp: string;
+}
 
 export const zooStaff = {
   /** Uniform greens: absent from `l1Pedestrians.shirts`, so staff read as staff next to visitors. */
@@ -29,6 +35,6 @@ export function zooStaffLook(index: number): ZooStaffLook {
   };
 }
 
-
 /** Every staff base model is a shipped civilian model. */
-export const zooStaffModelsAreCivilianBases = (): boolean => zooStaff.models.every(m => (l1Pedestrians.models as readonly string[]).includes(m));
+export const zooStaffModelsAreCivilianBases = (): boolean =>
+  zooStaff.models.every(m => (l1Pedestrians.models as readonly string[]).includes(m));

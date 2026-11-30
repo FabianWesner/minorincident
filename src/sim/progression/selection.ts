@@ -10,15 +10,20 @@ export function heldAction(state: LoadoutState): string {
 }
 
 export function logSelectionFallback(from: string, to: string, reason: string): void {
-  (globalThis as { console?: { info(message: string): void } }).console?.info(`[campaign] selected action ${from} unavailable (${reason}); falling back to ${to}`);
+  (globalThis as { console?: { info(message: string): void } }).console?.info(
+    `[campaign] selected action ${from} unavailable (${reason}); falling back to ${to}`,
+  );
 }
 
 /** Restore indices directly: selecting a boundary loadout must not spend ammo or start a swap cooldown. */
 export function restoreSelectedAction(loadout: Loadout, save: CampaignSave): string {
   const previous = save.selectedAction;
-  const entries = (['LEFT', 'RIGHT'] as const).flatMap(side => loadout.state[side].rack.map((slot, index) => ({ side, index, id: slot.id })));
+  const entries = (['LEFT', 'RIGHT'] as const).flatMap(side =>
+    loadout.state[side].rack.map((slot, index) => ({ side, index, id: slot.id })),
+  );
   const usable = (entry: { side: Side; index: number }) => loadout.hasAmmo(loadout.state[entry.side].rack[entry.index]);
-  let entry: { side: Side; index: number; id: string } | undefined = previous && previous !== 'ability.corgi-lure' ? entries.find(e => e.id === previous && usable(e)) : undefined;
+  let entry: { side: Side; index: number; id: string } | undefined =
+    previous && previous !== 'ability.corgi-lure' ? entries.find(e => e.id === previous && usable(e)) : undefined;
   if (!entry) {
     const priority = (id: string): number => {
       const def = action(id);
@@ -29,12 +34,15 @@ export function restoreSelectedAction(loadout: Loadout, save: CampaignSave): str
       if (id === 'weapon.fists' || id === 'weapon.kick') return 4;
       return 3;
     };
-    entry = entries.filter(e => usable(e) && save.ownedActions.includes(e.id) && action(e.id).category !== 'ability')
-      .sort((a, b) => priority(a.id) - priority(b.id)
-        || (weaponFallbackPriority(b.id) ?? -1) - (weaponFallbackPriority(a.id) ?? -1)
-        || action(b.id).tier - action(a.id).tier
-        || a.id.localeCompare(b.id))[0]
-      ?? { side: 'LEFT', index: -1, id: 'weapon.fists' };
+    entry = entries
+      .filter(e => usable(e) && save.ownedActions.includes(e.id) && action(e.id).category !== 'ability')
+      .sort(
+        (a, b) =>
+          priority(a.id) - priority(b.id) ||
+          (weaponFallbackPriority(b.id) ?? -1) - (weaponFallbackPriority(a.id) ?? -1) ||
+          action(b.id).tier - action(a.id).tier ||
+          a.id.localeCompare(b.id),
+      )[0] ?? { side: 'LEFT', index: -1, id: 'weapon.fists' };
     if (previous) logSelectionFallback(previous, entry.id, entries.some(e => e.id === previous) ? 'empty' : 'not in destination rack');
   }
   loadout.state.selectedSide = entry.side;

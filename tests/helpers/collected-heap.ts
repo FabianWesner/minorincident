@@ -14,6 +14,14 @@ export async function collectedHeap(page: Page, context: BrowserContext) {
     }
     const audit = await cdp.send('Runtime.getHeapUsage');
     const legacyHeapAfterCollection = await page.evaluate(() => window.__SS__!.perf().heapBytes ?? null);
-    return { heapMB: audit.usedSize / 1_000_000, heapAudit: audit, heapBeforeCollection, legacyHeapBeforeCollection, legacyHeapAfterCollection };
-  } finally { await cdp.detach(); }
+    return {
+      heapMB: audit.usedSize / 1_000_000,
+      heapAudit: audit,
+      heapBeforeCollection,
+      legacyHeapBeforeCollection,
+      legacyHeapAfterCollection,
+    };
+  } finally {
+    await cdp.detach();
+  }
 }

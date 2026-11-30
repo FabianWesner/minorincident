@@ -15,8 +15,10 @@ export const alphaLookAssets: readonly string[] = Object.values(alphaLooks).flat
 /** Index of the entity's look among `count` looks (murmur3 finalizer, so neighbouring small ids spread over every look). */
 export function alphaLookIndex(entityId: number, count: number): number {
   let h = (entityId + 1) | 0;
-  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
-  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
   h ^= h >>> 16;
   return (h >>> 0) % count;
 }

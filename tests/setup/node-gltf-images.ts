@@ -7,6 +7,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const marked = new WeakSet<GLTFLoader>();
 const parse = GLTFLoader.prototype.parse;
 GLTFLoader.prototype.parse = function (this: GLTFLoader, ...args: Parameters<GLTFLoader['parse']>) {
-  if (!marked.has(this)) { marked.add(this); this.register(() => ({ name: 'node_test_images', loadTexture: () => Promise.resolve(new Texture()) }) as never); }
+  if (!marked.has(this)) {
+    marked.add(this);
+    this.register(() => ({ name: 'node_test_images', loadTexture: () => Promise.resolve(new Texture()) }) as never);
+  }
   return parse.apply(this, args);
 };

@@ -25,9 +25,11 @@ export function fitCivilianHeight(root: Group, model: string): void {
   // q249 bakes the head edit into the mesh, but preserves authored body scale
   // in this marker. It must not disable the standing-frame fit: that fit is
   // what keeps older 1.4 m exports at adult height after the bake.
-  const bounds = new Box3().setFromObject(root.getObjectByName('skin_body') ?? root), height = bounds.max.y - bounds.min.y;
+  const bounds = new Box3().setFromObject(root.getObjectByName('skin_body') ?? root),
+    height = bounds.max.y - bounds.min.y;
   const target = civilianHeight(model);
-  if (height > 0 && Math.abs(height / target - 1) > .005) {
-    root.scale.multiplyScalar(target / height); root.updateMatrixWorld(true);
+  if (height > 0 && Math.abs(height / target - 1) > 0.005) {
+    root.scale.multiplyScalar(target / height);
+    root.updateMatrixWorld(true);
   }
 }

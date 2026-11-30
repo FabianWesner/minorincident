@@ -27,11 +27,23 @@ export interface SceneSpec {
   /** Production L6 shelter and gate with the collected equipment. */
   l6Subway?: 'pickup' | 'lamp' | 'gate' | 'entry' | 'hatch' | 'retreat';
   /** Production L5 discovery/follower controller, with named prior finds restored before the shot. */
-  l5Aftermath?: { found: string[]; /** Initial HP for injured-follower/medicine QA. */ health?: Record<string, number>; alphaAt?: Point; metroIngress?: boolean };
+  l5Aftermath?: {
+    found: string[];
+    /** Initial HP for injured-follower/medicine QA. */ health?: Record<string, number>;
+    alphaAt?: Point;
+    metroIngress?: boolean;
+  };
   /** One R1–R6 production encounter, with the quality tier's authored crowd. */
   cureEncounter?: string;
   /** Production L10 graph/preset at a region checkpoint; fixture anchors stay on its existing slab. */
-  cureProgression?: { checkpoint?: string; authored?: boolean; /** Precharged fixture still needs an explicit release interaction. */ releaseReady?: boolean; /** Restored active hold for exact boundary samples. */ chargeActive?: boolean; /** Release-relative fixture clock for ending frame sequences. */ epilogueElapsed?: number; anchors?: Record<string, Point> };
+  cureProgression?: {
+    checkpoint?: string;
+    authored?: boolean;
+    /** Precharged fixture still needs an explicit release interaction. */ releaseReady?: boolean;
+    /** Restored active hold for exact boundary samples. */ chargeActive?: boolean;
+    /** Release-relative fixture clock for ending frame sequences. */ epilogueElapsed?: number;
+    anchors?: Record<string, Point>;
+  };
   /** Use the production L7 formation for authored survivor actors, without starting the mission population. */
   l7Group?: boolean | 'start';
   /** With `l7Group`: the production L7 bus (set piece, blocker), boarding of the authored survivors and the departure shot. */
@@ -59,7 +71,15 @@ export interface SceneSpec {
   /** Depth of field as in L1 (default true). */
   dof?: boolean;
   /** Copy placements from a shipped district layout. Positions stay in district coordinates unless `recenter`. */
-  layout?: { level?: 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'L10'; district: DistrictId; bbox?: [Point, Point]; ids?: string[]; assets?: string[]; anchors?: string[]; recenter?: boolean };
+  layout?: {
+    level?: 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'L10';
+    district: DistrictId;
+    bbox?: [Point, Point];
+    ids?: string[];
+    assets?: string[];
+    anchors?: string[];
+    recenter?: boolean;
+  };
   props?: PropSpec[];
   actors?: ActorSpec[];
   vehicles?: VehicleSpec[];
@@ -79,9 +99,21 @@ export interface SceneSpec {
   /** Clipping report options: `ignore` pairs of placement ids or asset ids; `sameAsset` also checks chains of one
    * asset (fence/hedge runs share end posts by design, so they are skipped by default); `slackCm` (default 2) is how far
    * a bone's flesh radius may sink into a prop surface before it is reported. */
-  clipping?: { ignore?: [string, string][]; /** Tree crowns, bushes and hedges may overlap anything by design (trees rise behind houses, bushes stand in beds). */ ignoreFoliage?: boolean; sameAsset?: boolean; slackCm?: number };
+  clipping?: {
+    ignore?: [string, string][];
+    /** Tree crowns, bushes and hedges may overlap anything by design (trees rise behind houses, bushes stand in beds). */ ignoreFoliage?: boolean;
+    sameAsset?: boolean;
+    slackCm?: number;
+  };
   /** Navigation-contrast measurement (E31-AC16): route vs verge from `layouts/<district>/routes.json` or an explicit `route`; gated by `expect.navContrastMin`. */
-  contrast?: { district?: string; route?: [number, number][][]; halfWidthM?: number; vergeM?: number; stepM?: number; landmarks?: [number, number, number][] };
+  contrast?: {
+    district?: string;
+    route?: [number, number][][];
+    halfWidthM?: number;
+    vergeM?: number;
+    stepM?: number;
+    landmarks?: [number, number, number][];
+  };
   expect?: Expectations;
   /** Q-196 aim assist for the scene's courier (default `Default`); `metrics.aim` scores autoAim gun shots. */
   aimAssist?: import('../../sim/combat/AimAssist').AimAssistSetting;
@@ -89,9 +121,18 @@ export interface SceneSpec {
    * courier and HUD bars hidden). `whiteShareMax` bounds the share of pale, unsaturated body pixels (a hit-flash
    * or fallback-material white mass); `lumaRiseMax` bounds mean body brightness against frame 0; `hueDriftMaxDeg` bounds the saturation-weighted hue against frame 0 (the live
    * look), so a corpse keeps its own colours. Results in `metrics.json` `lookSamples`. */
-  look?: { whiteShareMax: number; hueDriftMaxDeg?: number; /** Max mean body luma / frame-0 (live) luma. */ lumaRiseMax?: number; minPixels?: number };
+  look?: {
+    whiteShareMax: number;
+    hueDriftMaxDeg?: number;
+    /** Max mean body luma / frame-0 (live) luma. */ lumaRiseMax?: number;
+    minPixels?: number;
+  };
   /** Canvas edge check for an isolated actor; normalized crop excludes HUD and other figures. */
-  edgeNoise?: { rect: [number, number, number, number]; extremeEdgeShareMax: number; /** Outline pixels per sqrt(area) of the drawn geometry ID mask; every sampled frame must stay under it. */ silhouetteRoughnessMax?: number };
+  edgeNoise?: {
+    rect: [number, number, number, number];
+    extremeEdgeShareMax: number;
+    /** Outline pixels per sqrt(area) of the drawn geometry ID mask; every sampled frame must stay under it. */ silhouetteRoughnessMax?: number;
+  };
   /** Luminance spread and distinct 5-bit RGB buckets per crop pixel in each named actor's projected body bounds. Used to detect flat-lit large animals. */
   flatSilhouette?: { actors: string[]; lumaStdMin: number; colourBucketShareMin: number };
   /** L1 beat 9 house emergence (HouseEmergence, the game's own code): from `frame` (default 30) `count` (default 3)
@@ -103,7 +144,11 @@ export interface SceneSpec {
   megaHud?: boolean;
   megaAlpha?: { id?: string; at: Point; route?: import('../../sim/ai/MegaPursuit').PursuitRoute | 'cure'; resident?: [Point, Point] };
   /** Exercise the shipped checkpoint closure rule with the scene's courier and live officer followers. */
-  crossingCrash?: { health: number; /** Keep the departure anchor and adopt the authored APC for full-route probes. */ driveFromStart?: boolean; handover?: boolean };
+  crossingCrash?: {
+    health: number;
+    /** Keep the departure anchor and adopt the authored APC for full-route probes. */ driveFromStart?: boolean;
+    handover?: boolean;
+  };
   armyBoom?: { x: number; z?: number; closed?: boolean };
   /** L2 Grove Market doors (kit.market-doors) with the layout `level: 'L2'`: closed, open, or opening at `openAtFrame`. */
   marketDoors?: { open?: boolean; openAtFrame?: number };
@@ -114,11 +159,37 @@ export interface SceneSpec {
   /** Show the real HUD panels in the screenshots (needs the game UI: run with `--query ui=1`). */
   hud?: boolean;
   minigun?: { at: [number, number] | [number, number, number]; yaw?: number };
-  emerge?: { house: string; count?: number; staggerS?: number | [number, number]; frame?: number; id?: string; /** Walk-out pace m/s (default the 1.25 m/s house stumble; the L1 lab staff run out at 5.3). */ speedMs?: number };
+  emerge?: {
+    house: string;
+    count?: number;
+    staggerS?: number | [number, number];
+    frame?: number;
+    id?: string;
+    /** Walk-out pace m/s (default the 1.25 m/s house stumble; the L1 lab staff run out at 5.3). */ speedMs?: number;
+  };
 }
-export interface PropSpec { decay?: string; powerGroup?: string; powered?: boolean; id?: string; asset: string; at: [number, number] | [number, number, number]; yaw?: number; /** Initial quaternion for a displaced pushable fixture. */ rotation?: [number, number, number, number]; scale?: number | [number, number, number]; tint?: string }
+export interface PropSpec {
+  decay?: string;
+  powerGroup?: string;
+  powered?: boolean;
+  id?: string;
+  asset: string;
+  at: [number, number] | [number, number, number];
+  yaw?: number;
+  /** Initial quaternion for a displaced pushable fixture. */ rotation?: [number, number, number, number];
+  scale?: number | [number, number, number];
+  tint?: string;
+}
 export type ActorKind = 'courier' | 'pedestrian' | 'infected' | 'corgi' | 'animal';
-export interface Look { model?: string; tint?: string; accessories?: string[]; handProp?: string | null; tier?: 'frail' | 'average' | 'athletic'; gearTier?: number; role?: string }
+export interface Look {
+  model?: string;
+  tint?: string;
+  accessories?: string[];
+  handProp?: string | null;
+  tier?: 'frail' | 'average' | 'athletic';
+  gearTier?: number;
+  role?: string;
+}
 export interface ActorSpec {
   /** Healthy generic dog on the shipped pet lifecycle (seeded coat). */
   pet?: 'dog';
@@ -147,10 +218,29 @@ export interface ActorSpec {
   loadout?: [string | string[], string | string[]];
   god?: boolean;
 }
-export interface VehicleSpec { /** E31: L9 floor policy (zero HP stays driveable at 60% speed, staged damage). `health` sets the durability. */ floor?: boolean; /** The courier drives it (active vehicle): `path` becomes her driving input; lamps, hull rim and aura as in play. */ driven?: boolean; health?: number; decay?: import('../../sim/vehicles/Vehicles').VehicleState['decay']; id?: string; asset: string; at: [number, number]; yaw?: number; path?: Point[]; panic?: boolean; /** Run the real passenger-ride driver, starting at an arc distance (fixture setup only). */ l2Ride?: { distanceM?: number; speedMs?: number } }
+export interface VehicleSpec {
+  /** E31: L9 floor policy (zero HP stays driveable at 60% speed, staged damage). `health` sets the durability. */ floor?: boolean;
+  /** The courier drives it (active vehicle): `path` becomes her driving input; lamps, hull rim and aura as in play. */ driven?: boolean;
+  health?: number;
+  decay?: import('../../sim/vehicles/Vehicles').VehicleState['decay'];
+  id?: string;
+  asset: string;
+  at: [number, number];
+  yaw?: number;
+  path?: Point[];
+  panic?: boolean;
+  /** Run the real passenger-ride driver, starting at an arc distance (fixture setup only). */ l2Ride?: {
+    distanceM?: number;
+    speedMs?: number;
+  };
+}
 /** Actor commands. Strings are shorthands: 'idle' | 'chase' | 'follow' | 'flee' | 'infect'. */
 export type Action =
-  | 'idle' | 'chase' | 'follow' | 'flee' | 'infect'
+  | 'idle'
+  | 'chase'
+  | 'follow'
+  | 'flee'
+  | 'infect'
   | { idle: true }
   | { walk: Point[]; loop?: boolean }
   | { run: Point[]; loop?: boolean }
@@ -161,8 +251,14 @@ export type Action =
   | { sit: string; seconds?: number }
   /** Water a flower placement (id, or nearest asset id): stand within 0.5 m of its footprint, face it, pour (MorningRoutines/Population rule). */
   | { water: string; seconds?: number }
-  | { routine: 'sit'|'treat'|'rest'|'talk'|'share' }
-  | { attack: string; seconds?: number; side?: 'LEFT' | 'RIGHT'; /** Simultaneous walking direction for firing-layer QA. */ move?: Point; /** Kept for older fixtures; firing always uses the WASD + mouse-aim facing. */ strafe?: boolean }
+  | { routine: 'sit' | 'treat' | 'rest' | 'talk' | 'share' }
+  | {
+      attack: string;
+      seconds?: number;
+      side?: 'LEFT' | 'RIGHT';
+      /** Simultaneous walking direction for firing-layer QA. */ move?: Point;
+      /** Kept for older fixtures; firing always uses the WASD + mouse-aim facing. */ strafe?: boolean;
+    }
   /** Courier: ordinary pointer-target aim without held fire, for pose blending QA. */
   | { aim: string; seconds?: number; move?: Point; strafe?: boolean }
   /** Courier: control the existing damage cheat for impact fixtures. */
@@ -173,30 +269,59 @@ export type Action =
   | { hit: { from?: string | Point; heavy?: boolean; amount?: number } }
   | { infect: { by?: string; instant?: boolean } }
   | { drive: { throttle: number; steer?: number; seconds?: number } }
-  | { boardCar: string } | { exitCar: string }
+  | { boardCar: string }
+  | { exitCar: string }
   | { mountBike: string }
   | { dismount: true }
   | { interact: true }
   /** Courier: man the mounted minigun (the real interact press), fire it at an actor or point for `seconds` (trigger held), leave it (the quick rocket dismount). */
-  | { mountGun: true } | { fireGun: { at?: string | Point; seconds?: number } } | { dismountGun: true }
+  | { mountGun: true }
+  | { fireGun: { at?: string | Point; seconds?: number } }
+  | { dismountGun: true }
   | { chase: string }
   /** Infected starts a real outbreak grab of this human (defence/rescue review). */
   | { grab: string }
   /** Deterministic shared scheduler command and retained corpse fixture. */
   | { special: import('../../data/infected').InfectedSpecialMove; target: string }
-  | { corpse: true; /** Ticks since death (default 120: settled); 0 plays the live death clip. */ ageTicks?: number; /** Exercise the fire death presentation. */ ash?: boolean }
+  | {
+      corpse: true;
+      /** Ticks since death (default 120: settled); 0 plays the live death clip. */ ageTicks?: number;
+      /** Exercise the fire death presentation. */ ash?: boolean;
+    }
   | { flee: Point }
   /** E21 allied fighter v2 (pedestrians only): an officer or soldier with a handgun/rifle who holds its post and shoots
    * visible infected, or (with `follow`) joins the courier's squad at the given slot (0-3), exactly as the L3 squad. */
   /** E21/E22 allied fighter. `weapon` selects the L4 v3 kit (soldier rifle, HMG crew, armed civilian pistol / hunting rifle / improvised melee); without it the L3 officer or soldier gun. */
-  | { ally: { role?: 'officer' | 'soldier' | 'civilian' | 'firefighter'; follow?: string; slot?: number; weapon?: 'rifle' | 'hmg' | 'pistol' | 'hunting-rifle' | 'pipe' | 'bat' | 'crowbar' } }
+  | {
+      ally: {
+        role?: 'officer' | 'soldier' | 'civilian' | 'firefighter';
+        follow?: string;
+        slot?: number;
+        weapon?: 'rifle' | 'hmg' | 'pistol' | 'hunting-rifle' | 'pipe' | 'bat' | 'crowbar';
+      };
+    }
   /** E23 survivor (pedestrians only): follows the courier exactly as the L5 followers do (slot 0-4: behind her, alternating sides, 2-5 m; briefly cowers then regroups when an infected is within 8 m). */
   | { survivor: { slot?: number } }
   /** Pedestrian: the L1 hand-over choreography (src/sim/missions/doorRoute.ts) - out of `building`'s street door (a
    * placement id or asset id), carrying the parcel to `meet` (a point, or an actor id: arm's length in front of it), a
    * `pauseS` give/wave, then back in the same way. `legacy` replays the pre-2026-10-08 straight-line walk (A/B only). */
-  | { handover: { building: string; meet: Point | string; pauseS?: number; /** Arm's length in front of an actor `meet` (default 1.05 m, the L1 clerk; the technician uses 1.4). */ standoff?: number; legacy?: boolean } };
-export type ScriptStep = { frame: number } & ({ actor: string; do: Action } | { spawnActor: ActorSpec } | { effect: EffectSpec } | { camera: CameraSpec } | { time: TimeOfDay } | { weather: import('../../data/weather').WeatherKind });
+  | {
+      handover: {
+        building: string;
+        meet: Point | string;
+        pauseS?: number;
+        /** Arm's length in front of an actor `meet` (default 1.05 m, the L1 clerk; the technician uses 1.4). */ standoff?: number;
+        legacy?: boolean;
+      };
+    };
+export type ScriptStep = { frame: number } & (
+  | { actor: string; do: Action }
+  | { spawnActor: ActorSpec }
+  | { effect: EffectSpec }
+  | { camera: CameraSpec }
+  | { time: TimeOfDay }
+  | { weather: import('../../data/weather').WeatherKind }
+);
 export type EffectSpec =
   | { metroShutter: number }
   /** Set the first `hurtFollowers` following survivors (by id) to `fraction` of their max health (bar-rule QA). */
@@ -326,7 +451,29 @@ export interface Expectations {
   /** E32-AC10 no teleport: largest single-tick displacement of the Mega Alpha while resident (`metrics.megaAlpha.stepMaxM`). */
   megaStepMaxM?: number;
   /** L10 finale numeric probes: closed ranges; missing probes fail. See metrics.cure. */
-  cure?: Partial<Record<'chargeTicks' | 'insideFrames' | 'boundaryFrames' | 'outsideFrames' | 'outsideAdvance' | 'releaseCount' | 'radius' | 'titleFrames' | 'creditsFrames' | 'playableTravel' | 'survivors' | 'fanFrames' | 'pullScale' | 'healthyDamage' | 'lateDeaths' | 'insideMisses' | 'mistPuffs' | 'smokeOverBudget', [number, number]>>;
+  cure?: Partial<
+    Record<
+      | 'chargeTicks'
+      | 'insideFrames'
+      | 'boundaryFrames'
+      | 'outsideFrames'
+      | 'outsideAdvance'
+      | 'releaseCount'
+      | 'radius'
+      | 'titleFrames'
+      | 'creditsFrames'
+      | 'playableTravel'
+      | 'survivors'
+      | 'fanFrames'
+      | 'pullScale'
+      | 'healthyDamage'
+      | 'lateDeaths'
+      | 'insideMisses'
+      | 'mistPuffs'
+      | 'smokeOverBudget',
+      [number, number]
+    >
+  >;
   /** Named controls must exist; checks final health, including each infected species. */
   actorHealth?: Record<string, [number, number]>;
   /** Actual travelled distance and maximum world X; seam fixtures must cross and return. */
@@ -337,7 +484,10 @@ export interface Expectations {
   actorStates?: Record<string, string>;
   actorInViewMin?: Record<string, number>;
   /** L10-S6 mounted minigun gates (`metrics.minigun`): rounds fired, peak heat (0..1), frames locked out, frames mounted. */
-  minigunRoundsMin?: number; minigunHeatPeakMin?: number; minigunLockedFramesMin?: number; minigunMountedFramesMin?: number;
+  minigunRoundsMin?: number;
+  minigunHeatPeakMin?: number;
+  minigunLockedFramesMin?: number;
+  minigunMountedFramesMin?: number;
   /** Lowest feet height of the courier from the first mount on (m): on the finale deck about 3.08, a drop to the street fails it. */
   minigunFeetMin?: number;
   /** Drawn frozen corpses / ground pickups further than this from the support at their xz (cm, `metrics.grounding`); a gate on zero drawn bodies fails (min counts below). */
@@ -411,112 +561,287 @@ export interface Expectations {
   hullWindupsMin?: number;
 }
 
-const rad = (deg: number | undefined) => (deg ?? 0) * Math.PI / 180;
+const rad = (deg: number | undefined) => ((deg ?? 0) * Math.PI) / 180;
 /** Light group that every Scene Lab placement uses: powered at every tier. */
 export const labLightGroup = 'scene-lab';
-export interface BuiltScene { composition: LevelComposition; layout: DistrictLayout; placements: Placement[]; center: Point; playerStart: Point }
+export interface BuiltScene {
+  composition: LevelComposition;
+  layout: DistrictLayout;
+  placements: Placement[];
+  center: Point;
+  playerStart: Point;
+}
 
 /** Minimal validation with readable messages: a QA agent sees exactly which field is wrong. */
 export function validateSpec(spec: SceneSpec, assets: Map<string, AssetDef>): string[] {
-  const errors: string[] = [], ids = new Set<string>();
-  const point = (p: unknown, label: string) => { if (!Array.isArray(p) || p.length < 2 || p.length > 3 || !p.every(Number.isFinite)) errors.push(`${label}: expected [x, z] numbers`); };
+  const errors: string[] = [],
+    ids = new Set<string>();
+  const point = (p: unknown, label: string) => {
+    if (!Array.isArray(p) || p.length < 2 || p.length > 3 || !p.every(Number.isFinite)) errors.push(`${label}: expected [x, z] numbers`);
+  };
   if (spec.tier !== undefined && !isWorldTier(spec.tier)) errors.push('tier: expected W0..W6 integer');
-  if (spec.infectedCap !== undefined && (!Number.isInteger(spec.infectedCap) || spec.infectedCap < 1 || spec.infectedCap > 200)) errors.push('infectedCap: integer 1..200');
+  if (spec.infectedCap !== undefined && (!Number.isInteger(spec.infectedCap) || spec.infectedCap < 1 || spec.infectedCap > 200))
+    errors.push('infectedCap: integer 1..200');
   if (spec.size !== undefined && !(spec.size >= 8 && spec.size <= 400)) errors.push('size: 8..400 m');
   if (spec.ground && !['grass', 'asphalt', 'sidewalk', 'district'].includes(spec.ground)) errors.push(`ground: unknown ${spec.ground}`);
   if (spec.ground === 'district' && !spec.layout) errors.push('ground "district" needs layout.district');
-  spec.props?.forEach((p, i) => { if (!assets.has(p.asset)) errors.push(`props[${i}].asset: unknown manifest id ${p.asset}`); if (p.decay && assets.has(p.asset) && !assets.get(p.asset)!.decayVariants.includes(p.decay) && !vehicleDecayFallback(assets.get(p.asset)!, p.decay)) errors.push(`props[${i}].decay: unknown variant ${p.decay}`); point(p.at, `props[${i}].at`); if (p.id) { if (ids.has(p.id)) errors.push(`duplicate id ${p.id}`); ids.add(p.id); } });
+  spec.props?.forEach((p, i) => {
+    if (!assets.has(p.asset)) errors.push(`props[${i}].asset: unknown manifest id ${p.asset}`);
+    if (
+      p.decay &&
+      assets.has(p.asset) &&
+      !assets.get(p.asset)!.decayVariants.includes(p.decay) &&
+      !vehicleDecayFallback(assets.get(p.asset)!, p.decay)
+    )
+      errors.push(`props[${i}].decay: unknown variant ${p.decay}`);
+    point(p.at, `props[${i}].at`);
+    if (p.id) {
+      if (ids.has(p.id)) errors.push(`duplicate id ${p.id}`);
+      ids.add(p.id);
+    }
+  });
   let couriers = 0;
   spec.actors?.forEach((a, i) => {
     if (!['courier', 'pedestrian', 'infected', 'corgi', 'animal'].includes(a.kind)) errors.push(`actors[${i}].kind: ${a.kind}`);
-    if (a.kind === 'animal' && a.pet !== 'dog' && !['lion', 'lioness', 'gorilla', 'elephant', 'zebra', 'flamingo', 'monkey'].includes(a.species ?? '')) errors.push(`actors[${i}].species: ${a.species}`);
+    if (
+      a.kind === 'animal' &&
+      a.pet !== 'dog' &&
+      !['lion', 'lioness', 'gorilla', 'elephant', 'zebra', 'flamingo', 'monkey'].includes(a.species ?? '')
+    )
+      errors.push(`actors[${i}].species: ${a.species}`);
     if (a.kind === 'courier') couriers++;
     if (a.at) point(a.at, `actors[${i}].at`);
-    if (a.id) { if (ids.has(a.id)) errors.push(`duplicate id ${a.id}`); ids.add(a.id); }
-    if (a.look?.model && a.kind === 'pedestrian' && !assets.has(a.look.model)) errors.push(`actors[${i}].look.model: unknown ${a.look.model}`);
-    if ((a.kind === 'pedestrian' && a.look?.model || a.kind === 'infected') && !a.allowRigid) {
+    if (a.id) {
+      if (ids.has(a.id)) errors.push(`duplicate id ${a.id}`);
+      ids.add(a.id);
+    }
+    if (a.look?.model && a.kind === 'pedestrian' && !assets.has(a.look.model))
+      errors.push(`actors[${i}].look.model: unknown ${a.look.model}`);
+    if (((a.kind === 'pedestrian' && a.look?.model) || a.kind === 'infected') && !a.allowRigid) {
       const requested = a.look?.model ?? a.archetype ?? 'infected.runner';
       const source = requested.startsWith('infected.') ? infectedDefinitions.find(def => def.id === requested)?.asset : requested;
-      if (!source || !assets.get(source)?.crowdSkin) errors.push(`actors[${i}]: retired rigid figure ${requested}; choose an accepted v2 crowd asset`);
+      if (!source || !assets.get(source)?.crowdSkin)
+        errors.push(`actors[${i}]: retired rigid figure ${requested}; choose an accepted v2 crowd asset`);
     }
   });
   if (couriers > 1) errors.push('at most one courier (it is the player entity)');
-  spec.vehicles?.forEach((v, i) => { point(v.at, `vehicles[${i}].at`); if (v.id) { if (ids.has(v.id)) errors.push(`duplicate id ${v.id}`); ids.add(v.id); } });
+  spec.vehicles?.forEach((v, i) => {
+    point(v.at, `vehicles[${i}].at`);
+    if (v.id) {
+      if (ids.has(v.id)) errors.push(`duplicate id ${v.id}`);
+      ids.add(v.id);
+    }
+  });
   if (spec.emerge && (typeof spec.emerge.house !== 'string' || !spec.layout)) errors.push('emerge: needs a house placement id from layout');
-  spec.script?.forEach((s, i) => { if (!Number.isInteger(s.frame) || s.frame < 0) errors.push(`script[${i}].frame: nonnegative integer`); });
+  spec.script?.forEach((s, i) => {
+    if (!Number.isInteger(s.frame) || s.frame < 0) errors.push(`script[${i}].frame: nonnegative integer`);
+  });
   return errors;
 }
 
 /** Synthetic one-district composition: kept layout placements plus spec props, minimal gameplay, flat or baked ground. */
 export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, source?: DistrictLayout): BuiltScene {
-  const tier = spec.tier ?? 0, bbox = spec.layout?.bbox;
+  const tier = spec.tier ?? 0,
+    bbox = spec.layout?.bbox;
   let kept: Placement[] = [];
   if (source && spec.layout) {
-    const match = (p: Placement) => (!bbox || p.position[0] >= Math.min(bbox[0][0], bbox[1][0]) && p.position[0] <= Math.max(bbox[0][0], bbox[1][0]) && p.position[2] >= Math.min(bbox[0][1], bbox[1][1]) && p.position[2] <= Math.max(bbox[0][1], bbox[1][1]))
-      && (!spec.layout!.ids || spec.layout!.ids.includes(p.id)) && (!spec.layout!.assets || spec.layout!.assets.some(a => a.endsWith('*') ? p.assetId.startsWith(a.slice(0, -1)) : p.assetId === a));
+    const match = (p: Placement) =>
+      (!bbox ||
+        (p.position[0] >= Math.min(bbox[0][0], bbox[1][0]) &&
+          p.position[0] <= Math.max(bbox[0][0], bbox[1][0]) &&
+          p.position[2] >= Math.min(bbox[0][1], bbox[1][1]) &&
+          p.position[2] <= Math.max(bbox[0][1], bbox[1][1]))) &&
+      (!spec.layout!.ids || spec.layout!.ids.includes(p.id)) &&
+      (!spec.layout!.assets || spec.layout!.assets.some(a => (a.endsWith('*') ? p.assetId.startsWith(a.slice(0, -1)) : p.assetId === a)));
     kept = source.placements.filter(p => match(p) && p.minTier <= tier && p.maxTier >= tier).map(p => structuredClone(p));
   }
   // Recentering moves the crop (and its bbox) so its centre lands on the origin.
   const shift: Point = spec.layout?.recenter && bbox ? [-(bbox[0][0] + bbox[1][0]) / 2, -(bbox[0][1] + bbox[1][1]) / 2] : [0, 0];
-  for (const p of kept) { p.position[0] += shift[0]; p.position[2] += shift[1]; for (const k of ['min', 'max'] as const) { p.visualAabb[k][0] += shift[0]; p.visualAabb[k][2] += shift[1]; } if (!spec.l6Subway && !(p.assetId === 'kit.highway-onramp' && p.lightGroup === 'l3-highway')) p.lightGroup = labLightGroup; }
+  for (const p of kept) {
+    p.position[0] += shift[0];
+    p.position[2] += shift[1];
+    for (const k of ['min', 'max'] as const) {
+      p.visualAabb[k][0] += shift[0];
+      p.visualAabb[k][2] += shift[1];
+    }
+    if (!spec.l6Subway && !(p.assetId === 'kit.highway-onramp' && p.lightGroup === 'l3-highway')) p.lightGroup = labLightGroup;
+  }
   spec.props?.forEach((prop, i) => kept.push(placementFor(prop, i, assets)));
   const center: Point = bbox && !spec.layout?.recenter ? [(bbox[0][0] + bbox[1][0]) / 2, (bbox[0][1] + bbox[1][1]) / 2] : [0, 0];
-  const halfX = bbox ? Math.abs(bbox[1][0] - bbox[0][0]) / 2 + 8 : (spec.size ?? 40) / 2, halfZ = bbox ? Math.abs(bbox[1][1] - bbox[0][1]) / 2 + 8 : (spec.size ?? 40) / 2;
+  const halfX = bbox ? Math.abs(bbox[1][0] - bbox[0][0]) / 2 + 8 : (spec.size ?? 40) / 2,
+    halfZ = bbox ? Math.abs(bbox[1][1] - bbox[0][1]) / 2 + 8 : (spec.size ?? 40) / 2;
   const [x0, x1, z0, z1] = [center[0] - halfX, center[0] + halfX, center[1] - halfZ, center[1] + halfZ];
-  const bounds: Point[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+  const bounds: Point[] = [
+    [x0, z0],
+    [x1, z0],
+    [x1, z1],
+    [x0, z1],
+    [x0, z0],
+  ];
   const courier = spec.actors?.find(a => a.kind === 'courier');
   // Without a courier the (hidden) player waits in a corner, away from the subject.
   // L2 fixtures admit their requested courier pose after mission setup. Start
   // the district at its authored safe spawn before that admission can run.
   const start = (spec.l1Placement || spec.l2Release) && source?.anchors['player-start']?.position;
-  const playerStart: Point = start ? [start[0] + shift[0], start[2] + shift[1]] : courier?.at ? [courier.at[0], courier.at[1]] : [x1 - 2, z1 - 2];
+  const playerStart: Point = start
+    ? [start[0] + shift[0], start[2] + shift[1]]
+    : courier?.at
+      ? [courier.at[0], courier.at[1]]
+      : [x1 - 2, z1 - 2];
   const district: DistrictId = spec.layout?.district ?? 'D-GROVE';
   const solid = kept.filter(p => assets.get(p.assetId)?.world?.solid);
   // look-l6-l9 render-only decor (DistrictWorld skips Scene Lab layouts): the same pieces as the game, cropped and shifted like the layout.
-  if (source && spec.layout) for (const p of districtDecor(source.district, source.placements)) if (!spec.layout.ids && !spec.layout.assets && (!bbox || p.position[0] >= Math.min(bbox[0][0], bbox[1][0]) && p.position[0] <= Math.max(bbox[0][0], bbox[1][0]) && p.position[2] >= Math.min(bbox[0][1], bbox[1][1]) && p.position[2] <= Math.max(bbox[0][1], bbox[1][1]))) {
-    const q = structuredClone(p); q.position[0] += shift[0]; q.position[2] += shift[1]; for (const k of ['min', 'max'] as const) { q.visualAabb[k][0] += shift[0]; q.visualAabb[k][2] += shift[1]; } kept.push(q);
-  }
+  if (source && spec.layout)
+    for (const p of districtDecor(source.district, source.placements))
+      if (
+        !spec.layout.ids &&
+        !spec.layout.assets &&
+        (!bbox ||
+          (p.position[0] >= Math.min(bbox[0][0], bbox[1][0]) &&
+            p.position[0] <= Math.max(bbox[0][0], bbox[1][0]) &&
+            p.position[2] >= Math.min(bbox[0][1], bbox[1][1]) &&
+            p.position[2] <= Math.max(bbox[0][1], bbox[1][1])))
+      ) {
+        const q = structuredClone(p);
+        q.position[0] += shift[0];
+        q.position[2] += shift[1];
+        for (const k of ['min', 'max'] as const) {
+          q.visualAabb[k][0] += shift[0];
+          q.visualAabb[k][2] += shift[1];
+        }
+        kept.push(q);
+      }
   const layout: DistrictLayout = {
-    version: 1, district, title: `Scene Lab: ${spec.name ?? 'scene'}`, geometryHash: 'scene-lab', bounds,
-    roads: { nodes: [], edges: [] }, placements: kept, anchors: {}, zones: {}, buildings: [],
+    version: 1,
+    district,
+    title: `Scene Lab: ${spec.name ?? 'scene'}`,
+    geometryHash: 'scene-lab',
+    bounds,
+    roads: { nodes: [], edges: [] },
+    placements: kept,
+    anchors: {},
+    zones: {},
+    buildings: [],
     colliders: solid.map(p => ({ id: p.id, aabb: structuredClone(p.visualAabb), minTier: p.minTier, maxTier: p.maxTier })),
-    walkable: { cellSize: 1, excluded: [] }, lawns: spec.ground === 'district' && source ? source.lawns : spec.ground === undefined || spec.ground === 'grass' ? [{ min: [x0, z0], max: [x1, z1] }] : [],
-    decorations: [], lightGroups: [{ id: labLightGroup, offAt: 6 }, ...(kept.some(p => p.lightGroup === 'l3-highway') ? [{ id: 'l3-highway', offAt: 6 as const }] : []), ...[...new Set(spec.props?.map(p => p.powerGroup).filter((group): group is string => !!group) ?? [])].map(id => ({ id, offAt: spec.props?.some(p => p.powerGroup === id && p.powered === false) ? 0 as Tier : 6 as Tier }))], acousticZones: [],
-    surfaces: spec.ground === 'district' && source ? source.surfaces : [{ surface: spec.ground === 'asphalt' ? 'asphalt' : spec.ground === 'sidewalk' ? 'tile' : 'grass', polygon: bounds }], layers: [{ tier: 0, remove: [], disableLights: spec.props?.filter(p => p.powerGroup && p.powered === false).map(p => p.powerGroup!) ?? [] }],
+    walkable: { cellSize: 1, excluded: [] },
+    lawns:
+      spec.ground === 'district' && source
+        ? source.lawns
+        : spec.ground === undefined || spec.ground === 'grass'
+          ? [{ min: [x0, z0], max: [x1, z1] }]
+          : [],
+    decorations: [],
+    lightGroups: [
+      { id: labLightGroup, offAt: 6 },
+      ...(kept.some(p => p.lightGroup === 'l3-highway') ? [{ id: 'l3-highway', offAt: 6 as const }] : []),
+      ...[...new Set(spec.props?.map(p => p.powerGroup).filter((group): group is string => !!group) ?? [])].map(id => ({
+        id,
+        offAt: spec.props?.some(p => p.powerGroup === id && p.powered === false) ? (0 as Tier) : (6 as Tier),
+      })),
+    ],
+    acousticZones: [],
+    surfaces:
+      spec.ground === 'district' && source
+        ? source.surfaces
+        : [{ surface: spec.ground === 'asphalt' ? 'asphalt' : spec.ground === 'sidewalk' ? 'tile' : 'grass', polygon: bounds }],
+    layers: [
+      { tier: 0, remove: [], disableLights: spec.props?.filter(p => p.powerGroup && p.powered === false).map(p => p.powerGroup!) ?? [] },
+    ],
   };
-  if (spec.ground === 'district' && source?.terrainChunks) layout.terrainChunks = source.terrainChunks
-    .filter(c => c.origin[0] + c.size > x0 - shift[0] && c.origin[0] < x1 - shift[0] && c.origin[1] + c.size > z0 - shift[1] && c.origin[1] < z1 - shift[1])
-    .map(c => ({ ...c, origin: [c.origin[0] + shift[0], c.origin[1] + shift[1]] }));
+  if (spec.ground === 'district' && source?.terrainChunks)
+    layout.terrainChunks = source.terrainChunks
+      .filter(
+        c =>
+          c.origin[0] + c.size > x0 - shift[0] &&
+          c.origin[0] < x1 - shift[0] &&
+          c.origin[1] + c.size > z0 - shift[1] &&
+          c.origin[1] < z1 - shift[1],
+      )
+      .map(c => ({ ...c, origin: [c.origin[0] + shift[0], c.origin[1] + shift[1]] }));
   if (spec.ground === 'district' && source?.layers.some(l => l.tier === 6)) layout.layers.push({ tier: 6, remove: [], disableLights: [] });
   // Metro assemblies contain traversable rooms: their authored supports and walls
   // must survive a crop rather than becoming one solid manifest footprint.
-  if(source && (source.district==='D-SUBWAY' || kept.some(p=>p.assetId==='int.metro-station' || p.collisionId)))layout.colliders=source.colliders.filter(c=>kept.some(p=>c.id===p.id||c.id.startsWith(p.id+'/'))).filter(c=>c.aabb.max[0]>=x0-shift[0]&&c.aabb.min[0]<=x1-shift[0]&&c.aabb.max[2]>=z0-shift[1]&&c.aabb.min[2]<=z1-shift[1]).map(c=>{const out=structuredClone(c);for(const k of ['min','max'] as const){out.aabb[k][0]+=shift[0];out.aabb[k][2]+=shift[1];}return out;});
+  if (source && (source.district === 'D-SUBWAY' || kept.some(p => p.assetId === 'int.metro-station' || p.collisionId)))
+    layout.colliders = source.colliders
+      .filter(c => kept.some(p => c.id === p.id || c.id.startsWith(p.id + '/')))
+      .filter(
+        c =>
+          c.aabb.max[0] >= x0 - shift[0] &&
+          c.aabb.min[0] <= x1 - shift[0] &&
+          c.aabb.max[2] >= z0 - shift[1] &&
+          c.aabb.min[2] <= z1 - shift[1],
+      )
+      .map(c => {
+        const out = structuredClone(c);
+        for (const k of ['min', 'max'] as const) {
+          out.aabb[k][0] += shift[0];
+          out.aabb[k][2] += shift[1];
+        }
+        return out;
+      });
   // Baked district masonry/ponds have no placement empty. Keep their collision
   // and excluded water in district-ground crops so QA uses the visible geometry.
   if (spec.ground === 'district' && source) {
     const placed = new Set(source.placements.map(p => p.id));
     const existing = new Set(layout.colliders.map(c => c.id));
     for (const c of source.colliders) {
-      if (placed.has(c.id.split('/')[0]) || existing.has(c.id) || c.aabb.max[0] < x0-shift[0] || c.aabb.min[0] > x1-shift[0] || c.aabb.max[2] < z0-shift[1] || c.aabb.min[2] > z1-shift[1]) continue;
+      if (
+        placed.has(c.id.split('/')[0]) ||
+        existing.has(c.id) ||
+        c.aabb.max[0] < x0 - shift[0] ||
+        c.aabb.min[0] > x1 - shift[0] ||
+        c.aabb.max[2] < z0 - shift[1] ||
+        c.aabb.min[2] > z1 - shift[1]
+      )
+        continue;
       const copy = structuredClone(c);
-      for (const k of ['min', 'max'] as const) { copy.aabb[k][0] += shift[0]; copy.aabb[k][2] += shift[1]; }
+      for (const k of ['min', 'max'] as const) {
+        copy.aabb[k][0] += shift[0];
+        copy.aabb[k][2] += shift[1];
+      }
       layout.colliders.push(copy);
     }
-    layout.walkable.excluded = source.walkable.excluded.map(polygon => polygon.map(([x,z]) => [x+shift[0],z+shift[1]]));
+    layout.walkable.excluded = source.walkable.excluded.map(polygon => polygon.map(([x, z]) => [x + shift[0], z + shift[1]]));
   }
-  if ((spec.l1Placement || spec.l2Release || spec.l4Convoy || spec.l3Rendezvous || spec.l6Subway) && source) layout.colliders = structuredClone(source.colliders);
+  if ((spec.l1Placement || spec.l2Release || spec.l4Convoy || spec.l3Rendezvous || spec.l6Subway) && source)
+    layout.colliders = structuredClone(source.colliders);
   if (spec.l6Subway && source) layout.lightGroups = structuredClone(source.lightGroups);
-  for (const name of (spec.l1Placement || spec.l2Release || spec.l4Convoy || spec.l3Rendezvous || spec.l5Aftermath || spec.l6Subway) && source ? Object.keys(source.anchors) : spec.layout?.anchors ?? []) {
+  for (const name of (spec.l1Placement || spec.l2Release || spec.l4Convoy || spec.l3Rendezvous || spec.l5Aftermath || spec.l6Subway) &&
+  source
+    ? Object.keys(source.anchors)
+    : (spec.layout?.anchors ?? [])) {
     const anchor = source?.anchors[name];
     if (!anchor) throw new Error(`Unknown layout anchor ${name}`);
     layout.anchors[name] = structuredClone(anchor);
-    layout.anchors[name].position[0] += shift[0]; layout.anchors[name].position[2] += shift[1];
+    layout.anchors[name].position[0] += shift[0];
+    layout.anchors[name].position[2] += shift[1];
   }
-  const gameplay: DistrictGameplay = { id: district, playerStart: { x: playerStart[0], z: playerStart[1] }, spawns: [], spawnVolumes: [], triggers: [], objectives: [], interactables: [], civilianRoutes: [], safePoints: [], photoSpots: [], decay: [] };
+  const gameplay: DistrictGameplay = {
+    id: district,
+    playerStart: { x: playerStart[0], z: playerStart[1] },
+    spawns: [],
+    spawnVolumes: [],
+    triggers: [],
+    objectives: [],
+    interactables: [],
+    civilianRoutes: [],
+    safePoints: [],
+    photoSpots: [],
+    decay: [],
+  };
   gameplay.barricades = spec.barricadeSlots;
   const composition: LevelComposition = {
-    id: spec.layout?.level === 'L1' ? 'L1' : 'scene-lab', tier, timeOfDay: spec.time ?? 'L1', districts: [{ id: district, origin: [0, 0], gameplay }],
-    scene: { glb: spec.ground === 'district', ground: spec.ground === 'asphalt' || spec.ground === 'sidewalk' ? spec.ground : 'grass', perimeter: false, courier: true, actorKey: spec.layout?.level === 'L1' ? 'L1' : `scene:${spec.name}` },
+    id: spec.layout?.level === 'L1' ? 'L1' : 'scene-lab',
+    tier,
+    timeOfDay: spec.time ?? 'L1',
+    districts: [{ id: district, origin: [0, 0], gameplay }],
+    scene: {
+      glb: spec.ground === 'district',
+      ground: spec.ground === 'asphalt' || spec.ground === 'sidewalk' ? spec.ground : 'grass',
+      perimeter: false,
+      courier: true,
+      actorKey: spec.layout?.level === 'L1' ? 'L1' : `scene:${spec.name}`,
+    },
   };
   return { composition, layout, placements: kept, center, playerStart };
 }
@@ -525,10 +850,24 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
 export function placementFor(prop: PropSpec, index: number, assets: Map<string, AssetDef>): Placement {
   const def = assets.get(prop.asset);
   if (!def) throw new Error(`Unknown asset ${prop.asset}`);
-  const scale: [number, number, number] = typeof prop.scale === 'number' ? [prop.scale, prop.scale, prop.scale] : prop.scale ?? [1, 1, 1];
-  const yaw = rad(prop.yaw), pos: [number, number, number] = prop.at.length === 3 ? [prop.at[0], prop.at[1], prop.at[2]] : [prop.at[0], 0, prop.at[1]];
+  const scale: [number, number, number] = typeof prop.scale === 'number' ? [prop.scale, prop.scale, prop.scale] : (prop.scale ?? [1, 1, 1]);
+  const yaw = rad(prop.yaw),
+    pos: [number, number, number] = prop.at.length === 3 ? [prop.at[0], prop.at[1], prop.at[2]] : [prop.at[0], 0, prop.at[1]];
   const dims = [def.dimensions.x * scale[0], def.dimensions.y * scale[1], def.dimensions.z * scale[2]];
-  const sx = Math.abs(Math.cos(yaw)) * dims[0] + Math.abs(Math.sin(yaw)) * dims[2], sz = Math.abs(Math.sin(yaw)) * dims[0] + Math.abs(Math.cos(yaw)) * dims[2];
-  return { id: prop.id ?? `${prop.asset}:lab${index}`, assetId: prop.asset, position: pos, yaw, scale, minTier: 0, maxTier: 6, allowRoad: true, lightGroup: prop.powerGroup ?? labLightGroup,
-    visualAabb: { min: [pos[0] - sx / 2, pos[1], pos[2] - sz / 2], max: [pos[0] + sx / 2, pos[1] + dims[1], pos[2] + sz / 2] }, ...(prop.tint ? { tint: prop.tint } : {}), ...(prop.decay ? { decay: prop.decay } : {}) };
+  const sx = Math.abs(Math.cos(yaw)) * dims[0] + Math.abs(Math.sin(yaw)) * dims[2],
+    sz = Math.abs(Math.sin(yaw)) * dims[0] + Math.abs(Math.cos(yaw)) * dims[2];
+  return {
+    id: prop.id ?? `${prop.asset}:lab${index}`,
+    assetId: prop.asset,
+    position: pos,
+    yaw,
+    scale,
+    minTier: 0,
+    maxTier: 6,
+    allowRoad: true,
+    lightGroup: prop.powerGroup ?? labLightGroup,
+    visualAabb: { min: [pos[0] - sx / 2, pos[1], pos[2] - sz / 2], max: [pos[0] + sx / 2, pos[1] + dims[1], pos[2] + sz / 2] },
+    ...(prop.tint ? { tint: prop.tint } : {}),
+    ...(prop.decay ? { decay: prop.decay } : {}),
+  };
 }

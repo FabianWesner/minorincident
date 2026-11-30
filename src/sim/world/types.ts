@@ -1,7 +1,12 @@
 import type { SurvivorState } from '../../data/survivor';
 import type { InputFrame, Scheme } from '../../input/InputFrame';
 export { emptyInput, type InputFrame } from '../../input/InputFrame';
-export interface Transform { x: number; y: number; z: number; yaw: number }
+export interface Transform {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+}
 /** Plain components only; physics handles and render objects are never serialized. */
 export interface EntitySnapshot {
   /** A placement-owned destruction model owns HP/parts; the existing prop body still owns motion. */
@@ -10,7 +15,14 @@ export interface EntitySnapshot {
   playerDamageSource?: boolean;
   id: number;
   /** Unsafe admission retains its identity and slot until a radius-aware placement succeeds. */
-  pendingAdmission?: Transform & { writer: string; hidden?: boolean; range?: number; navigation?: boolean; colliderEnabled?: boolean; graceTicks?: number };
+  pendingAdmission?: Transform & {
+    writer: string;
+    hidden?: boolean;
+    range?: number;
+    navigation?: boolean;
+    colliderEnabled?: boolean;
+    graceTicks?: number;
+  };
   /** Persistent death pose: no brain or collision obstacle; only explicit
    * throws and cosmetic blast flights move its retained transform. */
   corpse?: boolean;
@@ -50,7 +62,19 @@ export interface EntitySnapshot {
   /** L1 v2 transformation of a bitten pedestrian (0 to 1); removed when the same entity rises infected. */
   infection?: import('../outbreak/types').InfectionState;
   noiseTarget?: { id: number; until: number };
-  pickup?: import('../interact/Pickups').Pickup | { actionId: string; armed: boolean; /** Existing L5 street firearms belong to the group, not the courier loadout. */ survivorOnly?: boolean; dropped?: boolean; /** Authored shelf top in world metres; absent means the drawn ground. */ surfaceY?: number; retain?: boolean; interactTicks?: number; /** Collection range for route-critical story finds. */ reachM?: number; progress?: number };
+  pickup?:
+    | import('../interact/Pickups').Pickup
+    | {
+        actionId: string;
+        armed: boolean;
+        /** Existing L5 street firearms belong to the group, not the courier loadout. */ survivorOnly?: boolean;
+        dropped?: boolean;
+        /** Authored shelf top in world metres; absent means the drawn ground. */ surfaceY?: number;
+        retain?: boolean;
+        interactTicks?: number;
+        /** Collection range for route-critical story finds. */ reachM?: number;
+        progress?: number;
+      };
   speedBuff?: { multiplier: number; until: number };
   hidden?: boolean;
   /** Scripted walk out of a house door (HouseEmergence): body separation leaves the body (position and height) alone. */
@@ -74,13 +98,32 @@ export interface EntitySnapshot {
   toy?: import('../interact/Toys').ToyState;
   survivor?: SurvivorState;
   weapons?: import('../combat/Loadout').LoadoutState;
-  combat?: { radius: number; armor: number; shield: boolean; staggerUntil: number; attacking: boolean; damageMultiplier: number; statuses: import('../combat/Status').StatusState[];
+  combat?: {
+    radius: number;
+    armor: number;
+    shield: boolean;
+    staggerUntil: number;
+    attacking: boolean;
+    damageMultiplier: number;
+    statuses: import('../combat/Status').StatusState[];
     /** L4 riot shield: fixed-step frontal-fire strain and its 1.5 s open window. */
-    shieldStress?: number; shieldBrokenAt?: number; shieldBrokenUntil?: number;
+    shieldStress?: number;
+    shieldBrokenAt?: number;
+    shieldBrokenUntil?: number;
     /** Scale of the damage taken from anyone but the courier (L4 Alphas against the army, PO 10-13); absent = 1. */
     allyResist?: number;
     /** Authored reaction intent and swept knockback endpoints; presentation only. */
-    reaction?: { index: number; started: number; until: number; direction: { x: number; z: number }; from: { x: number; z: number }; to: { x: number; z: number }; heavy: boolean; groundDeath?: boolean } };
+    reaction?: {
+      index: number;
+      started: number;
+      until: number;
+      direction: { x: number; z: number };
+      from: { x: number; z: number };
+      to: { x: number; z: number };
+      heavy: boolean;
+      groundDeath?: boolean;
+    };
+  };
   /** Reactive fixture hearing; E07 brains consume the same noise contract. */
   hearing?: { mode: 'idle' | 'investigate' | 'lured'; target: { x: number; z: number }; lureUntil: number };
   kind: string;
@@ -91,20 +134,67 @@ export interface EntitySnapshot {
 }
 /** Presentation events contain only plain authored geometry; views never write back. */
 export type TelegraphKind = 'lunge' | 'charge' | 'splash' | 'bloated';
-export type EffectKind = 'explosion' | 'fire' | 'smoke' | 'smoke-column' | 'toxic' | 'electric' | 'screamer' | 'objective' | 'pickup' | 'ash' | 'vehicle-smoke' | 'vehicle-fire';
-export type GameEvent = import('../lighting/LightPower').LightPowerEvent | import('../weather/WeatherSystem').WeatherEvent | import('../interact/Barricades').BarricadeEvent
+export type EffectKind =
+  | 'explosion'
+  | 'fire'
+  | 'smoke'
+  | 'smoke-column'
+  | 'toxic'
+  | 'electric'
+  | 'screamer'
+  | 'objective'
+  | 'pickup'
+  | 'ash'
+  | 'vehicle-smoke'
+  | 'vehicle-fire';
+export type GameEvent =
+  | import('../lighting/LightPower').LightPowerEvent
+  | import('../weather/WeatherSystem').WeatherEvent
+  | import('../interact/Barricades').BarricadeEvent
   | import('../npc/types').NpcEvent
   | { tick: number; type: 'level.started'; id: string }
   | import('../../data/audioEvents').AudioSystemEvent
   | { tick: number; type: 'civilian.grabbed'; sourceId: number; targetId: number; variant: string; rescueUntil: number }
   | { tick: number; type: 'infected.prop-thrown'; sourceId: number; propId: number; attackId: number }
   | { tick: number; type: 'mega.move-impact'; sourceId: number; position: { x: number; z: number; y?: number } }
-  | { tick: number; type: 'telegraph'; sourceId: number; attackId: number; special: string; duration: number; move?: import('../../data/infected').InfectedSpecialMove; startTick?: number; activeTick?: number; cooldownExpiry?: number; target?: import('../ai/types').InfectedSpecialAttack['target']; area?: import('../ai/types').InfectedSpecialAttack['area'] }
-  | { tick: number; type: 'infected.roar-buff'; sourceId: number; targetId: number; attackId: number; stage: 'active' | 'expiry'; until: number }
-  | { tick: number; type: 'infected.special'; sourceId: number; move: import('../../data/infected').InfectedSpecialMove; attackId: number; stage: 'active' | 'recovery' | 'expiry' | 'cancelled' }
+  | {
+      tick: number;
+      type: 'telegraph';
+      sourceId: number;
+      attackId: number;
+      special: string;
+      duration: number;
+      move?: import('../../data/infected').InfectedSpecialMove;
+      startTick?: number;
+      activeTick?: number;
+      cooldownExpiry?: number;
+      target?: import('../ai/types').InfectedSpecialAttack['target'];
+      area?: import('../ai/types').InfectedSpecialAttack['area'];
+    }
+  | {
+      tick: number;
+      type: 'infected.roar-buff';
+      sourceId: number;
+      targetId: number;
+      attackId: number;
+      stage: 'active' | 'expiry';
+      until: number;
+    }
+  | {
+      tick: number;
+      type: 'infected.special';
+      sourceId: number;
+      move: import('../../data/infected').InfectedSpecialMove;
+      attackId: number;
+      stage: 'active' | 'recovery' | 'expiry' | 'cancelled';
+    }
   | { tick: number; type: 'infected.attack'; sourceId: number; attackId: number; targetId: number; special: string; amount: number }
-  | { tick: number; type: 'infected.revived' | 'infected.leg-lost' | 'infected.groan' | 'infected.recovered'; sourceId: number; targetId: number }
-
+  | {
+      tick: number;
+      type: 'infected.revived' | 'infected.leg-lost' | 'infected.groan' | 'infected.recovered';
+      sourceId: number;
+      targetId: number;
+    }
   | import('../missions/events').MissionEvent
   | import('../outbreak/types').OutbreakEvent
   | { tick: number; type: 'world.blocker.changed'; id: number; blocked: boolean; wall: import('../combat/HitQuery').CoverWall }
@@ -113,7 +203,16 @@ export type GameEvent = import('../lighting/LightPower').LightPowerEvent | impor
   | { tick: number; type: 'hazard.exploded'; id: number; position: { x: number; y: number; z: number }; radius: number }
   | { tick: number; type: 'hazard.leaked'; id: number }
   /** E27: every blast (hazard, throwable, car, scripted stage). `fx` names the BlastFxPreset. */
-  | { tick: number; type: 'explosion'; defId: string; cls: import('../../data/explosions').BlastClass; fx: string; sourceId: number; position: { x: number; y: number; z: number }; radius: number }
+  | {
+      tick: number;
+      type: 'explosion';
+      defId: string;
+      cls: import('../../data/explosions').BlastClass;
+      fx: string;
+      sourceId: number;
+      position: { x: number; y: number; z: number };
+      radius: number;
+    }
   /** E27 bullet time: the presentation clock runs at `scale` for `seconds` (render) when the setting is on. */
   | { tick: number; type: 'explosion.slowmo'; defId: string; scale: number; seconds: number }
   | { tick: number; type: 'ai.lostTarget'; sourceId: number; targetId: number; cause: 'smoke' }
@@ -122,33 +221,130 @@ export type GameEvent = import('../lighting/LightPower').LightPowerEvent | impor
   | { tick: number; type: 'interact.completed'; id: number; kind: import('../interact/Interactables').DeviceKind; cycle: number }
   | { tick: number; type: 'interact.interrupted'; id: number; progress: number }
   /** E31 IDs are monotonically allocated per vehicle, shared across contacts and attacks. */
-  | { tick: number; type: 'vehicle.durability-hit'; sourceId: number; targetId: number; source: 'contact' | 'attack' | 'obstacle'; contactId: number | null; attackId: number | null; before: number; after: number }
+  | {
+      tick: number;
+      type: 'vehicle.durability-hit';
+      sourceId: number;
+      targetId: number;
+      source: 'contact' | 'attack' | 'obstacle';
+      contactId: number | null;
+      attackId: number | null;
+      before: number;
+      after: number;
+    }
   | { tick: number; type: 'vehicle.infected-hit'; sourceId: number; targetId: number; position: Transform; runOver: boolean }
   /** L9 floor policy: one event per cumulative damage stage (1 = 75%, 2 = 50%, 3 = 25%, 4 = 0%), never replayed on load. */
   | { tick: number; type: 'vehicle.damage-stage'; sourceId: number; stage: number }
   | { tick: number; type: 'vehicle.attack-windup'; sourceId: number; targetId: number; attackId: number; hitAt: number }
   | { tick: number; type: 'vehicle.obstacle-broken'; targetId: number }
-  | { tick: number; type: 'vehicle.entered' | 'vehicle.exited' | 'vehicle.grabbed' | 'vehicle.shaken'; sourceId: number; targetId: number; /** E20: absent = driver (E09); the L2 fire truck seats the player as a passenger. */ role?: 'driver' | 'passenger' }
+  | {
+      tick: number;
+      type: 'vehicle.entered' | 'vehicle.exited' | 'vehicle.grabbed' | 'vehicle.shaken';
+      sourceId: number;
+      targetId: number;
+      /** E20: absent = driver (E09); the L2 fire truck seats the player as a passenger. */ role?: 'driver' | 'passenger';
+    }
   | { tick: number; type: 'vehicle.smoking' | 'vehicle.burning' | 'vehicle.exploded' | 'vehicle.recovering'; sourceId: number }
   | { tick: number; type: 'mounted-gun.mounted'; sourceId: number; heat: number }
   | { tick: number; type: 'mounted-gun.dismounted'; sourceId: number; heat: number; rocket: boolean }
-  | { tick: number; type: 'noise'; sourceId: number; actionId: string; position: { x: number; y: number; z: number }; radius: number; loudness: number; kind: string; duration?: number }
+  | {
+      tick: number;
+      type: 'noise';
+      sourceId: number;
+      actionId: string;
+      position: { x: number; y: number; z: number };
+      radius: number;
+      loudness: number;
+      kind: string;
+      duration?: number;
+    }
   | { tick: number; type: 'entity.spawned'; id: number }
   /** E09 → E15 feedback only: no vehicle control/physics in the view. Blood is level-local 0..1. */
-  | { tick: number; type: 'vehicle.feedback'; id: number; position: { x: number; z: number }; yaw: number; healthFraction: number; blood: number; floor?: boolean }
-  | { tick: number; type: 'telegraph'; sourceId?: never; attackId: number; kind: TelegraphKind; position: { x: number; z: number }; radius: number; angle: number }
+  | {
+      tick: number;
+      type: 'vehicle.feedback';
+      id: number;
+      position: { x: number; z: number };
+      yaw: number;
+      healthFraction: number;
+      blood: number;
+      floor?: boolean;
+    }
+  | {
+      tick: number;
+      type: 'telegraph';
+      sourceId?: never;
+      attackId: number;
+      kind: TelegraphKind;
+      position: { x: number; z: number };
+      radius: number;
+      angle: number;
+    }
   | { tick: number; type: 'attack.resolved'; attackId: number }
   | { tick: number; type: 'vfx.effect'; kind: EffectKind; position: { x: number; z: number; y?: number }; radius: number }
   | { tick: number; type: 'ai.alerted'; sourceId: number; targetId: number; cause: 'noise' | 'sight' | 'hearing'; position: Transform }
-  | { tick: number; type: 'combat.effect'; sourceId: number; actionId: string; kind: import('../../data/actions/schema').ActionEffect['kind']; position: { x: number; y: number; z: number }; radius: number; expires: number }
-  | { tick: number; type: 'pickup.collected'; sourceId: number; pickupId: number; side: import('../../data/actions/schema').Side; actionId: string; replaced: string | null }
-  | { tick: number; type: 'combat.attack'; attackId: number; actionId: string; combo?: number; sourceId: number; side: import('../../data/actions/schema').Side; position: Transform; direction: { x: number; y?: number; z: number }; style?: 'roundhouse' }
-  | { tick: number; type: 'combat.hit' | 'combat.kill'; attackId: number; actionId: string; sourceId: number; targetId: number; position: Transform; amount: number; direction?: { x: number; z: number }; knockback?: number; cause?: 'vehicle' | 'prop'; damageType?: import('../combat/Damage').DamageEvent['type']; blocked?: boolean; shieldGlance?: boolean; shieldBreak?: boolean; /** combat.kill of an infected that only went down (PO "Infected recover"): it gets up at this tick. */ downed?: number }
+  | {
+      tick: number;
+      type: 'combat.effect';
+      sourceId: number;
+      actionId: string;
+      kind: import('../../data/actions/schema').ActionEffect['kind'];
+      position: { x: number; y: number; z: number };
+      radius: number;
+      expires: number;
+    }
+  | {
+      tick: number;
+      type: 'pickup.collected';
+      sourceId: number;
+      pickupId: number;
+      side: import('../../data/actions/schema').Side;
+      actionId: string;
+      replaced: string | null;
+    }
+  | {
+      tick: number;
+      type: 'combat.attack';
+      attackId: number;
+      actionId: string;
+      combo?: number;
+      sourceId: number;
+      side: import('../../data/actions/schema').Side;
+      position: Transform;
+      direction: { x: number; y?: number; z: number };
+      style?: 'roundhouse';
+    }
+  | {
+      tick: number;
+      type: 'combat.hit' | 'combat.kill';
+      attackId: number;
+      actionId: string;
+      sourceId: number;
+      targetId: number;
+      position: Transform;
+      amount: number;
+      direction?: { x: number; z: number };
+      knockback?: number;
+      cause?: 'vehicle' | 'prop';
+      damageType?: import('../combat/Damage').DamageEvent['type'];
+      blocked?: boolean;
+      shieldGlance?: boolean;
+      shieldBreak?: boolean;
+      /** combat.kill of an infected that only went down (PO "Infected recover"): it gets up at this tick. */ downed?: number;
+    }
   | { tick: number; type: 'combat.hit-stop'; sourceId: number; durationMs: number }
   | { tick: number; type: 'loadout.switched'; sourceId: number; side: import('../../data/actions/schema').Side; actionId: string }
   | { tick: number; type: 'combat.empty'; sourceId: number; actionId: string; position: Transform; reason?: 'too-close' }
   | { tick: number; type: 'combat.landed'; sourceId: number; attackId: number; position: { x: number; y: number; z: number } }
-  | { tick: number; type: 'combat.exploded'; sourceId: number; attackId: number; actionId?: string; position: { x: number; y: number; z: number }; radius: number }
+  | {
+      tick: number;
+      type: 'combat.exploded';
+      sourceId: number;
+      attackId: number;
+      actionId?: string;
+      position: { x: number; y: number; z: number };
+      radius: number;
+    }
   | { tick: number; type: 'player.died' | 'player.respawned'; id: number }
   | { tick: number; type: 'player.damaged'; id: number; amount: number }
   | { tick: number; type: 'sim.tick' }
@@ -165,7 +361,11 @@ export interface GameStateSnapshot {
   weather: ReturnType<import('../weather/WeatherSystem').WeatherSystem['snapshot']> | null;
   tick: number;
   ai?: ReturnType<import('../ai/InfectedSystem').InfectedSystem['snapshot']>;
-  interactions?: { activeId: number | null; debris: ReturnType<import('../../physics/DebrisPool').DebrisPool['snapshot']>; hazards: ReturnType<import('../interact/Hazards').Hazards['snapshot']> | null };
+  interactions?: {
+    activeId: number | null;
+    debris: ReturnType<import('../../physics/DebrisPool').DebrisPool['snapshot']>;
+    hazards: ReturnType<import('../interact/Hazards').Hazards['snapshot']> | null;
+  };
   controls?: NonNullable<ReturnType<import('../entities/ControlIntent').ControlIntent['snapshot']>>;
   combat?: ReturnType<import('../combat/Combat').Combat['snapshot']>;
   /** Displaced pushable props (PO #15), placement order. */
@@ -181,4 +381,9 @@ export interface GameStateSnapshot {
   rng: { stream: string; state: number; cursor: number }[];
   perf: { entities: number; bodies: number; colliders: number; listeners: number };
 }
-export interface EntityFilter { kind?: string; archetype?: string; detectable?: boolean; within?: { x: number; z: number; r: number } }
+export interface EntityFilter {
+  kind?: string;
+  archetype?: string;
+  detectable?: boolean;
+  within?: { x: number; z: number; r: number };
+}

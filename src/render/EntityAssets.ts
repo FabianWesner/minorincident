@@ -17,37 +17,78 @@ import type { EntitySnapshot } from '../sim/world/types';
 const assetIds = new Set(manifest.map(asset => asset.id));
 
 export const productionObstacleAssets: Record<string, string> = {
-  'obstacle.cone': 'prop.traffic-cone', 'obstacle.fence': 'prop.picket-fence',
-  'obstacle.barricade': 'prop.barricade', 'obstacle.trash-can': 'prop.trash-bin', 'obstacle.mailbox': 'prop.mailbox-blue',
-  'obstacle.jersey-barrier': 'prop.jersey-barrier', 'obstacle.truck': 'veh.military-truck',
+  'obstacle.cone': 'prop.traffic-cone',
+  'obstacle.fence': 'prop.picket-fence',
+  'obstacle.barricade': 'prop.barricade',
+  'obstacle.trash-can': 'prop.trash-bin',
+  'obstacle.mailbox': 'prop.mailbox-blue',
+  'obstacle.jersey-barrier': 'prop.jersey-barrier',
+  'obstacle.truck': 'veh.military-truck',
 };
 const actorAssets: Record<string, string> = {
-  'escort.alvarez': 'npc.mrs-alvarez', 'escort.brother': 'npc.brother',
-  'vehicle.sedan': 'veh.sedan-red', 'defend.bus': 'veh.school-bus',
-  'vehicle.fire-engine': 'veh.fire-engine', 'defend.convoy': 'veh.military-truck', 'defend.heli': 'veh.helicopter',
+  'escort.alvarez': 'npc.mrs-alvarez',
+  'escort.brother': 'npc.brother',
+  'vehicle.sedan': 'veh.sedan-red',
+  'defend.bus': 'veh.school-bus',
+  'vehicle.fire-engine': 'veh.fire-engine',
+  'defend.convoy': 'veh.military-truck',
+  'defend.heli': 'veh.helicopter',
 };
 /** Last two tick poses of a scripted rigid actor; the drawn pose lerps between them like the camera does (a moving L4 convoy bus judders against the interpolated camera otherwise). */
-interface Pose { tick: number; px: number; py: number; pz: number; pyaw: number; x: number; y: number; z: number; yaw: number; distance: number; pdistance: number; steer: number }
-interface ActorRecord { model: Object3D; lod: AssetQuality; reveal: PaletteMaterial[]; copies: Map<PaletteMaterial, PaletteMaterial>; bounds: Box3; pose?: Pose; wheels: { node: Object3D; radius: number; spin: number; steer: number; front: boolean }[] }
+interface Pose {
+  tick: number;
+  px: number;
+  py: number;
+  pz: number;
+  pyaw: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  distance: number;
+  pdistance: number;
+  steer: number;
+}
+interface ActorRecord {
+  model: Object3D;
+  lod: AssetQuality;
+  reveal: PaletteMaterial[];
+  copies: Map<PaletteMaterial, PaletteMaterial>;
+  bounds: Box3;
+  pose?: Pose;
+  wheels: { node: Object3D; radius: number; spin: number; steer: number; front: boolean }[];
+}
 /** Widen the authored 4.3 m crossing for L9's lanes. Translate the outer
  * signal assemblies intact and expand the deck between them. Geometry is
  * cloned because the registry shares its source between instances. */
 function widenL9Crossing(model: Object3D, width: number): BufferGeometry[] {
   model.updateMatrixWorld(true);
-  const rootInverse = new Matrix4().copy(model.matrixWorld).invert(), p = new Vector3(), result: BufferGeometry[] = [];
+  const rootInverse = new Matrix4().copy(model.matrixWorld).invert(),
+    p = new Vector3(),
+    result: BufferGeometry[] = [];
   model.traverse(node => {
     if (!(node instanceof Mesh)) return;
-    const geometry = node.geometry.clone(), position = geometry.getAttribute('position');
+    const geometry = node.geometry.clone(),
+      position = geometry.getAttribute('position');
     if (!position) return;
-    const toRoot = new Matrix4().multiplyMatrices(rootInverse, node.matrixWorld), fromRoot = toRoot.clone().invert();
+    const toRoot = new Matrix4().multiplyMatrices(rootInverse, node.matrixWorld),
+      fromRoot = toRoot.clone().invert();
     for (let i = 0; i < position.count; i++) {
       p.fromBufferAttribute(position, i).applyMatrix4(toRoot);
-      const side = Math.sign(p.z), distance = Math.abs(p.z), edge = 2.15, extra = width / 2 - edge;
-      p.z = side * (distance < edge ? distance * (width / 2) / edge : distance + extra);
-      p.applyMatrix4(fromRoot); position.setXYZ(i, p.x, p.y, p.z);
+      const side = Math.sign(p.z),
+        distance = Math.abs(p.z),
+        edge = 2.15,
+        extra = width / 2 - edge;
+      p.z = side * (distance < edge ? (distance * (width / 2)) / edge : distance + extra);
+      p.applyMatrix4(fromRoot);
+      position.setXYZ(i, p.x, p.y, p.z);
     }
-    position.needsUpdate = true; geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
-    node.geometry = geometry; result.push(geometry);
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    node.geometry = geometry;
+    result.push(geometry);
   });
   return result;
 }
@@ -72,49 +113,99 @@ export class EntityAssets extends Group {
   private readonly passengerSeats = new Map<number, Group>();
   private companion?: Object3D;
   private disposed = false;
-  constructor(private readonly world: SimWorld, private readonly low = false, private readonly shading?: Materials) { super(); this.registry = new AssetRegistry(event => this.logs.push(event), { materials: shading }); }
+  constructor(
+    private readonly world: SimWorld,
+    private readonly low = false,
+    private readonly shading?: Materials,
+  ) {
+    super();
+    this.registry = new AssetRegistry(event => this.logs.push(event), { materials: shading });
+  }
   async init(view: View): Promise<void> {
     this.view = view;
-    if (!this.world.npcs) { this.companion = await this.registry.loadAsset('char.corgi', this.low ? 'lod1' : 'high'); this.add(this.companion); }
-    await this.ready(); this.update();
+    if (!this.world.npcs) {
+      this.companion = await this.registry.loadAsset('char.corgi', this.low ? 'lod1' : 'high');
+      this.add(this.companion);
+    }
+    await this.ready();
+    this.update();
   }
   private async actorModel(id: string, lod: AssetQuality): Promise<Group> {
-    const def = this.registry.definition(id), canonical = (lod === 'lod1' || lod === 'lod2') && !def.lods?.[lod] ? 'lod0' : lod;
+    const def = this.registry.definition(id),
+      canonical = (lod === 'lod1' || lod === 'lod2') && !def.lods?.[lod] ? 'lod0' : lod;
     const key = `${id}:${canonical}`;
-    if (!this.prototypes.has(key)) this.prototypes.set(key, this.registry.loadAsset(id, canonical).then(source => {
-      if (this.disposed) return source as Group;
-      // Authored mission actors currently move as rigid objects; preserve their
-      // production swatches with two draws instead of one draw per Blender part.
-      // The helicopter keeps its rotor nodes (spun every frame, update); its <= 8 draws are cheap enough unmerged.
-      // Reuse the hinge batching path: one palette batch per wheel, plus the rigid body/glow.
-      const wheelNames = /^veh\.(evac-bus|school-bus)$/.test(id) ? ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].filter(name => source.getObjectByName(name)) : [];
-      source.userData.splitDoors = wheelNames;
-      const radii = new Map(wheelNames.map(name => [name, new Box3().setFromObject(source.getObjectByName(name)!).getSize(new Vector3()).y / 2]));
-      const model = id === 'veh.helicopter-military' ? source as Group : staticBatch(source, true, this.shading, false, this.materialGraphs); model.userData = { ...source.userData };
-      model.traverse(node => { const name = node.userData.door as string | undefined; if (name && radii.has(name)) { node.name = name; node.userData.wheelRadius = radii.get(name); } });
-      model.traverse(node => { if (node instanceof Mesh) { this.geometries.add(node.geometry); this.materials.add(node.material as Material); } });
-      return model;
-    }));
+    if (!this.prototypes.has(key))
+      this.prototypes.set(
+        key,
+        this.registry.loadAsset(id, canonical).then(source => {
+          if (this.disposed) return source as Group;
+          // Authored mission actors currently move as rigid objects; preserve their
+          // production swatches with two draws instead of one draw per Blender part.
+          // The helicopter keeps its rotor nodes (spun every frame, update); its <= 8 draws are cheap enough unmerged.
+          // Reuse the hinge batching path: one palette batch per wheel, plus the rigid body/glow.
+          const wheelNames = /^veh\.(evac-bus|school-bus)$/.test(id)
+            ? ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].filter(name => source.getObjectByName(name))
+            : [];
+          source.userData.splitDoors = wheelNames;
+          const radii = new Map(
+            wheelNames.map(name => [name, new Box3().setFromObject(source.getObjectByName(name)!).getSize(new Vector3()).y / 2]),
+          );
+          const model =
+            id === 'veh.helicopter-military' ? (source as Group) : staticBatch(source, true, this.shading, false, this.materialGraphs);
+          model.userData = { ...source.userData };
+          model.traverse(node => {
+            const name = node.userData.door as string | undefined;
+            if (name && radii.has(name)) {
+              node.name = name;
+              node.userData.wheelRadius = radii.get(name);
+            }
+          });
+          model.traverse(node => {
+            if (node instanceof Mesh) {
+              this.geometries.add(node.geometry);
+              this.materials.add(node.material as Material);
+            }
+          });
+          return model;
+        }),
+      );
     return (await this.prototypes.get(key)!).clone(true);
   }
   /** Scripted buses/tanks use the same retained LODs as drivable vehicles. */
   async prewarmVehicles(): Promise<void> {
     const active = new Map(this.records);
-    for (const lod of this.low ? ['lod1', 'lod2'] as const : ['lod0', 'lod1', 'lod2'] as const) await this.ready(lod, true);
-    for (const [id, record] of active) if (this.vehicleVariants.has(id)) {
-      this.records.get(id)!.model.visible = false; record.model.visible = true; this.records.set(id, record);
-    }
+    for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) await this.ready(lod, true);
+    for (const [id, record] of active)
+      if (this.vehicleVariants.has(id)) {
+        this.records.get(id)!.model.visible = false;
+        record.model.visible = true;
+        this.records.set(id, record);
+      }
     // L4 introduces these set pieces during the war. Retain their source
     // geometry and exact reveal materials before their simulation actors exist.
-    if (this.world.scenario === 'L4') for (const asset of [l4.tank.asset, l4.heli.asset]) {
-      const copies = new Map<PaletteMaterial, PaletteMaterial>(); this.preparedVehicleCopies.set(asset, copies);
-      for (const lod of this.low ? ['lod1', 'lod2'] as const : ['lod0', 'lod1', 'lod2'] as const) {
-        const model = await this.actorModel(asset, lod); model.userData.assetId = asset; model.visible = false; this.add(model);
-        this.futureVehicles.push({ model, lod, copies, reveal: this.revealModel(model, copies), bounds: new Box3().setFromObject(model), wheels: [] });
+    if (this.world.scenario === 'L4')
+      for (const asset of [l4.tank.asset, l4.heli.asset]) {
+        const copies = new Map<PaletteMaterial, PaletteMaterial>();
+        this.preparedVehicleCopies.set(asset, copies);
+        for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
+          const model = await this.actorModel(asset, lod);
+          model.userData.assetId = asset;
+          model.visible = false;
+          this.add(model);
+          this.futureVehicles.push({
+            model,
+            lod,
+            copies,
+            reveal: this.revealModel(model, copies),
+            bounds: new Box3().setFromObject(model),
+            wheels: [],
+          });
+        }
       }
-    }
   }
-  get hasVehicles(): boolean { return this.vehicleVariants.size > 0 || this.futureVehicles.length > 0; }
+  get hasVehicles(): boolean {
+    return this.vehicleVariants.size > 0 || this.futureVehicles.length > 0;
+  }
   private revealModel(model: Object3D, copies: Map<PaletteMaterial, PaletteMaterial>): PaletteMaterial[] {
     const reveal: PaletteMaterial[] = [];
     model.traverse(node => {
@@ -122,8 +213,13 @@ export class EntityAssets extends Group {
       const cut = (material: Material) => {
         if (!(material instanceof PaletteMaterial)) return material;
         let copy = copies.get(material);
-        if (!copy) { copy = material.frozenCopy().seeThrough(model.userData.assetId?.startsWith('veh.') ? 'hull' : true); copies.set(material, copy); this.materials.add(copy); }
-        if (!reveal.includes(copy)) reveal.push(copy); return copy;
+        if (!copy) {
+          copy = material.frozenCopy().seeThrough(model.userData.assetId?.startsWith('veh.') ? 'hull' : true);
+          copies.set(material, copy);
+          this.materials.add(copy);
+        }
+        if (!reveal.includes(copy)) reveal.push(copy);
+        return copy;
       };
       node.material = Array.isArray(node.material) ? node.material.map(cut) : cut(node.material);
     });
@@ -137,11 +233,29 @@ export class EntityAssets extends Group {
     // Light anchors belong to DistrictView's existing placement, just like
     // physics props have their own renderer. Avoid a full manifest scan per
     // lamp on every frame (hundreds of anchors in production levels).
-    if (entity.kind === 'light' || entity.kind === 'physics-prop' || entity.id === 1 || entity.bicycle || this.world.npcs && (entity.companion || entity.escort || entity.civilian) || this.world.vehicles?.cars.has(entity.id) || entity.faction === 'infected') return undefined;
-    return productionObstacleAssets[entity.archetype] ?? actorAssets[entity.archetype] ?? (assetIds.has(entity.archetype) ? entity.archetype : entity.kind === 'escort' || entity.faction === 'civilian' ? 'npc.civilian-man-a' : undefined);
+    if (
+      entity.kind === 'light' ||
+      entity.kind === 'physics-prop' ||
+      entity.id === 1 ||
+      entity.bicycle ||
+      (this.world.npcs && (entity.companion || entity.escort || entity.civilian)) ||
+      this.world.vehicles?.cars.has(entity.id) ||
+      entity.faction === 'infected'
+    )
+      return undefined;
+    return (
+      productionObstacleAssets[entity.archetype] ??
+      actorAssets[entity.archetype] ??
+      (assetIds.has(entity.archetype)
+        ? entity.archetype
+        : entity.kind === 'escort' || entity.faction === 'civilian'
+          ? 'npc.civilian-man-a'
+          : undefined)
+    );
   }
   private drop(id: number): void {
-    this.records.get(id)?.model.removeFromParent(); this.records.delete(id);
+    this.records.get(id)?.model.removeFromParent();
+    this.records.delete(id);
     for (const variant of this.vehicleVariants.get(id)?.values() ?? []) variant.model.removeFromParent();
     this.vehicleVariants.delete(id);
   }
@@ -158,39 +272,76 @@ export class EntityAssets extends Group {
       if (this.records.get(entity.id)?.lod === lod) continue;
       const cached = this.vehicleVariants.get(entity.id)?.get(lod);
       if (cached) {
-        const previous = this.records.get(entity.id); if (previous) { previous.model.visible = false; cached.pose = previous.pose; }
-        cached.model.visible = true; this.records.set(entity.id, cached); continue;
+        const previous = this.records.get(entity.id);
+        if (previous) {
+          previous.model.visible = false;
+          cached.pose = previous.pose;
+        }
+        cached.model.visible = true;
+        this.records.set(entity.id, cached);
+        continue;
       }
-      const load = this.actorModel(id, lod).then(model => {
-        if (entity.archetype === 'kit.rail-crossing' && this.world.scenario === 'L9') {
-          for (const geometry of widenL9Crossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
-        }
-        const current = this.world.entities.get(entity.id);
-        if (!this.disposed && current && this.assetFor(current) === id) {
-          model.userData.assetId = id;
-          // An LOD swap keeps the interpolation history (a fresh record restarted at the tick pose: a one-frame snap per swap).
-          const previous = this.records.get(entity.id);
-          if (previous) { if (id.startsWith('veh.')) previous.model.visible = false; else previous.model.removeFromParent(); }
-          const wheels: { node: Object3D; radius: number; spin: number; steer: number; front: boolean }[] = [];
-          model.traverse(node => { if (node.userData.wheelRadius) { node.rotation.order = 'YXZ'; wheels.push({ node, radius: node.userData.wheelRadius, spin: node.rotation.z, steer: node.rotation.y, front: node.name.startsWith('wheelF') }); } });
-          // LODs borrow the same immutable source palette. Keep this actor's
-          // reveal graph and uniforms instead of compiling fresh copies in combat.
-          // The view's materials set retains ownership until level disposal.
-          const copies = previous?.copies ?? this.preparedVehicleCopies.get(id) ?? new Map<PaletteMaterial, PaletteMaterial>();
-          const reveal = /^(npc|char)\./.test(id) ? [] : this.revealModel(model, copies);
-          const record = { model, lod, reveal, copies, bounds: new Box3().setFromObject(model), pose: previous?.pose, wheels };
-          this.records.set(entity.id, record);
-          if (id.startsWith('veh.')) {
-            let variants = this.vehicleVariants.get(entity.id); if (!variants) { variants = new Map(); this.vehicleVariants.set(entity.id, variants); }
-            variants.set(lod, record);
+      const load = this.actorModel(id, lod)
+        .then(model => {
+          if (entity.archetype === 'kit.rail-crossing' && this.world.scenario === 'L9') {
+            for (const geometry of widenL9Crossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
           }
-          model.position.set(entity.transform.x, entity.archetype === 'kit.rail-crossing' ? entity.transform.y : entity.kind === 'obstacle' ? 0 : Math.max(0, entity.transform.y - .7), entity.transform.z);
-          model.rotation.y = entity.transform.yaw;
-          // Phone tier: flat scripted dressing (glass shards, craters) never casts a shadow.
-          if (this.low && entity.kind === 'setpiece' && !id.startsWith('veh.')) model.traverse(node => { if (node instanceof Mesh) node.castShadow = false; });
-          this.add(model);
-        }
-      }).finally(() => this.pending.delete(entity.id));
+          const current = this.world.entities.get(entity.id);
+          if (!this.disposed && current && this.assetFor(current) === id) {
+            model.userData.assetId = id;
+            // An LOD swap keeps the interpolation history (a fresh record restarted at the tick pose: a one-frame snap per swap).
+            const previous = this.records.get(entity.id);
+            if (previous) {
+              if (id.startsWith('veh.')) previous.model.visible = false;
+              else previous.model.removeFromParent();
+            }
+            const wheels: { node: Object3D; radius: number; spin: number; steer: number; front: boolean }[] = [];
+            model.traverse(node => {
+              if (node.userData.wheelRadius) {
+                node.rotation.order = 'YXZ';
+                wheels.push({
+                  node,
+                  radius: node.userData.wheelRadius,
+                  spin: node.rotation.z,
+                  steer: node.rotation.y,
+                  front: node.name.startsWith('wheelF'),
+                });
+              }
+            });
+            // LODs borrow the same immutable source palette. Keep this actor's
+            // reveal graph and uniforms instead of compiling fresh copies in combat.
+            // The view's materials set retains ownership until level disposal.
+            const copies = previous?.copies ?? this.preparedVehicleCopies.get(id) ?? new Map<PaletteMaterial, PaletteMaterial>();
+            const reveal = /^(npc|char)\./.test(id) ? [] : this.revealModel(model, copies);
+            const record = { model, lod, reveal, copies, bounds: new Box3().setFromObject(model), pose: previous?.pose, wheels };
+            this.records.set(entity.id, record);
+            if (id.startsWith('veh.')) {
+              let variants = this.vehicleVariants.get(entity.id);
+              if (!variants) {
+                variants = new Map();
+                this.vehicleVariants.set(entity.id, variants);
+              }
+              variants.set(lod, record);
+            }
+            model.position.set(
+              entity.transform.x,
+              entity.archetype === 'kit.rail-crossing'
+                ? entity.transform.y
+                : entity.kind === 'obstacle'
+                  ? 0
+                  : Math.max(0, entity.transform.y - 0.7),
+              entity.transform.z,
+            );
+            model.rotation.y = entity.transform.yaw;
+            // Phone tier: flat scripted dressing (glass shards, craters) never casts a shadow.
+            if (this.low && entity.kind === 'setpiece' && !id.startsWith('veh.'))
+              model.traverse(node => {
+                if (node instanceof Mesh) node.castShadow = false;
+              });
+            this.add(model);
+          }
+        })
+        .finally(() => this.pending.delete(entity.id));
       this.pending.set(entity.id, load);
     }
     await Promise.all(this.pending.values());
@@ -199,9 +350,10 @@ export class EntityAssets extends Group {
   /** Scripted coaches carry story rosters rather than Vehicles passenger records. */
   private busRoster(id: number, prewarm = false): number[] {
     const departure = this.world.l7Departure?.state;
-    if (departure?.busId === id) return prewarm
-      ? this.world.l7Encounters?.state.roster.filter(r => r.status === 'following').map(r => r.id) ?? []
-      : departure.boarded;
+    if (departure?.busId === id)
+      return prewarm
+        ? (this.world.l7Encounters?.state.roster.filter(r => r.status === 'following').map(r => r.id) ?? [])
+        : departure.boarded;
     const convoy = this.world.missions?.state.l4;
     const buses = convoy?.convoyIds.filter((_, index) => l4.convoy.vehicles[index].asset === 'veh.evac-bus') ?? [];
     return convoy && buses.includes(id) ? convoy.evacueeIds.filter((_, index) => index % buses.length === buses.indexOf(id)) : [];
@@ -213,15 +365,29 @@ export class EntityAssets extends Group {
       for (const actorId of this.busRoster(id, true)) {
         const entity = this.world.entities.get(actorId);
         if (!entity || this.passengerLoads.has(actorId)) continue;
-        const asset = entity.escort?.child ? 'npc.brother' : entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.civilian-man-a';
+        const asset = entity.escort?.child ? 'npc.brother' : (entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.civilian-man-a');
         // A restore can hand this id to another passenger with another look: rebuild its copy.
         const held = this.passengers.get(actorId);
         if (held && held.asset === asset) continue;
-        if (held) { held.removeFromParent(); held.dispose(); this.passengers.delete(actorId); }
-        this.passengerLoads.set(actorId, VehicleOccupant.load(this.registry, actorId, asset, this.shading).then(copy => {
-          if (this.disposed) { copy.dispose(); return; }
-          copy.name = `evac-passenger-${actorId}`; copy.visible = false; this.passengers.set(actorId, copy);
-        }).finally(() => this.passengerLoads.delete(actorId)));
+        if (held) {
+          held.removeFromParent();
+          held.dispose();
+          this.passengers.delete(actorId);
+        }
+        this.passengerLoads.set(
+          actorId,
+          VehicleOccupant.load(this.registry, actorId, asset, this.shading)
+            .then(copy => {
+              if (this.disposed) {
+                copy.dispose();
+                return;
+              }
+              copy.name = `evac-passenger-${actorId}`;
+              copy.visible = false;
+              this.passengers.set(actorId, copy);
+            })
+            .finally(() => this.passengerLoads.delete(actorId)),
+        );
       }
     }
     await Promise.all(this.passengerLoads.values());
@@ -232,22 +398,28 @@ export class EntityAssets extends Group {
       if (record.model.userData.assetId !== 'veh.evac-bus') continue;
       const rows = Math.max(6, Math.ceil(this.busRoster(id, true).length / 4));
       for (const [index, actorId] of this.busRoster(id).entries()) {
-        const entity = this.world.entities.get(actorId), copy = this.passengers.get(actorId);
+        const entity = this.world.entities.get(actorId),
+          copy = this.passengers.get(actorId);
         if (!copy || !entity?.hidden || entity.health.current <= 0) continue;
         let seat = this.passengerSeats.get(actorId);
-        if (!seat) { seat = new Group(); this.passengerSeats.set(actorId, seat); }
+        if (!seat) {
+          seat = new Group();
+          this.passengerSeats.set(actorId, seat);
+        }
         // The authored coach has six rows of four cushions at FLOOR + .5.
         // Larger carried campaign groups keep every copy inside the cabin.
         // Fill the near window first: one person aboard must already read as
         // occupied from the game's fixed south-east camera, including close zoom.
-        const row = Math.floor(index / 4), centre = Math.floor((rows - 1) / 2);
+        const row = Math.floor(index / 4),
+          centre = Math.floor((rows - 1) / 2);
         const seatRow = centre + (row % 2 ? Math.ceil(row / 2) : -Math.ceil(row / 2));
-        const x = -4.25 + (seatRow + .5) * (7.37 / rows), z = [.94, -.94, .48, -.48][index % 4];
+        const x = -4.25 + (seatRow + 0.5) * (7.37 / rows),
+          z = [0.94, -0.94, 0.48, -0.48][index % 4];
         const changed = copy.parent !== record.model || seat.position.x !== x || seat.position.z !== z;
         seat.position.set(x, 1.64, z);
         if (seat.parent !== record.model) record.model.add(seat);
         if (copy.parent !== record.model) record.model.add(copy);
-        if (changed || this.world.scenario === 'L9') copy.pose(seat, undefined, .85);
+        if (changed || this.world.scenario === 'L9') copy.pose(seat, undefined, 0.85);
         if (this.world.scenario === 'L9') copy.speak(speakingNpc(this.world, actorId) ? this.world.tick / 60 : undefined);
         copy.visible = true;
       }
@@ -260,19 +432,46 @@ export class EntityAssets extends Group {
       if (!entity) continue;
       const t = entity.transform;
       let pose = rec.pose;
-      if (!pose) pose = rec.pose = { tick: this.world.tick, px: t.x, py: t.y, pz: t.z, pyaw: t.yaw, x: t.x, y: t.y, z: t.z, yaw: t.yaw, distance: 0, pdistance: 0, steer: 0 };
+      if (!pose)
+        pose = rec.pose = {
+          tick: this.world.tick,
+          px: t.x,
+          py: t.y,
+          pz: t.z,
+          pyaw: t.yaw,
+          x: t.x,
+          y: t.y,
+          z: t.z,
+          yaw: t.yaw,
+          distance: 0,
+          pdistance: 0,
+          steer: 0,
+        };
       else if (pose.tick !== this.world.tick) {
         // A jump (checkpoint restore, teleport) must not smear across the map.
         const jump = this.world.tick < pose.tick || Math.hypot(t.x - pose.x, t.z - pose.z) > 6;
         // Normally sampled each fixed tick; setup/restore can skip directly to a new world tick.
-        const k = Math.max(1, this.world.tick - pose.tick), back = (from: number, to: number) => to - (to - from) / k;
+        const k = Math.max(1, this.world.tick - pose.tick),
+          back = (from: number, to: number) => to - (to - from) / k;
         const dyaw = Math.atan2(Math.sin(t.yaw - pose.yaw), Math.cos(t.yaw - pose.yaw));
-        const dx = t.x - pose.x, dz = t.z - pose.z;
+        const dx = t.x - pose.x,
+          dz = t.z - pose.z;
         const travelled = jump ? 0 : Math.hypot(dx, dz) * (dx * Math.cos(t.yaw) - dz * Math.sin(t.yaw) < 0 ? -1 : 1);
         const distance = pose.distance + travelled;
-        pose.steer = Math.abs(travelled) > .01 ? Math.max(-.5, Math.min(.5, Math.atan(5.35 * dyaw / travelled))) : 0;
-        pose.pdistance = jump ? distance : back(pose.distance, distance); pose.distance = distance;
-        Object.assign(pose, { tick: this.world.tick, px: jump ? t.x : back(pose.x, t.x), py: jump ? t.y : back(pose.y, t.y), pz: jump ? t.z : back(pose.z, t.z), pyaw: jump ? t.yaw : t.yaw - dyaw / k, x: t.x, y: t.y, z: t.z, yaw: t.yaw });
+        pose.steer = Math.abs(travelled) > 0.01 ? Math.max(-0.5, Math.min(0.5, Math.atan((5.35 * dyaw) / travelled))) : 0;
+        pose.pdistance = jump ? distance : back(pose.distance, distance);
+        pose.distance = distance;
+        Object.assign(pose, {
+          tick: this.world.tick,
+          px: jump ? t.x : back(pose.x, t.x),
+          py: jump ? t.y : back(pose.y, t.y),
+          pz: jump ? t.z : back(pose.z, t.z),
+          pyaw: jump ? t.yaw : t.yaw - dyaw / k,
+          x: t.x,
+          y: t.y,
+          z: t.z,
+          yaw: t.yaw,
+        });
       }
     }
   }
@@ -281,16 +480,31 @@ export class EntityAssets extends Group {
   prewarmReveal(at?: Vector3, enabled = true): () => void {
     const saved = new Map<PaletteMaterial, Parameters<PaletteMaterial['seeThrough']>[0]>();
     const positions: [Object3D, Vector3, boolean][] = [];
-    const records = new Set([...this.records.values(), ...this.futureVehicles, ...[...this.vehicleVariants.values()].flatMap(variants => [...variants.values()])]);
+    const records = new Set([
+      ...this.records.values(),
+      ...this.futureVehicles,
+      ...[...this.vehicleVariants.values()].flatMap(variants => [...variants.values()]),
+    ]);
     for (const record of records) {
-      if (at) { positions.push([record.model, record.model.position.clone(), record.model.visible]); record.model.position.copy(this.worldToLocal(at.clone())); record.model.visible = true; }
+      if (at) {
+        positions.push([record.model, record.model.position.clone(), record.model.visible]);
+        record.model.position.copy(this.worldToLocal(at.clone()));
+        record.model.visible = true;
+      }
       for (const material of record.reveal) {
-        if (!saved.has(material)) { saved.set(material, material.userData.seeThrough ?? false); material.seeThrough(enabled && record.model.userData.assetId?.startsWith('veh.') ? 'hull' : enabled); }
+        if (!saved.has(material)) {
+          saved.set(material, material.userData.seeThrough ?? false);
+          material.seeThrough(enabled && record.model.userData.assetId?.startsWith('veh.') ? 'hull' : enabled);
+        }
       }
     }
     return () => {
       for (const [material, previous] of saved) material.seeThrough(previous);
-      for (const [model, position, visible] of positions) { model.position.copy(position); model.visible = visible; model.updateMatrixWorld(true); }
+      for (const [model, position, visible] of positions) {
+        model.position.copy(position);
+        model.visible = visible;
+        model.updateMatrixWorld(true);
+      }
     };
   }
   /** Scripted convoy vehicles and props use the same camera segments as physical cars. */
@@ -311,7 +525,7 @@ export class EntityAssets extends Group {
       const hidesHer = enabled && onFoot && !!vehicle && this.occlusion.coreBlockedBy(rec.bounds, rec.model.matrixWorld);
       if (hidesHer) this.courierOccluded = true;
       const open = enabled && !(onFoot && vehicle);
-      for (const material of rec.reveal) material.seeThrough(open ? vehicle ? 'hull' : true : false);
+      for (const material of rec.reveal) material.seeThrough(open ? (vehicle ? 'hull' : true) : false);
     }
   }
   update(alpha = 1): void {
@@ -319,28 +533,50 @@ export class EntityAssets extends Group {
     void this.ready();
     const player0 = this.world.entities.get(1)?.transform;
     for (const [id, rec] of this.records) {
-      const model = rec.model, entity = this.world.entities.get(id);
-      if (!entity || model.userData.assetId !== this.assetFor(entity)) { this.drop(id); continue; }
-      const flat = entity.kind === 'obstacle', pose = rec.pose!;
+      const model = rec.model,
+        entity = this.world.entities.get(id);
+      if (!entity || model.userData.assetId !== this.assetFor(entity)) {
+        this.drop(id);
+        continue;
+      }
+      const flat = entity.kind === 'obstacle',
+        pose = rec.pose!;
       const a = Math.max(0, Math.min(1, alpha));
       const y = pose.py + (pose.y - pose.py) * a;
-      model.position.set(pose.px + (pose.x - pose.px) * a, entity.archetype === 'kit.rail-crossing' ? y : flat ? Math.max(0, y - .5) : Math.max(0, y - .7), pose.pz + (pose.z - pose.pz) * a);
-      model.rotation.y = pose.pyaw + Math.atan2(Math.sin(pose.yaw - pose.pyaw), Math.cos(pose.yaw - pose.pyaw)) * a; model.visible = !entity.hidden && (entity.kind !== 'obstacle' || entity.health.current > 0);
+      model.position.set(
+        pose.px + (pose.x - pose.px) * a,
+        entity.archetype === 'kit.rail-crossing' ? y : flat ? Math.max(0, y - 0.5) : Math.max(0, y - 0.7),
+        pose.pz + (pose.z - pose.pz) * a,
+      );
+      model.rotation.y = pose.pyaw + Math.atan2(Math.sin(pose.yaw - pose.pyaw), Math.cos(pose.yaw - pose.pyaw)) * a;
+      model.visible = !entity.hidden && (entity.kind !== 'obstacle' || entity.health.current > 0);
       // Phone tier: scripted set pieces (L4 convoy, tank, glass) beyond the light/camera reach are not drawn at all.
-      if (this.low && entity.kind === 'setpiece' && model.visible) { const t = this.view?.cameraTarget ?? player0; if (t && Math.hypot(entity.transform.x - t.x, entity.transform.z - t.z) > 48) model.visible = false; }
+      if (this.low && entity.kind === 'setpiece' && model.visible) {
+        const t = this.view?.cameraTarget ?? player0;
+        if (t && Math.hypot(entity.transform.x - t.x, entity.transform.z - t.z) > 48) model.visible = false;
+      }
       const distance = pose.pdistance + (pose.distance - pose.pdistance) * a;
-      for (const wheel of rec.wheels) { wheel.node.rotation.z = wheel.spin - distance / wheel.radius; wheel.node.rotation.y = wheel.steer + (wheel.front ? pose.steer : 0); }
-      const main = model.getObjectByName('mainRotor'), tail = model.getObjectByName('tailRotor');
-      if (main) main.rotation.y = this.world.tick * .62;
-      if (tail) tail.rotation.z = this.world.tick * .83;
+      for (const wheel of rec.wheels) {
+        wheel.node.rotation.z = wheel.spin - distance / wheel.radius;
+        wheel.node.rotation.y = wheel.steer + (wheel.front ? pose.steer : 0);
+      }
+      const main = model.getObjectByName('mainRotor'),
+        tail = model.getObjectByName('tailRotor');
+      if (main) main.rotation.y = this.world.tick * 0.62;
+      if (tail) tail.rotation.z = this.world.tick * 0.83;
       model.rotation.z = entity.health.current > 0 ? 0 : Math.PI / 2;
     }
     const player = this.world.entities.get(1);
     this.updatePassengers();
     if (this.companion && player) {
       const yaw = player.transform.yaw;
-      this.companion.position.set(player.transform.x - Math.cos(yaw) * 1.1 + Math.sin(yaw) * .7, Math.max(0, player.transform.y - .7), player.transform.z + Math.sin(yaw) * 1.1 + Math.cos(yaw) * .7);
-      this.companion.rotation.y = yaw; this.companion.visible = !player.hidden;
+      this.companion.position.set(
+        player.transform.x - Math.cos(yaw) * 1.1 + Math.sin(yaw) * 0.7,
+        Math.max(0, player.transform.y - 0.7),
+        player.transform.z + Math.sin(yaw) * 1.1 + Math.cos(yaw) * 0.7,
+      );
+      this.companion.rotation.y = yaw;
+      this.companion.visible = !player.hidden;
     }
   }
   /** Use the mission's passenger bus ID even when another convoy vehicle is closer to the rider. */
@@ -352,16 +588,47 @@ export class EntityAssets extends Group {
   }
   probeVisibility(courier: boolean, environment: boolean): void {
     const ridden = this.playerVehicle();
-    for (const [id, record] of this.records) if (this.world.entities.get(id)?.hidden !== true) record.model.visible &&= !(id === ridden ? courier : environment);
+    for (const [id, record] of this.records)
+      if (this.world.entities.get(id)?.hidden !== true) record.model.visible &&= !(id === ridden ? courier : environment);
   }
   playerBounds(out: Box3): boolean {
-    const id = this.playerVehicle(), record = id === undefined ? undefined : this.records.get(id);
+    const id = this.playerVehicle(),
+      record = id === undefined ? undefined : this.records.get(id);
     if (!record) return false;
-    out.setFromObject(record.model); return !out.isEmpty();
+    out.setFromObject(record.model);
+    return !out.isEmpty();
   }
-  getState() { return { companion: this.companion?.userData.placeholder ? 'placeholder' : 'glb', actors: [...this.records].map(([id, { model, lod, wheels }]) => ({ id, lod, position: model.position.toArray(), yaw: model.rotation.y, passengers: [...this.passengers.values()].filter(copy => copy.parent === model && copy.visible).map(copy => copy.actorId), wheels: wheels.map(w => ({ name: w.node.name, spin: w.node.rotation.z, steer: w.node.rotation.y })), source: model.userData.placeholder ? 'placeholder' : 'glb' })), placeholders: this.logs }; }
-  dispose(): void { this.disposed = true; this.clear(); this.records.clear(); this.vehicleVariants.clear(); this.futureVehicles.length = 0; this.preparedVehicleCopies.clear();
-    for (const copy of this.passengers.values()) copy.dispose(); this.passengers.clear(); this.passengerSeats.clear();
-    for (const geometry of this.geometries) geometry.dispose(); for (const material of this.materials) material.dispose();
-    this.geometries.clear(); this.materials.clear(); this.materialGraphs.clear(); this.prototypes.clear(); void this.registry.dispose(); }
+  getState() {
+    return {
+      companion: this.companion?.userData.placeholder ? 'placeholder' : 'glb',
+      actors: [...this.records].map(([id, { model, lod, wheels }]) => ({
+        id,
+        lod,
+        position: model.position.toArray(),
+        yaw: model.rotation.y,
+        passengers: [...this.passengers.values()].filter(copy => copy.parent === model && copy.visible).map(copy => copy.actorId),
+        wheels: wheels.map(w => ({ name: w.node.name, spin: w.node.rotation.z, steer: w.node.rotation.y })),
+        source: model.userData.placeholder ? 'placeholder' : 'glb',
+      })),
+      placeholders: this.logs,
+    };
+  }
+  dispose(): void {
+    this.disposed = true;
+    this.clear();
+    this.records.clear();
+    this.vehicleVariants.clear();
+    this.futureVehicles.length = 0;
+    this.preparedVehicleCopies.clear();
+    for (const copy of this.passengers.values()) copy.dispose();
+    this.passengers.clear();
+    this.passengerSeats.clear();
+    for (const geometry of this.geometries) geometry.dispose();
+    for (const material of this.materials) material.dispose();
+    this.geometries.clear();
+    this.materials.clear();
+    this.materialGraphs.clear();
+    this.prototypes.clear();
+    void this.registry.dispose();
+  }
 }

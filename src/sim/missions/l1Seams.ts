@@ -17,11 +17,29 @@ export interface OutbreakSeam extends SnapshotSeam {
   /** Turns a living civilian entity into an infected one in place (same entity id, model, tint, accessories). */
   infect?(entityId: number, options?: { tier?: 'frail' | 'average' | 'athletic'; instant?: boolean }): boolean;
 }
-export interface L1Seams { bicycle?: SnapshotSeam; toys?: SnapshotSeam; outbreak?: OutbreakSeam }
+export interface L1Seams {
+  bicycle?: SnapshotSeam;
+  toys?: SnapshotSeam;
+  outbreak?: OutbreakSeam;
+}
 
-const names = ['bicycle', 'toys', 'outbreak', 'props', 'destruction', 'chunks', 'l7Encounters', 'l7Departure', 'l10Encounters', 'l8', 'l9', 'megaPursuit', 'mountedGun'] as const;
+const names = [
+  'bicycle',
+  'toys',
+  'outbreak',
+  'props',
+  'destruction',
+  'chunks',
+  'l7Encounters',
+  'l7Departure',
+  'l10Encounters',
+  'l8',
+  'l9',
+  'megaPursuit',
+  'mountedGun',
+] as const;
 /** The real outbreak layer (lane D) is `world.npcs.civilians.outbreak`; its state is snapshot()/load(). */
-function resolve(world: SimWorld, name: typeof names[number]): SnapshotSeam | undefined {
+function resolve(world: SimWorld, name: (typeof names)[number]): SnapshotSeam | undefined {
   if (name === 'destruction') return world.destruction ?? undefined;
   if (name === 'chunks') return world.chunks ?? undefined;
   if (name === 'l9') return world.missions?.l9 ?? undefined;
@@ -32,15 +50,29 @@ function resolve(world: SimWorld, name: typeof names[number]): SnapshotSeam | un
   if (name === 'megaPursuit') return world.megaPursuit ?? undefined;
   if (name === 'mountedGun') return world.mountedGun ?? undefined;
   if (name === 'props') return world.props ?? undefined;
-  if (name === 'outbreak') { const o = world.npcs?.civilians.outbreak; return o ? { snapshot: () => o.snapshot(), restore: s => o.load(s as ReturnType<typeof o.snapshot>) } : undefined; }
+  if (name === 'outbreak') {
+    const o = world.npcs?.civilians.outbreak;
+    return o ? { snapshot: () => o.snapshot(), restore: s => o.load(s as ReturnType<typeof o.snapshot>) } : undefined;
+  }
   // Real lane objects (e.g. world.toys) without snapshot() are persisted through entities; only duck-typed seams count here.
-  const seam = l1Seams(world)[name as Exclude<typeof name, 'props' | 'chunks' | 'l7Encounters' | 'l7Departure' | 'l10Encounters' | 'l8' | 'l9' | 'megaPursuit' | 'mountedGun'>];
+  const seam =
+    l1Seams(world)[
+      name as Exclude<
+        typeof name,
+        'props' | 'chunks' | 'l7Encounters' | 'l7Departure' | 'l10Encounters' | 'l8' | 'l9' | 'megaPursuit' | 'mountedGun'
+      >
+    ];
   return typeof seam?.snapshot === 'function' ? seam : undefined;
 }
-export function l1Seams(world: SimWorld): L1Seams { return world as unknown as L1Seams; }
+export function l1Seams(world: SimWorld): L1Seams {
+  return world as unknown as L1Seams;
+}
 export function captureSeams(world: SimWorld): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const name of names) { const seam = resolve(world, name); if (seam) out[name] = cloneData(seam.snapshot()); }
+  for (const name of names) {
+    const seam = resolve(world, name);
+    if (seam) out[name] = cloneData(seam.snapshot());
+  }
   return out;
 }
 /** Live save resume retains the Mega position; checkpoint retries apply its respawn fairness gap. */
@@ -54,7 +86,6 @@ export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | u
       // L10 restores the Mega's exact checkpoint alive/dead state. Other
       // pursuits keep their existing post-checkpoint kill persistence rule.
       world.megaPursuit!.restore(snapshot, respawn && !ready, world.scenario !== 'L10' && (respawn || !ready));
-    }
-    else seam.restore(snapshot);
+    } else seam.restore(snapshot);
   }
 }

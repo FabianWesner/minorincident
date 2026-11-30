@@ -4,10 +4,21 @@ import { cureEscapeGaps } from '../../data/l10Story';
 
 /** D1–D3 own R1–R6. D4 appends to the same authored route/cell contract. */
 export const cure = authored as unknown as {
-  chunkSize: number; bounds: Point[]; start: Point;
+  chunkSize: number;
+  bounds: Point[];
+  start: Point;
   regions: { id: string; envelope: [Point, Point]; checkpoint: string; minutes: number; route: Point[] }[];
   anchors: Record<string, Point>;
-  threatDepth: { region: string; routeStart: number; routeEnd: number; resident: { high: [number, number]; low: [number, number] }; dogs?: [number, number]; alphas: [number, number]; alphasLow?: [number, number]; groupSize?: [number, number] }[];
+  threatDepth: {
+    region: string;
+    routeStart: number;
+    routeEnd: number;
+    resident: { high: [number, number]; low: [number, number] };
+    dogs?: [number, number];
+    alphas: [number, number];
+    alphasLow?: [number, number];
+    groupSize?: [number, number];
+  }[];
   detours: { id: string; region: string; route: Point[] }[];
 };
 /** Global coarse pursuit follows the same reachable turn anchors as the detailed route. */
@@ -15,11 +26,13 @@ export const cure = authored as unknown as {
 // them out of the saved Mega node table so existing route node IDs stay stable;
 // pursuit still follows the same coordinates by nav around the solid bowl.
 const sinkholeDetourNodes = new Set(['3370,95', '3374,95', '3370,74', '3382,74', '3406,74', '3406,95']);
-const walkedPoints = cure.regions.flatMap((r, i) => i ? r.route.slice(1) : r.route)
+const walkedPoints = cure.regions
+  .flatMap((r, i) => (i ? r.route.slice(1) : r.route))
   .filter(([x, z]) => !sinkholeDetourNodes.has(`${x},${z}`));
 const pursuitPoints: Point[] = [];
 for (let i = 0; i < walkedPoints.length; i++) {
-  const p = walkedPoints[i], previous = walkedPoints[i - 1];
+  const p = walkedPoints[i],
+    previous = walkedPoints[i - 1];
   const gap = previous && cureEscapeGaps.find(g => previous[1] === g.z && p[1] === g.z && previous[0] < g.x && p[0] >= g.x);
   if (gap) pursuitPoints.push([gap.x - 5, gap.z], [gap.x - 5, gap.detourZ], [gap.x + 5, gap.detourZ], [gap.x + 5, gap.z]);
   if (!gap || p[0] !== gap.x) pursuitPoints.push(p);
@@ -28,10 +41,18 @@ const originalPursuitPoints = pursuitPoints.slice();
 // Keep the saved node identities while moving the escape-gap legs clear of
 // nearby houses and roadside obstacles at the Mega's larger footprint.
 for (const [index, point] of Object.entries({
-  8: [904, 80], 9: [904, 118], 10: [1042, 118], 11: [1042, 80],
-  25: [2140.4, -115], 26: [2140.4, -75],
-  37: [3310, 95], 38: [3310, 135], 39: [3332.2, 135], 40: [3332.2, 95],
-})) pursuitPoints[Number(index)] = point as Point;
+  8: [904, 80],
+  9: [904, 118],
+  10: [1042, 118],
+  11: [1042, 80],
+  25: [2140.4, -115],
+  26: [2140.4, -75],
+  37: [3310, 95],
+  38: [3310, 135],
+  39: [3332.2, 135],
+  40: [3332.2, 95],
+}))
+  pursuitPoints[Number(index)] = point as Point;
 const pursuitNodeId = ([x, z]: Point) => `cure-route-${originalPursuitPoints.findIndex(p => p[0] === x && p[1] === z)}`;
 // Open ground beside the winding road: enter through the existing northern
 // rubble breach, cross the clear eastern verge, then take the straight R7 apron.
@@ -51,4 +72,3 @@ export const curePursuitRoute = {
     ...pursuitShortcuts.map(([a, b]) => [pursuitNodeId(a), pursuitNodeId(b)] as [string, string]),
   ],
 };
-

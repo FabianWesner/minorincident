@@ -27,7 +27,8 @@ export async function checkL9BridgeMarker(): Promise<void> {
   if (decoded.status !== 'ok') throw new Error('fixture does not decode');
   const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
   try {
-    const m = world.missions!, l9 = m.l9!;
+    const m = world.missions!,
+      l9 = m.l9!;
     expect(l9.driving.state.evacuationDone).toBe(true);
     const marker = markerAnchor(m)!;
     expect(marker.x, 'ring on the deck, not at the gate wall').toBeGreaterThanOrEqual(l9Course.bridge.x);
@@ -38,12 +39,16 @@ export async function checkL9BridgeMarker(): Promise<void> {
     Object.assign(player.transform, { x: player.transform.x + 7, z: player.transform.z + 5 });
     expect(markerAnchor(m)).toMatchObject(fixed);
     Object.assign(player.transform, playerStart);
-    const car = world.vehicles!.cars.get(l9.state.carId)!, pose = { x: 490, y: car.entity.transform.y, z: 0 };
-    car.physics.body.setTranslation(pose, true); car.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    const car = world.vehicles!.cars.get(l9.state.carId)!,
+      pose = { x: 490, y: car.entity.transform.y, z: 0 };
+    car.physics.body.setTranslation(pose, true);
+    car.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     Object.assign(car.entity.transform, pose);
     for (let i = 0; i < 30 && l9.state.phase === 'driving'; i++) world.update();
     expect(l9.state.phase, 'standing on the deck is enough').not.toBe('driving');
-  } finally { world.dispose(); }
+  } finally {
+    world.dispose();
+  }
 }
 
 /**
@@ -57,26 +62,41 @@ export async function checkL9ApcPocket(): Promise<void> {
   for (const variant of ['gas', 'gas+handbrake', 'frozen'] as const) {
     const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
     try {
-      const l9 = world.missions!.l9!, car = () => world.vehicles!.cars.get(l9.state.carId)!;
+      const l9 = world.missions!.l9!,
+        car = () => world.vehicles!.cars.get(l9.state.carId)!;
       const { x, z } = car().entity.transform;
-      for (const [bx, bz, hx, hz, name] of [[x + 6, z, .5, 7, 'front'], [x - 8, z, .5, 7, 'rear'], [x - 1, z + 2.6, 7, .3, 'left'], [x - 1, z - 2.6, 7, .3, 'right']] as const) {
+      for (const [bx, bz, hx, hz, name] of [
+        [x + 6, z, 0.5, 7, 'front'],
+        [x - 8, z, 0.5, 7, 'rear'],
+        [x - 1, z + 2.6, 7, 0.3, 'left'],
+        [x - 1, z - 2.6, 7, 0.3, 'right'],
+      ] as const) {
         world.physics.world!.createCollider(RAPIER.ColliderDesc.cuboid(hx, 1.5, hz).setTranslation(bx, 1.5, bz));
         world.solids.setBarrier(`r39.${name}`, { x: bx, y: 1.5, z: bz, halfX: hx, halfY: 1.5, halfZ: hz } as never);
       }
       let away = 0;
       for (let i = 0; i < 900 && !away; i++) {
         if (variant === 'frozen') car().entity.vehicle!.impactStallUntil = world.tick + 600;
-        const frame = emptyInput(); frame.drive = { throttle: 1, steer: 0 } as never; frame.brake = false;
+        const frame = emptyInput();
+        frame.drive = { throttle: 1, steer: 0 } as never;
+        frame.brake = false;
         if (variant === 'gas+handbrake') frame.handbrake = i % 90 < 24;
-        world.applyInput(frame, 'keyboard'); world.update();
+        world.applyInput(frame, 'keyboard');
+        world.update();
         const t = car().entity.transform;
         if (Math.abs(t.z - z) > 4 || t.x > x + 7 || t.x < x - 9) away = i;
       }
       expect(away, `${variant}: the APC left the pocket within 15 s`).toBeGreaterThan(0);
-      const t = car().entity.transform, def = car().physics.def;
+      const t = car().entity.transform,
+        def = car().physics.def;
       for (let d = -def.length / 2; d <= def.length / 2; d += 1)
-        expect(world.infected!.nav.clear(t.x + Math.cos(t.yaw) * d, t.z - Math.sin(t.yaw) * d, def.width / 2), `${variant}: hull clear of walls at ${d} m`).toBe(true);
-    } finally { world.dispose(); }
+        expect(
+          world.infected!.nav.clear(t.x + Math.cos(t.yaw) * d, t.z - Math.sin(t.yaw) * d, def.width / 2),
+          `${variant}: hull clear of walls at ${d} m`,
+        ).toBe(true);
+    } finally {
+      world.dispose();
+    }
   }
 }
 
@@ -89,12 +109,21 @@ export async function checkL9EvacFailForward(): Promise<void> {
   if (decoded.status !== 'ok') throw new Error('fixture does not decode');
   const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
   try {
-    const m = world.missions!, l9 = m.l9!, run = 720;
-    l9.driving.state.evacuationDone = false; l9.driving.state.evacuationAt = world.tick; m.checkpoint('evac-point');
+    const m = world.missions!,
+      l9 = m.l9!,
+      run = 720;
+    l9.driving.state.evacuationDone = false;
+    l9.driving.state.evacuationAt = world.tick;
+    m.checkpoint('evac-point');
     const waited = () => world.tick - l9.driving.state.evacuationAt!;
     const seen: number[] = [];
     for (let death = 1; death <= 3; death++) {
-      for (let i = 0; i < run; i++) { const f = emptyInput(); f.brake = true; world.applyInput(f, 'keyboard'); world.update(); }
+      for (let i = 0; i < run; i++) {
+        const f = emptyInput();
+        f.brake = true;
+        world.applyInput(f, 'keyboard');
+        world.update();
+      }
       seen.push(waited());
       m.restore('evac-point');
       seen.push(waited());
@@ -102,5 +131,7 @@ export async function checkL9EvacFailForward(): Promise<void> {
     expect(seen[1], 'the 1st reload restarts the hold').toBeLessThan(5);
     expect(seen[3], 'the 2nd reload keeps the hold progress').toBeGreaterThanOrEqual(run - 10);
     expect(seen[5], 'the 3rd reload keeps adding up').toBeGreaterThanOrEqual(run * 2 - 20);
-  } finally { world.dispose(); }
+  } finally {
+    world.dispose();
+  }
 }

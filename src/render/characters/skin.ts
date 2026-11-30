@@ -6,11 +6,16 @@ import { Bone, Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from '
  * rebind, so KeyframeAnimator, sockets, gear and stride scaling work unchanged. Returns the skinned meshes. */
 export function alignSkeleton(model: Object3D): SkinnedMesh[] {
   model.updateMatrixWorld(true);
-  const meshes: SkinnedMesh[] = [], bones: Bone[] = [];
-  model.traverse(node => { if (node instanceof SkinnedMesh) meshes.push(node); if (node instanceof Bone) bones.push(node); });
+  const meshes: SkinnedMesh[] = [],
+    bones: Bone[] = [];
+  model.traverse(node => {
+    if (node instanceof SkinnedMesh) meshes.push(node);
+    if (node instanceof Bone) bones.push(node);
+  });
   if (!meshes.length) return meshes;
   const world = new Map(bones.map(bone => [bone, bone.getWorldPosition(new Vector3())]));
-  const inverse = new Matrix4(), frame = new Quaternion();
+  const inverse = new Matrix4(),
+    frame = new Quaternion();
   // Parents precede children in traverse order: each parent is already re-expressed.
   for (const bone of bones) {
     const parent = bone.parent!;

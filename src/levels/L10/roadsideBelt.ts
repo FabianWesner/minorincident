@@ -4,14 +4,16 @@ import { cure } from './district';
 import { Rng } from '../../core/Rng';
 
 /** Ground lantern in the narrow gap between R3's existing container and drum stacks. */
-export const cureBeltGroundLantern = [1740, .235, 62.45] as const;
+export const cureBeltGroundLantern = [1740, 0.235, 62.45] as const;
 
 /** Low, render-only evacuation supplies. The existing decor path keeps bodies/nav/encounters unchanged. */
 export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] {
   const out: Placement[] = [];
   const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route)];
   const distance = (p: Point, a: Point, b: Point) => {
-    const dx = b[0] - a[0], dz = b[1] - a[1], d = dx * dx + dz * dz;
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1],
+      d = dx * dx + dz * dz;
     const t = d ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / d)) : 0;
     return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
   };
@@ -22,11 +24,24 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
     return nearest;
   };
   const make = (assetId: string, x: number, z: number, yaw: number, index: number): Placement => {
-    const { dimensions: d } = worldAssets[assetId], c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
-    const hx = (d.x * c + d.z * s) / 2, hz = (d.x * s + d.z * c) / 2;
-    return { id: `decor-cure-belt-${index}`, assetId, position: [x, 0, z], yaw, scale: [1, 1, 1],
-      minTier: 0, maxTier: 6, decor: true, allowRoad: false, lightGroup: 'decor',
-      visualAabb: { min: [x - hx, 0, z - hz], max: [x + hx, d.y, z + hz] } };
+    const { dimensions: d } = worldAssets[assetId],
+      c = Math.abs(Math.cos(yaw)),
+      s = Math.abs(Math.sin(yaw));
+    const hx = (d.x * c + d.z * s) / 2,
+      hz = (d.x * s + d.z * c) / 2;
+    return {
+      id: `decor-cure-belt-${index}`,
+      assetId,
+      position: [x, 0, z],
+      yaw,
+      scale: [1, 1, 1],
+      minTier: 0,
+      maxTier: 6,
+      decor: true,
+      allowRoad: false,
+      lightGroup: 'decor',
+      visualAabb: { min: [x - hx, 0, z - hz], max: [x + hx, d.y, z + hz] },
+    };
   };
   const clear = (p: Placement) => {
     const { min: a, max: b } = p.visualAabb;
@@ -34,18 +49,27 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
     // camera: their low supplies sit closer, with every corner > 1.2 m beyond
     // the six-metre road. The final 100 m into the arena stays clear.
     const corridor = p.position[0] >= 2910;
-    if ([[a[0], a[2]], [a[0], b[2]], [b[0], a[2]], [b[0], b[2]]].some(([x, z]) => {
-      const nearest = laneDistance(x, z);
-      return nearest < (corridor ? 4.2 : 6) || nearest > (corridor ? 9 : 13);
-    })) return false;
+    if (
+      [
+        [a[0], a[2]],
+        [a[0], b[2]],
+        [b[0], a[2]],
+        [b[0], b[2]],
+      ].some(([x, z]) => {
+        const nearest = laneDistance(x, z);
+        return nearest < (corridor ? 4.2 : 6) || nearest > (corridor ? 9 : 13);
+      })
+    )
+      return false;
     if (p.position[0] > 3900) return false;
     return [...placements, ...out].every(q => {
       let { min: c, max: d } = q.visualAabb;
       // These low supplies fit below tree crowns; the authored solid is the 0.6 m trunk box.
       if (q.assetId === 'prop.tree' || q.assetId === 'prop.street-tree') {
-        c = [q.position[0] - .3, 0, q.position[2] - .3]; d = [q.position[0] + .3, 2.2, q.position[2] + .3];
+        c = [q.position[0] - 0.3, 0, q.position[2] - 0.3];
+        d = [q.position[0] + 0.3, 2.2, q.position[2] + 0.3];
       }
-      return a[0] >= d[0] + .3 || b[0] <= c[0] - .3 || a[2] >= d[2] + .3 || b[2] <= c[2] - .3;
+      return a[0] >= d[0] + 0.3 || b[0] <= c[0] - 0.3 || a[2] >= d[2] + 0.3 || b[2] <= c[2] - 0.3;
     });
   };
   const themes = [
@@ -58,16 +82,25 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
     ['prop.sandbag-pallet', 'prop.medical-cooler', 'prop.traffic-cone'],
     ['prop.pallet', 'prop.folding-chair', 'decay.dropped-belongings'],
   ];
-  let carry = 14, routeOffset = 0, previous = -Infinity, ordinal = 0;
+  let carry = 14,
+    routeOffset = 0,
+    previous = -Infinity,
+    ordinal = 0;
   const spacing = new Rng(248, 'cure-roadside-spacing');
   // Retain R1–R5 exactly; continue through R6 and the early R7 approach.
   for (const [ri, region] of cure.regions.entries()) {
-    const segments = region.route.slice(1).map((b, i) => ({ a: region.route[i], b, d: Math.hypot(b[0] - region.route[i][0], b[1] - region.route[i][1]) }));
+    const segments = region.route
+      .slice(1)
+      .map((b, i) => ({ a: region.route[i], b, d: Math.hypot(b[0] - region.route[i][0], b[1] - region.route[i][1]) }));
     const length = segments.reduce((s, q) => s + q.d, 0);
     const pose = (s: number) => {
       for (const q of segments) {
-        if (s > q.d) { s -= q.d; continue; }
-        const ux = (q.b[0] - q.a[0]) / q.d, uz = (q.b[1] - q.a[1]) / q.d;
+        if (s > q.d) {
+          s -= q.d;
+          continue;
+        }
+        const ux = (q.b[0] - q.a[0]) / q.d,
+          uz = (q.b[1] - q.a[1]) / q.d;
         return { x: q.a[0] + ux * s, z: q.a[1] + uz * s, ux, uz };
       }
       throw new Error('Roadside belt station beyond region');
@@ -76,9 +109,10 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
     for (let n = 0; station < length; station += 25 + spacing.next() * 9, n++) {
       const style = new Rng(248, `cure-roadside:${ri}:${n}`);
       const theme = themes[(ri * 3 + n * 5) % themes.length];
-      const companions = style.next() < .25 ? [] : theme.slice(1, style.next() < .4 ? 2 : 3);
+      const companions = style.next() < 0.25 ? [] : theme.slice(1, style.next() < 0.4 ? 2 : 3);
       let side = ordinal++ % 2 ? -1 : 1;
-      let anchor: Placement | undefined, forward: Point = [1, 0];
+      let anchor: Placement | undefined,
+        forward: Point = [1, 0];
       // At inside switchback corners the other road occupies the preferred verge. Use the
       // outside verge there; straight stretches retain the alternating left/right rhythm.
       for (const candidateSide of [side, -side]) {
@@ -90,7 +124,13 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
               const p = make(asset, x - uz * candidateSide * lateral, z + ux * candidateSide * lateral, -Math.atan2(uz, ux), out.length);
               if (!clear(p) || laneDistance(p.position[0], p.position[2]) < (ri >= 5 ? 5.2 : 7)) continue;
               p.id = `decor-cure-belt-r${ri + 1}-${n}-lamp`;
-              p.roadLife = true; out.push(p); anchor = p; forward = [ux, uz]; side = candidateSide; previous = routeOffset + station + shift; break;
+              p.roadLife = true;
+              out.push(p);
+              anchor = p;
+              forward = [ux, uz];
+              side = candidateSide;
+              previous = routeOffset + station + shift;
+              break;
             }
             if (anchor) break;
           }
@@ -99,16 +139,30 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
         if (anchor) break;
       }
       if (!anchor) continue;
-      const [x, , z] = anchor.position, [ux, uz] = forward;
+      const [x, , z] = anchor.position,
+        [ux, uz] = forward;
       for (const [j, asset] of companions.entries()) {
-        for (const [along, outward] of [[j ? -1.8 : 1.8, .2], [j ? -2.4 : 2.4, 1.2], [j ? -3 : 3, -.3]]) {
-          const p = make(asset, x + ux * along - uz * side * outward, z + uz * along + ux * side * outward, anchor.yaw + (j ? .4 : -.35), out.length);
+        for (const [along, outward] of [
+          [j ? -1.8 : 1.8, 0.2],
+          [j ? -2.4 : 2.4, 1.2],
+          [j ? -3 : 3, -0.3],
+        ]) {
+          const p = make(
+            asset,
+            x + ux * along - uz * side * outward,
+            z + uz * along + ux * side * outward,
+            anchor.yaw + (j ? 0.4 : -0.35),
+            out.length,
+          );
           if (laneDistance(p.position[0], p.position[2]) > 13 || !clear(p)) continue;
-          p.id = `decor-cure-belt-r${ri + 1}-${n}-${j}`; out.push(p); break;
+          p.id = `decor-cure-belt-r${ri + 1}-${n}-${j}`;
+          out.push(p);
+          break;
         }
       }
     }
-    carry = station - length; routeOffset += length;
+    carry = station - length;
+    routeOffset += length;
   }
   return out;
 }

@@ -11,11 +11,18 @@ export class LampPowerView {
   state: LightPower | null = null;
   private readonly addresses = new Map<string, number>();
   private next = 1;
-  constructor() { this.texture.minFilter = this.texture.magFilter = NearestFilter; this.texture.needsUpdate = true; }
-  sample(index: Node<'float'>): Node<'float'> { return texture(this.texture, vec2(index.mod(256).add(.5).div(256), index.div(256).floor().add(.5).div(64))).r; }
+  constructor() {
+    this.texture.minFilter = this.texture.magFilter = NearestFilter;
+    this.texture.needsUpdate = true;
+  }
+  sample(index: Node<'float'>): Node<'float'> {
+    return texture(this.texture, vec2(index.mod(256).add(0.5).div(256), index.div(256).floor().add(0.5).div(64))).r;
+  }
   base(id: string, anchors: readonly LightAnchor[]): number {
-    const known = this.addresses.get(id); if (known !== undefined) return known;
-    const base = this.next, prefix = id.slice(0, id.length - anchors[0].name.length);
+    const known = this.addresses.get(id);
+    if (known !== undefined) return known;
+    const base = this.next,
+      prefix = id.slice(0, id.length - anchors[0].name.length);
     for (const anchor of anchors) this.addresses.set(prefix + anchor.name, this.next++);
     if (this.next >= 16384) throw new Error('Light anchor texture capacity exceeded');
     return base;
@@ -26,10 +33,23 @@ export class LampPowerView {
       const offset = address * 4;
       if (offset >= this.bytes.length) throw new Error('Light anchor texture capacity exceeded');
       const value = this.state?.isOn(id) ? 255 : 0;
-      if (this.bytes[offset] !== value) { this.bytes[offset] = value; changed = true; }
+      if (this.bytes[offset] !== value) {
+        this.bytes[offset] = value;
+        changed = true;
+      }
     }
     if (changed) this.texture.needsUpdate = true;
   }
-  snapshot() { return [...(this.state?.lamps.values() ?? [])].map(lamp => ({ id: lamp.id, position: [lamp.x, lamp.y, lamp.z], group: lamp.group, broken: lamp.broken, emissive: this.bytes[(this.addresses.get(lamp.id) ?? 0) * 4] / 255 })); }
-  dispose(): void { this.texture.dispose(); }
+  snapshot() {
+    return [...(this.state?.lamps.values() ?? [])].map(lamp => ({
+      id: lamp.id,
+      position: [lamp.x, lamp.y, lamp.z],
+      group: lamp.group,
+      broken: lamp.broken,
+      emissive: this.bytes[(this.addresses.get(lamp.id) ?? 0) * 4] / 255,
+    }));
+  }
+  dispose(): void {
+    this.texture.dispose();
+  }
 }

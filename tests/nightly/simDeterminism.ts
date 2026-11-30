@@ -12,11 +12,35 @@ export function checkSimDeterminism(): void {
   try {
     for (const run of baseline.runs) {
       const output = join(directory, `${run.level}.json`);
-      execFileSync(process.execPath, ['--import', 'tsx/esm', 'tools/sim-runner/hash-level.ts', '--level', run.level, '--ticks', String(run.ticks), '--seed', String(run.seed), '--quality', run.quality, '--policy', run.policy, '--out', output], { timeout: 600_000, stdio: 'pipe' });
+      execFileSync(
+        process.execPath,
+        [
+          '--import',
+          'tsx/esm',
+          'tools/sim-runner/hash-level.ts',
+          '--level',
+          run.level,
+          '--ticks',
+          String(run.ticks),
+          '--seed',
+          String(run.seed),
+          '--quality',
+          run.quality,
+          '--policy',
+          run.policy,
+          '--out',
+          output,
+        ],
+        { timeout: 600_000, stdio: 'pipe' },
+      );
       const receipt = JSON.parse(readFileSync(output, 'utf8')) as { hashes: { tick: number; exact: string }[] };
       assert.equal(receipt.hashes.length, run.samples, run.level);
-      const digest = createHash('sha256').update(receipt.hashes.map(row => `${row.tick}:${row.exact}\n`).join('')).digest('hex');
+      const digest = createHash('sha256')
+        .update(receipt.hashes.map(row => `${row.tick}:${row.exact}\n`).join(''))
+        .digest('hex');
       assert.equal(digest, run.sha256, `${run.level}: exact per-tick sequence`);
     }
-  } finally { rmSync(directory, { recursive: true, force: true }); }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }

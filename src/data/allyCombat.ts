@@ -8,18 +8,28 @@ import { policeTactics } from './l3';
  */
 export const allyTactics = {
   officer: { ...policeTactics, stillS: 1.7 },
-  soldier: { ...policeTactics, backstepM: 4, stepM: 1.4, stepMs: 2.6, stepS: .8, stepEveryS: 1.3, leashM: 2.8, stillS: 1.6 },
-  civilian: { ...policeTactics, backstepM: 4.5, stepM: 1.7, stepMs: 3.2, stepS: .7, stepEveryS: .9, leashM: 6, stillS: 1.1, repositionShots: 2 },
+  soldier: { ...policeTactics, backstepM: 4, stepM: 1.4, stepMs: 2.6, stepS: 0.8, stepEveryS: 1.3, leashM: 2.8, stillS: 1.6 },
+  civilian: {
+    ...policeTactics,
+    backstepM: 4.5,
+    stepM: 1.7,
+    stepMs: 3.2,
+    stepS: 0.7,
+    stepEveryS: 0.9,
+    leashM: 6,
+    stillS: 1.1,
+    repositionShots: 2,
+  },
 } as const;
-export type AllyTactic = typeof allyTactics[keyof typeof allyTactics];
+export type AllyTactic = (typeof allyTactics)[keyof typeof allyTactics];
 
 /**
  * Fire cadence per weapon: bursts of `burst` shots `gapS` apart, a reload pause of `reloadS` after `mag` shots. The pause between
  * bursts shrinks to pay for the reload, so the average rate stays the gun's `shotS` (PO balance: accuracy and damage are untouched).
  */
 export const allyCadence = {
-  rifle: { burst: 3, gapS: .12, mag: 15, reloadS: 1.8 },
-  hmg: { burst: 6, gapS: .1, mag: 60, reloadS: 2.4 },
+  rifle: { burst: 3, gapS: 0.12, mag: 15, reloadS: 1.8 },
+  hmg: { burst: 6, gapS: 0.1, mag: 60, reloadS: 2.4 },
   pistol: { burst: 1, gapS: 0, mag: 8, reloadS: 1.4 },
   'hunting-rifle': { burst: 1, gapS: 0, mag: 6, reloadS: 1.2 },
 } as const;

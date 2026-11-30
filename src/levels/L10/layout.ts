@@ -9,7 +9,8 @@ import type { DistrictLayout, Placement } from '../districts/types';
 export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   return layouts.map(source => {
     if (source.district !== 'D-CURE') return source;
-    const layout = structuredClone(source), h = cureHangar;
+    const layout = structuredClone(source),
+      h = cureHangar;
     if (layout.placements.some(p => p.id === 'l10-hangar-shell')) return layout;
     // The damaged clinic annex sat across the diagonal ride from the cure
     // corridor, knocking the courier off at its southwest corner before the
@@ -20,206 +21,351 @@ export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     if (leadInAnnex && leadInAnnexCollider) {
       const offset = 28;
       leadInAnnex.position[0] -= offset;
-      leadInAnnex.visualAabb.min[0] -= offset; leadInAnnex.visualAabb.max[0] -= offset;
-      leadInAnnexCollider.aabb.min[0] -= offset; leadInAnnexCollider.aabb.max[0] -= offset;
+      leadInAnnex.visualAabb.min[0] -= offset;
+      leadInAnnex.visualAabb.max[0] -= offset;
+      leadInAnnexCollider.aabb.min[0] -= offset;
+      leadInAnnexCollider.aabb.max[0] -= offset;
     }
     for (const [name, [x, z]] of Object.entries(cure.anchors)) layout.anchors[name] = { position: [x, 0, z], yaw: 0 };
-    const set = (name: string, p: { x: number; z: number }) => { layout.anchors[name] = { position: [p.x, 0, p.z], yaw: 0 }; };
-    set('cure-terminal', h.terminal); set('cure-canister', h.canister);
+    const set = (name: string, p: { x: number; z: number }) => {
+      layout.anchors[name] = { position: [p.x, 0, p.z], yaw: 0 };
+    };
+    set('cure-terminal', h.terminal);
+    set('cure-canister', h.canister);
     set('cure-research-entry', { x: h.centre.x, z: 59 });
     set('river-exit', { x: 647, z: -12.5 });
     const terminal = layout.placements.find(p => p.assetId === 'kit.dispersal-console' && Math.abs(p.position[0] - 2707) < 5);
     const canister = layout.placements.find(p => p.assetId === 'prop.cure-canister-pedestal');
     const keep = new Set([terminal?.id, canister?.id]);
-    const removed = new Set(layout.placements.filter(p => !keep.has(p.id) && p.visualAabb.min[0] < h.max.x + 2 && p.visualAabb.max[0] > h.min.x - 2 && p.visualAabb.min[2] < h.max.z + 2 && p.visualAabb.max[2] > h.min.z - 2).map(p => p.id));
+    const removed = new Set(
+      layout.placements
+        .filter(
+          p =>
+            !keep.has(p.id) &&
+            p.visualAabb.min[0] < h.max.x + 2 &&
+            p.visualAabb.max[0] > h.min.x - 2 &&
+            p.visualAabb.min[2] < h.max.z + 2 &&
+            p.visualAabb.max[2] > h.min.z - 2,
+        )
+        .map(p => p.id),
+    );
     layout.placements = layout.placements.filter(p => !removed.has(p.id));
     layout.buildings = layout.buildings.filter(p => !removed.has(p.id));
     layout.colliders = layout.colliders.filter(p => !removed.has(p.id) && !keep.has(p.id));
-    for (const [p, at, halfX, halfZ] of [[terminal, h.terminal, .8075, 1.65], [canister, h.canister, .7, .7]] as const) if (p) {
-      // Anchors are the courier's standing positions on +X, outside the solid desk/plinth.
-      p.position[0] = at.x - 2; p.position[2] = at.z; p.yaw = 0;
-      p.visualAabb.min[0] = p.position[0] - halfX; p.visualAabb.max[0] = p.position[0] + halfX;
-      p.visualAabb.min[2] = at.z - halfZ; p.visualAabb.max[2] = at.z + halfZ;
-    }
-    const place = (id: string, assetId: string, x: number, z: number, half: [number, number, number], yaw = 0, scale: [number, number, number] = [1, 1, 1], decor = false): Placement => {
-      const p: Placement = { id, assetId, position: [x, 0, z], yaw, scale, decor, minTier: 0, maxTier: 6, allowRoad: false, lightGroup: 'research', visualAabb: { min: [x - half[0], 0, z - half[2]], max: [x + half[0], half[1] * 2, z + half[2]] } };
-      layout.placements.push(p); return p;
+    for (const [p, at, halfX, halfZ] of [
+      [terminal, h.terminal, 0.8075, 1.65],
+      [canister, h.canister, 0.7, 0.7],
+    ] as const)
+      if (p) {
+        // Anchors are the courier's standing positions on +X, outside the solid desk/plinth.
+        p.position[0] = at.x - 2;
+        p.position[2] = at.z;
+        p.yaw = 0;
+        p.visualAabb.min[0] = p.position[0] - halfX;
+        p.visualAabb.max[0] = p.position[0] + halfX;
+        p.visualAabb.min[2] = at.z - halfZ;
+        p.visualAabb.max[2] = at.z + halfZ;
+      }
+    const place = (
+      id: string,
+      assetId: string,
+      x: number,
+      z: number,
+      half: [number, number, number],
+      yaw = 0,
+      scale: [number, number, number] = [1, 1, 1],
+      decor = false,
+    ): Placement => {
+      const p: Placement = {
+        id,
+        assetId,
+        position: [x, 0, z],
+        yaw,
+        scale,
+        decor,
+        minTier: 0,
+        maxTier: 6,
+        allowRoad: false,
+        lightGroup: 'research',
+        visualAabb: { min: [x - half[0], 0, z - half[2]], max: [x + half[0], half[1] * 2, z + half[2]] },
+      };
+      layout.placements.push(p);
+      return p;
     };
-    const service = finale.serviceEntry.at, console = cure.anchors['cure-console'];
+    const service = finale.serviceEntry.at,
+      console = cure.anchors['cure-console'];
     layout.lightGroups.push({ id: 'l10-service', offAt: 6 });
-    const serviceDoor = place('kit.zoo-tunnel-mouth:l10-service', 'kit.zoo-tunnel-mouth', console[0] + service[0], console[1] + service[1], [4.5, 3, 3], Math.PI);
+    const serviceDoor = place(
+      'kit.zoo-tunnel-mouth:l10-service',
+      'kit.zoo-tunnel-mouth',
+      console[0] + service[0],
+      console[1] + service[1],
+      [4.5, 3, 3],
+      Math.PI,
+    );
     serviceDoor.lightGroup = 'l10-service';
     serviceDoor.decorLights = true;
     // Existing open vehicle-bay shell provides a roof and steel posts. Reviewed wall boxes leave the interior enterable.
-    const shell = place('l10-hangar-shell', 'bld.cure-motor-shelter', h.centre.x, h.centre.z, [17.85, 3.65, 13.1], Math.PI / 2, [3, 1.6, 3], true);
-    shell.position[1] = -.256; // The scaled shelter pad ends at the existing ground floor, under the cast's feet.
+    const shell = place(
+      'l10-hangar-shell',
+      'bld.cure-motor-shelter',
+      h.centre.x,
+      h.centre.z,
+      [17.85, 3.65, 13.1],
+      Math.PI / 2,
+      [3, 1.6, 3],
+      true,
+    );
+    shell.position[1] = -0.256; // The scaled shelter pad ends at the existing ground floor, under the cast's feet.
     const wall = (id: string, x0: number, z0: number, x1: number, z1: number) => {
-      const sealed = id.startsWith('l10-hangar'), height = sealed ? 6.9 : 2.48;
+      const sealed = id.startsWith('l10-hangar'),
+        height = sealed ? 6.9 : 2.48;
       layout.colliders.push({ id, minTier: 0, maxTier: 6, aabb: { min: [x0, 0, z0], max: [x1, height, z1] } });
-      const alongZ = z1 - z0 > x1 - x0, length = alongZ ? z1 - z0 : x1 - x0;
+      const alongZ = z1 - z0 > x1 - x0,
+        length = alongZ ? z1 - z0 : x1 - x0;
       const n = Math.ceil(length / 3.2);
       for (let i = 0; i < n; i++) {
-        const x = alongZ ? (x0 + x1) / 2 : x0 + (i + .5) * length / n;
-        const z = alongZ ? z0 + (i + .5) * length / n : (z0 + z1) / 2;
+        const x = alongZ ? (x0 + x1) / 2 : x0 + ((i + 0.5) * length) / n;
+        const z = alongZ ? z0 + ((i + 0.5) * length) / n : (z0 + z1) / 2;
         // Both authored panels run along local X. Quarantine sheeting seals the research hall up to its roof.
-        place(`${id}-${i}`, sealed ? 'prop.cure-quarantine-fence' : 'prop.cure-mil-fence', x, z,
-          alongZ ? [.21, height / 2, length / n / 2] : [length / n / 2, height / 2, .21], alongZ ? Math.PI / 2 : 0,
-          [length / n / (sealed ? 3.18 : 3.34), sealed ? height / 2.1 : 1, sealed ? .4 / .9 : 1], true);
+        place(
+          `${id}-${i}`,
+          sealed ? 'prop.cure-quarantine-fence' : 'prop.cure-mil-fence',
+          x,
+          z,
+          alongZ ? [0.21, height / 2, length / n / 2] : [length / n / 2, height / 2, 0.21],
+          alongZ ? Math.PI / 2 : 0,
+          [length / n / (sealed ? 3.18 : 3.34), sealed ? height / 2.1 : 1, sealed ? 0.4 / 0.9 : 1],
+          true,
+        );
       }
     };
-    wall('l10-hangar-west', h.min.x - .2, h.min.z, h.min.x + .2, h.max.z);
-    wall('l10-hangar-east', h.max.x - .2, h.min.z, h.max.x + .2, h.max.z);
-    wall('l10-hangar-back', h.min.x, h.max.z - .2, h.max.x, h.max.z + .2);
+    wall('l10-hangar-west', h.min.x - 0.2, h.min.z, h.min.x + 0.2, h.max.z);
+    wall('l10-hangar-east', h.max.x - 0.2, h.min.z, h.max.x + 0.2, h.max.z);
+    wall('l10-hangar-back', h.min.x, h.max.z - 0.2, h.max.x, h.max.z + 0.2);
     // A narrow opening admits the courier but can pinch the corgi's long
     // capsule when it turns through the threshold. Keep a 4 m clear bay.
-    wall('l10-hangar-door-west', h.min.x, h.min.z - .2, h.entrance.x - 2, h.min.z + .2);
-    wall('l10-hangar-door-east', h.entrance.x + 2, h.min.z - .2, h.max.x, h.min.z + .2);
+    wall('l10-hangar-door-west', h.min.x, h.min.z - 0.2, h.entrance.x - 2, h.min.z + 0.2);
+    wall('l10-hangar-door-east', h.entrance.x + 2, h.min.z - 0.2, h.max.x, h.min.z + 0.2);
     // Keep the research floor legible and clear: the staging props sit along
     // the perimeter, away from the cast, terminal, canister and entrance lane.
-    for (const [i, [x, z]] of ([[2692, 74], [2722, 74], [2692, 58]] as const).entries())
+    for (const [i, [x, z]] of (
+      [
+        [2692, 74],
+        [2722, 74],
+        [2692, 58],
+      ] as const
+    ).entries())
       place(`l10-hangar-generator-${i}`, 'prop.cure-generator', x, z, [1.2, 1.2, 1]);
-    for (const [i, [x, z]] of ([[2693, 68], [2721, 68], [2721, 57]] as const).entries())
-      place(`l10-hangar-tent-${i}`, 'prop.cure-iso-tent', x, z, [1.6, 1, 2], 0, [.5, .7, .5]);
-    for (const [i, [x, z]] of ([[2691, 66], [2722, 66], [2700, 77], [2714, 77]] as const).entries())
-      place(`l10-hangar-light-${i}`, 'prop.emergency-light', x, z, [.4, 1.5, .4]);
-    for (const [i, [x, z]] of ([[2692, 62], [2722, 72], [2718, 61]] as const).entries())
-      place(`l10-hangar-containers-${i}`, 'prop.cure-container-stack', x, z, [1.5, 1, 1.3], 0, [.45, .6, .45]);
+    for (const [i, [x, z]] of (
+      [
+        [2693, 68],
+        [2721, 68],
+        [2721, 57],
+      ] as const
+    ).entries())
+      place(`l10-hangar-tent-${i}`, 'prop.cure-iso-tent', x, z, [1.6, 1, 2], 0, [0.5, 0.7, 0.5]);
+    for (const [i, [x, z]] of (
+      [
+        [2691, 66],
+        [2722, 66],
+        [2700, 77],
+        [2714, 77],
+      ] as const
+    ).entries())
+      place(`l10-hangar-light-${i}`, 'prop.emergency-light', x, z, [0.4, 1.5, 0.4]);
+    for (const [i, [x, z]] of (
+      [
+        [2692, 62],
+        [2722, 72],
+        [2718, 61],
+      ] as const
+    ).entries())
+      place(`l10-hangar-containers-${i}`, 'prop.cure-container-stack', x, z, [1.5, 1, 1.3], 0, [0.45, 0.6, 0.45]);
     // Finds belong to visible, open buildings beside the walking line. The farm
     // shells receive their post/sill collision in applyFarmLandscape.
     place('l10-find-farm-house', 'bld.farm-house-ruin', 705, 38, [4, 1.4, 3.5], 0, [1, 1, 1], true);
     place('l10-find-farm-barn', 'bld.farm-barn-ruin', 944, -26, [5, 2.1, 4], 0, [1, 1, 1], true);
-    place('l10-find-farm-shed', 'bld.farm-barn-ruin', 1170, -26, [5, 2.1, 4], 0, [.7, .7, .7], true);
+    place('l10-find-farm-shed', 'bld.farm-barn-ruin', 1170, -26, [5, 2.1, 4], 0, [0.7, 0.7, 0.7], true);
     place('l10-find-farm-workshop', 'bld.farm-house-ruin', 1407, 32, [4, 1.4, 3.5], 0, [1, 1, 1], true);
     // The camera approaches from +X/+Z. Graves sit beyond the east eave and
     // beside the silo, visible even while the roof remains intact.
-    for (let i = 0; i < 3; i++) place(`l10-barn-grave-${i}`, 'prop.l10-grave-cross', 951, -29 + i * 3, [.4, .6, .5], 0, [1, 1, 1], true);
+    for (let i = 0; i < 3; i++) place(`l10-barn-grave-${i}`, 'prop.l10-grave-cross', 951, -29 + i * 3, [0.4, 0.6, 0.5], 0, [1, 1, 1], true);
     const tower = place('l10-find-guard-tower', 'kit.guard-tower', 1965, 16, [1.54, 2.45, 1.4], 0, [1, 1, 1], true);
     tower.decorSolid = true;
-    place('l10-find-checkpoint-locker', 'prop.crates', 2080, 3, [1, 1, .6], 0, [1, 1, 1], true);
-    for (const [i, [x, z]] of [[3395, 64], [3550, 15]].entries()) {
+    place('l10-find-checkpoint-locker', 'prop.crates', 2080, 3, [1, 1, 0.6], 0, [1, 1, 1], true);
+    for (const [i, [x, z]] of [
+      [3395, 64],
+      [3550, 15],
+    ].entries()) {
       for (const [j, asset] of ['prop.crates', 'prop.l10-corpse-side', 'prop.l10-shovel'].entries()) {
-        const p = place(`l10-pace-vignette-corridor-${i}-${j}`, asset, x + j * 1.4, z - j, [1, .5, .5], 0, [1, 1, 1], true);
+        const p = place(`l10-pace-vignette-corridor-${i}-${j}`, asset, x + j * 1.4, z - j, [1, 0.5, 0.5], 0, [1, 1, 1], true);
         p.fixed = true;
       }
     }
     // The six dispersal beats sit beside the playable corridor. These use the
     // ordinary district placement/LOD pipeline so both tiers load them before
     // they enter view; encounter cohorts are authored separately in encounters.ts.
-    const beat = (id: string, asset: string, x: number, z: number, half: [number, number, number], yaw = 0, scale: [number, number, number] = [1, 1, 1]) => {
+    const beat = (
+      id: string,
+      asset: string,
+      x: number,
+      z: number,
+      half: [number, number, number],
+      yaw = 0,
+      scale: [number, number, number] = [1, 1, 1],
+    ) => {
       const p = place(`l10-setpiece-${id}`, asset, x, z, half, yaw, scale, true);
       p.fixed = true;
       p.decorSolid = true;
       return p;
     };
-    const beatSolid = (id: string, x: number, z: number, halfX: number, halfZ: number, height: number) => layout.colliders.push({
-      id: `l10-setpiece-${id}/solid`, minTier: 0, maxTier: 6,
-      aabb: { min: [x - halfX, 0, z - halfZ], max: [x + halfX, height, z + halfZ] },
-    });
-    const roadside = (id: string, asset: string, x: number, z: number, half: [number, number, number], yaw = 0, scale: [number, number, number] = [1, 1, 1]) => {
+    const beatSolid = (id: string, x: number, z: number, halfX: number, halfZ: number, height: number) =>
+      layout.colliders.push({
+        id: `l10-setpiece-${id}/solid`,
+        minTier: 0,
+        maxTier: 6,
+        aabb: { min: [x - halfX, 0, z - halfZ], max: [x + halfX, height, z + halfZ] },
+      });
+    const roadside = (
+      id: string,
+      asset: string,
+      x: number,
+      z: number,
+      half: [number, number, number],
+      yaw = 0,
+      scale: [number, number, number] = [1, 1, 1],
+    ) => {
       const p = beat(id, asset, x, z, half, yaw, scale);
       p.decorSolid = true;
       // Small clue props and the fallen cable have no baked GLB collision.
       // Give them authored solid boxes so the visual clue is also a world prop.
-      if (['util.radio', 'decal.papers', 'decay.downed-power-line'].includes(asset)) layout.colliders.push({
-        id: p.id, minTier: 0, maxTier: 6,
-        aabb: { min: [x - half[0], 0, z - half[2]], max: [x + half[0], half[1] * 2, z + half[2]] },
-      });
+      if (['util.radio', 'decal.papers', 'decay.downed-power-line'].includes(asset))
+        layout.colliders.push({
+          id: p.id,
+          minTier: 0,
+          maxTier: 6,
+          aabb: { min: [x - half[0], 0, z - half[2]], max: [x + half[0], half[1] * 2, z + half[2]] },
+        });
       return p;
     };
     // Evacuation stalled on the winding approach: leave the 6 m ride lane open.
     roadside('evac-bus-open', 'veh.evac-bus', 2790, 60, [5, 1.6, 1.5], Math.PI / 2);
-    roadside('evac-car-east', 'prop.l10-abandoned-sedan-blue', 2820, 36, [2.5, .8, 1.1], Math.PI / 2);
-    roadside('evac-car-west', 'prop.l10-abandoned-sedan-white', 2795, 0, [2.5, .8, 1.1], -Math.PI / 2);
-    roadside('evac-suitcases', 'prop.crates', 2810, 29, [.8, .5, .6], .4);
-    roadside('evac-child-bike', 'veh.courier-bike', 2818, 40, [1.1, .7, .5], Math.PI / 2);
-    roadside('evac-wait-sign', 'prop.stop-here-sign-trailer', 2787, 56, [.8, 1.7, .7], -.2);
+    roadside('evac-car-east', 'prop.l10-abandoned-sedan-blue', 2820, 36, [2.5, 0.8, 1.1], Math.PI / 2);
+    roadside('evac-car-west', 'prop.l10-abandoned-sedan-white', 2795, 0, [2.5, 0.8, 1.1], -Math.PI / 2);
+    roadside('evac-suitcases', 'prop.crates', 2810, 29, [0.8, 0.5, 0.6], 0.4);
+    roadside('evac-child-bike', 'veh.courier-bike', 2818, 40, [1.1, 0.7, 0.5], Math.PI / 2);
+    roadside('evac-wait-sign', 'prop.stop-here-sign-trailer', 2787, 56, [0.8, 1.7, 0.7], -0.2);
     // A split military roadblock lets the player thread a bike through once the fight opens the route.
     // Keep the center approach lane clear after the encounter gate opens; the
     // wreck still anchors the west end of the checkpoint scene.
     roadside('gate-wreck-west', 'veh.military-truck', 2998, 132, [3.8, 1.5, 1.5], Math.PI / 2);
-    roadside('gate-barricade-north', 'prop.barricade', 3010, 105, [2.2, .7, .35], Math.PI / 2);
-    roadside('gate-barricade-south', 'prop.barricade', 3010, 82, [2.2, .7, .35], Math.PI / 2);
-    roadside('reyes-handset', 'util.radio', 3004, 98, [.3, .15, .2]);
-    roadside('downed-power-line', 'decay.downed-power-line', 3120, 111, [5.5, .6, 1.4], .3);
-    roadside('crashed-helicopter', 'prop.l10-crashed-helicopter', 3170, 131, [5, 1.8, 4], .5);
-    roadside('convoy-oil-drums', 'prop.cure-drum-stack', 3263, 72, [.7, .8, .6], .2);
-    roadside('convoy-log', 'decal.papers', 3268, 89, [.45, .08, .35], -.1);
-    roadside('overpass-rubble-west', 'prop.crates', 3380, 119, [1.4, .7, 1], -.4);
-    roadside('overpass-rubble-east', 'prop.sandbag-pallet', 3390, 119, [1.4, .7, .8], .2);
+    roadside('gate-barricade-north', 'prop.barricade', 3010, 105, [2.2, 0.7, 0.35], Math.PI / 2);
+    roadside('gate-barricade-south', 'prop.barricade', 3010, 82, [2.2, 0.7, 0.35], Math.PI / 2);
+    roadside('reyes-handset', 'util.radio', 3004, 98, [0.3, 0.15, 0.2]);
+    roadside('downed-power-line', 'decay.downed-power-line', 3120, 111, [5.5, 0.6, 1.4], 0.3);
+    roadside('crashed-helicopter', 'prop.l10-crashed-helicopter', 3170, 131, [5, 1.8, 4], 0.5);
+    roadside('convoy-oil-drums', 'prop.cure-drum-stack', 3263, 72, [0.7, 0.8, 0.6], 0.2);
+    roadside('convoy-log', 'decal.papers', 3268, 89, [0.45, 0.08, 0.35], -0.1);
+    roadside('overpass-rubble-west', 'prop.crates', 3380, 119, [1.4, 0.7, 1], -0.4);
+    roadside('overpass-rubble-east', 'prop.sandbag-pallet', 3390, 119, [1.4, 0.7, 0.8], 0.2);
     // A normal pushable physics prop: the pursuit Alpha must be able to pick
     // this up for its existing overpass throw move.
-    place('l10-setpiece-overpass-throwable', 'prop.crates', 3336, 93, [.8, .5, .6], .1);
-    place('l10-setpiece-overpass-throwable-north', 'prop.crates', 3336, 127, [.8, .5, .6], .1);
-    place('l10-setpiece-overpass-throwable-south', 'prop.crates', 3336, 55, [.8, .5, .6], .1);
+    place('l10-setpiece-overpass-throwable', 'prop.crates', 3336, 93, [0.8, 0.5, 0.6], 0.1);
+    place('l10-setpiece-overpass-throwable-north', 'prop.crates', 3336, 127, [0.8, 0.5, 0.6], 0.1);
+    place('l10-setpiece-overpass-throwable-south', 'prop.crates', 3336, 55, [0.8, 0.5, 0.6], 0.1);
     // Triage fencing reads as a final roadblock while the central lane stays passable.
-    roadside('hospital-fence-west', 'prop.cure-mil-fence', 3502, 86, [2.7, 1.2, .2], Math.PI / 2);
-    roadside('hospital-fence-east', 'prop.cure-mil-fence', 3502, 104, [2.7, 1.2, .2], Math.PI / 2);
-    roadside('medic-recorder', 'util.radio', 3492, 91, [.3, .15, .2]);
+    roadside('hospital-fence-west', 'prop.cure-mil-fence', 3502, 86, [2.7, 1.2, 0.2], Math.PI / 2);
+    roadside('hospital-fence-east', 'prop.cure-mil-fence', 3502, 104, [2.7, 1.2, 0.2], Math.PI / 2);
+    roadside('medic-recorder', 'util.radio', 3492, 91, [0.3, 0.15, 0.2]);
     layout.lightGroups.push({ id: 'l10-complex-searchlight', offAt: 6 });
     const beacon = roadside('complex-searchlight', 'prop.light-tower', 3825, -60, [1.2, 9, 1.2], Math.PI, [1.2, 4, 1.2]);
     beacon.lightGroup = 'l10-complex-searchlight';
     beacon.decorLights = true;
     const approachBeacon = roadside('approach-searchlight', 'prop.light-tower', 3660, -30, [1.2, 9, 1.2], Math.PI, [1.2, 4, 1.2]);
-    approachBeacon.lightGroup = 'l10-complex-searchlight'; approachBeacon.decorLights = true;
+    approachBeacon.lightGroup = 'l10-complex-searchlight';
+    approachBeacon.decorLights = true;
     layout.lightGroups.push({ id: 'l10-final-siren', offAt: 6 });
     for (const [i, z] of [-30, -20].entries()) {
-      const barricade = roadside(`final-barricade-${i}`, 'prop.barricade', 3720, z, [2, .7, .35], Math.PI / 2);
+      const barricade = roadside(`final-barricade-${i}`, 'prop.barricade', 3720, z, [2, 0.7, 0.35], Math.PI / 2);
       barricade.fieldLight = 'wreckfire';
-      const lamp = roadside(`final-siren-${i}`, 'prop.emergency-light', 3780, z, [.4, 1.5, .4]);
-      lamp.lightGroup = 'l10-final-siren'; lamp.decorLights = true;
+      const lamp = roadside(`final-siren-${i}`, 'prop.emergency-light', 3780, z, [0.4, 1.5, 0.4]);
+      lamp.lightGroup = 'l10-final-siren';
+      lamp.decorLights = true;
     }
-    for (const z of [-34, -16]) roadside(`final-burning-drums-${z}`, 'prop.cure-drum-stack', 3706, z, [.7, .8, .6]).fieldLight = 'wreckfire';
+    for (const z of [-34, -16])
+      roadside(`final-burning-drums-${z}`, 'prop.cure-drum-stack', 3706, z, [0.7, 0.8, 0.6]).fieldLight = 'wreckfire';
     // Gate warning: wire, sandbag approach, empty tower and an abandoned bus.
-    beat('gate-gantry', 'prop.l10-quarantine-gantry', 3010, 95, [.4, 2.45, 4.48], 0, [1, .7, .7]);
-    beatSolid('gate-gantry-left-post', 3010, 91, .23, .23, 4.9);
-    beatSolid('gate-gantry-right-post', 3010, 99, .23, .23, 4.9);
-    for (const z of [93.25, 96.75]) beat(`gate-effigy-${z}`, 'prop.l10-warning-effigy', 3010, z, [.46, 1.86, .39], 0, [.7, .7, .7]);
-    for (const z of [93.25, 96.75]) beatSolid(`gate-effigy-${z}`, 3010, z, .24, .24, 1.2);
-    for (const z of [86, 104]) beat(`gate-wire-${z}`, 'prop.cure-mil-fence', 2994, z, [3.3, 1.4, .22], Math.PI / 2);
-    beat('gate-sandbags', 'prop.sandbag-pallet', 2982, 99, [1.4, .7, .8]);
+    beat('gate-gantry', 'prop.l10-quarantine-gantry', 3010, 95, [0.4, 2.45, 4.48], 0, [1, 0.7, 0.7]);
+    beatSolid('gate-gantry-left-post', 3010, 91, 0.23, 0.23, 4.9);
+    beatSolid('gate-gantry-right-post', 3010, 99, 0.23, 0.23, 4.9);
+    for (const z of [93.25, 96.75]) beat(`gate-effigy-${z}`, 'prop.l10-warning-effigy', 3010, z, [0.46, 1.86, 0.39], 0, [0.7, 0.7, 0.7]);
+    for (const z of [93.25, 96.75]) beatSolid(`gate-effigy-${z}`, 3010, z, 0.24, 0.24, 1.2);
+    for (const z of [86, 104]) beat(`gate-wire-${z}`, 'prop.cure-mil-fence', 2994, z, [3.3, 1.4, 0.22], Math.PI / 2);
+    beat('gate-sandbags', 'prop.sandbag-pallet', 2982, 99, [1.4, 0.7, 0.8]);
     beat('gate-tower', 'kit.guard-tower', 2995, 107, [1.6, 2.5, 1.5]);
     beat('gate-bus', 'veh.evac-bus', 2950, 126, [5, 1.6, 1.5], Math.PI / 2);
     // An abandoned public information board beside the objective crossing.
-    beat('billboard-frame', 'prop.l10-cure-billboard', 3086, 92, [.4, 2.9, 3.8]);
-    beatSolid('billboard-frame', 3086, 92, .3, .3, 5.8);
-    beat('billboard-wreck', 'prop.l10-abandoned-sedan-blue', 3092, 124, [2.5, .8, 1.1], Math.PI / 2);
+    beat('billboard-frame', 'prop.l10-cure-billboard', 3086, 92, [0.4, 2.9, 3.8]);
+    beatSolid('billboard-frame', 3086, 92, 0.3, 0.3, 5.8);
+    beat('billboard-wreck', 'prop.l10-abandoned-sedan-blue', 3092, 124, [2.5, 0.8, 1.1], Math.PI / 2);
     // The hazmat effigies use the retained TRELLIS source; the nearby cohort is separately admitted.
     for (let i = 0; i < 7; i++) {
-      const x = 3170 + i * 7, z = 110 + (i % 2) * 2;
-      beat(`scarecrow-${i}`, 'prop.l10-hazmat-scarecrow', x, z, [.7, 1.3, .6], i % 2 ? .16 : -.12);
-      beatSolid(`scarecrow-${i}`, x, z, .26, .26, 1.5);
+      const x = 3170 + i * 7,
+        z = 110 + (i % 2) * 2;
+      beat(`scarecrow-${i}`, 'prop.l10-hazmat-scarecrow', x, z, [0.7, 1.3, 0.6], i % 2 ? 0.16 : -0.12);
+      beatSolid(`scarecrow-${i}`, x, z, 0.26, 0.26, 1.5);
     }
     // Wrecked military vehicles and sandbag islands create a broad fight lane.
-    for (const [id, x, z, yaw] of [['a', 3240, 60, -.35], ['b', 3280, 125, Math.PI + .28]] as const) {
+    for (const [id, x, z, yaw] of [
+      ['a', 3240, 60, -0.35],
+      ['b', 3280, 125, Math.PI + 0.28],
+    ] as const) {
       const truck = beat(`convoy-truck-${id}`, 'veh.military-truck', x, z, [3.8, 1.5, 1.5], yaw);
       truck.decay = 'wrecked';
       truck.fieldLight = 'wreckfire';
     }
     for (const [i, z] of [88, 102].entries()) {
       const truck = roadside(`convoy-roadblock-${i}`, 'veh.military-truck', 3260, z, [3.8, 1.5, 1.5], Math.PI / 2);
-      truck.decay = 'wrecked'; truck.fieldLight = 'wreckfire';
+      truck.decay = 'wrecked';
+      truck.fieldLight = 'wreckfire';
     }
-    beat('convoy-cover-a', 'prop.sandbag-pallet', 3238, 103, [1.4, .7, .8]);
-    beat('convoy-cover-b', 'prop.sandbag-pallet', 3285, 69, [1.4, .7, .8], Math.PI / 2);
+    beat('convoy-cover-a', 'prop.sandbag-pallet', 3238, 103, [1.4, 0.7, 0.8]);
+    beat('convoy-cover-b', 'prop.sandbag-pallet', 3285, 69, [1.4, 0.7, 0.8], Math.PI / 2);
     // The Collapse: a large authored blast bowl reads as a road sinkhole at
     // follow-camera scale. The nav exclusion and solid footprint keep walkers
     // and the bike on the one-lane rim detour; the normal ground collider below
     // remains present, so the obstruction cannot become a falling-through gap.
     const sinkhole = beat('sinkhole-bowl', 'decay.crater', 3390, 82, [5.2, 1.1, 4.6], 0, [2.2, 1.8, 2.2]);
-    sinkhole.position[1] = -.08;
-    layout.colliders.push({ id: 'l10-setpiece-sinkhole-bowl/solid', minTier: 0, maxTier: 6,
-      aabb: { min: [3384, 0, 77], max: [3396, 1.35, 87], navBlocker: true } });
-    const detourRail = beat('sinkhole-detour-rail', 'prop.cure-mil-fence', 3390, 72, [12, 1.2, .2], 0, [7.2, 1, 1]);
+    sinkhole.position[1] = -0.08;
+    layout.colliders.push({
+      id: 'l10-setpiece-sinkhole-bowl/solid',
+      minTier: 0,
+      maxTier: 6,
+      aabb: { min: [3384, 0, 77], max: [3396, 1.35, 87], navBlocker: true },
+    });
+    const detourRail = beat('sinkhole-detour-rail', 'prop.cure-mil-fence', 3390, 72, [12, 1.2, 0.2], 0, [7.2, 1, 1]);
     detourRail.fixed = true;
-    beatSolid('sinkhole-detour-rail', 3390, 72, 12, .2, 2.4);
+    beatSolid('sinkhole-detour-rail', 3390, 72, 12, 0.2, 2.4);
     // The burning car has slid nose-first into the eastern lip. Separate rim
     // rubble leaves a single narrow pass on the south side.
-    const sinkholeCar = beat('sinkhole-burning-car', 'prop.l10-abandoned-sedan-blue', 3394.3, 83, [2.5, .8, 1.1], Math.PI + .25, [1, .8, 1]);
-    sinkholeCar.position[1] = -.35;
+    const sinkholeCar = beat(
+      'sinkhole-burning-car',
+      'prop.l10-abandoned-sedan-blue',
+      3394.3,
+      83,
+      [2.5, 0.8, 1.1],
+      Math.PI + 0.25,
+      [1, 0.8, 1],
+    );
+    sinkholeCar.position[1] = -0.35;
     sinkholeCar.fieldLight = 'wreckfire';
     layout.lightGroups.push({ id: 'l10-sinkhole', offAt: 6 });
-    for (const [i, [x, z]] of [[3386, 78], [3394, 78]].entries()) {
-      const lamp = beat(`sinkhole-rim-light-${i}`, 'prop.emergency-light', x, z, [.4, 1.5, .4]);
+    for (const [i, [x, z]] of [
+      [3386, 78],
+      [3394, 78],
+    ].entries()) {
+      const lamp = beat(`sinkhole-rim-light-${i}`, 'prop.emergency-light', x, z, [0.4, 1.5, 0.4]);
       lamp.lightGroup = 'l10-sinkhole';
       lamp.decorLights = true;
     }
@@ -230,18 +376,19 @@ export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
       beatSolid(`hospital-tent-${i}`, x, z, 1.6, 2.3, 2.8);
     }
     beat('hospital-truck', 'veh.ambulance', 3538, 67, [1.5, 1.7, 3.4], Math.PI / 2);
-    beat('hospital-supplies', 'prop.medical-cooler', 3531, 55, [.5, .5, .5]);
-    beat('hospital-stretcher-a', 'prop.l10-field-stretcher', 3504, 58, [1.1, .85, .65], .2);
-    beat('hospital-stretcher-b', 'prop.l10-field-stretcher', 3521, 59, [1.1, .85, .65], -.15);
-    beatSolid('hospital-stretcher-a', 3504, 58, .7, .45, .9);
-    beatSolid('hospital-stretcher-b', 3521, 59, .7, .45, .9);
+    beat('hospital-supplies', 'prop.medical-cooler', 3531, 55, [0.5, 0.5, 0.5]);
+    beat('hospital-stretcher-a', 'prop.l10-field-stretcher', 3504, 58, [1.1, 0.85, 0.65], 0.2);
+    beat('hospital-stretcher-b', 'prop.l10-field-stretcher', 3521, 59, [1.1, 0.85, 0.65], -0.15);
+    beatSolid('hospital-stretcher-a', 3504, 58, 0.7, 0.45, 0.9);
+    beatSolid('hospital-stretcher-b', 3521, 59, 0.7, 0.45, 0.9);
     // Keep the marked console approach reachable; the old gate panel occupied
     // the exact mission anchor and made the objective fail district validation.
-    place('l10-dispersal-electric-gate', 'prop.cure-mil-fence', 4002, 1, [6.4, 1.24, .21], 0, [12.8 / 3.34, 1, 1], true);
+    place('l10-dispersal-electric-gate', 'prop.cure-mil-fence', 4002, 1, [6.4, 1.24, 0.21], 0, [12.8 / 3.34, 1, 1], true);
     for (const [i, gap] of cureEscapeGaps.entries()) {
-      const low = gap.z - 35, high = gap.z + 35;
-      wall(`l10-gap-${i}-north`, gap.x - .2, low, gap.x + .2, gap.z - 1);
-      wall(`l10-gap-${i}-south`, gap.x - .2, gap.z + 1, gap.x + .2, high);
+      const low = gap.z - 35,
+        high = gap.z + 35;
+      wall(`l10-gap-${i}-north`, gap.x - 0.2, low, gap.x + 0.2, gap.z - 1);
+      wall(`l10-gap-${i}-south`, gap.x - 0.2, gap.z + 1, gap.x + 0.2, high);
     }
     return layout;
   });
@@ -249,11 +396,11 @@ export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
 
 /** Mark substantial L10 placements for collision recovery after all dressing is assembled. */
 export function markL10Solids(placements: Placement[]): void {
-    for (const p of placements) {
-      const d = worldAssets[p.assetId]?.dimensions;
-      if (!d || d.x * d.z * Math.abs(p.scale[0] * p.scale[2]) < .4 || d.y * Math.abs(p.scale[1]) < .5) continue;
-      const shape = staticCollision[p.collisionId ?? ''] ?? staticCollision[p.assetId];
-      const substantialBake = shape?.boxes.some(b => b.max[1] - b.min[1] >= .5 && b.max[1] >= .5);
-      if (worldAssets[p.assetId]?.world?.solid || substantialBake) p.l10Solid = true;
-    }
+  for (const p of placements) {
+    const d = worldAssets[p.assetId]?.dimensions;
+    if (!d || d.x * d.z * Math.abs(p.scale[0] * p.scale[2]) < 0.4 || d.y * Math.abs(p.scale[1]) < 0.5) continue;
+    const shape = staticCollision[p.collisionId ?? ''] ?? staticCollision[p.assetId];
+    const substantialBake = shape?.boxes.some(b => b.max[1] - b.min[1] >= 0.5 && b.max[1] >= 0.5);
+    if (worldAssets[p.assetId]?.world?.solid || substantialBake) p.l10Solid = true;
+  }
 }

@@ -6,31 +6,26 @@ import { closeBarrierJoints } from '../../levels/barrierJoints';
 import { districtDecor } from '../../levels/decor';
 import { l4BreakableLine } from '../../levels/L4/layout';
 import { isWorldTier } from '../../levels/districts/types';
-import type {
-  DistrictLayout,
-  LevelComposition,
-  Point,
-  Aabb,
-  Placement,
-} from "../../levels/districts/types";
-import { districtGameplay } from "../../levels/districts/index";
-import {
-  resolveDecay,
-  resolvePosition,
-  minimapData,
-} from "../../levels/districts/validate";
-import { crossValidate } from "../../levels/districts/crossValidate";
-import { placementColliders } from "../../levels/districts/staticCollision";
-import { bakeNav } from "./NavGrid";
-import { pushableProps } from "../../data/pushableProps";
+import type { DistrictLayout, LevelComposition, Point, Aabb, Placement } from '../../levels/districts/types';
+import { districtGameplay } from '../../levels/districts/index';
+import { resolveDecay, resolvePosition, minimapData } from '../../levels/districts/validate';
+import { crossValidate } from '../../levels/districts/crossValidate';
+import { placementColliders } from '../../levels/districts/staticCollision';
+import { bakeNav } from './NavGrid';
+import { pushableProps } from '../../data/pushableProps';
 /** Sim-side level assembly. Render consumes the same immutable loaded layouts/placements. */
 /** Horizontal reach of a walkable support past its collider edge (m): closes authoring seams between tiled slabs. */
-export const supportSeam = .03;
+export const supportSeam = 0.03;
 /** perf-w6: `inside` for a scalar point, with the identical crossing arithmetic (ground queries run per actor per tick). */
 function insideXZ(px: number, pz: number, polygon: readonly (readonly [number, number])[]): boolean {
   let result = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const a = polygon[i], b = polygon[j], x = a[0], z = a[1], xx = b[0], zz = b[1];
+    const a = polygon[i],
+      b = polygon[j],
+      x = a[0],
+      z = a[1],
+      xx = b[0],
+      zz = b[1];
     if (z > pz !== zz > pz && px < ((xx - x) * (pz - z)) / (zz - z) + x) result = !result;
   }
   return result;
@@ -61,124 +56,193 @@ export class DistrictWorld {
     layouts: DistrictLayout[],
     seed: number,
   ) {
-    if (!isWorldTier(composition.tier)) throw new RangeError("Tier must be W0…W6");
-    this.districts = composition.districts.map((d) => {
-      const source = layouts.find((l) => l.district === d.id);
+    if (!isWorldTier(composition.tier)) throw new RangeError('Tier must be W0…W6');
+    this.districts = composition.districts.map(d => {
+      const source = layouts.find(l => l.district === d.id);
       if (!source) throw new Error(`Missing layout: ${d.id}`);
       // look-l6-l9: render-only decor joins the placements (no collider, pushable or nav footprint; Scene Lab adds its own crop).
-      const layout = clearGroundCoverFromRoads({ ...source, placements: [...closeBarrierJoints(source.placements), ...(source.geometryHash === 'scene-lab' || source.placements.some(p => p.decor && p.id.startsWith('decor-')) ? [] : districtDecor(source.district, source.placements))] });
-      if (composition.id === 'L10' && d.id === 'D-CURE') { applyFarmLandscape(layout); markL10Solids(layout.placements); }
+      const layout = clearGroundCoverFromRoads({
+        ...source,
+        placements: [
+          ...closeBarrierJoints(source.placements),
+          ...(source.geometryHash === 'scene-lab' || source.placements.some(p => p.decor && p.id.startsWith('decor-'))
+            ? []
+            : districtDecor(source.district, source.placements)),
+        ],
+      });
+      if (composition.id === 'L10' && d.id === 'D-CURE') {
+        applyFarmLandscape(layout);
+        markL10Solids(layout.placements);
+      }
       const gameplay = { ...(d.gameplay ?? districtGameplay[d.id]), ...d.overrides };
       if (gameplay.decay.some(layer => !isWorldTier(layer.tier))) throw new RangeError(`Invalid gameplay decay tier: ${d.id}`);
       const decay = resolveDecay(layout, composition.tier),
-        gameplayLayers = gameplay.decay.filter(
-          (l) => l.tier <= composition.tier,
-        );
+        gameplayLayers = gameplay.decay.filter(l => l.tier <= composition.tier);
       if (composition.id === 'L4' && d.id === 'D-FAIR') {
         const replaced = new Set(l4BreakableLine.map(line => line.placementId));
         decay.placements = decay.placements.filter(p => !replaced.has(p.id));
         decay.colliders = decay.colliders.filter(c => !replaced.has(c.id.split('/')[0]));
       }
       // Pushable props are dynamic bodies (PropSystem): no static collider, no nav-grid footprint.
-      const pushables = decay.placements.filter((p) => pushableProps[p.assetId] && !p.decor);
-      const pushed = new Set(pushables.map((p) => p.id));
-      decay.colliders = placementColliders(decay.placements, decay.colliders).filter((c) => !pushed.has(c.id.split("/")[0]));
+      const pushables = decay.placements.filter(p => pushableProps[p.assetId] && !p.decor);
+      const pushed = new Set(pushables.map(p => p.id));
+      decay.colliders = placementColliders(decay.placements, decay.colliders).filter(c => !pushed.has(c.id.split('/')[0]));
       // Destructible structures own removable parts; supports remain in the immutable ground bake.
-      const destructible = new Set(decay.placements.filter(p => p.destruction && (!p.destruction.indestructible || p.destruction.bossBreakable)).map(p => p.id));
+      const destructible = new Set(
+        decay.placements.filter(p => p.destruction && (!p.destruction.indestructible || p.destruction.bossBreakable)).map(p => p.id),
+      );
       decay.colliders = decay.colliders.filter(c => c.walkable || !destructible.has(c.id.split('/')[0]));
-      const off = new Set(gameplayLayers.flatMap((l) => l.powerOut));
-      decay.lights = decay.lights.filter((id) => !off.has(id));
+      const off = new Set(gameplayLayers.flatMap(l => l.powerOut));
+      decay.lights = decay.lights.filter(id => !off.has(id));
       return {
         ...d,
         layout,
         gameplay,
         decay,
-        blockers: gameplayLayers.flatMap((l) => l.blockers),
+        blockers: gameplayLayers.flatMap(l => l.blockers),
         pushables,
       };
     });
-    for (const d of this.districts) for (const c of d.decay.colliders) if (c.walkable) {
-      // PO 2026-10-13 "Corgi sunken": tiled walkable tops (the fire station apron: 0.75 x 1.5 m slabs) leave 3-4 cm seams; a
-      // point sample in a seam dropped the corgi (and any pedestrian) 10 cm into the drawn slab while the courier's capsule spanned it.
-      // Each support reaches `supportSeam` past its edge, so seams narrower than twice that are closed for every caller.
-      const a: Aabb = { min: [c.aabb.min[0] + d.origin[0] - supportSeam, c.aabb.min[1], c.aabb.min[2] + d.origin[1] - supportSeam], max: [c.aabb.max[0] + d.origin[0] + supportSeam, c.aabb.max[1], c.aabb.max[2] + d.origin[1] + supportSeam] };
-      for (let z = Math.floor(a.min[2] / 4); z <= Math.floor(a.max[2] / 4); z++) for (let x = Math.floor(a.min[0] / 4); x <= Math.floor(a.max[0] / 4); x++) {
-        const key = DistrictWorld.groundKey(x, z), bucket = this.supports.get(key) ?? []; bucket.push(a); this.supports.set(key, bucket);
-      }
-    }
-    for (const d of this.districts) for (const p of d.decay.placements) {
-      if (!p.assetId.startsWith('veh.') || !['wrecked', 'burned'].includes(p.decay ?? '')) continue;
-      for (const c of d.decay.colliders) {
-        if (!c.id.startsWith(`${p.id}/`) || c.walkable) continue;
-        const a: Aabb = { min: [c.aabb.min[0] + d.origin[0], c.aabb.min[1], c.aabb.min[2] + d.origin[1]], max: [c.aabb.max[0] + d.origin[0], c.aabb.max[1], c.aabb.max[2] + d.origin[1]] };
-        for (let z = Math.floor(a.min[2] / 4); z <= Math.floor(a.max[2] / 4); z++) for (let x = Math.floor(a.min[0] / 4); x <= Math.floor(a.max[0] / 4); x++) {
-          const key = DistrictWorld.groundKey(x, z), bucket = this.wreckRoofs.get(key) ?? []; bucket.push({ bounds: a, placement: p, origin: d.origin }); this.wreckRoofs.set(key, bucket);
+    for (const d of this.districts)
+      for (const c of d.decay.colliders)
+        if (c.walkable) {
+          // PO 2026-10-13 "Corgi sunken": tiled walkable tops (the fire station apron: 0.75 x 1.5 m slabs) leave 3-4 cm seams; a
+          // point sample in a seam dropped the corgi (and any pedestrian) 10 cm into the drawn slab while the courier's capsule spanned it.
+          // Each support reaches `supportSeam` past its edge, so seams narrower than twice that are closed for every caller.
+          const a: Aabb = {
+            min: [c.aabb.min[0] + d.origin[0] - supportSeam, c.aabb.min[1], c.aabb.min[2] + d.origin[1] - supportSeam],
+            max: [c.aabb.max[0] + d.origin[0] + supportSeam, c.aabb.max[1], c.aabb.max[2] + d.origin[1] + supportSeam],
+          };
+          for (let z = Math.floor(a.min[2] / 4); z <= Math.floor(a.max[2] / 4); z++)
+            for (let x = Math.floor(a.min[0] / 4); x <= Math.floor(a.max[0] / 4); x++) {
+              const key = DistrictWorld.groundKey(x, z),
+                bucket = this.supports.get(key) ?? [];
+              bucket.push(a);
+              this.supports.set(key, bucket);
+            }
+        }
+    for (const d of this.districts)
+      for (const p of d.decay.placements) {
+        if (!p.assetId.startsWith('veh.') || !['wrecked', 'burned'].includes(p.decay ?? '')) continue;
+        for (const c of d.decay.colliders) {
+          if (!c.id.startsWith(`${p.id}/`) || c.walkable) continue;
+          const a: Aabb = {
+            min: [c.aabb.min[0] + d.origin[0], c.aabb.min[1], c.aabb.min[2] + d.origin[1]],
+            max: [c.aabb.max[0] + d.origin[0], c.aabb.max[1], c.aabb.max[2] + d.origin[1]],
+          };
+          for (let z = Math.floor(a.min[2] / 4); z <= Math.floor(a.max[2] / 4); z++)
+            for (let x = Math.floor(a.min[0] / 4); x <= Math.floor(a.max[0] / 4); x++) {
+              const key = DistrictWorld.groundKey(x, z),
+                bucket = this.wreckRoofs.get(key) ?? [];
+              bucket.push({ bounds: a, placement: p, origin: d.origin });
+              this.wreckRoofs.set(key, bucket);
+            }
         }
       }
-    }
-    for (const d of this.districts) for (const surf of d.layout.surfaces) if (surf.surface === "tile" && (surf.height ?? 0) >= .1) {
-      const polygon = surf.polygon.map((q): Point => [q[0] + d.origin[0], q[1] + d.origin[1]]);
-      const xs = polygon.map(q => q[0]), zs = polygon.map(q => q[1]), min: Point = [Math.min(...xs), Math.min(...zs)], max: Point = [Math.max(...xs), Math.max(...zs)];
-      for (let z = Math.floor(min[1] / 4); z <= Math.floor(max[1] / 4); z++) for (let x = Math.floor(min[0] / 4); x <= Math.floor(max[0] / 4); x++) {
-        const key = DistrictWorld.groundKey(x, z), bucket = this.slabs.get(key) ?? []; bucket.push({ min, max, polygon, height: surf.height! }); this.slabs.set(key, bucket);
-      }
-    }
+    for (const d of this.districts)
+      for (const surf of d.layout.surfaces)
+        if (surf.surface === 'tile' && (surf.height ?? 0) >= 0.1) {
+          const polygon = surf.polygon.map((q): Point => [q[0] + d.origin[0], q[1] + d.origin[1]]);
+          const xs = polygon.map(q => q[0]),
+            zs = polygon.map(q => q[1]),
+            min: Point = [Math.min(...xs), Math.min(...zs)],
+            max: Point = [Math.max(...xs), Math.max(...zs)];
+          for (let z = Math.floor(min[1] / 4); z <= Math.floor(max[1] / 4); z++)
+            for (let x = Math.floor(min[0] / 4); x <= Math.floor(max[0] / 4); x++) {
+              const key = DistrictWorld.groundKey(x, z),
+                bucket = this.slabs.get(key) ?? [];
+              bucket.push({ min, max, polygon, height: surf.height! });
+              this.slabs.set(key, bucket);
+            }
+        }
     // Vehicle contact probes sample thousands of vertices. Keep the original
     // local polygon decisions, but visit only surfaces in that probe's cell.
-    for (const d of this.districts) for (const surface of d.layout.surfaces) if ((surface.height ?? 0) > 0) {
-      const xs = surface.polygon.map(p => p[0] + d.origin[0]), zs = surface.polygon.map(p => p[1] + d.origin[1]);
-      const minX = Math.min(...xs) - 1e-9, maxX = Math.max(...xs) + 1e-9, minZ = Math.min(...zs) - 1e-9, maxZ = Math.max(...zs) + 1e-9;
-      const entry = { polygon: surface.polygon, origin: d.origin, height: surface.height! };
-      for (let z = Math.floor(minZ / 4); z <= Math.floor(maxZ / 4); z++) for (let x = Math.floor(minX / 4); x <= Math.floor(maxX / 4); x++) {
-        const key = DistrictWorld.groundKey(x, z), bucket = this.paving.get(key) ?? []; bucket.push(entry); this.paving.set(key, bucket);
-      }
-    }
+    for (const d of this.districts)
+      for (const surface of d.layout.surfaces)
+        if ((surface.height ?? 0) > 0) {
+          const xs = surface.polygon.map(p => p[0] + d.origin[0]),
+            zs = surface.polygon.map(p => p[1] + d.origin[1]);
+          const minX = Math.min(...xs) - 1e-9,
+            maxX = Math.max(...xs) + 1e-9,
+            minZ = Math.min(...zs) - 1e-9,
+            maxZ = Math.max(...zs) + 1e-9;
+          const entry = { polygon: surface.polygon, origin: d.origin, height: surface.height! };
+          for (let z = Math.floor(minZ / 4); z <= Math.floor(maxZ / 4); z++)
+            for (let x = Math.floor(minX / 4); x <= Math.floor(maxX / 4); x++) {
+              const key = DistrictWorld.groundKey(x, z),
+                bucket = this.paving.get(key) ?? [];
+              bucket.push(entry);
+              this.paving.set(key, bucket);
+            }
+        }
     const edges = new Map<string, { a: Point; b: Point; count: number }>();
-    for (const d of this.districts) for (let i = 1; i < d.layout.bounds.length; i++) {
-      const a: Point = [d.layout.bounds[i - 1][0] + d.origin[0], d.layout.bounds[i - 1][1] + d.origin[1]];
-      const b: Point = [d.layout.bounds[i][0] + d.origin[0], d.layout.bounds[i][1] + d.origin[1]];
-      const key = [a.join(','), b.join(',')].sort().join(':');
-      const edge = edges.get(key);
-      if (edge) edge.count++; else edges.set(key, { a, b, count: 1 });
-    }
-    const height = 2.4;
-    const thickness = composition.id === 'L7' ? .35 : .08;
-    for (const { a, b, count } of edges.values()) if (count === 1) {
-      // Sample both verges: a boundary at y=0 passed below L7's 3.9 m
-      // Northgate terrace. Merge equal-height runs so flat city edges retain
-      // their existing small collider/draw count.
-      const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz), n = Math.ceil(length / 2);
-      let run: Aabb | undefined;
-      for (let i = 0; i < n; i++) {
-        const p: Point = [a[0] + dx * i / n, a[1] + dz * i / n];
-        const q: Point = [a[0] + dx * (i + 1) / n, a[1] + dz * (i + 1) / n];
-        const floors: number[] = [];
-        for (const t of [0, .5, 1]) for (const offset of [-.5, .5]) floors.push(this.pavingHeight(p[0] + (q[0] - p[0]) * t - dz / length * offset, p[1] + (q[1] - p[1]) * t + dx / length * offset));
-        const high = Math.max(...floors) + height;
-        // Seal the column below elevated paving too: physics ground and a
-        // body's lower support layer must not provide an under-fence exit.
-        const piece: Aabb = { min: [Math.min(p[0], q[0]) - thickness, 0, Math.min(p[1], q[1]) - thickness], max: [Math.max(p[0], q[0]) + thickness, high, Math.max(p[1], q[1]) + thickness] };
-        // Rapier's capsule sweep loses precision against kilometre-long,
-        // centimetre-thin boxes (L10 south edge). Keep physical spans bounded.
-        if (run && Math.abs(run.max[1] - high) < .001 && Math.max(run.max[0] - run.min[0], run.max[2] - run.min[2]) < 62) {
-          for (const axis of [0, 2]) { run.min[axis] = Math.min(run.min[axis], piece.min[axis]); run.max[axis] = Math.max(run.max[axis], piece.max[axis]); }
-        } else { this.boundaries.push(piece); run = piece; }
+    for (const d of this.districts)
+      for (let i = 1; i < d.layout.bounds.length; i++) {
+        const a: Point = [d.layout.bounds[i - 1][0] + d.origin[0], d.layout.bounds[i - 1][1] + d.origin[1]];
+        const b: Point = [d.layout.bounds[i][0] + d.origin[0], d.layout.bounds[i][1] + d.origin[1]];
+        const key = [a.join(','), b.join(',')].sort().join(':');
+        const edge = edges.get(key);
+        if (edge) edge.count++;
+        else edges.set(key, { a, b, count: 1 });
       }
-    }
+    const height = 2.4;
+    const thickness = composition.id === 'L7' ? 0.35 : 0.08;
+    for (const { a, b, count } of edges.values())
+      if (count === 1) {
+        // Sample both verges: a boundary at y=0 passed below L7's 3.9 m
+        // Northgate terrace. Merge equal-height runs so flat city edges retain
+        // their existing small collider/draw count.
+        const dx = b[0] - a[0],
+          dz = b[1] - a[1],
+          length = Math.hypot(dx, dz),
+          n = Math.ceil(length / 2);
+        let run: Aabb | undefined;
+        for (let i = 0; i < n; i++) {
+          const p: Point = [a[0] + (dx * i) / n, a[1] + (dz * i) / n];
+          const q: Point = [a[0] + (dx * (i + 1)) / n, a[1] + (dz * (i + 1)) / n];
+          const floors: number[] = [];
+          for (const t of [0, 0.5, 1])
+            for (const offset of [-0.5, 0.5])
+              floors.push(
+                this.pavingHeight(p[0] + (q[0] - p[0]) * t - (dz / length) * offset, p[1] + (q[1] - p[1]) * t + (dx / length) * offset),
+              );
+          const high = Math.max(...floors) + height;
+          // Seal the column below elevated paving too: physics ground and a
+          // body's lower support layer must not provide an under-fence exit.
+          const piece: Aabb = {
+            min: [Math.min(p[0], q[0]) - thickness, 0, Math.min(p[1], q[1]) - thickness],
+            max: [Math.max(p[0], q[0]) + thickness, high, Math.max(p[1], q[1]) + thickness],
+          };
+          // Rapier's capsule sweep loses precision against kilometre-long,
+          // centimetre-thin boxes (L10 south edge). Keep physical spans bounded.
+          if (run && Math.abs(run.max[1] - high) < 0.001 && Math.max(run.max[0] - run.min[0], run.max[2] - run.min[2]) < 62) {
+            for (const axis of [0, 2]) {
+              run.min[axis] = Math.min(run.min[axis], piece.min[axis]);
+              run.max[axis] = Math.max(run.max[axis], piece.max[axis]);
+            }
+          } else {
+            this.boundaries.push(piece);
+            run = piece;
+          }
+        }
+      }
     this.nav = bakeNav(
-      this.districts.map((d) => ({
+      this.districts.map(d => ({
         layout: d.layout,
         origin: d.origin,
-        colliders: d.decay.colliders.filter(c => !c.walkable).map((c) => c.aabb).concat(d.blockers),
+        colliders: d.decay.colliders
+          .filter(c => !c.walkable)
+          .map(c => c.aabb)
+          .concat(d.blockers),
       })),
       seed,
-      .5,
+      0.5,
     );
     let startReach: Uint8Array | undefined;
     for (const d of this.districts) {
       const result = crossValidate(d.gameplay, d.layout, this.nav, d.origin);
       startReach ??= result.reached;
-      if (result.errors.length) throw new Error(result.errors.join("\n"));
+      if (result.errors.length) throw new Error(result.errors.join('\n'));
       this.warnings.push(...result.warnings);
       for (const layer of d.gameplay.decay)
         if (layer.tier <= composition.tier)
@@ -206,7 +270,9 @@ export class DistrictWorld {
           throw new Error(`Unreachable level objective: ${d.id}/${obj.id}`);
       }
   }
-  private static groundKey(x: number, z: number): number { return (x + 32768) * 65536 + z + 32768; }
+  private static groundKey(x: number, z: number): number {
+    return (x + 32768) * 65536 + z + 32768;
+  }
   /** Exact low compound supports and raised sidewalk slabs; roofs and solid props never lift NPCs. */
   groundHeight(x: number, z: number): number {
     let height = 0;
@@ -215,26 +281,46 @@ export class DistrictWorld {
       if (x >= a.min[0] && x <= a.max[0] && z >= a.min[2] && z <= a.max[2]) height = Math.max(height, a.max[1]);
     }
     for (const s of this.slabs.get(key) ?? none) {
-      if (s.height > height && x >= s.min[0] && x <= s.max[0] && z >= s.min[1] && z <= s.max[1] && insideXZ(x, z, s.polygon)) height = s.height;
+      if (s.height > height && x >= s.min[0] && x <= s.max[0] && z >= s.min[1] && z <= s.max[1] && insideXZ(x, z, s.polygon))
+        height = s.height;
     }
     return height;
   }
   /** Exact nav-cell ground samples without querying the empty countryside cell by cell. */
   groundHeights(): Float32Array {
-    const nav = this.nav, heights = new Float32Array(nav.cells.length);
+    const nav = this.nav,
+      heights = new Float32Array(nav.cells.length);
     const raster = (min: Point, max: Point, height: number, polygon?: Point[]): void => {
       if (height <= 0) return;
-      const x0 = Math.max(0, Math.ceil((min[0] - nav.min[0]) / nav.cellSize - .5)), x1 = Math.min(nav.width - 1, Math.floor((max[0] - nav.min[0]) / nav.cellSize - .5));
-      const z0 = Math.max(0, Math.ceil((min[1] - nav.min[1]) / nav.cellSize - .5)), z1 = Math.min(nav.height - 1, Math.floor((max[1] - nav.min[1]) / nav.cellSize - .5));
-      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
-        const i = z * nav.width + x;
-        if (nav.cells[i] && height > heights[i] && (!polygon || insideXZ(nav.min[0] + (x + .5) * nav.cellSize, nav.min[1] + (z + .5) * nav.cellSize, polygon))) heights[i] = height;
-      }
+      const x0 = Math.max(0, Math.ceil((min[0] - nav.min[0]) / nav.cellSize - 0.5)),
+        x1 = Math.min(nav.width - 1, Math.floor((max[0] - nav.min[0]) / nav.cellSize - 0.5));
+      const z0 = Math.max(0, Math.ceil((min[1] - nav.min[1]) / nav.cellSize - 0.5)),
+        z1 = Math.min(nav.height - 1, Math.floor((max[1] - nav.min[1]) / nav.cellSize - 0.5));
+      for (let z = z0; z <= z1; z++)
+        for (let x = x0; x <= x1; x++) {
+          const i = z * nav.width + x;
+          if (
+            nav.cells[i] &&
+            height > heights[i] &&
+            (!polygon || insideXZ(nav.min[0] + (x + 0.5) * nav.cellSize, nav.min[1] + (z + 0.5) * nav.cellSize, polygon))
+          )
+            heights[i] = height;
+        }
     };
     const supports = new Set<Aabb>();
-    for (const bucket of this.supports.values()) for (const a of bucket) if (!supports.has(a)) { supports.add(a); raster([a.min[0], a.min[2]], [a.max[0], a.max[2]], a.max[1]); }
+    for (const bucket of this.supports.values())
+      for (const a of bucket)
+        if (!supports.has(a)) {
+          supports.add(a);
+          raster([a.min[0], a.min[2]], [a.max[0], a.max[2]], a.max[1]);
+        }
     const slabs = new Set<Point[]>();
-    for (const bucket of this.slabs.values()) for (const s of bucket) if (!slabs.has(s.polygon)) { slabs.add(s.polygon); raster(s.min, s.max, s.height, s.polygon); }
+    for (const bucket of this.slabs.values())
+      for (const s of bucket)
+        if (!slabs.has(s.polygon)) {
+          slabs.add(s.polygon);
+          raster(s.min, s.max, s.height, s.polygon);
+        }
     return heights;
   }
   /**
@@ -242,32 +328,47 @@ export class DistrictWorld {
    * `rise` (a step) above the feet. Unlike `pavingHeight` (the highest top anywhere in the column) a body on the street below the
    * highway deck stays on the street, and one that left the deck edge drops to what is under it.
    */
-  supportBelow(x: number, z: number, feet: number, rise = .6): number {
-    const limit = feet + rise, key = DistrictWorld.groundKey(Math.floor(x / 4), Math.floor(z / 4));
+  supportBelow(x: number, z: number, feet: number, rise = 0.6): number {
+    const limit = feet + rise,
+      key = DistrictWorld.groundKey(Math.floor(x / 4), Math.floor(z / 4));
     let height = this.groundBelow(x, z, feet, rise);
-    for (const s of this.paving.get(key) ?? none) if (s.height <= limit && s.height > height && insideXZ(x - s.origin[0], z - s.origin[1], s.polygon)) height = s.height;
+    for (const s of this.paving.get(key) ?? none)
+      if (s.height <= limit && s.height > height && insideXZ(x - s.origin[0], z - s.origin[1], s.polygon)) height = s.height;
     return height;
   }
   /** `groundHeight` for a body at `feet`: only supports and slabs it can step onto, so the street under a deck stays the street (the
    * player's grounding; `supportBelow` adds the baked paving on top). */
-  groundBelow(x: number, z: number, feet: number, rise = .6): number {
-    const limit = feet + rise, key = DistrictWorld.groundKey(Math.floor(x / 4), Math.floor(z / 4));
+  groundBelow(x: number, z: number, feet: number, rise = 0.6): number {
+    const limit = feet + rise,
+      key = DistrictWorld.groundKey(Math.floor(x / 4), Math.floor(z / 4));
     let height = 0;
-    for (const a of this.supports.get(key) ?? none) if (a.max[1] <= limit && a.max[1] > height && x >= a.min[0] && x <= a.max[0] && z >= a.min[2] && z <= a.max[2]) height = a.max[1];
+    for (const a of this.supports.get(key) ?? none)
+      if (a.max[1] <= limit && a.max[1] > height && x >= a.min[0] && x <= a.max[0] && z >= a.min[2] && z <= a.max[2]) height = a.max[1];
     for (const roof of this.wreckRoofs.get(key) ?? none) {
       const a = roof.bounds;
       if (x < a.min[0] || x > a.max[0] || z < a.min[2] || z > a.max[2]) continue;
       const top = wreckRoofHeight(roof.placement, x - roof.origin[0], z - roof.origin[1]) ?? a.max[1];
       // An actor already on the clipped collision top belongs on the actual visible roof, even when the roof exceeds that band.
-      if (top <= limit || feet >= a.max[1] - .05) height = Math.max(height, top);
+      if (top <= limit || feet >= a.max[1] - 0.05) height = Math.max(height, top);
     }
-    for (const s of this.slabs.get(key) ?? none) if (s.height <= limit && s.height > height && x >= s.min[0] && x <= s.max[0] && z >= s.min[1] && z <= s.max[1] && insideXZ(x, z, s.polygon)) height = s.height;
+    for (const s of this.slabs.get(key) ?? none)
+      if (
+        s.height <= limit &&
+        s.height > height &&
+        x >= s.min[0] &&
+        x <= s.max[0] &&
+        z >= s.min[1] &&
+        z <= s.max[1] &&
+        insideXZ(x, z, s.polygon)
+      )
+        height = s.height;
     return height;
   }
   /** Visible paving is baked into the layout GLB rather than the solid-prop collider set. */
   pavingHeight(x: number, z: number): number {
     let height = this.groundHeight(x, z);
-    for (const s of this.paving.get(DistrictWorld.groundKey(Math.floor(x / 4), Math.floor(z / 4))) ?? none) if (s.height > height && insideXZ(x - s.origin[0], z - s.origin[1], s.polygon)) height = s.height;
+    for (const s of this.paving.get(DistrictWorld.groundKey(Math.floor(x / 4), Math.floor(z / 4))) ?? none)
+      if (s.height > height && insideXZ(x - s.origin[0], z - s.origin[1], s.polygon)) height = s.height;
     return height;
   }
   getState() {
@@ -277,12 +378,11 @@ export class DistrictWorld {
       navHash: this.nav.hash,
       fireEmitters: this.fires.length,
       warnings: this.warnings,
-      districts: this.districts.map((d) => ({
+      districts: this.districts.map(d => ({
         id: d.id,
         origin: d.origin,
         propCount: d.decay.placements.length,
-        wreckCount: d.decay.placements.filter((p) => p.assetId === "veh.wreck")
-          .length,
+        wreckCount: d.decay.placements.filter(p => p.assetId === 'veh.wreck').length,
         lightsOn: d.decay.lights,
         removed: d.decay.removed,
         minimap: minimapData(d.layout),

@@ -8,34 +8,152 @@ const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => 
 const definition = levelTenMission(() => ({ x: 0, z: 0, radius: 2 }));
 /** Validate resume records before rebuilding entities, chunks and combat. Optional seams retain their owners' schemas. */
 export function validCureCheckpoint(v: unknown): v is MissionCheckpoint {
-  if (!record(v) || !Number.isSafeInteger(v.tick) || Number(v.tick) < 0 || !record(v.state) || !record(v.arsenal) || !Array.isArray(v.entities) || !v.entities.length || !record(v.entities[0]) || v.entities[0].id !== 1 || v.entities.length > 2000) return false;
+  if (
+    !record(v) ||
+    !Number.isSafeInteger(v.tick) ||
+    Number(v.tick) < 0 ||
+    !record(v.state) ||
+    !record(v.arsenal) ||
+    !Array.isArray(v.entities) ||
+    !v.entities.length ||
+    !record(v.entities[0]) ||
+    v.entities[0].id !== 1 ||
+    v.entities.length > 2000
+  )
+    return false;
   if (v.combatSequence !== undefined && (!Number.isSafeInteger(v.combatSequence) || Number(v.combatSequence) < 0)) return false;
-  const s = v.state, a = v.arsenal;
-  if (s.id !== 'L10' || !['playing','retry','result','progression'].includes(String(s.phase)) || !cureCheckpoints.includes(s.checkpoint as typeof cureCheckpoints[number]) || !record(s.steps) || !record(s.states) || !record(s.stats) || !record(s.actors) || !record(s.counters) || !record(s.gates) || !strings(s.items) || s.items.some(id => !definition.items.includes(id)) || !strings(s.killedBosses) || !strings(s.completedObjectives) || s.completedObjectives.some(id => !definition.steps.some(step => step.id === id)) || !Array.isArray(s.volumes) || s.volumes.some(x => typeof x !== 'boolean')) return false;
+  const s = v.state,
+    a = v.arsenal;
+  if (
+    s.id !== 'L10' ||
+    !['playing', 'retry', 'result', 'progression'].includes(String(s.phase)) ||
+    !cureCheckpoints.includes(s.checkpoint as (typeof cureCheckpoints)[number]) ||
+    !record(s.steps) ||
+    !record(s.states) ||
+    !record(s.stats) ||
+    !record(s.actors) ||
+    !record(s.counters) ||
+    !record(s.gates) ||
+    !strings(s.items) ||
+    s.items.some(id => !definition.items.includes(id)) ||
+    !strings(s.killedBosses) ||
+    !strings(s.completedObjectives) ||
+    s.completedObjectives.some(id => !definition.steps.some(step => step.id === id)) ||
+    !Array.isArray(s.volumes) ||
+    s.volumes.some(x => typeof x !== 'boolean')
+  )
+    return false;
   if (s.cureFront !== undefined) {
     const f = s.cureFront;
-    if (!record(f) || !Number.isSafeInteger(f.releasedAt) || Number(f.releasedAt) < 0 || !Number.isSafeInteger(f.elapsed) || Number(f.elapsed) < 0 || f.radius !== cureRadius(Number(f.elapsed)) || !Array.isArray(f.fronts) || !f.fronts.length || f.fronts.some(x => !record(x) || !['x','z','distance'].every(k => Number.isFinite(x[k])) || Number(x.distance) < 0) || !Array.isArray(f.affectedIds) || f.affectedIds.some(id => !Number.isSafeInteger(id) || Number(id) < 2) || new Set(f.affectedIds).size !== f.affectedIds.length || !s.states['cure-released']) return false;
+    if (
+      !record(f) ||
+      !Number.isSafeInteger(f.releasedAt) ||
+      Number(f.releasedAt) < 0 ||
+      !Number.isSafeInteger(f.elapsed) ||
+      Number(f.elapsed) < 0 ||
+      f.radius !== cureRadius(Number(f.elapsed)) ||
+      !Array.isArray(f.fronts) ||
+      !f.fronts.length ||
+      f.fronts.some(x => !record(x) || !['x', 'z', 'distance'].every(k => Number.isFinite(x[k])) || Number(x.distance) < 0) ||
+      !Array.isArray(f.affectedIds) ||
+      f.affectedIds.some(id => !Number.isSafeInteger(id) || Number(id) < 2) ||
+      new Set(f.affectedIds).size !== f.affectedIds.length ||
+      !s.states['cure-released']
+    )
+      return false;
   }
   if (s.epilogue !== undefined) {
     const e = s.epilogue;
-    if (!record(e) || !['playable', 'title', 'credits', 'thanks', 'done'].includes(String(e.phase)) || !Number.isSafeInteger(e.phaseTicks) || Number(e.phaseTicks) < 0 || typeof e.groupsAuthored !== 'boolean' || !s.cureFront) return false;
-    for (const key of ['survivors', 'approaching']) if (!Array.isArray(e[key]) || e[key].length > 6 || e[key].some(id => !Number.isSafeInteger(id) || id < 2) || new Set(e[key]).size !== e[key].length) return false;
+    if (
+      !record(e) ||
+      !['playable', 'title', 'credits', 'thanks', 'done'].includes(String(e.phase)) ||
+      !Number.isSafeInteger(e.phaseTicks) ||
+      Number(e.phaseTicks) < 0 ||
+      typeof e.groupsAuthored !== 'boolean' ||
+      !s.cureFront
+    )
+      return false;
+    for (const key of ['survivors', 'approaching'])
+      if (
+        !Array.isArray(e[key]) ||
+        e[key].length > 6 ||
+        e[key].some(id => !Number.isSafeInteger(id) || id < 2) ||
+        new Set(e[key]).size !== e[key].length
+      )
+        return false;
   }
-  if (!definition.states.every(key => typeof (s.states as Record<string, unknown>)[key] === 'boolean') || !['time','kills','knockdowns','damage','deaths','rescued'].every(key => Number.isFinite((s.stats as Record<string, unknown>)[key]))) return false;
+  if (
+    !definition.states.every(key => typeof (s.states as Record<string, unknown>)[key] === 'boolean') ||
+    !['time', 'kills', 'knockdowns', 'damage', 'deaths', 'rescued'].every(key => Number.isFinite((s.stats as Record<string, unknown>)[key]))
+  )
+    return false;
   for (const step of definition.steps) {
     const value = s.steps[step.id];
-    if (!record(value) || !['pending','active','completed','cancelled'].includes(String(value.status)) || !Number.isSafeInteger(value.started) || !Number.isFinite(value.interaction) || !Array.isArray(value.kills) || !record(value.events)) return false;
+    if (
+      !record(value) ||
+      !['pending', 'active', 'completed', 'cancelled'].includes(String(value.status)) ||
+      !Number.isSafeInteger(value.started) ||
+      !Number.isFinite(value.interaction) ||
+      !Array.isArray(value.kills) ||
+      !record(value.events)
+    )
+      return false;
   }
-  if (!strings(a.ownedActions) || !(a.ownedActions.includes('weapon.fists') || a.ownedActions.includes('weapon.fire-axe')) || a.ownedActions.some(id => !catalog[id]) || !record(a.racks)) return false;
-  if (!['LEFT','RIGHT'].every(side => { const rack = (a.racks as Record<string, unknown>)[side]; return strings(rack) && rack.length > 0 && rack.length <= cureRackCapacity && rack.every(id => (a.ownedActions as string[]).includes(id)); })) return false;
+  if (
+    !strings(a.ownedActions) ||
+    !(a.ownedActions.includes('weapon.fists') || a.ownedActions.includes('weapon.fire-axe')) ||
+    a.ownedActions.some(id => !catalog[id]) ||
+    !record(a.racks)
+  )
+    return false;
+  if (
+    !['LEFT', 'RIGHT'].every(side => {
+      const rack = (a.racks as Record<string, unknown>)[side];
+      return (
+        strings(rack) && rack.length > 0 && rack.length <= cureRackCapacity && rack.every(id => (a.ownedActions as string[]).includes(id))
+      );
+    })
+  )
+    return false;
   const ids = new Set<number>();
   for (const e of v.entities) {
-    if (!record(e) || !Number.isSafeInteger(e.id) || Number(e.id) < 1 || ids.has(Number(e.id)) || !record(e.transform) || !['x','y','z','yaw'].every(key => Number.isFinite((e.transform as Record<string, unknown>)[key])) || !record(e.health) || !Number.isFinite(e.health.current) || !Number.isFinite(e.health.max)) return false;
+    if (
+      !record(e) ||
+      !Number.isSafeInteger(e.id) ||
+      Number(e.id) < 1 ||
+      ids.has(Number(e.id)) ||
+      !record(e.transform) ||
+      !['x', 'y', 'z', 'yaw'].every(key => Number.isFinite((e.transform as Record<string, unknown>)[key])) ||
+      !record(e.health) ||
+      !Number.isFinite(e.health.current) ||
+      !Number.isFinite(e.health.max)
+    )
+      return false;
     ids.add(Number(e.id));
   }
-  if (!definition.counters.every(key => Number.isSafeInteger((s.counters as Record<string, unknown>)[key]) && Number((s.counters as Record<string, unknown>)[key]) >= 0)) return false;
+  if (
+    !definition.counters.every(
+      key =>
+        Number.isSafeInteger((s.counters as Record<string, unknown>)[key]) && Number((s.counters as Record<string, unknown>)[key]) >= 0,
+    )
+  )
+    return false;
   const player = v.entities.find(e => e.id === 1);
-  if (!player || !record(player.survivor) || !record(player.survivor.checkpoint) || !record(player.weapons) || !['LEFT','RIGHT'].every(side => { const hand = player.weapons[side]; return record(hand) && Array.isArray(hand.rack) && hand.rack.map(slot => record(slot) ? slot.id : null).join() === (a.racks as Record<string, string[]>)[side].join(); })) return false;
+  if (
+    !player ||
+    !record(player.survivor) ||
+    !record(player.survivor.checkpoint) ||
+    !record(player.weapons) ||
+    !['LEFT', 'RIGHT'].every(side => {
+      const hand = player.weapons[side];
+      return (
+        record(hand) &&
+        Array.isArray(hand.rack) &&
+        hand.rack.map(slot => (record(slot) ? slot.id : null)).join() === (a.racks as Record<string, string[]>)[side].join()
+      );
+    })
+  )
+    return false;
   return v.seams === undefined || record(v.seams);
 }
 
@@ -52,13 +170,23 @@ export function migrateCureResume(raw: unknown): unknown {
     const at = record(player) && record(player.transform) ? player.transform : null;
     const x = at && Number.isFinite(at.x) ? Number(at.x) : 2750;
     if (/^cure-pace-\d+$/.test(savedCheckpoint)) {
-      checkpoint.state.checkpoint = x < 3010 ? 'cure-research' : x < 3260 ? 'l10-quarantine-gate' : x < 3502 ? 'l10-convoy-7' : x < 3755 ? 'l10-field-hospital' : 'cure-complex';
+      checkpoint.state.checkpoint =
+        x < 3010
+          ? 'cure-research'
+          : x < 3260
+            ? 'l10-quarantine-gate'
+            : x < 3502
+              ? 'l10-convoy-7'
+              : x < 3755
+                ? 'l10-field-hospital'
+                : 'cure-complex';
     }
     // Saves made before this beat existed cannot replay its staging after
     // resuming at or beyond the overpass. Explicit modern flags remain intact.
     if (states['l10-overpass-mega'] === undefined) states['l10-overpass-mega'] = x >= 3320;
     for (const key of cureStates) if (states[key] === undefined) states[key] = false;
-    if (record(checkpoint.state.counters)) for (const key of cureCounters) if (checkpoint.state.counters[key] === undefined) checkpoint.state.counters[key] = 0;
+    if (record(checkpoint.state.counters))
+      for (const key of cureCounters) if (checkpoint.state.counters[key] === undefined) checkpoint.state.counters[key] = 0;
     if (record(checkpoint.state.cureFront)) checkpoint.state.cureFront.radius = cureRadius(Number(checkpoint.state.cureFront.elapsed));
     if (states['charge-active'] === undefined) states['charge-active'] = false;
     if (states['console-held'] === undefined) states['console-held'] = false;
@@ -69,7 +197,8 @@ export function migrateCureResume(raw: unknown): unknown {
       const completed = steps.hold.status === 'completed';
       steps.mega = { status: completed ? 'completed' : 'pending', started: 0, interaction: 0, kills: [], events: {} };
       const objectives = checkpoint.state.completedObjectives;
-      if (completed && Array.isArray(objectives) && !objectives.includes('mega')) objectives.splice(objectives.indexOf('hold') + 1, 0, 'mega');
+      if (completed && Array.isArray(objectives) && !objectives.includes('mega'))
+        objectives.splice(objectives.indexOf('hold') + 1, 0, 'mega');
     }
   }
   return copy;

@@ -4,5 +4,7 @@ self.onmessage = async ({ data }: MessageEvent<{ level: string; concurrency: num
   try {
     await prefetchLevelAssets(data.level, data.concurrency, data.quality);
     self.postMessage({ ok: true });
-  } catch { self.postMessage({ ok: false }); }
+  } catch {
+    self.postMessage({ ok: false });
+  }
 };

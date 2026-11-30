@@ -13,13 +13,25 @@ export class LevelEightBot {
   private escapeLeg = 0;
   private tourReturned = false;
   private readonly arenas: L8ArenaBot;
-  constructor(private readonly w: SimWorld, readonly profile = 'complete') { this.arenas = new L8ArenaBot(w); }
+  constructor(
+    private readonly w: SimWorld,
+    readonly profile = 'complete',
+  ) {
+    this.arenas = new L8ArenaBot(w);
+  }
   sample(): InputFrame {
-    const w = this.w, m = w.missions!, zoo = m.l8!, f = emptyInput(), player = w.entities.get(1)!;
+    const w = this.w,
+      m = w.missions!,
+      zoo = m.l8!,
+      f = emptyInput(),
+      player = w.entities.get(1)!;
     this.finished = m.state.phase === 'result' || m.state.phase === 'progression';
     if (this.finished || this.profile === 'idle' || player.health.current <= 0) return f;
     const p = player.transform;
-    if (w.vehicles!.active !== null) { f.brake = true; return f; }
+    if (w.vehicles!.active !== null) {
+      f.brake = true;
+      return f;
+    }
     const calm = !zoo.state.breachedAt;
     if (!calm && this.profile === 'threat-passive') {
       this.breachHoldStarted ||= w.tick;
@@ -39,13 +51,21 @@ export class LevelEightBot {
       const arena = zoo.state.arenas.find(a => a.phase !== 3);
       if (arena && this.profile === 'arena-tour') return this.arenas.sample(arena.id);
     }
-    const door = zoo.door(), car = w.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
+    const door = zoo.door(),
+      car = w.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
     const passengerDoor = w.vehicles!.passengerDoor(zoo.state.carId);
     const boarded = zoo.passengers().every(id => car.passengers?.some(p => p.id === id && p.phase === 'seated'));
     // Cover the rear passenger queue on foot; the APC has no gun. Using the
     // driver's side door as this origin leaves the rear evacuees >10 m away
     // on the redesigned north-facing APC. Board the driver last.
-    let target = calm || zoo.protecting() ? m.def.anchors.arrival : m.state.steps.sanctuary.status === 'active' ? m.def.anchors['zoo-gate'] : boarded ? door : { x: passengerDoor.x - 4, z: passengerDoor.z + 2 };
+    let target =
+      calm || zoo.protecting()
+        ? m.def.anchors.arrival
+        : m.state.steps.sanctuary.status === 'active'
+          ? m.def.anchors['zoo-gate']
+          : boarded
+            ? door
+            : { x: passengerDoor.x - 4, z: passengerDoor.z + 2 };
     if (!calm && !zoo.protecting() && this.profile === 'runner') {
       const priorPensClear = zoo.state.arenas.filter(a => a.id !== 'elephant').every(a => a.phase === 3);
       if (priorPensClear) {
@@ -72,25 +92,55 @@ export class LevelEightBot {
     // The final kill can leave the courier on the far side of the paddock.
     // Rejoin its public entry before waiting for followers held outside the yard.
     const arenaExit = l8BossArenas.at(-1)!.entry;
-    if (this.profile === 'arena-tour' && zoo.state.arenas.every(a => a.phase === 3) && Math.hypot(p.x - arenaExit.x, p.z - arenaExit.z) < 2) this.tourReturned = true;
+    if (this.profile === 'arena-tour' && zoo.state.arenas.every(a => a.phase === 3) && Math.hypot(p.x - arenaExit.x, p.z - arenaExit.z) < 2)
+      this.tourReturned = true;
     const returning = this.profile === 'arena-tour' && zoo.state.arenas.every(a => a.phase === 3) && !this.tourReturned;
     if (returning) target = arenaExit;
     if (!calm) {
-      const enemies = w.infected!.active.filter(e => e.health.current > 0 && (!e.infected!.arenaBoss || e.infected!.arenaBoss.engaged) && !e.hidden && !e.emerging && !e.infectionRise && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 16 && w.infected!.director.inPlayerView(e.transform, 16, 1, 5) && w.infected!.nav.visible(p, e.transform, 0)).sort((a, b) => Math.hypot(a.transform.x - p.x, a.transform.z - p.z) - Math.hypot(b.transform.x - p.x, b.transform.z - p.z));
+      const enemies = w
+        .infected!.active.filter(
+          e =>
+            e.health.current > 0 &&
+            (!e.infected!.arenaBoss || e.infected!.arenaBoss.engaged) &&
+            !e.hidden &&
+            !e.emerging &&
+            !e.infectionRise &&
+            Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 16 &&
+            w.infected!.director.inPlayerView(e.transform, 16, 1, 5) &&
+            w.infected!.nav.visible(p, e.transform, 0),
+        )
+        .sort((a, b) => Math.hypot(a.transform.x - p.x, a.transform.z - p.z) - Math.hypot(b.transform.x - p.x, b.transform.z - p.z));
       const enemy = enemies[0];
       if (enemy && this.profile !== 'evade-only' && this.profile !== 'runner') {
         const gun = w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
-        if (gun) { f.selectedSlot = { side: gun.side, index: gun.index }; strikeAt(f, enemy, gun.side, p, false); }
+        if (gun) {
+          f.selectedSlot = { side: gun.side, index: gun.index };
+          strikeAt(f, enemy, gun.side, p, false);
+        }
       }
     }
     // A boss corpse beside the APC (seed 3: elephant at 88,70) blocks the straight walk to the door; step around it like the group does.
     if (!calm && boarded) target = corpseDetour(w, player, target)?.[0] ?? target;
-    f.move = this.walker.step(w, target, calm ? 1 : .35, calm ? 'explore' : `apc-${this.escapeLeg}`) ?? f.move;
+    f.move = this.walker.step(w, target, calm ? 1 : 0.35, calm ? 'explore' : `apc-${this.escapeLeg}`) ?? f.move;
     if (!calm) {
-      const cue = w.infected!.active.find(e => e.health.current > 0 && e.infected!.state === 'attack' && (e.infected!.heardTargetId ?? e.infected!.l1?.targetId ?? 1) === 1 && Math.hypot(e.transform.x-p.x,e.transform.z-p.z) < 4);
-      if (cue) { const b=cue.infected!, a={x:-b.dz,z:b.dx}, other={x:b.dz,z:-b.dx}; f.move=w.solids.sweep(player,a,2) >= w.solids.sweep(player,other,2) ? a : other; }
+      const cue = w.infected!.active.find(
+        e =>
+          e.health.current > 0 &&
+          e.infected!.state === 'attack' &&
+          (e.infected!.heardTargetId ?? e.infected!.l1?.targetId ?? 1) === 1 &&
+          Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 4,
+      );
+      if (cue) {
+        const b = cue.infected!,
+          a = { x: -b.dz, z: b.dx },
+          other = { x: b.dz, z: -b.dx };
+        f.move = w.solids.sweep(player, a, 2) >= w.solids.sweep(player, other, 2) ? a : other;
+      }
     }
-    if (!calm && boarded && Math.hypot(p.x - door.x, p.z - door.z) < 1.8) { f.move = { x: 0, z: 0 }; f.interact = true; }
+    if (!calm && boarded && Math.hypot(p.x - door.x, p.z - door.z) < 1.8) {
+      f.move = { x: 0, z: 0 };
+      f.interact = true;
+    }
     return f;
   }
 }

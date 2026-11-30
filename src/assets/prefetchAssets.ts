@@ -12,7 +12,11 @@ import { l1AftermathDressing } from '../levels/continuity';
 import { catalog } from '../data/actions/catalog';
 
 const definitions = new Map((manifest as AssetDef[]).map(def => [def.id, def]));
-const definition = (id: string): AssetDef => { const def = definitions.get(id); if (!def) throw new Error(`Unknown asset ID ${id}`); return def; };
+const definition = (id: string): AssetDef => {
+  const def = definitions.get(id);
+  if (!def) throw new Error(`Unknown asset ID ${id}`);
+  return def;
+};
 
 /** Warm the HTTP cache with a level's district data (layout JSON + GLB, placement LOD2 models)
  * while the player is still in the menus. Low priority, a few requests at a time; the real load
@@ -21,22 +25,37 @@ export async function prefetchLevelAssets(level: string, concurrency: number, qu
   const composition = compositions[level];
   if (!composition) return;
   const get = (url: string) => fetch(assetUrl(url), { priority: 'low' } as RequestInit);
-  const layouts = await Promise.all(composition.districts.map(async ({ id }) => (await get(`/assets/layouts/${id}.layout.json`)).json() as Promise<DistrictLayout>));
+  const layouts = await Promise.all(
+    composition.districts.map(async ({ id }) => (await get(`/assets/layouts/${id}.layout.json`)).json() as Promise<DistrictLayout>),
+  );
   const urls = new Set<string>(composition.districts.map(({ id }) => `/assets/layouts/${id}.base.glb`));
   const add = (id: string, decay?: string) => {
     try {
       for (const url of districtAssetUrls(id, definition, quality === 'low' ? ['lod1', 'lod2'] : ['lod2'], decay)) urls.add(url);
-      const decal = definitions.get(id)?.decalTexture; if (decal) urls.add('/' + decal.replace(/^public\//, ''));
-    } catch { /* unknown ids surface in the real load */ }
+      const decal = definitions.get(id)?.decalTexture;
+      if (decal) urls.add('/' + decal.replace(/^public\//, ''));
+    } catch {
+      /* unknown ids surface in the real load */
+    }
   };
-  for (const layout of layouts) for (const placement of layout.placements) {
-    if (placement.minTier > composition.tier || placement.maxTier < composition.tier) continue;
-    // Both tiers initially draw LOD2 outside the spawn. Do not download never-drawn prop tiers.
-    add(placement.assetId, level === 'L5' && l5ShellAssets.includes(placement.assetId) ? 'w5' : placement.decay);
-  }
+  for (const layout of layouts)
+    for (const placement of layout.placements) {
+      if (placement.minTier > composition.tier || placement.maxTier < composition.tier) continue;
+      // Both tiers initially draw LOD2 outside the spawn. Do not download never-drawn prop tiers.
+      add(placement.assetId, level === 'L5' && l5ShellAssets.includes(placement.assetId) ? 'w5' : placement.decay);
+    }
   // Read the authored asset lists directly. Building a dressed layout also performs expensive
   // collision/placement checks; those belong behind the transition card, never in HTTP prefetch.
-  const dressing: readonly { assetId: string; decay?: string }[] = level === 'L2' ? [...l2Dressing, ...l1AftermathDressing] : level === 'L3' ? l3Dressing : level === 'L4' ? l4Dressing : level === 'L5' ? l5Dressing : [];
+  const dressing: readonly { assetId: string; decay?: string }[] =
+    level === 'L2'
+      ? [...l2Dressing, ...l1AftermathDressing]
+      : level === 'L3'
+        ? l3Dressing
+        : level === 'L4'
+          ? l4Dressing
+          : level === 'L5'
+            ? l5Dressing
+            : [];
   for (const entry of dressing) add(entry.assetId, entry.decay);
   if (level === 'L2') add('bld.clinic-annex', 'burned');
   if (level === 'L5') add('decay.collapsed-facade');
@@ -44,17 +63,27 @@ export async function prefetchLevelAssets(level: string, concurrency: number, qu
   // The live cast loader selects exact visible tiers. Prefetching every possible
   // civilian bake here would pull deferred story actors back into startup.
   for (const variant of ['female', 'male']) {
-    const def = definitions.get(`char.courier-${variant}`); if (def?.glb) urls.add('/' + def.glb.replace(/\.glb$/, quality === 'low' ? '.skin.low.glb' : '.skin.glb').replace(/^public\//, ''));
+    const def = definitions.get(`char.courier-${variant}`);
+    if (def?.glb) urls.add('/' + def.glb.replace(/\.glb$/, quality === 'low' ? '.skin.low.glb' : '.skin.glb').replace(/^public\//, ''));
   }
   // Weapon/action view models load one after another in ActionView: warm them too.
   for (const def of Object.values(catalog)) {
     if (level === 'L1' && !['weapon.bat', 'weapon.crowbar', 'weapon.machete'].includes(def.id)) continue;
-    const asset = definitions.get(def.viewAssetId); if (asset?.glb && atLeast(asset.status, 'integrated')) urls.add('/' + asset.glb.replace(/^public\//, ''));
+    const asset = definitions.get(def.viewAssetId);
+    if (asset?.glb && atLeast(asset.status, 'integrated')) urls.add('/' + asset.glb.replace(/^public\//, ''));
   }
   // Consume responses natively: prefetch only warms HTTP cache and never needs
   // a copied JS ArrayBuffer for each multi-megabyte asset during gameplay.
   const queue = [...urls];
-  await Promise.all(Array.from({ length: concurrency }, async () => {
-    for (let url = queue.shift(); url; url = queue.shift()) { try { await (await get(url)).blob(); } catch { /* best effort */ } }
-  }));
+  await Promise.all(
+    Array.from({ length: concurrency }, async () => {
+      for (let url = queue.shift(); url; url = queue.shift()) {
+        try {
+          await (await get(url)).blob();
+        } catch {
+          /* best effort */
+        }
+      }
+    }),
+  );
 }

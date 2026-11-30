@@ -24,12 +24,26 @@ import { weaponRoles } from '../../src/data/weaponRoles';
 import { weaponName } from '../../src/data/weaponNames';
 
 const worlds: SimWorld[] = [];
-afterEach(() => { for (const w of worlds) w.dispose(); worlds.length = 0; });
-async function arena(): Promise<SimWorld> { const w = new SimWorld(); worlds.push(w); await w.init(); w.loadScenario('combat-arena', 1); return w; }
-const step = (w: SimWorld, count: number) => { for (let i = 0; i < count; i++) w.update(); };
+afterEach(() => {
+  for (const w of worlds) w.dispose();
+  worlds.length = 0;
+});
+async function arena(): Promise<SimWorld> {
+  const w = new SimWorld();
+  worlds.push(w);
+  await w.init();
+  w.loadScenario('combat-arena', 1);
+  return w;
+}
+const step = (w: SimWorld, count: number) => {
+  for (let i = 0; i < count; i++) w.update();
+};
 const equip = (w: SimWorld, left = ['weapon.bat'], right = ['weapon.grenade']) => w.combat!.setLoadout(left, right);
 function fire(w: SimWorld, side: Side = 'LEFT', aim = { x: 1, z: 0 }, aimPoint?: { x: number; z: number }): void {
-  w.clearInput(); w.setInput({ aim, aimPoint, [side === 'LEFT' ? 'left' : 'right']: { down: true, held: true, up: false } }); step(w, 1); w.clearInput();
+  w.clearInput();
+  w.setInput({ aim, aimPoint, [side === 'LEFT' ? 'left' : 'right']: { down: true, held: true, up: false } });
+  step(w, 1);
+  w.clearInput();
   const attack = w.combat!.runner.running[side];
   if (attack?.def.category === 'ranged' && w.tick < attack.activeAt) step(w, attack.activeAt - w.tick);
 }
@@ -38,70 +52,134 @@ const health = (w: SimWorld, id: number) => w.entities.get(id)!.health.current;
 const walls = (w: SimWorld) => w.combat!.query.walls as CoverWall[];
 const attacks = (w: SimWorld) => w.events.events().filter(e => e.type === 'combat.attack');
 const forehand = () => comboDefinition(rosterAction('weapon.bat'), 0);
-const soldierAlly = { role: 'soldier' as const, engaged: false, run: null, runSpeed: 2, post: null, hold: false, targetId: 0, nextAttack: 0, hits: 0, forceUntil: 0 };
+const soldierAlly = {
+  role: 'soldier' as const,
+  engaged: false,
+  run: null,
+  runSpeed: 2,
+  post: null,
+  hold: false,
+  targetId: 0,
+  nextAttack: 0,
+  hits: 0,
+  forceUntil: 0,
+};
 /** s178: a living human (Civilians' component shape), optionally an allied fighter, for friendly-fire checks. */
 function humanAt(w: SimWorld, x: number, z: number, extra: Partial<import('../../src/sim/npc/types').Civilian> = {}): number {
   const e = w.entities.create({
-    kind: 'civilian', archetype: 'npc.adult', faction: 'civilian', transform: { x, y: .7, z, yaw: 0 }, health: { current: 100, max: 100 },
-    civilian: { state: 'calm', ambient: true, adult: true, pet: null, owner: null, variant: 'a', routine: '', waypoints: [], waypoint: 0, pauseUntil: 0, entered: 0, until: 0, downTicks: 0, eyesGlow: false, veins: 0, attacker: 0, threat: { x, z }, path: [], goal: -1, pathIndex: 0, gore: false, knockedUntil: 0, ...extra },
+    kind: 'civilian',
+    archetype: 'npc.adult',
+    faction: 'civilian',
+    transform: { x, y: 0.7, z, yaw: 0 },
+    health: { current: 100, max: 100 },
+    civilian: {
+      state: 'calm',
+      ambient: true,
+      adult: true,
+      pet: null,
+      owner: null,
+      variant: 'a',
+      routine: '',
+      waypoints: [],
+      waypoint: 0,
+      pauseUntil: 0,
+      entered: 0,
+      until: 0,
+      downTicks: 0,
+      eyesGlow: false,
+      veins: 0,
+      attacker: 0,
+      threat: { x, z },
+      path: [],
+      goal: -1,
+      pathIndex: 0,
+      gore: false,
+      knockedUntil: 0,
+      ...extra,
+    },
   });
-  w.spatial.set(e.id, x, z); return e.id;
+  w.spatial.set(e.id, x, z);
+  return e.id;
 }
 
 function checkArsenalRoles(): void {
-  const handgun = rosterAction('weapon.handgun'), assault = rosterAction('weapon.assault-rifle');
+  const handgun = rosterAction('weapon.handgun'),
+    assault = rosterAction('weapon.assault-rifle');
   // PO 2026-11-19 axe parity: one machete cut kills a design-table 40 HP ordinary infected
   // and its single-cut DPS equals the axe swing (45/0.4 s = 112.5 vs 56/0.5 s = 112).
   expect(rosterAction('weapon.machete').damage).toBeGreaterThanOrEqual(combatArchetypes.runner.hp);
-  expect(Math.abs(rosterAction('weapon.machete').damage / rosterAction('weapon.machete').cooldown
-    - rosterAction('weapon.fire-axe').damage / rosterAction('weapon.fire-axe').cooldown)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(
+      rosterAction('weapon.machete').damage / rosterAction('weapon.machete').cooldown -
+        rosterAction('weapon.fire-axe').damage / rosterAction('weapon.fire-axe').cooldown,
+    ),
+  ).toBeLessThanOrEqual(1);
   expect(rosterAction('weapon.machete').cooldown).toBeLessThan(rosterAction('weapon.fire-axe').cooldown);
-  const machete = rosterAction('weapon.machete'), axe = rosterAction('weapon.fire-axe');
-  expect((machete.damage / machete.cooldown) / (axe.damage / axe.cooldown)).toBeCloseTo(1, 2);
+  const machete = rosterAction('weapon.machete'),
+    axe = rosterAction('weapon.fire-axe');
+  expect(machete.damage / machete.cooldown / (axe.damage / axe.cooldown)).toBeCloseTo(1, 2);
   expect(rosterAction('weapon.nail-gun').damage * 3).toBeGreaterThanOrEqual(40);
-  expect(rosterAction('weapon.nail-gun').damage * rosterAction('weapon.nail-gun').fireRate).toBeGreaterThan(handgun.damage * handgun.fireRate);
+  expect(rosterAction('weapon.nail-gun').damage * rosterAction('weapon.nail-gun').fireRate).toBeGreaterThan(
+    handgun.damage * handgun.fireRate,
+  );
   expect(rosterAction('weapon.hunting-rifle').damage).toBeGreaterThanOrEqual(300);
   expect(rosterAction('weapon.hunting-rifle').range).toBe(40);
   expect(rosterAction('weapon.hunting-rifle').projectile?.pierce).toBe(2);
   expect(assault.damage * assault.fireRate).toBeGreaterThan(handgun.damage * handgun.fireRate);
   expect(rosterAction('weapon.molotov').effect?.duration).toBeGreaterThanOrEqual(6);
   expect(rosterAction('weapon.molotov').status?.dps).toBeGreaterThanOrEqual(20);
-  const molotov = rosterAction('weapon.molotov'), rocket = rosterAction('weapon.rocket-launcher');
+  const molotov = rosterAction('weapon.molotov'),
+    rocket = rosterAction('weapon.rocket-launcher');
   expect(molotov.damage).toBe(rocket.damage * 0.5);
   expect(molotov.splash).toEqual({ radius: 4.5, falloff: rocket.splash!.falloff });
   expect(rosterAction('weapon.pipe-bomb')).toMatchObject({ damage: 270, cooldown: 5, fuse: 2, splash: { radius: 6 }, knockdown: true });
-  const carried = new Loadout(['weapon.fire-axe', 'weapon.molotov', 'weapon.hunting-rifle'], ['weapon.handgun', 'weapon.assault-rifle', 'weapon.pipe-bomb']);
-  const owned = carried.activeEntries().map(e => e.id); carried.collect('RIGHT', 'weapon.shotgun');
+  const carried = new Loadout(
+    ['weapon.fire-axe', 'weapon.molotov', 'weapon.hunting-rifle'],
+    ['weapon.handgun', 'weapon.assault-rifle', 'weapon.pipe-bomb'],
+  );
+  const owned = carried.activeEntries().map(e => e.id);
+  carried.collect('RIGHT', 'weapon.shotgun');
   expect(carried.activeEntries().map(e => e.id)).toEqual(expect.arrayContaining([...owned, 'weapon.shotgun']));
   expect(carried.collect('LEFT', 'weapon.pipe-bomb')).toBe('weapon.molotov');
   swapLastCheck();
   expect(rosterAction('weapon.pipe-bomb').damage).toBeGreaterThan(0);
   expect(rosterAction('weapon.rocket-launcher').knockdown).toBe(true);
   expect(rosterAction('weapon.nail-gun').damage).toBe(14);
-  expect(rosterAction('weapon.flamethrower')).toMatchObject({ range: 8, fireRate: 15, magazine: 90, reloadTime: 5, status: { duration: 4, dps: 35 } });
+  expect(rosterAction('weapon.flamethrower')).toMatchObject({
+    range: 8,
+    fireRate: 15,
+    magazine: 90,
+    reloadTime: 5,
+    status: { duration: 4, dps: 35 },
+  });
   expect(weaponRoles['weapon.flamethrower']).toBe('Melt crowds and burn dry fields');
   expect(rosterAction('weapon.flamethrower').status?.kind).toBe('burning');
 }
 
 async function checkMolotovCluster(): Promise<void> {
-  const w = await arena(); equip(w, ['weapon.fire-axe'], ['weapon.molotov']);
+  const w = await arena();
+  equip(w, ['weapon.fire-axe'], ['weapon.molotov']);
   const ids = [-1.2, -0.6, 0, 0.6, 1.2].map(z => dummy(w, 2, z, infectedDef('infected.runner').hp * INFECTED_TOUGHNESS));
   fire(w, 'RIGHT', { x: 1, z: 0 }, { x: 2, z: 0 });
   for (let i = 0; i < 60 && !w.combat!.effects.zones.some(z => z.kind === 'fire'); i++) step(w, 1);
   const zone = w.combat!.effects.zones.find(z => z.kind === 'fire');
-  expect(zone).toBeDefined(); if (!zone) throw new Error('Molotov fire patch did not land'); step(w, 120);
+  expect(zone).toBeDefined();
+  if (!zone) throw new Error('Molotov fire patch did not land');
+  step(w, 120);
   expect(ids.map(id => health(w, id))).toEqual([0, 0, 0, 0, 0]);
   expect(zone.expires - zone.created).toBeGreaterThanOrEqual(8 * 60);
 }
 
 async function checkS202Combat0(): Promise<void> {
-  const w = await loadLevel('L10', 1, 'low'); worlds.push(w);
+  const w = await loadLevel('L10', 1, 'low');
+  worlds.push(w);
   const cell = w.hazards!.fieldFire!.cells.find(c => c.x > 600 && c.x < 1100)!;
   expect(cell).toBeDefined();
   missionControls(w).teleport('player', { x: cell.x, z: cell.z });
   w.chunks!.update([cell.x, cell.z]);
   equip(w, ['weapon.flamethrower']);
-  fire(w); step(w, 30);
+  fire(w);
+  step(w, 30);
   expect(cell.state).toBe('burning');
   const tree = w.hazards!.vegetationFire!.objects.find(o => o.state === 'intact')!;
   w.hazards!.spawn('fire', tree, { radius: 1, duration: 3, playerDamageSource: true });
@@ -112,36 +190,55 @@ async function checkS202Combat0(): Promise<void> {
 }
 
 async function checkS202Combat1(): Promise<void> {
-  const w = await arena(); equip(w, ['weapon.fire-axe'], ['weapon.molotov']);
+  const w = await arena();
+  equip(w, ['weapon.fire-axe'], ['weapon.molotov']);
   fire(w, 'RIGHT', { x: 1, z: 0 }, { x: 2, z: 0 });
   for (let i = 0; i < 60 && !w.combat!.effects.zones.some(z => z.kind === 'fire'); i++) step(w, 1);
   const zone = w.combat!.effects.zones.find(z => z.kind === 'fire');
   expect(zone).toBeDefined();
-  const id = dummy(w, zone!.x + zone!.radius + 1, zone!.z, 200), target = w.entities.get(id)!;
-  step(w, 1); expect(target.combat!.statuses.some(s => s.kind === 'burning')).toBe(false);
+  const id = dummy(w, zone!.x + zone!.radius + 1, zone!.z, 200),
+    target = w.entities.get(id)!;
+  step(w, 1);
+  expect(target.combat!.statuses.some(s => s.kind === 'burning')).toBe(false);
   w.combat!.status.apply(target, { kind: 'burning', duration: 2, maxStacks: 1, dps: 10, slow: 0 }, 1, 'weapon.molotov');
-  target.transform.x = zone!.x; target.transform.z = zone!.z; w.spatial.set(id, zone!.x, zone!.z);
-  step(w, 1); expect(target.combat!.statuses.find(s => s.kind === 'burning')?.def).toMatchObject({ dps: 35, duration: 4 });
-  target.transform.x = zone!.x + zone!.radius + 1; w.spatial.set(id, target.transform.x, target.transform.z);
-  step(w, 61); expect(target.health.current).toBeLessThan(200);
+  target.transform.x = zone!.x;
+  target.transform.z = zone!.z;
+  w.spatial.set(id, zone!.x, zone!.z);
+  step(w, 1);
+  expect(target.combat!.statuses.find(s => s.kind === 'burning')?.def).toMatchObject({ dps: 35, duration: 4 });
+  target.transform.x = zone!.x + zone!.radius + 1;
+  w.spatial.set(id, target.transform.x, target.transform.z);
+  step(w, 61);
+  expect(target.health.current).toBeLessThan(200);
 }
 
 async function checkFlameCluster(): Promise<void> {
-  const w = await arena(); equip(w, ['weapon.flamethrower']);
+  const w = await arena();
+  equip(w, ['weapon.flamethrower']);
   const ids = [-0.3, -0.15, 0, 0.15, 0.3].map(z => dummy(w, 2, z, infectedDef('infected.runner').hp * INFECTED_TOUGHNESS));
-  fire(w); step(w, 180);
+  fire(w);
+  step(w, 180);
   expect(ids.map(id => health(w, id))).toEqual([0, 0, 0, 0, 0]);
-  const stream = await arena(); equip(stream, ['weapon.flamethrower']);
-  const near = dummy(stream, 3, 0, 40), behind = dummy(stream, 5, 0, 40);
+  const stream = await arena();
+  equip(stream, ['weapon.flamethrower']);
+  const near = dummy(stream, 3, 0, 40),
+    behind = dummy(stream, 5, 0, 40);
   stream.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: true, up: false } });
   step(stream, 45);
-  expect([health(stream, near), health(stream, behind)], 'the held stream melts both exposed bodies in about 0.6 s plus the gun raise').toEqual([0, 0]);
-  const pointBlank = await arena(); equip(pointBlank, ['weapon.flamethrower']);
+  expect(
+    [health(stream, near), health(stream, behind)],
+    'the held stream melts both exposed bodies in about 0.6 s plus the gun raise',
+  ).toEqual([0, 0]);
+  const pointBlank = await arena();
+  equip(pointBlank, ['weapon.flamethrower']);
   const player = pointBlank.entities.get(1)!;
   const muzzleTarget = dummy(pointBlank, player.transform.x, player.transform.z, 200);
-  pointBlank.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: true, up: false } }); step(pointBlank, 12);
+  pointBlank.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: true, up: false } });
+  step(pointBlank, 12);
   expect(health(pointBlank, muzzleTarget), 'a target at the muzzle is engulfed instead of skipped').toBeLessThan(200);
-  const spread = await arena(), burning = spread.entities.get(dummy(spread, 5, 0, 200))!, touching = spread.entities.get(dummy(spread, 5.5, 0, 200))!;
+  const spread = await arena(),
+    burning = spread.entities.get(dummy(spread, 5, 0, 200))!,
+    touching = spread.entities.get(dummy(spread, 5.5, 0, 200))!;
   spread.combat!.status.apply(burning, rosterAction('weapon.flamethrower').status!, 1, 'weapon.flamethrower');
   step(spread, 30);
   expect(touching.combat!.statuses.some(status => status.kind === 'burning')).toBe(true);
@@ -149,71 +246,153 @@ async function checkFlameCluster(): Promise<void> {
 }
 
 async function checkFireAshPersistence(): Promise<void> {
-  const w = await loadLevel('L1', 1); worlds.push(w);
-  const id = w.infected!.spawn('infected.runner', { x: 4, z: 4 }), target = w.entities.get(id)!;
-  w.combat!.damage.apply({ attackId: 1, actionId: 'weapon.flamethrower', sourceId: 1, targetId: id, origin: { x: 0, z: 0 }, direction: { x: 1, z: 0 }, base: target.health.current, multiplier: 1, type: 'bullet', permanent: true, knockback: 0, stagger: 0 });
+  const w = await loadLevel('L1', 1);
+  worlds.push(w);
+  const id = w.infected!.spawn('infected.runner', { x: 4, z: 4 }),
+    target = w.entities.get(id)!;
+  w.combat!.damage.apply({
+    attackId: 1,
+    actionId: 'weapon.flamethrower',
+    sourceId: 1,
+    targetId: id,
+    origin: { x: 0, z: 0 },
+    direction: { x: 1, z: 0 },
+    base: target.health.current,
+    multiplier: 1,
+    type: 'bullet',
+    permanent: true,
+    knockback: 0,
+    stagger: 0,
+  });
   step(w, 1);
-  expect(target.ashDeath).toMatchObject({ at: w.tick - 1 }); expect(target.infected!.recoverAt).toBe(-1); expect(target.infected!.state).toBe('dead');
-  const other = w.infected!.spawn('infected.runner', { x: 6, z: 4 }), body = w.entities.get(other)!;
-  w.combat!.damage.apply({ attackId: 2, actionId: 'weapon.handgun', sourceId: 1, targetId: other, origin: { x: 0, z: 0 }, direction: { x: 1, z: 0 }, base: body.health.current, multiplier: 1, type: 'bullet', permanent: true, knockback: 0, stagger: 0 });
+  expect(target.ashDeath).toMatchObject({ at: w.tick - 1 });
+  expect(target.infected!.recoverAt).toBe(-1);
+  expect(target.infected!.state).toBe('dead');
+  const other = w.infected!.spawn('infected.runner', { x: 6, z: 4 }),
+    body = w.entities.get(other)!;
+  w.combat!.damage.apply({
+    attackId: 2,
+    actionId: 'weapon.handgun',
+    sourceId: 1,
+    targetId: other,
+    origin: { x: 0, z: 0 },
+    direction: { x: 1, z: 0 },
+    base: body.health.current,
+    multiplier: 1,
+    type: 'bullet',
+    permanent: true,
+    knockback: 0,
+    stagger: 0,
+  });
   expect(body.ashDeath).toBeUndefined();
-  const ambientId = w.infected!.spawn('infected.runner', { x: 8, z: 4 }), ambientTarget = w.entities.get(ambientId)!;
+  const ambientId = w.infected!.spawn('infected.runner', { x: 8, z: 4 }),
+    ambientTarget = w.entities.get(ambientId)!;
   const ambientFire = w.entities.get(w.hazards!.spawn('fire', ambientTarget.transform, { duration: 10 })!)!;
-  w.combat!.damage.apply({ attackId: 3, actionId: 'hazard.fire', sourceId: ambientFire.id, targetId: ambientId, origin: ambientFire.transform, direction: { x: 0, z: 0 }, base: ambientTarget.health.current, multiplier: 1, type: 'status', fire: true, knockback: 0, stagger: 0 });
+  w.combat!.damage.apply({
+    attackId: 3,
+    actionId: 'hazard.fire',
+    sourceId: ambientFire.id,
+    targetId: ambientId,
+    origin: ambientFire.transform,
+    direction: { x: 0, z: 0 },
+    base: ambientTarget.health.current,
+    multiplier: 1,
+    type: 'status',
+    fire: true,
+    knockback: 0,
+    stagger: 0,
+  });
   expect(ambientTarget.ashDeath, 'ambient level fire does not permanently ash infected').toBeUndefined();
   expect(ambientTarget.infected!.recoverAt).toBeGreaterThan(w.tick);
   const fixed = { ...target.transform };
   // Walk living infected across the heap, then apply both a shove and a rocket blast.
   const walkerId = w.infected!.spawn('infected.runner', { x: fixed.x - 2, z: fixed.z });
   const walker = w.entities.get(walkerId)!;
-  for (let i = 0; i < 20; i++) { w.knockback(walker, { x: 1, z: 0 }, .2); step(w, 1); }
+  for (let i = 0; i < 20; i++) {
+    w.knockback(walker, { x: 1, z: 0 }, 0.2);
+    step(w, 1);
+  }
   expect(walker.transform.x).toBeGreaterThan(fixed.x);
   w.knockback(target, { x: 1, z: 0 }, 3);
   w.explosions!.blast('explosion.rocket', { x: fixed.x + 1, z: fixed.z });
   step(w, 120);
   expect(target.transform).toEqual(fixed);
   expect(target.corpseBlast).toBeUndefined();
-  const grabberId = w.infected!.spawn('infected.lion', { x: 8, z: 4 }), grabber = w.entities.get(grabberId)!;
-  const player = w.entities.get(1)!, releaseAt = w.tick + 120, hp = grabber.health.current;
-  grabber.infected!.grabUntil = releaseAt; grabber.infected!.heardTargetId = player.id;
-  player.combat!.staggerUntil = releaseAt; w.npcs!.civilians.hold(grabberId);
-  w.combat!.damage.apply({ attackId: 1, actionId: 'weapon.fire-axe', sourceId: 1, targetId: grabberId, origin: player.transform, direction: { x: 1, z: 0 }, base: 1, multiplier: 1, type: 'melee', permanent: true, knockback: 0, stagger: 0 });
+  const grabberId = w.infected!.spawn('infected.lion', { x: 8, z: 4 }),
+    grabber = w.entities.get(grabberId)!;
+  const player = w.entities.get(1)!,
+    releaseAt = w.tick + 120,
+    hp = grabber.health.current;
+  grabber.infected!.grabUntil = releaseAt;
+  grabber.infected!.heardTargetId = player.id;
+  player.combat!.staggerUntil = releaseAt;
+  w.npcs!.civilians.hold(grabberId);
+  w.combat!.damage.apply({
+    attackId: 1,
+    actionId: 'weapon.fire-axe',
+    sourceId: 1,
+    targetId: grabberId,
+    origin: player.transform,
+    direction: { x: 1, z: 0 },
+    base: 1,
+    multiplier: 1,
+    type: 'melee',
+    permanent: true,
+    knockback: 0,
+    stagger: 0,
+  });
   expect(grabber.health.current).toBeLessThan(hp);
-
 }
 
 async function checkWeaponControlRoles(): Promise<void> {
-  const w = await arena(); equip(w, ['weapon.nail-gun']);
-  const pinned = dummy(w, 2, 0, 100); fire(w); step(w, 4);
+  const w = await arena();
+  equip(w, ['weapon.nail-gun']);
+  const pinned = dummy(w, 2, 0, 100);
+  fire(w);
+  step(w, 4);
   expect(w.entities.get(pinned)?.combat?.statuses.find(status => status.kind === 'pinned')?.expires).toBeGreaterThan(w.tick);
   expect(Status.speed(w.entities.get(pinned)!)).toBe(0);
   const target = w.entities.get(pinned)!;
-  target.locomotion = motionResponse(); target.locomotion.vx = 5;
+  target.locomotion = motionResponse();
+  target.locomotion.vx = 5;
   const before = target.transform.x;
-  moveAgent(target, 5, 0, w.combat!.query as never, w.tick, .4, true);
-  expect(target.transform.x).toBe(before); expect(target.locomotion.vx).toBe(0);
+  moveAgent(target, 5, 0, w.combat!.query as never, w.tick, 0.4, true);
+  expect(target.transform.x).toBe(before);
+  expect(target.locomotion.vx).toBe(0);
   w.knockback(target, { x: 1, z: 0 }, 2);
   expect(target.transform.x).toBe(before);
-  w.entities.delete(pinned); w.spatial.delete(pinned);
-  w.entities.get(1)!.transform.x = -10; w.spatial.set(1, -10, 0);
-  const mgTarget = dummy(w, 11, 0, 100); w.entities.get(mgTarget)!.combat!.radius = 2; equip(w, ['weapon.army-mg']); fire(w); step(w, 20);
+  w.entities.delete(pinned);
+  w.spatial.delete(pinned);
+  w.entities.get(1)!.transform.x = -10;
+  w.spatial.set(1, -10, 0);
+  const mgTarget = dummy(w, 11, 0, 100);
+  w.entities.get(mgTarget)!.combat!.radius = 2;
+  equip(w, ['weapon.army-mg']);
+  fire(w);
+  step(w, 20);
   expect(w.entities.get(mgTarget)!.health.current).toBeLessThan(100);
   expect(w.entities.get(mgTarget)?.combat?.statuses.find(status => status.kind === 'slowed')).toBeUndefined();
 }
 
 async function checkPinnedVault(): Promise<void> {
-  const w = await loadLevel('L1', 1, 'low'); worlds.push(w);
+  const w = await loadLevel('L1', 1, 'low');
+  worlds.push(w);
   const climber = w.entities.get(w.infected!.spawn('infected.runner', { x: 2, z: 0 }))!;
   climber.infected!.vault = { started: w.tick, from: { x: 2, z: 0 }, to: { x: 4, z: 0 }, height: 1 };
-  w.tick += 25; w.barricades!.vault(climber);
-  const before = { ...climber.transform }, started = climber.infected!.vault!.started;
+  w.tick += 25;
+  w.barricades!.vault(climber);
+  const before = { ...climber.transform },
+    started = climber.infected!.vault!.started;
   w.combat!.status.apply(climber, { kind: 'pinned', duration: 2, maxStacks: 1, dps: 0, slow: 1 }, 1, 'weapon.nail-gun', 1);
-  w.barricades!.vault(climber); w.barricades!.vault(climber); // Multiple callers in one tick must not extend the pause.
-  w.tick += 120; w.barricades!.vault(climber);
+  w.barricades!.vault(climber);
+  w.barricades!.vault(climber); // Multiple callers in one tick must not extend the pause.
+  w.tick += 120;
+  w.barricades!.vault(climber);
   expect(climber.infected!.vault!.started).toBe(started + 120);
   expect(climber.transform.x).toBeCloseTo(before.x);
   expect(climber.transform.y).toBeCloseTo(before.y);
-  w.tick += 35; w.barricades!.vault(climber);
+  w.tick += 35;
+  w.barricades!.vault(climber);
   expect(climber.infected!.vault).toBeUndefined();
   expect(climber.transform.x).toBeCloseTo(4);
 }
@@ -223,60 +402,115 @@ async function checkBlastClusters(): Promise<void> {
   for (const distance of [0, 1, 3, 4.4, 4.6]) {
     const losses: number[] = [];
     for (const id of ['weapon.rocket-launcher', 'weapon.molotov']) {
-      const w = await arena(), def = rosterAction(id);
+      const w = await arena(),
+        def = rosterAction(id);
       walls(w).length = 0;
       const target = dummy(w, 10 + distance, 0, 1000);
       const tick = w.tick;
-      w.combat!['splash']({ id: 1, sourceId: 1, side: 'RIGHT', def, combo: 0, inPlace: false, aim: { x: 1, z: 0 }, aimPoint: null, started: tick, activeAt: tick, recoveryAt: tick, endsAt: tick, resolved: true, hit: new Set() }, { x: 10, z: 0 });
+      w.combat!['splash'](
+        {
+          id: 1,
+          sourceId: 1,
+          side: 'RIGHT',
+          def,
+          combo: 0,
+          inPlace: false,
+          aim: { x: 1, z: 0 },
+          aimPoint: null,
+          started: tick,
+          activeAt: tick,
+          recoveryAt: tick,
+          endsAt: tick,
+          resolved: true,
+          hit: new Set(),
+        },
+        { x: 10, z: 0 },
+      );
       losses.push(1000 - health(w, target));
     }
-    if (distance > 4.5) { expect(losses[0]).toBeGreaterThan(0); expect(losses[1]).toBe(0); }
-    else expect(losses[1]).toBeCloseTo(losses[0] * .5, 5);
+    if (distance > 4.5) {
+      expect(losses[0]).toBeGreaterThan(0);
+      expect(losses[1]).toBe(0);
+    } else expect(losses[1]).toBeCloseTo(losses[0] * 0.5, 5);
   }
   for (const id of ['weapon.pipe-bomb', 'weapon.rocket-launcher']) {
-    const w = await arena(); equip(w, ['weapon.fire-axe'], [id]);
+    const w = await arena();
+    equip(w, ['weapon.fire-axe'], [id]);
     const ids = [-1.2, -0.6, 0, 0.6, 1.2].map(z => dummy(w, 2, z, infectedDef('infected.runner').hp * INFECTED_TOUGHNESS));
     if (id === 'weapon.rocket-launcher') w.explosions!.blast('explosion.rocket', { x: 2, z: 0 }, { sourceId: 1, actionId: id, radius: 6 });
     else fire(w, 'RIGHT', { x: 1, z: 0 }, { x: 2, z: 0 });
     step(w, 180);
-    expect(ids.map(target => health(w, target)), id).toEqual([0, 0, 0, 0, 0]);
+    expect(
+      ids.map(target => health(w, target)),
+      id,
+    ).toEqual([0, 0, 0, 0, 0]);
   }
 }
 
 /** Broad-phase cover must agree with the exact wall tests, including rotated padding and mutable doors. */
 async function checkDynamicCover(): Promise<void> {
-  const w = await arena(), q = w.combat!.query, devices = w.interactables!;
+  const w = await arena(),
+    q = w.combat!.query,
+    devices = w.interactables!;
   for (let i = 0; i < 100; i++) {
-    const x = Math.sin(i * 2.4) * 40, z = Math.cos(i * 1.7) * 40, yaw = i * .37;
-    const hx = .3 + i % 4, hz = .2 + i % 3, c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
-    devices.block(-9000 - i, { x, z, y: 1, halfX: c * hx + s * hz, halfZ: s * hx + c * hz, halfY: 1,
-      navFootprint: { x, z, halfX: hx, halfZ: hz, yaw } });
+    const x = Math.sin(i * 2.4) * 40,
+      z = Math.cos(i * 1.7) * 40,
+      yaw = i * 0.37;
+    const hx = 0.3 + (i % 4),
+      hz = 0.2 + (i % 3),
+      c = Math.abs(Math.cos(yaw)),
+      s = Math.abs(Math.sin(yaw));
+    devices.block(-9000 - i, {
+      x,
+      z,
+      y: 1,
+      halfX: c * hx + s * hz,
+      halfZ: s * hx + c * hz,
+      halfY: 1,
+      navFootprint: { x, z, halfX: hx, halfZ: hz, yaw },
+    });
   }
   const compare = () => {
     for (let i = 0; i < 512; i++) {
-      const origin = { x: Math.sin(i * 1.23) * 48, z: Math.cos(i * 2.17) * 48, y: .7 + i % 3 };
-      const direction = { x: Math.cos(i * .83), z: Math.sin(i * .83), y: (i % 5 - 2) * .03 }, range = 1 + i % 80;
-      const padding = i % 2 ? .6 : 0, ignoreId = i % 3 ? undefined : -9000 - i % 100;
-      const exact = [...q.walls, ...q.dynamicWalls].reduce((distance, wall) => wall.entityId !== undefined && wall.entityId === ignoreId ? distance : Math.min(distance, q.wallDistance(wall, origin, direction, range, padding)), range);
+      const origin = { x: Math.sin(i * 1.23) * 48, z: Math.cos(i * 2.17) * 48, y: 0.7 + (i % 3) };
+      const direction = { x: Math.cos(i * 0.83), z: Math.sin(i * 0.83), y: ((i % 5) - 2) * 0.03 },
+        range = 1 + (i % 80);
+      const padding = i % 2 ? 0.6 : 0,
+        ignoreId = i % 3 ? undefined : -9000 - (i % 100);
+      const exact = [...q.walls, ...q.dynamicWalls].reduce(
+        (distance, wall) =>
+          wall.entityId !== undefined && wall.entityId === ignoreId
+            ? distance
+            : Math.min(distance, q.wallDistance(wall, origin, direction, range, padding)),
+        range,
+      );
       expect(q.clearDistance(origin, direction, range, ignoreId, padding), `dynamic ray ${i}`).toBeCloseTo(exact, 8);
     }
   };
   compare();
   // Same-length replacement with unchanged first/last entries must still retire the old buckets.
-  devices.unblock(-9050); devices.block(-9100, { x: 8, z: 0, y: 1, halfX: .1, halfZ: 2, halfY: 1 });
+  devices.unblock(-9050);
+  devices.block(-9100, { x: 8, z: 0, y: 1, halfX: 0.1, halfZ: 2, halfY: 1 });
   compare();
-  devices.rebuildBlockers(); compare();
+  devices.rebuildBlockers();
+  compare();
 }
 
 async function checkS202Combat2(): Promise<void> {
-  const w = await arena(), player = w.entities.get(1)!, hp = player.health.current;
+  const w = await arena(),
+    player = w.entities.get(1)!,
+    hp = player.health.current;
   w.hazards!.spawn('fire', { x: player.transform.x, z: player.transform.z }, { radius: 1, duration: 3 });
-  step(w, 1); expect(player.combat!.statuses.some(s => s.kind === 'burning')).toBe(true);
-  step(w, 60); expect(player.health.current).toBeLessThan(hp);
+  step(w, 1);
+  expect(player.combat!.statuses.some(s => s.kind === 'burning')).toBe(true);
+  step(w, 60);
+  expect(player.health.current).toBeLessThan(hp);
 }
 
 async function checkS202Combat3(): Promise<void> {
-  const w = await arena(), id = dummy(w, 5, 0, 200), target = w.entities.get(id)!;
+  const w = await arena(),
+    id = dummy(w, 5, 0, 200),
+    target = w.entities.get(id)!;
   w.hazards!.spawn('fire', { x: 5, z: 0 }, { radius: 1, duration: 3 });
   step(w, 1);
   expect(target.combat!.statuses.some(s => s.kind === 'burning')).toBe(false);
@@ -290,8 +524,10 @@ async function checkS202Combat3(): Promise<void> {
 }
 
 async function checkS202Combat4(): Promise<void> {
-  const w = await loadLevel('L1', 1); worlds.push(w);
-  const id = w.infected!.spawn('infected.runner', { x: 4, z: 4 }), target = w.entities.get(id)!;
+  const w = await loadLevel('L1', 1);
+  worlds.push(w);
+  const id = w.infected!.spawn('infected.runner', { x: 4, z: 4 }),
+    target = w.entities.get(id)!;
   target.health.current = 5;
   w.hazards!.spawn('fire', { x: 4, z: 4 }, { radius: 1, duration: 3, playerDamageSource: true });
   step(w, 60);
@@ -300,20 +536,27 @@ async function checkS202Combat4(): Promise<void> {
 }
 
 async function checkS202Combat5(): Promise<void> {
-  const short = await arena(); equip(short, ['weapon.flamethrower']);
-  const near = dummy(short, 1.5, 0, 200), far = dummy(short, 6, 0, 200);
+  const short = await arena();
+  equip(short, ['weapon.flamethrower']);
+  const near = dummy(short, 1.5, 0, 200),
+    far = dummy(short, 6, 0, 200);
   short.setInput({ aim: { x: 1, z: 0 }, aimPoint: { x: 3, z: 0 }, aimSource: 'pointer', left: { down: true, held: true, up: false } });
-  step(short, 30); short.clearInput();
-  expect(health(short, near)).toBeLessThan(200); expect(health(short, far)).toBe(200);
+  step(short, 30);
+  short.clearInput();
+  expect(health(short, near)).toBeLessThan(200);
+  expect(health(short, far)).toBe(200);
   const patches = [...short.entities.iterate()].filter(e => e.hazard?.fuelPatch);
   expect(patches.length).toBeGreaterThan(1);
   expect(Math.max(...patches.map(e => e.transform.x))).toBeLessThanOrEqual(3);
-  const long = await arena(); equip(long, ['weapon.flamethrower']);
+  const long = await arena();
+  equip(long, ['weapon.flamethrower']);
   const distant = dummy(long, 6, 0, 200);
   long.setInput({ aim: { x: 1, z: 0 }, aimSource: 'touch', left: { down: true, held: true, up: false } });
-  step(long, 30); expect(health(long, distant)).toBeLessThan(200);
-  const pointed = await arena(); equip(pointed, ['weapon.flamethrower']);
-  dummy(pointed, 5, .8, 200);
+  step(long, 30);
+  expect(health(long, distant)).toBeLessThan(200);
+  const pointed = await arena();
+  equip(pointed, ['weapon.flamethrower']);
+  dummy(pointed, 5, 0.8, 200);
   pointed.setInput({ aim: { x: 1, z: 0 }, aimPoint: { x: 6, z: 0 }, aimSource: 'pointer', left: { down: true, held: true, up: false } });
   step(pointed, 30);
   const shot = attacks(pointed).find(event => event.type === 'combat.attack' && event.actionId === 'weapon.flamethrower');
@@ -322,8 +565,9 @@ async function checkS202Combat5(): Promise<void> {
 
 /** Fuel is a real, cover-clipped hazard that persists after trigger release. */
 async function checkFlamethrowerFuel(): Promise<void> {
-  const w = await arena(); equip(w, ['weapon.flamethrower']);
-  walls(w).push({ x: 3, y: 1, z: 0, halfX: .1, halfY: 1, halfZ: 4 });
+  const w = await arena();
+  equip(w, ['weapon.flamethrower']);
+  walls(w).push({ x: 3, y: 1, z: 0, halfX: 0.1, halfY: 1, halfZ: 4 });
   fire(w);
   const patch = [...w.entities.iterate()].find(e => e.hazard?.fuelPatch)!;
   expect(attacks(w)).toHaveLength(1);
@@ -339,88 +583,155 @@ async function checkFlamethrowerFuel(): Promise<void> {
 }
 
 async function checkFuelPool(): Promise<void> {
-  const w = await arena(), hazards = w.hazards!;
-  const first = hazards.ignitePatch({ x: 10, z: 0 }, .65, 3)!;
+  const w = await arena(),
+    hazards = w.hazards!;
+  const first = hazards.ignitePatch({ x: 10, z: 0 }, 0.65, 3)!;
   step(w, 60);
-  expect(hazards.ignitePatch({ x: 10.1, z: 0 }, .65, 3)).toBe(first);
+  expect(hazards.ignitePatch({ x: 10.1, z: 0 }, 0.65, 3)).toBe(first);
   expect(w.entities.get(first)!.hazard!.activeUntil).toBe(w.tick + 180);
   step(w, 181);
-  expect(hazards.ignitePatch({ x: 12, z: 0 }, .65, 3)).toBe(first);
+  expect(hazards.ignitePatch({ x: 12, z: 0 }, 0.65, 3)).toBe(first);
   for (let i = 1; i < Explosions.maxFires; i++) hazards.spawn('fire', { x: 30 + i * 3, z: 30 });
-  expect(hazards.ignitePatch({ x: -12, z: 0 }, .65, 3)).toBeNull();
+  expect(hazards.ignitePatch({ x: -12, z: 0 }, 0.65, 3)).toBeNull();
 }
 
 async function checkRaisedMountedGun(): Promise<void> {
   for (const covered of [false, true]) {
-    const w = await arena(), p = w.entities.get(1)!;
+    const w = await arena(),
+      p = w.entities.get(1)!;
     p.transform.y = 3.7;
-    const target = dummy(w, 10), gun = w.installMountedGun({ x: 0, y: 3, z: 0, yaw: 0 });
-    if (covered) walls(w).push({ x: 5, y: 2.5, z: 0, halfX: .5, halfY: 2.5, halfZ: 2 });
-    const input = emptyInput(); input.interact = true; input.aim = { x: 1, z: 0 }; input.right.held = true;
+    const target = dummy(w, 10),
+      gun = w.installMountedGun({ x: 0, y: 3, z: 0, yaw: 0 });
+    if (covered) walls(w).push({ x: 5, y: 2.5, z: 0, halfX: 0.5, halfY: 2.5, halfZ: 2 });
+    const input = emptyInput();
+    input.interact = true;
+    input.aim = { x: 1, z: 0 };
+    input.right.held = true;
     gun.intent(input, input);
     expect(gun.mounted).toBe(true);
     for (let tick = 0; tick < 90; tick++) gun.update();
     expect(health(w, target), covered ? 'wall blocks the downhill shot' : 'gunner can defend the street below').toBe(covered ? 100 : 0);
-    expect(attacks(w).some(event => event.type === 'combat.attack' && (event.direction.y ?? 0) < 0), 'shot presentation carries the barrel pitch').toBe(!covered);
+    expect(
+      attacks(w).some(event => event.type === 'combat.attack' && (event.direction.y ?? 0) < 0),
+      'shot presentation carries the barrel pitch',
+    ).toBe(!covered);
   }
 }
 
 test('loadout: both sides keep independent aims, racks wrap both ways with a switch lock, a cooling gun does not steal selection', async () => {
-  expect(['weapon.army-mg', 'weapon.hunting-rifle', 'weapon.nail-gun', 'weapon.molotov', 'weapon.pipe-bomb'].map(weaponName))
-    .toEqual(['Army MG', 'Hunting Rifle', 'Nail Gun', 'Molotov Cocktail', 'Pipe Bomb']);
+  expect(['weapon.army-mg', 'weapon.hunting-rifle', 'weapon.nail-gun', 'weapon.molotov', 'weapon.pipe-bomb'].map(weaponName)).toEqual([
+    'Army MG',
+    'Hunting Rifle',
+    'Nail Gun',
+    'Molotov Cocktail',
+    'Pipe Bomb',
+  ]);
   expect(rosterAction('ability.corgi-lure')).toMatchObject({ range: 15, cooldown: 12, effect: { kind: 'lure', duration: 5, radius: 15 } });
   expect(weaponRoles['ability.corgi-lure']).toContain('5 seconds');
   await checkCorgiLure();
-  checkArsenalRoles(); await checkPinnedVault(); await checkMolotovCluster(); await checkFlameCluster(); await checkFireAshPersistence(); await checkWeaponControlRoles(); await checkBlastClusters();
-  const rifle = await arena(); equip(rifle, ['weapon.hunting-rifle']);
+  checkArsenalRoles();
+  await checkPinnedVault();
+  await checkMolotovCluster();
+  await checkFlameCluster();
+  await checkFireAshPersistence();
+  await checkWeaponControlRoles();
+  await checkBlastClusters();
+  const rifle = await arena();
+  equip(rifle, ['weapon.hunting-rifle']);
   const rifleHp = infectedDef('infected.runner').hp * INFECTED_TOUGHNESS;
   const pierced = [dummy(rifle, 2, 0, rifleHp), dummy(rifle, 4, 0, rifleHp)];
-  fire(rifle); step(rifle, 60);
-  expect(pierced.map(id => health(rifle, id)), 'one rifle projectile pierces one infected and kills both ordinary targets').toEqual([0, 0]);
-  const w = await arena(); equip(w, ['weapon.machine-gun']);
-  fire(w); expect(w.getState().player!.weapons!.selectedSide).toBe('LEFT');
-  w.setInput({ aim: { x: 0, z: 1 } }); step(w, 1);
+  fire(rifle);
+  step(rifle, 60);
+  expect(
+    pierced.map(id => health(rifle, id)),
+    'one rifle projectile pierces one infected and kills both ordinary targets',
+  ).toEqual([0, 0]);
+  const w = await arena();
+  equip(w, ['weapon.machine-gun']);
+  fire(w);
+  expect(w.getState().player!.weapons!.selectedSide).toBe('LEFT');
+  w.setInput({ aim: { x: 0, z: 1 } });
+  step(w, 1);
   const state = w.entities.get(1)!.weapons!;
-  expect(state.LEFT.aim).toEqual({ x: 0, z: 1 }); expect(state.RIGHT.aim).toEqual({ x: 1, z: 0 });
-  fire(w, 'RIGHT', { x: 0, z: 1 }, { x: 0, z: 8 }); expect(state.selectedSide).toBe('RIGHT');
-  w.setInput({ aim: { x: -1, z: 0 } }); step(w, 1);
-  expect(state.LEFT.aim).toEqual({ x: 0, z: 1 }); expect(state.RIGHT.aim).toEqual({ x: -1, z: 0 });
+  expect(state.LEFT.aim).toEqual({ x: 0, z: 1 });
+  expect(state.RIGHT.aim).toEqual({ x: 1, z: 0 });
+  fire(w, 'RIGHT', { x: 0, z: 1 }, { x: 0, z: 8 });
+  expect(state.selectedSide).toBe('RIGHT');
+  w.setInput({ aim: { x: -1, z: 0 } });
+  step(w, 1);
+  expect(state.LEFT.aim).toEqual({ x: 0, z: 1 });
+  expect(state.RIGHT.aim).toEqual({ x: -1, z: 0 });
 
-  const r = await arena(); equip(r, ['weapon.bat', 'weapon.pistol', 'weapon.machine-gun'], ['weapon.grenade', 'ability.ground-slam']);
-  r.setInput({ selector: -1 }); step(r, 1); r.clearInput();
+  const r = await arena();
+  equip(r, ['weapon.bat', 'weapon.pistol', 'weapon.machine-gun'], ['weapon.grenade', 'ability.ground-slam']);
+  r.setInput({ selector: -1 });
+  step(r, 1);
+  r.clearInput();
   const rack = r.combat!.runner.loadout;
-  expect(rack.state.LEFT.index).toBe(2); expect(rack.state.RIGHT.index).toBe(0);
-  r.setInput({ left: { down: false, held: true, up: false } }); step(r, 14);
+  expect(rack.state.LEFT.index).toBe(2);
+  expect(rack.state.RIGHT.index).toBe(0);
+  r.setInput({ left: { down: false, held: true, up: false } });
+  step(r, 14);
   expect(attacks(r)).toHaveLength(0); // switch lock
-  step(r, 1); r.clearInput(); step(r, 6);
+  step(r, 1);
+  r.clearInput();
+  step(r, 6);
   expect(attacks(r)).toHaveLength(1);
-  expect(r.events.events()).toContainEqual({ tick: 16, type: 'loadout.switched', sourceId: 1, side: 'LEFT', actionId: 'weapon.machine-gun' });
-  r.setInput({ selector: 1 }); step(r, 1); r.clearInput(); expect(rack.state.LEFT.index).toBe(0);
+  expect(r.events.events()).toContainEqual({
+    tick: 16,
+    type: 'loadout.switched',
+    sourceId: 1,
+    side: 'LEFT',
+    actionId: 'weapon.machine-gun',
+  });
+  r.setInput({ selector: 1 });
+  step(r, 1);
+  r.clearInput();
+  expect(rack.state.LEFT.index).toBe(0);
 
-  const h = await arena(); equip(h, ['weapon.machine-gun']);
-  h.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: true, up: false } }); step(h, 1);
-  h.setInput({ left: { down: false, held: true, up: false }, right: { down: true, held: false, up: true } }); step(h, 1);
-  h.setInput({ aim: { x: 0, z: 1 }, right: { down: false, held: false, up: false } }); step(h, 1);
+  const h = await arena();
+  equip(h, ['weapon.machine-gun']);
+  h.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: true, up: false } });
+  step(h, 1);
+  h.setInput({ left: { down: false, held: true, up: false }, right: { down: true, held: false, up: true } });
+  step(h, 1);
+  h.setInput({ aim: { x: 0, z: 1 }, right: { down: false, held: false, up: false } });
+  step(h, 1);
   expect(h.entities.get(1)!.weapons!.selectedSide).toBe('RIGHT');
 
   for (const previousWeapon of ['weapon.fire-axe', 'weapon.handgun', 'weapon.machete', 'weapon.hunting-rifle']) {
-    const throwable = await arena(); equip(throwable, [previousWeapon], ['weapon.molotov']);
-    throwable.setInput({ selectorSide: 'RIGHT', aim: { x: 1, z: 0 }, right: { down: true, held: false, up: true } }); step(throwable, 1); throwable.clearInput();
-    const loadout = throwable.combat!.runner.loadout, molotov = loadout.state.RIGHT.rack[0];
+    const throwable = await arena();
+    equip(throwable, [previousWeapon], ['weapon.molotov']);
+    throwable.setInput({ selectorSide: 'RIGHT', aim: { x: 1, z: 0 }, right: { down: true, held: false, up: true } });
+    step(throwable, 1);
+    throwable.clearInput();
+    const loadout = throwable.combat!.runner.loadout,
+      molotov = loadout.state.RIGHT.rack[0];
     expect(molotov.charges).toBe(1);
     expect(loadout.current(loadout.state.selectedSide).id).toBe('weapon.molotov');
     step(throwable, 20);
-    throwable.setInput({ aim: { x: 1, z: 0 }, right: { down: true, held: false, up: true } }); step(throwable, 1); throwable.clearInput();
+    throwable.setInput({ aim: { x: 1, z: 0 }, right: { down: true, held: false, up: true } });
+    step(throwable, 1);
+    throwable.clearInput();
     expect(molotov.charges).toBe(0);
     // PO 2026-11-19/20: a recharging throwable stays selected after its last charge (no switch back to melee).
     expect(loadout.current(loadout.state.selectedSide).id, `not back to ${previousWeapon}`).toBe('weapon.molotov');
   }
-  const sameRack = await arena(); equip(sameRack, ['weapon.fire-axe'], ['weapon.hunting-rifle', 'weapon.molotov']);
+  const sameRack = await arena();
+  equip(sameRack, ['weapon.fire-axe'], ['weapon.hunting-rifle', 'weapon.molotov']);
   const sameLoadout = sameRack.combat!.runner.loadout;
   const choose = (id: string) => weaponKey(id)!;
-  sameRack.setInput({ selectedWeaponKey: choose('weapon.hunting-rifle') }); step(sameRack, 1); sameRack.clearInput(); step(sameRack, 15);
-  sameRack.setInput({ selectedWeaponKey: choose('weapon.molotov') }); step(sameRack, 1); sameRack.clearInput(); step(sameRack, 15);
-  fire(sameRack, 'RIGHT'); step(sameRack, 20); fire(sameRack, 'RIGHT');
+  sameRack.setInput({ selectedWeaponKey: choose('weapon.hunting-rifle') });
+  step(sameRack, 1);
+  sameRack.clearInput();
+  step(sameRack, 15);
+  sameRack.setInput({ selectedWeaponKey: choose('weapon.molotov') });
+  step(sameRack, 1);
+  sameRack.clearInput();
+  step(sameRack, 15);
+  fire(sameRack, 'RIGHT');
+  step(sameRack, 20);
+  fire(sameRack, 'RIGHT');
   expect(sameLoadout.current(sameLoadout.state.selectedSide).id).toBe('weapon.molotov');
   const prior = new Loadout(['weapon.fire-axe'], ['weapon.molotov', 'weapon.pipe-bomb']);
   prior.input({ ...emptyInput(), selectedActiveSlot: prior.activeEntries().findIndex(e => e.id === 'weapon.molotov') }, 30);
@@ -431,19 +742,32 @@ test('loadout: both sides keep independent aims, racks wrap both ways with a swi
   Object.assign(restored.state, snapshot);
   restored.state.RIGHT.rack[1].charges = 1;
   restored.spend('RIGHT', 90, restored.definition('weapon.pipe-bomb'), false);
-  expect(restored.current(restored.state.selectedSide).id).toBe(restored.definition('weapon.pipe-bomb').recharge ? 'weapon.pipe-bomb' : 'weapon.fire-axe');
+  expect(restored.current(restored.state.selectedSide).id).toBe(
+    restored.definition('weapon.pipe-bomb').recharge ? 'weapon.pipe-bomb' : 'weapon.fire-axe',
+  );
 });
 
 test('melee: the swing hits inside its arc/range once per target and respects maxTargets', async () => {
-  const bat = catalog['weapon.bat'] as ActionDef, sweep = bat.roundhouse; delete bat.roundhouse; // the crowd roundhouse would take over with seven in reach
-  onTestFinished(() => { bat.roundhouse = sweep; });
-  const w = await arena(); equip(w);
-  const rad = (d: number) => d * Math.PI / 180;
-  const inside = [dummy(w, 1), dummy(w, 1.9 * Math.cos(rad(49)), 1.9 * Math.sin(rad(49))), dummy(w, 1.9 * Math.cos(rad(-50)), 1.9 * Math.sin(rad(-50)))];
+  const bat = catalog['weapon.bat'] as ActionDef,
+    sweep = bat.roundhouse;
+  delete bat.roundhouse; // the crowd roundhouse would take over with seven in reach
+  onTestFinished(() => {
+    bat.roundhouse = sweep;
+  });
+  const w = await arena();
+  equip(w);
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const inside = [
+    dummy(w, 1),
+    dummy(w, 1.9 * Math.cos(rad(49)), 1.9 * Math.sin(rad(49))),
+    dummy(w, 1.9 * Math.cos(rad(-50)), 1.9 * Math.sin(rad(-50))),
+  ];
   const outside = [dummy(w, 1.91), dummy(w, Math.cos(rad(51)), Math.sin(rad(51))), dummy(w, -1)];
-  const raised = dummy(w, 1.2); w.entities.get(raised)!.transform.y += 1.2;
+  const raised = dummy(w, 1.2);
+  w.entities.get(raised)!.transform.y += 1.2;
   const capped = dummy(w, 1.1);
-  fire(w); step(w, 29);
+  fire(w);
+  step(w, 29);
   for (const id of inside) expect(health(w, id)).toBe(100 - forehand().damage);
   for (const id of [...outside, capped]) expect(health(w, id)).toBe(100);
   expect(health(w, raised), 'a nearby enemy on a raised support is outside reach').toBe(100);
@@ -453,9 +777,12 @@ test('melee: the swing hits inside its arc/range once per target and respects ma
 
   // The displayed swing must retain this committed direction when the live
   // pointer reverses during windup (ActionView consumes runner.running aim).
-  const turning = await arena(); equip(turning, ['weapon.fire-axe']);
-  const east = dummy(turning, 1.1, 0, 1000), west = dummy(turning, -1.1, 0, 1000);
-  turning.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: true, up: false } }); step(turning, 1);
+  const turning = await arena();
+  equip(turning, ['weapon.fire-axe']);
+  const east = dummy(turning, 1.1, 0, 1000),
+    west = dummy(turning, -1.1, 0, 1000);
+  turning.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: true, up: false } });
+  step(turning, 1);
   const committed = turning.combat!.runner.running.LEFT!;
   turning.setInput({ aim: { x: -1, z: 0 }, left: { down: false, held: false, up: false } });
   step(turning, committed.activeAt - turning.tick);
@@ -466,29 +793,36 @@ test('melee: the swing hits inside its arc/range once per target and respects ma
 
   // Mouse taps wait through recovery; keyboard/touch keep the existing 200 ms window.
   for (const mouseAttack of [true, false]) {
-    const w = await arena(); equip(w);
+    const w = await arena();
+    equip(w);
     const tap = () => {
       w.setInput({ aim: { x: 1, z: 0 }, aimSource: 'pointer', mouseAttack, left: { down: true, held: false, up: true } });
-      step(w, 1); w.clearInput();
+      step(w, 1);
+      w.clearInput();
     };
     const start = { ...w.entities.get(1)!.transform };
     tap();
     const first = w.combat!.runner.running.LEFT!;
     const ready = Math.max(first.endsAt, w.combat!.runner.loadout.current('LEFT').readyAt);
     expect(ready - w.tick).toBeGreaterThan(12);
-    tap(); step(w, ready - w.tick + 1);
+    tap();
+    step(w, ready - w.tick + 1);
     expect(attacks(w).map(e => e.tick)).toEqual(mouseAttack ? [1, ready] : [1]);
-    expect(w.entities.get(1)!.transform.x).toBe(start.x); expect(w.entities.get(1)!.transform.z).toBe(start.z);
+    expect(w.entities.get(1)!.transform.x).toBe(start.x);
+    expect(w.entities.get(1)!.transform.z).toBe(start.z);
   }
 
   // s178 Hard (PO 2026-11-19 "friendly fire hurts them and me"): the courier's bat and bullets hit living
   // humans (allied soldiers, civilians, escorts; never the corgi, pets or zoo animals). Simple never targets them.
   for (const difficulty of ['simple', 'hard'] as const) {
-    const fireWorld = await arena(); fireWorld.difficulty = difficulty;
-    const ally = humanAt(fireWorld, 1.4, 0, { ally: soldierAlly }), civilian = humanAt(fireWorld, 2, 3);
+    const fireWorld = await arena();
+    fireWorld.difficulty = difficulty;
+    const ally = humanAt(fireWorld, 1.4, 0, { ally: soldierAlly }),
+      civilian = humanAt(fireWorld, 2, 3);
     equip(fireWorld, ['weapon.bat'], ['weapon.pistol']);
     fire(fireWorld, 'RIGHT', { x: 2 / Math.hypot(2, 3), z: 3 / Math.hypot(2, 3) });
-    fire(fireWorld); step(fireWorld, 30);
+    fire(fireWorld);
+    step(fireWorld, 30);
     expect(health(fireWorld, ally), `${difficulty}: the bat and an allied soldier`).toBe(difficulty === 'hard' ? 78 : 100);
     expect(health(fireWorld, civilian), `${difficulty}: the pistol and a civilian`).toBe(difficulty === 'hard' ? 80 : 100);
   }
@@ -497,127 +831,233 @@ test('melee: the swing hits inside its arc/range once per target and respects ma
 test('guns: held fire cadence, reload timing, infinite reserve and seeded, bounded, serialized spread', async () => {
   await checkPointBlankCombat();
   await checkRocketCadence();
-  const w = await arena(); equip(w, ['weapon.pistol']); dummy(w, 5, 0, 10000);
-  w.setInput({ aim: { x: 1, z: 0 }, left: { down: false, held: true, up: false } }); step(w, 82);
+  const w = await arena();
+  equip(w, ['weapon.pistol']);
+  dummy(w, 5, 0, 10000);
+  w.setInput({ aim: { x: 1, z: 0 }, left: { down: false, held: true, up: false } });
+  step(w, 82);
   const slot = w.combat!.runner.loadout.state.LEFT.rack[0];
   // PO 2026-11-20: an empty magazine reloads in hand (no switch back to fists while it reloads).
   expect(w.combat!.runner.loadout.current('LEFT').id).toBe('weapon.pistol');
   expect(attacks(w).map(e => e.tick)).toEqual([7, 22, 37, 52, 67, 82]);
-  expect(slot.magazine).toBe(0); expect(slot.reloadUntil).toBe(142); expect(slot.reserve).toBe('infinite');
-  w.clearInput(); step(w, 60); expect(slot.magazine).toBe(6);
+  expect(slot.magazine).toBe(0);
+  expect(slot.reloadUntil).toBe(142);
+  expect(slot.reserve).toBe('infinite');
+  w.clearInput();
+  step(w, 60);
+  expect(slot.magazine).toBe(6);
 
-  const pistol = action('weapon.pistol'), previous = pistol.spread, directions = [];
+  const pistol = action('weapon.pistol'),
+    previous = pistol.spread,
+    directions = [];
   try {
     pistol.spread = 10;
     for (let run = 0; run < 2; run++) {
-      const s = await arena(); equip(s, ['weapon.pistol']); s.combat!.assist.setting = 'Off'; fire(s);
+      const s = await arena();
+      equip(s, ['weapon.pistol']);
+      s.combat!.assist.setting = 'Off';
+      fire(s);
       const attack = attacks(s)[0];
-      if (attack.type === 'combat.attack') { expect(Math.abs(Math.atan2(attack.direction.z, attack.direction.x))).toBeLessThanOrEqual(5 * Math.PI / 180); directions.push(attack.direction); }
+      if (attack.type === 'combat.attack') {
+        expect(Math.abs(Math.atan2(attack.direction.z, attack.direction.x))).toBeLessThanOrEqual((5 * Math.PI) / 180);
+        directions.push(attack.direction);
+      }
       expect(s.getState().combat!.rng.cursor).toBe(1);
     }
     expect(directions[0]).toEqual(directions[1]);
-  } finally { pistol.spread = previous; }
-// Loads the authored L3 bridge natively; a shared 2-vCPU runner needs more than the 30 s default.
+  } finally {
+    pistol.spread = previous;
+  }
+  // Loads the authored L3 bridge natively; a shared 2-vCPU runner needs more than the 30 s default.
 }, 90_000);
 
 async function checkPointBlankCombat() {
   // An infected can overlap the courier in a crowd. Neither a gun muzzle at
   // the target nor a melee strike at body-contact distance has a minimum range.
   for (const weapon of ['weapon.handgun', 'weapon.fire-axe']) {
-    const w = await arena(); equip(w, [weapon]);
+    const w = await arena();
+    equip(w, [weapon]);
     const id = dummy(w, 0.1, 0, 1000);
     w.setInput({ aim: { x: 1, z: 0 }, aimPoint: { x: 0.1, z: 0 }, left: { down: true, held: true, up: false } });
-    step(w, 480); w.clearInput();
-    const events = w.events.events(), shots = events.filter(event => event.type === 'combat.attack' && event.sourceId === 1 && event.actionId === weapon);
+    step(w, 480);
+    w.clearInput();
+    const events = w.events.events(),
+      shots = events.filter(event => event.type === 'combat.attack' && event.sourceId === 1 && event.actionId === weapon);
     const hits = events.filter(event => event.type === 'combat.hit' && event.sourceId === 1 && 'targetId' in event);
-    const trace = shots.map(shot => shot.type === 'combat.attack' ? {
-      tick: shot.tick, weapon: shot.actionId, aim: shot.direction,
-      targetChosen: weapon === 'weapon.handgun'
-        ? w.combat!.query.ray(1, { ...shot.position, y: shot.position.y + .45 }, shot.direction, rosterAction(weapon).range)?.id ?? null
-        : w.combat!.query.melee(1, shot.position, shot.direction, rosterAction(weapon).range, rosterAction(weapon).arc, rosterAction(weapon).maxTargets).map(target => target.id),
-      hitIds: hits.filter(hit => hit.type === 'combat.hit' && hit.attackId === shot.attackId && 'targetId' in hit).map(hit => 'targetId' in hit ? hit.targetId : null),
-    } : null);
+    const trace = shots.map(shot =>
+      shot.type === 'combat.attack'
+        ? {
+            tick: shot.tick,
+            weapon: shot.actionId,
+            aim: shot.direction,
+            targetChosen:
+              weapon === 'weapon.handgun'
+                ? (w.combat!.query.ray(1, { ...shot.position, y: shot.position.y + 0.45 }, shot.direction, rosterAction(weapon).range)
+                    ?.id ?? null)
+                : w
+                    .combat!.query.melee(
+                      1,
+                      shot.position,
+                      shot.direction,
+                      rosterAction(weapon).range,
+                      rosterAction(weapon).arc,
+                      rosterAction(weapon).maxTargets,
+                    )
+                    .map(target => target.id),
+            hitIds: hits
+              .filter(hit => hit.type === 'combat.hit' && hit.attackId === shot.attackId && 'targetId' in hit)
+              .map(hit => ('targetId' in hit ? hit.targetId : null)),
+          }
+        : null,
+    );
     expect(shots.length, `${weapon} attack trace`).toBeGreaterThan(0);
     expect(health(w, id), `${weapon} 8s trace: ${JSON.stringify(trace)}`).toBeLessThan(1000);
-    expect(hits.some(hit => hit.type === 'combat.hit' && 'targetId' in hit && hit.targetId === id), `${weapon} attack trace`).toBe(true);
+    expect(
+      hits.some(hit => hit.type === 'combat.hit' && 'targetId' in hit && hit.targetId === id),
+      `${weapon} attack trace`,
+    ).toBe(true);
   }
   // Repeat the handgun case with the authored L3 bridge, its rail cover and
   // campaign mission composition loaded natively (no renderer or browser).
-  const bridge = await loadLevel('L3', 1, 'high'); worlds.push(bridge);
+  const bridge = await loadLevel('L3', 1, 'high');
+  worlds.push(bridge);
   missionControls(bridge).teleport('player', { x: 169.548, z: -0.942 });
   equip(bridge, ['weapon.handgun']);
   const bridgeTarget = bridge.infected!.spawn('infected.runner', { x: 169.648, z: -0.942 });
   const bridgeHp = health(bridge, bridgeTarget);
   expect(bridge.entities.get(bridgeTarget)!.transform.y, 'real infected spawns on bridge deck').toBeCloseTo(6.4);
-  const bridgeTrace: { attackId: number; tick: number; weapon: string; aim: { x: number; z: number }; targetChosen: number | null; hitIds: number[]; noDamageReason: string | null }[] = [];
+  const bridgeTrace: {
+    attackId: number;
+    tick: number;
+    weapon: string;
+    aim: { x: number; z: number };
+    targetChosen: number | null;
+    hitIds: number[];
+    noDamageReason: string | null;
+  }[] = [];
   bridge.events.on('combat.attack', event => {
     if (event.type !== 'combat.attack' || event.sourceId !== 1 || event.actionId !== 'weapon.handgun') return;
-    const origin = { ...event.position, y: event.position.y + .45 }, def = rosterAction('weapon.handgun');
+    const origin = { ...event.position, y: event.position.y + 0.45 },
+      def = rosterAction('weapon.handgun');
     const chosen = bridge.combat!.query.ray(1, origin, event.direction, def.range);
     const wall = bridge.combat!.query.clearDistance(origin, event.direction, def.range);
-    bridgeTrace.push({ attackId: event.attackId, tick: event.tick, weapon: event.actionId, aim: event.direction, targetChosen: chosen?.id ?? null, hitIds: [],
-      noDamageReason: chosen ? chosen.id === bridgeTarget ? 'damage-rejected-after-hit-test' : 'another-body-intercepted-ray' : wall < def.range ? 'bridge-cover-blocked-ray' : 'aim-ray-missed-all-targets' });
+    bridgeTrace.push({
+      attackId: event.attackId,
+      tick: event.tick,
+      weapon: event.actionId,
+      aim: event.direction,
+      targetChosen: chosen?.id ?? null,
+      hitIds: [],
+      noDamageReason: chosen
+        ? chosen.id === bridgeTarget
+          ? 'damage-rejected-after-hit-test'
+          : 'another-body-intercepted-ray'
+        : wall < def.range
+          ? 'bridge-cover-blocked-ray'
+          : 'aim-ray-missed-all-targets',
+    });
   });
   bridge.events.on('combat.hit', event => {
     if (event.type !== 'combat.hit' || event.sourceId !== 1 || !('targetId' in event)) return;
     const shot = bridgeTrace.find(row => row.attackId === event.attackId);
-    if (shot) { shot.hitIds.push(event.targetId); shot.noDamageReason = null; }
+    if (shot) {
+      shot.hitIds.push(event.targetId);
+      shot.noDamageReason = null;
+    }
   });
   bridge.setInput({ aim: { x: 1, z: 0 }, aimPoint: { x: 169.648, z: -0.942 }, left: { down: true, held: true, up: false } });
-  step(bridge, 480); bridge.clearInput();
-  const bridgeEvents = bridge.events.events(), bridgeShots = bridgeEvents.filter(event => event.type === 'combat.attack' && event.sourceId === 1 && event.actionId === 'weapon.handgun');
+  step(bridge, 480);
+  bridge.clearInput();
+  const bridgeEvents = bridge.events.events(),
+    bridgeShots = bridgeEvents.filter(
+      event => event.type === 'combat.attack' && event.sourceId === 1 && event.actionId === 'weapon.handgun',
+    );
   expect(bridgeTrace.length, 'each native bridge handgun discharge was traced at its attack tick').toBe(bridgeShots.length);
-  expect(health(bridge, bridgeTarget), `native L3 bridge handgun trace; player=${JSON.stringify(bridge.entities.get(1)!.transform)} target=${JSON.stringify(bridge.entities.get(bridgeTarget)!.transform)} shots=${bridgeShots.length} trace=${JSON.stringify(bridgeTrace)}`).toBeLessThan(bridgeHp);
+  expect(
+    health(bridge, bridgeTarget),
+    `native L3 bridge handgun trace; player=${JSON.stringify(bridge.entities.get(1)!.transform)} target=${JSON.stringify(bridge.entities.get(bridgeTarget)!.transform)} shots=${bridgeShots.length} trace=${JSON.stringify(bridgeTrace)}`,
+  ).toBeLessThan(bridgeHp);
 
   // The hit path is shared campaign-wide. Run the same three-second native
   // point-blank probe at each other on-foot level's player start. L9 starts
   // inside its APC and has no carried-weapon attack until the forced crash.
   for (const level of ['L1', 'L2', 'L4', 'L5', 'L6', 'L7', 'L8', 'L10'] as const) {
-    const w = await loadLevel(level, 1, 'high'); worlds.push(w);
+    const w = await loadLevel(level, 1, 'high');
+    worlds.push(w);
     const p = w.entities.get(1)!;
     missionControls(w).teleport('player', { x: p.transform.x, z: p.transform.z });
-    const at = { x: p.transform.x + .1, z: p.transform.z };
+    const at = { x: p.transform.x + 0.1, z: p.transform.z };
     equip(w, ['weapon.handgun']);
     const target = w.infected!.spawn('infected.runner', at);
     const initialHp = health(w, target);
-    w.storyLock = null; w.missions!.state.phase = 'playing'; w.missions!.state.cinematic = null;
+    w.storyLock = null;
+    w.missions!.state.phase = 'playing';
+    w.missions!.state.cinematic = null;
     w.setInput({ aim: { x: 1, z: 0 }, aimPoint: at, left: { down: true, held: true, up: false } });
     for (let tick = 0; tick < 180; tick++) {
-      const e = w.entities.get(target)!, dx = e.transform.x - p.transform.x, dz = e.transform.z - p.transform.z, distance = Math.hypot(dx, dz) || 1;
-      w.setInput({ aim: { x: dx / distance, z: dz / distance }, aimPoint: { x: e.transform.x, z: e.transform.z }, left: { down: tick === 0, held: true, up: false } });
+      const e = w.entities.get(target)!,
+        dx = e.transform.x - p.transform.x,
+        dz = e.transform.z - p.transform.z,
+        distance = Math.hypot(dx, dz) || 1;
+      w.setInput({
+        aim: { x: dx / distance, z: dz / distance },
+        aimPoint: { x: e.transform.x, z: e.transform.z },
+        left: { down: tick === 0, held: true, up: false },
+      });
       w.update();
     }
     w.clearInput();
-    const shots = w.events.events().filter(event => event.type === 'combat.attack' && event.sourceId === 1 && event.actionId === 'weapon.handgun');
+    const shots = w.events
+      .events()
+      .filter(event => event.type === 'combat.attack' && event.sourceId === 1 && event.actionId === 'weapon.handgun');
     const first = shots.find(event => event.type === 'combat.attack');
-    const ray = first?.type === 'combat.attack' ? w.combat!.query.ray(1, { ...first.position, y: first.position.y + .45 }, first.direction, rosterAction('weapon.handgun').range) : null;
-    expect(health(w, target), `${level} native 3s point-blank handgun aim=${JSON.stringify(at)} player=${JSON.stringify(p.transform)} target=${JSON.stringify(w.entities.get(target)!.transform)} attacks=${shots.length} ray=${ray?.id ?? null}`).toBeLessThan(initialHp);
+    const ray =
+      first?.type === 'combat.attack'
+        ? w.combat!.query.ray(1, { ...first.position, y: first.position.y + 0.45 }, first.direction, rosterAction('weapon.handgun').range)
+        : null;
+    expect(
+      health(w, target),
+      `${level} native 3s point-blank handgun aim=${JSON.stringify(at)} player=${JSON.stringify(p.transform)} target=${JSON.stringify(w.entities.get(target)!.transform)} attacks=${shots.length} ray=${ray?.id ?? null}`,
+    ).toBeLessThan(initialHp);
   }
   // Controlled contact probes cover L5, L6 and L8. At the L7 start, allied
   // soldiers kill the spawned runner before the axe's first active tick; that
   // window is recorded as intercepted, not misreported as courier damage.
   // L9 is vehicle-only before its scripted crash/crawl; L10's farm is below.
   for (const level of ['L5', 'L6', 'L8'] as const) {
-    const w = await loadLevel(level, 1, 'high'); worlds.push(w);
-    const p = w.entities.get(1)!, start = { x: p.transform.x, z: p.transform.z };
+    const w = await loadLevel(level, 1, 'high');
+    worlds.push(w);
+    const p = w.entities.get(1)!,
+      start = { x: p.transform.x, z: p.transform.z };
     let at: { x: number; z: number } | undefined;
-    for (let radius = 1; radius <= 8 && !at; radius++) for (let side = -1; side <= 1 && !at; side += 2) {
-      const candidate = { x: start.x + radius * 1.1, z: start.z + side * radius * .1 };
-      if (w.infected!.nav.cell(candidate.x, candidate.z) >= 0) at = candidate;
-    }
+    for (let radius = 1; radius <= 8 && !at; radius++)
+      for (let side = -1; side <= 1 && !at; side += 2) {
+        const candidate = { x: start.x + radius * 1.1, z: start.z + side * radius * 0.1 };
+        if (w.infected!.nav.cell(candidate.x, candidate.z) >= 0) at = candidate;
+      }
     expect(at, `${level} has a resident start contact cell`).toBeDefined();
     if (!at) throw new Error(`${level} has no start contact cell`);
     missionControls(w).teleport('player', { x: at.x - 1.1, z: at.z });
     if (w.chunks) w.chunks.update([at.x, at.z]);
     equip(w, ['weapon.fire-axe']);
-    const target = w.infected!.spawn('infected.runner', at), hp = health(w, target);
+    const target = w.infected!.spawn('infected.runner', at),
+      hp = health(w, target);
     w.combat!.status.apply(w.entities.get(target)!, { kind: 'stunned', duration: 9, maxStacks: 1, dps: 0, slow: 0 }, 1, 'qa.melee-contact');
     let courierHit = false;
-    w.events.on('combat.hit', event => { if (event.type === 'combat.hit' && event.sourceId === 1 && event.targetId === target) courierHit = true; });
+    w.events.on('combat.hit', event => {
+      if (event.type === 'combat.hit' && event.sourceId === 1 && event.targetId === target) courierHit = true;
+    });
     for (let tick = 0; tick < 480; tick++) {
-      const source = w.entities.get(1)!, enemy = w.entities.get(target)!;
-      const dx = enemy.transform.x - source.transform.x, dz = enemy.transform.z - source.transform.z, distance = Math.hypot(dx, dz) || 1;
-      w.setInput({ aim: { x: dx / distance, z: dz / distance }, aimPoint: { x: enemy.transform.x, z: enemy.transform.z }, left: { down: tick === 0, held: true, up: false } });
+      const source = w.entities.get(1)!,
+        enemy = w.entities.get(target)!;
+      const dx = enemy.transform.x - source.transform.x,
+        dz = enemy.transform.z - source.transform.z,
+        distance = Math.hypot(dx, dz) || 1;
+      w.setInput({
+        aim: { x: dx / distance, z: dz / distance },
+        aimPoint: { x: enemy.transform.x, z: enemy.transform.z },
+        left: { down: tick === 0, held: true, up: false },
+      });
       w.update();
     }
     w.clearInput();
@@ -627,79 +1067,175 @@ async function checkPointBlankCombat() {
 
   // The batch-113 symptom is melee at the farm shed, so exercise the authored
   // L10 surface and real infected spawn with normal eight-second attack input.
-  const farm = await loadLevel('L10', 1, 'high'); worlds.push(farm);
-  missionControls(farm).teleport('player', { x: 1170, z: -26 }); farm.chunks!.update([1170, -26]);
-  let farmAt: { x: number; z: number } | undefined, bestFarmDistance = Infinity;
-  for (let x = 1120; x <= 1220; x++) for (let z = -60; z <= 10; z++) if (farm.infected!.nav.clear(x, z, .35)) {
-    const distance = (x - 1170) ** 2 + (z + 26) ** 2;
-    if (distance < bestFarmDistance) { bestFarmDistance = distance; farmAt = { x, z }; }
-  }
+  const farm = await loadLevel('L10', 1, 'high');
+  worlds.push(farm);
+  missionControls(farm).teleport('player', { x: 1170, z: -26 });
+  farm.chunks!.update([1170, -26]);
+  let farmAt: { x: number; z: number } | undefined,
+    bestFarmDistance = Infinity;
+  for (let x = 1120; x <= 1220; x++)
+    for (let z = -60; z <= 10; z++)
+      if (farm.infected!.nav.clear(x, z, 0.35)) {
+        const distance = (x - 1170) ** 2 + (z + 26) ** 2;
+        if (distance < bestFarmDistance) {
+          bestFarmDistance = distance;
+          farmAt = { x, z };
+        }
+      }
   expect(farmAt, 'an open L10 farm walk surface').toBeDefined();
   if (!farmAt) throw new Error('No clear farm test position');
-  missionControls(farm).teleport('player', { x: farmAt.x - 1.1, z: farmAt.z }); farm.chunks!.update([farmAt.x, farmAt.z]);
+  missionControls(farm).teleport('player', { x: farmAt.x - 1.1, z: farmAt.z });
+  farm.chunks!.update([farmAt.x, farmAt.z]);
   equip(farm, ['weapon.fire-axe']);
   const farmTarget = farm.infected!.spawn('infected.runner', farmAt);
   const farmHp = health(farm, farmTarget);
-  farm.combat!.status.apply(farm.entities.get(farmTarget)!, { kind: 'stunned', duration: 9, maxStacks: 1, dps: 0, slow: 0 }, 1, 'qa.melee-contact');
+  farm.combat!.status.apply(
+    farm.entities.get(farmTarget)!,
+    { kind: 'stunned', duration: 9, maxStacks: 1, dps: 0, slow: 0 },
+    1,
+    'qa.melee-contact',
+  );
   farm.setInput({ aim: { x: 1, z: 0 }, aimPoint: farmAt, left: { down: true, held: true, up: false } });
-  const farmTrace: { attackId: number; tick: number; weapon: string; facing: number; targetChosen: number[]; hitIds: number[]; noDamageReason: string | null; y: number[] }[] = [];
+  const farmTrace: {
+    attackId: number;
+    tick: number;
+    weapon: string;
+    facing: number;
+    targetChosen: number[];
+    hitIds: number[];
+    noDamageReason: string | null;
+    y: number[];
+  }[] = [];
   farm.events.on('combat.attack', event => {
     if (event.type !== 'combat.attack' || event.sourceId !== 1 || event.actionId !== 'weapon.fire-axe') return;
-    const def = rosterAction('weapon.fire-axe'), chosen = farm.combat!.query.melee(1, event.position, event.direction, def.range, def.arc, def.maxTargets);
-    farmTrace.push({ attackId: event.attackId, tick: event.tick, weapon: event.actionId, facing: Math.atan2(event.direction.z, event.direction.x), targetChosen: chosen.map(e => e.id), hitIds: [],
-      noDamageReason: chosen.some(e => e.id === farmTarget) ? 'damage-rejected-after-hit-test' : !chosen.length && Math.abs(farm.entities.get(1)!.transform.y - farm.entities.get(farmTarget)!.transform.y) > .9 ? 'height-mismatch' : !chosen.length && farm.combat!.query.clearDistance(event.position, event.direction, def.range) < Math.hypot(farm.entities.get(farmTarget)!.transform.x - event.position.x, farm.entities.get(farmTarget)!.transform.z - event.position.z) ? 'blocked-by-solid' : !chosen.length ? 'out-of-arc-or-range' : 'another-target-intercepted',
-      y: [event.position.y, farm.entities.get(farmTarget)!.transform.y] });
+    const def = rosterAction('weapon.fire-axe'),
+      chosen = farm.combat!.query.melee(1, event.position, event.direction, def.range, def.arc, def.maxTargets);
+    farmTrace.push({
+      attackId: event.attackId,
+      tick: event.tick,
+      weapon: event.actionId,
+      facing: Math.atan2(event.direction.z, event.direction.x),
+      targetChosen: chosen.map(e => e.id),
+      hitIds: [],
+      noDamageReason: chosen.some(e => e.id === farmTarget)
+        ? 'damage-rejected-after-hit-test'
+        : !chosen.length && Math.abs(farm.entities.get(1)!.transform.y - farm.entities.get(farmTarget)!.transform.y) > 0.9
+          ? 'height-mismatch'
+          : !chosen.length &&
+              farm.combat!.query.clearDistance(event.position, event.direction, def.range) <
+                Math.hypot(
+                  farm.entities.get(farmTarget)!.transform.x - event.position.x,
+                  farm.entities.get(farmTarget)!.transform.z - event.position.z,
+                )
+            ? 'blocked-by-solid'
+            : !chosen.length
+              ? 'out-of-arc-or-range'
+              : 'another-target-intercepted',
+      y: [event.position.y, farm.entities.get(farmTarget)!.transform.y],
+    });
   });
   farm.events.on('combat.hit', event => {
     if (event.type !== 'combat.hit' || event.sourceId !== 1 || !('targetId' in event)) return;
     const shot = farmTrace.find(row => row.attackId === event.attackId);
-    if (shot) { shot.hitIds.push(event.targetId); if (event.targetId === farmTarget) shot.noDamageReason = null; }
+    if (shot) {
+      shot.hitIds.push(event.targetId);
+      if (event.targetId === farmTarget) shot.noDamageReason = null;
+    }
   });
   for (let tick = 0; tick < 480; tick++) {
-    const p = farm.entities.get(1)!, target = farm.entities.get(farmTarget)!;
-    const dx = target.transform.x - p.transform.x, dz = target.transform.z - p.transform.z, distance = Math.hypot(dx, dz) || 1;
-    farm.setInput({ aim: { x: dx / distance, z: dz / distance }, aimPoint: { x: target.transform.x, z: target.transform.z }, left: { down: tick === 0, held: true, up: false } });
+    const p = farm.entities.get(1)!,
+      target = farm.entities.get(farmTarget)!;
+    const dx = target.transform.x - p.transform.x,
+      dz = target.transform.z - p.transform.z,
+      distance = Math.hypot(dx, dz) || 1;
+    farm.setInput({
+      aim: { x: dx / distance, z: dz / distance },
+      aimPoint: { x: target.transform.x, z: target.transform.z },
+      left: { down: tick === 0, held: true, up: false },
+    });
     farm.update();
   }
   farm.clearInput();
   expect(farmTrace.length, `native L10 farm melee trace: ${JSON.stringify(farmTrace)}`).toBeGreaterThan(0);
-  expect(farmTrace.some(row => row.hitIds.includes(farmTarget)), `native L10 farm courier hit trace: ${JSON.stringify(farmTrace)}`).toBe(true);
-  expect(health(farm, farmTarget), `native L10 farm melee trace player=${JSON.stringify(farm.entities.get(1)!.transform)} target=${JSON.stringify(farm.entities.get(farmTarget)!.transform)} attacks=${JSON.stringify(farmTrace)}`).toBeLessThan(farmHp);
+  expect(
+    farmTrace.some(row => row.hitIds.includes(farmTarget)),
+    `native L10 farm courier hit trace: ${JSON.stringify(farmTrace)}`,
+  ).toBe(true);
+  expect(
+    health(farm, farmTarget),
+    `native L10 farm melee trace player=${JSON.stringify(farm.entities.get(1)!.transform)} target=${JSON.stringify(farm.entities.get(farmTarget)!.transform)} attacks=${JSON.stringify(farmTrace)}`,
+  ).toBeLessThan(farmHp);
 }
 
 test('explosives: landing clamps to range, fuse, distance falloff, cover line of sight, self 30 % and escort 100 %', async () => {
-  const w = await arena(); equip(w); w.combat!.damage.god = true;
+  const w = await arena();
+  equip(w);
+  w.combat!.damage.god = true;
   const wall = { x: 5, y: 1, z: 1, halfX: 0.5, halfY: 1, halfZ: 0.1 };
   walls(w).push(wall);
   w.physics.world!.createCollider(ColliderDesc.cuboid(wall.halfX, wall.halfY, wall.halfZ).setTranslation(wall.x, wall.y, wall.z));
-  const center = dummy(w, 5), near = dummy(w, 6), far = dummy(w, 8), blocked = dummy(w, 5, 2), outside = dummy(w, 9.1);
-  fire(w, 'RIGHT', { x: 1, z: 0 }, { x: 5, z: 0 }); step(w, 89);
+  const center = dummy(w, 5),
+    near = dummy(w, 6),
+    far = dummy(w, 8),
+    blocked = dummy(w, 5, 2),
+    outside = dummy(w, 9.1);
+  fire(w, 'RIGHT', { x: 1, z: 0 }, { x: 5, z: 0 });
+  step(w, 89);
   expect(w.events.events().filter(e => e.type === 'combat.exploded')).toHaveLength(0);
   step(w, 1);
-  expect(w.events.events()).toContainEqual({ type: 'combat.exploded', tick: 91, sourceId: 1, attackId: 1, radius: 4, position: { x: 5, y: 0, z: 0 } });
-  expect(health(w, center)).toBe(0); expect(health(w, near)).toBeCloseTo(25); expect(health(w, far)).toBeCloseTo(75);
-  expect(health(w, blocked)).toBe(100); expect(health(w, outside)).toBe(100);
-  fire(w, 'RIGHT', { x: 0, z: -1 }, { x: 0, z: -20 }); step(w, 50);
-  const last = w.events.events().filter(e => e.type === 'combat.landed').at(-1)!;
+  expect(w.events.events()).toContainEqual({
+    type: 'combat.exploded',
+    tick: 91,
+    sourceId: 1,
+    attackId: 1,
+    radius: 4,
+    position: { x: 5, y: 0, z: 0 },
+  });
+  expect(health(w, center)).toBe(0);
+  expect(health(w, near)).toBeCloseTo(25);
+  expect(health(w, far)).toBeCloseTo(75);
+  expect(health(w, blocked)).toBe(100);
+  expect(health(w, outside)).toBe(100);
+  fire(w, 'RIGHT', { x: 0, z: -1 }, { x: 0, z: -20 });
+  step(w, 50);
+  const last = w.events
+    .events()
+    .filter(e => e.type === 'combat.landed')
+    .at(-1)!;
   if (last.type === 'combat.landed') expect(Math.hypot(last.position.x, last.position.z + 10)).toBeLessThan(0.3);
 
-  const f = await arena(); equip(f); const escort = f.spawnDummy('escort.dummy', { x: 0, z: 0 }, { faction: 'escort' });
-  fire(f, 'RIGHT', { x: 1, z: 0 }, { x: 0, z: 0 }); step(f, 90);
-  expect(health(f, escort)).toBe(0); expect(health(f, 1)).toBeCloseTo(70, 1);
+  const f = await arena();
+  equip(f);
+  const escort = f.spawnDummy('escort.dummy', { x: 0, z: 0 }, { faction: 'escort' });
+  fire(f, 'RIGHT', { x: 1, z: 0 }, { x: 0, z: 0 });
+  step(f, 90);
+  expect(health(f, escort)).toBe(0);
+  expect(health(f, 1)).toBeCloseTo(70, 1);
   // s178 Hard (PO 2026-11-19 "friendly fire hurts them and me"): the courier's own grenade deals its normal
   // damage to her (Simple keeps the authored 30% asserted above), the corgi stays safe, and allied fire
   // damages the courier and other humans. Simple keeps every pre-s178 guard (allies hold fire through
   // humans, so such hits never occur; the pre-existing E11 30% allied/environmental blast rule stays).
-  const selfHard = await arena(); selfHard.difficulty = 'hard'; equip(selfHard);
-  const corgi = selfHard.entities.create({ kind: 'companion', archetype: 'char.corgi', faction: 'survivor', transform: { x: .8, y: .3, z: 0, yaw: 0 }, health: { current: 100, max: 100 }, companion: { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0, pickup: null, path: [], goal: -1, pathIndex: 0 } });
-  selfHard.spatial.set(corgi.id, .8, 0);
-  fire(selfHard, 'RIGHT', { x: 1, z: 0 }, { x: 0, z: 0 }); step(selfHard, 91);
+  const selfHard = await arena();
+  selfHard.difficulty = 'hard';
+  equip(selfHard);
+  const corgi = selfHard.entities.create({
+    kind: 'companion',
+    archetype: 'char.corgi',
+    faction: 'survivor',
+    transform: { x: 0.8, y: 0.3, z: 0, yaw: 0 },
+    health: { current: 100, max: 100 },
+    companion: { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0, pickup: null, path: [], goal: -1, pathIndex: 0 },
+  });
+  selfHard.spatial.set(corgi.id, 0.8, 0);
+  fire(selfHard, 'RIGHT', { x: 1, z: 0 }, { x: 0, z: 0 });
+  step(selfHard, 91);
   expect(health(selfHard, 1), 'hard: full self-damage (the same feet-offset falloff that leaves 70 in Simple)').toBeCloseTo(0.125, 6);
   expect(health(selfHard, corgi.id), 'campaign rule "corgi safe"').toBe(100);
   const bullet = { attackId: 0, actionId: 'weapon.pistol', base: 20, multiplier: 1, type: 'bullet' as const, knockback: 0, stagger: 0 };
   const blast = { attackId: 0, actionId: 'explosion.shell', base: 60, multiplier: 1, type: 'explosive' as const, knockback: 0, stagger: 0 };
   for (const difficulty of ['simple', 'hard'] as const) {
-    const fireWorld = await arena(); fireWorld.difficulty = difficulty;
+    const fireWorld = await arena();
+    fireWorld.difficulty = difficulty;
     const soldier = humanAt(fireWorld, 0, -3, { ally: soldierAlly });
     fireWorld.combat!.damage.apply({ ...bullet, sourceId: soldier, targetId: 1, origin: { x: 0, z: -3 }, direction: { x: 0, z: 1 } });
     expect(health(fireWorld, 1), `${difficulty}: an allied bullet and the courier`).toBe(difficulty === 'hard' ? 80 : 100);
@@ -708,29 +1244,51 @@ test('explosives: landing clamps to range, fuse, distance falloff, cover line of
     expect(health(fireWorld, other), `${difficulty}: an allied bullet and another human`).toBe(difficulty === 'hard' ? 80 : 100);
     step(fireWorld, 40);
     fireWorld.combat!.damage.apply({ ...blast, sourceId: soldier, targetId: 1, origin: { x: 0, z: -3 }, direction: { x: 0, z: 1 } });
-    expect(health(fireWorld, 1), `${difficulty}: an allied blast and the courier`).toBeCloseTo(difficulty === 'hard' ? 20 : 100 - 60 * 0.3, 6);
+    expect(health(fireWorld, 1), `${difficulty}: an allied blast and the courier`).toBeCloseTo(
+      difficulty === 'hard' ? 20 : 100 - 60 * 0.3,
+      6,
+    );
     fireWorld.combat!.damage.apply({ ...blast, sourceId: soldier, targetId: other, origin: { x: 0, z: -3 }, direction: { x: 0, z: 1 } });
     expect(health(fireWorld, other), `${difficulty}: an allied blast and another human`).toBe(difficulty === 'hard' ? 20 : 100);
   }
   // An angled wreck's broad-phase corners are empty for movement and blasts alike.
-  const rotated = await arena(); equip(rotated); rotated.combat!.damage.god = true;
-  walls(rotated).push({ x: 0, y: 1, z: 0, halfX: 2.5, halfY: 1, halfZ: 2.5,
-    navFootprint: { x: 0, z: 0, halfX: 3, halfZ: .4, yaw: Math.PI / 4 } });
-  const clearCorner = dummy(rotated, 1, 2), solid = dummy(rotated, 0, 0);
-  fire(rotated, 'RIGHT', { x: 3 / Math.sqrt(13), z: 2 / Math.sqrt(13) }, { x: 3, z: 2 }); step(rotated, 90);
+  const rotated = await arena();
+  equip(rotated);
+  rotated.combat!.damage.god = true;
+  walls(rotated).push({
+    x: 0,
+    y: 1,
+    z: 0,
+    halfX: 2.5,
+    halfY: 1,
+    halfZ: 2.5,
+    navFootprint: { x: 0, z: 0, halfX: 3, halfZ: 0.4, yaw: Math.PI / 4 },
+  });
+  const clearCorner = dummy(rotated, 1, 2),
+    solid = dummy(rotated, 0, 0);
+  fire(rotated, 'RIGHT', { x: 3 / Math.sqrt(13), z: 2 / Math.sqrt(13) }, { x: 3, z: 2 });
+  step(rotated, 90);
   expect(health(rotated, clearCorner), 'no phantom blast cover in a free corner').toBeLessThan(100);
   expect(health(rotated, solid), 'the actual rotated hull still blocks the blast').toBe(100);
-
 });
 
 test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/slow/toxic, capped burning stacks and water', async () => {
   for (const degrees of [-65, -60, -20, 0, 20, 60, 65, 90, 180]) {
-    const w = await arena(); equip(w, ['weapon.pistol']);
-    const id = w.spawnDummy('infected.riot', { x: 3, z: 0 }, { yaw: Math.PI + degrees * Math.PI / 180 });
-    fire(w); expect(health(w, id), `${degrees}°`).toBeCloseTo(Math.abs(degrees) <= riotShieldResponse.faceHalfAngleDeg ? 100 - 20 * riotShieldResponse.chipFraction : 80);
-    expect(w.events.events().some(event => event.type === 'combat.hit' && event.targetId === id && event.shieldGlance), `${degrees}° shield feedback`).toBe(Math.abs(degrees) <= riotShieldResponse.faceHalfAngleDeg);
+    const w = await arena();
+    equip(w, ['weapon.pistol']);
+    const id = w.spawnDummy('infected.riot', { x: 3, z: 0 }, { yaw: Math.PI + (degrees * Math.PI) / 180 });
+    fire(w);
+    expect(health(w, id), `${degrees}°`).toBeCloseTo(
+      Math.abs(degrees) <= riotShieldResponse.faceHalfAngleDeg ? 100 - 20 * riotShieldResponse.chipFraction : 80,
+    );
+    expect(
+      w.events.events().some(event => event.type === 'combat.hit' && event.targetId === id && event.shieldGlance),
+      `${degrees}° shield feedback`,
+    ).toBe(Math.abs(degrees) <= riotShieldResponse.faceHalfAngleDeg);
   }
-  const mg = await arena(); mg.loadScenario('horde-arena', 1); equip(mg, ['weapon.army-mg']);
+  const mg = await arena();
+  mg.loadScenario('horde-arena', 1);
+  equip(mg, ['weapon.army-mg']);
   mg.scenario = 'L4';
   const riot = mg.infected!.spawn('infected.riot', { x: 3, z: 0 }, { yaw: Math.PI });
   const mgPlayer = mg.entities.get(1)!;
@@ -739,25 +1297,60 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
   Object.assign(mgPlayer.transform, { x: 5, z: 0 });
   for (let shot = 0; shot < 17; shot++) {
     mg.tick += 6;
-    mg.combat!.damage.apply({ attackId: shot + 1, actionId: 'weapon.army-mg', sourceId: 1, targetId: riot,
-      origin: mgPlayer.transform, direction: { x: -1, z: 0 }, base: 14, multiplier: 1, type: 'bullet', knockback: 0, stagger: 0 });
+    mg.combat!.damage.apply({
+      attackId: shot + 1,
+      actionId: 'weapon.army-mg',
+      sourceId: 1,
+      targetId: riot,
+      origin: mgPlayer.transform,
+      direction: { x: -1, z: 0 },
+      base: 14,
+      multiplier: 1,
+      type: 'bullet',
+      knockback: 0,
+      stagger: 0,
+    });
   }
   expect(health(mg, riot)).toBe(0);
   expect(mg.events.events().filter(event => event.type === 'combat.hit' && event.targetId === riot && event.amount > 0)).toHaveLength(17);
-  expect(mg.events.events().some(event => event.type === 'combat.kill' && event.targetId === riot && event.downed !== undefined)).toBe(true);
+  expect(mg.events.events().some(event => event.type === 'combat.kill' && event.targetId === riot && event.downed !== undefined)).toBe(
+    true,
+  );
   expect(mg.entities.get(riot)!.infected!.recoverAt).toBeGreaterThan(mg.tick);
-  const front = await arena(); front.loadScenario('horde-arena', 1); equip(front, ['weapon.army-mg']); front.scenario = 'L4';
+  const front = await arena();
+  front.loadScenario('horde-arena', 1);
+  equip(front, ['weapon.army-mg']);
+  front.scenario = 'L4';
   const frontRiot = front.infected!.spawn('infected.riot', { x: 3, z: 0 }, { yaw: Math.PI });
-  const frontPlayer = front.entities.get(1)!; Object.assign(frontPlayer.transform, { x: 0, z: 0 });
+  const frontPlayer = front.entities.get(1)!;
+  Object.assign(frontPlayer.transform, { x: 0, z: 0 });
   const breakShot = Math.ceil(riotShieldResponse.breakStress / 14) - 1;
-  const expectedFrontShots = breakShot + Math.ceil((front.entities.get(frontRiot)!.health.max - breakShot * 14 * .18) / 14);
+  const expectedFrontShots = breakShot + Math.ceil((front.entities.get(frontRiot)!.health.max - breakShot * 14 * 0.18) / 14);
   let frontKillTick = 0;
   for (let shot = 0; shot < 50 && health(front, frontRiot) > 0; shot++) {
     front.tick += 6;
-    const amount = front.combat!.damage.apply({ attackId: shot + 1, actionId: 'weapon.army-mg', sourceId: 1, targetId: frontRiot,
-      origin: frontPlayer.transform, shotOrigin: frontPlayer.transform, direction: { x: 1, z: 0 }, base: 14, multiplier: 1, type: 'bullet', knockback: 0, stagger: 0 });
-    const hit = front.events.events().filter(event => event.type === 'combat.hit' && event.targetId === frontRiot).at(-1);
-    if (shot < breakShot) { expect(amount, `front chip ${shot + 1}`).toBeCloseTo(14 * .18); expect(hit?.type === 'combat.hit' && hit.shieldGlance).toBe(true); }
+    const amount = front.combat!.damage.apply({
+      attackId: shot + 1,
+      actionId: 'weapon.army-mg',
+      sourceId: 1,
+      targetId: frontRiot,
+      origin: frontPlayer.transform,
+      shotOrigin: frontPlayer.transform,
+      direction: { x: 1, z: 0 },
+      base: 14,
+      multiplier: 1,
+      type: 'bullet',
+      knockback: 0,
+      stagger: 0,
+    });
+    const hit = front.events
+      .events()
+      .filter(event => event.type === 'combat.hit' && event.targetId === frontRiot)
+      .at(-1);
+    if (shot < breakShot) {
+      expect(amount, `front chip ${shot + 1}`).toBeCloseTo(14 * 0.18);
+      expect(hit?.type === 'combat.hit' && hit.shieldGlance).toBe(true);
+    }
     if (shot === breakShot) {
       expect(hit?.type === 'combat.hit' && hit.shieldBreak).toBe(true);
       expect(amount).toBe(14);
@@ -769,49 +1362,116 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
   const frontSeconds = (frontKillTick - 6) / 60;
   // Exact damage accounting follows the authored shield strain; the acceptance
   // limit is <=6s, with no minimum duration or frontal/flank ratio requirement.
-  expect(frontSeconds).toBeCloseTo((expectedFrontShots - 1) * .1);
+  expect(frontSeconds).toBeCloseTo((expectedFrontShots - 1) * 0.1);
   expect(frontSeconds).toBeLessThanOrEqual(6);
   const retired = front.entities.get(frontRiot)!;
-  retired.combat!.shieldStress = 200; retired.combat!.shieldBrokenUntil = front.tick + 90;
+  retired.combat!.shieldStress = 200;
+  retired.combat!.shieldBrokenUntil = front.tick + 90;
   front.infected!.release(retired);
   const replacement = front.entities.get(front.infected!.spawn('infected.riot', { x: 3, z: 0 }))!;
   expect(replacement.combat!.shieldStress).toBeUndefined();
   expect(replacement.combat!.shieldBrokenUntil).toBeUndefined();
-  const close = await arena(); close.loadScenario('horde-arena', 1); close.scenario = 'L4';
+  const close = await arena();
+  close.loadScenario('horde-arena', 1);
+  close.scenario = 'L4';
   const closeCases = [0.5, 1, 2, 5].flatMap(distance => ['front', 'side', 'back'].map(side => ({ distance, side })));
   for (const [index, probe] of closeCases.entries()) {
-    const x = index * 10, id = close.spawnDummy('infected.riot', { x, z: 0 }, { yaw: 0 });
-    const origin = probe.side === 'front' ? { x: x + probe.distance, z: 0 } : probe.side === 'side' ? { x, z: probe.distance } : { x: x - probe.distance, z: 0 };
-    const amount = close.combat!.damage.apply({ attackId: index + 1, actionId: 'weapon.army-mg', sourceId: 1, targetId: id,
-      origin, shotOrigin: origin, direction: { x: Math.sign(x - origin.x) || 0, z: Math.sign(-origin.z) || 0 }, base: 14, multiplier: 1, type: 'bullet', knockback: 0, stagger: 0 });
-    const expected = probe.side !== 'front' || probe.distance <= 1.2 ? 14 : 14 * .18;
+    const x = index * 10,
+      id = close.spawnDummy('infected.riot', { x, z: 0 }, { yaw: 0 });
+    const origin =
+      probe.side === 'front'
+        ? { x: x + probe.distance, z: 0 }
+        : probe.side === 'side'
+          ? { x, z: probe.distance }
+          : { x: x - probe.distance, z: 0 };
+    const amount = close.combat!.damage.apply({
+      attackId: index + 1,
+      actionId: 'weapon.army-mg',
+      sourceId: 1,
+      targetId: id,
+      origin,
+      shotOrigin: origin,
+      direction: { x: Math.sign(x - origin.x) || 0, z: Math.sign(-origin.z) || 0 },
+      base: 14,
+      multiplier: 1,
+      type: 'bullet',
+      knockback: 0,
+      stagger: 0,
+    });
+    const expected = probe.side !== 'front' || probe.distance <= 1.2 ? 14 : 14 * 0.18;
     expect(amount, `${probe.side} shot at ${probe.distance} m`).toBeCloseTo(expected);
     expect(health(close, id), `${probe.side} shot at ${probe.distance} m moves the bar`).toBeLessThan(100);
   }
-  for (const distance of [.5, 1, 2, 5]) {
+  for (const distance of [0.5, 1, 2, 5]) {
     const id = close.spawnDummy('infected.riot', { x: 0, z: distance * 10 }, { yaw: 0 });
     const origin = { x: 0, z: distance * 10 + distance };
-    expect(close.combat!.damage.apply({ attackId: 50 + distance, actionId: 'weapon.bat', sourceId: 1, targetId: id,
-      origin, direction: { x: 0, z: -1 }, base: 20, multiplier: 1, type: 'melee', knockback: 0, stagger: 0 }), `melee at ${distance} m`).toBe(20);
+    expect(
+      close.combat!.damage.apply({
+        attackId: 50 + distance,
+        actionId: 'weapon.bat',
+        sourceId: 1,
+        targetId: id,
+        origin,
+        direction: { x: 0, z: -1 },
+        base: 20,
+        multiplier: 1,
+        type: 'melee',
+        knockback: 0,
+        stagger: 0,
+      }),
+      `melee at ${distance} m`,
+    ).toBe(20);
   }
-  for (const distance of [2, 5, 10]) for (const degrees of [0, 30, 60, 90, 135, 180]) {
-    const x = 100 + distance * (degrees + 180), id = close.spawnDummy('infected.riot', { x, z: 0 }, { yaw: 0 });
-    const radians = degrees * Math.PI / 180, origin = { x: x + distance * Math.cos(radians), z: -distance * Math.sin(radians) };
-    const amount = close.combat!.damage.apply({ attackId: 1000 + x, actionId: 'weapon.army-mg', sourceId: 1, targetId: id,
-      origin, shotOrigin: origin, direction: { x: -Math.cos(radians), z: Math.sin(radians) }, base: 14, multiplier: 1, type: 'bullet', knockback: 0, stagger: 0 });
-    expect(amount, `${degrees}° off facing at ${distance} m`).toBeCloseTo(degrees <= 30 ? 14 * .18 : 14);
-    const flight = await arena(); flight.scenario = 'L4'; equip(flight, ['weapon.army-mg']);
-    const target = flight.spawnDummy('infected.riot', { x: distance, z: 0 }, { yaw: Math.PI + radians });
-    fire(flight, 'LEFT', { x: 1, z: 0 }); step(flight, Math.ceil(distance / 95 * 60) + 5);
-    expect(100 - health(flight, target), `actual projectile ${degrees}° at ${distance} m`).toBeCloseTo(degrees <= 30 ? 14 * .18 : 14);
-  }
-  const melee = await arena(); melee.loadScenario('horde-arena', 1); melee.scenario = 'L4'; equip(melee, ['weapon.bat']);
+  for (const distance of [2, 5, 10])
+    for (const degrees of [0, 30, 60, 90, 135, 180]) {
+      const x = 100 + distance * (degrees + 180),
+        id = close.spawnDummy('infected.riot', { x, z: 0 }, { yaw: 0 });
+      const radians = (degrees * Math.PI) / 180,
+        origin = { x: x + distance * Math.cos(radians), z: -distance * Math.sin(radians) };
+      const amount = close.combat!.damage.apply({
+        attackId: 1000 + x,
+        actionId: 'weapon.army-mg',
+        sourceId: 1,
+        targetId: id,
+        origin,
+        shotOrigin: origin,
+        direction: { x: -Math.cos(radians), z: Math.sin(radians) },
+        base: 14,
+        multiplier: 1,
+        type: 'bullet',
+        knockback: 0,
+        stagger: 0,
+      });
+      expect(amount, `${degrees}° off facing at ${distance} m`).toBeCloseTo(degrees <= 30 ? 14 * 0.18 : 14);
+      const flight = await arena();
+      flight.scenario = 'L4';
+      equip(flight, ['weapon.army-mg']);
+      const target = flight.spawnDummy('infected.riot', { x: distance, z: 0 }, { yaw: Math.PI + radians });
+      fire(flight, 'LEFT', { x: 1, z: 0 });
+      step(flight, Math.ceil((distance / 95) * 60) + 5);
+      expect(100 - health(flight, target), `actual projectile ${degrees}° at ${distance} m`).toBeCloseTo(degrees <= 30 ? 14 * 0.18 : 14);
+    }
+  const melee = await arena();
+  melee.loadScenario('horde-arena', 1);
+  melee.scenario = 'L4';
+  equip(melee, ['weapon.bat']);
   const meleeRiot = melee.infected!.spawn('infected.riot', { x: 1, z: 0 });
   const meleeDamage = forehand().damage;
   for (let hit = 0; hit < 20 && health(melee, meleeRiot) > 0; hit++) {
     melee.tick += 30;
-    melee.combat!.damage.apply({ attackId: hit + 1, actionId: 'weapon.bat', sourceId: 1, targetId: meleeRiot,
-      origin: melee.entities.get(1)!.transform, direction: { x: 1, z: 0 }, base: meleeDamage, multiplier: 1, type: 'melee', knockback: 0, stagger: .2 });
+    melee.combat!.damage.apply({
+      attackId: hit + 1,
+      actionId: 'weapon.bat',
+      sourceId: 1,
+      targetId: meleeRiot,
+      origin: melee.entities.get(1)!.transform,
+      direction: { x: 1, z: 0 },
+      base: meleeDamage,
+      multiplier: 1,
+      type: 'melee',
+      knockback: 0,
+      stagger: 0.2,
+    });
   }
   expect(health(melee, meleeRiot)).toBe(0);
   expect(melee.entities.get(meleeRiot)!.infected!.recoverAt).toBeGreaterThan(melee.tick);
@@ -822,25 +1482,39 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
     { actionId: 'weapon.handgun', type: 'bullet' as const, base: 20, distance: 5 },
     { actionId: 'weapon.shotgun', type: 'bullet' as const, base: 30, distance: 5 },
     { actionId: 'weapon.army-mg', type: 'bullet' as const, base: 14, distance: 10 },
-  ]) for (const side of ['front', 'back'] as const) {
-    const duel = await arena(); duel.loadScenario('horde-arena', 1); duel.scenario = 'L6';
-    const targetId = duel.infected!.spawn('infected.riot', { x: 0, z: 0 }, { yaw: 0 });
-    const attacker = duel.entities.get(1)!; Object.assign(attacker.transform, { x: side === 'front' ? weapon.distance : -weapon.distance, z: 0 });
-    let previous = health(duel, targetId);
-    for (let hitIndex = 0; hitIndex < 30 && health(duel, targetId) > 0; hitIndex++) {
-      duel.tick += 6;
-      const from = attacker.transform;
-      duel.combat!.damage.apply({ attackId: hitIndex + 1, actionId: weapon.actionId, sourceId: 1, targetId,
-        origin: from, ...(weapon.type === 'bullet' ? { shotOrigin: from } : {}),
-        direction: { x: side === 'front' ? -1 : 1, z: 0 }, base: weapon.base, multiplier: 1,
-        type: weapon.type, knockback: 0, stagger: 0 });
-      const current = health(duel, targetId);
-      expect(current, `${weapon.actionId}/${side} hit ${hitIndex + 1} must visibly reduce health`).toBeLessThan(previous);
-      previous = current;
+  ])
+    for (const side of ['front', 'back'] as const) {
+      const duel = await arena();
+      duel.loadScenario('horde-arena', 1);
+      duel.scenario = 'L6';
+      const targetId = duel.infected!.spawn('infected.riot', { x: 0, z: 0 }, { yaw: 0 });
+      const attacker = duel.entities.get(1)!;
+      Object.assign(attacker.transform, { x: side === 'front' ? weapon.distance : -weapon.distance, z: 0 });
+      let previous = health(duel, targetId);
+      for (let hitIndex = 0; hitIndex < 30 && health(duel, targetId) > 0; hitIndex++) {
+        duel.tick += 6;
+        const from = attacker.transform;
+        duel.combat!.damage.apply({
+          attackId: hitIndex + 1,
+          actionId: weapon.actionId,
+          sourceId: 1,
+          targetId,
+          origin: from,
+          ...(weapon.type === 'bullet' ? { shotOrigin: from } : {}),
+          direction: { x: side === 'front' ? -1 : 1, z: 0 },
+          base: weapon.base,
+          multiplier: 1,
+          type: weapon.type,
+          knockback: 0,
+          stagger: 0,
+        });
+        const current = health(duel, targetId);
+        expect(current, `${weapon.actionId}/${side} hit ${hitIndex + 1} must visibly reduce health`).toBeLessThan(previous);
+        previous = current;
+      }
+      expect(health(duel, targetId), `${weapon.actionId}/${side} can defeat a shielded infected`).toBe(0);
+      expect(duel.events.events().some(event => event.type === 'combat.kill' && event.targetId === targetId)).toBe(true);
     }
-    expect(health(duel, targetId), `${weapon.actionId}/${side} can defeat a shielded infected`).toBe(0);
-    expect(duel.events.events().some(event => event.type === 'combat.kill' && event.targetId === targetId)).toBe(true);
-  }
   // Current L6 hatch fronts use the catalog armored role (240 HP), not riot.
   // Check each carried weapon against the actual actor and its directional plate.
   for (const weapon of [
@@ -848,69 +1522,112 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
     { id: 'weapon.handgun', type: 'bullet' as const, damage: 20 },
     { id: 'weapon.shotgun', type: 'bullet' as const, damage: 30 },
     { id: 'weapon.army-mg', type: 'bullet' as const, damage: 14 },
-  ]) for (const side of ['front', 'back'] as const) {
-    const duel = await arena(); duel.loadScenario('horde-arena', 1); duel.scenario = 'L6';
-    const targetId = duel.infected!.spawn('infected.armored', { x: 0, z: 0 }, { yaw: 0 });
-    const target = duel.entities.get(targetId)!;
-    expect(target.health.max).toBe(240);
-    const origin = { x: side === 'front' ? 3 : -3, z: 0 };
-    let previous = target.health.current;
-    for (let hit = 0; hit < 40 && target.health.current > 0; hit++) {
-      duel.tick += 6;
-      const amount = duel.combat!.damage.apply({ attackId: hit + 1, actionId: weapon.id, sourceId: 1, targetId,
-        origin, direction: { x: side === 'front' ? -1 : 1, z: 0 }, base: weapon.damage, multiplier: 1,
-        type: weapon.type, knockback: 0, stagger: 0 });
-      if (hit === 0) expect(amount, `${weapon.id}/${side} plate`).toBe(weapon.damage * (side === 'front' ? .5 : 1));
-      expect(target.health.current, `${weapon.id}/${side} hit ${hit + 1}`).toBeLessThan(previous);
-      previous = target.health.current;
+  ])
+    for (const side of ['front', 'back'] as const) {
+      const duel = await arena();
+      duel.loadScenario('horde-arena', 1);
+      duel.scenario = 'L6';
+      const targetId = duel.infected!.spawn('infected.armored', { x: 0, z: 0 }, { yaw: 0 });
+      const target = duel.entities.get(targetId)!;
+      expect(target.health.max).toBe(240);
+      const origin = { x: side === 'front' ? 3 : -3, z: 0 };
+      let previous = target.health.current;
+      for (let hit = 0; hit < 40 && target.health.current > 0; hit++) {
+        duel.tick += 6;
+        const amount = duel.combat!.damage.apply({
+          attackId: hit + 1,
+          actionId: weapon.id,
+          sourceId: 1,
+          targetId,
+          origin,
+          direction: { x: side === 'front' ? -1 : 1, z: 0 },
+          base: weapon.damage,
+          multiplier: 1,
+          type: weapon.type,
+          knockback: 0,
+          stagger: 0,
+        });
+        if (hit === 0) expect(amount, `${weapon.id}/${side} plate`).toBe(weapon.damage * (side === 'front' ? 0.5 : 1));
+        expect(target.health.current, `${weapon.id}/${side} hit ${hit + 1}`).toBeLessThan(previous);
+        previous = target.health.current;
+      }
+      expect(target.health.current, `${weapon.id}/${side} can down the armored actor`).toBe(0);
     }
-    expect(target.health.current, `${weapon.id}/${side} can down the armored actor`).toBe(0);
-  }
   // The barrel can pass the shield at physical contact; a melee flinch opens
   // a frontal firing window until stagger expires in every level.
   for (const level of Array.from({ length: 10 }, (_, i) => `L${i + 1}`)) {
-    const counter = await arena(); counter.scenario = level;
+    const counter = await arena();
+    counter.scenario = level;
     const id = counter.spawnDummy('infected.riot', { x: 0, z: 0 }, { hp: 500, yaw: 0 });
     const target = counter.entities.get(id)!;
-    const bullet = { attackId: 1, actionId: 'weapon.army-mg', sourceId: 1, targetId: id,
-      origin: { x: 1.05, z: 0 }, direction: { x: -1, z: 0 }, base: 14, multiplier: 1, type: 'bullet' as const, knockback: 0, stagger: 0 };
+    const bullet = {
+      attackId: 1,
+      actionId: 'weapon.army-mg',
+      sourceId: 1,
+      targetId: id,
+      origin: { x: 1.05, z: 0 },
+      direction: { x: -1, z: 0 },
+      base: 14,
+      multiplier: 1,
+      type: 'bullet' as const,
+      knockback: 0,
+      stagger: 0,
+    };
     expect(counter.combat!.damage.apply(bullet), `${level} point blank`).toBe(14);
     bullet.origin.x = 3;
-    expect(counter.combat!.damage.apply({ ...bullet, type: 'melee', actionId: 'weapon.fire-axe', stagger: .5 })).toBe(14);
+    expect(counter.combat!.damage.apply({ ...bullet, type: 'melee', actionId: 'weapon.fire-axe', stagger: 0.5 })).toBe(14);
     expect(counter.combat!.damage.apply(bullet), `${level} stagger window`).toBe(14);
     counter.tick += 31;
-    expect(counter.combat!.damage.apply(bullet), `${level} raised shield`).toBe(14 * .18);
+    expect(counter.combat!.damage.apply(bullet), `${level} raised shield`).toBe(14 * 0.18);
     expect(counter.combat!.damage.apply({ ...bullet, type: 'explosive' })).toBe(14);
     expect(counter.combat!.damage.apply({ ...bullet, type: 'status', permanent: true })).toBe(14);
     expect(counter.combat!.damage.apply({ ...bullet, shotOrigin: { x: -3, z: 0 } }), `${level} shared launch-origin correction`).toBe(14);
     expect(target.combat!.shield).toBe(true);
-    for (const distance of [3, 2.5, 1.5, 1.05, 1, .5]) {
-      const flight = await arena(); flight.scenario = level; equip(flight, ['weapon.army-mg']);
+    for (const distance of [3, 2.5, 1.5, 1.05, 1, 0.5]) {
+      const flight = await arena();
+      flight.scenario = level;
+      equip(flight, ['weapon.army-mg']);
       Object.assign(flight.entities.get(1)!.transform, { x: distance, z: 0 });
       const id = flight.spawnDummy('infected.riot', { x: 0, z: 0 });
-      fire(flight, 'LEFT', { x: -1, z: 0 }); step(flight, 5);
+      fire(flight, 'LEFT', { x: -1, z: 0 });
+      step(flight, 5);
       expect(health(flight, id), `${level} actual projectile from ${distance} m`).toBe(distance < 1.15 ? 86 : 97.48);
     }
   }
-  const w = await arena(); equip(w, ['weapon.pistol']); const id = dummy(w, 5), target = w.entities.get(id)!;
-  target.combat!.armor = 0.5; w.entities.get(1)!.combat!.damageMultiplier = 2;
-  fire(w); expect(health(w, id)).toBe(80);
+  const w = await arena();
+  equip(w, ['weapon.pistol']);
+  const id = dummy(w, 5),
+    target = w.entities.get(id)!;
+  target.combat!.armor = 0.5;
+  w.entities.get(1)!.combat!.damageMultiplier = 2;
+  fire(w);
+  expect(health(w, id)).toBe(80);
   const player = w.entities.get(1)!;
   w.combat!.status.apply(player, { kind: 'stunned', duration: 1, maxStacks: 1, dps: 0, slow: 0 }, id, 'test.stun');
-  w.setInput({ move: { x: 1, z: 0 }, left: { down: false, held: true, up: false } }); step(w, 59);
-  expect(player.transform.x).toBeCloseTo(0, 4); expect(attacks(w)).toHaveLength(1);
-  step(w, 1); expect(player.transform.x).toBeGreaterThan(0);
+  w.setInput({ move: { x: 1, z: 0 }, left: { down: false, held: true, up: false } });
+  step(w, 59);
+  expect(player.transform.x).toBeCloseTo(0, 4);
+  expect(attacks(w)).toHaveLength(1);
+  step(w, 1);
+  expect(player.transform.x).toBeGreaterThan(0);
   w.combat!.status.apply(target, { kind: 'toxic', duration: 1, maxStacks: 1, dps: 5, slow: 0.25 }, 1, 'test.toxic');
   expect(Status.speed(target)).toBe(0.75);
 
-  const b = await arena(), bid = dummy(b, 5), burning = b.entities.get(bid)!;
+  const b = await arena(),
+    bid = dummy(b, 5),
+    burning = b.entities.get(bid)!;
   const def = { kind: 'burning' as const, duration: 2.5, maxStacks: 2, dps: 10, slow: 0 };
   for (let i = 0; i < 4; i++) b.combat!.status.apply(burning, def, 1, 'test.fire');
   expect(burning.combat!.statuses[0].stacks).toBe(2);
-  step(b, 60); expect(health(b, bid)).toBe(80);
-  step(b, 390); expect(health(b, bid)).toBe(50); expect(burning.combat!.statuses).toHaveLength(0);
-  b.combat!.status.apply(burning, def, 1, 'test.fire'); b.combat!.status.water.push({ x: 5, z: 0, radius: 1 });
-  step(b, 180); expect(health(b, bid)).toBe(50);
+  step(b, 60);
+  expect(health(b, bid)).toBe(80);
+  step(b, 390);
+  expect(health(b, bid)).toBe(50);
+  expect(burning.combat!.statuses).toHaveLength(0);
+  b.combat!.status.apply(burning, def, 1, 'test.fire');
+  b.combat!.status.water.push({ x: 5, z: 0, radius: 1 });
+  step(b, 180);
+  expect(health(b, bid)).toBe(50);
 });
 
 test('every weapon category fires and hits; swept projectiles never tunnel; full cover stops melee, hitscan and projectiles', async () => {
@@ -929,12 +1646,20 @@ test('every weapon category fires and hits; swept projectiles never tunnel; full
   await checkRocketEndpoints();
   await checkRocketSafety();
   {
-    const w = await arena(), query = w.combat!.query;
-    const wall: CoverWall = { x: 0, y: 1, z: 0, halfX: 2.5, halfY: 1, halfZ: 2.5,
-      navFootprint: { x: 0, z: 0, halfX: 3, halfZ: .4, yaw: Math.PI / 4 } };
+    const w = await arena(),
+      query = w.combat!.query;
+    const wall: CoverWall = {
+      x: 0,
+      y: 1,
+      z: 0,
+      halfX: 2.5,
+      halfY: 1,
+      halfZ: 2.5,
+      navFootprint: { x: 0, z: 0, halfX: 3, halfZ: 0.4, yaw: Math.PI / 4 },
+    };
     for (const indexed of [false, true]) {
       walls(w).splice(0, walls(w).length, wall);
-      if (indexed) for (let i = 0; i < 65; i++) walls(w).push({ x: 50 + i, y: 1, z: 50, halfX: .1, halfY: 1, halfZ: .1 });
+      if (indexed) for (let i = 0; i < 65; i++) walls(w).push({ x: 50 + i, y: 1, z: 50, halfX: 0.1, halfY: 1, halfZ: 0.1 });
       query.invalidate();
       expect(query.visible({ x: 3, z: 2 }, { x: 1, z: 2 }), `rotated free corner, indexed=${indexed}`).toBe(true);
       expect(query.visible({ x: -3, z: 0 }, { x: 3, z: 0 }), `rotated solid, indexed=${indexed}`).toBe(false);
@@ -943,25 +1668,39 @@ test('every weapon category fires and hits; swept projectiles never tunnel; full
   }
 
   for (const weapon of ['weapon.bat', 'weapon.pistol', 'weapon.grenade', 'ability.ground-slam', 'weapon.test-projectile']) {
-    const w = await arena(); equip(w, [weapon]); w.combat!.damage.god = true; const id = dummy(w, 1);
-    fire(w, 'LEFT', { x: 1, z: 0 }, { x: 1, z: 0 }); step(w, 91);
+    const w = await arena();
+    equip(w, [weapon]);
+    w.combat!.damage.god = true;
+    const id = dummy(w, 1);
+    fire(w, 'LEFT', { x: 1, z: 0 }, { x: 1, z: 0 });
+    step(w, 91);
     expect(health(w, id), weapon).toBeLessThan(100);
-    expect(w.events.events().some(e => e.type === 'combat.hit'), weapon).toBe(true);
+    expect(
+      w.events.events().some(e => e.type === 'combat.hit'),
+      weapon,
+    ).toBe(true);
   }
   for (const weapon of ['weapon.bat', 'weapon.pistol', 'weapon.test-projectile']) {
-    const w = await arena(); equip(w, [weapon]); const id = dummy(w, 1.5);
+    const w = await arena();
+    equip(w, [weapon]);
+    const id = dummy(w, 1.5);
     walls(w).push({ x: 0.75, y: 1, z: 0, halfX: 0.1, halfY: 1, halfZ: 2 });
-    fire(w); step(w, 30); expect(health(w, id), `${weapon} through cover`).toBe(100);
+    fire(w);
+    step(w, 30);
+    expect(health(w, id), `${weapon} through cover`).toBe(100);
   }
   // The subway floor is raised: rifle projectiles must use their muzzle
   // height for every cover query, just as hitscan weapons do.
   for (const top of [1.2, 3]) {
-    const w = await arena(); equip(w, ['weapon.army-mg']); const id = dummy(w, 5);
-    w.physics.world!.createCollider(ColliderDesc.cuboid(1, .3, 1).setTranslation(0, .3, 0));
+    const w = await arena();
+    equip(w, ['weapon.army-mg']);
+    const id = dummy(w, 5);
+    w.physics.world!.createCollider(ColliderDesc.cuboid(1, 0.3, 1).setTranslation(0, 0.3, 0));
     w.physics.playerBody!.setTranslation({ x: 0, y: 1.32, z: 0 }, true);
     Object.assign(w.entities.get(1)!.transform, { x: 0, y: 1.32, z: 0 });
-    walls(w).push({ x: 2, y: top / 2, z: 0, halfX: .1, halfY: top / 2, halfZ: 2 });
-    fire(w); step(w, 15);
+    walls(w).push({ x: 2, y: top / 2, z: 0, halfX: 0.1, halfY: top / 2, halfZ: 2 });
+    fire(w);
+    step(w, 15);
     expect(health(w, id), `raised-floor MG over ${top} m cover`).toBe(top === 1.2 ? 86 : 100);
   }
 });
@@ -969,8 +1708,9 @@ test('every weapon category fires and hits; swept projectiles never tunnel; full
 /** Shared launcher safety, exercised by the existing weapons battery. */
 async function checkRocketSafety() {
   for (const reason of ['aim-point', 'enemy-cone'] as const) {
-    const w = await arena(); equip(w, ['weapon.rocket-launcher']);
-    if (reason === 'enemy-cone') dummy(w, 4, .5);
+    const w = await arena();
+    equip(w, ['weapon.rocket-launcher']);
+    if (reason === 'enemy-cone') dummy(w, 4, 0.5);
     fire(w, 'LEFT', { x: 1, z: 0 }, { x: reason === 'aim-point' ? 4 : 10, z: 0 });
     expect(attacks(w), reason).toHaveLength(0);
     expect(w.combat!.projectiles, reason).toHaveLength(0);
@@ -978,9 +1718,12 @@ async function checkRocketSafety() {
     expect(w.combat!.runner.loadout.current('LEFT').readyAt).toBeLessThan(w.tick + 50);
   }
   // A close enemy behind the courier does not block a distant forward shot.
-  const armed = await arena(); equip(armed, ['weapon.rocket-launcher']); dummy(armed, -3);
+  const armed = await arena();
+  equip(armed, ['weapon.rocket-launcher']);
+  dummy(armed, -3);
   const far = dummy(armed, 7);
-  fire(armed, 'LEFT', { x: 1, z: 0 }, { x: 10, z: 0 }); step(armed, 40);
+  fire(armed, 'LEFT', { x: 1, z: 0 }, { x: 10, z: 0 });
+  step(armed, 40);
   expect(health(armed, far)).toBeLessThan(100);
   const blasts = armed.events.events().filter(e => e.type === 'combat.exploded' && e.sourceId === 1);
   expect(blasts).toHaveLength(1);
@@ -988,10 +1731,11 @@ async function checkRocketSafety() {
   // Cover and a zombie entering an already-fired rocket's path before arming
   // stop it without any blast or damage.
   for (const obstacle of ['wall', 'infected'] as const) {
-    const w = await arena(); equip(w, ['weapon.rocket-launcher']);
+    const w = await arena();
+    equip(w, ['weapon.rocket-launcher']);
     fire(w, 'LEFT', { x: 1, z: 0 }, { x: 10, z: 0 });
     const near = obstacle === 'infected' ? dummy(w, 3) : null;
-    if (obstacle === 'wall') walls(w).push({ x: 3, y: 1, z: 0, halfX: .1, halfY: 1, halfZ: 1 });
+    if (obstacle === 'wall') walls(w).push({ x: 3, y: 1, z: 0, halfX: 0.1, halfY: 1, halfZ: 1 });
     step(w, 40);
     expect(w.combat!.projectiles).toHaveLength(0);
     expect(w.events.events().some(e => e.type === 'combat.exploded')).toBe(false);
@@ -1000,24 +1744,41 @@ async function checkRocketSafety() {
 }
 
 test('attack lifetime: ids survive re-equipping, dead sources cannot attack, snapshots cannot mutate live attacks', async () => {
-  const w = await arena(); equip(w, ['weapon.pistol']); dummy(w, 5);
-  fire(w); equip(w, ['weapon.pistol']); fire(w);
-  expect(attacks(w).map(e => e.type === 'combat.attack' ? e.attackId : 0)).toEqual([1, 2]);
-  w.player!.damage(100, w.tick); fire(w); step(w, 30);
+  const w = await arena();
+  equip(w, ['weapon.pistol']);
+  dummy(w, 5);
+  fire(w);
+  equip(w, ['weapon.pistol']);
+  fire(w);
+  expect(attacks(w).map(e => (e.type === 'combat.attack' ? e.attackId : 0))).toEqual([1, 2]);
+  w.player!.damage(100, w.tick);
+  fire(w);
+  step(w, 30);
   expect(attacks(w)).toHaveLength(2);
 
-  const s = await arena(); equip(s); fire(s, 'RIGHT'); s.combat!.status.water.push({ x: 1, z: 1, radius: 2 });
-  const snapshot = s.getState(); snapshot.combat!.projectiles[0].landing!.x = 999; snapshot.combat!.water[0].radius = 999;
-  expect(s.getState().combat!.projectiles[0].landing!.x).toBeCloseTo(10); expect(s.getState().combat!.water[0].radius).toBe(2);
+  const s = await arena();
+  equip(s);
+  fire(s, 'RIGHT');
+  s.combat!.status.water.push({ x: 1, z: 1, radius: 2 });
+  const snapshot = s.getState();
+  snapshot.combat!.projectiles[0].landing!.x = 999;
+  snapshot.combat!.water[0].radius = 999;
+  expect(s.getState().combat!.projectiles[0].landing!.x).toBeCloseTo(10);
+  expect(s.getState().combat!.water[0].radius).toBe(2);
 });
 
 async function checkCorgiLure(): Promise<void> {
-  const w = await arena(); equip(w, ['weapon.fire-axe'], ['ability.corgi-lure', 'weapon.handgun']);
+  const w = await arena();
+  equip(w, ['weapon.fire-axe'], ['ability.corgi-lure', 'weapon.handgun']);
   const loadout = w.combat!.runner.loadout;
-  w.setInput({ corgiLure: true }); step(w, 1); w.clearInput();
+  w.setInput({ corgiLure: true });
+  step(w, 1);
+  w.clearInput();
   expect(w.combat!.effects.zones.filter(zone => zone.kind === 'lure')).toHaveLength(1);
   expect(loadout.current(loadout.state.selectedSide).id).toBe('weapon.fire-axe');
-  w.setInput({ corgiLure: true }); step(w, 1); w.clearInput();
+  w.setInput({ corgiLure: true });
+  step(w, 1);
+  w.clearInput();
   expect(w.combat!.effects.zones.filter(zone => zone.kind === 'lure')).toHaveLength(1);
   expect(loadout.state.corgiReady).toBeGreaterThan(w.tick);
   const ready = loadout.state.corgiReady;
@@ -1025,17 +1786,20 @@ async function checkCorgiLure(): Promise<void> {
   expect(w.combat!.runner.loadout.state.corgiReady).toBe(ready);
 }
 
-
 /** RMB / Q flip between the current and the last-used weapon (PO 2026-11-22); runs inside the carried-loadout test. */
 function swapLastCheck(): void {
   const l = new Loadout(['weapon.fire-axe', 'weapon.hunting-rifle'], ['weapon.handgun', 'weapon.assault-rifle']);
   const frame = (patch: Partial<InputFrame>): InputFrame => ({ ...emptyInput(), ...patch });
   const held = () => l.current(l.state.selectedSide).id;
-  l.input(frame({ selectedWeaponKey: weaponKey('weapon.fire-axe') }), 100); l.update(200, () => {});
-  l.input(frame({ selectedWeaponKey: weaponKey('weapon.assault-rifle') }), 200); l.update(300, () => {});
+  l.input(frame({ selectedWeaponKey: weaponKey('weapon.fire-axe') }), 100);
+  l.update(200, () => {});
+  l.input(frame({ selectedWeaponKey: weaponKey('weapon.assault-rifle') }), 200);
+  l.update(300, () => {});
   expect(held()).toBe('weapon.assault-rifle');
-  l.input(frame({ swapLast: true }), 300); l.update(400, () => {});
+  l.input(frame({ swapLast: true }), 300);
+  l.update(400, () => {});
   expect(held(), 'flip to the short-range weapon').toBe('weapon.fire-axe');
-  l.input(frame({ swapLast: true }), 400); l.update(500, () => {});
+  l.input(frame({ swapLast: true }), 400);
+  l.update(500, () => {});
   expect(held(), 'flip back to the long-range weapon').toBe('weapon.assault-rifle');
 }

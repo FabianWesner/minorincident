@@ -9,24 +9,40 @@ type LookNodes = { [K in keyof WorldLook]: WorldLook[K] extends number ? Uniform
 export class LookUniforms {
   readonly values: WorldLook = { ...worldLook };
   readonly palette: Record<PaletteToken, string> = { ...palette };
-  readonly nodes = Object.fromEntries(Object.entries(worldLook).map(([key, value]) => [key, (typeof value === 'number' ? uniform(value) : uniform(new Color(value))).setGroup(renderGroup)])) as LookNodes;
+  readonly nodes = Object.fromEntries(
+    Object.entries(worldLook).map(([key, value]) => [
+      key,
+      (typeof value === 'number' ? uniform(value) : uniform(new Color(value))).setGroup(renderGroup),
+    ]),
+  ) as LookNodes;
   private overrides: Partial<WorldLook> = {};
   private preset: Partial<WorldLook> = {};
-  has(key: keyof WorldLook): boolean { return Object.hasOwn(this.overrides, key) || Object.hasOwn(this.preset, key); }
+  has(key: keyof WorldLook): boolean {
+    return Object.hasOwn(this.overrides, key) || Object.hasOwn(this.preset, key);
+  }
   /** Rebase level defaults without losing live edits or replacing any GPU uniform. */
   setPreset(preset: Partial<WorldLook>): void {
     this.preset = { ...preset };
-    Object.assign(this.values, worldLook, this.preset, this.overrides); this.sync();
+    Object.assign(this.values, worldLook, this.preset, this.overrides);
+    this.sync();
   }
   set(input: LookPatch): void {
     const patch = validateLookPatch(input, this.values);
-    Object.assign(this.values, patch.worldLook); Object.assign(this.overrides, patch.worldLook); Object.assign(this.palette, patch.palette);
+    Object.assign(this.values, patch.worldLook);
+    Object.assign(this.overrides, patch.worldLook);
+    Object.assign(this.palette, patch.palette);
     this.sync();
   }
-  reset(): void { Object.assign(this.values, worldLook, this.preset); Object.assign(this.palette, palette); this.overrides = {}; this.sync(); }
+  reset(): void {
+    Object.assign(this.values, worldLook, this.preset);
+    Object.assign(this.palette, palette);
+    this.overrides = {};
+    this.sync();
+  }
   private sync(): void {
     for (const key of Object.keys(this.values) as (keyof WorldLook)[]) {
-      const node = this.nodes[key], value = this.values[key];
+      const node = this.nodes[key],
+        value = this.values[key];
       if (node.value instanceof Color && typeof value === 'string') node.value.set(value);
       else if (typeof value === 'number') node.value = value;
     }

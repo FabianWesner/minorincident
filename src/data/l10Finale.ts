@@ -8,9 +8,23 @@
  * specs (specs/scenes/catalog/asset-l10-dispersal-arena*.json, generated from this file) validate the geometry.
  */
 export type FinaleRole = 'console' | 'platform' | 'cover' | 'backdrop' | 'pipe-run';
-export interface FinaleProp { id: string; role: FinaleRole; asset: string; at: [number, number]; yaw: 0 | 180 }
-export interface FinaleLane { id: string; /** Dodge/run polyline, ground plane. */ points: [number, number][]; /** Free corridor half width the nav must keep clear. */ halfWidth: number; note: string }
-export interface Box { min: [number, number]; max: [number, number] }
+export interface FinaleProp {
+  id: string;
+  role: FinaleRole;
+  asset: string;
+  at: [number, number];
+  yaw: 0 | 180;
+}
+export interface FinaleLane {
+  id: string;
+  /** Dodge/run polyline, ground plane. */ points: [number, number][];
+  /** Free corridor half width the nav must keep clear. */ halfWidth: number;
+  note: string;
+}
+export interface Box {
+  min: [number, number];
+  max: [number, number];
+}
 
 export const finale = {
   /** E32 §5.7: charge only advances while the player is within this planar distance of the console. */
@@ -28,7 +42,13 @@ export const finale = {
   fightRadius: 33,
   /** E32 §5.7: the mounted gun stands at most this far from the console. */
   gunMaxDistance: 20,
-  console: { id: 'console', asset: 'kit.dispersal-console', at: [0, 0] as [number, number], yaw: 0 as const, operator: [1, 0] as [number, number] },
+  console: {
+    id: 'console',
+    asset: 'kit.dispersal-console',
+    at: [0, 0] as [number, number],
+    yaw: 0 as const,
+    operator: [1, 0] as [number, number],
+  },
   /** Mounted rotary minigun on the central service platform (deck 3 m above ground; wpn.minigun-mounted). In a scene spec a
    * 3-element prop `at` is [x, y, z]: the gun is placed at [x, deckHeight, z]. */
   gun: { id: 'gun', asset: 'wpn.minigun-mounted', at: [-10, -6] as [number, number], yaw: 0 as const, deckHeight: 3, platform: 'platform' },
@@ -37,7 +57,16 @@ export const finale = {
   /** Cure installation (consumes the carried canister, captures `cure-disperse-ready`): in front of the bullet tank outlet. */
   installation: { id: 'cure-install', at: [6.5, -12] as [number, number], facing: 180, tank: 'tank-a', port: 'portOutlet' },
   /** Approach from R6, heading +x towards the arena (D4 chains its first point to the region seam). */
-  arrival: { id: 'arrival', at: [-60, 2] as [number, number], route: [[-60, 2], [-45, 2], [-32, 4], [-22, 2]] as [number, number][] },
+  arrival: {
+    id: 'arrival',
+    at: [-60, 2] as [number, number],
+    route: [
+      [-60, 2],
+      [-45, 2],
+      [-32, 4],
+      [-22, 2],
+    ] as [number, number][],
+  },
   props: [
     { id: 'console', role: 'console', asset: 'kit.dispersal-console', at: [0, 0], yaw: 0 },
     { id: 'platform', role: 'platform', asset: 'kit.dispersal-platform', at: [-8, -6], yaw: 0 },
@@ -54,8 +83,39 @@ export const finale = {
   ] as FinaleProp[],
   /** Connected rocket-dodge / run lanes (each starts on an earlier lane), all inside the hold zone and clear of every prop. */
   lanes: [
-    { id: 'lane-ew', points: [[-22, 2], [-10, 2], [0, 6], [12, 4], [22, 2]], halfWidth: 2.5, note: 'west-east run past the console, the approach continues into it' },
-    { id: 'lane-n', points: [[-4, 4.4], [-4, 8], [2, 18], [10, 20]], halfWidth: 2.5, note: 'north loop between tank B and the sphere tank' },
-    { id: 'lane-s', points: [[4.5, 5.25], [4.5, -3], [4.5, -12], [4.5, -20]], halfWidth: 2.5, note: 'south lane between the platform and tank A, passes the installation point' },
+    {
+      id: 'lane-ew',
+      points: [
+        [-22, 2],
+        [-10, 2],
+        [0, 6],
+        [12, 4],
+        [22, 2],
+      ],
+      halfWidth: 2.5,
+      note: 'west-east run past the console, the approach continues into it',
+    },
+    {
+      id: 'lane-n',
+      points: [
+        [-4, 4.4],
+        [-4, 8],
+        [2, 18],
+        [10, 20],
+      ],
+      halfWidth: 2.5,
+      note: 'north loop between tank B and the sphere tank',
+    },
+    {
+      id: 'lane-s',
+      points: [
+        [4.5, 5.25],
+        [4.5, -3],
+        [4.5, -12],
+        [4.5, -20],
+      ],
+      halfWidth: 2.5,
+      note: 'south lane between the platform and tank A, passes the installation point',
+    },
   ] as FinaleLane[],
 };

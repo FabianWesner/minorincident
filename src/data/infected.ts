@@ -4,24 +4,60 @@ export const INFECTED_TOUGHNESS = 1.5;
 /** PROD completed escort bite: shown health loss, then the victim tears free. */
 export const infectedHumanBite = { damage: 34, shoveTicks: 45 } as const;
 /** L4 riot shield response: front shots chip, build strain, then expose the bearer briefly. */
-export const riotShieldResponse = { chipFraction: .18, faceHalfAngleDeg: 35, breakStress: 80, breakTicks: 90, recoilM: .08 } as const;
+export const riotShieldResponse = { chipFraction: 0.18, faceHalfAngleDeg: 35, breakStress: 80, breakTicks: 90, recoilM: 0.08 } as const;
 /** Infected balance in metres/seconds/HP, from concept §7. Human roles and animals share one brain. */
 export interface InfectedDef {
   /** Shared world-space health bar; healthy animals never qualify. */
   bar?: boolean;
-  id: string; hp: number; speed: number; radius: number; damage: number; range: number;
-  windup: number; attackInterval?: number; special: string; weight: number; grabChance: number; asset: string;
+  id: string;
+  hp: number;
+  speed: number;
+  radius: number;
+  damage: number;
+  range: number;
+  windup: number;
+  attackInterval?: number;
+  special: string;
+  weight: number;
+  grabChance: number;
+  asset: string;
 }
-const assetIds: Record<string, string> = { runner: 'inf.common-worker', riot: 'inf.riot-cop', armored: 'inf.armored-football', dog: 'inf.dog', cat: 'inf.cat-tabby' };
+const assetIds: Record<string, string> = {
+  runner: 'inf.common-worker',
+  riot: 'inf.riot-cop',
+  armored: 'inf.armored-football',
+  dog: 'inf.dog',
+  cat: 'inf.cat-tabby',
+};
 function role(name: string, hp: number, speed: number, special = 'lunge', radius = 0.35, windup = 0.35): InfectedDef {
-  return { id: `infected.${name}`, hp, speed, radius, special, windup, damage: 10, range: 1.1, weight: 1, grabChance: name === 'butcher' ? 0.6 : name === 'crawler' ? 0.35 : 0.15, asset: assetIds[name] ?? `inf.${name}`, bar: true };
+  return {
+    id: `infected.${name}`,
+    hp,
+    speed,
+    radius,
+    special,
+    windup,
+    damage: 10,
+    range: 1.1,
+    weight: 1,
+    grabChance: name === 'butcher' ? 0.6 : name === 'crawler' ? 0.35 : 0.15,
+    asset: assetIds[name] ?? `inf.${name}`,
+    bar: true,
+  };
 }
 export const humanInfected: readonly InfectedDef[] = [
-  role('runner', 40, 4.2), role('crawler', 25, 2, 'grab'), role('brute', 300, 3, 'charge', 0.6, 0.8),
-  role('screamer', 60, 3.5, 'scream', 0.35, 0.8), role('sprinter', 30, 6.5), role('riot', 150, 3.2, 'shield'),
-  role('bloated', 120, 2.5, 'explode', 0.5, 1), role('firefighter', 140, 3.8, 'fire-immune'),
-  role('hazmat', 120, 3.2, 'aura'), role('armored', 160, 4.5, 'armor', 0.5),
-  role('butcher', 900, 4, 'combo-grab', 0.6), role('nurse', 70, 5, 'revive'),
+  role('runner', 40, 4.2),
+  role('crawler', 25, 2, 'grab'),
+  role('brute', 300, 3, 'charge', 0.6, 0.8),
+  role('screamer', 60, 3.5, 'scream', 0.35, 0.8),
+  role('sprinter', 30, 6.5),
+  role('riot', 150, 3.2, 'shield'),
+  role('bloated', 120, 2.5, 'explode', 0.5, 1),
+  role('firefighter', 140, 3.8, 'fire-immune'),
+  role('hazmat', 120, 3.2, 'aura'),
+  role('armored', 160, 4.5, 'armor', 0.5),
+  role('butcher', 900, 4, 'combo-grab', 0.6),
+  role('nurse', 70, 5, 'revive'),
   { ...role('alpha', 200, 3.8, 'alpha', 0.55, 0.5), damage: 25, range: 1.5, attackInterval: 1, bar: true },
 ];
 /**
@@ -31,30 +67,48 @@ export const humanInfected: readonly InfectedDef[] = [
 // PO 2026-11-20: "Zombie dogs should be 1.5x faster" → 1.1 × 1.5 = 1.65 × the nominal player run (same everywhere).
 export const dogTuning = { runFactor: 1.65, windupS: 0.65, cooldownS: 2, damage: 10, reachM: 1.1 } as const;
 function dogDef(): InfectedDef {
-  return { ...role('dog', 30, l1v2.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS), damage: dogTuning.damage, range: dogTuning.reachM, attackInterval: dogTuning.windupS + dogTuning.cooldownS };
+  return {
+    ...role('dog', 30, l1v2.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS),
+    damage: dogTuning.damage,
+    range: dogTuning.reachM,
+    attackInterval: dogTuning.windupS + dogTuning.cooldownS,
+  };
 }
 export const animalInfected: readonly InfectedDef[] = [
-  dogDef(), role('cat', 15, 6, 'cling', 0.2, 0.4),
+  dogDef(),
+  role('cat', 15, 6, 'cling', 0.2, 0.4),
   { ...role('crow', 20, 9, 'dive', 1, 0.6), weight: 5 },
-  { ...role('lion', 400, 7.5, 'pin', 0.6, 0.6), bar: true }, { ...role('lioness', 400, 7.5, 'pin', .55, .6), asset: 'inf.lioness', bar: true }, { ...role('gorilla', 1200, 4.5, 'prop-throw', 0.7, 0.8), bar: true },
-  { ...role('elephant', 800, 3.5, 'elephant', 1.2, .7), bar: true },
-  { ...role('zebra', 120, 6, 'zebra', .45, .6), bar: true },
+  { ...role('lion', 400, 7.5, 'pin', 0.6, 0.6), bar: true },
+  { ...role('lioness', 400, 7.5, 'pin', 0.55, 0.6), asset: 'inf.lioness', bar: true },
+  { ...role('gorilla', 1200, 4.5, 'prop-throw', 0.7, 0.8), bar: true },
+  { ...role('elephant', 800, 3.5, 'elephant', 1.2, 0.7), bar: true },
+  { ...role('zebra', 120, 6, 'zebra', 0.45, 0.6), bar: true },
   { ...role('flamingo', 10, 5, 'peck', 0.25), bar: true },
-  { ...role('monkey', 45, 6, 'cling', .3, .6), asset: 'inf.monkey', bar: true },
+  { ...role('monkey', 45, 6, 'cling', 0.3, 0.6), asset: 'inf.monkey', bar: true },
 ];
 export const infectedDefinitions = [...humanInfected, ...animalInfected];
 export function infectedDef(id: string): InfectedDef {
-  const def = infectedDefinitions.find((def) => def.id === id);
+  const def = infectedDefinitions.find(def => def.id === id);
   if (!def) throw new RangeError(`Unknown infected archetype: ${id}`);
   return def;
 }
 export function validateInfected(defs: readonly InfectedDef[] = infectedDefinitions): void {
   const ids = new Set<string>();
   for (const def of defs) {
-    if (ids.has(def.id) || !def.id.startsWith('infected.') || !def.asset || !def.special ||
-      ![def.hp, def.speed, def.radius, def.damage, def.range, def.weight].every((n) => Number.isFinite(n) && n > 0) ||
+    if (
+      ids.has(def.id) ||
+      !def.id.startsWith('infected.') ||
+      !def.asset ||
+      !def.special ||
+      ![def.hp, def.speed, def.radius, def.damage, def.range, def.weight].every(n => Number.isFinite(n) && n > 0) ||
       (def.attackInterval !== undefined && (!Number.isFinite(def.attackInterval) || def.attackInterval < def.windup)) ||
-      !Number.isFinite(def.windup) || def.windup < 0.35 || !Number.isFinite(def.grabChance) || def.grabChance < 0 || def.grabChance > 1) throw new Error(`Invalid infected: ${def.id}`);
+      !Number.isFinite(def.windup) ||
+      def.windup < 0.35 ||
+      !Number.isFinite(def.grabChance) ||
+      def.grabChance < 0 ||
+      def.grabChance > 1
+    )
+      throw new Error(`Invalid infected: ${def.id}`);
     ids.add(def.id);
   }
 }
@@ -71,7 +125,9 @@ export function l1SpeedTier(asset: string): InfectedSpeedTier {
  * maximum, so a crowd strings out; since PO 2026-10-09 the floor (4.4 m/s) keeps nearly every chaser a bit faster than the running courier.
  */
 export function l1TierSpeed(tier: InfectedSpeedTier, u: number): number {
-  const f = l1v2.speedTiers.factor, base = l1v2.speedTiers[tier].baseMs, low = Math.max(f.max - f.spread, f.minMs / base);
+  const f = l1v2.speedTiers.factor,
+    base = l1v2.speedTiers[tier].baseMs,
+    low = Math.max(f.max - f.spread, f.minMs / base);
   return base * (f.max - (f.max - low) * u ** f.skew);
 }
 /** Per-entity reaction delay (seconds) on a fresh sighting, derived from the same per-spawn sample (no extra RNG draw). */

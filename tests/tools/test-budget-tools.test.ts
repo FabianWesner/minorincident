@@ -11,21 +11,47 @@ test('test budget collection is passive, rejects missing counts and bounds colle
   expect(parsePlaywrightTotal('Listing tests...\nTotal: 17 tests')).toBe(17);
   expect(() => parsePlaywrightTotal('Listing tests...')).toThrow('did not report a test count');
   const listed = await exec('npx', ['playwright', 'test', '--list', '--project=chromium'], {
-    env: { ...process.env, BROWSER_POOL: 'off', MI_BROWSER_POOL: '0' }, timeout: 20_000,
+    env: { ...process.env, BROWSER_POOL: 'off', MI_BROWSER_POOL: '0' },
+    timeout: 20_000,
   });
   expect(parsePlaywrightTotal(listed.stdout)).toBeGreaterThan(0);
   const root = mkdtempSync(join(tmpdir(), 'mi-budget-fixture-'));
   try {
     const vitestCli = join(root, 'vitest.cjs');
     const run = (mode: string, seconds: string) => {
-      const result = spawnSync(process.execPath,
-      [process.env.MI_BUDGET_RUNNER ?? resolve('tools/qa/test-budget.mjs'), '--name', 'budget-fixture', '--max-seconds', seconds, '--', process.execPath, '-e', ''],
-      { env: { ...process.env, MI_TEST_BUDGET_VITEST_CLI: vitestCli, MI_TEST_BUDGET_PLAYWRIGHT_CLI: vitestCli, BUDGET_FIXTURE_MODE: mode, BUDGET_FIXTURE_PID: join(root, 'pid'), BUDGET_FIXTURE_ORPHAN_PID: join(root, 'orphan-pid') }, encoding: 'utf8', timeout: 35_000 });
+      const result = spawnSync(
+        process.execPath,
+        [
+          process.env.MI_BUDGET_RUNNER ?? resolve('tools/qa/test-budget.mjs'),
+          '--name',
+          'budget-fixture',
+          '--max-seconds',
+          seconds,
+          '--',
+          process.execPath,
+          '-e',
+          '',
+        ],
+        {
+          env: {
+            ...process.env,
+            MI_TEST_BUDGET_VITEST_CLI: vitestCli,
+            MI_TEST_BUDGET_PLAYWRIGHT_CLI: vitestCli,
+            BUDGET_FIXTURE_MODE: mode,
+            BUDGET_FIXTURE_PID: join(root, 'pid'),
+            BUDGET_FIXTURE_ORPHAN_PID: join(root, 'orphan-pid'),
+          },
+          encoding: 'utf8',
+          timeout: 35_000,
+        },
+      );
       const collectedDir = join(root, 'list-dir');
       expect(existsSync(readFileSync(collectedDir, 'utf8')), `${mode}: collection temp directory must be removed`).toBe(false);
       return result;
     };
-    writeFileSync(vitestCli, `
+    writeFileSync(
+      vitestCli,
+      `
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
@@ -47,7 +73,8 @@ if (['hang', 'kill-parent', 'kill-watchdog'].includes(process.env.BUDGET_FIXTURE
   if (out) fs.writeFileSync(out.slice(7), '[]');
   else console.log(process.env.BUDGET_FIXTURE_MODE === 'malformed' ? 'No total line' : 'Total: 1 test');
 }
-`);
+`,
+    );
     const malformed = run('malformed', '10');
     expect(malformed.status, 'unparseable collection must fail').toBe(1);
     expect(malformed.stderr).toContain('did not report a test count');
@@ -73,7 +100,13 @@ if (['hang', 'kill-parent', 'kill-watchdog'].includes(process.env.BUDGET_FIXTURE
       if (!existsSync(join(root, name))) continue;
       const pid = Number(readFileSync(join(root, name), 'utf8'));
       const command = spawnSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' }).stdout;
-      if (command?.includes(root)) { try { process.kill(pid, 'SIGKILL'); } catch { /* already exited */ } }
+      if (command?.includes(root)) {
+        try {
+          process.kill(pid, 'SIGKILL');
+        } catch {
+          /* already exited */
+        }
+      }
     }
     rmSync(root, { recursive: true, force: true });
   }

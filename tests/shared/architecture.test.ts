@@ -7,7 +7,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 function files(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? files(`${dir}/${entry.name}`) : entry.name.endsWith('.ts') ? [`${dir}/${entry.name}`] : []);
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+    entry.isDirectory() ? files(`${dir}/${entry.name}`) : entry.name.endsWith('.ts') ? [`${dir}/${entry.name}`] : [],
+  );
 }
 
 test('the sim import graph never reaches renderer, UI, debug or DOM code (Three math, synchronous save codecs and Rapier)', () => {
@@ -15,36 +17,49 @@ test('the sim import graph never reaches renderer, UI, debug or DOM code (Three 
   const saveCodecs = new Set(['gzipSync', 'gunzipSync', 'strFromU8', 'strToU8']);
   const mathClasses = new Set(['Vector2', 'Vector3', 'Quaternion', 'Euler', 'Matrix3', 'Matrix4', 'Box3', 'Sphere', 'Ray', 'MathUtils']);
   function visit(file: string): void {
-    file = resolve(file); if (seen.has(file)) return; seen.add(file);
+    file = resolve(file);
+    if (seen.has(file)) return;
+    seen.add(file);
     expect(file).not.toMatch(/\/src\/(render|ui|debug)\//);
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     function walk(node: ts.Node): void {
       let path: string | undefined;
-      if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) path = node.moduleSpecifier.text;
-      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && ts.isStringLiteral(node.arguments[0])) path = node.arguments[0].text;
+      if (
+        (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+        node.moduleSpecifier &&
+        ts.isStringLiteral(node.moduleSpecifier)
+      )
+        path = node.moduleSpecifier.text;
+      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && ts.isStringLiteral(node.arguments[0]))
+        path = node.arguments[0].text;
       if (path) {
         if (path.startsWith('.')) {
           // Shared validated anchor/asset tables are plain JSON, not executable
           // imports. Parse them; keep traversing every TypeScript dependency.
           if (path.endsWith('.json')) JSON.parse(readFileSync(resolve(dirname(file), path), 'utf8'));
           else visit(resolve(dirname(file), path.endsWith('.ts') ? path : `${path}.ts`));
-        }
-        else if (path === 'three' || path === 'three/addons/libs/fflate.module.js') {
+        } else if (path === 'three' || path === 'three/addons/libs/fflate.module.js') {
           // The existing MIT save codec uses only synchronous bytes/string APIs
           // (gzip mtime:0). No worker or asynchronous fflate exports enter sim.
           const allowed = path === 'three' ? mathClasses : saveCodecs;
           if (path !== 'three') expect(file).toBe(resolve('src/sim/progression/Save.ts'));
-          expect(ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)).toBeTruthy();
+          expect(
+            ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings),
+          ).toBeTruthy();
           if (ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)) {
-            for (const item of node.importClause.namedBindings.elements) expect(allowed.has((item.propertyName ?? item.name).text)).toBe(true);
+            for (const item of node.importClause.namedBindings.elements)
+              expect(allowed.has((item.propertyName ?? item.name).text)).toBe(true);
           }
         } else if (path === 'three/addons/libs/fflate.module.js') {
           // The accepted save codec uses deterministic synchronous compression;
           // worker, stream and browser adapters remain outside the sim graph.
-          expect(ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)).toBeTruthy();
+          expect(
+            ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings),
+          ).toBeTruthy();
           if (ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)) {
             const synchronous = new Set(['gzipSync', 'gunzipSync', 'strFromU8', 'strToU8']);
-            for (const item of node.importClause.namedBindings.elements) expect(synchronous.has((item.propertyName ?? item.name).text)).toBe(true);
+            for (const item of node.importClause.namedBindings.elements)
+              expect(synchronous.has((item.propertyName ?? item.name).text)).toBe(true);
           }
         } else expect(path).toBe('@dimforge/rapier3d-compat');
       }

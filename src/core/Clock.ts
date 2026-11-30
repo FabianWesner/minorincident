@@ -20,11 +20,23 @@ export class Clock implements Lifecycle {
   /** Ticks left owed by the last `advance` because of the budget (diagnostics). */
   deferred = 0;
   private accumulator = 0;
-  constructor(readonly maxCatchUp = 5, readonly budgetMs = Infinity, private readonly now: () => number = wallMs) {}
-  init(): void { this.reset(); }
+  constructor(
+    readonly maxCatchUp = 5,
+    readonly budgetMs = Infinity,
+    private readonly now: () => number = wallMs,
+  ) {}
+  init(): void {
+    this.reset();
+  }
   update(): void {}
-  pause(): void { this.paused = true; this.accumulator = 0; this.deferred = 0; }
-  resume(): void { this.paused = false; }
+  pause(): void {
+    this.paused = true;
+    this.accumulator = 0;
+    this.deferred = 0;
+  }
+  resume(): void {
+    this.paused = false;
+  }
   setTimeScale(scale: number): void {
     if (!Number.isFinite(scale) || scale < 0 || scale > 20) throw new RangeError('Time scale must be 0..20');
     this.timeScale = scale;
@@ -35,13 +47,19 @@ export class Clock implements Lifecycle {
     this.accumulator += realSeconds * this.timeScale;
     const budget = Number.isFinite(this.budgetMs) && this.timeScale <= 1 ? Math.max(this.budgetMs, realSeconds * 500) : Infinity;
     const start = budget < Infinity ? this.now() : 0;
-    let count = 0, held = false;
+    let count = 0,
+      held = false;
     while (!this.paused && this.accumulator + 1e-10 >= FIXED_DT && count < this.maxCatchUp) {
       if (count > 0 && budget < Infinity) {
         const spent = this.now() - start;
-        if (spent + spent / count > budget) { held = true; break; }
+        if (spent + spent / count > budget) {
+          held = true;
+          break;
+        }
       }
-      step(); this.accumulator = Math.max(0, this.accumulator - FIXED_DT); count++;
+      step();
+      this.accumulator = Math.max(0, this.accumulator - FIXED_DT);
+      count++;
     }
     if (held) {
       // Owed ticks wait for the next frames; the backlog stays bounded by the catch-up cap.
@@ -55,7 +73,16 @@ export class Clock implements Lifecycle {
     return count;
   }
   /** Interpolation fraction between the last two ticks (1 while ticks are owed). */
-  get alpha(): number { return Math.min(1, this.accumulator / FIXED_DT); }
-  reset(): void { this.accumulator = 0; this.deferred = 0; this.timeScale = 1; this.paused = false; }
-  dispose(): void { this.pause(); }
+  get alpha(): number {
+    return Math.min(1, this.accumulator / FIXED_DT);
+  }
+  reset(): void {
+    this.accumulator = 0;
+    this.deferred = 0;
+    this.timeScale = 1;
+    this.paused = false;
+  }
+  dispose(): void {
+    this.pause();
+  }
 }

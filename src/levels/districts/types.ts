@@ -1,24 +1,22 @@
-import type { TimeOfDay } from "../../data/timeOfDay";
-export const districtIds = [
-  "D-RES",
-  "D-MAIN",
-  "D-SCHOOL",
-  "D-SHOP",
-  "D-CIVIC",
-  "D-PARK",
-  "D-ZOO",
-  "D-EDGE",
-] as const;
+import type { TimeOfDay } from '../../data/timeOfDay';
+export const districtIds = ['D-RES', 'D-MAIN', 'D-SCHOOL', 'D-SHOP', 'D-CIVIC', 'D-PARK', 'D-ZOO', 'D-EDGE'] as const;
 /** L1 v2 district. Not in `districtIds`: that list is the campaign set iterated by the district/decay suites and L6. */
-export const groveDistrictId = "D-GROVE" as const;
+export const groveDistrictId = 'D-GROVE' as const;
 /** E21 L3 corridor district (the three parallel avenues). Like D-GROVE it is not in `districtIds`. */
-export const corridorDistrictId = "D-CORRIDOR" as const;
+export const corridorDistrictId = 'D-CORRIDOR' as const;
 /** E22 L4 Fairhaven downtown (the safe city that falls). Like D-GROVE it is not in `districtIds`. */
-export const fairDistrictId = "D-FAIR" as const;
-export const subwayDistrictId = "D-SUBWAY" as const;
-export const crossingDistrictId = "D-CROSSING" as const;
-export const cureDistrictId = "D-CURE" as const;
-export type DistrictId = (typeof districtIds)[number] | typeof groveDistrictId | typeof corridorDistrictId | typeof fairDistrictId | typeof subwayDistrictId | typeof crossingDistrictId | typeof cureDistrictId;
+export const fairDistrictId = 'D-FAIR' as const;
+export const subwayDistrictId = 'D-SUBWAY' as const;
+export const crossingDistrictId = 'D-CROSSING' as const;
+export const cureDistrictId = 'D-CURE' as const;
+export type DistrictId =
+  | (typeof districtIds)[number]
+  | typeof groveDistrictId
+  | typeof corridorDistrictId
+  | typeof fairDistrictId
+  | typeof subwayDistrictId
+  | typeof crossingDistrictId
+  | typeof cureDistrictId;
 /** Districts that run the L1 v2 outbreak rules (sight-only infected brain, pedestrian outbreak layer, corgi). */
 export const outbreakDistrictIds: readonly DistrictId[] = [groveDistrictId, corridorDistrictId, fairDistrictId, subwayDistrictId];
 export const isOutbreakDistrict = (id: string): boolean => (outbreakDistrictIds as readonly string[]).includes(id);
@@ -130,7 +128,7 @@ export interface DistrictLayout {
   lightGroups: { id: string; offAt: Tier }[];
   acousticZones: { id: string; preset: string; polygon: Point[] }[];
   surfaces: {
-    surface: "asphalt" | "grass" | "wood" | "tile" | "metal" | "gravel";
+    surface: 'asphalt' | 'grass' | 'wood' | 'tile' | 'metal' | 'gravel';
     /** Top of authored paving boxes; absent on older exports and flat semantic zones. */
     height?: number;
     polygon: Point[];
@@ -174,7 +172,7 @@ export interface LevelComposition {
     id: DistrictId;
     origin: Point;
     overrides?: Partial<
-      Pick<DistrictGameplay, "playerStart" | "spawns" | "triggers" | "objectives" | "interactions" | "barricades" | "photoSpots">
+      Pick<DistrictGameplay, 'playerStart' | 'spawns' | 'triggers' | 'objectives' | 'interactions' | 'barricades' | 'photoSpots'>
     >;
     /** Scene Lab: full gameplay record for a synthetic layout (replaces `districtGameplay[id]`). */
     gameplay?: DistrictGameplay;
@@ -182,5 +180,11 @@ export interface LevelComposition {
   /** Scene Lab (src/debug/scenelab): an isolated, synthetic composition. Static instances come from the
    * layout placements (not the baked GLB), crowns from the asset definitions; `glb` keeps the baked district
    * ground, otherwise a flat `ground` plane (palette token) is drawn. `courier` selects the L1 hero look. */
-  scene?: { glb: boolean; ground: "grass" | "asphalt" | "sidewalk"; perimeter: boolean; courier: boolean; /** Stable authored identity for a fixture's actor sequence. */ actorKey?: string };
+  scene?: {
+    glb: boolean;
+    ground: 'grass' | 'asphalt' | 'sidewalk';
+    perimeter: boolean;
+    courier: boolean;
+    /** Stable authored identity for a fixture's actor sequence. */ actorKey?: string;
+  };
 }

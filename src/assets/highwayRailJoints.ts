@@ -9,9 +9,13 @@ export function addHighwayRailJoints(root: Object3D, material: Material): BoxGeo
   return highwayJointSegments.flatMap(joint => {
     const name = `highway-joint-${joint.side}`;
     if (root.getObjectByName(name)) return [];
-    const geometry = new BoxGeometry(joint.length, .95, .7), mesh = new Mesh(geometry, material);
-    mesh.name = name; mesh.position.set(joint.x, 6.175, joint.z); mesh.rotation.y = joint.yaw;
-    mesh.castShadow = mesh.receiveShadow = true; root.add(mesh);
+    const geometry = new BoxGeometry(joint.length, 0.95, 0.7),
+      mesh = new Mesh(geometry, material);
+    mesh.name = name;
+    mesh.position.set(joint.x, 6.175, joint.z);
+    mesh.rotation.y = joint.yaw;
+    mesh.castShadow = mesh.receiveShadow = true;
+    root.add(mesh);
     return [geometry];
   });
 }

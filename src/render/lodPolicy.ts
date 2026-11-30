@@ -18,12 +18,17 @@ export function initialDistrictLods(low: boolean, prop: boolean, distance: numbe
 }
 const rank: Record<Lod, number> = { lod0: 0, lod1: 1, lod2: 2 };
 const bands: Lod[] = ['lod0', 'lod1', 'lod2'];
-export function pickLod(distance: number, previous?: Lod, policy: { lod1From: number; lod2From: number; hysteresis: number } = lodPolicy): Lod {
+export function pickLod(
+  distance: number,
+  previous?: Lod,
+  policy: { lod1From: number; lod2From: number; hysteresis: number } = lodPolicy,
+): Lod {
   const target: Lod = distance > policy.lod2From ? 'lod2' : distance > policy.lod1From ? 'lod1' : 'lod0';
   if (!previous || previous === target) return target;
   // Only leave the previous band once the distance is past its boundary by the hysteresis margin.
   const edges = [policy.lod1From, policy.lod2From];
-  if (rank[target] > rank[previous]) return distance > edges[rank[target] - 1] + policy.hysteresis ? target : bands[rank[target] - 1] === previous ? previous : target;
+  if (rank[target] > rank[previous])
+    return distance > edges[rank[target] - 1] + policy.hysteresis ? target : bands[rank[target] - 1] === previous ? previous : target;
   return distance < edges[rank[target]] - policy.hysteresis ? target : bands[rank[target] + 1] === previous ? previous : target;
 }
 /** Individually loaded models (vehicles, entity assets, interactables). Low tier keeps LOD1/LOD2 at 30 m. */
@@ -44,7 +49,14 @@ export const crowdLodPixels = { enter: 104, leave: 88 } as const;
  * the default low-tier zoom while a runner beside them kept LOD1 ("This type of Zombie looks strange and walks strange"). */
 export const crowdStandingLodHeight = 1.6;
 export function crowdLod(pixels: number, previous?: 'lod1' | 'lod2'): 'lod1' | 'lod2' {
-  return pixels > (previous === 'lod1' ? crowdLodPixels.leave : previous === 'lod2' ? crowdLodPixels.enter : (crowdLodPixels.enter + crowdLodPixels.leave) / 2) ? 'lod1' : 'lod2';
+  return pixels >
+    (previous === 'lod1'
+      ? crowdLodPixels.leave
+      : previous === 'lod2'
+        ? crowdLodPixels.enter
+        : (crowdLodPixels.enter + crowdLodPixels.leave) / 2)
+    ? 'lod1'
+    : 'lod2';
 }
 
 /** High-tier settled infected enter detailed pages inside 8 m; the 2 m exit margin prevents page churn. Low keeps its measured far pages. */
@@ -69,23 +81,53 @@ const phonePosePixels = 160;
 /** Ordinary locomotion/idle only: action telegraphs and reactions always update immediately. */
 function ordinaryCrowdPose(e: EntitySnapshot, tick: number): boolean {
   const b = e.infected;
-  return (e.archetype === 'infected.runner' || e.archetype === 'infected.sprinter')
-    && !!b && !b.legLost && !b.roar && !b.specialAttack && !e.infectionRise
-    && (!e.combat?.reaction || tick >= e.combat.reaction.until);
+  return (
+    (e.archetype === 'infected.runner' || e.archetype === 'infected.sprinter') &&
+    !!b &&
+    !b.legLost &&
+    !b.roar &&
+    !b.specialAttack &&
+    !e.infectionRise &&
+    (!e.combat?.reaction || tick >= e.combat.reaction.until)
+  );
 }
 export function isSimpleCrowdPose(e: EntitySnapshot, tick: number): boolean {
   const b = e.infected;
-  return ordinaryCrowdPose(e, tick) && !!b && (b.state === 'idle' || b.state === 'wander' || b.state === 'search' || b.state === 'attracted' || b.state === 'chase');
+  return (
+    ordinaryCrowdPose(e, tick) &&
+    !!b &&
+    (b.state === 'idle' || b.state === 'wander' || b.state === 'search' || b.state === 'attracted' || b.state === 'chase')
+  );
 }
 /** Ordinary attack clips may hold one short frame too; clip/stage changes always solve immediately. */
 export function canHoldCrowdPose(e: EntitySnapshot, tick: number): boolean {
-  return isSimpleCrowdPose(e, tick) || e.infected?.state === 'attack' && ordinaryCrowdPose(e, tick);
+  return isSimpleCrowdPose(e, tick) || (e.infected?.state === 'attack' && ordinaryCrowdPose(e, tick));
 }
 
 /** Small ordinary pedestrians use the same phone gait band; props and story/action poses stay procedural. */
-export function useBakedCivilianPose(e: EntitySnapshot, low: boolean, distant: boolean, pixels: number, distance: number, clip: string): boolean {
+export function useBakedCivilianPose(
+  e: EntitySnapshot,
+  low: boolean,
+  distant: boolean,
+  pixels: number,
+  distance: number,
+  clip: string,
+): boolean {
   const c = e.civilian;
-  return low && distant && pixels < phonePosePixels && distance > 2 && !!c && !c.story && !c.pet
-    && (c.state === 'calm' || c.state === 'flee' || c.state === 'alarmed')
-    && (clip === 'npc-walk' || clip === 'npc-walk-relaxed' || clip === 'run' || clip === 'civ-flee' || clip === 'idle' || clip === 'npc-look-around');
+  return (
+    low &&
+    distant &&
+    pixels < phonePosePixels &&
+    distance > 2 &&
+    !!c &&
+    !c.story &&
+    !c.pet &&
+    (c.state === 'calm' || c.state === 'flee' || c.state === 'alarmed') &&
+    (clip === 'npc-walk' ||
+      clip === 'npc-walk-relaxed' ||
+      clip === 'run' ||
+      clip === 'civ-flee' ||
+      clip === 'idle' ||
+      clip === 'npc-look-around')
+  );
 }

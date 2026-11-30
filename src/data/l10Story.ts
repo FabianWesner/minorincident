@@ -3,11 +3,18 @@ export const cureHangar = {
   centre: { x: 2707, z: 66 },
   entrance: { x: 2707, z: 53 },
   outside: { x: 2707, z: 43 },
-  min: { x: 2689.5, z: 53 }, max: { x: 2724.5, z: 79 },
-  terminal: { x: 2699, z: 66 }, canister: { x: 2705, z: 66 },
+  min: { x: 2689.5, z: 53 },
+  max: { x: 2724.5, z: 79 },
+  terminal: { x: 2699, z: 66 },
+  canister: { x: 2705, z: 66 },
 } as const;
 export function insideCureHangar(p: { x: number; z: number }, margin = 0): boolean {
-  return p.x >= cureHangar.min.x + margin && p.x <= cureHangar.max.x - margin && p.z >= cureHangar.min.z + margin && p.z <= cureHangar.max.z - margin;
+  return (
+    p.x >= cureHangar.min.x + margin &&
+    p.x <= cureHangar.max.x - margin &&
+    p.z >= cureHangar.min.z + margin &&
+    p.z <= cureHangar.max.z - margin
+  );
 }
 /** These fences have a courier-width opening; the stalker's authored route goes around the long end. */
 export const cureEscapeGaps = [
@@ -22,9 +29,16 @@ export const cureEscapeGaps = [
 export const cureRackCapacity = 32;
 /** Exact line IDs from docs/design/story-script.md. Durations are active simulation ticks. */
 export const cureHangarConversation = [
-  ['L10.voss-intro', 180], ['L10.voss-sample', 360], ['L10.courier-carried', 120],
-  ['L10.voss-cure', 180], ['L10.voss-delivery', 420], ['L10.ruiz', 300],
-  ['L10.voss-prototype', 180], ['L10.sam-coming', 120], ['L10.voss-stay', 180], ['L10.sam-delivery', 180],
+  ['L10.voss-intro', 180],
+  ['L10.voss-sample', 360],
+  ['L10.courier-carried', 120],
+  ['L10.voss-cure', 180],
+  ['L10.voss-delivery', 420],
+  ['L10.ruiz', 300],
+  ['L10.voss-prototype', 180],
+  ['L10.sam-coming', 120],
+  ['L10.voss-stay', 180],
+  ['L10.sam-delivery', 180],
 ] as const;
 
 /** Optional porch find in the dead R2 house; never an objective or weapon slot. */

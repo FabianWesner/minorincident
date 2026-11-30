@@ -13,11 +13,15 @@ export async function prefetchLevel(level: string, concurrency = 4, quality: 'hi
       const worker = new Worker(new URL('./prefetch.worker.ts', import.meta.url), { type: 'module' });
       try {
         await new Promise<void>((resolve, reject) => {
-          worker.onmessage = ({ data }: MessageEvent<{ ok: boolean }>) => data.ok ? resolve() : reject(new Error('Prefetch failed'));
+          worker.onmessage = ({ data }: MessageEvent<{ ok: boolean }>) => (data.ok ? resolve() : reject(new Error('Prefetch failed')));
           worker.onerror = error => reject(error);
           worker.postMessage({ level, concurrency, quality });
         });
-      } finally { worker.terminate(); }
+      } finally {
+        worker.terminate();
+      }
     } else await prefetchLevelAssets(level, concurrency, quality);
-  } catch { started.delete(key); /* best effort: allow another attempt after failure */ }
+  } catch {
+    started.delete(key); /* best effort: allow another attempt after failure */
+  }
 }

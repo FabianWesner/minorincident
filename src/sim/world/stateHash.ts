@@ -5,10 +5,31 @@ import type { GameStateSnapshot } from './types';
 export function canonicalJson(value: unknown): string {
   if (typeof value === 'number') return JSON.stringify(Math.round(value * 1e4) / 1e4);
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  if (value && typeof value === 'object') return `{${Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(',')}}`;
+  if (value && typeof value === 'object')
+    return `{${Object.entries(value)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`)
+      .join(',')}}`;
   return JSON.stringify(value);
 }
 export function stateHash(state: GameStateSnapshot): string {
   const { tick, seed, scenario, entities, mission, progression, rng } = state;
-  return fnv1a(canonicalJson({ tick, seed, scenario, entities, mission, progression, rng, ...(state.destruction ? { destruction: state.destruction } : {}), ...(state.controls ? { controls: state.controls } : {}), ...(state.combat ? { combat: state.combat } : {}), ...(state.interactions ? { interactions: state.interactions } : {}), ...(state.props?.length ? { props: state.props } : {}) })).toString(16).padStart(8, '0');
+  return fnv1a(
+    canonicalJson({
+      tick,
+      seed,
+      scenario,
+      entities,
+      mission,
+      progression,
+      rng,
+      ...(state.destruction ? { destruction: state.destruction } : {}),
+      ...(state.controls ? { controls: state.controls } : {}),
+      ...(state.combat ? { combat: state.combat } : {}),
+      ...(state.interactions ? { interactions: state.interactions } : {}),
+      ...(state.props?.length ? { props: state.props } : {}),
+    }),
+  )
+    .toString(16)
+    .padStart(8, '0');
 }

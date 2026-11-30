@@ -5,7 +5,10 @@ import type { Point } from '../districts/types';
  * Risk anchors are encounter opportunities, not mandatory impacts; detours remain open.
  * All intended ground is flat (0 degrees), including off-road connections and chunk seams. */
 export const crossing = authored as {
-  extent: Point; chunkSize: number; start: Point; outskirts: Point;
+  extent: Point;
+  chunkSize: number;
+  start: Point;
+  outskirts: Point;
   routes: { id: string; surface: 'asphalt' | 'gravel'; width: number; points: Point[]; risks: Point[]; detour: Point[] }[];
   viewpoints: { id: string; from: Point; to: Point }[];
 };

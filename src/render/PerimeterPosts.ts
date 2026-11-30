@@ -16,20 +16,28 @@ export function batchPerimeterPosts(points: readonly PerimeterBox[], geometry: B
   const cells = new Map<string, PerimeterBox[]>();
   for (const point of points) {
     const key = `${Math.floor(point[0] / perimeterCellSize)}:${Math.floor(point[2] / perimeterCellSize)}`;
-    let cell = cells.get(key); if (!cell) { cell = []; cells.set(key, cell); }
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = [];
+      cells.set(key, cell);
+    }
     cell.push(point);
   }
   const matrix = new Matrix4();
   if (material instanceof PaletteMaterial) material.userData.batchFeatures = 'perimeter-posts';
   return [...cells.values()].map(cell => {
     const mesh = new InstancedMesh(geometry, material, cell.length);
-    mesh.name = 'perimeter-posts'; mesh.castShadow = false; mesh.receiveShadow = true;
+    mesh.name = 'perimeter-posts';
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
     cell.forEach((point, i) => mesh.setMatrixAt(i, matrix.makeScale(...(point[3] ?? [1, 1, 1])).setPosition(point[0], point[1], point[2])));
     if (material instanceof PaletteMaterial) {
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(cell.length * 3).fill(1), 3);
       staticInstanceAttributes(mesh);
     }
-    mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    mesh.matrixAutoUpdate = false;
     return mesh;
   });
 }

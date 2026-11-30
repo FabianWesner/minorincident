@@ -7,4 +7,10 @@ export const photoSpots = {
   street: { position: [14, 12, 18], target: [0, 0.4, -2] },
   'shadow-probe': { position: [-3, 9, 7], target: [-5, 0, -5] },
 } satisfies Record<string, { position: [number, number, number]; target: [number, number, number] }>;
-export const infectedPositions: [number, number][] = [[-3, 1], [2, -3], [3.5, 0.5], [-2, -2], [1, 3]];
+export const infectedPositions: [number, number][] = [
+  [-3, 1],
+  [2, -3],
+  [3.5, 0.5],
+  [-2, -2],
+  [1, 3],
+];

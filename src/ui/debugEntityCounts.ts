@@ -6,6 +6,6 @@ export function debugEntityCounts(entities: readonly EntitySnapshot[]) {
     pedestrians: entities.filter(e => e.civilian && e.health.current > 0 && !e.infected).length,
     alive: entities.filter(e => e.infected && e.health.current > 0 && e.infected.recoverAt < 0).length,
     downed: entities.filter(e => e.infected && e.health.current <= 0 && e.infected.recoverAt >= 0 && !e.corpse).length,
-    corpses: entities.filter(e => e.corpse || e.infected && e.health.current <= 0 && e.infected.recoverAt < 0).length,
+    corpses: entities.filter(e => e.corpse || (e.infected && e.health.current <= 0 && e.infected.recoverAt < 0)).length,
   };
 }

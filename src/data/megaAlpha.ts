@@ -11,7 +11,9 @@ export const megaAlpha = {
   asset: 'inf.mega-alpha',
   /** Fast enough to keep pace with a nominal uninjured run; terrain gaps create the escape window. */
   cruiseFactor: 1.2,
-  get cruiseMs(): number { return survivor.speed * this.cruiseFactor; },
+  get cruiseMs(): number {
+    return survivor.speed * this.cruiseFactor;
+  },
   /** E32-AC12: ten direct rockets, independent of stock Alpha resistance/upgrades. */
   hp: 3000,
   /** PO 2026-11-12: "Make it so I can hurt it, but it recovers very fast, so I cannot kill it." Before the cure, conventional hits
@@ -19,12 +21,12 @@ export const megaAlpha = {
    * PO 2026-11-20: "every additional hit takes less damage, so I can never kill it" (no drop to 1/3, then a "magic" heal):
    * each hit is scaled by headroom² (headroom = how far health is above the floor, 0..1), so the bar approaches the floor
    * but never reaches it; regeneration is unchanged. */
-  conventionalFloor: .5,
+  conventionalFloor: 0.5,
   /** Regeneration before the cure: starts this many ticks after the last hit, heals this share of max HP per second. */
   regenDelayTicks: 60,
-  regenPerSecond: .12,
-  directRocketFraction: .1,
-  splashRocketFraction: .025,
+  regenPerSecond: 0.12,
+  directRocketFraction: 0.1,
+  splashRocketFraction: 0.025,
   staggerTicks: 30,
   staggerCooldownTicks: 120,
   recoveryTicks: 72,

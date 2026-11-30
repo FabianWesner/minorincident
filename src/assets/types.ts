@@ -1,9 +1,12 @@
 import type { PaletteToken } from '../data/palette';
 export const statuses = ['placeholder', 'reference', 'upscaled', 'scripted', 'modeled', 'integrated', 'final'] as const;
-export type AssetStatus = typeof statuses[number];
+export type AssetStatus = (typeof statuses)[number];
 export type AssetQuality = 'high' | 'low' | 'lod0' | 'lod1' | 'lod2';
 /** Fit of one accessory family on one base rig: scale about the head node, then translate (glTF Y-up head-node space, base source metres). */
-export interface AccessoryFit { scale: [number, number, number]; offset: [number, number, number] }
+export interface AccessoryFit {
+  scale: [number, number, number];
+  offset: [number, number, number];
+}
 export interface AccessoryDef {
   slot: 'hat' | 'hair';
   attach: 'head';
@@ -20,7 +23,11 @@ export interface AssetDef {
   /** Optional lower-resolution atlas image for one shared textured-figure map. */
   textureAtlasLow?: string;
   /** Runtime leaf crowns in asset-local Y-up metres; layouts export these as foliage empties. */
-  foliage?: { colors: [string, string]; tokens?: [PaletteToken, PaletteToken]; crowns: { position: [number, number, number]; radius: [number, number, number] }[] };
+  foliage?: {
+    colors: [string, string];
+    tokens?: [PaletteToken, PaletteToken];
+    crowns: { position: [number, number, number]; radius: [number, number, number] }[];
+  };
   /** E06 code icons and category-specific fallbacks use the same manifest/status gates. */
   icon?: string;
   /** Transparent ground decal image; no GLB or LOD is needed for its two-triangle quad. */
@@ -42,7 +49,7 @@ export interface AssetDef {
   /** Implementation of a non-model presentation without a shipped image. */
   presentationSource?: string;
   /** District code placeholder palette and collision ownership. */
-  world?: { token: import("../data/palette").PaletteToken; solid: boolean };
+  world?: { token: import('../data/palette').PaletteToken; solid: boolean };
   category: 'vehicle' | 'character' | 'infected' | 'weapon' | 'prop' | 'building' | 'tile' | 'fx' | 'ui' | 'accessory';
   /** Crowd accessory (hat or hair piece) parented to a base rig's head node; see assets/<id>/notes.md. */
   accessory?: AccessoryDef;
@@ -81,14 +88,14 @@ export interface AssetDef {
   /** LOD0 cap for authored decay exports; base hero meshes retain their own budget. */
   decayTriangleBudget?: number;
   /** Stricter delivery limits for damage siblings; unset fields inherit the integrated base budget. */
-  decayBudget?: Partial<AssetDef["budget"]>;
+  decayBudget?: Partial<AssetDef['budget']>;
   /** Ruin variants may be shorter (collapsed tower/cupola); footprint axes stay on the base value. */
   decayDimensions?: Partial<{ x: number; y: number; z: number }>;
   /** Limits for a particular damage recipe; other shipped variants keep their budgets. */
-  decayBudgets?: Record<string, Partial<AssetDef["budget"]>>;
+  decayBudgets?: Record<string, Partial<AssetDef['budget']>>;
   decayAuthoredLodTriangles?: { lod1: number; lod2: number };
   /** A variant that removes parts (the unarmed APC has no turret/gun/muzzle) declares its own node contract. */
-  decayNodes?: Record<string, Partial<Pick<AssetDef, "requiredNodes" | "animatedNodes" | "sockets">>>;
+  decayNodes?: Record<string, Partial<Pick<AssetDef, 'requiredNodes' | 'animatedNodes' | 'sockets'>>>;
   decayVariants: string[];
 }
 export function atLeast(status: AssetStatus, minimum: AssetStatus): boolean {

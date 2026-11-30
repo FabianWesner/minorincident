@@ -1,6 +1,13 @@
 /** World-ground vectors use X/Z (metres), matching the simulation's coordinate system. */
-export interface Vec2 { x: number; z: number }
-export interface Button { down: boolean; held: boolean; up: boolean }
+export interface Vec2 {
+  x: number;
+  z: number;
+}
+export interface Button {
+  down: boolean;
+  held: boolean;
+  up: boolean;
+}
 export type Scheme = 'mouse-only' | 'mouse-keyboard' | 'keyboard' | 'touch';
 /** One logical frame per fixed tick. Pulses may have both down and up in the same tick. */
 export interface InputFrame {
@@ -69,7 +76,12 @@ export interface InputFrame {
   pause: boolean;
 }
 export const emptyInput = (): InputFrame => ({
-  move: { x: 0, z: 0 }, aim: null, aimSource: null,
-  left: { down: false, held: false, up: false }, right: { down: false, held: false, up: false },
-  selector: 0, interact: false, pause: false,
+  move: { x: 0, z: 0 },
+  aim: null,
+  aimSource: null,
+  left: { down: false, held: false, up: false },
+  right: { down: false, held: false, up: false },
+  selector: 0,
+  interact: false,
+  pause: false,
 });

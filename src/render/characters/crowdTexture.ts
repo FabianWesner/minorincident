@@ -3,7 +3,12 @@ import type { TextureNode } from 'three/webgpu';
 
 /** Shared shader graphs bind each living or frozen page's own atlas before drawing.
  * Keep live resources outside serializable geometry metadata. */
-export interface CrowdSurfaceBinding { bind(): void; textures: Texture[]; pose?: Texture; bindRow?: number }
+export interface CrowdSurfaceBinding {
+  bind(): void;
+  textures: Texture[];
+  pose?: Texture;
+  bindRow?: number;
+}
 export const crowdSurfaceBindings = new WeakMap<BufferGeometry, CrowdSurfaceBinding>();
 
 /** Shader graphs may be shared, while each render object owns its texture
@@ -19,7 +24,6 @@ export function crowdTextureForDraw<T extends TextureNode>(node: T, pose = false
 
 /** A crowd draws one opaque atlas. All of its source parts must share that map. */
 export function crowdTexture(root: Object3D): Texture | undefined {
-
   let atlas: Texture | undefined;
   root.traverse(node => {
     if (!(node instanceof Mesh)) return;

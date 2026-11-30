@@ -12,26 +12,31 @@ export class CrowdVisibility {
   private lodCamera?: Camera;
   private height = 900;
   begin(camera?: Camera, height = 900, lodCamera = camera): void {
-    this.camera = camera; this.lodCamera = lodCamera; this.height = height;
+    this.camera = camera;
+    this.lodCamera = lodCamera;
+    this.height = height;
     if (camera) this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   }
   pixels(x: number, y: number, z: number, height: number): number {
     if (!this.lodCamera) return 200;
     this.point.set(x, y, z).applyMatrix4(this.lodCamera.matrixWorldInverse);
-    return height * this.lodCamera.projectionMatrix.elements[5] * this.height / (2 * Math.max(.1, -this.point.z));
+    return (height * this.lodCamera.projectionMatrix.elements[5] * this.height) / (2 * Math.max(0.1, -this.point.z));
   }
   /** Animation detail follows the pixels actually drawn, including wide inspection cameras. */
   renderPixels(x: number, y: number, z: number, height: number): number {
     if (!this.camera) return 200;
     this.point.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
-    return height * this.camera.projectionMatrix.elements[5] * this.height / (2 * Math.max(.1, -this.point.z));
+    return (height * this.camera.projectionMatrix.elements[5] * this.height) / (2 * Math.max(0.1, -this.point.z));
   }
   visible(x: number, y: number, z: number, radius: number): boolean {
-    this.bounds.center.set(x, y, z); this.bounds.radius = radius;
+    this.bounds.center.set(x, y, z);
+    this.bounds.radius = radius;
     return !this.camera || this.frustum.intersectsSphere(this.bounds);
   }
   lod(id: number, pixels: number): 'lod1' | 'lod2' {
-    const band = crowdLod(pixels, this.bands.get(id)); this.bands.set(id, band); return band;
+    const band = crowdLod(pixels, this.bands.get(id));
+    this.bands.set(id, band);
+    return band;
   }
   /** Close figures drawn with the full model this frame (picked by the owner), and the models whose LOD0 is loaded. */
   readonly heroes = new Set<number>();

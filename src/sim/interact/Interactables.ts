@@ -5,22 +5,57 @@ import type { SimWorld } from '../world/SimWorld';
 import type { NavGrid } from '../world/NavGrid';
 import type { CoverWall } from '../combat/HitQuery';
 
-export const deviceKinds = ['barricade', 'door', 'gate', 'generator', 'breaker', 'switch', 'lever', 'valve', 'button', 'radio', 'rescue', 'car-door'] as const;
-export type DeviceKind = typeof deviceKinds[number];
+export const deviceKinds = [
+  'barricade',
+  'door',
+  'gate',
+  'generator',
+  'breaker',
+  'switch',
+  'lever',
+  'valve',
+  'button',
+  'radio',
+  'rescue',
+  'car-door',
+] as const;
+export type DeviceKind = (typeof deviceKinds)[number];
 export const isDoor = (kind: DeviceKind) => kind === 'door' || kind === 'gate' || kind === 'car-door';
 /** Serialized interaction component. Door cycles re-arm on exit or a fresh explicit press. */
 export interface Interactable {
-  kind: DeviceKind; radius: number; holdTime: number; instant: boolean; interruptOnDamage: boolean;
-  progress: number; completed: boolean; enabled: boolean; hint: string; label: string;
-  key: string | null; requires: string[]; open: boolean; barricaded: boolean;
-  fuel: number; powered: boolean; interruptedAt: number; cycle: number;
+  kind: DeviceKind;
+  radius: number;
+  holdTime: number;
+  instant: boolean;
+  interruptOnDamage: boolean;
+  progress: number;
+  completed: boolean;
+  enabled: boolean;
+  hint: string;
+  label: string;
+  key: string | null;
+  requires: string[];
+  open: boolean;
+  barricaded: boolean;
+  fuel: number;
+  powered: boolean;
+  interruptedAt: number;
+  cycle: number;
   /** Authored circuit operated by this device; fixed-tick light state owns its response. */
   powerGroup?: string;
 }
 export interface DeviceOptions {
   powerGroup?: string;
-  radius?: number; holdTime?: number; instant?: boolean; interruptOnDamage?: boolean;
-  key?: string; requires?: string[]; fuel?: number; label?: string; halfX?: number; halfZ?: number;
+  radius?: number;
+  holdTime?: number;
+  instant?: boolean;
+  interruptOnDamage?: boolean;
+  key?: string;
+  requires?: string[];
+  fuel?: number;
+  label?: string;
+  halfX?: number;
+  halfZ?: number;
 }
 /** Level-owned device logic and removable collider/nav integration; no renderer dependencies. */
 export class Interactables {
@@ -31,35 +66,75 @@ export class Interactables {
   private readonly blockers = new Map<number, { wall: CoverWall; handle: number }>();
   private interactHeld = false;
   constructor(private readonly world: SimWorld) {
-    world.events.on('player.damaged', (e) => {
+    world.events.on('player.damaged', e => {
       if (e.type !== 'player.damaged' || e.amount <= 0) return;
       const c = this.activeId === null ? null : world.entities.get(this.activeId)?.interactable;
       if (c?.interruptOnDamage && !c.completed) {
-        c.progress = Math.floor((c.progress + 1e-9) * 4) / 4; c.interruptedAt = world.tick;
+        c.progress = Math.floor((c.progress + 1e-9) * 4) / 4;
+        c.interruptedAt = world.tick;
         world.events.emit({ type: 'interact.interrupted', tick: world.tick, id: this.activeId!, progress: c.progress });
       }
     });
   }
   spawn(kind: DeviceKind, pos: Vec2, opts: DeviceOptions = {}): number {
-    if (!deviceKinds.includes(kind) || ![pos.x, pos.z, opts.radius ?? 1.5, opts.holdTime ?? .6, opts.fuel ?? 0, opts.halfX ?? .5, opts.halfZ ?? .15].every(Number.isFinite)
-      || (opts.radius ?? 1.5) <= 0 || (opts.holdTime ?? .6) <= 0 || (opts.fuel ?? 0) < 0 || (opts.halfX ?? .5) <= 0 || (opts.halfZ ?? .15) <= 0) throw new RangeError('Invalid device');
-    const entity = this.world.entities.create({ kind: 'device', archetype: `device.${kind}`, faction: 'environment', transform: { ...pos, y: .7, yaw: 0 }, health: { current: 100, max: 100 },
-      interactable: { kind, radius: opts.radius ?? 1.5, holdTime: opts.holdTime ?? (kind === 'generator' ? 3 : .6), instant: opts.instant ?? true, interruptOnDamage: opts.interruptOnDamage ?? true,
-        progress: 0, completed: false, enabled: true, hint: '', label: opts.label ?? kind, key: opts.key ?? null, requires: opts.requires ?? [], open: false, barricaded: false, fuel: opts.fuel ?? 0, powered: false, interruptedAt: -1, cycle: 0, ...(opts.powerGroup ? { powerGroup: opts.powerGroup } : {}) } });
+    if (
+      !deviceKinds.includes(kind) ||
+      ![pos.x, pos.z, opts.radius ?? 1.5, opts.holdTime ?? 0.6, opts.fuel ?? 0, opts.halfX ?? 0.5, opts.halfZ ?? 0.15].every(
+        Number.isFinite,
+      ) ||
+      (opts.radius ?? 1.5) <= 0 ||
+      (opts.holdTime ?? 0.6) <= 0 ||
+      (opts.fuel ?? 0) < 0 ||
+      (opts.halfX ?? 0.5) <= 0 ||
+      (opts.halfZ ?? 0.15) <= 0
+    )
+      throw new RangeError('Invalid device');
+    const entity = this.world.entities.create({
+      kind: 'device',
+      archetype: `device.${kind}`,
+      faction: 'environment',
+      transform: { ...pos, y: 0.7, yaw: 0 },
+      health: { current: 100, max: 100 },
+      interactable: {
+        kind,
+        radius: opts.radius ?? 1.5,
+        holdTime: opts.holdTime ?? (kind === 'generator' ? 3 : 0.6),
+        instant: opts.instant ?? true,
+        interruptOnDamage: opts.interruptOnDamage ?? true,
+        progress: 0,
+        completed: false,
+        enabled: true,
+        hint: '',
+        label: opts.label ?? kind,
+        key: opts.key ?? null,
+        requires: opts.requires ?? [],
+        open: false,
+        barricaded: false,
+        fuel: opts.fuel ?? 0,
+        powered: false,
+        interruptedAt: -1,
+        cycle: 0,
+        ...(opts.powerGroup ? { powerGroup: opts.powerGroup } : {}),
+      },
+    });
     this.world.spatial.set(entity.id, pos.x, pos.z);
-    if (isDoor(kind)) this.block(entity.id, { ...pos, y: .7, halfX: opts.halfX ?? .5, halfY: .7, halfZ: opts.halfZ ?? .15 });
+    if (isDoor(kind)) this.block(entity.id, { ...pos, y: 0.7, halfX: opts.halfX ?? 0.5, halfY: 0.7, halfZ: opts.halfZ ?? 0.15 });
     return entity.id;
   }
   /** Inventory survives player respawn and is cleared by scenario unload. */
   giveItem(id: string): void {
-    const p = this.world.entities.get(1)!; p.inventory ??= [];
+    const p = this.world.entities.get(1)!;
+    p.inventory ??= [];
     if (!p.inventory.includes(id)) p.inventory.push(id);
   }
   refuel(id: number, seconds: number): void {
     const c = this.world.entities.get(id)?.interactable;
     if (c?.kind !== 'generator' || !Number.isFinite(seconds) || seconds <= 0) throw new RangeError('Invalid refuel');
     c.fuel += seconds;
-    if (!c.powered) { c.completed = false; c.progress = 0; }
+    if (!c.powered) {
+      c.completed = false;
+      c.progress = 0;
+    }
   }
   /** E26 hook: a barricaded door cannot open until the brace is removed. */
   barricade(id: number, on: boolean): void {
@@ -72,13 +147,20 @@ export class Interactables {
     this.authoredWalls.set(id, wall);
     if (this.blockers.has(id)) return;
     const handle = this.world.physics.addBlocker(wall);
-    this.blockers.set(id, { wall, handle }); this.walls.push(wall); this.world.combat?.query.invalidate();
+    this.blockers.set(id, { wall, handle });
+    this.walls.push(wall);
+    this.world.combat?.query.invalidate();
     this.nav?.block(id, wall);
     this.world.events.emit({ type: 'world.blocker.changed', tick: this.world.tick, id, blocked: true, wall });
   }
   unblock(id: number): void {
-    const b = this.blockers.get(id); if (!b) return;
-    this.world.physics.removeBlocker(b.handle); this.walls.splice(this.walls.indexOf(b.wall), 1); this.blockers.delete(id); this.nav?.unblock(id); this.world.combat?.query.invalidate();
+    const b = this.blockers.get(id);
+    if (!b) return;
+    this.world.physics.removeBlocker(b.handle);
+    this.walls.splice(this.walls.indexOf(b.wall), 1);
+    this.blockers.delete(id);
+    this.nav?.unblock(id);
+    this.world.combat?.query.invalidate();
     this.world.events.emit({ type: 'world.blocker.changed', tick: this.world.tick, id, blocked: false, wall: b.wall });
   }
   /** E12 checkpoints and tier rebuilds reconcile collider/nav state with restored components. */
@@ -87,24 +169,37 @@ export class Interactables {
       if (!worldReset) this.unblock(id);
       else this.nav?.unblock(id);
     }
-    this.blockers.clear(); this.walls.length = 0; this.nav = nav;
+    this.blockers.clear();
+    this.walls.length = 0;
+    this.nav = nav;
     for (const [id, wall] of this.authoredWalls) {
       const entity = this.world.entities.get(id);
-      if (entity && entity.health.current > 0 && !entity.interactable?.open && !entity.destructible?.broken && !entity.destructible?.rammed) this.block(id, wall);
+      if (entity && entity.health.current > 0 && !entity.interactable?.open && !entity.destructible?.broken && !entity.destructible?.rammed)
+        this.block(id, wall);
     }
   }
   private complete(id: number): void {
-    const entity = this.world.entities.get(id)!, c = entity.interactable!;
+    const entity = this.world.entities.get(id)!,
+      c = entity.interactable!;
     if (isDoor(c.kind) && c.open && this.world.npcs) {
-      const wall = this.doorWalls.get(id) ?? this.authoredWalls.get(id)!, p = this.world.entities.get(1)!.transform;
+      const wall = this.doorWalls.get(id) ?? this.authoredWalls.get(id)!,
+        p = this.world.entities.get(1)!.transform;
       const inside = wall.halfX >= wall.halfZ ? { x: entity.transform.x, z: p.z } : { x: p.x, z: entity.transform.z };
-      if (!this.world.npcs.companion.insideBeforeClosing(entity.transform, inside, Math.min(wall.halfX, wall.halfZ))) { c.hint = 'Waiting for companion'; return; }
+      if (!this.world.npcs.companion.insideBeforeClosing(entity.transform, inside, Math.min(wall.halfX, wall.halfZ))) {
+        c.hint = 'Waiting for companion';
+        return;
+      }
     }
-    c.completed = true; c.progress = 1; c.hint = '';
+    c.completed = true;
+    c.progress = 1;
+    c.hint = '';
     if (isDoor(c.kind)) {
       c.open = !c.open;
-      if (c.open) { const b = this.blockers.get(id); if (b) this.doorWalls.set(id, b.wall); this.unblock(id); }
-      else this.block(id, this.doorWalls.get(id)!);
+      if (c.open) {
+        const b = this.blockers.get(id);
+        if (b) this.doorWalls.set(id, b.wall);
+        this.unblock(id);
+      } else this.block(id, this.doorWalls.get(id)!);
     } else if (c.kind === 'generator') c.powered = true;
     else c.powered = !c.powered;
     this.world.events.emit({ type: 'interact.completed', tick: this.world.tick, id, kind: c.kind, cycle: c.cycle });
@@ -114,10 +209,20 @@ export class Interactables {
     const pressed = input.interact && !this.interactHeld;
     this.interactHeld = input.interact;
     const p = this.world.entities.get(1)!;
-    let nearest = Infinity; this.activeId = null;
+    let nearest = Infinity;
+    this.activeId = null;
     for (const e of this.world.entities.iterate()) {
-      const c = e.interactable; if (!c) continue;
-      if (c.powered && c.kind === 'generator') { c.fuel = Math.max(0, c.fuel - 1 / 60); if (c.fuel <= 1e-9) { c.fuel = 0; c.powered = false; c.completed = false; c.progress = 0; } }
+      const c = e.interactable;
+      if (!c) continue;
+      if (c.powered && c.kind === 'generator') {
+        c.fuel = Math.max(0, c.fuel - 1 / 60);
+        if (c.fuel <= 1e-9) {
+          c.fuel = 0;
+          c.powered = false;
+          c.completed = false;
+          c.progress = 0;
+        }
+      }
       const wall = e.archetype === 'device.l10-roadblock' ? this.authoredWalls.get(e.id) : undefined;
       // A long roadblock can be opened from any point along its face, so the
       // player need not cross traffic to reach a tiny central interaction ring.
@@ -126,14 +231,46 @@ export class Interactables {
       const distance = dx ** 2 + dz ** 2;
       // A small yard may have no room to leave the ring. A new press must always
       // permit another toggle; staying nearby or holding E must not repeat it.
-      if (c.completed && isDoor(c.kind) && (distance > c.radius ** 2 || (c.instant && pressed))) { c.completed = false; c.progress = 0; c.cycle++; }
-      if (this.world.vehicles?.active == null && p.health.current > 0 && c.enabled && !c.completed && distance <= c.radius ** 2 && distance < nearest) { nearest = distance; this.activeId = e.id; }
+      if (c.completed && isDoor(c.kind) && (distance > c.radius ** 2 || (c.instant && pressed))) {
+        c.completed = false;
+        c.progress = 0;
+        c.cycle++;
+      }
+      if (
+        this.world.vehicles?.active == null &&
+        p.health.current > 0 &&
+        c.enabled &&
+        !c.completed &&
+        distance <= c.radius ** 2 &&
+        distance < nearest
+      ) {
+        nearest = distance;
+        this.activeId = e.id;
+      }
     }
     for (const e of this.world.entities.iterate()) {
-      const c = e.interactable; if (!c || c.completed) continue;
-      if (e.id !== this.activeId) { c.progress = Math.max(0, c.progress - 2 / (c.holdTime * 60)); continue; }
-      if ((!c.instant || c.kind === 'barricade') && (Math.hypot(input.move.x, input.move.z) > .05 || Math.hypot(p.survivor?.velocity.x ?? 0, p.survivor?.velocity.z ?? 0) > .1)) { c.progress = Math.max(0, c.progress - 2 / (c.holdTime * 60)); continue; }
-      c.hint = c.barricaded ? 'barricaded' : c.key && !p.inventory?.includes(c.key) ? 'locked' : c.requires.some(id => !p.inventory?.includes(id)) ? 'missing item' : c.kind === 'generator' && c.fuel <= 0 ? 'fuel' : '';
+      const c = e.interactable;
+      if (!c || c.completed) continue;
+      if (e.id !== this.activeId) {
+        c.progress = Math.max(0, c.progress - 2 / (c.holdTime * 60));
+        continue;
+      }
+      if (
+        (!c.instant || c.kind === 'barricade') &&
+        (Math.hypot(input.move.x, input.move.z) > 0.05 || Math.hypot(p.survivor?.velocity.x ?? 0, p.survivor?.velocity.z ?? 0) > 0.1)
+      ) {
+        c.progress = Math.max(0, c.progress - 2 / (c.holdTime * 60));
+        continue;
+      }
+      c.hint = c.barricaded
+        ? 'barricaded'
+        : c.key && !p.inventory?.includes(c.key)
+          ? 'locked'
+          : c.requires.some(id => !p.inventory?.includes(id))
+            ? 'missing item'
+            : c.kind === 'generator' && c.fuel <= 0
+              ? 'fuel'
+              : '';
       if (c.hint || c.interruptedAt === this.world.tick) continue;
       c.progress = input.interact && c.instant ? 1 : Math.min(1, c.progress + 1 / (c.holdTime * 60));
       if (c.progress >= 1 - 1e-9) this.complete(e.id);

@@ -20,7 +20,11 @@ export class CrowdPosePalette {
   private readonly scale = new Vector3();
   private readonly previousScale = new Vector3();
   private readonly states = new Map<number, { clip: string; frame: number; row: number; weight: number; started: number; seen: number }>();
-  constructor(readonly clip: CrowdClip, private readonly capacity: number, readonly seconds = .2) {
+  constructor(
+    readonly clip: CrowdClip,
+    private readonly capacity: number,
+    readonly seconds = 0.2,
+  ) {
     this.width = clip.parts.length * 16;
     // one extra row holds the inverse binds; the shader multiplies joint·bind⁻¹ per influence,
     // so CPU rows and uploads stay exactly the rigid ones (a CPU premultiply cost +2.7 ms p95 on the 4x phone proxy).
@@ -34,7 +38,10 @@ export class CrowdPosePalette {
   }
   sample(id: number, clip: string, frame: number, time: number): [number, number] {
     let state = this.states.get(id);
-    if (state && (time < state.seen || time - state.seen > .5)) { this.states.delete(id); state = undefined; }
+    if (state && (time < state.seen || time - state.seen > 0.5)) {
+      this.states.delete(id);
+      state = undefined;
+    }
     if (!state) {
       if (this.states.size >= this.capacity) {
         const oldest = [...this.states].sort((a, b) => a[1].seen - b[1].seen)[0];
@@ -49,18 +56,29 @@ export class CrowdPosePalette {
       this.states.set(id, state);
     } else if (state.clip !== clip) {
       const offset = state.row * this.width;
-      const low = Math.floor(state.frame), alpha = state.frame - low, from = low * this.width, to = Math.ceil(state.frame) * this.width;
-      for (let i = 0; i < this.width; i++) this.rows[offset + i] = (this.rows[from + i] * (1 - alpha) + this.rows[to + i] * alpha) * state.weight + this.rows[offset + i] * (1 - state.weight);
+      const low = Math.floor(state.frame),
+        alpha = state.frame - low,
+        from = low * this.width,
+        to = Math.ceil(state.frame) * this.width;
+      for (let i = 0; i < this.width; i++)
+        this.rows[offset + i] =
+          (this.rows[from + i] * (1 - alpha) + this.rows[to + i] * alpha) * state.weight + this.rows[offset + i] * (1 - state.weight);
       // clipTexture owns its upload buffer; update only on clip changes.
       this.dirty(state.row);
-      state.clip = clip; state.started = time; state.weight = 0;
+      state.clip = clip;
+      state.started = time;
+      state.weight = 0;
     } else state.weight = Math.min(1, Math.max(0, (time - state.started) / this.seconds));
-    state.frame = frame; state.seen = time;
+    state.frame = frame;
+    state.seen = time;
     return [state.row, state.weight];
   }
   /** Frame bounds are shared by every component in a pose row. */
   private copyFrame(frame: number, offset: number): void {
-    const low = Math.floor(frame), alpha = frame - low, from = low * this.width, to = Math.ceil(frame) * this.width;
+    const low = Math.floor(frame),
+      alpha = frame - low,
+      from = low * this.width,
+      to = Math.ceil(frame) * this.width;
     // A second layer (weapon/hand pose) often corrects the row just written by
     // locomotion. Integer rows already contain the exact float32 pose.
     if (alpha === 0) {
@@ -70,11 +88,16 @@ export class CrowdPosePalette {
     for (let i = 0; i < this.width; i++) this.rows[offset + i] = this.rows[from + i] * (1 - alpha) + this.rows[to + i] * alpha;
   }
   private component(frame: number, component: number): number {
-    const low = Math.floor(frame), alpha = frame - low;
+    const low = Math.floor(frame),
+      alpha = frame - low;
     return this.rows[low * this.width + component] * (1 - alpha) + this.rows[Math.ceil(frame) * this.width + component] * alpha;
   }
   /** Keep the last displayed pose authoritative while a phone figure holds its world transform. */
-  reuse(id: number, frame: number): void { const state = this.states.get(id)!; state.frame = frame; state.weight = 1; }
+  reuse(id: number, frame: number): void {
+    const state = this.states.get(id)!;
+    state.frame = frame;
+    state.weight = 1;
+  }
   /** Per-instance contact correction in the same GPU draw. Settled poses keep
    * using the immutable atlas; only moving figures upload a corrected row. */
   correct(id: number, frame: number, outgoing: number, weight: number, correct: (pose: Float32Array) => void, blendAfter = false): number {
@@ -82,23 +105,33 @@ export class CrowdPosePalette {
     const pose = this.rows.subarray(row * this.width, (row + 1) * this.width);
     this.copyFrame(frame, row * this.width);
     if (blendAfter) correct(pose);
-    if (weight < 1) for (let i = 0; i < this.width; i += 16) {
-      // Matrix lerp collapses a part at opposing rotations. Blend TRS so an
-      // interrupted turn/fall never shrinks a figure to zero between clips.
-      this.currentMatrix.fromArray(pose, i).decompose(this.position, this.rotation, this.scale);
-      this.previousMatrix.fromArray(this.rows, outgoing * this.width + i).decompose(this.previousPosition, this.previousRotation, this.previousScale);
-      this.position.lerp(this.previousPosition, 1 - weight); this.rotation.slerp(this.previousRotation, 1 - weight); this.scale.lerp(this.previousScale, 1 - weight);
-      this.currentMatrix.compose(this.position, this.rotation, this.scale).toArray(pose, i);
-    }
+    if (weight < 1)
+      for (let i = 0; i < this.width; i += 16) {
+        // Matrix lerp collapses a part at opposing rotations. Blend TRS so an
+        // interrupted turn/fall never shrinks a figure to zero between clips.
+        this.currentMatrix.fromArray(pose, i).decompose(this.position, this.rotation, this.scale);
+        this.previousMatrix
+          .fromArray(this.rows, outgoing * this.width + i)
+          .decompose(this.previousPosition, this.previousRotation, this.previousScale);
+        this.position.lerp(this.previousPosition, 1 - weight);
+        this.rotation.slerp(this.previousRotation, 1 - weight);
+        this.scale.lerp(this.previousScale, 1 - weight);
+        this.currentMatrix.compose(this.position, this.rotation, this.scale).toArray(pose, i);
+      }
     if (!blendAfter) correct(pose);
     this.dirty(row);
-    this.states.get(id)!.frame = row; this.states.get(id)!.weight = 1;
+    this.states.get(id)!.frame = row;
+    this.states.get(id)!.weight = 1;
     return row;
   }
   /** Only mutable pose rows change; the baked atlas stays resident on both backends. */
   /** Latest write to any row sampled by this displayed pose; baked rows are immutable. */
   revision(frame: number, outgoing: number, weight: number): number {
-    return Math.max(this.rowRevisions[Math.floor(frame)] ?? 0, this.rowRevisions[Math.ceil(frame)] ?? 0, weight < 1 ? this.rowRevisions[outgoing] ?? 0 : 0);
+    return Math.max(
+      this.rowRevisions[Math.floor(frame)] ?? 0,
+      this.rowRevisions[Math.ceil(frame)] ?? 0,
+      weight < 1 ? (this.rowRevisions[outgoing] ?? 0) : 0,
+    );
   }
   private dirty(row: number): void {
     this.rowRevisions[row] = ++this.revisionSequence;
@@ -112,8 +145,12 @@ export class CrowdPosePalette {
   }
   /** One rig part's matrix of a drawn pose (click picking); same blend as pose(). */
   part(frame: number, outgoing: number, weight: number, part: number, out: Matrix4): Matrix4 {
-    const e = out.elements, base = part * 16;
-    const low = Math.floor(frame), alpha = frame - low, from = low * this.width + base, to = Math.ceil(frame) * this.width + base;
+    const e = out.elements,
+      base = part * 16;
+    const low = Math.floor(frame),
+      alpha = frame - low,
+      from = low * this.width + base,
+      to = Math.ceil(frame) * this.width + base;
     if (alpha === 0 && weight === 1) return out.fromArray(this.rows, from);
     // An unblended draw may pass its fractional current frame as outgoing.
     // That unused array address is not an atlas row: undefined * 0 is NaN.
@@ -121,13 +158,18 @@ export class CrowdPosePalette {
       for (let i = 0; i < 16; i++) e[i] = this.rows[from + i] * (1 - alpha) + this.rows[to + i] * alpha;
       return out;
     }
-    for (let i = 0; i < 16; i++) e[i] = (this.rows[from + i] * (1 - alpha) + this.rows[to + i] * alpha) * weight + this.rows[outgoing * this.width + base + i] * (1 - weight);
+    for (let i = 0; i < 16; i++)
+      e[i] =
+        (this.rows[from + i] * (1 - alpha) + this.rows[to + i] * alpha) * weight +
+        this.rows[outgoing * this.width + base + i] * (1 - weight);
     return out;
   }
   /** CPU counterpart of the shader for regression probes. */
   pose(frame: number, outgoing: number, weight: number): Float32Array {
     const result = new Float32Array(this.width);
-    for (let i = 0; i < this.width; i++) result[i] = weight === 1 ? this.component(frame, i) : this.component(frame, i) * weight + this.rows[outgoing * this.width + i] * (1 - weight);
+    for (let i = 0; i < this.width; i++)
+      result[i] =
+        weight === 1 ? this.component(frame, i) : this.component(frame, i) * weight + this.rows[outgoing * this.width + i] * (1 - weight);
     return result;
   }
 }

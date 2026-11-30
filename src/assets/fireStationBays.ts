@@ -1,5 +1,7 @@
 /** Anything with named children (a loaded GLB root); structural so the WebGL/WebGPU and plain three.js builds both fit. */
-interface Named { getObjectByName(name: string): { position: { y: number }; userData: Record<string, unknown> } | undefined }
+interface Named {
+  getObjectByName(name: string): { position: { y: number }; userData: Record<string, unknown> } | undefined;
+}
 
 /**
  * The authored sectional leaves of the fire-station bays are raised, so the bays expose a real aperture (not a dark overlay on a

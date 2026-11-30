@@ -37,12 +37,16 @@ export function storyProtected(world: SimWorld, entity: EntitySnapshot): boolean
   if (s.l3 && !s.l3.fallbackAt && id === s.l3.squadIds[0]) return true;
   if (s.l4 && !s.l4.gunAt && id === s.l4.qmId) return true;
   if (s.l5) {
-    if (id === s.l5.lookoutId && !s.l5.shutterAt || s.l5.stationIds.includes(id)) return true;
+    if ((id === s.l5.lookoutId && !s.l5.shutterAt) || s.l5.stationIds.includes(id)) return true;
     // A newly opened hiding place needs a short regrouping window before
     // ordinary bites/grabs can kill or turn its unarmed survivor. The mission
     // clock is checkpointed and shifted on restore with the rescue record.
-    if (s.l5.survivors.some(r => r.id === id && (r.status === 'hidden'
-      || r.status === 'following' && world.tick < r.foundAt + l5.follow.rescueGraceS * 60))) return true;
+    if (
+      s.l5.survivors.some(
+        r => r.id === id && (r.status === 'hidden' || (r.status === 'following' && world.tick < r.foundAt + l5.follow.rescueGraceS * 60)),
+      )
+    )
+      return true;
   }
   if (s.l6) {
     // Rescued actors now remain drawn on the night street instead of being

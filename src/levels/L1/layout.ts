@@ -11,9 +11,12 @@ import type { DistrictLayout, Placement } from '../districts/types';
  */
 export const l1DepotFront = -38.5;
 /** prop.hedge runs (x0, x1, pieces) either side of the parked van; prop.hedge is 2.3 m long (local x), 0.88 m deep, 1.56 m tall. */
-export const l1DepotHedges: readonly [number, number, number][] = [[-50.8, -47.45, 2], [-44.55, -40.4, 2]];
+export const l1DepotHedges: readonly [number, number, number][] = [
+  [-50.8, -47.45, 2],
+  [-44.55, -40.4, 2],
+];
 /** veh.courier-van turned into the passage: collision 5.45 x 2.71 m, so its tail sits 5 cm behind the frontage. */
-export const l1DepotVan = { x: -46.0, z: l1DepotFront - 2.7225 - .05, yaw: -Math.PI / 2 } as const;
+export const l1DepotVan = { x: -46.0, z: l1DepotFront - 2.7225 - 0.05, yaw: -Math.PI / 2 } as const;
 /**
  * The three Main Row brick shops stand 0.8 m apart visually, but their baked collision leaves 1.53 m slits (x -72.44..-70.91 and
  * -61.94..-60.41) that a courier pressing toward the depot squeezes through into the same rear strip. The terrace reads as one
@@ -39,35 +42,67 @@ export const l1BackLaneFence = { x: -34.6, z0: -50.3, z1: -43.05, panels: 3 } as
 export function levelOneLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   return layouts.map(source => {
     if (source.district !== 'D-GROVE') return source;
-    const layout = structuredClone(source), z = l1DepotFront - .44 - .02;
+    const layout = structuredClone(source),
+      z = l1DepotFront - 0.44 - 0.02;
     // The garage-approach sign post blocked the first nav corner for an
     // infected at (17.103, 34.093). Keep it on the kerb, clear of that approach.
     const sign = layout.placements.find(p => p.assetId === 'prop.street-sign' && p.position[0] === 17.5 && p.position[2] === 33.5);
     if (sign) {
-      sign.position[0] -= .1;
-      sign.visualAabb.min[0] -= .1; sign.visualAabb.max[0] -= .1;
+      sign.position[0] -= 0.1;
+      sign.visualAabb.min[0] -= 0.1;
+      sign.visualAabb.max[0] -= 0.1;
     }
     for (const [run, [x0, x1, pieces]] of l1DepotHedges.entries()) {
       const step = (x1 - x0) / pieces;
       for (let i = 0; i < pieces; i++) {
-        const x = x0 + (i + .5) * step;
-        const hedge: Placement = { id: `l1-depot-hedge-${run}-${i}`, assetId: 'prop.hedge', position: [x, 0, z], yaw: 0, scale: [step / 2.3, 1, 1], minTier: 0, maxTier: 5,
-          allowRoad: false, lightGroup: 'block-0', visualAabb: { min: [x - step / 2, 0, z - .44], max: [x + step / 2, 1.56, z + .44] } };
+        const x = x0 + (i + 0.5) * step;
+        const hedge: Placement = {
+          id: `l1-depot-hedge-${run}-${i}`,
+          assetId: 'prop.hedge',
+          position: [x, 0, z],
+          yaw: 0,
+          scale: [step / 2.3, 1, 1],
+          minTier: 0,
+          maxTier: 5,
+          allowRoad: false,
+          lightGroup: 'block-0',
+          visualAabb: { min: [x - step / 2, 0, z - 0.44], max: [x + step / 2, 1.56, z + 0.44] },
+        };
         layout.placements.push(hedge);
       }
     }
     const van = layout.placements.find(p => p.assetId === 'veh.courier-van');
     if (van) {
-      const { x, z: vz, yaw } = l1DepotVan, h = van.visualAabb.max[1];
-      van.position = [x, 0, vz]; van.yaw = yaw; van.visualAabb = { min: [x - 1.355, 0, vz - 2.7225], max: [x + 1.355, h, vz + 2.7225] };
+      const { x, z: vz, yaw } = l1DepotVan,
+        h = van.visualAabb.max[1];
+      van.position = [x, 0, vz];
+      van.yaw = yaw;
+      van.visualAabb = { min: [x - 1.355, 0, vz - 2.7225], max: [x + 1.355, h, vz + 2.7225] };
     }
-    const { x: fx, z0, z1, panels } = l1BackLaneFence, length = (z1 - z0) / panels;
+    const { x: fx, z0, z1, panels } = l1BackLaneFence,
+      length = (z1 - z0) / panels;
     for (let i = 0; i < panels; i++) {
-      const fz = z0 + (i + .5) * length;
-      layout.placements.push({ id: `l1-back-lane-fence-${i}`, assetId: 'prop.privacy-fence', position: [fx, 0, fz], yaw: 0, scale: [1, 1, length / 2.6], minTier: 0, maxTier: 5,
-        allowRoad: false, lightGroup: 'block-1', visualAabb: { min: [fx - .135, 0, fz - length / 2], max: [fx + .135, 1.795, fz + length / 2] } });
+      const fz = z0 + (i + 0.5) * length;
+      layout.placements.push({
+        id: `l1-back-lane-fence-${i}`,
+        assetId: 'prop.privacy-fence',
+        position: [fx, 0, fz],
+        yaw: 0,
+        scale: [1, 1, length / 2.6],
+        minTier: 0,
+        maxTier: 5,
+        allowRoad: false,
+        lightGroup: 'block-1',
+        visualAabb: { min: [fx - 0.135, 0, fz - length / 2], max: [fx + 0.135, 1.795, fz + length / 2] },
+      });
     }
-    for (const seal of l1FrontageSeals) layout.colliders.push({ id: seal.id, minTier: 0, maxTier: 5, aabb: { min: [seal.x0, 0, seal.z0], max: [seal.x1, 2.4, seal.z1], navBlocker: true } });
+    for (const seal of l1FrontageSeals)
+      layout.colliders.push({
+        id: seal.id,
+        minTier: 0,
+        maxTier: 5,
+        aabb: { min: [seal.x0, 0, seal.z0], max: [seal.x1, 2.4, seal.z1], navBlocker: true },
+      });
     return layout;
   });
 }

@@ -1,5 +1,14 @@
 // Adapted from folio-2025 Rendering.js / Viewport.js by Bruno Simon (MIT), commit 41046b5.
-import { MaterialNode, NodeBuilder, AgXToneMapping, ACESFilmicToneMapping, WebGPURenderer, type Object3D, type Camera, type Scene } from 'three/webgpu';
+import {
+  MaterialNode,
+  NodeBuilder,
+  AgXToneMapping,
+  ACESFilmicToneMapping,
+  WebGPURenderer,
+  type Object3D,
+  type Camera,
+  type Scene,
+} from 'three/webgpu';
 
 import { worldAssets } from '../assets/worldDefinitions';
 import { installTextureRanges } from './TextureRanges';
@@ -12,11 +21,14 @@ import { PaletteMaterial } from './PaletteMaterial';
 // without replacing the shared property nodes or changing their shader keys.
 type MaterialPropertyReference = { reference: unknown };
 const materialReferences = new Set<MaterialPropertyReference>();
-const materialProperties = (MaterialNode as unknown as { prototype: { getCache(property: string, type: string): MaterialPropertyReference } }).prototype;
+const materialProperties = (
+  MaterialNode as unknown as { prototype: { getCache(property: string, type: string): MaterialPropertyReference } }
+).prototype;
 const getMaterialProperty = materialProperties.getCache;
 materialProperties.getCache = function (property, type) {
   const reference = getMaterialProperty.call(this, property, type);
-  materialReferences.add(reference); return reference;
+  materialReferences.add(reference);
+  return reference;
 };
 
 type RenderObjects = { get(...args: unknown[]): unknown };
@@ -32,9 +44,20 @@ export function installPaletteVariantCache(objects: RenderObjects): void {
   // Draws normally reuse the same tuple. Keep its pass string with the material
   // instead of allocating/rehashing palette and light suffixes on every draw.
   const passKeys = new WeakMap<object, { pass: unknown; output: PaletteMaterial['outputNode']; shadow: unknown; key: string }>();
-  objects.get = function (value: unknown, material: unknown, scene: unknown, camera: unknown, lights: unknown, context: unknown, clipping: unknown, passId?: unknown) {
+  objects.get = function (
+    value: unknown,
+    material: unknown,
+    scene: unknown,
+    camera: unknown,
+    lights: unknown,
+    context: unknown,
+    clipping: unknown,
+    passId?: unknown,
+  ) {
     const object = value as { count: number; isInstancedMesh?: boolean; userData: Record<string, unknown> };
-    const staticAttributes = object.userData.staticInstanceAttributes && (material as { positionNode?: unknown }).positionNode === object.userData.staticInstancePosition;
+    const staticAttributes =
+      object.userData.staticInstanceAttributes &&
+      (material as { positionNode?: unknown }).positionNode === object.userData.staticInstancePosition;
     // Mask/id passes replace the material: preserve their original instancing
     // rather than applying a static shader key to captured buffer nodes.
     if (object.userData.staticInstanceAttributes) object.isInstancedMesh = !staticAttributes;
@@ -51,20 +74,35 @@ export function installPaletteVariantCache(objects: RenderObjects): void {
         let key = String(pass);
         if (output) key += `:palette:${output.id}`;
         if (shadowVariant) key += `:shadow:${shadowVariant}`;
-        saved = { pass, output, shadow: shadowVariant, key }; passKeys.set(material as object, saved);
+        saved = { pass, output, shadow: shadowVariant, key };
+        passKeys.set(material as object, saved);
       }
       actualPass = saved.key;
     }
     const result = get.call(this, value, material, scene, camera, lights, context, clipping, actualPass);
     if (staticAttributes) {
-      const render = result as { staticInstanceKey?: boolean; initialCacheKey: number; getMaterialCacheKey(): number; getCacheKey(): number };
+      const render = result as {
+        staticInstanceKey?: boolean;
+        initialCacheKey: number;
+        getMaterialCacheKey(): number;
+        getCacheKey(): number;
+      };
       if (!render.staticInstanceKey) {
         const key = render.getMaterialCacheKey;
         render.getMaterialCacheKey = function () {
-          const count = object.count, instanced = object.isInstancedMesh; object.count = 1; object.isInstancedMesh = false;
-          try { return key.call(this); } finally { object.count = count; object.isInstancedMesh = instanced; }
+          const count = object.count,
+            instanced = object.isInstancedMesh;
+          object.count = 1;
+          object.isInstancedMesh = false;
+          try {
+            return key.call(this);
+          } finally {
+            object.count = count;
+            object.isInstancedMesh = instanced;
+          }
         };
-        render.staticInstanceKey = true; render.initialCacheKey = render.getCacheKey();
+        render.staticInstanceKey = true;
+        render.initialCacheKey = render.getCacheKey();
       }
     }
     return result;
@@ -82,7 +120,10 @@ export function installInterleavedBufferDisposal(backend: {
   const destroy = backend.destroyAttribute;
   backend.destroyAttribute = function (attribute: object) {
     const interleaved = attribute as { isInterleavedBufferAttribute?: boolean; data: object };
-    if (!interleaved.isInterleavedBufferAttribute) { destroy.call(this, attribute); return; }
+    if (!interleaved.isInterleavedBufferAttribute) {
+      destroy.call(this, attribute);
+      return;
+    }
     if (this.get(interleaved.data).buffer) destroy.call(this, interleaved.data);
     this.delete(attribute);
   };
@@ -102,16 +143,19 @@ const identityUpdates = new WeakSet<SampledBinding['update']>();
 export function installTextureBindingIdentity(bindings: { _createBindings(groups: { bindings: SampledBinding[] }[]): void }): void {
   const create = bindings._createBindings;
   bindings._createBindings = function (groups) {
-    for (const group of groups) for (const binding of group.bindings) {
-      if (!binding.isSampledTexture || identityUpdates.has(binding.update)) continue;
-      const update = binding.update;
-      const checked = function (this: SampledBinding): boolean {
-        const before = this.texture, changed = update.call(this);
-        if (this.texture !== before) this.generation = undefined;
-        return changed;
-      };
-      identityUpdates.add(checked); binding.update = checked;
-    }
+    for (const group of groups)
+      for (const binding of group.bindings) {
+        if (!binding.isSampledTexture || identityUpdates.has(binding.update)) continue;
+        const update = binding.update;
+        const checked = function (this: SampledBinding): boolean {
+          const before = this.texture,
+            changed = update.call(this);
+          if (this.texture !== before) this.generation = undefined;
+          return changed;
+        };
+        identityUpdates.add(checked);
+        binding.update = checked;
+      }
     create.call(this, groups);
   };
 }
@@ -124,7 +168,8 @@ export function installTextureBindingIdentity(bindings: { _createBindings(groups
 (NodeBuilder.prototype as unknown as { getUniformBufferLimit(): number }).getUniformBufferLimit = () => 0;
 
 /** Canvas events: a lost WebGPU device, and an uncaptured GPU error (detail: { type, message }). */
-export const gpuDeviceLostEvent = 'mi-gpu-device-lost', gpuErrorEvent = 'mi-gpu-error';
+export const gpuDeviceLostEvent = 'mi-gpu-device-lost',
+  gpuErrorEvent = 'mi-gpu-error';
 /** Automatic WebGPU → WebGL2 fallback; backend is read after renderer.init(), not inferred from navigator. */
 export class Renderer extends WebGPURenderer {
   private canvasOverlay = false;
@@ -133,9 +178,15 @@ export class Renderer extends WebGPURenderer {
    * scene again for each shadow pass. Restore automatic updates between calls. */
   override render(scene: Object3D, camera: Camera): void {
     const automatic = scene.matrixWorldAutoUpdate;
-    if (automatic) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
-    try { super.render(scene, camera); }
-    finally { scene.matrixWorldAutoUpdate = automatic; }
+    if (automatic) {
+      scene.updateMatrixWorld();
+      scene.matrixWorldAutoUpdate = false;
+    }
+    try {
+      super.render(scene, camera);
+    } finally {
+      scene.matrixWorldAutoUpdate = automatic;
+    }
   }
 
   override get currentSamples(): number {
@@ -147,24 +198,32 @@ export class Renderer extends WebGPURenderer {
    * nodes such as the PostFx scene pass otherwise render once per browser frame, not once per render call. */
   nextNodeFrame(): void {
     const nodes = (this as unknown as { _nodes: { nodeFrame: { update(): void; frameId: number } } })._nodes;
-    nodes.nodeFrame.update(); (this.info as { frame: number }).frame = nodes.nodeFrame.frameId;
+    nodes.nodeFrame.update();
+    (this.info as { frame: number }).frame = nodes.nodeFrame.frameId;
   }
   renderOverlay(scene: Scene, camera: Camera): void {
     const previous = this.canvasOverlay;
     this.canvasOverlay = true;
-    try { this.render(scene, camera); }
-    finally { this.canvasOverlay = previous; }
+    try {
+      this.render(scene, camera);
+    } finally {
+      this.canvasOverlay = previous;
+    }
   }
   private levelCacheReleases = 0;
   /** Read-only reload diagnostics; does not consume GL errors or change GPU state. */
   diagnostics() {
     const target = this.getRenderTarget();
     const gl = (this.backend as unknown as { gl?: WebGL2RenderingContext }).gl;
-    return { backend: this.selectedBackend, levelCacheReleases: this.levelCacheReleases,
+    return {
+      backend: this.selectedBackend,
+      levelCacheReleases: this.levelCacheReleases,
       contextLost: gl?.isContextLost() ?? false,
       renderTarget: target ? { id: target.texture.uuid, width: target.width, height: target.height, samples: target.samples } : null,
-      memory: { ...this.info.memory }, render: { ...this.info.render },
-      framebufferStatus: gl ? gl.checkFramebufferStatus(gl.FRAMEBUFFER) : null };
+      memory: { ...this.info.memory },
+      render: { ...this.info.render },
+      framebufferStatus: gl ? gl.checkFramebufferStatus(gl.FRAMEBUFFER) : null,
+    };
   }
   /** The loading card permits a complete node build; menu streaming still yields. */
   foregroundCompile = false;
@@ -185,33 +244,51 @@ export class Renderer extends WebGPURenderer {
       installInterleavedBufferDisposal(this.backend as unknown as Parameters<typeof installInterleavedBufferDisposal>[0]);
     }
     installPaletteVariantCache((this as unknown as { _objects: RenderObjects })._objects);
-    const nodes = (this as unknown as { _nodes: { getForRender(object: unknown): unknown; getForRenderAsync(object: unknown): Promise<unknown> } })._nodes;
+    const nodes = (
+      this as unknown as { _nodes: { getForRender(object: unknown): unknown; getForRenderAsync(object: unknown): Promise<unknown> } }
+    )._nodes;
     const asynchronous = nodes.getForRenderAsync;
-    nodes.getForRenderAsync = object => this.foregroundCompile ? Promise.resolve(nodes.getForRender(object)) : asynchronous.call(nodes, object);
+    nodes.getForRenderAsync = object =>
+      this.foregroundCompile ? Promise.resolve(nodes.getForRender(object)) : asynchronous.call(nodes, object);
     if (!__QA_HOOKS__ || !this.profile) return this;
     const backend = this.backend as unknown as { draw(object: { object: Object3D; camera: Camera }, info: Renderer['info']): void };
     const draw = backend.draw.bind(backend);
     backend.draw = (renderObject, info) => {
-      const calls = info.render.drawCalls, triangles = info.render.triangles;
+      const calls = info.render.drawCalls,
+        triangles = info.render.triangles;
       draw(renderObject, info);
       let category = this.categories.get(renderObject.object);
       if (!category) {
         category = 'other';
         for (let node: Object3D | null = renderObject.object; node; node = node.parent) {
-          if (node.name === 'infected-crowd' || node.name === 'civilian-crowd') { category = 'crowd'; break; }
-          if (node.name.startsWith('inst:')) { const id = node.name.slice(5); this.assets.set(renderObject.object, id); category = worldAssets[id]?.category === 'building' ? 'buildings' : 'props'; break; }
+          if (node.name === 'infected-crowd' || node.name === 'civilian-crowd') {
+            category = 'crowd';
+            break;
+          }
+          if (node.name.startsWith('inst:')) {
+            const id = node.name.slice(5);
+            this.assets.set(renderObject.object, id);
+            category = worldAssets[id]?.category === 'building' ? 'buildings' : 'props';
+            break;
+          }
         }
         // Uncategorised draws are attributed to their top-level scene group (debug profile only).
-        if (category === 'other') { let top: Object3D = renderObject.object; while (top.parent && top.parent.parent) top = top.parent; this.assets.set(renderObject.object, `other/${top.name || top.type}/${renderObject.object.name || renderObject.object.type}`); }
+        if (category === 'other') {
+          let top: Object3D = renderObject.object;
+          while (top.parent && top.parent.parent) top = top.parent;
+          this.assets.set(renderObject.object, `other/${top.name || top.type}/${renderObject.object.name || renderObject.object.type}`);
+        }
         this.categories.set(renderObject.object, category);
       }
       if (renderObject.camera !== this.profileCamera) category = 'shadows';
-      const total = this.profile![category] ??= { drawCalls: 0, triangles: 0 };
-      total.drawCalls += info.render.drawCalls - calls; total.triangles += info.render.triangles - triangles;
+      const total = (this.profile![category] ??= { drawCalls: 0, triangles: 0 });
+      total.drawCalls += info.render.drawCalls - calls;
+      total.triangles += info.render.triangles - triangles;
       const asset = this.assets.get(renderObject.object);
       if (asset) {
-        const total = this.profileAssets![`${category === 'shadows' ? 'shadow' : 'view'}:${asset}`] ??= { drawCalls: 0, triangles: 0 };
-        total.drawCalls += info.render.drawCalls - calls; total.triangles += info.render.triangles - triangles;
+        const total = (this.profileAssets![`${category === 'shadows' ? 'shadow' : 'view'}:${asset}`] ??= { drawCalls: 0, triangles: 0 });
+        total.drawCalls += info.render.drawCalls - calls;
+        total.triangles += info.render.triangles - triangles;
       }
     };
     return this;
@@ -226,17 +303,30 @@ export class Renderer extends WebGPURenderer {
       createRenderPipeline(draw: Draw, promises: Promise<unknown>[] | null): void;
       draw(draw: Draw, info: Renderer['info']): void;
     };
-    const create = backend.createRenderPipeline, draw = backend.draw;
+    const create = backend.createRenderPipeline,
+      draw = backend.draw;
     for (;;) {
-      const pending: Promise<unknown>[] = [], cold = new Set<object>();
+      const pending: Promise<unknown>[] = [],
+        cold = new Set<object>();
       backend.createRenderPipeline = (object, promises) => {
         const links: Promise<unknown>[] = [];
         create.call(backend, object, links);
-        if (links.length) { cold.add(object.pipeline); pending.push(...links); promises?.push(...links); }
+        if (links.length) {
+          cold.add(object.pipeline);
+          pending.push(...links);
+          promises?.push(...links);
+        }
       };
-      backend.draw = (object, info) => { if (!cold.has(object.pipeline)) draw.call(backend, object, info); };
-      try { this.nextNodeFrame(); render(); }
-      finally { backend.createRenderPipeline = create; backend.draw = draw; }
+      backend.draw = (object, info) => {
+        if (!cold.has(object.pipeline)) draw.call(backend, object, info);
+      };
+      try {
+        this.nextNodeFrame();
+        render();
+      } finally {
+        backend.createRenderPipeline = create;
+        backend.draw = draw;
+      }
       if (!pending.length) return;
       await Promise.all(pending);
       // Replay the same full draw after every link completes. FRAME-updated
@@ -244,11 +334,26 @@ export class Renderer extends WebGPURenderer {
     }
   }
   private profileCamera: Camera | null = null;
-  beginProfile(camera: Camera): void { if (__QA_HOOKS__ && this.profile) { this.profile = {}; this.profileAssets = {}; this.profileCamera = camera; } }
+  beginProfile(camera: Camera): void {
+    if (__QA_HOOKS__ && this.profile) {
+      this.profile = {};
+      this.profileAssets = {};
+      this.profileCamera = camera;
+    }
+  }
   constructor(params: URLSearchParams, canvas?: HTMLCanvasElement) {
-    super({ antialias: true, stencil: true, forceWebGL: __QA_HOOKS__ && params.get('renderer') === 'webgl', ...(canvas ? { canvas } : {}) });
-    if (__QA_HOOKS__ && params.get('test') === '1' && params.has('tone')) this.toneMapping = params.get('tone') === 'agx' ? AgXToneMapping : ACESFilmicToneMapping;
-    if (__QA_HOOKS__ && params.has('profile')) { this.profile = {}; this.profileAssets = {}; }
+    super({
+      antialias: true,
+      stencil: true,
+      forceWebGL: __QA_HOOKS__ && params.get('renderer') === 'webgl',
+      ...(canvas ? { canvas } : {}),
+    });
+    if (__QA_HOOKS__ && params.get('test') === '1' && params.has('tone'))
+      this.toneMapping = params.get('tone') === 'agx' ? AgXToneMapping : ACESFilmicToneMapping;
+    if (__QA_HOOKS__ && params.has('profile')) {
+      this.profile = {};
+      this.profileAssets = {};
+    }
     // Game owns recovery and pauses before another draw can reach the lost backend.
     // WebGPU has no 'contextlost' DOM event: three only sets _isDeviceLost and skips every later render, so the
     // view froze while the sim, HUD and radar kept running (Q-197, L4 on PROD). Forward the loss to the canvas
@@ -266,7 +371,11 @@ export class Renderer extends WebGPURenderer {
       uncaptured.call(this, info);
       // three r186 passes { api, type, message } (its typings still say string).
       const error = info as unknown as string | { type?: string; message?: string };
-      this.domElement.dispatchEvent(new CustomEvent(gpuErrorEvent, { detail: typeof error === 'string' ? { type: 'GPUError', message: error } : { type: error.type, message: error.message } }));
+      this.domElement.dispatchEvent(
+        new CustomEvent(gpuErrorEvent, {
+          detail: typeof error === 'string' ? { type: 'GPUError', message: error } : { type: error.type, message: error.message },
+        }),
+      );
     };
     // Game owns RAF and resets once per rendered frame, including explicit paused captures.
     this.info.autoReset = false;
@@ -275,10 +384,16 @@ export class Renderer extends WebGPURenderer {
     this.debug.onNodeBuilderCreated = (builder, object) => {
       this.nodeBuilds++;
       if (__QA_HOOKS__ && params.has('loadProfile')) {
-        const draw = object as { material: { name: string; type: string; id: number }; object: { name: string; type: string; id: number; parent?: { name: string }; userData: Record<string, unknown> } };
+        const draw = object as {
+          material: { name: string; type: string; id: number };
+          object: { name: string; type: string; id: number; parent?: { name: string }; userData: Record<string, unknown> };
+        };
         // loadProfile=2 separates the builds of one material by material instance, render context and object, which
         // tells per-object (InstancedMesh uuid) and per-context rebuilds from genuinely different graphs.
-        const detail = params.get('loadProfile') === '2' ? `:m${draw.material.id}:c${(object as { context: { id: number } }).context.id}:o${draw.object.id}` : '';
+        const detail =
+          params.get('loadProfile') === '2'
+            ? `:m${draw.material.id}:c${(object as { context: { id: number } }).context.id}:o${draw.object.id}`
+            : '';
         let scope: string | undefined;
         for (let node = draw.object as unknown as import('three').Object3D | null; node && !scope; node = node.parent) {
           scope = node.userData.nodeBuildScope as string | undefined;
@@ -293,9 +408,13 @@ export class Renderer extends WebGPURenderer {
       const getBindGroup = internal._getBindGroup;
       internal._getBindGroup = (name, bindings) => {
         const state = this as unknown as { _currentRenderContext: object | null };
-        const previous = state._currentRenderContext; state._currentRenderContext = context;
-        try { return getBindGroup.call(builder, name, bindings); }
-        finally { state._currentRenderContext = previous; }
+        const previous = state._currentRenderContext;
+        state._currentRenderContext = context;
+        try {
+          return getBindGroup.call(builder, name, bindings);
+        } finally {
+          state._currentRenderContext = previous;
+        }
       };
     };
   }
@@ -319,7 +438,10 @@ export class Renderer extends WebGPURenderer {
         await new Promise<void>((resolve, reject) => {
           const check = () => {
             const status = gl.clientWaitSync(fence, gl.SYNC_FLUSH_COMMANDS_BIT, 0);
-            if (status === gl.TIMEOUT_EXPIRED) { setTimeout(check, 1); return; }
+            if (status === gl.TIMEOUT_EXPIRED) {
+              setTimeout(check, 1);
+              return;
+            }
             gl.deleteSync(fence);
             if (status === gl.WAIT_FAILED) reject(new Error('Warm-up GPU fence failed'));
             else resolve();
@@ -346,18 +468,36 @@ export class Renderer extends WebGPURenderer {
     // geometry. Shared fullscreen/retained prototype geometry outlives a level,
     // pinning that render context and its entire shared-uniform cache. Retire
     // attributes and invalidate initialization so the next use uploads again.
-    const geometries = (this as unknown as { _geometries: {
-      _geometryDisposeListeners: Map<object, () => void>;
-      delete(geometry: object): unknown;
-    } | null })._geometries;
-    if (geometries) for (const [geometry, retire] of geometries._geometryDisposeListeners) {
-      retire(); geometries.delete(geometry);
-    }
-    const caches = this as unknown as { _objects: { dispose(): void } | null; _nodes: { dispose(): void } | null; _renderLists: { dispose(): void } | null; _renderContexts: { dispose(): void } | null };
-    caches._objects?.dispose(); caches._nodes?.dispose(); caches._renderLists?.dispose(); caches._renderContexts?.dispose();
+    const geometries = (
+      this as unknown as {
+        _geometries: {
+          _geometryDisposeListeners: Map<object, () => void>;
+          delete(geometry: object): unknown;
+        } | null;
+      }
+    )._geometries;
+    if (geometries)
+      for (const [geometry, retire] of geometries._geometryDisposeListeners) {
+        retire();
+        geometries.delete(geometry);
+      }
+    const caches = this as unknown as {
+      _objects: { dispose(): void } | null;
+      _nodes: { dispose(): void } | null;
+      _renderLists: { dispose(): void } | null;
+      _renderContexts: { dispose(): void } | null;
+    };
+    caches._objects?.dispose();
+    caches._nodes?.dispose();
+    caches._renderLists?.dispose();
+    caches._renderContexts?.dispose();
     for (const reference of materialReferences) reference.reference = null;
     if (this.selectedBackend === 'webgl') {
-      const backend = this.backend as unknown as { gl: WebGL2RenderingContext | null; vaoCache: Record<string, WebGLVertexArrayObject>; state: { setVertexState(vao: WebGLVertexArrayObject | null): void } | null };
+      const backend = this.backend as unknown as {
+        gl: WebGL2RenderingContext | null;
+        vaoCache: Record<string, WebGLVertexArrayObject>;
+        state: { setVertexState(vao: WebGLVertexArrayObject | null): void } | null;
+      };
       if (!backend.gl) return;
       backend.state!.setVertexState(null);
       for (const vao of Object.values(backend.vaoCache)) backend.gl.deleteVertexArray(vao);

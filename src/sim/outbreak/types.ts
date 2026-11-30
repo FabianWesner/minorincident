@@ -79,9 +79,7 @@ export interface InfectionEvent {
 }
 
 /** Axis-aligned or polygonal blocker of infected line of sight; gates and the car-wash curtain register dynamically. */
-export type LosShape =
-  | { kind: 'aabb'; min: Vec2; max: Vec2 }
-  | { kind: 'polygon'; points: Vec2[] };
+export type LosShape = { kind: 'aabb'; min: Vec2; max: Vec2 } | { kind: 'polygon'; points: Vec2[] };
 export interface LosBlocker {
   id: string;
   shape: LosShape;

@@ -4,13 +4,18 @@ import { BufferAttribute, type BufferGeometry, type TypedArray } from 'three';
  * Copy raw attribute components: normalized packed colors and part ids retain
  * their exact bytes, and every drawn triangle retains its original order. */
 export function compactCrowdGeometry(geometry: BufferGeometry): void {
-  const index = geometry.index, position = geometry.getAttribute('position');
+  const index = geometry.index,
+    position = geometry.getAttribute('position');
   if (!index || !position) return;
-  const remap = new Int32Array(position.count).fill(-1), vertices: number[] = [];
+  const remap = new Int32Array(position.count).fill(-1),
+    vertices: number[] = [];
   const indices = new Uint32Array(index.count);
   for (let i = 0; i < index.count; i++) {
     const source = index.getX(i);
-    if (remap[source] === -1) { remap[source] = vertices.length; vertices.push(source); }
+    if (remap[source] === -1) {
+      remap[source] = vertices.length;
+      vertices.push(source);
+    }
     indices[i] = remap[source];
   }
   if (vertices.length === position.count) return;

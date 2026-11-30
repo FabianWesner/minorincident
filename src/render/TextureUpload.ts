@@ -6,7 +6,11 @@ interface UploadBuffer {
 export interface FloatUploadDevice {
   createBuffer(options: { label: string; size: number; usage: number; mappedAtCreation: boolean }): UploadBuffer;
   createCommandEncoder(options: { label: string }): {
-    copyBufferToTexture(source: { buffer: UploadBuffer; bytesPerRow: number; rowsPerImage: number }, destination: { texture: object }, size: { width: number; height: number; depthOrArrayLayers: number }): void;
+    copyBufferToTexture(
+      source: { buffer: UploadBuffer; bytesPerRow: number; rowsPerImage: number },
+      destination: { texture: object },
+      size: { width: number; height: number; depthOrArrayLayers: number },
+    ): void;
     finish(): object;
   };
   queue: { submit(commands: object[]): void };
@@ -16,8 +20,14 @@ export interface FloatUploadDevice {
  * native writeTexture conversion/staging path; each row must be 256-byte aligned.
  * Submit before Three's draw so the queue orders the copy before texture reads. */
 export function uploadFloatTexture(device: FloatUploadDevice, texture: object, pixels: Float32Array, width: number, height: number): void {
-  const rowBytes = width * 16, stride = Math.ceil(rowBytes / 256) * 256;
-  const buffer = device.createBuffer({ label: 'pose atlas upload', size: stride * height, usage: 4 /* COPY_SRC */, mappedAtCreation: true });
+  const rowBytes = width * 16,
+    stride = Math.ceil(rowBytes / 256) * 256;
+  const buffer = device.createBuffer({
+    label: 'pose atlas upload',
+    size: stride * height,
+    usage: 4 /* COPY_SRC */,
+    mappedAtCreation: true,
+  });
   const target = new Uint8Array(buffer.getMappedRange());
   const source = new Uint8Array(pixels.buffer, pixels.byteOffset, rowBytes * height);
   if (stride === rowBytes) target.set(source);

@@ -10,19 +10,31 @@ export function cloneData<T>(value: T): T {
   const copy = (v: unknown): unknown => {
     if (v === null) return v;
     const type = typeof v;
-    if (type !== 'object') { if (type === 'symbol' || type === 'function') throw unsupported; return v; }
-    const known = seen.get(v as object); if (known !== undefined) return known;
+    if (type !== 'object') {
+      if (type === 'symbol' || type === 'function') throw unsupported;
+      return v;
+    }
+    const known = seen.get(v as object);
+    if (known !== undefined) return known;
     if (Array.isArray(v)) {
       if (Object.getPrototypeOf(v) !== Array.prototype) throw unsupported;
-      const n = v.length, out: unknown[] = new Array(n); seen.set(v, out);
+      const n = v.length,
+        out: unknown[] = new Array(n);
+      seen.set(v, out);
       if (Object.keys(v).length !== n) throw unsupported; // holes or extra keys
       for (let i = 0; i < n; i++) out[i] = copy(v[i]);
       return out;
     }
     if (Object.getPrototypeOf(v) !== Object.prototype) throw unsupported; // symbol keys are dropped, as by structuredClone
-    const out: Record<string, unknown> = {}; seen.set(v as object, out);
+    const out: Record<string, unknown> = {};
+    seen.set(v as object, out);
     for (const key of Object.keys(v as object)) out[key] = copy((v as Record<string, unknown>)[key]);
     return out;
   };
-  try { return copy(value) as T; } catch (error) { if (error === unsupported) return structuredClone(value); throw error; }
+  try {
+    return copy(value) as T;
+  } catch (error) {
+    if (error === unsupported) return structuredClone(value);
+    throw error;
+  }
 }

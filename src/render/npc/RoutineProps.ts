@@ -1,4 +1,18 @@
-import { Box3, BoxGeometry, BufferAttribute, Color, CylinderGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshLambertNodeMaterial, Vector3, type BufferGeometry, type NodeMaterial } from 'three/webgpu';
+import {
+  Box3,
+  BoxGeometry,
+  BufferAttribute,
+  Color,
+  CylinderGeometry,
+  Group,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  MeshLambertNodeMaterial,
+  Vector3,
+  type BufferGeometry,
+  type NodeMaterial,
+} from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute } from 'three/tsl';
 import type { AssetRegistry } from '../../assets/registry';
@@ -9,7 +23,7 @@ import type { CivilianProp } from '../../sim/npc/types';
 import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
-export const cupSocket: [number, number, number] = [.035, -.095, -.07];
+export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];
 /** Small shared rigid accessories follow the same baked hand matrix as the GPU civilian. */
 export class RoutineProps extends Group {
   readonly contacts: { entity: number; prop: CivilianProp; hand: Float32Array; geometry: BufferGeometry; matrix: Matrix4 }[] = [];
@@ -35,49 +49,104 @@ export class RoutineProps extends Group {
   private readonly gunPool: (RoutineProps['guns'][number] & { muzzle: Vector3 })[] = [];
   private readonly probeHands = __QA_HOOKS__ && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
   constructor(shading?: Materials) {
-    super(); this.name = 'morning-props';
+    super();
+    this.name = 'morning-props';
     this.material = shading?.shaded(attribute('color', 'vec3')) ?? new MeshLambertNodeMaterial({ vertexColors: true });
     this.material.userData.batchFeatures = 'routine-props';
     const part = (geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0) => {
-      geometry.translate(x, y, z); const rgb = new Color(color), count = geometry.getAttribute('position').count;
-      const values = new Float32Array(count * 3); for (let i = 0; i < count; i++) values.set(rgb.toArray(), i * 3);
-      geometry.setAttribute('color', new BufferAttribute(values, 3)); return geometry;
+      geometry.translate(x, y, z);
+      const rgb = new Color(color),
+        count = geometry.getAttribute('position').count;
+      const values = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) values.set(rgb.toArray(), i * 3);
+      geometry.setAttribute('color', new BufferAttribute(values, 3));
+      return geometry;
     };
-    const bar = (length: number, x: number, y: number, z: number, color: string) => part(new CylinderGeometry(.01, .01, length, 8).rotateX(Math.PI / 2), color, x, y, z);
+    const bar = (length: number, x: number, y: number, z: number, color: string) =>
+      part(new CylinderGeometry(0.01, 0.01, length, 8).rotateX(Math.PI / 2), color, x, y, z);
     // PO 10-15 'The way how the person holds the cup is still wrong': the mug body sits inboard of the right hand (-Z, towards the
     // chest) and the handle loop outboard, so the fingers pass through the handle. It was mirrored (body 12.5 cm outboard, loop
     // towards the chest), which forced the chest hold to pull the hand behind the mug: the hand vanished and the handle faced away.
     // A human mug is about 10 cm tall. Keep its loop sized for the existing
     // finger curl, while moving the body close enough that the loop actually
     // meets the hand instead of reading as a floating prop.
-    const handle = (color: string) => [bar(.1, .035, -.045, 0, color), bar(.1, .035, -.145, 0, color), part(new CylinderGeometry(.008, .008, .1, 8), color, .035, -.095, .05)];
+    const handle = (color: string) => [
+      bar(0.1, 0.035, -0.045, 0, color),
+      bar(0.1, 0.035, -0.145, 0, color),
+      part(new CylinderGeometry(0.008, 0.008, 0.1, 8), color, 0.035, -0.095, 0.05),
+    ];
     const shapes: Record<CivilianProp, BufferGeometry[]> = {
-      coffee: [part(new CylinderGeometry(.04, .035, .1, 12), '#f5e6c7', ...cupSocket), part(new CylinderGeometry(.038, .038, .008, 12), '#563c2c', cupSocket[0], cupSocket[1] + .054, cupSocket[2]), ...handle('#f5e6c7')],
-      bag: [part(new BoxGeometry(.26, .34, .18), '#ba8c53', .035, -.32), bar(.16, .035, -.045, 0, '#6e5537'), ...[-.08, .08].map(z => part(new CylinderGeometry(.01, .01, .11, 8), '#6e5537', .035, -.1, z)), part(new CylinderGeometry(.028, .035, .23, 8), '#76a14e', .1, -.21)],
-      phone: [part(new BoxGeometry(.018, .12, .065), '#292537', .079, -.03), part(new BoxGeometry(.004, .085, .05), '#75b8cf', .09, -.022)],
-      cane: [part(new CylinderGeometry(.018, .021, .73, 8), '#71513e', .035, -.415, .105), bar(.16, .035, -.045, .025, '#493d34'), part(new CylinderGeometry(.027, .027, .035, 8), '#292537', .035, -.795, .105)],
+      coffee: [
+        part(new CylinderGeometry(0.04, 0.035, 0.1, 12), '#f5e6c7', ...cupSocket),
+        part(new CylinderGeometry(0.038, 0.038, 0.008, 12), '#563c2c', cupSocket[0], cupSocket[1] + 0.054, cupSocket[2]),
+        ...handle('#f5e6c7'),
+      ],
+      bag: [
+        part(new BoxGeometry(0.26, 0.34, 0.18), '#ba8c53', 0.035, -0.32),
+        bar(0.16, 0.035, -0.045, 0, '#6e5537'),
+        ...[-0.08, 0.08].map(z => part(new CylinderGeometry(0.01, 0.01, 0.11, 8), '#6e5537', 0.035, -0.1, z)),
+        part(new CylinderGeometry(0.028, 0.035, 0.23, 8), '#76a14e', 0.1, -0.21),
+      ],
+      phone: [
+        part(new BoxGeometry(0.018, 0.12, 0.065), '#292537', 0.079, -0.03),
+        part(new BoxGeometry(0.004, 0.085, 0.05), '#75b8cf', 0.09, -0.022),
+      ],
+      cane: [
+        part(new CylinderGeometry(0.018, 0.021, 0.73, 8), '#71513e', 0.035, -0.415, 0.105),
+        bar(0.16, 0.035, -0.045, 0.025, '#493d34'),
+        part(new CylinderGeometry(0.027, 0.027, 0.035, 8), '#292537', 0.035, -0.795, 0.105),
+      ],
       // E19 story beats: the courier parcel (cardboard, teal Sunset Grove tape), held at the hands.
-      parcel: [part(new BoxGeometry(.3, .24, .26), '#b98a55', .035, -.32), part(new BoxGeometry(.31, .045, .08), '#2aa198', .035, -.195), part(new BoxGeometry(.12, .006, .09), '#f3efe2', .035, -.198, .08), bar(.16, .035, -.045, 0, '#2aa198'), ...[-.08, .08].map(z => part(new CylinderGeometry(.01, .01, .16, 8), '#2aa198', .035, -.125, z))],
+      parcel: [
+        part(new BoxGeometry(0.3, 0.24, 0.26), '#b98a55', 0.035, -0.32),
+        part(new BoxGeometry(0.31, 0.045, 0.08), '#2aa198', 0.035, -0.195),
+        part(new BoxGeometry(0.12, 0.006, 0.09), '#f3efe2', 0.035, -0.198, 0.08),
+        bar(0.16, 0.035, -0.045, 0, '#2aa198'),
+        ...[-0.08, 0.08].map(z => part(new CylinderGeometry(0.01, 0.01, 0.16, 8), '#2aa198', 0.035, -0.125, z)),
+      ],
       // E22 weapons (code art, held at the right hand): long guns point along the forearm's forward axis, bats and pipes hang along the hand.
-      rifle: [], pistol: [], shotgun: [], 'hunting-rifle': [],
-      pipe: [part(new CylinderGeometry(.028, .028, .85, 8), '#79808a', 0, -.3)],
-      bat: [part(new CylinderGeometry(.045, .025, .85, 10), '#b98a55', 0, -.32), part(new CylinderGeometry(.03, .03, .08, 8), '#493d34', 0, .12)],
-      crowbar: [part(new CylinderGeometry(.022, .022, .7, 8), '#5b5f66', 0, -.25), part(new BoxGeometry(.06, .06, .16), '#5b5f66', 0, -.62, .06)],
-      'watering-can': [part(new CylinderGeometry(.13, .13, .22, 12), '#68a093', .035, -.29), bar(.18, .035, -.045, 0, '#426b60'), ...[-.09, .09].map(z => part(new CylinderGeometry(.01, .01, .14, 8), '#426b60', .035, -.11, z)), part(new CylinderGeometry(.033, .045, .3, 8).rotateZ(-.85), '#68a093', .225, -.22), part(new CylinderGeometry(.065, .025, .05, 10).rotateZ(-.85), '#bec9ba', .335, -.13)],
+      rifle: [],
+      pistol: [],
+      shotgun: [],
+      'hunting-rifle': [],
+      pipe: [part(new CylinderGeometry(0.028, 0.028, 0.85, 8), '#79808a', 0, -0.3)],
+      bat: [
+        part(new CylinderGeometry(0.045, 0.025, 0.85, 10), '#b98a55', 0, -0.32),
+        part(new CylinderGeometry(0.03, 0.03, 0.08, 8), '#493d34', 0, 0.12),
+      ],
+      crowbar: [
+        part(new CylinderGeometry(0.022, 0.022, 0.7, 8), '#5b5f66', 0, -0.25),
+        part(new BoxGeometry(0.06, 0.06, 0.16), '#5b5f66', 0, -0.62, 0.06),
+      ],
+      'watering-can': [
+        part(new CylinderGeometry(0.13, 0.13, 0.22, 12), '#68a093', 0.035, -0.29),
+        bar(0.18, 0.035, -0.045, 0, '#426b60'),
+        ...[-0.09, 0.09].map(z => part(new CylinderGeometry(0.01, 0.01, 0.14, 8), '#426b60', 0.035, -0.11, z)),
+        part(new CylinderGeometry(0.033, 0.045, 0.3, 8).rotateZ(-0.85), '#68a093', 0.225, -0.22),
+        part(new CylinderGeometry(0.065, 0.025, 0.05, 10).rotateZ(-0.85), '#bec9ba', 0.335, -0.13),
+      ],
     };
     for (const [name, parts] of Object.entries(shapes)) {
       if (!parts.length) continue;
-      const geometry = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); geometry.computeBoundingBox();
+      const geometry = mergeGeometries(parts)!;
+      parts.forEach(p => p.dispose());
+      geometry.computeBoundingBox();
       this.batch(name as CivilianProp, geometry, 128);
     }
   }
   private batch(prop: CivilianProp | 'hmg', geometry: BufferGeometry, capacity: number, name?: string): InstancedMesh {
-    const mesh = new InstancedMesh(geometry, this.material, capacity); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true;
+    const mesh = new InstancedMesh(geometry, this.material, capacity);
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
     if (name) mesh.name = name;
     // White identity tint: the shared placement layout carries a colour attribute.
     mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3).fill(1), 3);
     staticInstanceAttributes(mesh);
-    this.sources.set(prop, geometry); this.meshes.set(prop, mesh); this.add(mesh); return mesh;
+    this.sources.set(prop, geometry);
+    this.meshes.set(prop, mesh);
+    this.add(mesh);
+    return mesh;
   }
   /** Shared registry and one owned vertex-colour batch per authored weapon. */
   async init(registry: Pick<AssetRegistry, 'loadAsset'>): Promise<void> {
@@ -85,16 +154,26 @@ export class RoutineProps extends Group {
     const roots = await Promise.all(entries.map(([, id]) => registry.loadAsset(id, 'lod1')));
     for (const [index, [prop, id]] of entries.entries()) {
       const root = roots[index];
-      const { geometry, muzzle } = crowdWeaponGeometry(root, longGunHolds[id]?.scale ?? .8);
-      this.batch(prop as CrowdGun, geometry, 128, id); this.weaponMuzzles.set(prop as CrowdGun, muzzle);
+      const { geometry, muzzle } = crowdWeaponGeometry(root, longGunHolds[id]?.scale ?? 0.8);
+      this.batch(prop as CrowdGun, geometry, 128, id);
+      this.weaponMuzzles.set(prop as CrowdGun, muzzle);
     }
   }
   /** Drawn counts per batch. A shot's muzzle solve (CivilianCrowd.shotMuzzle) places the shooter's gun outside the frame's
    * begin()..finish(); restoring the counts keeps that solve from drawing (l4-weapon-litter: guns piled up at every shot). */
-  counts(): Map<CivilianProp | 'hmg', number> { return new Map([...this.meshes].map(([prop, mesh]) => [prop, mesh.count])); }
-  restore(counts: Map<CivilianProp | 'hmg', number>): void { for (const [prop, mesh] of this.meshes) mesh.count = Math.min(mesh.count, counts.get(prop) ?? 0); }
-  begin(): void { this.contacts.length = 0; this.guns.length = 0; this.muzzles.clear(); for (const mesh of this.meshes.values()) mesh.count = 0; }
-  held(prop: CivilianProp, matrix: Matrix4, entity: number, hand?: Float32Array, reach = .07, machineGun = false, groundY?: number): void {
+  counts(): Map<CivilianProp | 'hmg', number> {
+    return new Map([...this.meshes].map(([prop, mesh]) => [prop, mesh.count]));
+  }
+  restore(counts: Map<CivilianProp | 'hmg', number>): void {
+    for (const [prop, mesh] of this.meshes) mesh.count = Math.min(mesh.count, counts.get(prop) ?? 0);
+  }
+  begin(): void {
+    this.contacts.length = 0;
+    this.guns.length = 0;
+    this.muzzles.clear();
+    for (const mesh of this.meshes.values()) mesh.count = 0;
+  }
+  held(prop: CivilianProp, matrix: Matrix4, entity: number, hand?: Float32Array, reach = 0.07, machineGun = false, groundY?: number): void {
     const key = machineGun ? 'hmg' : prop;
     // Handles start at x=.025 (.035 centre minus the 1 cm radius).
     // A cane's wider shaft reaches x=.014 beside the lower fingers; fit that
@@ -102,9 +181,12 @@ export class RoutineProps extends Group {
     // Seat that surface against each native hand's fingertips, as the phone
     // already does, rather than cutting a fixed handle through wider palms.
     const handled = prop === 'coffee' || prop === 'bag' || prop === 'cane' || prop === 'watering-can' || prop === 'parcel';
-    this.gripMatrix.makeTranslation(prop === 'phone' ? reach - .07 : handled ? reach - (prop === 'cane' ? .014 : .025) : 0, 0, 0).premultiply(matrix);
+    this.gripMatrix
+      .makeTranslation(prop === 'phone' ? reach - 0.07 : handled ? reach - (prop === 'cane' ? 0.014 : 0.025) : 0, 0, 0)
+      .premultiply(matrix);
     if (prop === 'cane' && groundY !== undefined) {
-      const bottom = this.meshes.get('cane')!.geometry.boundingBox!.min.y, m = this.gripMatrix.elements;
+      const bottom = this.meshes.get('cane')!.geometry.boundingBox!.min.y,
+        m = this.gripMatrix.elements;
       // Keep the grip at the hand while the shaft meets the holder's floor,
       // including the inherited rig scale and raised pavements.
       if (bottom < 0 && m[5] > 0 && m[13] > groundY) {
@@ -115,38 +197,67 @@ export class RoutineProps extends Group {
     this.place(key, this.gripMatrix);
     const muzzle = isCrowdGun(key) ? this.weaponMuzzles.get(key) : undefined;
     if (muzzle) {
-      const gun = this.gunPool[this.guns.length] ??= { entity, geometry: this.meshes.get(key)!.geometry, matrix: new Matrix4(), muzzle: new Vector3() };
-      gun.entity = entity; gun.geometry = this.meshes.get(key)!.geometry; gun.matrix.copy(this.gripMatrix);
+      const gun = (this.gunPool[this.guns.length] ??= {
+        entity,
+        geometry: this.meshes.get(key)!.geometry,
+        matrix: new Matrix4(),
+        muzzle: new Vector3(),
+      });
+      gun.entity = entity;
+      gun.geometry = this.meshes.get(key)!.geometry;
+      gun.matrix.copy(this.gripMatrix);
       gun.muzzle.copy(muzzle).applyMatrix4(this.gripMatrix);
-      this.muzzles.set(entity, gun.muzzle); this.guns.push(gun);
+      this.muzzles.set(entity, gun.muzzle);
+      this.guns.push(gun);
     }
     if (__QA_HOOKS__ && hand && this.probeHands) {
-      const contact = this.contactPool[this.contacts.length] ??= { entity, prop, hand: new Float32Array(hand.length), geometry: this.meshes.get(key)!.geometry, matrix: new Matrix4() };
+      const contact = (this.contactPool[this.contacts.length] ??= {
+        entity,
+        prop,
+        hand: new Float32Array(hand.length),
+        geometry: this.meshes.get(key)!.geometry,
+        matrix: new Matrix4(),
+      });
       if (contact.hand.length !== hand.length) contact.hand = new Float32Array(hand.length);
       for (let i = 0; i < hand.length; i += 3) this.point.fromArray(hand, i).applyMatrix4(matrix).toArray(contact.hand, i);
-      contact.entity = entity; contact.prop = prop; contact.geometry = this.meshes.get(key)!.geometry; contact.matrix.copy(this.gripMatrix);
+      contact.entity = entity;
+      contact.prop = prop;
+      contact.geometry = this.meshes.get(key)!.geometry;
+      contact.matrix.copy(this.gripMatrix);
       this.contacts.push(contact);
     }
   }
   place(prop: CivilianProp | 'hmg', matrix: Matrix4): void {
     let mesh = this.meshes.get(prop)!;
     if (mesh.count === mesh.instanceMatrix.count) {
-      this.remove(mesh); mesh.geometry.dispose(); mesh.dispose();
+      this.remove(mesh);
+      mesh.geometry.dispose();
+      mesh.dispose();
       const grown = this.batch(prop, this.sources.get(prop)!, mesh.count * 2, mesh.name || undefined);
-      grown.instanceMatrix.array.set(mesh.instanceMatrix.array); grown.count = mesh.count; mesh = grown;
+      grown.instanceMatrix.array.set(mesh.instanceMatrix.array);
+      grown.count = mesh.count;
+      mesh = grown;
     }
     mesh.setMatrixAt(mesh.count++, matrix);
   }
   dropped(prop: CivilianProp, at: { x: number; y: number; z: number; yaw: number }): void {
-    const mesh = this.meshes.get(prop)!, pose = this.droppedMatrix.makeRotationY(at.yaw).multiply(this.droppedTilt);
+    const mesh = this.meshes.get(prop)!,
+      pose = this.droppedMatrix.makeRotationY(at.yaw).multiply(this.droppedTilt);
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const floor = this.droppedBounds.copy(mesh.geometry.boundingBox!).applyMatrix4(pose).min.y;
-    pose.setPosition(at.x, at.y - floor + .015, at.z); this.place(prop, pose);
+    pose.setPosition(at.x, at.y - floor + 0.015, at.z);
+    this.place(prop, pose);
   }
-  finish(): void { for (const mesh of this.meshes.values()) if (mesh.count) mesh.instanceMatrix.needsUpdate = true; }
+  finish(): void {
+    for (const mesh of this.meshes.values()) if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
+  }
   dispose(): void {
-    for (const mesh of this.meshes.values()) { mesh.geometry.dispose(); mesh.dispose(); }
+    for (const mesh of this.meshes.values()) {
+      mesh.geometry.dispose();
+      mesh.dispose();
+    }
     for (const geometry of this.sources.values()) geometry.dispose();
-    this.material.dispose(); this.clear();
+    this.material.dispose();
+    this.clear();
   }
 }

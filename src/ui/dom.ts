@@ -19,7 +19,10 @@ export function attribute(element: HTMLElement, name: string, value: string): vo
   let saved = attributes.get(element);
   if (saved?.get(name) === value) return;
   element.setAttribute(name, value);
-  if (!saved) { saved = new Map(); attributes.set(element, saved); }
+  if (!saved) {
+    saved = new Map();
+    attributes.set(element, saved);
+  }
   saved.set(name, value);
 }
 const styles = new WeakMap<HTMLElement, Map<string, string>>();
@@ -28,11 +31,15 @@ export function style(element: HTMLElement, name: string, value: string): void {
   // Compare the input, not CSSOM's rounded serialization of projected positions.
   if (saved?.get(name) === value) return;
   element.style.setProperty(name, value);
-  if (!saved) { saved = new Map(); styles.set(element, saved); }
+  if (!saved) {
+    saved = new Map();
+    styles.set(element, saved);
+  }
   saved.set(name, value);
 }
 export function button(id: string, label: string, click: () => void): HTMLButtonElement {
   const element = node('button', id, label);
-  element.type = 'button'; element.addEventListener('click', click);
+  element.type = 'button';
+  element.addEventListener('click', click);
   return element;
 }

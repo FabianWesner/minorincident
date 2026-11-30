@@ -5,4 +5,4 @@
 export const crowdRegion = { hair: 0, skin: 1, shirt: 2, trousers: 3, skinMask: 4, authored: 5 } as const;
 export const crowdRegionLegacy = 6;
 /** Linear luminance each tinted region is normalised to at build time; the shader divides by it to recover shading. */
-export const crowdRegionLuminance = { hair: .05, skin: .38, shirt: .24, trousers: .06 } as const;
+export const crowdRegionLuminance = { hair: 0.05, skin: 0.38, shirt: 0.24, trousers: 0.06 } as const;

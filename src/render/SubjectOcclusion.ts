@@ -14,7 +14,8 @@ export class SubjectOcclusion {
     this.origin.copy(camera);
     subject.getCenter(this.points[0]);
     let i = 1;
-    for (const x of [subject.min.x, subject.max.x]) for (const y of [subject.min.y, subject.max.y]) for (const z of [subject.min.z, subject.max.z]) this.points[i++].set(x, y, z);
+    for (const x of [subject.min.x, subject.max.x])
+      for (const y of [subject.min.y, subject.max.y]) for (const z of [subject.min.z, subject.max.z]) this.points[i++].set(x, y, z);
   }
 
   /** The courier's own chest (no corgi, no group union): an on-foot hull reveal needs the hull body to hide her torso,
@@ -29,7 +30,8 @@ export class SubjectOcclusion {
   coreBlockedBy(bounds: Box3, matrix: Matrix4): boolean {
     if (!this.coreSet) return true;
     // Authored bounds include ladder racks, beacons and mirrors; the closed body ends about half a metre lower.
-    this.body.copy(bounds); this.body.max.y -= Math.min(.5, (bounds.max.y - bounds.min.y) * .2);
+    this.body.copy(bounds);
+    this.body.max.y -= Math.min(0.5, (bounds.max.y - bounds.min.y) * 0.2);
     this.inverse.copy(matrix).invert();
     this.ray.origin.copy(this.origin).applyMatrix4(this.inverse);
     if (this.body.containsPoint(this.ray.origin)) return true;
@@ -37,7 +39,7 @@ export class SubjectOcclusion {
     this.ray.direction.copy(this.target).sub(this.ray.origin);
     const distance = this.ray.direction.length();
     this.ray.direction.normalize();
-    return !!this.ray.intersectBox(this.body, this.hit) && this.hit.distanceTo(this.ray.origin) < distance * .98;
+    return !!this.ray.intersectBox(this.body, this.hit) && this.hit.distanceTo(this.ray.origin) < distance * 0.98;
   }
 
   blockedBy(bounds: Box3, matrix: Matrix4): boolean {
@@ -49,7 +51,7 @@ export class SubjectOcclusion {
       this.ray.direction.copy(this.target).sub(this.ray.origin);
       const distance = this.ray.direction.length();
       this.ray.direction.normalize();
-      if (this.ray.intersectBox(bounds, this.hit) && this.hit.distanceTo(this.ray.origin) < distance * .98) return true;
+      if (this.ray.intersectBox(bounds, this.hit) && this.hit.distanceTo(this.ray.origin) < distance * 0.98) return true;
     }
     return false;
   }

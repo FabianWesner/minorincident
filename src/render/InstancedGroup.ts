@@ -1,5 +1,20 @@
 // Adapted from folio-2025 InstancedGroup.js by Bruno Simon (MIT), commit 41046b5.
-import { type BufferGeometry, type Raycaster, type Intersection, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedInterleavedBuffer, InterleavedBufferAttribute, InstancedMesh, Matrix4, Mesh, Object3D, Vector3 } from 'three/webgpu';
+import {
+  type BufferGeometry,
+  type Raycaster,
+  type Intersection,
+  Color,
+  DynamicDrawUsage,
+  Group,
+  InstancedBufferAttribute,
+  InstancedInterleavedBuffer,
+  InterleavedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  Object3D,
+  Vector3,
+} from 'three/webgpu';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { prepareOcclusionGeometry, geometryOccludes } from './OcclusionGeometry';
@@ -7,21 +22,36 @@ import { prepareOcclusionGeometry, geometryOccludes } from './OcclusionGeometry'
 // Shared scratch, like Three's InstancedMesh.raycast; queries are synchronous.
 const raycastMesh = new Mesh();
 const raycastHits: Intersection[] = [];
-const emptyRaycastGeometry = raycastMesh.geometry, emptyRaycastMaterial = raycastMesh.material;
+const emptyRaycastGeometry = raycastMesh.geometry,
+  emptyRaycastMaterial = raycastMesh.material;
 
 const raycastTrees = new WeakMap<BufferGeometry, MeshBVH>();
 
 /** One batch per prototype mesh; nested child transforms are preserved. Geometry/material ownership stays with the caller. */
 export class InstancedGroup extends Group {
-  private readonly batches: { mesh: InstancedMesh; source: BufferGeometry; local: Matrix4; occlusion?: ReturnType<typeof prepareOcclusionGeometry>; base?: Matrix4; door?: string; interior?: boolean; indices?: number[] }[] = [];
+  private readonly batches: {
+    mesh: InstancedMesh;
+    source: BufferGeometry;
+    local: Matrix4;
+    occlusion?: ReturnType<typeof prepareOcclusionGeometry>;
+    base?: Matrix4;
+    door?: string;
+    interior?: boolean;
+    indices?: number[];
+  }[] = [];
   private readonly scratch = new Matrix4();
   private readonly color = new Color();
   private frozenWorld = false;
-  constructor(prototype: Object3D, readonly references: Object3D[], readonly capacity = references.length) {
-    super(); prototype.updateWorldMatrix(true, true);
+  constructor(
+    prototype: Object3D,
+    readonly references: Object3D[],
+    readonly capacity = references.length,
+  ) {
+    super();
+    prototype.updateWorldMatrix(true, true);
     this.userData.placeholder = prototype.userData.placeholder === true;
     const inverse = prototype.matrixWorld.clone().invert();
-    prototype.traverse((child) => {
+    prototype.traverse(child => {
       if (!(child instanceof Mesh)) return;
       for (let parent: Object3D | null = child; parent; parent = parent.parent) if (!parent.visible) return;
       const powered = child.geometry.hasAttribute('_lightBase');
@@ -47,11 +77,23 @@ export class InstancedGroup extends Group {
       if (staticInstanceAttributes(mesh)) {
         if (powered) geometry.dispose();
         // The batch already owns attribute wrappers; keep immutable vertex arrays shared with its prototype.
-        if (cut && !powered) mesh.geometry.setAttribute('_occluder', new InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
+        if (cut && !powered)
+          mesh.geometry.setAttribute('_occluder', new InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
       }
-      mesh.name = child.name; mesh.castShadow = child.castShadow; mesh.receiveShadow = child.receiveShadow;
-      const local = new Matrix4().multiplyMatrices(inverse, child.matrixWorld), door = child.userData.door as string | undefined;
-      this.batches.push({ mesh, source: child.geometry, local, occlusion: prepareOcclusionGeometry(child.geometry), interior: child.userData.interior === true, ...(door ? { door, base: local.clone() } : {}) }); this.add(mesh);
+      mesh.name = child.name;
+      mesh.castShadow = child.castShadow;
+      mesh.receiveShadow = child.receiveShadow;
+      const local = new Matrix4().multiplyMatrices(inverse, child.matrixWorld),
+        door = child.userData.door as string | undefined;
+      this.batches.push({
+        mesh,
+        source: child.geometry,
+        local,
+        occlusion: prepareOcclusionGeometry(child.geometry),
+        interior: child.userData.interior === true,
+        ...(door ? { door, base: local.clone() } : {}),
+      });
+      this.add(mesh);
     });
     this.update();
   }
@@ -66,33 +108,47 @@ export class InstancedGroup extends Group {
         const index = batch.indices ? batch.indices.indexOf(referenceIndex) : referenceIndex;
         if (index < 0 || index >= mesh.count) continue;
         mesh.getMatrixAt(index, this.scratch);
-        raycastMesh.geometry = mesh.geometry; raycastMesh.material = mesh.material;
+        raycastMesh.geometry = mesh.geometry;
+        raycastMesh.material = mesh.material;
         raycastMesh.matrixWorld.multiplyMatrices(mesh.matrixWorld, this.scratch);
         if (batch.occlusion) {
           if (geometryOccludes(batch.occlusion, raycastMesh.matrixWorld, mesh.material, ray)) return true;
           continue;
         }
-        raycastHits.length = 0; raycastMesh.raycast(ray, raycastHits);
-        if (raycastHits.length) { raycastHits.length = 0; return true; }
+        raycastHits.length = 0;
+        raycastMesh.raycast(ray, raycastHits);
+        if (raycastHits.length) {
+          raycastHits.length = 0;
+          return true;
+        }
       }
       return false;
-    } finally { raycastMesh.geometry = emptyRaycastGeometry; raycastMesh.material = emptyRaycastMaterial; raycastHits.length = 0; }
+    } finally {
+      raycastMesh.geometry = emptyRaycastGeometry;
+      raycastMesh.material = emptyRaycastMaterial;
+      raycastHits.length = 0;
+    }
   }
   private raycastMesh?: Mesh;
   private readonly raycastHits: Intersection[] = [];
   /** Exact static-prototype queries, reusing a triangle BVH across placement/LOD wrappers.
    * Indirect trees leave shared vertex/index buffers and material groups untouched. */
   intersectsRay(raycaster: Raycaster): boolean {
-    const probe = this.raycastMesh ??= new Mesh();
+    const probe = (this.raycastMesh ??= new Mesh());
     for (const batch of this.batches) {
       const mesh = batch.mesh;
       if (!mesh.count || !mesh.layers.test(raycaster.layers)) continue;
       let tree = raycastTrees.get(batch.source);
-      if (!tree) { tree = new MeshBVH(batch.source, { indirect: true }); raycastTrees.set(batch.source, tree); }
+      if (!tree) {
+        tree = new MeshBVH(batch.source, { indirect: true });
+        raycastTrees.set(batch.source, tree);
+      }
       mesh.geometry.boundsTree = tree;
-      probe.geometry = mesh.geometry; probe.material = mesh.material;
+      probe.geometry = mesh.geometry;
+      probe.material = mesh.material;
       for (let i = 0; i < mesh.count; i++) {
-        mesh.getMatrixAt(i, this.scratch); probe.matrixWorld.multiplyMatrices(mesh.matrixWorld, this.scratch);
+        mesh.getMatrixAt(i, this.scratch);
+        probe.matrixWorld.multiplyMatrices(mesh.matrixWorld, this.scratch);
         this.raycastHits.length = 0;
         acceleratedRaycast.call(probe, raycaster, this.raycastHits);
         if (this.raycastHits.length) return true;
@@ -105,7 +161,10 @@ export class InstancedGroup extends Group {
    * live in the instance buffers. Cache the entire matrix walk after attachment. */
   freezeWorld(): void {
     this.updateWorldMatrix(true, true);
-    this.traverse(node => { node.matrixAutoUpdate = false; node.matrixWorldAutoUpdate = false; });
+    this.traverse(node => {
+      node.matrixAutoUpdate = false;
+      node.matrixWorldAutoUpdate = false;
+    });
     this.frozenWorld = true;
   }
   override updateMatrixWorld(force?: boolean): void {
@@ -125,11 +184,16 @@ export class InstancedGroup extends Group {
   /** Call only for dirty placements; no work in the render loop for static props. */
   update(indices?: readonly number[]): void {
     for (const batch of this.batches) {
-      if (batch.interior) { this.updateInterior(batch); continue; }
+      if (batch.interior) {
+        this.updateInterior(batch);
+        continue;
+      }
       if (indices) {
         for (const i of indices) this.write(batch, i);
       } else for (let i = 0; i < this.references.length; i++) this.write(batch, i);
-      batch.mesh.instanceMatrix.needsUpdate = true; if (batch.mesh.instanceColor) batch.mesh.instanceColor.needsUpdate = true; batch.mesh.computeBoundingSphere();
+      batch.mesh.instanceMatrix.needsUpdate = true;
+      if (batch.mesh.instanceColor) batch.mesh.instanceColor.needsUpdate = true;
+      batch.mesh.computeBoundingSphere();
     }
   }
   /** Compact only interior draws when a building opens/closes; exterior instance counts stay fixed. */
@@ -152,21 +216,28 @@ export class InstancedGroup extends Group {
   pose(door: string, yaw: number, reference?: Object3D, axis: 'y' | 'x' | 'z' = 'y'): void {
     for (const ref of reference ? [reference] : this.references) (ref.userData.doorAxis ??= {})[door] = axis;
     for (const ref of reference ? [reference] : this.references) (ref.userData.doorYaw ??= {} as Record<string, number>)[door] = yaw;
-    for (const batch of this.batches) if (batch.door === door && batch.base) {
-      for (let i = 0; i < this.references.length; i++) if (!reference || this.references[i] === reference) this.write(batch, i);
-      batch.mesh.instanceMatrix.needsUpdate = true; batch.mesh.computeBoundingSphere();
-    }
+    for (const batch of this.batches)
+      if (batch.door === door && batch.base) {
+        for (let i = 0; i < this.references.length; i++) if (!reference || this.references[i] === reference) this.write(batch, i);
+        batch.mesh.instanceMatrix.needsUpdate = true;
+        batch.mesh.computeBoundingSphere();
+      }
   }
-  get doors(): string[] { return this.batches.flatMap(b => b.door ? [b.door] : []); }
+  get doors(): string[] {
+    return this.batches.flatMap(b => (b.door ? [b.door] : []));
+  }
   /** Move an authored sliding leaf vertically in asset space; the offset survives LOD repartitions. */
   slide(door: string, height: number, reference: Object3D): void {
-    const shifts = reference.userData.doorHeight ??= {} as Record<string, number>;
+    const shifts = (reference.userData.doorHeight ??= {} as Record<string, number>);
     shifts[door] = height;
-    for (const batch of this.batches) if (batch.door === door && batch.base) {
-      const index = this.references.indexOf(reference);
-      if (index < 0) continue;
-      this.write(batch, index); batch.mesh.instanceMatrix.needsUpdate = true; batch.mesh.computeBoundingSphere();
-    }
+    for (const batch of this.batches)
+      if (batch.door === door && batch.base) {
+        const index = this.references.indexOf(reference);
+        if (index < 0) continue;
+        this.write(batch, index);
+        batch.mesh.instanceMatrix.needsUpdate = true;
+        batch.mesh.computeBoundingSphere();
+      }
   }
   private readonly leaf = new Matrix4();
   private readonly axisX = new Vector3(1, 0, 0);
@@ -175,14 +246,22 @@ export class InstancedGroup extends Group {
   private readonly hiddenRoofScale = new Vector3(0, 0, 0);
   /** Only placements intersecting the camera-to-courier view may dissolve; siblings keep their opaque surfaces. */
   seeThrough(enabled: boolean, reference: Object3D, lens = false, whole = false): void {
-    reference.userData.occluder = enabled; reference.userData.lensOccluder = enabled && lens; reference.userData.wholeOccluder = enabled && whole;
-    const mode = enabled ? whole ? 3 : lens ? 2 : 1 : 0;
+    reference.userData.occluder = enabled;
+    reference.userData.lensOccluder = enabled && lens;
+    reference.userData.wholeOccluder = enabled && whole;
+    const mode = enabled ? (whole ? 3 : lens ? 2 : 1) : 0;
     const index = this.references.indexOf(reference);
     if (index < 0) return;
     for (const batch of this.batches) {
-      if (batch.interior) { this.updateInterior(batch); continue; }
+      if (batch.interior) {
+        this.updateInterior(batch);
+        continue;
+      }
       const attr = batch.mesh.geometry.getAttribute('_occluder');
-      if (attr && attr.getX(index) !== mode) { attr.setX(index, mode); attr.needsUpdate = true; }
+      if (attr && attr.getX(index) !== mode) {
+        attr.setX(index, mode);
+        attr.needsUpdate = true;
+      }
     }
   }
   /** Hide only this placement's roof; reference state survives streaming and LOD repartition. */
@@ -190,25 +269,61 @@ export class InstancedGroup extends Group {
     reference.userData.roofHidden = !visible;
     const index = this.references.indexOf(reference);
     if (index < 0) return;
-    for (const batch of this.batches) if (/^roof(?:$|-|_)/.test(batch.mesh.name)) {
-      this.write(batch, index); batch.mesh.instanceMatrix.needsUpdate = true; batch.mesh.computeBoundingSphere();
-    }
+    for (const batch of this.batches)
+      if (/^roof(?:$|-|_)/.test(batch.mesh.name)) {
+        this.write(batch, index);
+        batch.mesh.instanceMatrix.needsUpdate = true;
+        batch.mesh.computeBoundingSphere();
+      }
   }
   private write(batch: { mesh: InstancedMesh; local: Matrix4; base?: Matrix4; door?: string; indices?: number[] }, i: number): void {
     const reference = this.references[batch.indices?.[i] ?? i];
     const occluder = batch.mesh.geometry.getAttribute('_occluder');
-    if (occluder) { occluder.setX(i, reference.userData.occluder === true ? reference.userData.wholeOccluder ? 3 : reference.userData.lensOccluder ? 2 : 1 : 0); occluder.needsUpdate = true; }
+    if (occluder) {
+      occluder.setX(
+        i,
+        reference.userData.occluder === true ? (reference.userData.wholeOccluder ? 3 : reference.userData.lensOccluder ? 2 : 1) : 0,
+      );
+      occluder.needsUpdate = true;
+    }
     const lightBase = batch.mesh.geometry.getAttribute('_lightBase');
-    if (batch.mesh.userData.ownedPowerGeometry) { lightBase.setX(i, reference.userData.lightBase ?? 0); lightBase.needsUpdate = true; }
+    if (batch.mesh.userData.ownedPowerGeometry) {
+      lightBase.setX(i, reference.userData.lightBase ?? 0);
+      lightBase.needsUpdate = true;
+    }
     reference.updateWorldMatrix(true, false);
-    const yaw = batch.door ? (reference.userData.doorYaw as Record<string, number> | undefined)?.[batch.door] ?? 0 : 0;
-    const height = batch.door ? (reference.userData.doorHeight as Record<string, number> | undefined)?.[batch.door] ?? 0 : 0;
-    const local = batch.base && (yaw || height) ? this.leaf.copy(batch.base).multiply(this.scratch.makeRotationAxis(batch.door && reference.userData.doorAxis?.[batch.door] === 'x' ? this.axisX : batch.door && reference.userData.doorAxis?.[batch.door] === 'z' ? this.axisZ : this.axisY, yaw)) : batch.local;
+    const yaw = batch.door ? ((reference.userData.doorYaw as Record<string, number> | undefined)?.[batch.door] ?? 0) : 0;
+    const height = batch.door ? ((reference.userData.doorHeight as Record<string, number> | undefined)?.[batch.door] ?? 0) : 0;
+    const local =
+      batch.base && (yaw || height)
+        ? this.leaf
+            .copy(batch.base)
+            .multiply(
+              this.scratch.makeRotationAxis(
+                batch.door && reference.userData.doorAxis?.[batch.door] === 'x'
+                  ? this.axisX
+                  : batch.door && reference.userData.doorAxis?.[batch.door] === 'z'
+                    ? this.axisZ
+                    : this.axisY,
+                yaw,
+              ),
+            )
+        : batch.local;
     if (height) local.elements[13] += height;
     this.scratch.multiplyMatrices(reference.matrixWorld, local);
     if (reference.userData.roofHidden && /^roof(?:$|-|_)/.test(batch.mesh.name)) this.scratch.scale(this.hiddenRoofScale);
     batch.mesh.setMatrixAt(i, this.scratch);
-    const tint = reference.userData.tint; batch.mesh.setColorAt(i, this.color.set(typeof tint === 'string' ? tint : '#ffffff'));
+    const tint = reference.userData.tint;
+    batch.mesh.setColorAt(i, this.color.set(typeof tint === 'string' ? tint : '#ffffff'));
   }
-  dispose(): void { for (const batch of this.batches) { if (batch.mesh.userData.ownedPowerGeometry || batch.mesh.userData.staticInstanceAttributes) batch.mesh.geometry.dispose(); batch.mesh.dispose(); } this.clear(); this.batches.length = 0; this.raycastMesh = undefined; this.raycastHits.length = 0; }
+  dispose(): void {
+    for (const batch of this.batches) {
+      if (batch.mesh.userData.ownedPowerGeometry || batch.mesh.userData.staticInstanceAttributes) batch.mesh.geometry.dispose();
+      batch.mesh.dispose();
+    }
+    this.clear();
+    this.batches.length = 0;
+    this.raycastMesh = undefined;
+    this.raycastHits.length = 0;
+  }
 }

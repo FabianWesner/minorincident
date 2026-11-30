@@ -8,8 +8,11 @@ export function authoredSoles(root: Object3D): Vector3[][] | undefined {
   if (declared) return declared.map(b => [b[0], b[3]].flatMap(x => [b[2], b[5]].map(z => new Vector3(x, b[1], z))));
   root.updateMatrixWorld(true);
   return ['footL', 'footR'].map(name => {
-    const foot = root.getObjectByName(name)!, inverse = new Matrix4().copy(foot.matrixWorld).invert();
-    const bounds = new Box3(), point = new Vector3(), relative = new Matrix4();
+    const foot = root.getObjectByName(name)!,
+      inverse = new Matrix4().copy(foot.matrixWorld).invert();
+    const bounds = new Box3(),
+      point = new Vector3(),
+      relative = new Matrix4();
     foot.traverse(node => {
       if (!(node instanceof Mesh) || !node.visible) return;
       relative.copy(inverse).multiply(node.matrixWorld);

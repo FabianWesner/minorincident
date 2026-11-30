@@ -82,7 +82,7 @@ export const ttkBands: Record<string, Record<CombatArchetype, readonly [number, 
     bloated: [1.13, 1.55],
     firefighter: [2.13, 2.55],
     hazmat: [1.13, 1.55],
-    armored: [5.50, 5.97],
+    armored: [5.5, 5.97],
     butcher: [16.13, 16.55],
     nurse: [0.63, 1.05],
     dog: [0.13, 0.55],
@@ -149,7 +149,7 @@ export const ttkBands: Record<string, Record<CombatArchetype, readonly [number, 
     bloated: [2.88, 3.3],
     firefighter: [2.88, 3.3],
     hazmat: [2.88, 3.3],
-    armored: [29.20, 29.67],
+    armored: [29.2, 29.67],
     butcher: [85.38, 85.8],
     nurse: [1.38, 1.8],
     dog: [1.38, 1.8],
@@ -314,7 +314,7 @@ Object.assign(ttkBands, {
     bloated: [1.25, 2.51],
     firefighter: [1.49, 2.87],
     hazmat: [1.25, 2.51],
-    armored: [4.00, 6.63],
+    armored: [4.0, 6.63],
     butcher: [11.57, 17.99],
     nurse: [0.53, 1.43],
     dog: [0.05, 0.71],
@@ -470,7 +470,7 @@ Object.assign(ttkBands, {
     bloated: [0.84, 1.89],
     firefighter: [0.97, 2.09],
     hazmat: [0.84, 1.89],
-    armored: [3.72, 6.20],
+    armored: [3.72, 6.2],
     butcher: [10.6, 16.53],
     nurse: [0.3, 1.09],
     dog: [0.04, 0.69],
@@ -577,11 +577,26 @@ Object.assign(ttkBands, {
   // Centre impact, stationary concept-HP fixtures, 2 m throw, infinite charges and one throw per 16 ticks.
   // Includes the existing fire field/burning; bounds are measured time ±20% and 0.25 s, rounded outward.
   'weapon.molotov': {
-    runner: [0.01, 0.47], crawler: [0.01, 0.47], brute: [0.32, 1.11], screamer: [0.01, 0.47],
-    sprinter: [0.01, 0.47], riot: [0.11, 0.79], bloated: [0.01, 0.47], firefighter: [0.11, 0.79],
-    hazmat: [0.01, 0.47], armored: [0.32, 1.11], butcher: [1.17, 2.39], nurse: [0.01, 0.47],
-    dog: [0.01, 0.47], dachshund: [0.01, 0.47], k9: [0.01, 0.47], cat: [0.01, 0.47],
-    crow: [0.01, 0.47], lion: [0.32, 1.11], gorilla: [1.60, 3.03], flamingo: [0.01, 0.47],
+    runner: [0.01, 0.47],
+    crawler: [0.01, 0.47],
+    brute: [0.32, 1.11],
+    screamer: [0.01, 0.47],
+    sprinter: [0.01, 0.47],
+    riot: [0.11, 0.79],
+    bloated: [0.01, 0.47],
+    firefighter: [0.11, 0.79],
+    hazmat: [0.01, 0.47],
+    armored: [0.32, 1.11],
+    butcher: [1.17, 2.39],
+    nurse: [0.01, 0.47],
+    dog: [0.01, 0.47],
+    dachshund: [0.01, 0.47],
+    k9: [0.01, 0.47],
+    cat: [0.01, 0.47],
+    crow: [0.01, 0.47],
+    lion: [0.32, 1.11],
+    gorilla: [1.6, 3.03],
+    flamingo: [0.01, 0.47],
   },
   'weapon.pipe-bomb': {
     runner: [1.36, 2.67],
@@ -633,31 +648,48 @@ Object.assign(ttkBands, {
  * (23 ticks, 0.5 m shove instead of a 3.3 m fling) and the 0.5 s axe swing shorten tough fights; lower bounds follow.
  * PO 2026-10-10 adds 25% axe damage: apply the inverse damage factor and allow one 0.5 s swing
  * for discrete hits-to-kill rounding (e.g. riot drops from three swings to two). */
-for (const [weapon, factor] of [['weapon.bat', .7], ['weapon.fire-axe', .8 * .8]] as const) {
-  for (const archetype of Object.keys(ttkBands[weapon]) as CombatArchetype[]) { const [low, high] = ttkBands[weapon][archetype]; ttkBands[weapon][archetype] = [+Math.max(.01, low * factor - (weapon === 'weapon.fire-axe' ? .5 : 0)).toFixed(2), high]; }
+for (const [weapon, factor] of [
+  ['weapon.bat', 0.7],
+  ['weapon.fire-axe', 0.8 * 0.8],
+] as const) {
+  for (const archetype of Object.keys(ttkBands[weapon]) as CombatArchetype[]) {
+    const [low, high] = ttkBands[weapon][archetype];
+    ttkBands[weapon][archetype] = [+Math.max(0.01, low * factor - (weapon === 'weapon.fire-axe' ? 0.5 : 0)).toFixed(2), high];
+  }
 }
 
 // S184: lower nail damage from 20 to 14 HP per hit. Control time (the pin) is not damage or TTK.
 for (const archetype of Object.keys(ttkBands['weapon.nail-gun']) as CombatArchetype[]) {
   const [low, high] = ttkBands['weapon.nail-gun'][archetype];
-  ttkBands['weapon.nail-gun'][archetype] = [+Math.max(.01, low * 20 / 14).toFixed(2), +(high * 20 / 14).toFixed(2)];
+  ttkBands['weapon.nail-gun'][archetype] = [+Math.max(0.01, (low * 20) / 14).toFixed(2), +((high * 20) / 14).toFixed(2)];
 }
 
 // Continuous flamethrower: direct stream DPS is 4.5 × 15, plus its 35 DPS burn.
 // TTK is a damage budget only; the in-game pin/stagger utility is measured separately.
-ttkBands['weapon.flamethrower'] = Object.fromEntries(Object.entries(combatArchetypes).map(([key, target]) => {
-  const directDps = 67.5 * (1 - target.armor), burnDps = key === 'firefighter' ? 0 : 35;
-  const effectiveDps = directDps + burnDps;
-  const seconds = Math.max(.01, target.hp / effectiveDps);
-  // Fuel lasts six seconds; burning can continue for four seconds of the
-  // five-second refill. Include that refill for targets surviving a full tank.
-  const refills = Math.floor((target.hp - 1) / (directDps * 6 + burnDps * 10));
-  return [key, [+(Math.max(.01, seconds * .8 - .25)).toFixed(2), +(seconds * 1.2 + .25 + refills * 5).toFixed(2)]];
-})) as unknown as Record<CombatArchetype, readonly [number, number]>;
+ttkBands['weapon.flamethrower'] = Object.fromEntries(
+  Object.entries(combatArchetypes).map(([key, target]) => {
+    const directDps = 67.5 * (1 - target.armor),
+      burnDps = key === 'firefighter' ? 0 : 35;
+    const effectiveDps = directDps + burnDps;
+    const seconds = Math.max(0.01, target.hp / effectiveDps);
+    // Fuel lasts six seconds; burning can continue for four seconds of the
+    // five-second refill. Include that refill for targets surviving a full tank.
+    const refills = Math.floor((target.hp - 1) / (directDps * 6 + burnDps * 10));
+    return [key, [+Math.max(0.01, seconds * 0.8 - 0.25).toFixed(2), +(seconds * 1.2 + 0.25 + refills * 5).toFixed(2)]];
+  }),
+) as unknown as Record<CombatArchetype, readonly [number, number]>;
 
 /** PO 2026-10-10 axe x1.25 (45 -> 56 damage): these profiles need fewer 0.5 s swings.
  * Remove that saved time from their authored floors; retain the existing pursuit allowances and upper limits. */
-for (const [archetype, savedSwings] of [['brute', 1], ['riot', 1], ['firefighter', 1], ['armored', 3], ['butcher', 3], ['lion', 1], ['gorilla', 5]] as const) {
+for (const [archetype, savedSwings] of [
+  ['brute', 1],
+  ['riot', 1],
+  ['firefighter', 1],
+  ['armored', 3],
+  ['butcher', 3],
+  ['lion', 1],
+  ['gorilla', 5],
+] as const) {
   const [low, high] = ttkBands['weapon.fire-axe'][archetype];
-  ttkBands['weapon.fire-axe'][archetype] = [+(low - savedSwings * .5).toFixed(2), high];
+  ttkBands['weapon.fire-axe'][archetype] = [+(low - savedSwings * 0.5).toFixed(2), high];
 }

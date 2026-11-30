@@ -16,11 +16,26 @@ export const seatSpecs: Record<string, { hipX: number; top: number }> = {
   'prop.lawn-chair-a': { hipX: 0.18, top: 0.4875 },
   'prop.lawn-chair-b': { hipX: 0.18, top: 0.4875 },
 };
-export interface SeatAnchor extends Point { y: number; /** Root lift above the sitter's ground that puts the hip joint on `y`. */ lift: number }
+export interface SeatAnchor extends Point {
+  y: number;
+  /** Root lift above the sitter's ground that puts the hip joint on `y`. */ lift: number;
+}
 /** World position of the sitter's hip joint and the root lift for a seat placement (`origin` is the district offset). */
-export function seatAnchor(assetId: string, position: readonly number[], yaw: number, scale: readonly number[], origin: Point = { x: 0, z: 0 }): SeatAnchor | null {
+export function seatAnchor(
+  assetId: string,
+  position: readonly number[],
+  yaw: number,
+  scale: readonly number[],
+  origin: Point = { x: 0, z: 0 },
+): SeatAnchor | null {
   const spec = seatSpecs[assetId];
   if (!spec) return null;
-  const forward = spec.hipX * scale[0], y = spec.top * scale[1] + sitHipAboveSeat;
-  return { x: position[0] + origin.x + Math.cos(yaw) * forward, z: position[2] + origin.z - Math.sin(yaw) * forward, y: position[1] + y, lift: y - sitHipHeight };
+  const forward = spec.hipX * scale[0],
+    y = spec.top * scale[1] + sitHipAboveSeat;
+  return {
+    x: position[0] + origin.x + Math.cos(yaw) * forward,
+    z: position[2] + origin.z - Math.sin(yaw) * forward,
+    y: position[1] + y,
+    lift: y - sitHipHeight,
+  };
 }

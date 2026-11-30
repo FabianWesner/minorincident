@@ -7,23 +7,53 @@ export class DebugInfo {
   constructor(private readonly output: HTMLPreElement) {}
 
   update(game: Game, performanceInfo: string): void {
-    const world = game.world, player = world.entities.get(1), mission = world.missions;
+    const world = game.world,
+      player = world.entities.get(1),
+      mission = world.missions;
     const active = mission?.def.steps.find(step => mission.state.steps[step.id]?.status === 'active');
     const nearest: { id: string; distance: number }[] = [];
-    if (player && world.districts) for (const district of world.districts.districts) {
-      const [ox, oz] = district.origin;
-      for (const [id, point] of Object.entries(district.layout.anchors)) nearest.push({ id: `${district.layout.district}/${id}`, distance: Math.hypot(player.transform.x - (point.position[0] + ox), player.transform.z - (point.position[2] + oz)) });
-      for (const building of district.layout.buildings) nearest.push({ id: `${district.layout.district}/${building.id}`, distance: Math.hypot(player.transform.x - ((building.aabb.min[0] + building.aabb.max[0]) / 2 + ox), player.transform.z - ((building.aabb.min[2] + building.aabb.max[2]) / 2 + oz)) });
-      for (const placement of district.layout.placements) nearest.push({ id: `${district.layout.district}/${placement.id}`, distance: Math.hypot(player.transform.x - (placement.position[0] + ox), player.transform.z - (placement.position[2] + oz)) });
-    }
+    if (player && world.districts)
+      for (const district of world.districts.districts) {
+        const [ox, oz] = district.origin;
+        for (const [id, point] of Object.entries(district.layout.anchors))
+          nearest.push({
+            id: `${district.layout.district}/${id}`,
+            distance: Math.hypot(player.transform.x - (point.position[0] + ox), player.transform.z - (point.position[2] + oz)),
+          });
+        for (const building of district.layout.buildings)
+          nearest.push({
+            id: `${district.layout.district}/${building.id}`,
+            distance: Math.hypot(
+              player.transform.x - ((building.aabb.min[0] + building.aabb.max[0]) / 2 + ox),
+              player.transform.z - ((building.aabb.min[2] + building.aabb.max[2]) / 2 + oz),
+            ),
+          });
+        for (const placement of district.layout.placements)
+          nearest.push({
+            id: `${district.layout.district}/${placement.id}`,
+            distance: Math.hypot(player.transform.x - (placement.position[0] + ox), player.transform.z - (placement.position[2] + oz)),
+          });
+      }
     const closest = nearest.filter(item => item.distance <= 10).sort((a, b) => a.distance - b.distance)[0];
-    const entities = [...world.entities.iterate()], counts = debugEntityCounts(entities);
-    const loadout = player?.weapons ? world.combat!.runner.loadout.activeEntries().map(entry => entry.id).join(', ') : 'none';
-    const district = world.districts?.districts.map(d => {
-      const bounds = d.layout.bounds;
-      const center = bounds.reduce((sum, point) => [sum[0] + point[0] / bounds.length, sum[1] + point[1] / bounds.length], [d.origin[0], d.origin[1]] as [number, number]);
-      return { id: d.id, distance: Math.hypot((player?.transform.x ?? 0) - center[0], (player?.transform.z ?? 0) - center[1]) };
-    }).sort((a, b) => a.distance - b.distance)[0]?.id ?? 'unknown';
+    const entities = [...world.entities.iterate()],
+      counts = debugEntityCounts(entities);
+    const loadout = player?.weapons
+      ? world
+          .combat!.runner.loadout.activeEntries()
+          .map(entry => entry.id)
+          .join(', ')
+      : 'none';
+    const district =
+      world.districts?.districts
+        .map(d => {
+          const bounds = d.layout.bounds;
+          const center = bounds.reduce((sum, point) => [sum[0] + point[0] / bounds.length, sum[1] + point[1] / bounds.length], [
+            d.origin[0],
+            d.origin[1],
+          ] as [number, number]);
+          return { id: d.id, distance: Math.hypot((player?.transform.x ?? 0) - center[0], (player?.transform.z ?? 0) - center[1]) };
+        })
+        .sort((a, b) => a.distance - b.distance)[0]?.id ?? 'unknown';
     const bike = player?.riding ? world.entities.get(player.riding)?.bicycle : undefined;
     const driving = player?.riding ? world.entities.get(player.riding)?.vehicle?.driver === player.id : false;
     const fields = [

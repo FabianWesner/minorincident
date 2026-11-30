@@ -1,9 +1,17 @@
 import { Rng } from '../core/Rng';
 import { l1v2 } from '../data/l1v2';
 
-export interface ArcPlay { cue: string; gain?: number; rate?: number; lowpass?: number; range?: [number, number]; ring?: boolean;
+export interface ArcPlay {
+  cue: string;
+  gain?: number;
+  rate?: number;
+  lowpass?: number;
+  range?: [number, number];
+  ring?: boolean;
   /** Seeded placement relative to the listener, filled from `range`. */
-  bearing?: number; distance?: number }
+  bearing?: number;
+  distance?: number;
+}
 export interface ArcFrame {
   phase: 'calm' | 'accident' | 'chaos';
   calmGain: number;
@@ -30,22 +38,30 @@ export class L1ArcDirector {
   private nextChaos = 0;
   private readonly queue: { at: number; play: ArcPlay }[] = [];
   private readonly rng: Rng;
-  constructor(seed: number, epoch = 0) { this.rng = new Rng(seed, 'l1-arc'); this.nextCalm = epoch + 1.5; }
+  constructor(seed: number, epoch = 0) {
+    this.rng = new Rng(seed, 'l1-arc');
+    this.nextCalm = epoch + 1.5;
+  }
 
-  private placed(p: ArcPlay): ArcPlay { return { ...p, bearing: this.rng.next() * Math.PI * 2, distance: p.range![0] + this.rng.next() * (p.range![1] - p.range![0]) }; }
+  private placed(p: ArcPlay): ArcPlay {
+    return { ...p, bearing: this.rng.next() * Math.PI * 2, distance: p.range![0] + this.rng.next() * (p.range![1] - p.range![0]) };
+  }
   /** Calm bed attenuation in dB: -12 dB at 3 s after the blast, then faded out. */
   calmDb(time: number): number {
     if (this.blastAt === null) return 0;
     const dt = Math.max(0, time - this.blastAt);
-    return dt <= sound.calmDropWithinS ? -sound.calmDropDb * dt / sound.calmDropWithinS : Math.max(-40, -sound.calmDropDb - (dt - sound.calmDropWithinS) * 4);
+    return dt <= sound.calmDropWithinS
+      ? (-sound.calmDropDb * dt) / sound.calmDropWithinS
+      : Math.max(-40, -sound.calmDropDb - (dt - sound.calmDropWithinS) * 4);
   }
   event(type: string, time: number): void {
-    const at = (delay: number, play: ArcPlay): void => { this.queue.push({ at: time + delay, play }); };
+    const at = (delay: number, play: ArcPlay): void => {
+      this.queue.push({ at: time + delay, play });
+    };
     if (type === 'l1.flicker') {
       if (this.phase === 'calm') this.phase = 'accident';
       at(0, { cue: 'l1.flicker.buzz' });
-    }
-    else if (type === 'l1.blast') {
+    } else if (type === 'l1.blast') {
       this.blastAt = time;
       if (this.phase === 'calm') this.phase = 'accident';
       at(0, { cue: 'l1.blast', lowpass: 1800 });
@@ -73,7 +89,13 @@ export class L1ArcDirector {
     let ringing = false;
     while (this.queue.length && this.queue[0].at <= time) {
       const { play: queued } = this.queue.shift()!;
-      const play = queued.range ? { ...queued, bearing: this.rng.next() * Math.PI * 2, distance: queued.range[0] + this.rng.next() * (queued.range[1] - queued.range[0]) } : queued;
+      const play = queued.range
+        ? {
+            ...queued,
+            bearing: this.rng.next() * Math.PI * 2,
+            distance: queued.range[0] + this.rng.next() * (queued.range[1] - queued.range[0]),
+          }
+        : queued;
       plays.push(play);
       ringing ||= !!play.ring;
     }
@@ -88,7 +110,10 @@ export class L1ArcDirector {
         this.nextCalm = time + 2 + this.rng.next() * 3;
       }
     } else if (this.phase === 'chaos' && this.chaos > 0.05 && time >= this.nextChaos) {
-      const pool = this.chaos > 0.5 ? ['l1.scream', 'l1.chaos.infected', 'l1.chaos.run', 'l1.chaos.run', 'l1.chaos.fall', 'l1.chaos.distant', 'l1.chaos.car-alarm'] : ['l1.chaos.distant', 'l1.chaos.infected', 'l1.chaos.run', 'l1.chaos.fall'];
+      const pool =
+        this.chaos > 0.5
+          ? ['l1.scream', 'l1.chaos.infected', 'l1.chaos.run', 'l1.chaos.run', 'l1.chaos.fall', 'l1.chaos.distant', 'l1.chaos.car-alarm']
+          : ['l1.chaos.distant', 'l1.chaos.infected', 'l1.chaos.run', 'l1.chaos.fall'];
       plays.push(this.placed({ cue: pool[Math.floor(this.rng.next() * pool.length)], range: [10, 32], gain: 0.5 + this.chaos * 0.5 }));
       this.nextChaos = time + 4 - 3.2 * this.chaos + this.rng.next();
     }

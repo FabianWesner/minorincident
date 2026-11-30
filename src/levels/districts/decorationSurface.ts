@@ -5,7 +5,7 @@ import { inside } from './validate';
  * keep grass (lawns, beds) and wood (planter boxes, whose daisies sit inside the box); paths, paving, roads, gravel and metal
  * reject them. Raised decorations (y > 5 cm) were placed on a planter or bed top by the author and are kept. */
 export const soilSurfaces: ReadonlySet<string> = new Set(['grass', 'wood']);
-const raised = .05;
+const raised = 0.05;
 
 type Layout = Pick<DistrictLayout, 'surfaces'>;
 type Decoration = { kind: string; position: readonly number[] };

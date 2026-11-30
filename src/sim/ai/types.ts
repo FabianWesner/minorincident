@@ -7,8 +7,39 @@ export interface InfectedState {
   /** L8 arena ownership and punish window; copied with the actor on retries. */
   thrownBy?: number;
   /** r42-arenas: a wide body (brute, butcher, riot) that made no progress toward a courier within 10 m for 4 s walks the admission grid for 10 s instead of its wide grid (L4 shop-shelf pocket). */
-  wideStuck?: { d: number; at: number }; wideFallbackUntil?: number;
-  arenaBoss?: { arena: import('../../data/l8Bosses').L8BossId; slot: number; engaged: boolean; exposedUntil: number; readyAt: number; enraged?: boolean; displayHp?: number; scattered?: boolean; ledgeThrow?: boolean; shakeHits?: number; scavengeId?: number; scavengeProgress?: { x: number; z: number; at: number }; motionProgress?: { x: number; z: number; at: number }; smashId?: string; roof?: boolean; leaderEntered?: boolean; followUpThrow?: boolean; approach?: 'gorilla.roar' | 'gorilla.pound'; approachProgress?: { x: number; z: number; at: number }; barrage?: number; hunt?: { x: number; z: number; until: number; flank: boolean; mate?: boolean }; /** PO 11-30: the current flank leap is a mate's retaliation (lighter, no pin). */ mateLunge?: boolean; traversal?: { start: number; from: { x: number; y: number; z: number }; to: { x: number; y: number; z: number }; roof: boolean }; pace?: { x: number; z: number }; cover?: { x: number; z: number; until: number; hold?: number }; coverAt?: number; hpMark?: { hp: number; at: number }; /** PO 11-30: a monkey's next debris lob goes at this waiting survivor. */ throwAt?: { id: number; x: number; z: number }; /** PO 11-30: lion mate's retaliation cooldown. */ retaliateAt?: number };
+  wideStuck?: { d: number; at: number };
+  wideFallbackUntil?: number;
+  arenaBoss?: {
+    arena: import('../../data/l8Bosses').L8BossId;
+    slot: number;
+    engaged: boolean;
+    exposedUntil: number;
+    readyAt: number;
+    enraged?: boolean;
+    displayHp?: number;
+    scattered?: boolean;
+    ledgeThrow?: boolean;
+    shakeHits?: number;
+    scavengeId?: number;
+    scavengeProgress?: { x: number; z: number; at: number };
+    motionProgress?: { x: number; z: number; at: number };
+    smashId?: string;
+    roof?: boolean;
+    leaderEntered?: boolean;
+    followUpThrow?: boolean;
+    approach?: 'gorilla.roar' | 'gorilla.pound';
+    approachProgress?: { x: number; z: number; at: number };
+    barrage?: number;
+    hunt?: { x: number; z: number; until: number; flank: boolean; mate?: boolean };
+    /** PO 11-30: the current flank leap is a mate's retaliation (lighter, no pin). */ mateLunge?: boolean;
+    traversal?: { start: number; from: { x: number; y: number; z: number }; to: { x: number; y: number; z: number }; roof: boolean };
+    pace?: { x: number; z: number };
+    cover?: { x: number; z: number; until: number; hold?: number };
+    coverAt?: number;
+    hpMark?: { hp: number; at: number };
+    /** PO 11-30: a monkey's next debris lob goes at this waiting survivor. */ throwAt?: { id: number; x: number; z: number };
+    /** PO 11-30: lion mate's retaliation cooldown. */ retaliateAt?: number;
+  };
   arenaCarrier?: number;
   /** Data-driven E07 Alpha identity; absent on legacy saves, where Brute is the default. */
   alphaType?: import('../../data/alphaTypes').AlphaType;
@@ -22,9 +53,22 @@ export interface InfectedState {
   specialRecoveryUntil?: number;
   /** Fixed roar origin; convergence lasts 300 ticks, with an independent non-stacking speed boost. */
   roar?: { sourceId: number; attackId: number; x: number; z: number; until: number; speedScale?: number; speedUntil?: number };
-  state: 'idle' | 'wander' | 'alerted' | 'chase' | 'attack' | 'stagger' | 'dead' | 'migration' | 'scatter' | 'search' | 'attracted' | 'bite';
+  state:
+    | 'idle'
+    | 'wander'
+    | 'alerted'
+    | 'chase'
+    | 'attack'
+    | 'stagger'
+    | 'dead'
+    | 'migration'
+    | 'scatter'
+    | 'search'
+    | 'attracted'
+    | 'bite';
   vault?: { started: number; pausedAt?: number; from: { x: number; z: number }; to: { x: number; z: number }; height: number };
-  pathGrid: number; grabNextTick: number;
+  pathGrid: number;
+  grabNextTick: number;
   combo: number;
   targetId: number;
   /** Human acquired by close hearing in the archetype brain (targetId is reserved for obstacles). */
@@ -36,7 +80,17 @@ export interface InfectedState {
   /** Story-director walk (L4 collapse Alphas): path to this point (grid A*, not the courier flow field) and ignore targets until cleared. */
   scripted?: { x: number; z: number };
   /** L4 street group: finish the breach crossing before acquiring a defender. */
-  breachApproach?: 'wire' | 'vault' | 'outside' | 'inside' | 'l8-gate' | 'l8-south-gate' | 'l8-west-gate' | 'l8-north-gate' | 'l8-north-side' | 'l8-north-attack';
+  breachApproach?:
+    | 'wire'
+    | 'vault'
+    | 'outside'
+    | 'inside'
+    | 'l8-gate'
+    | 'l8-south-gate'
+    | 'l8-west-gate'
+    | 'l8-north-gate'
+    | 'l8-north-side'
+    | 'l8-north-attack';
   /** L4: first cohort through a newly opened breach. Allies leave it to the courier (G-22) until its first windup or this tick, except in close self-defence. */
   spearheadUntil?: number;
   /** L4: finish a defender flank when the courier's corpse field is saturated. */
@@ -65,43 +119,108 @@ export interface InfectedState {
   /** Authored encounter boundary for heavy infected; preserved through checkpoints. */
   territory?: { x: number; z: number; radius: number };
   activeUntil: number;
-  speed: number; until: number; cooldown: number; attackId: number; special: string; hidden: boolean;
+  speed: number;
+  until: number;
+  cooldown: number;
+  attackId: number;
+  special: string;
+  hidden: boolean;
   deadAt: number;
   /** PO "Infected recover": tick at which a knocked-down infected gets up again; -1 = alive or dead for good. `downs` counts recovery-clock draws, including hits while down. */
-  recoverAt: number; downs: number;
+  recoverAt: number;
+  downs: number;
   /** Actual living-to-zero transitions; floor hits only reset the recovery clock. Absent in older saves. */
   knockdowns?: number;
   /** Tick this recovery began, used to retire the oldest body when a level's recovery pool is full. */
   downedAt?: number;
-  revived: boolean; reviveUsed: boolean; legLost: boolean; detached: boolean;
+  revived: boolean;
+  reviveUsed: boolean;
+  legLost: boolean;
+  detached: boolean;
   birdMotion?: import('../locomotion/MotionResponse').MotionResponse[];
   birdVertical?: import('../locomotion/MotionResponse').MotionResponse[];
-  pack: number; packIndex: number; birds: number; birdPositions: number[]; birdAlive: number[]; scatterUntil: number;
+  pack: number;
+  packIndex: number;
+  birds: number;
+  birdPositions: number[];
+  birdAlive: number[];
+  scatterUntil: number;
   birdDeadMask?: number;
   /** Scheduled civilians retain their exact silhouette and clothes after turning. */
   model?: string;
-  variant: string; path: number[]; pathIndex: number; pathRetryAt?: number; /** Stall marker for the private route search in seek(). */ seekStall?: { x: number; z: number; at: number }; /** Last committed charge step: a crowd that undoes it ends the charge. */ chargeStep?: { x: number; z: number; step: number; tick: number; blocked: number }; l4ArmyApproach?: boolean; goal: number; dx: number; dz: number;
-  grabHits: number; grabUntil: number; grabX: number; grabZ: number; perched: boolean;
+  variant: string;
+  path: number[];
+  pathIndex: number;
+  pathRetryAt?: number;
+  /** Stall marker for the private route search in seek(). */ seekStall?: { x: number; z: number; at: number };
+  /** Last committed charge step: a crowd that undoes it ends the charge. */ chargeStep?: {
+    x: number;
+    z: number;
+    step: number;
+    tick: number;
+    blocked: number;
+  };
+  l4ArmyApproach?: boolean;
+  goal: number;
+  dx: number;
+  dz: number;
+  grabHits: number;
+  grabUntil: number;
+  grabX: number;
+  grabZ: number;
+  perched: boolean;
   /** L1 v2 vision/search brain (specs/epic-19 sections 5.2-5.4); absent outside L1. */
   l1?: import('./Search').L1Brain;
 }
 
 export interface InfectedSpecialAttack {
-  move: InfectedSpecialMove; attackId: number;
+  move: InfectedSpecialMove;
+  attackId: number;
   stage: 'telegraph' | 'active' | 'recovery';
-  startTick: number; activeTick: number; cooldownExpiry: number; recoveryUntil: number;
+  startTick: number;
+  activeTick: number;
+  cooldownExpiry: number;
+  recoveryUntil: number;
   target: { id: number; x: number; z: number };
   area: { x: number; z: number; radius: number; dx: number; dz: number };
   hitIds: number[];
   /** Existing herd/flock participants; followers keep their own cooldown and attack id. */
-  members?: number[]; leaderId?: number; impactTick?: number; obstructionUntil?: number;
-  grabbedId?: number; grabReleaseTick?: number;
+  members?: number[];
+  leaderId?: number;
+  impactTick?: number;
+  obstructionUntil?: number;
+  grabbedId?: number;
+  grabReleaseTick?: number;
   /** Mega's close courier grab shares the Alpha move id with its ranged prop throw. */
   megaCloseGrab?: true;
   destination?: { x: number; z: number };
   bait?: { x: number; z: number };
-  projectile?: { objectId: number; sourceId?: number; corpse: boolean; living?: boolean; physics?: boolean; radius?: number; restoreVelocity?: boolean; y?: number; damping?: number; lastX?: number; lastZ?: number; started: number; x: number; z: number; dx: number; dz: number; distance: number; range: number; speed?: number; fromY?: number; toY?: number; /** PO 11-30: a monkey's high lob at the waiting group, over the pen fence and gate. */ lob?: boolean };
+  projectile?: {
+    objectId: number;
+    sourceId?: number;
+    corpse: boolean;
+    living?: boolean;
+    physics?: boolean;
+    radius?: number;
+    restoreVelocity?: boolean;
+    y?: number;
+    damping?: number;
+    lastX?: number;
+    lastZ?: number;
+    started: number;
+    x: number;
+    z: number;
+    dx: number;
+    dz: number;
+    distance: number;
+    range: number;
+    speed?: number;
+    fromY?: number;
+    toY?: number;
+    /** PO 11-30: a monkey's high lob at the waiting group, over the pen fence and gate. */ lob?: boolean;
+  };
   pickup?: { objectId: number; corpse: boolean; living?: boolean };
   barrageProjectiles?: NonNullable<InfectedSpecialAttack['projectile']>[];
-  barrageRemaining?: number; barrageNextTick?: number;
+  barrageRemaining?: number;
+  barrageNextTick?: number;
 }

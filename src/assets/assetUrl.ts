@@ -11,4 +11,6 @@ export function assetUrl(url: string): string {
   return version ? `${url}?v=${version}` : url;
 }
 /** Every three.js loader (GLTF, KTX2 transcoder, textures) resolves through the default manager. */
-export function installAssetVersions(): void { DefaultLoadingManager.setURLModifier(assetUrl); }
+export function installAssetVersions(): void {
+  DefaultLoadingManager.setURLModifier(assetUrl);
+}

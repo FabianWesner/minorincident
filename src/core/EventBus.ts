@@ -1,7 +1,10 @@
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { cloneData } from './clone';
 
-export interface EventRecord { tick: number; type: string }
+export interface EventRecord {
+  tick: number;
+  type: string;
+}
 export const SimPhase = { input: 0, intent: 1, ai: 2, physics: 3, combat: 4, missions: 5, cleanup: 6 } as const;
 
 /** Ordered callback buckets, stable insertion order within each phase. */
@@ -17,14 +20,21 @@ export class EventBus<E extends EventRecord> {
   constructor(private readonly copy: (event: E) => E = event => cloneData(event)) {}
   on(type: E['type'], callback: (event: E) => void, order = 1): () => void {
     let phases = this.callbacks.get(type);
-    if (!phases) this.callbacks.set(type, phases = new Map());
+    if (!phases) this.callbacks.set(type, (phases = new Map()));
     let bucket = phases.get(order);
-    if (!bucket) { phases.set(order, bucket = new Set()); this.orders.delete(type); }
+    if (!bucket) {
+      phases.set(order, (bucket = new Set()));
+      this.orders.delete(type);
+    }
     bucket.add(callback);
     this.snapshots.delete(bucket);
     return () => {
-      bucket.delete(callback); this.snapshots.delete(bucket);
-      if (!bucket.size) { phases.delete(order); this.orders.delete(type); }
+      bucket.delete(callback);
+      this.snapshots.delete(bucket);
+      if (!bucket.size) {
+        phases.delete(order);
+        this.orders.delete(type);
+      }
       if (!phases.size) this.callbacks.delete(type);
     };
   }
@@ -38,11 +48,18 @@ export class EventBus<E extends EventRecord> {
     // listener snapshots until registration changes; nested emits still see
     // fresh membership while the current phase keeps its original snapshot.
     let orders = this.orders.get(event.type);
-    if (!orders) { orders = [...phases.keys()].sort((a, b) => a - b); this.orders.set(event.type, orders); }
+    if (!orders) {
+      orders = [...phases.keys()].sort((a, b) => a - b);
+      this.orders.set(event.type, orders);
+    }
     for (const order of orders) {
-      const bucket = phases.get(order); if (!bucket) continue;
+      const bucket = phases.get(order);
+      if (!bucket) continue;
       let callbacks = this.snapshots.get(bucket);
-      if (!callbacks) { callbacks = [...bucket]; this.snapshots.set(bucket, callbacks); }
+      if (!callbacks) {
+        callbacks = [...bucket];
+        this.snapshots.set(bucket, callbacks);
+      }
       for (const callback of callbacks) callback(event);
     }
   }
@@ -60,8 +77,18 @@ export class EventBus<E extends EventRecord> {
     for (const phases of this.callbacks.values()) for (const bucket of phases.values()) count += bucket.size;
     return count;
   }
-  reset(): void { this.callbacks.clear(); this.orders.clear(); this.log.length = 0; this.next = 0; this.length = 0; }
-  init(): void { this.reset(); }
+  reset(): void {
+    this.callbacks.clear();
+    this.orders.clear();
+    this.log.length = 0;
+    this.next = 0;
+    this.length = 0;
+  }
+  init(): void {
+    this.reset();
+  }
   update(): void {}
-  dispose(): void { this.reset(); }
+  dispose(): void {
+    this.reset();
+  }
 }

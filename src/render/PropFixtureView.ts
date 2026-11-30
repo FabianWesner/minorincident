@@ -8,18 +8,35 @@ export class PropFixtureView extends Group {
   private readonly dummy = new Object3D();
   private readonly batch: InstancedMesh;
   private readonly poses: string[] = [];
-  constructor(private readonly world: SimWorld, materials: Materials) {
-    super(); this.batch = new InstancedMesh(this.box, materials.get('woodWarm'), world.props!.items.length); this.batch.castShadow = true; this.batch.receiveShadow = true; this.batch.frustumCulled = false; this.add(this.batch); this.update();
+  constructor(
+    private readonly world: SimWorld,
+    materials: Materials,
+  ) {
+    super();
+    this.batch = new InstancedMesh(this.box, materials.get('woodWarm'), world.props!.items.length);
+    this.batch.castShadow = true;
+    this.batch.receiveShadow = true;
+    this.batch.frustumCulled = false;
+    this.add(this.batch);
+    this.update();
   }
   update(): void {
     this.uploads = 0;
     for (const [index, p] of this.world.props!.items.entries()) {
-      const key = `${p.pose.p}/${p.pose.q}/${p.body.isEnabled()}`; if (this.poses[index] === key) continue;
-      this.poses[index] = key; this.uploads++;
-      this.dummy.position.set(p.pose.p[0], p.pose.p[1] + p.half[1], p.pose.p[2]); this.dummy.quaternion.fromArray(p.pose.q);
-      this.dummy.scale.set(p.half[0] * 2, p.half[1] * 2, p.half[2] * 2).multiplyScalar(p.body.isEnabled() ? 1 : 0); this.dummy.updateMatrix(); this.batch.setMatrixAt(index, this.dummy.matrix);
+      const key = `${p.pose.p}/${p.pose.q}/${p.body.isEnabled()}`;
+      if (this.poses[index] === key) continue;
+      this.poses[index] = key;
+      this.uploads++;
+      this.dummy.position.set(p.pose.p[0], p.pose.p[1] + p.half[1], p.pose.p[2]);
+      this.dummy.quaternion.fromArray(p.pose.q);
+      this.dummy.scale.set(p.half[0] * 2, p.half[1] * 2, p.half[2] * 2).multiplyScalar(p.body.isEnabled() ? 1 : 0);
+      this.dummy.updateMatrix();
+      this.batch.setMatrixAt(index, this.dummy.matrix);
     }
     if (this.uploads) this.batch.instanceMatrix.needsUpdate = true;
   }
-  dispose(): void { this.box.dispose(); this.batch.dispose(); }
+  dispose(): void {
+    this.box.dispose();
+    this.batch.dispose();
+  }
 }

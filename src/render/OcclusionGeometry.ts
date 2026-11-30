@@ -2,7 +2,9 @@ import { BufferGeometry, Matrix4, Ray, Vector3, type Material, type Raycaster } 
 import { MeshBVH } from 'three-mesh-bvh';
 
 const trees = new WeakMap<BufferGeometry, MeshBVH>();
-const inverse = new Matrix4(), localRay = new Ray(), point = new Vector3();
+const inverse = new Matrix4(),
+  localRay = new Ray(),
+  point = new Vector3();
 
 /** Static drawn triangles only. Build while loading and borrow immutable vertex
  * arrays; an independent index keeps BVH construction out of the render geometry. */

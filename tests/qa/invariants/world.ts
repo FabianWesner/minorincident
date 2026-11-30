@@ -11,13 +11,27 @@ export async function loadLevel(id: MissionId, seed: number, tier: 'high' | 'low
   try {
     await world.init();
     const campaign = id === 'L1' ? newCampaign('female', seed) : preset(`${id}-default` as ProgressionPreset);
-    campaign.seed = seed; campaign.settings.quality = tier;
+    campaign.seed = seed;
+    campaign.settings.quality = tier;
     const composition = compositions[id];
-    world.loadComposition(composition, composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))), seed, id === 'L2' ? campaign.world?.L1 ?? null : null, id === 'L7' ? campaign.results?.L6?.escapedSurvivors : id === 'L8' ? campaign.results?.L7?.escapedSurvivors : undefined, id === 'L8' ? campaign.results?.L7?.companion : undefined, reservedCampaignIds(id, campaign));
-    world.infected!.director.setTier(tier); world.npcs!.setQuality(tier); world.chunks?.setQuality(tier);
+    world.loadComposition(
+      composition,
+      composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
+      seed,
+      id === 'L2' ? (campaign.world?.L1 ?? null) : null,
+      id === 'L7' ? campaign.results?.L6?.escapedSurvivors : id === 'L8' ? campaign.results?.L7?.escapedSurvivors : undefined,
+      id === 'L8' ? campaign.results?.L7?.companion : undefined,
+      reservedCampaignIds(id, campaign),
+    );
+    world.infected!.director.setTier(tier);
+    world.npcs!.setQuality(tier);
+    world.chunks?.setQuality(tier);
     applyCampaign(world, campaign);
     if (id === 'L7') world.l7Encounters!.prepare();
     world.loadMission(resolveCampaignMission(id, world.districts!)).begin();
     return world;
-  } catch (error) { world.dispose(); throw error; }
+  } catch (error) {
+    world.dispose();
+    throw error;
+  }
 }

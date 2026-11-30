@@ -14,14 +14,18 @@ import { preset } from '../../src/sim/progression/Campaign';
 
 describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
   async function megaRevealRestoresOnce(): Promise<void> {
-    const world = await loadLevel('L10', 1, preset('L10-default'), 0, { quality: 'high' }), mission = world.missions!, player = world.entities.get(1)!;
+    const world = await loadLevel('L10', 1, preset('L10-default'), 0, { quality: 'high' }),
+      mission = world.missions!,
+      player = world.entities.get(1)!;
     const id = world.megaPursuit!.introduce({ x: player.transform.x + 8, z: player.transform.z });
     expect(id).toBeGreaterThan(0);
     const mega = world.entities.get(id)!;
     Object.assign(mega.transform, { x: player.transform.x + 8, z: player.transform.z });
     vi.spyOn(world.infected!.director, 'inFrame').mockReturnValue(true);
     let roars = 0;
-    world.events.on('mega.cue', event => { if (event.type === 'mega.cue' && event.kind === 'roar') roars++; });
+    world.events.on('mega.cue', event => {
+      if (event.type === 'mega.cue' && event.kind === 'roar') roars++;
+    });
 
     mission.l10!.story.update();
     expect(mission.state.states['mega-reveal-seen']).toBe(true);
@@ -42,22 +46,41 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
 
   async function finaleBeatsKeepControl(): Promise<void> {
     const world = await loadLevel('L10', 1, preset('L10-default'), 0, { quality: 'high' });
-    const mission = world.missions!, story = mission.l10!.story, player = world.entities.get(1)!;
+    const mission = world.missions!,
+      story = mission.l10!.story,
+      player = world.entities.get(1)!;
     const motorbike = world.vehicles!.bicycle.entity;
     expect(motorbike?.archetype).toBe('veh.courier-motorbike');
     expect(motorbike?.bicycle?.motorbike).toBe(true);
     expect([motorbike?.transform.x, motorbike?.transform.z]).toEqual([2800, 45]);
-    mission.state.states['story-initialized'] = true; mission.state.states['sam-alive'] = true;
+    mission.state.states['story-initialized'] = true;
+    mission.state.states['sam-alive'] = true;
     const lines: string[] = [];
-    world.events.on('dialogue.line', event => { if (event.type === 'dialogue.line') lines.push(event.id); });
-    for (const [x, id] of [[2750, 'L10.finale-0'], [2800, 'L10.finale-1'], [3010, 'L10.finale-2'], [3076, 'L10.finale-3'], [3150, 'L10.finale-4'], [3260, 'L10.finale-5'], [3340, 'L10.finale-6'], [3390, 'L10.finale-7'], [3502, 'L10.finale-8'], [3550, 'L10.finale-9']] as const) {
-      player.transform.x = x; player.transform.z = 95;
+    world.events.on('dialogue.line', event => {
+      if (event.type === 'dialogue.line') lines.push(event.id);
+    });
+    for (const [x, id] of [
+      [2750, 'L10.finale-0'],
+      [2800, 'L10.finale-1'],
+      [3010, 'L10.finale-2'],
+      [3076, 'L10.finale-3'],
+      [3150, 'L10.finale-4'],
+      [3260, 'L10.finale-5'],
+      [3340, 'L10.finale-6'],
+      [3390, 'L10.finale-7'],
+      [3502, 'L10.finale-8'],
+      [3550, 'L10.finale-9'],
+    ] as const) {
+      player.transform.x = x;
+      player.transform.z = 95;
       story.update();
       expect(lines.at(-1), `beat at x=${x}`).toBe(id);
       expect(mission.state.phase, `beat at x=${x} never pauses play`).toBe('playing');
       expect(mission.state.subtitle?.text.split('\n').length ?? 0, `beat at x=${x} stays to two lines`).toBeLessThanOrEqual(2);
       if (x === 3010) {
-        world.tick += 360; player.transform.x = 3035; story.update();
+        world.tick += 360;
+        player.transform.x = 3035;
+        story.update();
         expect(lines.at(-1), 'Reyes handset repeats its recording while nearby').toBe('L10.finale-2');
       }
     }
@@ -80,11 +103,13 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
     // The authored route remains continuous at every seam.
     const route = cure.regions.flatMap(r => r.route);
     for (let i = 1; i < route.length; i++) {
-      const [a, b] = [route[i - 1], route[i]], steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .25);
+      const [a, b] = [route[i - 1], route[i]],
+        steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25);
       let last = l10RoadWeight(a[0], a[1], false);
       for (let s = 1; s <= steps; s++) {
-        const w = l10RoadWeight(a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps, false);
-        expect(Math.abs(w - last)).toBeLessThan(.05); last = w;
+        const w = l10RoadWeight(a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps, false);
+        expect(Math.abs(w - last)).toBeLessThan(0.05);
+        last = w;
       }
     }
   });
@@ -100,38 +125,52 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
     // Step onto the residential checkpoint: the framing eases back rather than snapping.
     const [cx, cz] = cure.anchors['cure-residential'];
     view.reset({ x: cx - 18, z: cz }, true);
-    for (let i = 0; i < 18 * 60 / 2; i++) {
+    for (let i = 0; i < (18 * 60) / 2; i++) {
       const before = view.regionScale;
-      view.update({ x: cx - 18 + i * 2 / 60, z: cz }, 1 / 60);
-      expect(Math.abs(view.regionScale - before)).toBeLessThan(.01);
+      view.update({ x: cx - 18 + (i * 2) / 60, z: cz }, 1 / 60);
+      expect(Math.abs(view.regionScale - before)).toBeLessThan(0.01);
     }
     for (let i = 0; i < 300; i++) view.update({ x: cx, z: cz }, 1 / 60);
     expect(view.regionScale).toBeCloseTo(1, 3);
     expect(view.camera.fov).toBe(cameraFraming.fovDeg);
     // vqa-1 P2 (L2 rescue doors): the scripted widening never exceeds the widest player view and eases back without a jump.
-    for (const zoom of [.5, 1.5]) {
-      let floor = 0, previous = zoom, maxStep = 0, peak = 0;
+    for (const zoom of [0.5, 1.5]) {
+      let floor = 0,
+        previous = zoom,
+        maxStep = 0,
+        peak = 0;
       for (let tick = 0; tick < 1200; tick++) {
         const phase = tick < 600 ? 'doors' : 'collapse';
-        floor = l2RescueView({ tick, missions: { state: { l2: { phase, doorsOpenAt: phase === 'doors' ? 0 : 540 } } } }, zoom, floor, 1 / 60);
+        floor = l2RescueView(
+          { tick, missions: { state: { l2: { phase, doorsOpenAt: phase === 'doors' ? 0 : 540 } } } },
+          zoom,
+          floor,
+          1 / 60,
+        );
         const effective = Math.max(zoom, floor);
-        maxStep = Math.max(maxStep, Math.abs(Math.log(effective / previous))); peak = Math.max(peak, effective); previous = effective;
+        maxStep = Math.max(maxStep, Math.abs(Math.log(effective / previous)));
+        peak = Math.max(peak, effective);
+        previous = effective;
       }
       expect(peak).toBeCloseTo(Math.max(zoom, l2RescueZoom), 3);
       expect(floor).toBe(0);
-      expect(maxStep).toBeLessThanOrEqual(.75 / 60 + 1e-9);
+      expect(maxStep).toBeLessThanOrEqual(0.75 / 60 + 1e-9);
     }
     // L3 yard defense keeps the encounter's 1.5x pullback at each player zoom;
     // ordinary scripted views still lock zoom, including after a reset.
-    view.framing = null; view.reset({ x: -139, z: -8 });
-    view.encounterScale = 1.5; view.pull(-130, 0, .55); view.encounterFreeZoom = true;
+    view.framing = null;
+    view.reset({ x: -139, z: -8 });
+    view.encounterScale = 1.5;
+    view.pull(-130, 0, 0.55);
+    view.encounterFreeZoom = true;
     view.update({ x: -139, z: -8 }, 0);
     expect(view.radius).toBeCloseTo(cameraFraming.radiusM * 1.5, 5);
     view.zoom(Math.log(1.5), true);
     expect(view.playerZoom).toBeCloseTo(1.5, 5);
     expect(view.radius).toBeCloseTo(cameraFraming.radiusM * 2.25, 5);
     view.reset({ x: -139, z: -8 });
-    view.encounterScale = 1.5; view.pull(-130, 0, .55);
+    view.encounterScale = 1.5;
+    view.pull(-130, 0, 0.55);
     view.zoom(Math.log(1.5), true);
     expect(view.playerZoom).toBe(1);
     expect(view.radius).toBeCloseTo(cameraFraming.radiusM * 1.5, 5);
@@ -157,11 +196,11 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
     view.snapTo({ x: cx, z: cz });
     expect(view.regionScale).toBe(1);
     expect(view.focus.x).toBe(cx);
-    view.present(.1);
+    view.present(0.1);
     expect(view.camera.position.distanceTo(view.simCamera.position)).toBeLessThan(1e-6);
     view.update(road, 1 / 60);
     expect(view.regionScale).toBeCloseTo(1.3, 6);
-    view.present(.1);
+    view.present(0.1);
     expect(view.camera.position.distanceTo(view.simCamera.position)).toBeLessThan(1e-6);
 
     // r31-epilogue (r30-finale-qa: "When the fight ended away from the console, she stands alone with the corgi for 8 s.
@@ -178,29 +217,50 @@ async function releaseStaging(): Promise<void> {
   const f = readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz');
   const decoded = decodeSave(JSON.stringify(f.campaign));
   if (decoded.status !== 'ok') throw new Error('decode');
-  const world = await loadLevel('L10', 1, decoded.save), m = world.missions!;
+  const world = await loadLevel('L10', 1, decoded.save),
+    m = world.missions!;
   if (decoded.save.cureResume) m.loadResume(decoded.save.cureResume);
-  const c = m.def.anchors['cure-console'], player = world.entities.get(1)!;
+  const c = m.def.anchors['cure-console'],
+    player = world.entities.get(1)!;
   // Release-ready at the console with nobody infected near, as when the Mega fell far away.
   m.state.states['charge-active'] = m.state.states['charge-ready'] = m.state.states['mega-dead'] = true;
-  m.state.counters['charge-ticks'] = 3600; m.state.steps.hold.status = 'completed'; m.state.steps.release.status = 'active';
-  for (const e of [...world.entities.iterate()]) if (e.faction === 'infected' && e.health.current > 0 && Math.hypot(e.transform.x - c.x, e.transform.z - c.z) < 30) e.health.current = 0;
-  Object.assign(player.transform, { x: c.x + .5, z: c.z }); world.physics.playerBody!.setTranslation({ x: c.x + .5, y: player.transform.y, z: c.z }, true);
+  m.state.counters['charge-ticks'] = 3600;
+  m.state.steps.hold.status = 'completed';
+  m.state.steps.release.status = 'active';
+  for (const e of [...world.entities.iterate()])
+    if (e.faction === 'infected' && e.health.current > 0 && Math.hypot(e.transform.x - c.x, e.transform.z - c.z) < 30) e.health.current = 0;
+  Object.assign(player.transform, { x: c.x + 0.5, z: c.z });
+  world.physics.playerBody!.setTranslation({ x: c.x + 0.5, y: player.transform.y, z: c.z }, true);
   m.radio('L10.release');
-  for (let t = 0; t < 4 && !m.state.states['cure-released']; t++) { const fr = emptyInput(); fr.interact = t % 2 === 0; world.applyInput(fr, 'keyboard'); world.update(); }
+  for (let t = 0; t < 4 && !m.state.states['cure-released']; t++) {
+    const fr = emptyInput();
+    fr.interact = t % 2 === 0;
+    world.applyInput(fr, 'keyboard');
+    world.update();
+  }
   expect(m.state.states['cure-released']).toBe(true);
   expect(m.state.subtitle?.id).not.toBe('L10.release');
-  const p = player.transform, cured = m.state.cureFront!.affectedIds.map(id => world.entities.get(id)!).filter(e => e?.civilian && e.health.current > 0 && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 14);
+  const p = player.transform,
+    cured = m.state
+      .cureFront!.affectedIds.map(id => world.entities.get(id)!)
+      .filter(e => e?.civilian && e.health.current > 0 && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 14);
   expect(cured.length).toBeGreaterThanOrEqual(world.infected!.director.tier === 'low' ? 4 : 7);
   const bodies = [...world.entities.iterate()].filter(e => e.corpse || (e.health.current <= 0 && e.id !== 1));
-  for (const person of cured) for (const body of bodies) expect(Math.hypot(person.transform.x - body.transform.x, person.transform.z - body.transform.z)).toBeGreaterThan(1.5);
+  for (const person of cured)
+    for (const body of bodies)
+      expect(Math.hypot(person.transform.x - body.transform.x, person.transform.z - body.transform.z)).toBeGreaterThan(1.5);
   // Deterministic: a second release is a no-op (no second crowd).
-  const count = m.state.cureFront!.affectedIds.length; m.l10!.epilogue.gatherCured(); expect(m.state.cureFront!.affectedIds.length).toBe(count);
+  const count = m.state.cureFront!.affectedIds.length;
+  m.l10!.epilogue.gatherCured();
+  expect(m.state.cureFront!.affectedIds.length).toBe(count);
 
   // Closing shot: everyone in the group stands clear of the Mega's body, facing her seat.
-  world.applyInput(emptyInput(), 'keyboard'); world.update();
-  m.state.counters['epilogue-ticks'] = 46 * 60; expect(m.state.epilogue?.phase).toBe('playable');
-  const seat = l10Closing.seat(world)!, mega = l10Closing.megaBody(world);
+  world.applyInput(emptyInput(), 'keyboard');
+  world.update();
+  m.state.counters['epilogue-ticks'] = 46 * 60;
+  expect(m.state.epilogue?.phase).toBe('playable');
+  const seat = l10Closing.seat(world)!,
+    mega = l10Closing.megaBody(world);
   for (const person of cured) {
     const pose = l10ClosingPose(world, person);
     if (!pose) continue;

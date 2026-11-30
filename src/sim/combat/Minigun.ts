@@ -1,6 +1,9 @@
 import { minigun } from '../../data/minigun';
 const DT = 1 / 60;
-export interface MinigunSnapshot { heat: number; locked: boolean }
+export interface MinigunSnapshot {
+  heat: number;
+  locked: boolean;
+}
 /**
  * Spin and heat state machine of the mounted rotary minigun (pure, fixed 60 Hz). One `step(trigger)` per sim tick, mounted or not:
  * heat keeps cooling on the same rule while the player is off the gun, so a dismount neither resets nor freezes it (no reset exploit).
@@ -28,16 +31,30 @@ export class Minigun {
       this.idle = 0;
       this.heat = Math.min(1, this.heat + minigun.heatPerS * DT);
       this.owed += minigun.rate * DT;
-      rounds = Math.floor(this.owed + 1e-9); this.owed -= rounds;
-      if (this.heat >= 1 - 1e-9) { this.heat = 1; this.locked = true; this.owed = 0; }
+      rounds = Math.floor(this.owed + 1e-9);
+      this.owed -= rounds;
+      if (this.heat >= 1 - 1e-9) {
+        this.heat = 1;
+        this.locked = true;
+        this.owed = 0;
+      }
     } else {
-      this.owed = 0; this.idle++;
+      this.owed = 0;
+      this.idle++;
       if (this.idle > minigun.coolDelayS * 60) this.heat = Math.max(0, this.heat - minigun.coolPerS * DT);
       if (this.locked && this.heat < minigun.unlockBelow - 1e-9) this.locked = false;
     }
     return rounds;
   }
   /** Checkpoint payload: heat survives a reload, the barrels start still. */
-  snapshot(): MinigunSnapshot { return { heat: this.heat, locked: this.locked }; }
-  restore(s: MinigunSnapshot): void { this.heat = s.heat; this.locked = s.locked; this.spin = 0; this.idle = Infinity; this.owed = 0; }
+  snapshot(): MinigunSnapshot {
+    return { heat: this.heat, locked: this.locked };
+  }
+  restore(s: MinigunSnapshot): void {
+    this.heat = s.heat;
+    this.locked = s.locked;
+    this.spin = 0;
+    this.idle = Infinity;
+    this.owed = 0;
+  }
 }

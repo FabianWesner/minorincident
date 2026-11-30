@@ -14,7 +14,8 @@ export function k9VestModel(source: Object3D, width: number, materials?: Materia
   source.updateMatrixWorld(true);
   const body = source.getObjectByName('body');
   if (!body) throw new Error('K9 vest requires the authored body pivot');
-  const inverse = body.matrixWorld.clone().invert(), parts = new Group();
+  const inverse = body.matrixWorld.clone().invert(),
+    parts = new Group();
   source.traverse(node => {
     if (!(node instanceof Mesh)) return;
     let joint = node.parent;
@@ -23,25 +24,32 @@ export function k9VestModel(source: Object3D, width: number, materials?: Materia
     // Production LODs merge authored pieces by rigid bone and palette. Their
     // navy/trim/patch primitives retain the vest without the shepherd's fur.
     const palette = Array.isArray(node.material) ? node.material : [node.material];
-    const index = node.geometry.index, size = index?.count ?? node.geometry.getAttribute('position').count;
+    const index = node.geometry.index,
+      size = index?.count ?? node.geometry.getAttribute('position').count;
     const groups = node.geometry.groups.length ? node.geometry.groups : [{ start: 0, count: size, materialIndex: 0 }];
     for (const group of groups) {
-      const material = palette[Array.isArray(node.material) ? group.materialIndex ?? 0 : 0];
+      const material = palette[Array.isArray(node.material) ? (group.materialIndex ?? 0) : 0];
       const token = (material as Material & { token?: string }).token ?? material.name.replace(/^pal_/, '');
       if (!clothing.has(token)) continue;
-      const indexed = node.geometry.clone(); indexed.clearGroups();
-      indexed.setIndex(Array.from({ length: group.count }, (_, i) => index ? index.getX(group.start + i) : group.start + i));
-      const geometry = indexed.toNonIndexed(); indexed.dispose();
+      const indexed = node.geometry.clone();
+      indexed.clearGroups();
+      indexed.setIndex(Array.from({ length: group.count }, (_, i) => (index ? index.getX(group.start + i) : group.start + i)));
+      const geometry = indexed.toNonIndexed();
+      indexed.dispose();
       const mesh = new Mesh(geometry, material);
-      mesh.applyMatrix4(new Matrix4().multiplyMatrices(inverse, node.matrixWorld)); parts.add(mesh);
+      mesh.applyMatrix4(new Matrix4().multiplyMatrices(inverse, node.matrixWorld));
+      parts.add(mesh);
     }
   });
   if (!parts.children.length) throw new Error('K9 vest has no authored clothing');
   const size = new Box3().setFromObject(parts).getSize(new Vector3());
   const fit = width / size.z;
-  parts.scale.setScalar(fit); parts.updateMatrixWorld(true);
+  parts.scale.setScalar(fit);
+  parts.updateMatrixWorld(true);
   const model = staticBatch(parts, true, materials);
-  parts.traverse(node => { if (node instanceof Mesh) node.geometry.dispose(); });
+  parts.traverse(node => {
+    if (node instanceof Mesh) node.geometry.dispose();
+  });
   return model;
 }
 
@@ -59,8 +67,11 @@ export class K9Vest extends Group {
     model.traverse(node => {
       if (!(node instanceof Mesh)) return;
       const mesh = new InstancedMesh(node.geometry, node.material, 1);
-      mesh.count = 0; mesh.frustumCulled = false; mesh.name = 'l8-k9-vest';
-      this.meshes.push(mesh); this.add(mesh);
+      mesh.count = 0;
+      mesh.frustumCulled = false;
+      mesh.name = 'l8-k9-vest';
+      this.meshes.push(mesh);
+      this.add(mesh);
     });
   }
   begin(world: SimWorld): void {
@@ -75,15 +86,23 @@ export class K9Vest extends Group {
     const part = poses.clip.parts.indexOf('body');
     if (part < 0) throw new Error('The K9 requires the skinned dog body joint');
     poses.part(frame, blend[0], blend[1], part, this.joint);
-    this.transform.multiplyMatrices(instance, this.joint); this.owner = e.id;
-    for (const mesh of this.meshes) { mesh.setMatrixAt(0, this.transform); mesh.count = 1; mesh.instanceMatrix.needsUpdate = true; }
+    this.transform.multiplyMatrices(instance, this.joint);
+    this.owner = e.id;
+    for (const mesh of this.meshes) {
+      mesh.setMatrixAt(0, this.transform);
+      mesh.count = 1;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
   }
   dispose(): void {
     const materials = new Set<Material>();
     for (const mesh of this.meshes) {
-      mesh.geometry.dispose(); mesh.dispose();
+      mesh.geometry.dispose();
+      mesh.dispose();
       for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
     }
-    materials.forEach(material => material.dispose()); this.meshes.length = 0; this.clear();
+    materials.forEach(material => material.dispose());
+    this.meshes.length = 0;
+    this.clear();
   }
 }

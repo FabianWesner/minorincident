@@ -17,8 +17,9 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
       const transport = structuredClone(save.transport);
       const abilities = save.ownedActions.filter(id => id.startsWith('ability.'));
       const racks = structuredClone(save.racks);
-      const survivors = [...save.survivors ?? []];
-      let shelteredPassengers: number[] = [], researchCompanion: number | undefined;
+      const survivors = [...(save.survivors ?? [])];
+      let shelteredPassengers: number[] = [],
+        researchCompanion: number | undefined;
       const report = await runLevel(level, 'complete', save.seed, n === 10 ? 3600 : 1200, 'auto', save, (world, result) => {
         // Match Game's completion callback, including the exact zoo APC payload.
         if (n === 6) {
@@ -39,7 +40,11 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           expect(world.missions!.l9!.state.preCrashDurability).toBeLessThanOrEqual(transport!.vehicle.health.current);
           const driving = world.missions!.l9!.driving.state;
           // PO's bridgehead evacuation permits visible casualties; Sam stays aboard for the crash and L10.
-          shelteredPassengers = transport!.occupants.map(e => world.getEntity(e.id)).filter(e => e && e.id !== 1 && e.id !== driving.samId && !e.companion && e.health.current > 0 && !e.infected && !e.infection).map(e => e!.id).sort((a, b) => a - b);
+          shelteredPassengers = transport!.occupants
+            .map(e => world.getEntity(e.id))
+            .filter(e => e && e.id !== 1 && e.id !== driving.samId && !e.companion && e.health.current > 0 && !e.infected && !e.infection)
+            .map(e => e!.id)
+            .sort((a, b) => a - b);
           expect(driving.evacuationDone).toBe(true);
           expect([...driving.evacuated].sort((a, b) => a - b)).toEqual(shelteredPassengers);
           const sam = world.getEntity(driving.samId);
@@ -58,16 +63,22 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
         if (n === 10) {
           // Game.saveCampaign materializes the live L10 arsenal/world after completion.
           const live = world.progression!.campaign!;
-          save.ownedActions = [...live.ownedActions]; save.racks = structuredClone(live.racks);
-          save.world = structuredClone(live.world); save.cureResume = world.missions!.saveResume();
+          save.ownedActions = [...live.ownedActions];
+          save.racks = structuredClone(live.racks);
+          save.world = structuredClone(live.world);
+          save.cureResume = world.missions!.saveResume();
         }
       });
-      reports.push({ ...report, racks: structuredClone(save.racks), survivors: [...save.survivors ?? []] });
-      console.log(JSON.stringify({ level, completed: report.completed, time: report.time, deaths: report.deaths, blocker: report.blocker }));
+      reports.push({ ...report, racks: structuredClone(save.racks), survivors: [...(save.survivors ?? [])] });
+      console.log(
+        JSON.stringify({ level, completed: report.completed, time: report.time, deaths: report.deaths, blocker: report.blocker }),
+      );
       expect(report.completed, JSON.stringify(report)).toBe(true);
       if (n === 10) expect(report.cureReleases).toBe(1);
-      expect(save.completedLevels).toBe(n); expect(save.unlockedLevel).toBe(Math.min(10, n + 1));
-      expect(save.pending).toBeUndefined(); expect(validateSave(save)).toBe(true);
+      expect(save.completedLevels).toBe(n);
+      expect(save.unlockedLevel).toBe(Math.min(10, n + 1));
+      expect(save.pending).toBeUndefined();
+      expect(validateSave(save)).toBe(true);
       if (n === 1) expect(save.world?.L1).toBeDefined();
       if (n === 5) expect(save.stationOccupants).toBeDefined();
       if (n === 7) expect(save.racks.RIGHT).toContain('weapon.rocket-launcher');
@@ -89,11 +100,28 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
     expect(save.crossingHandover?.applied).toBe(true);
     expect(save.crossingHandover?.lostWeapons).toContain('weapon.rocket-launcher');
     expect(save.transport).toBeUndefined();
-    expect(save.completedLevels).toBe(10); expect(nextLevelAfter(10)).toBeNull();
+    expect(save.completedLevels).toBe(10);
+    expect(nextLevelAfter(10)).toBeNull();
     expect(save.results!.L10.time).toBe(reports[9].time);
     expect(reports[9].regions).toHaveLength(7);
     // PO's story-goal graph replaces the former region-as-objective IDs; all seven regions remain required above.
-    expect(reports[9].objectiveTimeline.map(e => e.id)).toEqual(['crash', 'farmstead', 'restricted-zone', 'research-hangar', 'research', 'cure', 'research-exit', 'delivery-corridor', 'dispersal-complex', 'install', 'hold', 'mega', 'release', 'epilogue', 'credits']);
+    expect(reports[9].objectiveTimeline.map(e => e.id)).toEqual([
+      'crash',
+      'farmstead',
+      'restricted-zone',
+      'research-hangar',
+      'research',
+      'cure',
+      'research-exit',
+      'delivery-corridor',
+      'dispersal-complex',
+      'install',
+      'hold',
+      'mega',
+      'release',
+      'epilogue',
+      'credits',
+    ]);
   } finally {
     mkdirSync('test-results/nightly', { recursive: true });
     writeFileSync(out, JSON.stringify({ seed: 1, reports, save }, null, 2) + '\n');
