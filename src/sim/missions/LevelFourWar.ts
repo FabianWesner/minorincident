@@ -658,7 +658,9 @@ export class LevelFourWar {
       const { centre } = l4BreachSite(side), o = l4Breaches[side].out, mouth = this.s.breaches?.[side]?.mouth;
       // LOW ends the outside leg at the site's actually walkable crossing, so the
       // inside leg is a clear straight step instead of a budgeted route search.
-      return { outer: this.low && mouth ? mouth.outer : this.snap({ x: centre.x + o.x * 1.6, z: centre.z + o.z * 1.6 }, .45), mouth };
+      // One gameplay for both tiers (PO 2026-11-30): every breach cohort stages through the site's walkable mouth (the former LOW
+      // routing; the old HIGH per-body crossing left bodies standing at the west wire, l4-contact perimeter clause).
+      return { outer: mouth ? mouth.outer : this.snap({ x: centre.x + o.x * 1.6, z: centre.z + o.z * 1.6 }, .45), mouth };
     });
     const player = this.world.entities.get(1)!.transform;
     for (const e of this.infected.active) {
@@ -682,13 +684,13 @@ export class LevelFourWar {
         const flip = b.breachApproach === 'outside' && (inside(e.transform) || dist(e.transform, b.scripted) < 1.4);
         // Follow a moving hold position while crossing the plaza. A cached
         // inside waypoint otherwise strands a slow cohort at the previous post.
-        if (flip || followsHold && b.breachApproach === 'inside' && (inside(e.transform) || !this.low) && dist(b.scripted, target) > 10) {
+        if (flip || followsHold && b.breachApproach === 'inside' && inside(e.transform) && dist(b.scripted, target) > 10) {
           // LOW stages the crossing through the walkable mouth: the flip happens
           // at the gap itself, so the inside leg steers straight in without a
           // per-body route the full horde can starve. HIGH keeps the direct hold
           // waypoint; its shipped behaviour must not change.
           const mouth = flip && !inside(e.transform) ? sites.reduce((best, site) => dist(site.outer, e.transform) < dist(best.outer, e.transform) ? site : best).mouth : undefined;
-          b.scripted = this.low && mouth ? { x: mouth.inner.x, z: mouth.inner.z } : { x: target.x, z: target.z };
+          b.scripted = mouth ? { x: mouth.inner.x, z: mouth.inner.z } : { x: target.x, z: target.z };
           b.breachApproach = 'inside';
         } else if (b.breachApproach === 'inside' && (dist(e.transform, b.scripted) < 1.4 || dist(e.transform, target) < 3 && this.infected.hearing.notices(e, target))) {
           delete b.scripted; delete b.breachApproach;
@@ -1285,7 +1287,7 @@ export class LevelFourWar {
       // LOW walks its breach cohort in through the site's walkable mouth (a clear
       // straight crossing), not a per-body route across the wall that the full
       // horde can starve on the shared budget; the authored courier press is unchanged.
-      const mouth = this.low && breach ? breach.mouth : undefined;
+      const mouth = breach ? breach.mouth : undefined;
       state.breachApproach = mouth ? 'outside' : 'inside';
       state.scripted = mouth ? { x: mouth.outer.x, z: mouth.outer.z } : this.snap(target.transform, .45);
       if (spearhead) state.spearheadUntil = tick + ticks(l4.war.spearhead.untilS);
