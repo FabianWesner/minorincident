@@ -58,6 +58,7 @@ import {
 import type { Lifecycle } from '../core/Lifecycle';
 import { lerp } from '../core/maths';
 import type { SimWorld } from '../sim/world/SimWorld';
+import type { Transform } from '../sim/world/types';
 import { MeshGridMaterial } from './MeshGridMaterial';
 import { PhysicsWireframe } from './PhysicsWireframe';
 import { View, playerSteers } from './View';
@@ -2011,16 +2012,7 @@ export class GameView implements Lifecycle {
     if (this.contextLost) return;
     corpseLayout(this.world).beginFrame();
     this.militaryPerimeter?.update();
-    if (this.destination) {
-      const blocked = this.world.controls.blockedMove,
-        active = blocked && blocked.until > this.world.tick;
-      const target = active ? blocked.point : null;
-      this.destination.visible = target != null;
-      (this.destination.material as MeshBasicNodeMaterial).color.set(active ? '#ff704f' : '#64ffce');
-      this.destination.scale.setScalar(active ? 1.4 : 1);
-      // The cursor ray meets the ground at the courier's height (Game.ts setGroundHeight); the ring sits on that same ground, not at y 0 (PO 10-20 #68).
-      if (target) this.destination.position.set(target.x, (this.world.districts?.groundHeight(target.x, target.z) ?? 0) + 0.12, target.z);
-    }
+    this.updateDestinationRing();
     const profileStart = __QA_HOOKS__ && this.renderer.profile ? performance.now() : 0;
     // The rig steps with the sim; render it between the last two tick poses like every other transform.
     if (this.cameraSnap) this.advance(0);
@@ -2028,11 +2020,36 @@ export class GameView implements Lifecycle {
     this.syncMission();
     if (this.view.inspectionPose) this.view.present(alpha);
     this.vfx?.blasts.refreshStreetCamera();
-    const current = this.world.entities.get(1)?.transform,
-      previous = this.world.previousPlayer;
+    const current = this.world.entities.get(1)?.transform;
     this.postFx?.setCellarMask(this.cellarBlend, this.cellarBounds);
     const survivor = this.world.entities.get(1)?.survivor;
     const carPose = carTransitionPose(this.world, alpha);
+    this.presentCourier(alpha, carPose);
+    this.updateCourierMark(alpha, carPose);
+    this.updateEntityViews(alpha);
+    this.updateSceneryAndLights(current, survivor?.velocity);
+    this.updateOcclusion(current);
+    this.updateCourierForeground(current);
+    this.updateOverlays();
+    this.drawFrame(profileStart);
+  }
+  /** The click-to-move ring, red while the sim refuses the move. */
+  private updateDestinationRing(): void {
+    if (!this.destination) return;
+    const blocked = this.world.controls.blockedMove,
+      active = blocked && blocked.until > this.world.tick;
+    const target = active ? blocked.point : null;
+    this.destination.visible = target != null;
+    (this.destination.material as MeshBasicNodeMaterial).color.set(active ? '#ff704f' : '#64ffce');
+    this.destination.scale.setScalar(active ? 1.4 : 1);
+    // The cursor ray meets the ground at the courier's height (Game.ts setGroundHeight); the ring sits on that same ground, not at y 0 (PO 10-20 #68).
+    if (target) this.destination.position.set(target.x, (this.world.districts?.groundHeight(target.x, target.z) ?? 0) + 0.12, target.z);
+  }
+  /** Courier figure (bike, car transition, ending pose), the dev cube and the Scene Lab stand-in. */
+  private presentCourier(alpha: number, carPose: ReturnType<typeof carTransitionPose>): void {
+    const current = this.world.entities.get(1)?.transform,
+      previous = this.world.previousPlayer;
+    const survivor = this.world.entities.get(1)?.survivor;
     if (!this.bicycle && this.world.vehicles?.bicycle.entity && this.materials) {
       this.bicycle = new BicycleView(this.world, this.materials, this.quality === 'low');
       this.bicycle.ground = this.drawnGround;
@@ -2074,27 +2091,34 @@ export class GameView implements Lifecycle {
     }
     if (this.character)
       this.character.visible = !this.probes?.hide.courier && (carPose ? carPose.visible : !this.world.entities.get(1)?.hidden);
-    if (this.courierMark && current) {
-      const walking = (this.world.entities.get(1) as { riding?: number } | undefined)?.riding === undefined && !carPose;
-      const nearbyBodies =
-        bodiesOccludeCourier(this.camera.position, current, this.world.entities.iterate()) || this.nearLargeCorpse(current);
-      const bodyBoss = megaOccludesCourier(this.camera.position, current, this.world.entities.iterate());
-      this.courierMark.visible =
-        !fireShutterClosed(this.world) &&
-        courierPinWanted(
-          walking,
-          !this.world.entities.get(1)?.hidden,
-          !this.view.storyShot || (__QA_HOOKS__ && this.view.spot === 'scene-lab'),
-          nearbyBodies || bodyBoss,
-        );
-      const x = lerp(previous?.x ?? current.x, current.x, alpha),
-        z = lerp(previous?.z ?? current.z, current.z, alpha);
-      const y = lerp(previous?.y ?? current.y, current.y, alpha);
-      this.courierMark.position.set(x, y + 0.62, z);
-      this.courierMark.quaternion.copy(this.camera.quaternion);
-      const distance = this.camera.position.distanceTo(this.courierMark.position);
-      this.courierMark.scale.setScalar(Math.max(0.2, distance * 0.012));
-    }
+  }
+  /** Camera-facing pin over the courier when bodies or a story shot would hide her. */
+  private updateCourierMark(alpha: number, carPose: ReturnType<typeof carTransitionPose>): void {
+    const current = this.world.entities.get(1)?.transform,
+      previous = this.world.previousPlayer;
+    if (!this.courierMark || !current) return;
+    const walking = (this.world.entities.get(1) as { riding?: number } | undefined)?.riding === undefined && !carPose;
+    const nearbyBodies =
+      bodiesOccludeCourier(this.camera.position, current, this.world.entities.iterate()) || this.nearLargeCorpse(current);
+    const bodyBoss = megaOccludesCourier(this.camera.position, current, this.world.entities.iterate());
+    this.courierMark.visible =
+      !fireShutterClosed(this.world) &&
+      courierPinWanted(
+        walking,
+        !this.world.entities.get(1)?.hidden,
+        !this.view.storyShot || (__QA_HOOKS__ && this.view.spot === 'scene-lab'),
+        nearbyBodies || bodyBoss,
+      );
+    const x = lerp(previous?.x ?? current.x, current.x, alpha),
+      z = lerp(previous?.z ?? current.z, current.z, alpha);
+    const y = lerp(previous?.y ?? current.y, current.y, alpha);
+    this.courierMark.position.set(x, y + 0.62, z);
+    this.courierMark.quaternion.copy(this.camera.quaternion);
+    const distance = this.camera.position.distanceTo(this.courierMark.position);
+    this.courierMark.scale.setScalar(Math.max(0.2, distance * 0.012));
+  }
+  /** Vehicles, level props views, markers, crowds, pickups, interactions and NPCs. */
+  private updateEntityViews(alpha: number): void {
     if (this.crowd) this.crowd.visible = !this.probes?.hide.crowd;
     if (!this.vehicles && this.world.vehicles?.cars.size && this.materials) {
       this.vehicles = new VehicleView(this.world, this.materials, this.view, this.quality === 'low');
@@ -2122,6 +2146,9 @@ export class GameView implements Lifecycle {
     this.interactions?.update(this.camera);
     this.npcs?.update(this.camera, alpha, this.view.lodCamera);
     this.accessories?.finish();
+  }
+  /** Flash overlay, hazards, props, destruction, power, lighting, weather and district LOD/culling. */
+  private updateSceneryAndLights(current: Transform | undefined, walkVelocity: Parameters<DistrictView['updateLods']>[1]): void {
     this.vfx?.refreshFlameJet();
     const flashOpacity = String(
       Math.max(this.weather?.flash ?? 0, this.vfx?.flash ?? 0, this.labAccident?.flash ?? 0) * (1 - this.cellarBlend),
@@ -2149,8 +2176,11 @@ export class GameView implements Lifecycle {
     // Weather restores the authored night key each frame; the cure's dawn is the final lighting write.
     applyCureLighting(this.world, this.lighting, !!this.weather, current);
     const drivenCar = this.world.vehicles?.cars.get(this.world.vehicles.active ?? -1);
-    this.districts?.updateLods(this.view, drivenCar?.physics.body.linvel() ?? survivor?.velocity);
+    this.districts?.updateLods(this.view, drivenCar?.physics.body.linvel() ?? walkVelocity);
     this.districts?.cull(this.view, this.quality);
+  }
+  /** See-through cut, hull reveal and foliage thinning around the courier. */
+  private updateOcclusion(current: Transform | undefined): void {
     let subject: Box3 | undefined, revealCompanion: { x: number; y: number; z: number } | undefined;
     applyMetroSeeThrough(this.world, current);
     if (current) {
@@ -2187,6 +2217,9 @@ export class GameView implements Lifecycle {
       seeThrough.solidRadius.value = 0;
     }
     if (this.probes?.solidCutOff) seeThrough.strength.value = 0;
+  }
+  /** X-ray and foreground depth slice for the courier. */
+  private updateCourierForeground(current: Transform | undefined): void {
     // Reuse the foreground silhouette at the boss and in close crowds on any level. Building blockers no longer trigger it: their
     // placement cut already clears the whole subject disc, and the near-camera depth slice drew the courier over every
     // nearer person and prop (PO #9 L2 start: on top of firefighter "2"; #26 L1: in front of the closed bay leaf and the horde).
@@ -2215,6 +2248,9 @@ export class GameView implements Lifecycle {
     // The seated copy shares the courier's prewarmed depth slice: retain her
     // silhouette among the crew as the scripted truck turns under the camera.
     this.character?.setForeground(this.courierForeground || scriptedSeat(this.world));
+  }
+  /** Health bars and the district set pieces and doors synced after them. */
+  private updateOverlays(): void {
     this.healthBars?.update(
       this.camera,
       this.view.viewportHeight * this.camera.aspect,
@@ -2226,6 +2262,9 @@ export class GameView implements Lifecycle {
     if (!__QA_HOOKS__ || this.params.get('doors') !== '0') this.districts?.updateDoors(this.doorBodies(), this.world.openDoors.values());
     syncDistrictDoors(this.world, this.districts);
     this.wireframe?.update();
+  }
+  /** Panorama hiding, the production (or QA probe) render and the bar overlay. */
+  private drawFrame(profileStart: number): void {
     // A teleport snap can follow another render in the same browser frame (checkpoint/test teleports render at once).
     // FRAME-updated nodes, such as the PostFx scene pass, would keep that earlier camera's image: draw this pose.
     if (this.view.consumeSnap()) this.renderer.nextNodeFrame();
