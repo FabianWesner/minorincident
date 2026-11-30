@@ -65,7 +65,7 @@ const coffeeGripInset: Record<string, readonly [number, number]> = {
   'npc.civilian-man-b': [0.005, 0.0075],
   'npc.civilian-woman-a': [0.002, 0.002],
 };
-/** Q-299 (PO 10-31 "she is not holding it right"): a carried (not aimed) pistol leaves the arm to the clip and turns only the drawn
+/** A carried (not aimed) pistol leaves the arm to the clip and turns only the drawn
  * prop, muzzle forward and 0.8 rad down. The older IK low ready (-0.75 rad at 80 % reach) bent the arm in front of the belly; on
  * the pre-slim npc.civilian-woman-a, whose sleeve and forearm are weighted to the hand bone, every hand-bone turn swung the arm
  * into the torso, so the pistol floated at her chest with no hand on it. */
@@ -397,7 +397,7 @@ class CivilianBatch extends Group {
       }
       if ((speaking || joining) && !conversation) {
         let start = e.transform;
-        // PO 11-30 ("this policeman spawns out of nothing"): the L3 sergeant's briefing walk starts at his real post and walks in; only the zoo gate guard may still start beside the courier.
+        // The L3 sergeant's briefing walk starts at his real post and walks in; only the zoo gate guard may still start beside the courier.
         if (gateGuard && !armoryBriefing && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)) {
           const player = this.world.entities.get(1)!.transform,
             dx = e.transform.x - player.x,
@@ -751,7 +751,7 @@ class CivilianBatch extends Group {
         (c.story ? c.story.prop : activity?.prop) ??
         weaponFirst ??
         (carried ? (carried as CivilianProp) : c.ally?.role === 'officer' ? 'pistol' : c.ally?.gun ? 'rifle' : undefined);
-      // Q-304 (PO 10-31 "What is that"): a gun is only held in an upright pose. Seated, lying (the L6 'rest' routine), cowering
+      // A gun is only held in an upright pose. Seated, lying (the L6 'rest' routine), cowering
       // and downed bodies stow it: the aim layer squares the torso to the barrel and twisted a lying survivor around a vertical rifle.
       const stowed =
         !!handProp &&
@@ -885,9 +885,9 @@ class CivilianBatch extends Group {
         const aiming = c.story?.clip === 'shoot' || (!!firing && firing.until >= this.world.tick);
         const age = firing ? this.world.tick - (firing.until - 24) : Infinity;
         const recoil = hold && age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.025 : 0;
-        // L4 off duty (PO 10-13 "before the alarm let solidiers be relaxed"): a soldier who is not engaged carries the rifle muzzle down.
+        // L4 off duty: a soldier who is not engaged carries the rifle muzzle down.
         const relaxed = !aiming && c.ally?.role === 'soldier' && !c.ally.engaged && !c.ally.targetId && !!this.world.missions?.def.l4;
-        // Q-299: a carried pistol leaves the arm to the clip; only the drawn prop is turned below (see pistolCarry).
+        // A carried pistol leaves the arm to the clip; only the drawn prop is turned below (see pistolCarry).
         pistolAtSide = handProp === 'pistol' && !aiming && !target;
         if (!pistolAtSide)
           frame = this.poses.correct(e.id, frame, ...blend, pose =>
@@ -1053,7 +1053,7 @@ class CivilianBatch extends Group {
     const presented = this.presentation.sample(e.id, e.transform, tick, alpha);
     // Hunched silhouette: the whole body leans forward (pivot at the feet) on top of the tier gait's arms-forward pose.
     // QA2b: the read holds in every state - standing/searching infected sway and twitch on top of the hunch.
-    // Q-292: "standing" is exactly "no gait clip" (infectedClip stands below 0.1 m/s). The old 0.2 m/s cut-off left a band
+    // "standing" is exactly "no gait clip" (infectedClip stands below 0.1 m/s). The old 0.2 m/s cut-off left a band
     // in which a figure pressing into a crowd played its walk with the standing hunch (+0.5 rad at the hips) - and on far
     // (LOD2) batches the whole body tipped forward and sideways from the feet: "walks super strange".
     const still = !strides[clip] && b.state !== 'dead',
@@ -1352,7 +1352,7 @@ export class CivilianCrowd extends Group {
       this.conversationPositions,
     );
   }
-  /** PO P1 10-08 ("her mesh looks shredded/faceted up close"): the near band is the ~7k-triangle LOD1, so the few
+  /** The near band is the ~7k-triangle LOD1, so the few
    * figures that fill the screen (the CrowdView infected hero rule: > 196 px tall, 164 px to leave, at most 4, nearest
    * to the camera) draw the full LOD0 model. Its batch per model is loaded on first use (desktop tier only). */
   private readonly heroLoads = new Map<string, Promise<void>>();

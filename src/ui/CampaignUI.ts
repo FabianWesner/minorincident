@@ -194,7 +194,7 @@ export class CampaignUI {
       viewport.className = 'credits-viewport';
       credits.replaceWith(viewport);
       viewport.append(credits);
-      // r31-epilogue P3: the first lines are on screen from the first frame (no empty panel), the roll still clears the top.
+      // The first lines are on screen from the first frame (no empty panel), the roll still clears the top.
       const start = Math.round(viewport.clientHeight * 0.2);
       credits.style.setProperty('--credits-start', `${start}px`);
       credits.style.setProperty('--credits-travel', `${credits.scrollHeight + start}px`);

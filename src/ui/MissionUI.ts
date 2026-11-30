@@ -177,7 +177,7 @@ export class MissionUI {
       playing = state.phase === 'playing';
     const cinematic = state.cinematic ? mission.def.cinematics[state.cinematic.id] : null;
     this.root.classList.toggle('is-cinematic', !!cinematic);
-    // L4's short tactical cuts keep the full battlefield visible (Q-282).
+    // L4's short tactical cuts keep the full battlefield visible.
     this.root.classList.toggle('is-full-frame', !!cinematic && mission.def.l4 === true);
     setHidden(this.subtitle, !cinematic && (!state.subtitle || !playing));
     this.text(this.subtitle, cinematic?.caption ?? (state.subtitle ? captionText(this.world, state.subtitle.id, state.subtitle.text) : ''));
@@ -235,7 +235,7 @@ export class MissionUI {
     if (mission.def.l8 && playing && !objective) this.tracker.hidden = this.map.hidden = true;
     const anchor = markerAnchor(mission),
       player = this.world.entities.get(1);
-    // No turn-by-turn street route (PO 10-31: "You just show the final checkpoint and the user will figure out the way").
+    // No turn-by-turn street route.
     const cellarDistance: number | null = null;
     setHidden(
       this.routePin,
@@ -295,7 +295,7 @@ export class MissionUI {
           : 1;
         const markerX = cx + dx * scale;
         let markerY = cy + dy * scale;
-        // r36-l9l5 (r35-vqa P3-4): the off-screen arrow sat on top of hotbar slot 1 (bottom-left weapon rack): keep it above the rack.
+        // The off-screen arrow sat on top of hotbar slot 1 (bottom-left weapon rack): keep it above the rack.
         if (offscreen) {
           const rack = document.querySelector('.hud-weapon-rack')?.getBoundingClientRect();
           if (rack && rack.width > 0 && markerX < rack.right + 30 && markerY > rack.top - 30) markerY = rack.top - 30;

@@ -61,7 +61,7 @@ export function installPaletteVariantCache(objects: RenderObjects): void {
     // Mask/id passes replace the material: preserve their original instancing
     // rather than applying a static shader key to captured buffer nodes.
     if (object.userData.staticInstanceAttributes) object.isInstancedMesh = !staticAttributes;
-    // PO #100: a lamp promotion changes Three's mutable LightsNode and retires
+    // A lamp promotion changes Three's mutable LightsNode and retires
     // its warmed render objects. Keep each prewarmed L10 source in its own
     // existing pass cache, including background and non-palette materials.
     const shadowVariant = (scene as Scene).userData.shadowVariant;
@@ -317,7 +317,7 @@ export class Renderer extends WebGPURenderer {
     }
     // Game owns recovery and pauses before another draw can reach the lost backend.
     // WebGPU has no 'contextlost' DOM event: three only sets _isDeviceLost and skips every later render, so the
-    // view froze while the sim, HUD and radar kept running (Q-197, L4 on PROD). Forward the loss to the canvas
+    // view froze while the sim, HUD and radar kept running. Forward the loss to the canvas
     // as an event Game recovers from (a new device on the same canvas), like WebGL's webglcontextlost.
     this.onDeviceLost = info => {
       if (info.api === 'WebGL') return;

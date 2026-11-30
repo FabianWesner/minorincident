@@ -87,7 +87,7 @@ export async function loadTierGear(
     for (let i = 0; i < remapped.length; i++) remapped[i] = map[joints.array[i]];
     const geometry = source.geometry;
     geometry.setAttribute('skinIndex', new Uint16BufferAttribute(remapped, 4));
-    // Q-183: the gear is painted (one map per survivor, textured toy style like the body) and drawn on the shared textured route.
+    // The gear is painted (one map per survivor, textured toy style like the body) and drawn on the shared textured route.
     const gearMap = (source.material as import('three').MeshStandardMaterial).map as import('three/webgpu').Texture | null;
     if (gearMap && texture) material = texture(gearMap);
     const mesh = new SkinnedMesh(geometry, material);

@@ -163,7 +163,7 @@ export class InfectedMoves {
         layers.throwPose = 0.7 * progress;
         layers.lean = -0.15 * progress;
       }
-      // PO 11-30 elephant: rears back before the stomp; raises the trunk (head up) before the trumpet.
+      // Elephant: rears back before the stomp; raises the trunk (head up) before the trumpet.
       if (special.move === 'elephant.stomp') {
         layers.lean = -0.32 * progress;
         layers.lunge = -0.1 * progress;

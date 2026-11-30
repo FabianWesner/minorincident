@@ -158,7 +158,7 @@ export class DistrictOcclusion {
             ref.position.y + entry.height * ref.scale.y >= b.ref.position.y + b.entry.height * b.ref.scale.y
           )
             return false;
-          // PO #112 (L2 apron benches vanished under their sitters): the LOD0 bounds of a building include its open
+          // The LOD0 bounds of a building include its open
           // apron/forecourt slabs. Only the walled enclosure is an interior; fall back to the bounds without wall boxes.
           // Require the complete prop footprint within the building, so doorstep/street furniture stays drawn.
           for (const [cx, cz] of corners) {
@@ -228,7 +228,7 @@ export class DistrictOcclusion {
   }
   // Legacy footprint probes remain available for diagnostics; they no longer control reveal.
   /** How far in front of the lens a solid occluder counts as filling the view. Measured at L4 Kessler's Hardware
-   * (PO 2026-10-12 blank viewport): the 35° follow camera saw its pitched roof 2.5-6 m away in every screen quarter. */
+   * (blank viewport): the 35° follow camera saw its pitched roof 2.5-6 m away in every screen quarter. */
   static readonly hugDistance = 8;
   private readonly lensRay = new Vector3();
   private readonly lensPoint = new Vector3();
@@ -440,7 +440,7 @@ export class DistrictOcclusion {
     // use the full projected body so narrow props cannot cover just the head.
     return this.cutBlockers(view, centre, points, n, courier, companion);
   }
-  /** Q-50 (L10 dispersal console): the corgi's generous box corner inside a prop's conservative box is contact, not cover; the
+  /** The corgi's generous box corner inside a prop's conservative box is contact, not cover; the
    * cut carved the uncovered console beside them into dark slivers. A subject point inside a non-building box only counts while
    * the courier herself stands within its footprint (tent, shelter); otherwise the segment must pass through the box in front of it. */
   private cutBlockers(
@@ -473,7 +473,7 @@ export class DistrictOcclusion {
           sz = ref.scale.z;
         const lox = (ox * c - oz * sn) / sx,
           loz = (ox * sn + oz * c) / sz;
-        // Small clutter can touch the courier's conservative footprint without covering her (Q-50).
+        // Small clutter can touch the courier's conservative footprint without covering her.
         let contact = false,
           tucked = false;
         if (courier && !entry.id.startsWith('bld.')) {
@@ -492,7 +492,7 @@ export class DistrictOcclusion {
             entry.height * ref.scale.y >= 4 &&
             ux < entry.foot.hx + tuckMargin &&
             uz < entry.foot.hz + tuckMargin;
-          // vqa-3 #2 (L3 ramp, zoom 1.5): the raised deck she walks on is not a prop she is tucked against; standing on the
+          // The raised deck she walks on is not a prop she is tucked against; standing on the
           // placement (inside its footprint, feet above its base) kept her a gold foreground ghost for the whole climb.
           if (tucked && !contact && courier.y !== undefined && courier.y - 0.7 > ref.position.y + standOnLift) tucked = false;
         }
@@ -658,7 +658,7 @@ export class DistrictOcclusion {
     }
   }
   /** Scene Lab: the courier hole's live state, and placements lower than an occluder whose drawn batch would still be cut
-   * by it (must stay empty: PO 10-13 bench without planks at zoom 0.66). */
+   * by it (must stay empty: a bench lost its planks at zoom 0.66). */
   seeThroughAudit(): {
     strength: number;
     cover: number;

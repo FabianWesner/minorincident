@@ -40,7 +40,7 @@ export class CharacterView extends Group {
   }
   /** The same presentation silhouette used through faded buildings: keep the
    * courier readable at boss contact without dissolving the boss's body. Called every frame: the near-camera depth
-   * slice is a uniform switch (courierDepth, Q-208: no shader rebuild); later attachments get the shared depth node. */
+   * slice is a uniform switch (courierDepth: no shader rebuild); later attachments get the shared depth node. */
   setForeground(active: boolean): void {
     courierForegroundOn.value = active ? 1 : 0;
     const order = active ? 20 : 0;
@@ -188,7 +188,7 @@ export class CharacterView extends Group {
             if (textured) return textured;
             textured = materials.fromTexture(`character:${variant}:tex`, map);
             textured.userData.sharedPalette = true;
-            // Night lift (Q-178) for the heroine's dark map only: on the male's lighter map it washed him out (L8 start figure luminance
+            // Night lift for the heroine's dark map only: on the male's lighter map it washed him out (L8 start figure luminance
             // 0.51 vs PROD 0.377 with it, 0.415 without; docs/reports/male-courier/night-l8.json).
             (textured as PaletteMaterial).movingFigure.value = 1;
             (textured as PaletteMaterial).heroFigure.value = 1;
@@ -221,7 +221,7 @@ export class CharacterView extends Group {
         object.castShadow = object.receiveShadow = true;
       });
       for (const material of oldMaterials) material.dispose();
-      // PO 10-19 (P1, "The girl now has a bug on front???"): the old tier 1-4 boxes and the rigid tier-2 GLB floated off the skinned body.
+      // The old tier 1-4 boxes and the rigid tier-2 GLB floated off the skinned body.
       // Tier gear is now one skinned mesh (assets/acc.courier-gear) bound to the body's own skeleton with the body's skin weights,
       // so it deforms with the figure; the tier only moves its draw range (1 extra draw call, the body's vertex-colour material).
       const gear: Group[] = [];
@@ -239,7 +239,7 @@ export class CharacterView extends Group {
           textured.movingFigure.value = 1;
           textured.heroFigure.value = 1;
           const lift = textured.heroNightLift;
-          if (lift) lift.value = variant === 'female' ? 1 : 0; // same night read as her body (Q-178)
+          if (lift) lift.value = variant === 'female' ? 1 : 0; // same night read as her body
           if (bloodFeedback) this.bloodMaterials.push(textured);
           this.textureReleases.push(() => {
             materials.releaseTexture(map);
@@ -348,7 +348,7 @@ export class CharacterView extends Group {
         },
       });
       this.add(character.model);
-      // Before the first compile (warm-up), so the foreground slice never rebuilds her programs during play (Q-208).
+      // Before the first compile (warm-up), so the foreground slice never rebuilds her programs during play.
       character.model.traverse(node => {
         if (node instanceof Mesh) for (const m of Array.isArray(node.material) ? node.material : [node.material]) useCourierDepth(m);
       });
@@ -392,7 +392,7 @@ export class CharacterView extends Group {
     if (this.characters.get(pose.variant)?.animator.evaluations !== before) this.cpuMs = performance.now() - started;
   }
   /** Mission inventory is authoritative through death, save/load and installation. */
-  /** PO 10-20 #62: in L6 (`ready`) the lamp stays drawn, collapsed to a point, until carried, so its materials link while loading, never at the pickup. */
+  /** In L6 (`ready`) the lamp stays drawn, collapsed to a point, until carried, so its materials link while loading, never at the pickup. */
   showHeadlamp(carried: boolean, ready = false): void {
     for (const character of this.characters.values()) {
       const lamp = character.headlamp;
@@ -404,7 +404,7 @@ export class CharacterView extends Group {
       }
     }
   }
-  /** Q-303 (PO 10-31 "The headlamp Always goes with the head"): world yaw of the drawn head's forward (+X, the axis the lamp
+  /** World yaw of the drawn head's forward (+X, the axis the lamp
    * is mounted on), after strafe/pointer facing, the aim layer and the glance. Null before the figure has loaded. */
   headYaw(): number | null {
     const character = this.characters.get(this.variant);
@@ -586,7 +586,7 @@ export class CharacterView extends Group {
     this.parcel = group;
     this.add(group);
   }
-  /** Scene Lab guard (PO 10-19 floating gear): for every visible mesh on the rig that the survivor GLB does not draw itself
+  /** Scene Lab guard (floating gear): for every visible mesh on the rig that the survivor GLB does not draw itself
    * (gear, accessories), the largest distance in cm from one of its vertices to the nearest posed body vertex. Held weapons
    * (hand sockets) and the separately gated headlamp/cure props are skipped. Debug-only: walks posed vertices on the CPU. */
   looseAttachments(): { name: string; gapCm: number; at: number[] }[] {
@@ -663,7 +663,7 @@ export class CharacterView extends Group {
       // Meshes without `_inner` (other accessories) measure every vertex.
       const inner = node.geometry.getAttribute('_inner'),
         position = node.geometry.getAttribute('position');
-      // Only drawn geometry counts (Q-171): the tier gear is one mesh whose draw range grows per tier, so at tier 1-3 the
+      // Only drawn geometry counts: the tier gear is one mesh whose draw range grows per tier, so at tier 1-3 the
       // tier-4 goggle vertices exist in the buffer but are not drawn. Vertices are taken from the indexed triangles inside the
       // draw range; each one is labelled with the tier whose triangles first use it (tierTris, cumulative triangle ends).
       const index = node.geometry.getIndex(),
@@ -720,7 +720,7 @@ export class CharacterView extends Group {
     }
     // Facing is tracked as a scalar heading. Reading it back from `rotation.y` (an XYZ Euler decomposed from the
     // slerped quaternion) wraps beyond +-90 deg, which made the turn rate flip sign and the courier wobble while walking
-    // diagonally (PO: walk micro-vibration).
+    // diagonally (walk micro-vibration).
     if (snap || this.facingTime < 0 || time < this.facingTime) this.facing = yaw;
     const dt = Math.max(0, time - this.facingTime);
     let delta = Math.atan2(Math.sin(yaw - this.facing), Math.cos(yaw - this.facing));

@@ -425,7 +425,7 @@ export async function buildDistrict(
           o.updateMatrix();
           o.matrixAutoUpdate = false;
         });
-        // PO 2026-10-12: the Grove back alleys were baked in the near-black UI token and read as a hole in the ground next to the
+        // The Grove back alleys were baked in the near-black UI token and read as a hole in the ground next to the
         // fences (shadowed they went pure black). Draw that ground like asphalt; the baked GLB stays unchanged.
         if (d.id === 'D-GROVE') {
           const alley = deps.materials.world('asphalt').seeThrough();
@@ -437,7 +437,7 @@ export async function buildDistrict(
         clone.traverse(o => {
           if (d.decay.removed.includes(o.name)) o.visible = false;
         });
-        // PO 10-13 "Flowers growing on stone": baked daisies on paths/paving are dropped (shared soil rule with the sim).
+        // Baked daisies on paths/paving are dropped (shared soil rule with the sim).
         stripStrayDecorations(clone, d.layout);
         root.add(clone);
         if (d.layout.terrainChunks?.length) parts.terrainHorizon = clone;
@@ -856,7 +856,7 @@ function buildFacadeSigns(
   const generic =
     /^(?:.*\bhouse|residential fringe|countryside|city edge|next city|farm outbuilding|outbuilding|building|kessler's cellar)$/i;
   const chosen = new Map<string, (typeof buildings)[number]>();
-  // These assets already carry named physical signs in their authored LODs. PO 11-29 (L2): the fire station keeps its own
+  // These assets already carry named physical signs in their authored LODs. The fire station keeps its own
   // "SUNSET GROVE / FIRE DEPT" board; a second "Fire Station 3" atlas board over it flipped with the see-through cut.
   for (const building of buildings)
     if (

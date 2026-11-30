@@ -294,7 +294,7 @@ export class FxPool {
           // +X is the locked charge direction; repeating open chevrons sweep toward its end.
           const windup = age.div(motion.y.max(0.001)).clamp(0, 1);
           const stroke = float(0.12).div(style.x).min(0.12);
-          // Q-147: a feathered inward pressure band reads as danger on the
+          // A feathered inward pressure band reads as danger on the
           // ground instead of a debug wire circle; its outer radius stays exact.
           const rim = r
             .smoothstep(float(1).sub(stroke.mul(4)), float(1).sub(stroke.mul(2)))

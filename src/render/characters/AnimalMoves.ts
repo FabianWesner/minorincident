@@ -3,7 +3,7 @@ import { l8FlamingoLanding } from '../../data/l8Bosses';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /**
- * r32-animalmoves: the L8 animal signature moves as presentation only (never read by the sim). Each species gets its
+ * The L8 animal signature moves as presentation only (never read by the sim). Each species gets its
  * own body language for its telegraph and its strike, layered on the baked animal atlas by CrowdLocomotion:
  * - lion / lioness: low stalk with a shoulder roll, crouch + butt wiggle before the pounce, a leap with forelegs
  *   reaching and hind legs stretched, a rear-up pin with a biting jaw, a head-up roar;

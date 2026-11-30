@@ -43,7 +43,7 @@ export interface CrowdLayers {
   throwPose?: number;
   /** Riot shield arm pulled aside during its short break window. */
   shieldBreak?: number;
-  /** r32: L8 animal signature-move pose (AnimalMoves). */
+  /** L8 animal signature-move pose (AnimalMoves). */
   animal?: AnimalPose;
 }
 /** Clips that stand on their feet: footwork locks the feet and turns become steps. */
@@ -551,7 +551,7 @@ export class CrowdLocomotion {
       wing?.quaternion.premultiply(this.rotation.setFromAxisAngle(X, -sign * flap));
     }
   }
-  /** r32: species pose for the L8 animal moves. Joints are rotated in their parent's space; planted paws re-solve the legs. */
+  /** Species pose for the L8 animal moves. Joints are rotated in their parent's space; planted paws re-solve the legs. */
   private animalLayer(a: AnimalPose, parentScale: number): void {
     const rig = this.rig as unknown as Record<string, Object3D | undefined>,
       { hip, torso } = this.rig;

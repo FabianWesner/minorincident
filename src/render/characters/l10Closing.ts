@@ -5,7 +5,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 type Point = { x: number; z: number };
 /** Named survivors stand a little apart, on the open apron in front of her. */
 const slots = { mia: [4.2, 2.2], rosa: [5.4, -0.6], dale: [6.2, 2.8], okafor: [3.6, 4.2] } as const;
-/** r31-epilogue "Back to her": the courier sits on the dispersal platform steps at sunrise, the corgi's head on her knee.
+/** The courier sits on the dispersal platform steps at sunrise, the corgi's head on her knee.
  * Everything is relative to her seat at the stair foot, which faces east (+x, the sunrise and the open apron). */
 export const l10Closing = {
   /** Root lift for the sit clip, so the pelvis rests on the lowest tread. */
@@ -82,7 +82,7 @@ export function l10ClosingPose(world: SimWorld, e: EntitySnapshot): EntitySnapsh
     z = seat.z + slot[1];
   const mega = l10Closing.megaBody(world);
   if (mega) {
-    // Keep the closing group out of the Mega's body (r30 P3: a cured civilian stood inside it).
+    // Keep the closing group out of the Mega's body.
     const dx = x - mega.x,
       dz = z - mega.z,
       d = Math.hypot(dx, dz);

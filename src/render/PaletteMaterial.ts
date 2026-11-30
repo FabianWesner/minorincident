@@ -60,7 +60,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   readonly animalNightRead = uniform(0).setGroup(this._uniformGroup);
   /** Only courier meshes receive the continuous survivor surface fill. */
   readonly heroFigure = uniform(0).setGroup(this._uniformGroup);
-  /** Q-178: extra night read for the textured heroine (muted red/denim/brown map), 0..1; only inside the night key branch. */
+  /** Extra night read for the textured heroine (muted red/denim/brown map), 0..1; only inside the night key branch. */
   readonly heroNightLift = uniform(0).setGroup(this._uniformGroup);
   /** Companion coat retains its identity outside the subway headlamp cone. */
   readonly companion = uniform(0).setGroup(this._uniformGroup);
@@ -233,7 +233,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
         // Near-black jackets otherwise disappear into the night road between
         // their bright creases. Keep a continuous moonlit surface on figures,
         // including the dark swatches; ordinary world surfaces keep their albedo.
-        // The corgi's moon bounce is a neutral lift of its own coat (PO #44): the blue rim tint turned its orange salmon and its white pink.
+        // The corgi's moon bounce is a neutral lift of its own coat: the blue rim tint turned its orange salmon and its white pink.
         const figureFillTint = mix(mix(lighting.rimColor, vec3(0.6), this.companion), vec3(0.6), this.figureFillNeutral);
         const figureFill = surface.max(vec3(0.12)).mul(figureFillTint).mul(figureFillAmount).mul(lighting.rim).mul(0.9);
         const heroSurfaceFill = surface
@@ -376,7 +376,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
               nodes?.glow ? luminance(nodes.glow).mul(this.emissivePower).smoothstep(0.05, 0.15) : float(0),
             );
             const colour = max(max(max(cone, courierGlow), accent), this.companion);
-            // PO 10-20 #63 (walls, floor and edges unreadable outside the cone): a dim albedo-scaled emergency fill keeps
+            // A dim albedo-scaled emergency fill keeps
             // every surface's own colour; floors take more than walls so ledges, track bed and wall edges separate.
             // The grade-level district ground outside the kit (y 0; every metro floor sits at 0.35 m or above) stays black.
             // The retreat column must read beyond the courier's cone as people,
@@ -455,7 +455,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
               result.mulAssign(float(0.86).div(top.max(0.86)));
             });
             // The warm dusk grade would lift her skin/clothes past white again; she keeps the protection mask.
-            // The corgi shares that protection under the night key (PO #44): the purple/orange grade turned its orange salmon and its white pink.
+            // The corgi shares that protection under the night key: the purple/orange grade turned its orange salmon and its white pink.
             graded.assign(max(this.heroFigure, this.companion.mul(lighting.heroSurfaceFill.greaterThan(0).select(1, 0))).oneMinus());
           });
         }

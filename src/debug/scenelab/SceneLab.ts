@@ -2115,7 +2115,7 @@ export class SceneLab {
   }
   /** Per-frame probes: foot/torso tracks, LOD and visibility of every actor; bone-vs-prop clipping every 3rd frame. */
   /**
-   * Infected pursuit QA (PO 10-09 "Zombies loose track", "not moving at all"), per L1-brain infected actor:
+   * Infected pursuit QA, per L1-brain infected actor:
    * `stuckRunMax` longest run of frames it should be moving (chasing beyond arm's reach, searching, attracted, wandering to a
    * goal; not pausing, winding up, biting, staggered or emerging) yet moves < 0.1 m/s; `lostNearFrames` frames it is not
    * chasing/attacking although the living courier is within 6 m in clear line of sight; `overshootMaxM` how far it got ahead
@@ -3119,7 +3119,7 @@ export class SceneLab {
         if (gap > old.gapMaxCm) Object.assign(old, { gapMaxCm: gap, maxFrame: this.frame });
       });
   }
-  /** Is the courier bike drawn where the sim has it (PO 10-08: it vanished after an infected knocked her off)? */
+  /** Is the courier bike drawn where the sim has it (it vanished after an infected knocked her off)? */
   private sampleBike(): void {
     const bike = [...this.vehicles].map(([, e]) => this.world.entities.get(e)).find(e => e?.bicycle),
       root = this.game.view.labProbes().bicycle?.drawnRoot();

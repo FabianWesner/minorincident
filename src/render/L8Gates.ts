@@ -12,7 +12,7 @@ import {
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Materials } from './Materials';
 
-/** Keeper fences draw the same boxes that own physical route admission (r33-l8route: the cell doors follow `l8GateClosed`, the same rule as the sim barriers). */
+/** Keeper fences draw the same boxes that own physical route admission (the cell doors follow `l8GateClosed`, the same rule as the sim barriers). */
 export class L8Gates extends Group {
   private readonly geometry = new BoxGeometry(1, 1, 1);
   private readonly rods: { p: Vector3; s: Vector3; gate: boolean; breach: boolean; key?: string; panel: number }[] = [];
@@ -111,7 +111,7 @@ export class L8Gates extends Group {
     });
     this.mesh.instanceMatrix.needsUpdate = true;
   }
-  /** r36-l8gates (QA P2 "L8 gate panels are drawn through the courier"): the panels stand inside the sim barrier, so she never
+  /** The panels stand inside the sim barrier, so she never
    * overlaps one, but a 2.8 m lattice between the camera and her chest or head hides her behind its rods. Like a vehicle hull,
    * the caller then draws her in the foreground slice with the gold contour. */
   courierOccluded(camera: Vector3, courier: { x: number; y: number; z: number }): boolean {

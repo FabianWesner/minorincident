@@ -27,12 +27,12 @@ const shapes: Partial<Record<InfectedSpecialMove, MoveShape>> = {
 };
 /** Typed Alpha recovery after a special (InfectedSystem.finishSpecial / cancelSpecial: 48 ticks). */
 const recoveryTicks = 48;
-/** Visible strike after the sim resolves an ordinary hit on the windup's last tick (r31 P1-A: "attack ends on the strike tick"). */
+/** Visible strike after the sim resolves an ordinary hit on the windup's last tick. */
 export const alphaStrikeTicks = 27;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 /**
- * r32-alphas: which authored Alpha clip a humanoid Alpha shows and at which phase (0..1). Never read by the sim. The ordinary
+ * Which authored Alpha clip a humanoid Alpha shows and at which phase (0..1). Never read by the sim. The ordinary
  * attack shows the coil during the sim windup and keeps the rake/recovery playing for 0.45 s after the strike tick, even
  * though the brain is already back in chase. A special interrupted during its telegraph (roar hit, arm shot) staggers.
  */

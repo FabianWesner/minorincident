@@ -58,7 +58,7 @@ export function isMissionInteraction(world: SimWorld, entity: EntitySnapshot): b
   const mission = world.missions;
   if (!mission || mission.state.phase !== 'playing') return false;
   if (entity.archetype === 'pickup.headlamp') return !!entity.pickup && 'collected' in entity.pickup && !entity.pickup.collected;
-  // r31-megafight: the L10 arena gate switch wears the same ground ring as the console while the fight is on and she is within 16 m.
+  // The L10 arena gate switch wears the same ground ring as the console while the fight is on and she is within 16 m.
   if (mission.def.id === 'L10' && entity.id !== undefined && mission.state.actors['arena-gate-switch'] === entity.id) {
     const p = world.entities.get(1)?.transform;
     return (
@@ -124,7 +124,7 @@ export class InteractionView extends Group {
   private readonly crateGuides: { id: string; ring: Mesh }[] = [];
   private readonly gateGuides: { x: number; line: Mesh }[] = [];
   private disposed = false;
-  /** r31-megafight: L10 arena set pieces (electric gate posts and wire, fuel-tank hazard rings, switch beacon). */
+  /** L10 arena set pieces (electric gate posts and wire, fuel-tank hazard rings, switch beacon). */
   private arena: { root: Group; wires: Mesh[]; sparks: Mesh[]; lamps: Mesh[]; rings: { id: number; mesh: Mesh }[]; beacon: Mesh } | null =
     null;
   private readonly stripeMaterial = new MeshBasicNodeMaterial({ color: '#ffc533', toneMapped: false });
@@ -192,7 +192,7 @@ export class InteractionView extends Group {
         const signal = new Mesh(this.led, entry.door % 2 ? this.teal : this.white);
         signal.position.set(0.6, 2.1, 0);
         hatch.add(signal, leaf);
-        // PO 10-20 #64: a yellow drop bar across the closed hatch reads as "locked" in the dark (albedo-lit by the emergency fill).
+        // A yellow drop bar across the closed hatch reads as "locked" in the dark (albedo-lit by the emergency fill).
         const bar = new Mesh(this.box, this.materials.get('schoolBusYellow'));
         bar.scale.set(1.7, 0.16, 0.1);
         bar.position.set(0, 1.05, source.z < 15 ? 0.12 : -0.12);
@@ -356,7 +356,7 @@ export class InteractionView extends Group {
           this.occluderMaterials.set(e.id, [...copies.values()]);
         }
         if (e.pickup && 'kind' in e.pickup && e.pickup.kind !== 'medkit' && e.pickup.kind !== 'soda' && e.pickup.kind !== 'energy-drink') {
-          // PO 10-20: consumables (med packs, soda, energy drinks) need no ground ring
+          // Consumables (med packs, soda, energy drinks) need no ground ring
           const marker = new Mesh(this.outlineGeometry, this.teal);
           marker.name = 'pickup-ring';
           marker.rotation.x = -Math.PI / 2;
@@ -556,7 +556,7 @@ export class InteractionView extends Group {
     }
     if (e.interactable?.kind === 'switch' && this.world.missions?.state.actors['arena-gate-switch'] === e.id)
       return this.arenaSwitchObject();
-    // PO 10-20 #64: the entry hatch itself is drawn by entryHatches; its close prompt has no body of its own.
+    // The entry hatch itself is drawn by entryHatches; its close prompt has no body of its own.
     if (e.archetype === 'l6.entry-switch') return new Group();
     if (e.barricade) {
       const object = this.barricadeObject(e);
@@ -848,7 +848,7 @@ export class InteractionView extends Group {
   update(camera: Camera): void {
     this.updateGateGuides();
     this.updateArena();
-    // Warned hatches rattle, then swing open. PO 10-20 #64: a closed hatch stays shut and jolts on every bash; a broken one hangs open.
+    // Warned hatches rattle, then swing open. A closed hatch stays shut and jolts on every bash; a broken one hangs open.
     for (const hatch of this.entryHatches) {
       const state = this.world.missions?.state.l6?.entries?.find(e => e.door === hatch.door),
         tick = this.world.tick;

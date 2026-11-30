@@ -511,9 +511,7 @@ export class GameView implements Lifecycle {
     }
     if (this.world.missions) {
       this.marker = new ObjectiveMarker(this.world);
-      this.scene.add(
-        this.marker,
-      ); /* Q-302 (PO 10-31): L5 survivors are found by their sounds; the search spots keep their trigger but draw no ring. */
+      this.scene.add(this.marker); /* L5 survivors are found by their sounds; the search spots keep their trigger but draw no ring. */
     }
     if (this.crowd) this.scene.add(this.crowd);
     if (this.vehicles) this.scene.add(this.vehicles);
@@ -963,7 +961,7 @@ export class GameView implements Lifecycle {
     // its city-wide moon pass here; warming with that sun still visible left
     // hidden blast pools cold until the first rocket.
     this.updateLights();
-    // PO 10-20 #62: the worn headlamp (and its emissive lens) first draws at the shelter pickup. Compile it here.
+    // The worn headlamp (and its emissive lens) first draws at the shelter pickup. Compile it here.
     if (this.world.scenario === 'L6') this.character?.showHeadlamp(true);
     // Include hidden infected/LOD/VFX/decay variants, and warm their actual HDR/MSAA pass.
     const focus = this.camera.getWorldDirection(new Vector3()).multiplyScalar(20).add(this.camera.position);
@@ -1369,11 +1367,11 @@ export class GameView implements Lifecycle {
         !!this.world.vehicles?.active,
       );
       // E20: riding the fire truck as a passenger uses the same 15 % zoom-out as driving.
-      // Q-134 (PO: "Wider camera while driving / Yes do that"): the courier steering the bike gets the same driver widening as a car.
+      // The courier steering the bike gets the same driver widening as a car.
       const steering = playerSteers(this.world.vehicles);
       this.view.driving = steering || !!this.world.missions?.state.l2?.seated || !!this.world.missions?.state.l4?.seated;
       this.view.driverWide = steering;
-      // r32-l9fun: widen while the APC flies off a ramp, and land with a thump.
+      // Widen while the APC flies off a ramp, and land with a thump.
       const l9Drive = this.world.missions?.l9?.state.driving;
       this.view.airborne = steering && !!l9Drive?.jump;
       if (l9Drive && l9Drive.jumped.length !== this.l9Landings) {
@@ -1408,7 +1406,7 @@ export class GameView implements Lifecycle {
         this.world.scenario === 'L10' && this.world.missions?.state.states['mega-reveal-active'] ? this.world.megaPursuit?.entity() : null;
       if (reveal && !this.view.spot) {
         const focus = this.world.entities.get(1)!.transform;
-        // Lean toward the Mega but keep the courier near the centre (PO 2026-11-22: she was pushed off screen while being attacked).
+        // Lean toward the Mega but keep the courier near the centre (she was pushed off screen while being attacked).
         const dx = reveal.transform.x - focus.x,
           dz = reveal.transform.z - focus.z,
           lean = Math.min(0.35, 6 / Math.max(1, Math.hypot(dx, dz)));
@@ -1423,7 +1421,7 @@ export class GameView implements Lifecycle {
         this.megaRevealFraming = false;
         this.view.follow();
       }
-      // l5-finale (PO 11-01: "Check the camera view and needd movements at the end of L5. It'S a bit strange."): the Metro
+      // l5-finale: the Metro
       // ending retains the player's zoom. It used to cut to a reverse wide shot of the residents (the group filing in was off
       // screen while the HUD asked to stand still), then to a close shot over the shutter, then onto a red shaft. Ease the
       // target toward the group while it files in and turn across the stairs to separate the silhouettes, then frame
@@ -1490,9 +1488,9 @@ export class GameView implements Lifecycle {
       // Brief l3-polish: the station attack pulls back (eased) so the streams at the gates are on screen while the courier holds the yard.
       this.l3AttackScale +=
         ((rescue ? 3.3 : l3AttackView(this.world) ? l3.attack.viewScale : 1) - this.l3AttackScale) * (1 - Math.exp(-4 * seconds));
-      // PO 2026-11-21: "Why is there a massive zoom effect? Why are we seeing it from so high now?" The old 4.5x
+      // "Why is there a massive zoom effect? Why are we seeing it from so high now?" The old 4.5x
       // whole-pen framing lost the courier; widen only slightly so lanes near the courier stay readable.
-      // PO 2026-11-25: "The camera should not move when I enter an animal [cage]" -> no encounter zoom in L8.
+      // "The camera should not move when I enter an animal [cage]" -> no encounter zoom in L8.
       const l8Scale = 1;
       this.view.encounterScale = this.world.scenario === 'L3' ? this.l3AttackScale : l8Scale;
       this.view.encounterFreeZoom = !rescue && l3AttackView(this.world);
@@ -1500,7 +1498,7 @@ export class GameView implements Lifecycle {
       const ending = this.world.missions?.state.epilogue;
       const pull = ending ? epiloguePull(this.world.missions!.state.counters['epilogue-ticks']) : 0;
       this.view.epilogueScale = 1;
-      // r31-epilogue: during the playable release beat the camera eases back so the dust column and the tide are in frame.
+      // During the playable release beat the camera eases back so the dust column and the tide are in frame.
       const released = this.world.missions?.state.cureFront?.elapsed;
       if (released !== undefined && released < 8 * 60) {
         const k = Math.min(1, released / 120);
@@ -1535,7 +1533,7 @@ export class GameView implements Lifecycle {
           rescue ? 1.6 : undefined,
         );
       }
-      // PO 2026-11-25 (gorilla below the screen edge, "I cannot move around and zoom freely here"): no arena-centre pull in L8.
+      // No arena-centre pull in L8.
       // The camera follows the courier with free zoom; a pull made the view 'scripted' and locked the zoom.
       if (this.world.scenario === 'L8') this.view.pull(0, 0, 0, 0);
       this.updateEnding();
@@ -1730,10 +1728,10 @@ export class GameView implements Lifecycle {
     this.update(1);
   }
   /** Keep the courier's silhouette in front when an Alpha, Mega or zoo corpse overlaps her feet.
-   *  Small corpses don't trigger it: foreground mode also lifts her lower legs over low world geometry such as curbs (Q-208). */
+   *  Small corpses don't trigger it: foreground mode also lifts her lower legs over low world geometry such as curbs. */
   private nearLargeCorpse(at: { x: number; y: number; z: number }): boolean {
     // A lying Alpha/Mega/zoo body is ~2 m long and covers her legs from any side
-    // at this camera pitch; s133's camera-segment test missed beside-her bodies (smoke Q-208).
+    // at this camera pitch; a camera-segment test misses bodies beside her.
     for (const e of this.world.entities.iterate()) {
       if (e.hidden || e.infected?.hidden) continue;
       if (solidLargeCorpse(e) && Math.hypot(e.transform.x - at.x, e.transform.z - at.z) < 4) return true;
@@ -1973,7 +1971,7 @@ export class GameView implements Lifecycle {
   }
   /** Game reports render failures (log once, telemetry). */
   onRenderError: ((kind: string, error: unknown) => void) | null = null;
-  /** Q-197: one failing subsystem must never stop the whole view. A throw in the frame's update work still draws the
+  /** One failing subsystem must never stop the whole view. A throw in the frame's update work still draws the
    * scene as it stands (the failed part keeps its last state) and is reported; a throwing draw is reported too. */
   /** Frames whose update or draw threw (never reset). l4-weapon-litter: one view threw every frame after a checkpoint restore and the
    * frame tail (NPC props, accessories, flame jets) silently stopped for the rest of the level while only the first message was logged.
@@ -2039,7 +2037,7 @@ export class GameView implements Lifecycle {
     this.destination.visible = target != null;
     (this.destination.material as MeshBasicNodeMaterial).color.set(active ? '#ff704f' : '#64ffce');
     this.destination.scale.setScalar(active ? 1.4 : 1);
-    // The cursor ray meets the ground at the courier's height (Game.ts setGroundHeight); the ring sits on that same ground, not at y 0 (PO 10-20 #68).
+    // The cursor ray meets the ground at the courier's height (Game.ts setGroundHeight); the ring sits on that same ground, not at y 0.
     if (target) this.destination.position.set(target.x, (this.world.districts?.groundHeight(target.x, target.z) ?? 0) + 0.12, target.z);
   }
   /** Courier figure (bike, car transition, ending pose), the dev cube and the Scene Lab stand-in. */
@@ -2219,7 +2217,7 @@ export class GameView implements Lifecycle {
   private updateCourierForeground(current: Transform | undefined): void {
     // Reuse the foreground silhouette at the boss and in close crowds on any level. Building blockers no longer trigger it: their
     // placement cut already clears the whole subject disc, and the near-camera depth slice drew the courier over every
-    // nearer person and prop (PO #9 L2 start: on top of firefighter "2"; #26 L1: in front of the closed bay leaf and the horde).
+    // nearer person and prop.
     // L4's bulky riot/firefighter bodies overlap her well before five centres enter the usual 3 m band.
     // Tall static props already clear their foreground through the placement lens; proximity to that cut is not x-ray cover.
     const courier = this.world.entities.get(1);
@@ -2373,7 +2371,7 @@ export class GameView implements Lifecycle {
     // L6 night key. Only the underground preset owns the emergency-darkness grade.
     lighting.subwayDarkness.value = lighting.preset === 'L6-subway' ? 1 : 0;
     const loadout = this.world.combat?.runner.loadout;
-    // PO 2026-11-19 ("the machine gun has a light ... let the gun show this light"): the L10 rifle carries a torch whose
+    // The L10 rifle carries a torch whose
     // beam leaves the drawn lens along the barrel, under the existing L10 gate.
     const rifleTorch =
       this.world.scenario === 'L10' &&
@@ -2383,7 +2381,7 @@ export class GameView implements Lifecycle {
     this.actions?.showRifleTorch(rifleTorch);
     this.character?.showHeadlamp(!!metro?.flashlight, !!metro);
     lighting.headlampOn.value = metro?.flashlight || rifleTorch ? 1 : 0;
-    // Q-303: the L6 beam follows the drawn head (WASD + mouse aim turns the body to the cursor while it moves elsewhere).
+    // The L6 beam follows the drawn head (WASD + mouse aim turns the body to the cursor while it moves elsewhere).
     // The L10 torch follows the drawn gun instead: its lens and barrel heading come from the held rifle's posed transform.
     const headlampYaw = (this.character?.visible ? this.character.headYaw() : null) ?? this.world.entities.get(1)?.transform.yaw ?? 0;
     const torch = rifleTorch ? (this.actions?.rifleTorchBeam(this.torchLens, this.torchAim) ?? false) : false;

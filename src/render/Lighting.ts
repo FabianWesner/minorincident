@@ -64,7 +64,7 @@ const activeShadowFilter = (filter: (inputs: ShadowFilterInputs) => Node<'float'
     });
     return visibility;
   });
-// r28-l9load: L9 keeps the moon and the APC headlight in every material graph (r27-l9apc), so each graph carries both
+// L9 keeps the moon and the APC headlight in every material graph, so each graph carries both
 // filters. Cheaper kernels for L9 only: the moon uses 4 hardware-compared taps at +-1 texel (bilinear compare, so the
 // same +-2 texel penumbra as the 3x3 grid), the 512 px headlight map one tap. Saves ~0.3 s of load-time shader compile.
 const quadSunShadow = Fn(({ depthTexture, shadowCoord, shadow, depthLayer }: ShadowFilterInputs) => {
@@ -151,7 +151,7 @@ export class Lighting {
   /** Night infected bodies retain their colours below the bounded red eye emitter. */
   readonly nightThreat = uniform(0).setGroup(renderGroup);
   readonly headlampOn = uniform(0).setGroup(renderGroup);
-  /** PO 10-20 #63: dim emergency fill (albedo x colour) so no walkable L6 surface reads pure black outside the headlamp cone. */
+  /** Dim emergency fill (albedo x colour) so no walkable L6 surface reads pure black outside the headlamp cone. */
   readonly subwayFill = uniform(new Color(0.05, 0.065, 0.08)).setGroup(renderGroup);
   readonly headlampAim = uniform(new Vector2(1, 0)).setGroup(renderGroup);
   readonly hero = uniform(new Vector3(0, -100, 0));
@@ -270,7 +270,7 @@ export class Lighting {
   setQuality(tier: QualityTier): void {
     this.quality = tier;
     this.field.setQuality(tier);
-    // PO 10-21 #82: never flip castShadow at runtime (see spotShadowOff); the low L6 tier only zeroes the spot shadow.
+    // Never flip castShadow at runtime (see spotShadowOff); the low L6 tier only zeroes the spot shadow.
     this.setShadowSource(this.spotSource);
     const size = qualityBudgets[tier].shadowSize;
     if (this.sun.shadow.mapSize.x === size) return;
@@ -344,7 +344,7 @@ export class Lighting {
    * objects (and their last-used programs), so compiling both lists at load is insufficient.
    * The inactive light contributes neither illumination nor shadow and does not redraw its map. */
   /**
-   * PO 10-21 #82: L6 at low quality draws no spot shadow. This used to be `spot.castShadow = false`, but with the spot
+   * L6 at low quality draws no spot shadow. This used to be `spot.castShadow = false`, but with the spot
    * in the stable light list a quality switch flipped castShadow at runtime: three disposes the light's ShadowNode
    * (shadowMap = null) while cached material graphs still run its updateBefore, so updateShadow threw on
    * `shadowMap.depthTexture` every frame (WebGL2 view blank, WebGPU validation errors). castShadow stays true; the low
@@ -356,7 +356,7 @@ export class Lighting {
   private spotSource = false;
   private setShadowSource(spot: boolean): void {
     this.spotSource = spot;
-    // L9-crossing (r27-l9apc): the driven APC's headlight is the promoted shadow spot; when its lights die at the
+    // L9-crossing: the driven APC's headlight is the promoted shadow spot; when its lights die at the
     // durability floor the list flipped back to the moon and rebuilt ~110 programs (5.4 s frame at the first boarder wave).
     const stable =
       this.preset === 'L5' ||
@@ -454,7 +454,7 @@ export class Lighting {
     this.fogColorA.value.set(p.sky).lerp(this.dawnColor.set(dawn.sky), t);
     this.field.strength.value = (p.practical ?? 0) * (1 - t);
     this.nightThreat.value = 1 - t;
-    // r31-epilogue: the sunrise fills the shadows too (the closing shot read as night).
+    // The sunrise fills the shadows too (the closing shot read as night).
     this.hemisphere.intensity = this.look.values.hemisphereIntensity * (1 + 0.7 * t);
     this.rim.value = (p.rim ?? 0) * (1 - t);
     this.roadLift.value = (p.roadLift ?? 0) * (1 - t);

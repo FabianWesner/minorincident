@@ -3,8 +3,8 @@ import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { cameraFraming, rocketZoomLimit } from '../data/cameraFraming';
 
 /** Player zoom range as a fraction of the default radius: in until the hero is ~1/3.5 of the viewport height. */
-// PO 2026-10-13: "End of L3, I can zoom out whihc I shouldn't" (scripted beats lock the framing).
-// PO 2026-10-13 later: "let me generally zoom out a bit more (like +30%)" … "better +50%"
+// "End of L3, I can zoom out whihc I shouldn't" (scripted beats lock the framing).
+// "let me generally zoom out a bit more (like +30%)" … "better +50%"
 /** Driver camera: 1.4x the view area of the passenger/driving frame (area scales with radius squared). */
 export const driveWideScale = 1.15 * Math.sqrt(1.4);
 /** The player steers a rideable herself: an active car (APC, truck) or the bicycle. Drives the driver camera widening. */
@@ -40,7 +40,7 @@ export class View {
   private zoomReturn = 0;
   /** Only the weapon held in the selected rack slot grants the longer rocket view. */
   setEquippedWeapon(id: string | undefined, driving = false): void {
-    // PO 2026-11-21 (L9 APC): "let me zoom out a bit more" — driving gets the rocket's longer view.
+    // "let me zoom out a bit more" — driving gets the rocket's longer view.
     const limit = id === 'weapon.rocket-launcher' || driving ? rocketZoomLimit : zoomLimits[1];
     if (limit === this.maxZoom) return;
     this.maxZoom = limit;
@@ -110,7 +110,7 @@ export class View {
   driving = false;
   /** The player is the driver (not a passenger): the follow camera widens a further 1.4x in view area. */
   driverWide = false;
-  /** r32-l9fun: the APC is in the air off an L9 ramp; the follow camera widens a little so the landing stays in frame. */
+  /** The APC is in the air off an L9 ramp; the follow camera widens a little so the landing stays in frame. */
   airborne = false;
   /** Eased follow-radius multiplier: 1 on foot, 1.15 as a passenger, 1.15 x sqrt(1.4) driving. Eased (~0.7 s), never snapped. */
   driveScale = 1;

@@ -37,7 +37,7 @@ export interface MotionSummary {
 }
 const percentile = (a: number[], p: number) => a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) * p)];
 /** Clips whose feet legitimately leave the floor plane or are not standing (seated, knocked down, rising). */
-// r32-alphas: the Alpha pounce leaves the floor and the charge rush outruns its in-place cycle (9 m/s).
+// The Alpha pounce leaves the floor and the charge rush outruns its in-place cycle (9 m/s).
 export const unplantedClips = /death|knockdown|flung|get-up|collapse|rise|sit|stand-up|grabbed|bitten|down|alpha-pounce|alpha-charge/;
 
 export function summarizeMotion(frames: MotionFrame[], grounded = 0.012): MotionSummary {

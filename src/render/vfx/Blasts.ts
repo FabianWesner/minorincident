@@ -130,7 +130,7 @@ const PUFFS = 400,
   GLOWS = 40,
   PARTS = 12;
 const wind = { x: 0.55, z: 0.25 };
-/** Q-132: smoke grenade clouds and small debris fires (size < 1, a lick of flame) cast no long moon/sun shadow strip. */
+/** Smoke grenade clouds and small debris fires (size < 1, a lick of flame) cast no long moon/sun shadow strip. */
 export const castsColumnShadow = (c: { cloud?: number; size: number }): boolean => !c.cloud && c.size >= 1;
 const identity = new Matrix4();
 const up = new Vector3(0, 1, 0);
@@ -156,7 +156,7 @@ function instanced(
 /** E27 view: the seven-beat blast (flash, fireball, shockwave/dust, sparks, smoke column, scorch), persistent
  * fires (flame cards + ground light pools), smoke columns/clouds, detached car parts, camera roll and bullet time.
  * Everything is pooled and fixed-size; only spawn/assignment writes attributes, motion runs in TSL. */
-/** vqa-fix-7 (L7 point-blank rocket, vqa-4 #3): the courier cut through blast lobes and smoke. Clear over her (inside 0.9 of the
+/** The courier cut through blast lobes and smoke. Clear over her (inside 0.9 of the
  * solid radius, which already encloses her projected box at 0.85), then a wide soft falloff to 1.9 radii. The old 0.98-1.15 band
  * was a hard rim: a fireball around her read as an opaque orange torus with a hole punched out. */
 const blastHole = () => seeThroughHole(1.9, seeThrough.solidRadius, 0.47);
@@ -333,7 +333,7 @@ export class Blasts extends Group {
         c = mix(c, white, smoothstep(0.86, 1.15, h));
         // Self-occlusion: darker at the silhouette, glowing core facing the camera.
         const facing = normalView.z.abs().smoothstep(0, 0.8).mul(0.5).add(0.5);
-        // vqa-fix-3: lobes of a point-blank blast (style w = closeness to the courier) stay below the bloom threshold, so the
+        // Lobes of a point-blank blast (style w = closeness to the courier) stay below the bloom threshold, so the
         // halo does not wash over her; the fire still reads orange.
         const near = float(1).sub(st.w.mul(0.5));
         const fire = c
@@ -385,7 +385,7 @@ export class Blasts extends Group {
           .mul(age.mul(float(1).sub(progress.mul(0.35))))
           .add(this.windNode.mul(age.mul(progress.mul(1.5).add(0.2))).mul(st.z.greaterThan(1.5).select(0.1, 1)));
         // Cure is a low ground mist: upright survivors remain above the bank.
-        // vqa-3 #3: street columns billow round instead of stretching into vertical curtain panels.
+        // Street columns billow round instead of stretching into vertical curtain panels.
         const shape = positionGeometry.mul(
           st.z.greaterThan(1.5).select(vec3(0.8, 1, 0.8), vec3(1, st.z.lessThan(-1.5).select(0.14, 1), 1)),
         );
@@ -407,7 +407,7 @@ export class Blasts extends Group {
           .mul(0.5)
           .add(0.5);
         const ambient = host.ambient ? host.ambient.clamp(0.12, 1) : float(1);
-        // vqa-3 #3: street smoke greys as it rises and thins, so a column reads as dispersing smoke, not a dark curtain.
+        // Street smoke greys as it rises and thins, so a column reads as dispersing smoke, not a dark curtain.
         const base = vec3(st.w)
           .add(st.z.greaterThan(1.5).select(progress.mul(0.18), 0))
           .mul(mix(0.62, 1.12, sun))
@@ -447,7 +447,7 @@ export class Blasts extends Group {
         const grain = mx_noise_float(positionWorld.mul(0.9).add(seed)).mul(0.25).add(0.85);
         // Dark (soot) puffs stay dense for most of their life and fade late, so a blast column reads as a solid dark plume.
         const dark = smoothstep(0.16, 0.07, st.w).mul(st.z.greaterThanEqual(0).select(1, 0));
-        // vqa-3 #3 (L3 street columns read as hanging teardrops: densest, rounded bottoms fading upward). Rise from the base:
+        // Not hanging teardrops (densest, rounded bottoms fading upward). Rise from the base:
         // a thin wispy stem that thickens over its first quarter, then widens and fades from mid-height to the top.
         const streetFade = smoothstep(0, 0.28, progress)
           .mul(0.75)
@@ -474,7 +474,7 @@ export class Blasts extends Group {
         const mistOpacity = st.z.lessThan(-2.5).select(0.12, playableMist.select(0.13, 0.2));
         // A nonzero alpha floor accumulated across overlapping puffs until the
         // courier disappeared. Every foreground layer clears the subject disc.
-        // vqa-1 P2 (L3 Grove Blvd): street columns hid the attackers around her (health bars over grey smoke). Follow the
+        // Street columns hid the attackers around her (health bars over grey smoke). Follow the
         // view ray through each street-smoke fragment down to her body-centre plane; where it lands within ~10 m of her the
         // smoke keeps 65%; the separate one-metre subject-ray dither protects the courier. The former30% veil erased
         // both complete columns at close zoom, where the whole viewport lands inside this neighborhood.
@@ -684,7 +684,7 @@ export class Blasts extends Group {
     const shadowMaterial = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
     groundDepth(shadowMaterial, groundLayers.footprint);
     const q = uv().sub(0.5).mul(2);
-    // Q-132: a fixed lavender tint is lighter than a night ground, so the 10-30 m moon-cast strip read as a pale streak. Scale it by the scene ambient like the smoke itself.
+    // A fixed lavender tint is lighter than a night ground, so the 10-30 m moon-cast strip read as a pale streak. Scale it by the scene ambient like the smoke itself.
     shadowMaterial.outputNode = vec4(
       vec3(0.16, 0.12, 0.25).mul(host.ambient ? host.ambient.clamp(0.12, 1) : float(1)),
       q.x.abs().smoothstep(1, 0.3).mul(q.y.abs().smoothstep(1, 0.5)).mul(0.24),
@@ -1263,7 +1263,7 @@ export class Blasts extends Group {
       } else if (c.street) {
         // Street wreck smoke must clear cars and frontage props as a column;
         // the same bounded puff lifetime and pool keep its particle budget fixed.
-        // vqa-3 #3: a narrow stem at the base that widens upward (taper, then billow); same count and lifetime.
+        // A narrow stem at the base that widens upward (taper, then billow); same count and lifetime.
         this.puff(
           c.x + j() * 0.4,
           ground + 0.2,

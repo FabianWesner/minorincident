@@ -111,9 +111,9 @@ export class CourierPresenter {
       ? { ...survivor, scriptedClip: 'npc-sit' as const, animation: 'idle' as const, velocity: { x: 0, z: 0 } }
       : undefined;
     const seat = closing ? l10Closing.seat(this.world) : undefined;
-    // r31-epilogue: she sits on the platform steps facing the sunrise (east), see l10Closing.
+    // She sits on the platform steps facing the sunrise (east), see l10Closing.
     // Snap the heading (sim convention, yaw 0 = +x) before the pose update, then pin the seat after it: the update's
-    // contact/transition blending would otherwise keep her at her last walked position (r30: "she stands ... no steps").
+    // contact/transition blending would otherwise keep her at her last walked position.
     if (seat) character.face(l10Closing.seatYaw, (this.world.tick + alpha) / 60, false, undefined, 0, true);
     character.update(
       closingPose ?? carPose?.pose ?? (stopped && this.frozenPose ? this.frozenPose : survivor),

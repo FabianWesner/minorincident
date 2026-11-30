@@ -4,12 +4,12 @@ import { livingStencil } from './figureStencil';
 
 /** 1 while the courier draws in the near-camera depth slice (CharacterView.setForeground). */
 export const courierForegroundOn = uniform(0);
-/** 1 while the foreground is due to a vehicle hull hiding her on foot: the full x-ray contour at every zoom (vqa-3 P1). */
+/** 1 while the foreground is due to a vehicle hull hiding her on foot: the full x-ray contour at every zoom. */
 export const courierXray = uniform(0);
 // Compress depth into a near-camera slice: the courier clears world blockers,
 // while her own face, cap, hair and limbs still occlude one another correctly.
 const slice = positionView.z.negate().mul(0.001).clamp(0.001, 0.1);
-/** Q-208: the slice is switched by this uniform, never by swapping `depthNode`. Swapping it (plus `needsUpdate`) rebuilt
+/** The slice is switched by this uniform, never by swapping `depthNode`. Swapping it (plus `needsUpdate`) rebuilt
  * the courier skin and her held weapon each time she passed a corpse: 0.6-1.8 s freezes during play. Off, the node
  * writes the fragment's own depth, so the look is unchanged. three copies `depthNode` into the shadow-pass material
  * too; there it always writes the light camera's own depth (a sliced shadow map made her shade herself dark). */
@@ -18,7 +18,7 @@ const perPass = Fn((builder: { material?: { isShadowPassMaterial?: boolean } }) 
   builder.material?.isShadowPassMaterial ? depth : select(courierForegroundOn.greaterThan(0.5), slice, depth),
 ) as unknown as () => Node;
 const courierDepth = perPass();
-// vqa-fix-6: the companion shares the crowd/boss slice, but not the on-foot vehicle x-ray (it drew the dog on the roof).
+// The companion shares the crowd/boss slice, but not the on-foot vehicle x-ray (it drew the dog on the roof).
 const companionPass = Fn((builder: { material?: { isShadowPassMaterial?: boolean } }) =>
   builder.material?.isShadowPassMaterial
     ? depth

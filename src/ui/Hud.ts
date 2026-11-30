@@ -102,7 +102,7 @@ export class Hud {
   private readonly shieldBlock = node('div', 'shield-block', 'SHIELD STRAIN · CHIP');
   private shieldBlockUntil = -1;
   private readonly bark = node('div', 'corgi-bark', 'Woof!');
-  /** r31-megafight: screen-wide boss bar for the L10 Mega fight (name, health, phase). */
+  /** Screen-wide boss bar for the L10 Mega fight (name, health, phase). */
   private readonly bossBar = node('div', 'mega-boss-bar');
   private readonly bossName = document.createElement('span');
   private readonly bossFill = document.createElement('i');
@@ -131,7 +131,7 @@ export class Hud {
   private threatCount = 0;
   private readonly discoveries: HTMLSpanElement[] = [];
   private readonly checkpointToast = node('div', 'checkpoint-toast');
-  /** PO 2026-11-25: "I need to know that I need to press E to leave the car. Many users will not know". Always-visible key line in any vehicle. */
+  /** "I need to know that I need to press E to leave the car. Many users will not know". Always-visible key line in any vehicle. */
   private readonly vehicleHint = node('div', 'hud-vehicle-hint');
   private checkpointToastUntil = -1;
   private loadedScenario: string | null = null;
@@ -149,7 +149,7 @@ export class Hud {
       'position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:9px 16px;border-radius:10px;background:#171b20e8;color:#fff;font:700 16px/1.2 system-ui,sans-serif;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap';
     this.checkpointToast.hidden = true;
     this.root.append(this.checkpointToast);
-    // PO: story bubbles read comfortably: larger outlined text, fade in/out, kept inside the frame above the speaker.
+    // Story bubbles read comfortably: larger outlined text, fade in/out, kept inside the frame above the speaker.
     this.storyBubble.className = 'hud-panel story-bubble';
     this.storyBubble.style.cssText =
       'position:absolute;pointer-events:none;transform:translate(-50%,-100%);width:max-content;max-width:min(340px,80vw);padding:8px 14px;border-radius:12px;font:700 19px/1.3 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #0b0f18,0 0 3px #0b0f18,1px 1px 0 #0b0f18,-1px -1px 0 #0b0f18,1px -1px 0 #0b0f18,-1px 1px 0 #0b0f18;white-space:normal;text-align:center;opacity:0';
@@ -337,7 +337,7 @@ export class Hud {
     pin.className = `hud-pin hud-pin-${id}`;
     return pin;
   }
-  /** PO 10-13: one small icon for the active weapon in the vitals panel; ring = cooldown/reload progress, name as tooltip and brief hint on change. */
+  /** One small icon for the active weapon in the vitals panel; ring = cooldown/reload progress, name as tooltip and brief hint on change. */
   private weaponIcon() {
     const root = node('div', 'weapon-active'),
       icon = node('img', 'weapon-icon'),
@@ -476,7 +476,7 @@ export class Hud {
       this.bark.style.top = `${Math.max(10, Math.min(80, (1 - p[1]) * 50))}%`;
     }
   };
-  /** r26-vqa P3: a callout projected onto the objective tracker/toast read as struck through; lift it above the panel.
+  /** A callout projected onto the objective tracker/toast read as struck through; lift it above the panel.
    * Runs only when a bark/callout starts (rare), so the layout read is cheap. */
   private keepBarkOffPanels(): void {
     const bark = this.civilianBark,
@@ -735,7 +735,7 @@ export class Hud {
       const optional = mission.def.steps.filter(
         step => step.optional && step !== objective && mission.state.steps[step.id].status === 'active',
       );
-      // r39-markers (r38-vqa P3: the L4 cellar prompt flipped between 'Hold still or press E' and 'Bar the cellar door'): a courier standing on
+      // A courier standing on
       // the ring edge toggled in/out every frame. The prompt now lingers 0.75 s after the ring is left.
       const nowIn = mission.interactStepInRange(),
         tick = this.game.world.tick;
@@ -1138,7 +1138,7 @@ export class Hud {
     window.clearTimeout(this.rackTooltipTimer);
     this.rackTooltip.hidden = true;
   }
-  /** r31-megafight: the Mega's own bar once it can be hurt (cure installed) and while it lives. */
+  /** The Mega's own bar once it can be hurt (cure installed) and while it lives. */
   private updateBossBar(world: SimWorld): void {
     const mega =
       world.scenario === 'L10' && world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released']
@@ -1241,9 +1241,8 @@ export class Hud {
     const metro = mission.l5?.metroStatus();
     setHidden(this.survivorText, !!metro);
     text(this.survivorText, ` · Survivors found ${l5.found}/5`);
-    // Q-302 (PO 10-31 "I like the old approach, that I need to search them. Since I only hear the noise, it's not really a
-    // checkpoint"): no pin, place name or distance to a hiding place; the sign-of-life sounds lead the search.
-    // Q-321 (PO 11-01 "L5 is not showing the accusting icons anymore on the radar"): the ♪ ping shows only while a call
+    // No pin, place name or distance to a hiding place; the sign-of-life sounds lead the search.
+    // The ♪ ping shows only while a call
     // is heard, at its source, and goes with the sound.
     const cue = l5.cue;
     // The simulated ping window is a maximum duration, not proof that the

@@ -59,7 +59,7 @@ function indexedBounds(mesh: Mesh): Box3 | null {
   return box.isEmpty() ? null : box;
 }
 
-/** PO 10-19 ("Tongue of the dog is out all the time"): the tongue is static geometry in the asset, so it was always out.
+/** The tongue is static geometry in the asset, so it was always out.
  * It now pants while the corgi moves and for a few seconds after a run, and retracts into the mouth when it rests.
  * Presentation only; driven by sim time and the presented speed, so replays look identical. */
 export class CorgiTongue {

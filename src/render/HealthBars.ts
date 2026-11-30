@@ -29,7 +29,7 @@ import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { EntityCache } from './EntityCache';
 import { viewProbes } from './viewProbes';
 
-/** PO #26: all five L5 followers keep a full bar; larger groups keep a compact health pip for every follower. */
+/** All five L5 followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;
 export const followerBarCap = Infinity;
 /** Shielded riot infected and Alphas always keep their bar; the L10 Mega does after cure installation. */
@@ -49,7 +49,7 @@ export const isFollower = (e: EntitySnapshot) =>
 export function barEligible(e: EntitySnapshot, player: { x: number; z: number }, bar: boolean, megaEnabled = true): boolean {
   if (e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.order === 'follow')
     return isFollower(e);
-  // r32 (PO "This guy is not doing anything"): the old elephant's bar appears when his finale fight engages, never while he waits in his enclosure.
+  // The old elephant's bar appears when his finale fight engages, never while he waits in his enclosure.
   if (e.infected?.arenaBoss?.arena === 'elephant' && !e.infected.arenaBoss.engaged) return false;
   return (
     bar &&
@@ -254,7 +254,7 @@ export class HealthBars extends Group {
       return;
     const player = this.world.entities.get(1);
     if (!player) return;
-    // PO 2026-11-09: "show a health bar for 'my' police officers" — the L3 squad uses the follower bars.
+    // "show a health bar for 'my' police officers" — the L3 squad uses the follower bars.
     const squad = new Set(this.world.missions?.state.l3?.squadIds ?? []);
     const ally = (e: EntitySnapshot) =>
       isFollower(e) || (squad.has(e.id) && e.health.current > 0 && !e.hidden && !e.corpse && !e.infection);

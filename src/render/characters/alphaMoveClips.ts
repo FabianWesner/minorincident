@@ -1,8 +1,7 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 
 /**
- * r32-alphas (PO 2026-11-10: "Make sure each type of alpha has it's own signature attacks and special moves. Right now they
- * all the same."): the humanoid Alpha move set, authored as key poses and compiled to the library clip schema (node TRS tracks,
+ * The humanoid Alpha move set, authored as key poses and compiled to the library clip schema (node TRS tracks,
  * translation relative to rest) so the crowd bake samples them like the Blender actions.
  *
  * The five Alpha looks share one skinned rig whose rest is the hunched brute stance (identity joint rotations, arms bent out

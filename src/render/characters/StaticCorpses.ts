@@ -606,7 +606,7 @@ export class StaticCorpses extends Group {
     geometry.setIndex(frozen.geometry.getIndex());
     geometry.boundingSphere = frozen.geometry.boundingSphere!.clone();
     // Frozen pages also bind placement, colour and three instance channels: keep the immutable surface (textured or
-    // not) in one buffer so every page stays within WebGPU's eight with headroom (Q-201). Pages of one pose share it.
+    // not) in one buffer so every page stays within WebGPU's eight with headroom. Pages of one pose share it.
     const shared = interleavedSurfaces.get(frozen.geometry);
     if (shared) for (const [name, attribute] of Object.entries(shared)) geometry.setAttribute(name, attribute);
     else {

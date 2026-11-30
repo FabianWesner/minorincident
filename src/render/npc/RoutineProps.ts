@@ -68,7 +68,7 @@ export class RoutineProps extends Group {
     };
     const bar = (length: number, x: number, y: number, z: number, color: string) =>
       part(new CylinderGeometry(0.01, 0.01, length, 8).rotateX(Math.PI / 2), color, x, y, z);
-    // PO 10-15 'The way how the person holds the cup is still wrong': the mug body sits inboard of the right hand (-Z, towards the
+    // The mug body sits inboard of the right hand (-Z, towards the
     // chest) and the handle loop outboard, so the fingers pass through the handle. It was mirrored (body 12.5 cm outboard, loop
     // towards the chest), which forced the chest hold to pull the hand behind the mug: the hand vanished and the handle faced away.
     // A human mug is about 10 cm tall. Keep its loop sized for the existing

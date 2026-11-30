@@ -89,7 +89,7 @@ export class SmokeColumn extends Group {
         ...(this.texture ? { map: this.texture } : {}),
         opacity: 0,
       });
-      // PO #28: the shared courier see-through hole also opens puffs between the camera and the courier.
+      // The shared courier see-through hole also opens puffs between the camera and the courier.
       material.opacityNode = opacity;
       const m = new Mesh(plane, material);
       m.visible = false;
@@ -175,7 +175,7 @@ export class SmokeColumn extends Group {
       const mat = m.material as MeshBasicNodeMaterial;
       let near = 1;
       if (camera) {
-        // PO #28: at the 25 deg game camera a grown puff was taller than the screen. Cap each puff at half the screen
+        // At the 25 deg game camera a grown puff was taller than the screen. Cap each puff at half the screen
         // height (about 11 % of the area with its soft edge) so the column stays a column of many puffs, and fade
         // puffs that reach the camera.
         const depth =

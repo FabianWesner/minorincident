@@ -82,7 +82,7 @@ export class VehicleView extends Group {
   private readonly variants = new Map<number, Map<string, Record>>();
   /** Each car keeps its own damage/reveal uniforms, shared by its retained LODs. */
   private readonly paintCopies = new Map<number, Map<import('three').Material, Record['paint'][number]>>();
-  /** `on`: 0 off, 1 bounded hull disc. A vehicle never opens its roof over riders (PO 11-29 "No roof"): riders stay under the closed roof. */
+  /** `on`: 0 off, 1 bounded hull disc. A vehicle never opens its roof over riders: riders stay under the closed roof. */
   private readonly reveal = new Map<number, { on: UniformNode<'float', number>; mask: Node }>();
   /** Immutable wheel-local samples are identical for copies of the same shell. */
   private readonly tyreContacts = new Map<string, Vector3[]>();
@@ -124,7 +124,7 @@ export class VehicleView extends Group {
         : this.world.vehicles!.cars.values().next().value;
     const record = car && this.records.get(car.entity.id);
     if (!record) return;
-    // Q-126: warming disposable prototypes still rebuilt geometry and skinned
+    // Warming disposable prototypes still rebuilt geometry and skinned
     // buffers at the L2 ride start. Keep the actual courier/crew copies for boarding.
     const crew = this.world.missions?.state.l2?.crewIds;
     if (crew && !this.occupants.has(1)) {
@@ -1002,10 +1002,10 @@ export class VehicleView extends Group {
       record.parent.updateWorldMatrix(true, false);
       const enabled = !!subject && id !== ridden && this.occlusion.blockedBy(record.bounds, record.parent.matrixWorld);
       const hidesHer = enabled && onFoot && this.occlusion.coreBlockedBy(record.bounds, record.parent.matrixWorld);
-      // vqa-3 P1 (L2 doors): an on-foot courier behind a hull no longer punches a disc through it (read as a hole in the
+      // An on-foot courier behind a hull no longer punches a disc through it (read as a hole in the
       // truck). The hull stays whole; `courierOccluded` draws her in the foreground slice with the gold contour instead.
       const vehicle = record.model.userData.assetId?.startsWith('veh.');
-      // PO 11-29 "No roof" (P1, after 11-08/11-21/11-25 "convertible"): the former seated-crew roof-off cutaway showed the L2
+      // No roof cutaway: a seated-crew roof-off cutaway showed the L2
       // fire-engine crew from above in an open box. Riders stay under the closed roof (visible only through the glazing); the
       // ridden vehicle is never its own occluder, and the hull disc only opens other vehicles for a seated courier.
       const reveal = this.reveal.get(id)!,
