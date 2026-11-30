@@ -1049,6 +1049,17 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       // A visible loss alarm points toward the threatened residents. Move
       // toward it while firing, so the shelter fight stays within view.
       const alarmKeys = e.level === 'L6' && e.step === 'stop' && e.alarmScreen ? wasdToward(e, e.alarmScreen.x, e.alarmScreen.y) : [];
+      // L8-11 (gorilla checkpoint segments: 4 deaths per 200 s standing on the ring; native stand-and-shoot 2, native with this sidestep 0):
+      // a player sidesteps an arena boss's drawn ground telegraph while firing. Same policy as l8-arena-standshoot DODGE=1: a winding-up
+      // boss within its area radius + 4 m -> step 3 m perpendicular to it.
+      const tell = e.level === 'L8' && e.player ? e.enemies.find(b => b.drawn && b.tell && b.d < b.tell.r + 4) : undefined;
+      if (tell && e.player && !retreatKeys.length) {
+        const tx = tell.x - e.player.x, tz = tell.z - e.player.z, td = Math.hypot(tx, tz) || 1;
+        const points = await page.evaluate(({ p, goal }) => [window.__SS__!.input.project(p, 'player'), window.__SS__!.input.project(goal, 'player')],
+          { p: e.player, goal: { x: e.player.x - tz / td * 3, z: e.player.z + tx / td * 3 } });
+        retreatKeys = dodgeWalkKeys(points[1].x - points[0].x, points[1].y - points[0].y);
+        if (now - lastCrowdKick > 750) { lastCrowdKick = now; log({ bossTelegraphSidestep: e.tick, enemy: tell.id, d: tell.d, r: tell.tell!.r, keys: retreatKeys }); }
+      }
       await press(retreatKeys.length ? retreatKeys : alarmKeys);
       await page.mouse.move(threat.aim.x, threat.aim.y);
       if (aimHeld === null) { await page.mouse.down(); }
