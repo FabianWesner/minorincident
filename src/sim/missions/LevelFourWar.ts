@@ -1040,7 +1040,12 @@ export class LevelFourWar {
     // PO 11-10: the default roster offers only two rotating heavies (l4ArrivalRoster); explicit rosters (spearhead) are unchanged.
     const seed = this.s.emergedIds.length + this.s.collapseIds.length;
     const near = neighbours.map(e => ({ model: e.archetype!, x: e.transform.x, z: e.transform.z }));
-    const archetype = balancedCrowdModel(roster === l4InfectedArchetypes ? l4ArrivalRoster(seed) : roster === l4EncounterRoster ? l4EncounterDraw(seed) : roster, near, at, seed);
+    let offered = roster === l4InfectedArchetypes ? l4ArrivalRoster(seed) : roster === l4EncounterRoster ? l4EncounterDraw(seed) : roster;
+    // PO 2026-11-30 ("let's not have so many chefs"): the 900 HP butchers outlive the rest of the opening crowd and gathered around the
+    // courier (~4 standing in the line-1 frame). Until the first line falls at most one butcher is alive at a time; stats are unchanged.
+    if (this.s.phase === 'war' && !this.s.director.lines[0].brokeAt && offered.includes('infected.butcher')
+      && ai.active.some(e => e.archetype === 'infected.butcher' && !e.hidden && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0))) offered = offered.filter(a => a !== 'infected.butcher');
+    const archetype = balancedCrowdModel(offered, near, at, seed);
     // Street-north encounter leader: an Alpha outside the war's alphaIds (no war job), brute/armoured/thrower by the L4 mix.
     const lead = archetype === 'infected.alpha';
     const id = lead ? ai.spawn(archetype, at, { state: 'idle', alphaType: alphaTypeFor('L4', seed), yaw: -Math.PI / 2 }) : ai.spawn(archetype, at), e = world.entities.get(id)!;
