@@ -465,7 +465,7 @@ async function scriptedPartyEngagement() {
   }
 }
 
-test('L4: every contact archetype interrupts approach/lure and attacks within 3 s; soldiers remain biteable and corgi protected', async () => {
+test('health bars: only the nearest healthy attackers show; damaged infected keep their own bar', async () => {
   const player = { x: 0, z: 0 };
   const crowd = Array.from(
     { length: 12 },
@@ -486,6 +486,9 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
   crowd[11].infected!.hitByPlayer = true;
   expect(nearestHealthyAttackers(crowd, player).has(crowd[11].id), 'damaged infected do not consume the healthy-attacker cap').toBe(false);
   expect(barEligible(crowd[11], player, true), 'damaged infected retain their bar independently of the cap').toBe(true);
+});
+
+test('L4 mission has no level cinematics and keeps the west breach anchor', async () => {
   const cameraCheck = await loadLevel('L4', 1);
   try {
     expect(Object.keys(cameraCheck.missions!.def.cinematics).filter(id => id.startsWith('l4-'))).toEqual([]);
@@ -493,6 +496,9 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
   } finally {
     cameraCheck.dispose();
   }
+}, 60_000);
+
+test('L4: parked army cargo trucks do not cross the perimeter', async () => {
   const route = l4Route(),
     stations = l4ConvoyStations(route.length),
     violations: string[] = [];
@@ -525,12 +531,230 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       }
   }
   expect(violations, 'PO 2026-11-08: parked army cargo trucks do not cross the perimeter').toEqual([]);
+}, 60_000);
+
+test('L4: the mortal cellar escape', async () => {
   await checkMortalCellarEscape();
+}, 120_000);
+
+test('L4: outside-wire routing reaches an entrance from the perimeter', async () => {
   await checkOutsideWireRouting();
+}, 300_000);
+
+test('followers: compact groups do not overlap; five keep full bars, larger groups use thin pips', () => {
   checkCompactFollowerOverlap();
   expect(followerBarsAlwaysMax, 'five-person groups retain full bars').toBe(5);
   expect(followerPipSize, 'larger groups use thin, short pips').toEqual({ width: 18, height: 3 });
+});
+
+test('L4: scripted party engagement', async () => {
   await scriptedPartyEngagement();
+}, 120_000);
+
+test('boss hit chips stay visible for tiny hits, fade, and never pass the bar end; hit flash is stronger on bosses', () => {
+  // r26-l8hitreact: L8 boss hit reaction is render-only; chip stays visible for tiny hits, fades out, never passes the bar end.
+  expect(bossChip(1, 0.95, 0, 64)).toBeGreaterThanOrEqual(bossChipMinPx);
+  expect(bossChip(1, 1 - 7 / 240, 0, 64), 'a frontal MG hit has a visible chip even when the missing red slice is narrower').toBe(
+    bossChipMinPx,
+  );
+  expect(bossChip(1, 1 - 7 / 240, 0, 64, true), 'a heavy hit expands the chip').toBe(bossChipMinPx + 4);
+  expect(bossChip(1, 1 - 7 / 240, 6, 64, true), 'the chip contracts before the next rapid hit').toBe(bossChipMinPx);
+  expect(bossChip(1, 0.9, bossChipHoldTicks + bossChipFadeTicks - 1, 64)).toBeLessThan(bossChip(1, 0.9, bossChipHoldTicks, 64));
+  expect(bossChip(1, 0.9, bossChipHoldTicks + bossChipFadeTicks, 64)).toBe(0);
+  expect(bossChip(1, 0.02, 0, 64)).toBeLessThanOrEqual(0.98 * 64);
+  expect(bossHitFlashExposed).toBeGreaterThan(bossHitFlashChip);
+  expect(1 + bossHitFlashExposed).toBeLessThan(2);
+  expect(bossHitFlashTicks).toBeGreaterThan(hitFlashTicks);
+});
+
+test('L4: a progressed tier-2 courier survives a close-range riot duel', async () => {
+  // A progressed, close-range tier-2 MP duel remains survivable after the riot contact fix.
+  const duel = await loadL4(1, 'low');
+  try {
+    duel.mission.loadCheckpoint('turn');
+    const dAI = duel.world.infected!,
+      player = duel.world.entities.get(1)!;
+    expect(player.survivor!.gearTier).toBeGreaterThanOrEqual(2);
+    expect(player.weapons?.RIGHT?.rack.some(slot => slot.id === 'weapon.army-mg')).toBe(true);
+    vi.spyOn(dAI.director, 'update').mockImplementation(() => {});
+    for (const e of [...dAI.active]) dAI.release(e);
+    for (const e of duel.world.entities.iterate())
+      if (e.civilian?.ally) {
+        e.civilian.ally.nextAttack = duel.world.tick + 100_000;
+        e.civilian.ally.strikeAt = 0;
+      }
+    const dog = [...duel.world.entities.iterate()].find(e => e.companion)!;
+    Object.assign(player.transform, { x: -17, z: 3 });
+    Object.assign(dog.transform, { x: -17, z: 5 });
+    duel.world.physics.playerBody!.setTranslation(player.transform, true);
+    duel.world.physics.playerBody!.setNextKinematicTranslation(player.transform);
+    const id = dAI.spawn('infected.riot', { x: -16.1, z: 3 }, { yaw: Math.PI, state: 'chase' });
+    const riot = duel.world.entities.get(id)!;
+    riot.infected!.scripted = { ...riot.transform };
+    const start = duel.world.tick,
+      healthAtStart = player.health.current;
+    duel.world.setInput({ aim: { x: 1, z: 0 }, right: { down: false, held: true, up: false } });
+    while (duel.world.tick - start < 360 && riot.health.current > 0 && player.health.current > 0) {
+      const dx = riot.transform.x - player.transform.x,
+        dz = riot.transform.z - player.transform.z,
+        d = Math.hypot(dx, dz) || 1;
+      duel.world.setInput({ aim: { x: dx / d, z: dz / d }, aimPoint: { x: riot.transform.x, z: riot.transform.z } });
+      duel.world.update();
+    }
+    duel.world.clearInput();
+    const elapsed = (duel.world.tick - start) / 60;
+    const duelAttacks = duel.world.events
+      .events(start)
+      .filter(event => event.type === 'infected.attack' && event.sourceId === id && event.targetId === player.id && event.amount > 0);
+    expect(riot.health.current).toBe(0);
+    expect(player.health.current / player.health.max).toBeGreaterThanOrEqual(0.4);
+    expect(healthAtStart).toBe(player.health.max);
+    expect(elapsed).toBeLessThan(3);
+    expect(duelAttacks.length).toBeGreaterThan(0);
+  } finally {
+    duel.world.dispose();
+  }
+}, 120_000);
+
+test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the drawn head is visible (Q-285)", async () => {
+  // Q-285 real-L4 reproduction: this lamp blocks the torso ray, while the
+  // cop's drawn head is visible. Test the actual bar updater and collision world.
+  const occlusion = await loadL4(1, 'low');
+  try {
+    occlusion.mission.loadCheckpoint('line-break');
+    const w = occlusion.world;
+    for (const e of [...w.infected!.active]) w.infected!.release(e);
+    // Alarm, street-edge waves, collapse/perimeter pressure and street/door
+    // groups all use LevelFourWar.emerge -> this pool. Alpha has its own
+    // mission caller; re-routed stragglers retain the same entity and health.
+    // Check every role in both ordinary and scripted arrival states exactly
+    // at the café/hydrant street; conversion paths are exercised above.
+    const player = w.entities.get(1)!;
+    Object.assign(player.transform, { x: -60.6, z: 51.5 });
+    for (const archetype of [...l4InfectedArchetypes, 'infected.alpha'])
+      for (const scripted of [false, true]) {
+        const e = w.entities.get(w.infected!.spawn(archetype, { x: -61.5, z: 51.5 }, { yaw: 0 }))!;
+        if (scripted) e.infected!.scripted = { x: -62, z: 52 };
+        expect(e.health.current, `${archetype} street arrival: positive HP`).toBeGreaterThan(0);
+        e.infected!.heardTargetId = 1;
+        expect(barEligible(e, player.transform, infectedDef(archetype).bar === true), `${archetype} street arrival: bar eligible`).toBe(
+          true,
+        );
+        expect(
+          w.combat!.damage.apply({
+            attackId: e.id + w.tick,
+            actionId: 'weapon.army-mg',
+            sourceId: 1,
+            targetId: e.id,
+            origin: { x: -64.5, z: 51.5 },
+            shotOrigin: { x: -64.5, z: 51.5 },
+            direction: { x: 1, z: 0 },
+            base: 1,
+            multiplier: 1,
+            type: 'bullet',
+            knockback: 0,
+            stagger: 0,
+          }),
+          `${archetype} street arrival: flank damage`,
+        ).toBeGreaterThan(0);
+        w.infected!.release(e);
+      }
+    const id = w.infected!.spawn('infected.riot', { x: -61.5, z: 51.5 });
+    for (const e of w.entities.iterate()) if (e.id !== id && e.id !== 1) e.hidden = true;
+    Object.assign(w.entities.get(1)!.transform, { x: -58.5, z: 51.5 });
+    const box = new Box3(new Vector3(-61.765522, 0.130002, 50.727024), new Vector3(-60.728104, 1.425033, 52.141804));
+    const camera = new PerspectiveCamera(25, 1280 / 720, 0.1, 600);
+    camera.position.set(-47.630833, 11.27792, 62.369167);
+    camera.lookAt(-58.5, 0.11, 51.5);
+    camera.updateMatrixWorld();
+    const top = new Vector3(-61.25, box.max.y, 51.43).project(camera).y;
+    const boundsProbe = vi.spyOn(pickBodies, 'bounds').mockImplementation((actorId, out) => (actorId === id ? out.copy(box) : null));
+    const topProbe = vi.spyOn(pickBodies, 'top').mockImplementation(actorId => (actorId === id ? top : null));
+    const bars = new HealthBars(w);
+    try {
+      const cast = (target: Vector3) => {
+        const direction = target.clone().sub(camera.position),
+          distance = direction.length();
+        direction.normalize();
+        return w.physics.world!.castRay(
+          new Ray(camera.position, direction),
+          distance - 0.01,
+          true,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          collider => !collider.isSensor() && collider.shapeType() === ShapeType.Cuboid,
+        );
+      };
+      const center = box.getCenter(new Vector3()),
+        head = center.clone();
+      head.y = box.max.y - 0.05;
+      expect(cast(center), 'the former body-center visibility ray hits the existing lamp').not.toBeNull();
+      expect(cast(head), 'the drawn head is clear above that obstruction').toBeNull();
+      bars.update(camera, 1280, 720);
+      expect(bars.count, 'a real lamp covering the torso must not erase a visible head bar').toBe(1);
+      const enemyLayers = (bars as unknown as { enemyMeshes: { count: number }[] }).enemyMeshes;
+      expect(enemyLayers[3].count, 'an untouched riot has no damage chip').toBe(0);
+      // L6's production hatch front keeps the existing armored 600 HP while
+      // carrying the real riot shield. A 14-damage MG round chips just 2.52.
+      w.entities.get(id)!.health.current = w.entities.get(id)!.health.max = 600;
+      w.combat!.damage.apply({
+        attackId: 910_001,
+        actionId: 'weapon.army-mg',
+        sourceId: 1,
+        targetId: id,
+        origin: { x: -58.5, z: 51.5 },
+        shotOrigin: { x: -58.5, z: 51.5 },
+        direction: { x: -1, z: 0 },
+        base: 14,
+        multiplier: 1,
+        type: 'bullet',
+        knockback: 0,
+        stagger: 0,
+      });
+      bars.update(camera, 1280, 720);
+      expect(enemyLayers[3].count, 'a tiny shield chip stays visible when red-fill movement is subpixel').toBe(1);
+      // A first hit can reveal a previously hidden armored bar. The hit
+      // event must seed its chip before the first eligible render.
+      const armored = w.entities.get(w.infected!.spawn('infected.armored', { x: -61.5, z: 51.5 }, { yaw: 0 }))!;
+      const armorBars = new HealthBars(w);
+      try {
+        w.combat!.damage.apply({
+          attackId: 910_002,
+          actionId: 'weapon.army-mg',
+          sourceId: 1,
+          targetId: armored.id,
+          origin: { x: -58.5, z: 51.5 },
+          direction: { x: -1, z: 0 },
+          base: 14,
+          multiplier: 1,
+          type: 'bullet',
+          knockback: 0,
+          stagger: 0,
+        });
+        const chips = (armorBars as unknown as { chips: Map<number, { from: number; last: number }> }).chips;
+        expect(chips.get(armored.id)!.from).toBe(1);
+        expect(chips.get(armored.id)!.last).toBeLessThan(1);
+      } finally {
+        armorBars.dispose();
+        w.infected!.release(armored);
+      }
+      w.physics.world!.createCollider(ColliderDesc.cuboid(0.7, 2, 0.7).setTranslation(-60.7, 2, 52.3));
+      w.physics.world!.step();
+      bars.update(camera, 1280, 720);
+      expect(bars.count, 'full-height solid cover still hides the bar').toBe(0);
+    } finally {
+      bars.dispose();
+      boundsProbe.mockRestore();
+      topProbe.mockRestore();
+    }
+  } finally {
+    occlusion.world.dispose();
+  }
+}, 120_000);
+
+test('L4: every contact archetype interrupts approach/lure and attacks within 3 s; soldiers remain biteable and corgi protected', async () => {
   const { world, mission } = await loadL4(1, 'low');
   try {
     mission.loadCheckpoint('turn');
@@ -730,19 +954,6 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     const reused = world.entities.get(ai.spawn('infected.runner', { x: courier.transform.x + 20, z: courier.transform.z }))!;
     expect(reused.infected!.hitByPlayer, 'pool reuse clears player-hit history').toBe(false);
     ai.release(reused);
-    // r26-l8hitreact: L8 boss hit reaction is render-only; chip stays visible for tiny hits, fades out, never passes the bar end.
-    expect(bossChip(1, 0.95, 0, 64)).toBeGreaterThanOrEqual(bossChipMinPx);
-    expect(bossChip(1, 1 - 7 / 240, 0, 64), 'a frontal MG hit has a visible chip even when the missing red slice is narrower').toBe(
-      bossChipMinPx,
-    );
-    expect(bossChip(1, 1 - 7 / 240, 0, 64, true), 'a heavy hit expands the chip').toBe(bossChipMinPx + 4);
-    expect(bossChip(1, 1 - 7 / 240, 6, 64, true), 'the chip contracts before the next rapid hit').toBe(bossChipMinPx);
-    expect(bossChip(1, 0.9, bossChipHoldTicks + bossChipFadeTicks - 1, 64)).toBeLessThan(bossChip(1, 0.9, bossChipHoldTicks, 64));
-    expect(bossChip(1, 0.9, bossChipHoldTicks + bossChipFadeTicks, 64)).toBe(0);
-    expect(bossChip(1, 0.02, 0, 64)).toBeLessThanOrEqual(0.98 * 64);
-    expect(bossHitFlashExposed).toBeGreaterThan(bossHitFlashChip);
-    expect(1 + bossHitFlashExposed).toBeLessThan(2);
-    expect(bossHitFlashTicks).toBeGreaterThan(hitFlashTicks);
     for (const archetype of [...l4InfectedArchetypes, 'infected.alpha'])
       for (const state of ['attracted', 'attack', 'stagger'] as const) {
         // New Alpha grabs throw the courier. Each independent contact probe starts at the same position.
@@ -1063,188 +1274,6 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       queued.every(e => e.hidden),
       'the spaced refuge queue walks to the doorway and enters shelter',
     ).toBe(true);
-    // A progressed, close-range tier-2 MP duel remains survivable after the
-    // riot contact fix. Reuse this test case to stay inside the repository test budget.
-    const duel = await loadL4(1, 'low');
-    try {
-      duel.mission.loadCheckpoint('turn');
-      const dAI = duel.world.infected!,
-        player = duel.world.entities.get(1)!;
-      expect(player.survivor!.gearTier).toBeGreaterThanOrEqual(2);
-      expect(player.weapons?.RIGHT?.rack.some(slot => slot.id === 'weapon.army-mg')).toBe(true);
-      vi.spyOn(dAI.director, 'update').mockImplementation(() => {});
-      for (const e of [...dAI.active]) dAI.release(e);
-      for (const e of duel.world.entities.iterate())
-        if (e.civilian?.ally) {
-          e.civilian.ally.nextAttack = duel.world.tick + 100_000;
-          e.civilian.ally.strikeAt = 0;
-        }
-      const dog = [...duel.world.entities.iterate()].find(e => e.companion)!;
-      Object.assign(player.transform, { x: -17, z: 3 });
-      Object.assign(dog.transform, { x: -17, z: 5 });
-      duel.world.physics.playerBody!.setTranslation(player.transform, true);
-      duel.world.physics.playerBody!.setNextKinematicTranslation(player.transform);
-      const id = dAI.spawn('infected.riot', { x: -16.1, z: 3 }, { yaw: Math.PI, state: 'chase' });
-      const riot = duel.world.entities.get(id)!;
-      riot.infected!.scripted = { ...riot.transform };
-      const start = duel.world.tick,
-        healthAtStart = player.health.current;
-      duel.world.setInput({ aim: { x: 1, z: 0 }, right: { down: false, held: true, up: false } });
-      while (duel.world.tick - start < 360 && riot.health.current > 0 && player.health.current > 0) {
-        const dx = riot.transform.x - player.transform.x,
-          dz = riot.transform.z - player.transform.z,
-          d = Math.hypot(dx, dz) || 1;
-        duel.world.setInput({ aim: { x: dx / d, z: dz / d }, aimPoint: { x: riot.transform.x, z: riot.transform.z } });
-        duel.world.update();
-      }
-      duel.world.clearInput();
-      const elapsed = (duel.world.tick - start) / 60;
-      const duelAttacks = duel.world.events
-        .events(start)
-        .filter(event => event.type === 'infected.attack' && event.sourceId === id && event.targetId === player.id && event.amount > 0);
-      expect(riot.health.current).toBe(0);
-      expect(player.health.current / player.health.max).toBeGreaterThanOrEqual(0.4);
-      expect(healthAtStart).toBe(player.health.max);
-      expect(elapsed).toBeLessThan(3);
-      expect(duelAttacks.length).toBeGreaterThan(0);
-    } finally {
-      duel.world.dispose();
-    }
-    // Q-285 real-L4 reproduction: this lamp blocks the torso ray, while the
-    // cop's drawn head is visible. Test the actual bar updater and collision world.
-    const occlusion = await loadL4(1, 'low');
-    try {
-      occlusion.mission.loadCheckpoint('line-break');
-      const w = occlusion.world;
-      for (const e of [...w.infected!.active]) w.infected!.release(e);
-      // Alarm, street-edge waves, collapse/perimeter pressure and street/door
-      // groups all use LevelFourWar.emerge -> this pool. Alpha has its own
-      // mission caller; re-routed stragglers retain the same entity and health.
-      // Check every role in both ordinary and scripted arrival states exactly
-      // at the café/hydrant street; conversion paths are exercised above.
-      const player = w.entities.get(1)!;
-      Object.assign(player.transform, { x: -60.6, z: 51.5 });
-      for (const archetype of [...l4InfectedArchetypes, 'infected.alpha'])
-        for (const scripted of [false, true]) {
-          const e = w.entities.get(w.infected!.spawn(archetype, { x: -61.5, z: 51.5 }, { yaw: 0 }))!;
-          if (scripted) e.infected!.scripted = { x: -62, z: 52 };
-          expect(e.health.current, `${archetype} street arrival: positive HP`).toBeGreaterThan(0);
-          e.infected!.heardTargetId = 1;
-          expect(barEligible(e, player.transform, infectedDef(archetype).bar === true), `${archetype} street arrival: bar eligible`).toBe(
-            true,
-          );
-          expect(
-            w.combat!.damage.apply({
-              attackId: e.id + w.tick,
-              actionId: 'weapon.army-mg',
-              sourceId: 1,
-              targetId: e.id,
-              origin: { x: -64.5, z: 51.5 },
-              shotOrigin: { x: -64.5, z: 51.5 },
-              direction: { x: 1, z: 0 },
-              base: 1,
-              multiplier: 1,
-              type: 'bullet',
-              knockback: 0,
-              stagger: 0,
-            }),
-            `${archetype} street arrival: flank damage`,
-          ).toBeGreaterThan(0);
-          w.infected!.release(e);
-        }
-      const id = w.infected!.spawn('infected.riot', { x: -61.5, z: 51.5 });
-      for (const e of w.entities.iterate()) if (e.id !== id && e.id !== 1) e.hidden = true;
-      Object.assign(w.entities.get(1)!.transform, { x: -58.5, z: 51.5 });
-      const box = new Box3(new Vector3(-61.765522, 0.130002, 50.727024), new Vector3(-60.728104, 1.425033, 52.141804));
-      const camera = new PerspectiveCamera(25, 1280 / 720, 0.1, 600);
-      camera.position.set(-47.630833, 11.27792, 62.369167);
-      camera.lookAt(-58.5, 0.11, 51.5);
-      camera.updateMatrixWorld();
-      const top = new Vector3(-61.25, box.max.y, 51.43).project(camera).y;
-      const boundsProbe = vi.spyOn(pickBodies, 'bounds').mockImplementation((actorId, out) => (actorId === id ? out.copy(box) : null));
-      const topProbe = vi.spyOn(pickBodies, 'top').mockImplementation(actorId => (actorId === id ? top : null));
-      const bars = new HealthBars(w);
-      try {
-        const cast = (target: Vector3) => {
-          const direction = target.clone().sub(camera.position),
-            distance = direction.length();
-          direction.normalize();
-          return w.physics.world!.castRay(
-            new Ray(camera.position, direction),
-            distance - 0.01,
-            true,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            collider => !collider.isSensor() && collider.shapeType() === ShapeType.Cuboid,
-          );
-        };
-        const center = box.getCenter(new Vector3()),
-          head = center.clone();
-        head.y = box.max.y - 0.05;
-        expect(cast(center), 'the former body-center visibility ray hits the existing lamp').not.toBeNull();
-        expect(cast(head), 'the drawn head is clear above that obstruction').toBeNull();
-        bars.update(camera, 1280, 720);
-        expect(bars.count, 'a real lamp covering the torso must not erase a visible head bar').toBe(1);
-        const enemyLayers = (bars as unknown as { enemyMeshes: { count: number }[] }).enemyMeshes;
-        expect(enemyLayers[3].count, 'an untouched riot has no damage chip').toBe(0);
-        // L6's production hatch front keeps the existing armored 600 HP while
-        // carrying the real riot shield. A 14-damage MG round chips just 2.52.
-        w.entities.get(id)!.health.current = w.entities.get(id)!.health.max = 600;
-        w.combat!.damage.apply({
-          attackId: 910_001,
-          actionId: 'weapon.army-mg',
-          sourceId: 1,
-          targetId: id,
-          origin: { x: -58.5, z: 51.5 },
-          shotOrigin: { x: -58.5, z: 51.5 },
-          direction: { x: -1, z: 0 },
-          base: 14,
-          multiplier: 1,
-          type: 'bullet',
-          knockback: 0,
-          stagger: 0,
-        });
-        bars.update(camera, 1280, 720);
-        expect(enemyLayers[3].count, 'a tiny shield chip stays visible when red-fill movement is subpixel').toBe(1);
-        // A first hit can reveal a previously hidden armored bar. The hit
-        // event must seed its chip before the first eligible render.
-        const armored = w.entities.get(w.infected!.spawn('infected.armored', { x: -61.5, z: 51.5 }, { yaw: 0 }))!;
-        const armorBars = new HealthBars(w);
-        try {
-          w.combat!.damage.apply({
-            attackId: 910_002,
-            actionId: 'weapon.army-mg',
-            sourceId: 1,
-            targetId: armored.id,
-            origin: { x: -58.5, z: 51.5 },
-            direction: { x: -1, z: 0 },
-            base: 14,
-            multiplier: 1,
-            type: 'bullet',
-            knockback: 0,
-            stagger: 0,
-          });
-          const chips = (armorBars as unknown as { chips: Map<number, { from: number; last: number }> }).chips;
-          expect(chips.get(armored.id)!.from).toBe(1);
-          expect(chips.get(armored.id)!.last).toBeLessThan(1);
-        } finally {
-          armorBars.dispose();
-          w.infected!.release(armored);
-        }
-        w.physics.world!.createCollider(ColliderDesc.cuboid(0.7, 2, 0.7).setTranslation(-60.7, 2, 52.3));
-        w.physics.world!.step();
-        bars.update(camera, 1280, 720);
-        expect(bars.count, 'full-height solid cover still hides the bar').toBe(0);
-      } finally {
-        bars.dispose();
-        boundsProbe.mockRestore();
-        topProbe.mockRestore();
-      }
-    } finally {
-      occlusion.world.dispose();
-    }
   } finally {
     world.dispose();
   }
