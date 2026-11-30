@@ -786,6 +786,7 @@ export class LevelEightZoo {
       const guard = this.w.entities.get(id), ally = guard?.civilian?.ally;
       if (!guard || guard.health.current <= 0 || !ally) continue;
       if (guard.civilian?.survivor) continue;
+      ally.engaged = true;
       if (wait && stage && gate) {
         const dx = gate.x - (stage.zone.x0 + stage.zone.x1) / 2, dz = gate.z - (stage.zone.z0 + stage.zone.z1) / 2, length = Math.hypot(dx, dz) || 1;
         const nx = dx / length, nz = dz / length, side = id === this.state.haleId && next?.id === 'elephant' ? 0 : (i - (detail.length - 1) / 2) * 1.3;
@@ -1088,6 +1089,11 @@ export class LevelEightZoo {
     }
     if (c.ally && !boarding) {
       c.ally.run = null; c.ally.post = null; c.ally.hold = true;
+      // PO 2026-11-30 ("Soldiers are not fighting zombies although they stand right on their side"): the zoo detail was never
+      // set engaged, so an armed follower only noticed infected within the 2 m ally hearing range (native seed 1 high: 24 of 24
+      // samples with a live infected <= 5 m in line of sight, no shot in 2 s; one soldier fired at all). After the breach the
+      // detail is at war: it scans and fires (same camera/self-defence and cage rules as every ally).
+      if (this.breached) c.ally.engaged = true;
       updateAlly(w, e, (a, b) => w.infected!.nav.visible(a, b, 0));
     }
     return true;
