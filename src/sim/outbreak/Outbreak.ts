@@ -244,7 +244,7 @@ export class Outbreak {
       if (c.survivor && c.ally && c.ally.run && (subwayPhase === 'retreat' || subwayPhase === 'exit') && world.missions?.state.l6?.survivors.some(r => r.id === e.id && r.status === 'following')) {
         updateAlly(world, e, (a, b, id) => this.sees(a, b, id)); continue;
       }
-      if (c.survivor && (world.missions?.state.l5?.metroAt || subwayPhase === 'retreat' || subwayPhase === 'exit' || world.missions?.l8?.state.breachedAt) && updateSurvivor(world, e)) continue;
+      if (c.survivor && (world.missions?.state.l5?.metroAt || subwayPhase === 'retreat' || subwayPhase === 'exit' || world.missions?.l8?.breached) && updateSurvivor(world, e)) continue;
       if ((!c.ally || c.survivor) && defendHuman(world, e)) continue;
       // E20 §5.2: allied fighters engage visible infected instead of fleeing (still biteable humans).
       if (c.survivor && updateSurvivor(world, e)) continue;
@@ -591,10 +591,10 @@ export class Outbreak {
       const activity = c.animalActivity;
       if (activity?.kind === 'climb') {
         const ground = this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
-        const height = this.world.missions?.l8?.state.breachedAt ? 0 : Math.max(0, Math.min(1, (tick - activity.started) / 80, (activity.until - tick) / 80)) * 1.15;
+        const height = this.world.missions?.l8?.breached ? 0 : Math.max(0, Math.min(1, (tick - activity.started) / 80, (activity.until - tick) / 80)) * 1.15;
         const support = c.floorY ?? ground;
         c.floorY = support + Math.max(-.025, Math.min(.025, ground + height - support));
-        if ((tick < activity.until && !this.world.missions?.l8?.state.breachedAt) || c.floorY > ground + .01) {
+        if ((tick < activity.until && !this.world.missions?.l8?.breached) || c.floorY > ground + .01) {
           this.face(e, { x: -16, z: 27 }, .1);
           c.story = { clip: 'windup', start: activity.started }; return;
         }
@@ -611,7 +611,7 @@ export class Outbreak {
       const speed = c.l1!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
       if (arrived || !this.world.npcs!.move(e, target, speed, c, .08)) {
         if (monkey && c.animalActivity?.kind !== 'scatter') {
-          const climbing = arrived && c.waypoint === 2 && !this.world.missions?.l8?.state.breachedAt;
+          const climbing = arrived && c.waypoint === 2 && !this.world.missions?.l8?.breached;
           const grooming = !climbing && (e.id + c.waypoint) % 3 !== 0;
           const duration = 120 + (e.id * 29 + c.waypoint * 53) % 240;
           if (climbing || grooming) {
