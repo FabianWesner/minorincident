@@ -106,7 +106,10 @@ export class LevelEightZoo {
   }
   dispose(): void { this.cacheStops.splice(0).forEach(stop => stop()); }
   private get w() { return this.mission.world; }
-  private get breached() { return !!this.mission.state.states.breached; }
+  /** The outbreak has started. Read this, not `state.breachedAt`: a breach on tick 0 (the route fixtures' advance()) leaves that
+   * tick falsy, which handed the breached column back to ordinary civilian self-defence (an armed Hale/Reyes then stood beside a
+   * nearby turned animal instead of walking to their arena wait spot). */
+  get breached() { return !!this.mission.state.states.breached; }
   private point(at: Point, radius = .4): Point {
     return requireClearPoint(this.w, at, radius, 8, 'zoo');
   }
