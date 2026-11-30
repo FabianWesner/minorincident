@@ -55,7 +55,7 @@ export function pursuitOrVault(sys: InfectedSystem, e: EntitySnapshot, b: Infect
     e.combat!.attacking = false;
     return true;
   }
-  // PO 10-16: Mega notices nearby humans too, while its E32 global target stays the courier.
+  // Mega notices nearby humans too, while its global target stays the courier.
   if (
     b.pursuit &&
     !b.specialAttack &&
@@ -81,12 +81,12 @@ export function pursuitOrVault(sys: InfectedSystem, e: EntitySnapshot, b: Infect
       }
     }
   }
-  // E32 Mega Alpha: global pursuit owns its movement; close range and recovery hand the tick to the Alpha brain below.
+  // Mega Alpha: global pursuit owns its movement; close range and recovery hand the tick to the Alpha brain below.
   if (b.pursuit && !Status.stunned(e, sys.world.tick) && sys.alphaSupport.tryStart(e, sys.world.entities.get(1)!)) return false;
   if (b.pursuit && sys.world.megaPursuit?.drive(e)) return true;
   return sys.world.barricades?.vault(e) ?? false;
 }
-/** Phase 3 (E18): far L3 crowds keep swept motion every tick, with decision work spread over six stable slots.
+/** Far L3 crowds keep swept motion every tick, with decision work spread over six stable slots.
  * Nearby humans, reactions and the rescue fight retain the full-rate brain. */
 export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
   if (

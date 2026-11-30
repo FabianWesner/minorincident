@@ -81,7 +81,7 @@ export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState
       position: { x: victim.x, z: victim.z },
       turns: true,
     });
-    // PO 11-29: every bite turns; at a full infected cap the body waits for a free slot (Outbreak.transform).
+    // Every bite turns; at a full infected cap the body waits for a free slot (Outbreak.transform).
   }
   // Back to the closest visible human at once (switch back to the player after a bite); else look around.
   brain.mode = 'wander';
@@ -93,8 +93,7 @@ export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState
   brain.pauseUntil = tick + (bitten ? 30 : 24);
   perceive(sys, e, b, brain);
 }
-/** PO 2026-11-07 ("The police crew that should follow me has zero chance to survive"): like the L7 evacuees (r5-l7), a bite on
- * a following L3 squad officer costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
+/** A bite on a following L3 squad officer costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
 export function l3IsOfficer(sys: InfectedSystem, id: number): boolean {
   return sys.world.scenario === 'L3' && !!sys.world.missions?.state.l3?.squad.some(m => m.id === id);
 }
@@ -103,7 +102,7 @@ export function l3HitOfficer(sys: InfectedSystem, e: EntitySnapshot, target: Ent
   const prev = target.health.current;
   target.health.current = Math.max(0, prev - amount);
   const amountDealt = prev - target.health.current;
-  // PO 11-29: the last hit turns him like a bite (fatalByInfected); he only stays dead where turning is impossible.
+  // The last hit turns him like a bite (fatalByInfected); he only stays dead where turning is impossible.
   if (target.health.current <= 0 && target.civilian && !sys.world.npcs?.civilians.outbreak?.fatalByInfected(target, e.id)) {
     target.civilian.state = 'finished';
     target.civilian.entered = sys.world.tick;

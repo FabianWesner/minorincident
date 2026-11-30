@@ -24,12 +24,10 @@ export function provoke(sys: InfectedSystem, target: EntitySnapshot, sourceId: n
   const b = target.infected!,
     source = sys.world.entities.get(sourceId);
   if (!source || target.health.current <= 0 || b.pursuit || source.infected || !partyMember(source)) return;
-  // r31-aggro (PO 11-10 L4: "I shot at this Zombie, but it's not attack me, actually turning away from me"): a hit from the courier
-  // outranks a director assignment and whoever the infected was chasing. Bites already break off through grabHits.
+  // A hit from the courier outranks a director assignment and whoever the infected was chasing. Bites already break off through grabHits.
   if (sourceId === 1) delete b.pressureTarget;
   if (b.pressureTarget && sys.world.tick < b.pressureTarget.until && sourceId !== b.pressureTarget.id) return;
-  // A marching breach cohort keeps its courier assignment when a defender
-  // shoots it. Damage and stagger still apply; the shot cannot cancel entry.
+  // A marching breach cohort keeps its courier assignment when a defender shoots it.
   if (sourceId !== 1 && sys.world.scenario === 'L4' && b.breachApproach && !b.l4FlankTarget) return;
   delete b.scripted;
   delete b.breachApproach;
@@ -43,7 +41,7 @@ export function provoke(sys: InfectedSystem, target: EntitySnapshot, sourceId: n
 export function engageCourier(sys: InfectedSystem, target: EntitySnapshot, brain: L1Brain, courier: EntitySnapshot): boolean {
   const b = target.infected!,
     tick = sys.world.tick;
-  // Only a close shot redirects (the PO case: 3 m); a far one keeps the level's authored flow (L3-11 attack rate) and the 12 s provocation.
+  // Only a close shot redirects; a far one keeps the level's authored flow and the 12 s provocation.
   if (Math.hypot(courier.transform.x - target.transform.x, courier.transform.z - target.transform.z) > provokeEngageM) return false;
   const until = Math.min(b.provoked!.until, tick + provokeFocusTicks);
   brain.focusId = 1;
@@ -97,11 +95,8 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
         sys.world.combat?.effects.inSmoke(e.transform)
       )
         continue;
-      // G-22: an L4 cohort routed to the courier already walks to the shooter.
-      // Her gunfire must not swap its wire, vault or inside leg for a straight
-      // walk to the heard point, which stalls the body against the camp wire.
-      // An exterior leg to an open breach may still take the heard shortcut,
-      // except on the low tier, whose breach cohorts keep their mouth leg.
+      // An L4 cohort routed to the courier keeps its wire, vault or inside leg when she fires
+      // (an exterior leg may take the heard shortcut, except on the low tier).
       if (
         sys.world.scenario === 'L4' &&
         b.breachApproach &&
@@ -119,14 +114,9 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
       }
       alerted(sys, e, source.id, 'noise');
     }
-  // L1 deliberately ignores distant shots. Later campaigns inherited that
-  // tutorial rule, leaving whole street groups idle while a ranged player
-  // cleared them. They investigate the heard point, then acquire a human
-  // through ordinary perception; an existing chase/bite keeps its target.
+  // L1, L3 and L5 ignore distant shots; elsewhere infected investigate the heard point (a chase/bite keeps its target).
   if (sys.l1 && !l1v2.infected.hearsPlayer && ['L1', 'L3', 'L5'].includes(sys.world.scenario ?? '')) return;
-  // L7-05: a rocket's 60 m report pulled the next junction's staged lanes down the parallel street behind a
-  // building row (Kessler/supermarket block), 12 m from the courier's road but a 35 m walk around it. L7
-  // packs answer reports within the launcher's own 35 m range and otherwise hold their authored road lanes.
+  // L7 packs answer reports only within 35 m and otherwise hold their authored road lanes.
   const heard = sys.world.scenario === 'L7' ? Math.min(radius, 35) : radius;
   for (const e of sys.active)
     if (e.health.current > 0 && Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
@@ -263,9 +253,7 @@ export function noticeDuringApproach(sys: InfectedSystem, e: EntitySnapshot, cou
     brain.ignoreUntil = 0;
     brain.hasGoal = false;
     brain.search.completeApproach = false;
-    // An old army pressure assignment must not immediately steal this sighting.
-    // Metro arrivals keep their focus on this same person; L7 opening presses
-    // and L8's explicit gate-side press keep their courier focus past survivors.
+    // An old pressure assignment must not steal this sighting; L7 presses and L8's gate-side press keep their courier focus.
     const retainsCourierFocus = sys.world.scenario === 'L7' || (sys.world.scenario === 'L8' && brain.focusBiasM === 30);
     if (!['L3', 'L4', 'L6', 'L7', 'L8'].includes(sys.world.scenario ?? '') || (!retainsCourierFocus && brain.focusId !== target.id)) {
       delete brain.focusId;

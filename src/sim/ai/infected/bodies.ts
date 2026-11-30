@@ -2,7 +2,6 @@
  * Body state: spatial placement, depenetration, knockdown, recovery, death and dismemberment.
  */
 import { infectedRecovery } from '../../../data/infected';
-import { l4 } from '../../../data/l4';
 import { Rng } from '../../../core/Rng';
 import type { EntitySnapshot } from '../../world/types';
 import { cancelSpecial, releasePin } from './specials';
@@ -11,11 +10,7 @@ import type { InfectedSystem } from './InfectedSystem';
 export function place(sys: InfectedSystem, e: EntitySnapshot): void {
   sys.world.spatial.set(e.id, e.transform.x, e.transform.z);
 }
-/**
- * A body inside a collider or nav blocker (a parked truck's footprint switched on around it, a closed gate) can never move:
- * every swept step starts blocked. Walk it out toward the nearest free spot (up to 3 m, ~4 m/s), ignoring the solid it
- * is already in (every swept step from a not-clear spot fails, however shallow).
- */
+/** Walks a body that stands inside a collider or nav blocker out toward the nearest free spot (up to 3 m, ~4 m/s). */
 export function depenetrate(sys: InfectedSystem, e: EntitySnapshot): void {
   const t = e.transform,
     r = e.combat!.radius,
@@ -39,7 +34,7 @@ export function depenetrate(sys: InfectedSystem, e: EntitySnapshot): void {
     }
 }
 /**
- * PO "Infected recover": called by Damage on the hit that drops an infected to 0 HP. Returns the tick it gets up, or -1
+ * Called by Damage on the hit that drops an infected to 0 HP. Returns the tick it gets up, or -1
  * when it is dead for good (explosives, a lethal burn, a bursting bloater, a crow flock, an already settled corpse).
  * The down time is a deterministic per-entity draw (seed, id, knockdown count) that never consumes a shared stream.
  */
@@ -64,15 +59,7 @@ export function recover(sys: InfectedSystem, e: EntitySnapshot): void {
     b.recoverAt = tick + 30;
     return;
   }
-  // Tent residents (and, 11-29, any L4 body: a sprinter got up inside a passing butcher) wait for a clear footprint
-  // before visibly standing back up. Inside the plaza perimeter a body still covered 2 s past its get-up shifts to a
-  // clear spot within 1 m (a crowd standing on it must not keep the L4-06 horde down for good); outside, by the
-  // perimeter walls and breach mouths, it keeps waiting (a shifted body there can lose its entrance route).
-  const per = l4.perimeter,
-    plaza = e.transform.x >= per.x0 && e.transform.x <= per.x1 && e.transform.z >= per.z0 && e.transform.z <= per.z1;
-  // 2026-11-29: the bite-turn "every L4 body waits / plaza shift" rule is reverted to the tent-resident wait: it exposed the L4 wire-vault
-  // pop (a latent PROD bug, lane ab52542b) at the tank and failed the gate's l4-tank motion fixture. Re-apply with the vault fix.
-  void plaza;
+  // L4 tent residents wait for a clear footprint before visibly standing back up.
   if (sys.world.scenario === 'L4' && e.emerging && !sys.world.solids.clear(e.transform, e.combat!.radius, e.id)) return;
   e.health.current = e.health.max;
   b.recoverAt = -1;

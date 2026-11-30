@@ -269,19 +269,14 @@ export function chase(
     return;
   }
   let range = strikeRange(sys, e, player);
-  // Crawlers telegraph the reaching grab while closing the last short leg.
-  // Waiting for contact lets the occupied melee ring hold them in chase
-  // indefinitely. The active approach below keeps their ordinary crawl pace
-  // and still requires the original strike distance before applying damage.
+  // Crawlers telegraph the grab while closing the last leg; damage still needs the strike distance.
   if (b.special === 'grab') range += b.speed;
   if (b.special === 'lunge') range = lungeStartRange(sys, e, player, lungeRangeM());
   if (b.special === 'aura') range = 3;
   if (b.special === 'charge') range = 8;
   if (b.special === 'pin' && e.archetype !== 'infected.lion') range = 10;
   if (b.special === 'cling') range = 6;
-  // L10's ranged road fights need an approach telegraph before the last
-  // few metres. This starts the existing leap earlier; its bite still uses
-  // the unchanged 1.1 m strike reach, 0.65 s windup and two-second cooldown.
+  // L10 starts the pounce telegraph earlier; the bite keeps its strike reach, windup and cooldown.
   if (b.special === 'pounce') range = sys.world.scenario === 'L10' ? 8 : 4;
   if (b.special === 'dive') range = 6;
   if (b.special === 'scream') range = 20;
@@ -292,7 +287,6 @@ export function chase(
     b.special !== 'pounce' ||
     distance <= strikeRange(sys, e, player) ||
     (-dx * Math.cos(packAngle) - dz * Math.sin(packAngle)) / Math.max(0.01, distance) >= 0.85;
-  // PO 2026-11-22 (L10): "the camera is going over to the Mega ... at the same moment I'm attacked by zombies and I cannot do anything".
   // During the short scripted Mega reveal nobody starts a new swing at the courier; they keep closing in, so pressure resumes right after.
   const revealHold = sys.world.scenario === 'L10' && !!sys.world.missions?.state.states['mega-reveal-active'];
   if (

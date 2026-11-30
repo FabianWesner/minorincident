@@ -189,9 +189,7 @@ export function steerHuman(
       z = nav.z(next);
     }
   }
-  // L4's army-bound traffic passes outside a stopped courier's inner combat
-  // rings. Noise investigations otherwise cut through the ring without using
-  // the chaser slots, bunching against her while still heading for the army.
+  // L4 army-bound traffic detours around a stopped courier's inner combat rings.
   const l4Phase = sys.world.missions?.state.l4?.phase;
   if (!survivor && (l4Phase === 'war' || l4Phase === 'collapse') && courierStill(sys)) {
     const p = sys.world.entities.get(1)!.transform,
@@ -229,7 +227,7 @@ export function steerHuman(
   if (velocity > 0.5) watchStuck(sys, e, brain);
 }
 /**
- * PO-QA #12: an infected pressing against a fence (no route, nav pocket) makes no progress. After 1.5 s without
+ * An infected pressing against a fence (no route, nav pocket) makes no progress. After 1.5 s without
  * progress it gives up: a chased human is ignored for 6 s (search/wander instead), a probe or wander goal is dropped.
  */
 export function watchStuck(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain): void {
@@ -338,10 +336,7 @@ export function seek(sys: InfectedSystem, e: EntitySnapshot, target: { x: number
   const grid = sys.navigation.district(e.transform),
     b = e.infected!;
   const armyApproach = !!b.l4ArmyApproach || (sys.world.scenario === 'L4' && !!b.breachApproach);
-  // L10 roadblocks: a member on the far side of a shut gate cannot reach the courier and re-ran a full 2,000-cell
-  // request every tick, ahead of a near-side member in the active order, which then saw a spent budget forever
-  // (low/stationary: hazmat 246 stood in 'chase' at 2986.7,73.7 for 19 minutes while firefighter 243, 80 m past the
-  // quarantine gate, failed each tick). Failed requests wait like the L4 army approach and L1 pedestrian routes do.
+  // Failed route requests back off (L4 army approach, L10 roadblocks) so they do not spend the shared budget every tick.
   const yieldsFailedRoute = armyApproach || sys.world.scenario === 'L10';
   if (b.pathGrid !== grid) {
     b.pathGrid = grid;
@@ -360,8 +355,7 @@ export function seek(sys: InfectedSystem, e: EntitySnapshot, target: { x: number
   target = sys.navigation.target(e.transform, heightGoal ?? target);
   let x = target.x,
     z = target.z;
-  // r42-arenas (r41-vqa: 'a brute and a riot zombie stand in chase 5 m from her behind a shop shelf for 180 s'): the wide grid can leave a pocket no
-  // wide body path enters. A wide body within 10 m of the courier that has not closed on her in 4 s walks the admission grid for the next 10 s.
+  // The wide grid can leave pockets no wide path enters: a wide body within 10 m of the courier that has not closed on her in 4 s walks the admission grid for the next 10 s.
   const breachApproach = sys.world.scenario === 'L4' && !!b.scripted && e.archetype === 'infected.alpha';
   if (
     sys.wideNav &&
@@ -379,8 +373,7 @@ export function seek(sys: InfectedSystem, e: EntitySnapshot, target: { x: number
     }
   }
   // Only a courier chase can share its flow field; soldier and investigation goals need their own route.
-  // A scripted waypoint can differ from the courier's position. Route to
-  // that waypoint rather than reading the courier's shared flow field.
+  // A scripted waypoint away from the courier routes on its own.
   const courierApproach = b.breachApproach === 'inside' && b.pressureTarget?.id === 1 && b.pressureTarget.until > sys.world.tick;
   // The shared flow field is only built on the admission grid; a wide body on `wideNav` would read an empty field and stand still, so it searches.
   const courier = sys.world.entities.get(1)!.transform;
@@ -395,9 +388,7 @@ export function seek(sys: InfectedSystem, e: EntitySnapshot, target: { x: number
     !b.investigate &&
     (courierApproach || (b.heardTargetId ?? 1) <= 1);
   if (!nav.visible(e.transform, target, e.combat!.radius)) {
-    // Clear paths steer directly; cell searches are needed only around cover.
-    // The nearest cell can lie across a thin doorway wall. Start on a
-    // cell reachable from the actual body, including after crowd separation.
+    // Clear paths steer directly; around cover, search from a cell reachable from the actual body.
     const from = nav.nearestCell(e.transform.x, e.transform.z, e.combat!.radius),
       to0 = nav.nearestCell(x, z, armyApproach ? e.combat!.radius : undefined),
       to = to0 < 0 && nav === sys.wideNav ? nav.nearestCell(x, z) : to0;
@@ -414,10 +405,7 @@ export function seek(sys: InfectedSystem, e: EntitySnapshot, target: { x: number
     }
     let next = from;
     if (from < 0 && sys.world.scenario === 'L7') {
-      // L7-05 (low/complete worst sample, 66.7 %): an Alpha's charge crossed a parked sedan while the hit had lifted its
-      // blocker, and ended in the 1.2 m strip between that car and a rear-yard privacy fence. No cell is visible at its
-      // 0.55 m radius there, so it stood in 'chase' for minutes. In L7 it walks out to the nearest open cell (the L1
-      // brain's pocket escape), then routes normally. Level-scoped: the same global change moved L4 routing (ac99b201).
+      // L7: a body with no visible cell (a nav pocket) walks out to the nearest open cell, then routes normally.
       const out = nav.escapeCell(e.transform, e.combat!.radius * 0.6, 6, false);
       if (out < 0) return;
       next = out;

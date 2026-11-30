@@ -196,8 +196,7 @@ export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
   ) {
     const distance = Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
     if (b.special === 'lunge' && distance > 0.01) {
-      // PO 10-09 "running very fast but past me": the lunge homes on the courier (bounded turn, 7 rad/s) instead of
-      // flying on along the wind-up line, and ends once she is behind it.
+      // The lunge homes on the courier (bounded turn, 7 rad/s) and ends once she is behind it.
       const tx = (player.transform.x - e.transform.x) / distance,
         tz = (player.transform.z - e.transform.z) / distance;
       if (tx * b.dx + tz * b.dz < 0) return true;
@@ -216,9 +215,7 @@ export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
     );
     if (b.special === 'pounce' || b.special === 'pin') step = sys.world.solids.sweep(e, { x: b.dx, z: b.dz }, step);
     if (b.special === 'cling') e.transform.y = 0.7 + Math.sin(Math.min(1, (sys.world.tick - b.until) / 60) * Math.PI) * 1.5;
-    // A charge into its own packed crowd: body separation pushed the last committed step back (L4 tank hold, brute 215 kept
-    // "charging" at 8 m/s for 2 s while the crowd shoved it backwards, a 64 cm planted-foot slide). Two such ticks end the charge;
-    // the strike below still lands when the victim is in reach.
+    // A charge its own packed crowd pushes back (two ticks) ends; the strike below still lands when the victim is in reach.
     let blocked = false;
     if (b.special === 'charge') {
       const last = b.chargeStep,

@@ -167,7 +167,7 @@ export function wanderHuman(sys: InfectedSystem, e: EntitySnapshot, brain: L1Bra
     return;
   }
   brain.looking = false;
-  // E20: leashed street groups keep to their block; the panic flow pulls only free wanderers.
+  // Leashed street groups keep to their block; the panic flow pulls only free wanderers.
   const flow = tick < sys.flowUntil && !brain.leashM;
   if (!brain.hasGoal) {
     if (!(flow ? panicGoal(sys, e, brain) : wanderGoal(brain, rng, sys.infectedNav, e.transform, sys.crowdAt))) {
@@ -239,7 +239,7 @@ export function goTo(sys: InfectedSystem, id: number, point: { x: number; z: num
   return true;
 }
 /**
- * Sends an L1 infected running to a point, then searching around it until `untilTick` (distractions, accident exits,
+ * Sends a human infected running to a point, then searching around it until `untilTick` (distractions, accident exits,
  * director steering). Ignored while it chases or bites. `completeApproach` retains a finite authored entrance
  * through long street detours and herd headings; visible humans still take priority.
  */

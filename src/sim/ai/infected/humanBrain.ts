@@ -222,7 +222,7 @@ export function perceive(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
   else herdCue(sys, e, brain);
 }
 /**
- * Herd cue (PO request 2026-10-07): an infected that SEES another infected chasing or biting (cone + LOS) snaps toward
+ * Herd cue: an infected that SEES another infected chasing or biting (cone + LOS) snaps toward
  * the attacker's running direction (~0.3 s), then looks again; with no human in view it follows that heading for a
  * few seconds. Sight only: the cue is a visible attacker, so chains propagate naturally.
  */
@@ -341,7 +341,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
   let lunge = lungeRangeM();
   if (target.kind === 'player') {
     lunge = lungeStartRange(sys, e, sys.world.entities.get(target.id)!, lunge);
-    // Strike with clear sight, or at arm's reach even past a thin post/lamp (PO-QA #13: no frozen stand-off).
+    // Strike with clear sight, or at arm's reach even past a thin post/lamp (no frozen stand-off).
     const strikable = sys.l1!.lineOfSight(e.transform, target.position) || distance <= 1.6;
     if (distance <= lunge && sys.world.tick >= b.cooldown && strikable) {
       b.combo = 0;
@@ -356,9 +356,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
       e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
       return;
     }
-    // L4 (l4-collapse-2: "corpse heaps around a camping courier"): around a courier standing still the chasers take a slot on a ring
-    // (per id, at most ~90 degrees around from where they come) instead of queueing behind the first one; past the first eight closer
-    // chasers a body waits on an outer ring (1.1 m further out per eight) rather than pressing into a mound. The strike rule is unchanged.
+    // L4: around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound.
     if (distance > 1.7 && distance < 7 && sys.world.missions?.state.l4 && courierStill(sys)) {
       let ahead = 0;
       const d2 = distance * distance;
@@ -405,7 +403,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
   const contact = e.combat!.radius + (sys.world.entities.get(target.id)?.combat?.radius ?? 0.35) + 0.3;
   const victimEntity = sys.world.entities.get(target.id);
   if (distance <= contact && victimEntity && combatHeightReachable(e, victimEntity) && sys.l1!.lineOfSight(e.transform, target.position)) {
-    // PO 2026-11-10 (option B): on a following L3 squad officer the infected also land their normal melee hit, not only bites.
+    // On a following L3 squad officer the infected also land their normal melee hit, not only bites.
     if (l3IsOfficer(sys, target.id) && ((e.id + ((sys.world.tick / 120) | 0)) & 1) === 0) {
       e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
       if (sys.world.tick >= b.cooldown) {
@@ -418,9 +416,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     return;
   }
   steerHuman(sys, e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
-  // L4 high resolves contact reached during this move. Separation runs afterward;
-  // checking only before steering can leave a moving human just outside the
-  // grab boundary on every tick, despite the runner reaching it each time.
+  // L4 high also resolves contact reached during this move (separation runs afterwards).
   if (
     sys.world.scenario === 'L4' &&
     sys.director.tier === 'high' &&
@@ -433,13 +429,11 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
 }
 /** The courier moved less than 1 m/s this tick. */
 export function courierStill(sys: InfectedSystem): boolean {
-  // AI runs before physics, after previousPlayer has been reset to the current
-  // pose. Compare the collision-resolved step prepared by the controller;
-  // comparing those two poses here labels every moving courier stationary.
+  // AI runs before physics: use the controller's prepared step, not the previous pose.
   const step = sys.world.player?.locomotion.displacement;
   return !!step && Math.hypot(step.x, step.z) * 60 < 1;
 }
-/** PO 10-15 #4b: while the courier is at the garage (bat pickup) only the nearest `maxPursuers` infected may pursue her.
+/** L1: while the courier is at the garage (bat pickup) only the nearest `maxPursuers` infected may pursue her.
  * Recomputed from live positions every tick (also after a checkpoint restore); the rest are handled in `divertFromForecourt`.
  * Beyond the garage radius everyone resumes normal pursuit and combat. */
 export function l1PrepareForecourt(sys: InfectedSystem, player: { x: number; z: number }): void {
@@ -468,10 +462,8 @@ export function l1PrepareForecourt(sys: InfectedSystem, player: { x: number; z: 
   );
   for (const e of nearby.slice(0, cfg.maxPursuers)) sys.forecourtPursuers.add(e.id);
 }
-/** The excess lose the courier while she is at the bat, like after a respawn. Those already on their way to her wait `holdM` behind the
- * garage, on the side away from her route to the fire station (a hold ring around her pinned her in; a diversion to the street groups
- * or leaving them where they stood put the pack on her route: complete bot 16 deaths, 464 s). Street wanderers keep their block.
- * Everyone notices her normally again once she is beyond `playerRadiusM`. Population and speeds are untouched. */
+/** L1: the excess lose the courier while she is at the bat; those already on their way wait `holdM` behind the garage, away
+ * from her route to the fire station. Everyone notices her normally again once she is beyond `playerRadiusM`. */
 export function l1DivertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): boolean {
   const garage = sys.forecourt,
     cfg = l1v2.forecourt;

@@ -306,9 +306,7 @@ export function spawn(
   const requestedX = entity.transform.x,
     requestedZ = entity.transform.z;
   if (!conversion) sys.world.solids.admit(entity, 'infected.spawn', 4, !opts.offNav);
-  // A displaced chasing spawn reacquires from its admitted pose before its
-  // idle look-around turns it away. Unshifted spawns retain normal perception
-  // timing, allowing their caller to finish setting their facing/intent.
+  // A displaced chasing spawn reacquires from its admitted pose before its idle look-around turns it away.
   if (
     opts.state === 'chase' &&
     entity.infected!.l1 &&

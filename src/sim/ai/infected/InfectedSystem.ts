@@ -28,7 +28,6 @@ import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type In
 import { provoke, hearNoise, alert, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './perception';
 import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, l10HangarBoundary, obstacleOf } from './gates';
 import { updateArchetype, attackObstacle } from './archetypeBrain';
-import { barricadeDamage } from './melee';
 import { depenetrate, down, loseLeg, hitFlock } from './bodies';
 import { configureHumanBrain, updateHuman, l1PrepareForecourt } from './humanBrain';
 import { rush, press, distraction, holding } from './humanSearch';
@@ -47,21 +46,200 @@ import { seek } from './routing';
 import { restoreSpecialTimers } from './restore';
 export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
-
 /** Fixed-step infected brain. Entities and path storage are prewarmed and reused, without Rapier bodies. */
 export class InfectedSystem {
+  // ---- Shared state (read and written by the modules in this folder)
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';
   navigation: DistrictNavigation;
   readonly props: PropThrows;
   readonly alphaSupport: AlphaSupportMoves;
   readonly director: SpawnDirector;
+  readonly hearing: Perception;
+  readonly rng: Rng;
+  /** Base walk grid (humans and the infected unless an admission grid exists). */
   nav: NavGrid;
+  /** Infected-only grid at the infected body clearance (and with crowd-only walls). */
   admissionNav?: NavGrid;
-  /** L4 only: the walk grid baked for wide bodies (brute, butcher: radius .6). The admission grid (clearance .35) still offers 1 m alleys
-   * that these bodies cannot enter; routing them there left them standing at the first wall (nightly war-waves, r37). */
+  /** L4 only: the walk grid baked for wide bodies (brute, butcher); the admission grid offers alleys they cannot enter. */
   wideNav?: NavGrid;
+  readonly active: EntitySnapshot[] = [];
+  readonly pool: EntitySnapshot[] = [];
+  readonly counters = { allocated: 0, reused: 0, released: 0 };
+  readonly spawnModelCounts = new Map<string, number>(regularInfectedModels.map(model => [model, 0]));
+  readonly perches: NonNullable<ScenarioDefinition['perches']>;
+  /** Living bodies handed to the player controller as obstacles each tick. */
+  readonly crowd: { transform: EntitySnapshot['transform']; radius: number }[] = [];
+  readonly obstacles = new WeakMap<EntitySnapshot, { transform: EntitySnapshot['transform']; radius: number }>();
+  readonly barricades: EntitySnapshot[] = [];
+  readonly approachParty: EntitySnapshot[] = [];
+  /** Monotonic attack id; restored with the snapshot. */
+  sequence = 0;
+  /** Shared per-tick A* allowance (cells) and new-route count. */
+  budget = 0;
+  routes = 0;
   /** Wide-body searches run on their own per-tick allowance so they neither starve nor are starved by the shared `budget`. */
   wideBudget = 0;
+  /** Id of the infected whose attack last struck the courier (lunge miss detection). */
+  struck = 0;
+  // Human brain: shared campaign vision, LOS blockers and human query (null in isolated arenas); all randomness from `l1Rng`.
+  l1: Perception | null = null;
+  l1Rng: Rng | null = null;
+  readonly tierStart = { frail: 0, average: 0, athletic: 0 };
+  readonly tierCount = { frail: 0, average: 0, athletic: 0 };
+  /** First 90 s after the accident exits: wander follows the "panic flow" toward the densest civilian blocks. */
+  flowUntil = -1;
+  flowTick = -1;
+  readonly flowCells = new Map<number, { x: number; z: number; n: number }>();
+  /** Civilians (never the survivor) within 18 m of a point: wander drifts toward populated blocks. */
+  readonly crowdAt = (x: number, z: number): number => {
+    let count = 0;
+    for (const h of this.l1!.humans.within({ x, z }, 18)) if (h.kind === 'civilian') count++;
+    return count;
+  };
+  // Level-keyed state (wave 2 moves these into their level packages).
+  l3HumanSpawns = 0;
+  readonly forecourtPursuers = new Set<number>();
+  forecourt: { x: number; z: number } | null = null;
+  // Scratch objects reused every tick (no allocation in the hot path).
+  readonly neighbors: number[] = [];
+  readonly physicalNeighbors: number[] = [];
+  readonly physicalQuery = { x: 0, z: 0, r: 4 };
+  readonly physicalDirection = { x: 0, z: 0 };
+  readonly physicalOrigin = { x: 0, z: 0 };
+  readonly query = { x: 0, z: 0, r: 2 };
+  readonly lureTarget = { x: 0, z: 0 };
+  readonly waypoint = { x: 0, z: 0 };
+  readonly ringPoint = { x: 0, z: 0 };
+  readonly hangarWaypoint = { x: 0, z: 0 };
+
+  constructor(
+    readonly world: SimWorld,
+    readonly definition: ScenarioDefinition,
+    mask: NavGrid['mask'] = null,
+  ) {
+    this.hearing = new Perception(world);
+    this.perches = definition.perches ?? [];
+    installCharacterSeparation(world);
+    installAgentMotion(world);
+    validateInfected();
+    this.rng = new Rng(world.seed, 'infected');
+    this.nav = new NavGrid(
+      definition.ground,
+      definition.walls ?? [],
+      definition.navigationClearance ?? 0.65,
+      definition.ground.center,
+      mask,
+    );
+    this.navigation = new DistrictNavigation(definition, this.infectedNav);
+    if (world.scenario === 'L3') this.excludeInfected(l3BaseCollision);
+    // Grove porches and L4's posed convoy have body-clear passages that the civilian/player bake closes.
+    if (['L1', 'L2', 'L4'].includes(world.scenario ?? '')) this.excludeInfected([]);
+    if (world.scenario === 'L10') this.l10CornCost();
+    this.director = new SpawnDirector(this);
+    if (world.scenario === 'L10') this.director.strict = true;
+    this.props = new PropThrows(world);
+    this.alphaSupport = new AlphaSupportMoves(this);
+    for (let i = 0; i < 350; i++) {
+      this.pool.push(pooledInfected());
+      this.counters.allocated++;
+    }
+    this.applyWorldBlockers();
+    this.subscribeWorldEvents();
+    if (/^L(?:[1-9]|10)$/.test(world.scenario ?? '') || world.districts?.districts.some(d => isOutbreakDistrict(d.id)))
+      configureHumanBrain(this);
+    this.subscribeCombatEvents();
+  }
+  /** L10: corn slows routing (cost 1 / 0.85). */
+  private l10CornCost(): void {
+    const cost = (x: number, z: number) => (inCorn(this.world, [x, z]) ? 1 / 0.85 : 1);
+    this.nav.movementCost = cost;
+    for (const district of this.navigation.districts) district.grid.movementCost = cost;
+  }
+  private applyWorldBlockers(): void {
+    for (const [id, wall] of this.world.props?.navWalls ?? []) {
+      this.nav.setBlocker(id, wall, true);
+      this.admissionNav?.setBlocker(id, wall, true);
+      this.wideNav?.setBlocker(id, wall, true);
+      for (const d of this.navigation.districts) d.grid.setBlocker(id, wall, true);
+    }
+    for (const wall of this.world.interactables?.walls ?? [])
+      if (wall.entityId !== undefined) {
+        this.nav.setBlocker(wall.entityId, wall, true);
+        this.admissionNav?.setBlocker(wall.entityId, wall, true);
+        this.wideNav?.setBlocker(wall.entityId, wall, true);
+        for (const d of this.navigation.districts) d.grid.setBlocker(wall.entityId, wall, true);
+      }
+  }
+  private subscribeWorldEvents(): void {
+    this.world.events.on('world.blocker.changed', event => {
+      if (event.type !== 'world.blocker.changed') return;
+      this.nav.setBlocker(event.id, event.wall, event.blocked);
+      this.admissionNav?.setBlocker(event.id, event.wall, event.blocked);
+      this.wideNav?.setBlocker(event.id, event.wall, event.blocked);
+      for (const district of this.navigation.districts) district.grid.setBlocker(event.id, event.wall, event.blocked);
+      for (const entity of this.active) {
+        entity.infected!.goal = -1;
+        entity.infected!.path.length = 0;
+        if (entity.infected!.l1) entity.infected!.l1.directTick = -1;
+        delete entity.infected!.birdMotion;
+        delete entity.infected!.birdVertical;
+      }
+    });
+    this.world.events.on('noise', event => {
+      if (event.type === 'noise') hearNoise(this, event.position, event.radius, event.radius >= 25, event.sourceId);
+    });
+    this.world.events.on('outbreak.distraction', event => {
+      if (event.type === 'outbreak.distraction') distraction(this, event);
+    });
+  }
+  private subscribeCombatEvents(): void {
+    const world = this.world;
+    world.events.on('combat.hit', event => {
+      if (event.type !== 'combat.hit' || event.amount <= 0) return;
+      const target = world.entities.get(event.targetId);
+      if (target?.infected) this.onHit(target, event);
+    });
+    world.events.on('ally.attack', event => {
+      if (event.type === 'ally.attack' && event.from) this.hearing.shot(event.sourceId);
+    });
+    world.events.on('combat.attack', event => {
+      if (event.type !== 'combat.attack' || event.sourceId !== 1) return;
+      if ((actionCatalog[event.actionId] ?? mountedActions[event.actionId])?.category === 'ranged') this.hearing.shot();
+      for (const e of this.active)
+        if (e.infected!.grabUntil > world.tick) {
+          if (e.infected!.arenaBoss?.arena === 'monkey') continue;
+          if (e.infected!.special === 'cling') e.infected!.grabUntil = 0;
+          else if ((e.infected!.special === 'pin' || e.infected!.alphaType === 'leaper') && ++e.infected!.grabHits >= 2)
+            releasePin(this, e);
+        }
+    });
+  }
+  /** A damaging hit provokes, counts toward breaking a grab, and can cancel a telegraphed special. */
+  private onHit(target: EntitySnapshot, event: { sourceId: number; damageType?: string }): void {
+    const world = this.world,
+      b = target.infected!;
+    provoke(this, target, event.sourceId);
+    b.grabHits++;
+    if (b.arenaBoss && event.damageType === 'melee') b.arenaBoss.shakeHits = (b.arenaBoss.shakeHits ?? 0) + 1;
+    const special = b.specialAttack;
+    if (
+      b.alphaType &&
+      special &&
+      ((special.move === 'alpha.roar' && special.stage === 'telegraph') ||
+        (special.move === 'alpha.grab-human' && special.stage !== 'recovery' && event.damageType === 'bullet'))
+    )
+      cancelSpecial(this, target.id);
+    const source = world.entities.get(event.sourceId);
+    if (
+      (target.archetype === 'infected.lion' || target.archetype === 'infected.lioness') &&
+      b.grabUntil > world.tick &&
+      (source?.companion || source?.civilian?.ally)
+    )
+      releasePin(this, target);
+    if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabHits >= 2) releasePin(this, target);
+  }
+
+  // ---- Nav grids
   /** Infected steering, separation and impulses share this collision registry. Humans retain `nav`. */
   get infectedNav(): NavGrid {
     return this.admissionNav ?? this.nav;
@@ -92,6 +270,7 @@ export class InfectedSystem {
       if (entity.infected!.l1) entity.infected!.l1.directTick = -1;
     }
   }
+  /** Builds the infected admission grid (and L4's wide grid) with extra walls only the infected respect. */
   excludeInfected(walls: readonly import('../../combat/HitQuery').CoverWall[]): void {
     const n = this.nav;
     this.admissionNav = n.withClearance(['L1', 'L2', 'L4'].includes(this.world.scenario ?? '') ? 0.35 : n.clearance);
@@ -111,143 +290,70 @@ export class InfectedSystem {
       this.admissionNav,
     );
   }
-  readonly rng: Rng;
-  readonly active: EntitySnapshot[] = [];
-  readonly pool: EntitySnapshot[] = [];
-  readonly spawnModelCounts = new Map<string, number>(regularInfectedModels.map(model => [model, 0]));
-  readonly counters = { allocated: 0, reused: 0, released: 0 };
-  readonly perches: NonNullable<ScenarioDefinition['perches']>;
-  readonly crowd: { transform: EntitySnapshot['transform']; radius: number }[] = [];
-  readonly neighbors: number[] = [];
-  readonly physicalNeighbors: number[] = [];
-  readonly physicalQuery = { x: 0, z: 0, r: 4 };
-  readonly physicalDirection = { x: 0, z: 0 };
-  readonly physicalOrigin = { x: 0, z: 0 };
-  readonly barricades: EntitySnapshot[] = [];
-  readonly query = { x: 0, z: 0, r: 2 };
-  readonly hearing: Perception;
-  sequence = 0;
-  l3HumanSpawns = 0;
-  budget = 0;
-  routes = 0;
-  readonly forecourtPursuers = new Set<number>();
-  forecourt: { x: number; z: number } | null = null;
-  readonly lureTarget = { x: 0, z: 0 };
-  readonly waypoint = { x: 0, z: 0 };
-  constructor(
-    readonly world: SimWorld,
-    readonly definition: ScenarioDefinition,
-    mask: NavGrid['mask'] = null,
-  ) {
-    this.hearing = new Perception(world);
-    this.perches = definition.perches ?? [];
-    installCharacterSeparation(world);
-    installAgentMotion(world);
-    validateInfected();
-    this.rng = new Rng(world.seed, 'infected');
-    this.nav = new NavGrid(
-      definition.ground,
-      definition.walls ?? [],
-      definition.navigationClearance ?? 0.65,
-      definition.ground.center,
-      mask,
-    );
-    this.navigation = new DistrictNavigation(definition, this.infectedNav);
-    if (world.scenario === 'L3') this.excludeInfected(l3BaseCollision);
-    // Grove porches and L4's posed convoy have body-clear passages that the
-    // civilian/player bake closes. Regular infected route at their own radius.
-    if (['L1', 'L2', 'L4'].includes(world.scenario ?? '')) this.excludeInfected([]);
-    if (world.scenario === 'L10') {
-      const cost = (x: number, z: number) => (inCorn(world, [x, z]) ? 1 / 0.85 : 1);
-      this.nav.movementCost = cost;
-      for (const district of this.navigation.districts) district.grid.movementCost = cost;
-    }
-    this.director = new SpawnDirector(this);
-    if (world.scenario === 'L10') this.director.strict = true;
-    this.props = new PropThrows(world);
-    this.alphaSupport = new AlphaSupportMoves(this);
-    for (let i = 0; i < 350; i++) {
-      this.pool.push(pooledInfected());
-      this.counters.allocated++;
-    }
-    for (const [id, wall] of world.props?.navWalls ?? []) {
-      this.nav.setBlocker(id, wall, true);
-      this.admissionNav?.setBlocker(id, wall, true);
-      this.wideNav?.setBlocker(id, wall, true);
-      for (const d of this.navigation.districts) d.grid.setBlocker(id, wall, true);
-    }
-    for (const wall of world.interactables?.walls ?? [])
-      if (wall.entityId !== undefined) {
-        this.nav.setBlocker(wall.entityId, wall, true);
-        this.admissionNav?.setBlocker(wall.entityId, wall, true);
-        this.wideNav?.setBlocker(wall.entityId, wall, true);
-        for (const d of this.navigation.districts) d.grid.setBlocker(wall.entityId, wall, true);
+
+  // ---- Tick
+  /** One brain tick per active infected, in `active` order: pre-brain gates, pursuit/vault, far-crowd slot, script, perception,
+   * special moves, roar/pin holds, then the human or archetype brain. Every phase returns true when it consumed the actor's tick. */
+  update(): void {
+    if (
+      this.world.progression?.campaign?.world?.infectionCleared &&
+      this.world.scenario !== 'L10' &&
+      this.world.missions?.state.id !== 'L10'
+    )
+      for (const e of this.active) this.world.combat?.damage.cure(e);
+    const courier = this.world.entities.get(1)!;
+    // L9's roadblock cohort issues several scripted routes at once: a lower cap spreads their searches over ticks.
+    this.budget = this.world.scenario === 'L9' ? 500 : 2000;
+    this.wideBudget = 12000;
+    this.routes = 0;
+    this.director.update();
+    this.approachParty.length = 0;
+    if (!this.world.inspectionGhost)
+      for (const human of this.world.entities.iterate()) {
+        if (human.hidden || human.health.current <= 0 || human.infection || human.infected) continue;
+        if (partyMember(human)) this.approachParty.push(human);
       }
-    world.events.on('world.blocker.changed', event => {
-      if (event.type !== 'world.blocker.changed') return;
-      this.nav.setBlocker(event.id, event.wall, event.blocked);
-      this.admissionNav?.setBlocker(event.id, event.wall, event.blocked);
-      this.wideNav?.setBlocker(event.id, event.wall, event.blocked);
-      for (const district of this.navigation.districts) district.grid.setBlocker(event.id, event.wall, event.blocked);
-      for (const entity of this.active) {
-        entity.infected!.goal = -1;
-        entity.infected!.path.length = 0;
-        if (entity.infected!.l1) entity.infected!.l1.directTick = -1;
-        delete entity.infected!.birdMotion;
-        delete entity.infected!.birdVertical;
-      }
-    });
-    world.events.on('noise', event => {
-      if (event.type === 'noise') hearNoise(this, event.position, event.radius, event.radius >= 25, event.sourceId);
-    });
-    world.events.on('outbreak.distraction', event => {
-      if (event.type === 'outbreak.distraction') distraction(this, event);
-    });
-    if (/^L(?:[1-9]|10)$/.test(world.scenario ?? '') || world.districts?.districts.some(d => isOutbreakDistrict(d.id)))
-      configureHumanBrain(this);
-    world.events.on('combat.hit', event => {
-      if (event.type !== 'combat.hit' || event.amount <= 0) return;
-      const target = world.entities.get(event.targetId);
-      if (target?.infected) {
-        provoke(this, target, event.sourceId);
-        target.infected.grabHits++;
-        if (target.infected.arenaBoss && event.damageType === 'melee')
-          target.infected.arenaBoss.shakeHits = (target.infected.arenaBoss.shakeHits ?? 0) + 1;
-        const special = target.infected.specialAttack;
-        if (
-          target.infected.alphaType &&
-          special &&
-          ((special.move === 'alpha.roar' && special.stage === 'telegraph') ||
-            (special.move === 'alpha.grab-human' && special.stage !== 'recovery' && event.damageType === 'bullet'))
-        )
-          cancelSpecial(this, target.id);
-        const source = world.entities.get(event.sourceId);
-        if (
-          (target.archetype === 'infected.lion' || target.archetype === 'infected.lioness') &&
-          target.infected.grabUntil > world.tick &&
-          (source?.companion || source?.civilian?.ally)
-        )
-          releasePin(this, target);
-        if ((target.infected.special === 'pin' || target.infected.alphaType === 'leaper') && target.infected.grabHits >= 2)
-          releasePin(this, target);
-      }
-    });
-    world.events.on('ally.attack', event => {
-      if (event.type === 'ally.attack' && event.from) this.hearing.shot(event.sourceId);
-    });
-    world.events.on('combat.attack', event => {
-      if (event.type !== 'combat.attack' || event.sourceId !== 1) return;
-      if ((actionCatalog[event.actionId] ?? mountedActions[event.actionId])?.category === 'ranged') this.hearing.shot();
-      for (const e of this.active)
-        if (e.infected!.grabUntil > world.tick) {
-          if (e.infected!.arenaBoss?.arena === 'monkey') continue;
-          if (e.infected!.special === 'cling') e.infected!.grabUntil = 0;
-          else if ((e.infected!.special === 'pin' || e.infected!.alphaType === 'leaper') && ++e.infected!.grabHits >= 2)
-            releasePin(this, e);
-        }
-    });
+    l1PrepareForecourt(this, courier.transform);
+    this.barricades.length = 0;
+    for (const e of this.world.entities.iterate()) if (e.kind === 'barricade' && e.health.current > 0) this.barricades.push(e);
+    if (this.active.length > 20) this.navigation.flow(courier.transform, 1500);
+    this.crowd.length = 0;
+    for (const e of this.active) this.tickOne(e, courier);
+    settleBodies(this);
+    // The player consumes borrowed transform references, never renderer state.
+    for (const e of this.active) if (e.health.current > 0) this.crowd.push(obstacleOf(this, e));
+    if (this.world.player) this.world.player.locomotion.crowd = this.crowd;
+  }
+  private tickOne(e: EntitySnapshot, courier: EntitySnapshot): void {
+    if (e.pendingAdmission && e.health.current > 0) return;
+    this.world.solids.wrote(e, 'infected.update');
+    const b = e.infected!;
+    if (heldOrDead(this, e, b, courier)) return;
+    if (b.arenaCarrier && this.world.missions?.l8?.bosses.controlCarrier(e)) return;
+    if (b.arenaBoss && this.world.missions?.l8?.bosses.control(e)) return;
+    if (l10HangarBoundary(this, e, courier)) return;
+    if (pursuitOrVault(this, e, b)) return;
+    if (farCrowdSlot(this, e, b, courier)) return;
+    if (
+      !b.specialAttack &&
+      !e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick) &&
+      (this.world.tick + e.id) % 3 === 0 &&
+      !e.emerging &&
+      !b.perched &&
+      !b.hidden &&
+      b.grabUntil <= this.world.tick
+    )
+      depenetrate(this, e);
+    noticeDuringApproach(this, e, courier);
+    if (followScript(this, e, b)) return;
+    if (perceiveTargets(this, e, b)) return;
+    if (updateSpecial(this, e)) return;
+    if (roarOrPinHold(this, e, b)) return;
+    if (b.l1) updateHuman(this, e, b, b.l1);
+    else updateArchetype(this, e, b);
   }
 
+  // ---- Public API (callers outside this folder)
   /** The director validates the same authored perch that spawn will use. */
   perchFor(id: string, position: { x: number; z: number }, perched?: boolean): { x: number; z: number; y: number } | undefined {
     return perchFor(this, id, position, perched);
@@ -275,105 +381,41 @@ export class InfectedSystem {
   pursueTarget(id: number, targetId: number, focusBiasM?: number, authoredAssault = false): boolean {
     return pursueTarget(this, id, targetId, focusBiasM, authoredAssault);
   }
-  /** One brain tick per active infected, in `active` order: pre-brain gates, pursuit/vault, far-crowd slot, script, perception,
-   * special moves, roar/pin holds, then the L1 or archetype brain. Every phase returns true when it consumed the actor's tick. */
-  update(): void {
-    if (
-      this.world.progression?.campaign?.world?.infectionCleared &&
-      this.world.scenario !== 'L10' &&
-      this.world.missions?.state.id !== 'L10'
-    )
-      for (const e of this.active) this.world.combat?.damage.cure(e);
-    const courier = this.world.entities.get(1)!;
-    // L9's authored roadblock cohort can issue several fresh scripted routes
-    // together. Cap one tick's shared A* work lower there so the searches carry
-    // their frontier across ticks instead of synchronously consuming a full
-    // 2,000-cell budget during the convoy passage.
-    this.budget = this.world.scenario === 'L9' ? 500 : 2000;
-    this.wideBudget = 12000;
-    this.routes = 0;
-    this.director.update();
-    this.approachParty.length = 0;
-    if (!this.world.inspectionGhost)
-      for (const human of this.world.entities.iterate()) {
-        if (human.hidden || human.health.current <= 0 || human.infection || human.infected) continue;
-        if (partyMember(human)) this.approachParty.push(human);
-      }
-    l1PrepareForecourt(this, courier.transform);
-    this.barricades.length = 0;
-    for (const e of this.world.entities.iterate()) if (e.kind === 'barricade' && e.health.current > 0) this.barricades.push(e);
-    if (this.active.length > 20) this.navigation.flow(courier.transform, 1500);
-    this.crowd.length = 0;
-    for (const e of this.active) {
-      if (e.pendingAdmission && e.health.current > 0) continue;
-      this.world.solids.wrote(e, 'infected.update');
-      const b = e.infected!;
-      if (heldOrDead(this, e, b, courier)) continue;
-      if (b.arenaCarrier && this.world.missions?.l8?.bosses.controlCarrier(e)) continue;
-      if (b.arenaBoss && this.world.missions?.l8?.bosses.control(e)) continue;
-      if (l10HangarBoundary(this, e, courier)) continue;
-      if (pursuitOrVault(this, e, b)) continue;
-      if (farCrowdSlot(this, e, b, courier)) continue;
-      if (
-        !b.specialAttack &&
-        !e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick) &&
-        (this.world.tick + e.id) % 3 === 0 &&
-        !e.emerging &&
-        !b.perched &&
-        !b.hidden &&
-        b.grabUntil <= this.world.tick
-      )
-        depenetrate(this, e);
-      noticeDuringApproach(this, e, courier);
-      if (followScript(this, e, b)) continue;
-      if (perceiveTargets(this, e, b)) continue;
-      if (updateSpecial(this, e)) continue;
-      if (roarOrPinHold(this, e, b)) continue;
-      if (b.l1) updateHuman(this, e, b, b.l1);
-      else updateArchetype(this, e, b);
-    }
-    settleBodies(this);
-    // The player consumes borrowed transform references, never renderer state.
-    for (const e of this.active) if (e.health.current > 0) this.crowd.push(obstacleOf(this, e));
-    if (this.world.player) this.world.player.locomotion.crowd = this.crowd;
+  /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
+  configureHumanBrain(humans?: HumanTargetQuery): Perception {
+    return configureHumanBrain(this, humans);
   }
-  readonly hangarWaypoint = { x: 0, z: 0 };
-
-  readonly approachParty: EntitySnapshot[] = [];
-
-  /** Authored Alpha jobs reuse the ordinary, telegraphed E26 strike rather than forcing another type's special. */
+  /** Infected currently holding `civilianId` in a bite grab, or 0. Civilians freeze the victim while this is set. */
+  holding(civilianId: number): number {
+    return holding(this, civilianId);
+  }
+  /**
+   * Sends a human infected running to a point, then searching around it until `untilTick` (distractions, accident exits,
+   * director steering). Ignored while it chases or bites. `completeApproach` retains a finite authored entrance
+   * through long street detours and herd headings; visible humans still take priority.
+   */
+  rush(id: number, point: { x: number; z: number }, untilTick: number, completeApproach = false): boolean {
+    return rush(this, id, point, untilTick, completeApproach);
+  }
+  /** Director pressure: direct an arrival at a human, retaining its archetype's movement and attacks. */
+  press(id: number, targetId: number, untilTick: number, focusBiasM?: number, authoredAssault = false): boolean {
+    return press(this, id, targetId, untilTick, focusBiasM, authoredAssault);
+  }
+  /** Archetype steering toward a point (used by scripted walks outside this folder). */
+  seek(e: EntitySnapshot, target: { x: number; y?: number; z: number }, specialSpeed?: number): void {
+    return seek(this, e, target, specialSpeed);
+  }
+  /** Authored Alpha jobs reuse the ordinary, telegraphed strike rather than forcing another type's special. */
   attackObstacle(sourceId: number, targetId: number): boolean {
     return attackObstacle(this, sourceId, targetId);
   }
-
-  readonly obstacles = new WeakMap<EntitySnapshot, { transform: EntitySnapshot['transform']; radius: number }>();
-
-  playerSpeedScale(): number {
-    return playerSpeedScale(this);
-  }
-  releasePin(source: EntitySnapshot): void {
-    return releasePin(this, source);
-  }
-  playerPinned(): boolean {
-    return playerPinned(this);
-  }
-  /** L8 lion pins accept discrete struggle presses even while knockdown blocks attacks. */
-  struggleLion(pressed: boolean): boolean {
-    return struggleLion(this, pressed);
-  }
-
-  /** Id of the infected whose attack last struck the courier (lunge miss detection). */
-  struck = 0;
-
   /**
-   * PO "Infected recover": called by Damage on the hit that drops an infected to 0 HP. Returns the tick it gets up, or -1
+   * Called by Damage on the hit that drops an infected to 0 HP. Returns the tick it gets up, or -1
    * when it is dead for good (explosives, a lethal burn, a bursting bloater, a crow flock, an already settled corpse).
-   * The down time is a deterministic per-entity draw (seed, id, knockdown count) that never consumes a shared stream.
    */
   down(e: EntitySnapshot, permanent: boolean): number {
     return down(this, e, permanent);
   }
-
   /** Gameplay conversion is independent of gore; renderer reads only the detached flag. */
   loseLeg(id: number, gore: 'Full' | 'Reduced' | 'Off'): void {
     return loseLeg(this, id, gore);
@@ -388,46 +430,36 @@ export class InfectedSystem {
   ): number {
     return hitFlock(this, e, origin, direction, radius, spread);
   }
-  // ---- L1 v2 brain: vision and close hearing, closest human, chase/lunge/bite,
-  // randomised search, wander, attracted by deliberate distractions, speed tiers. All randomness from `l1Rng`.
-  /** Shared campaign vision, LOS blockers and human query; optional in isolated arenas. */
-  l1: Perception | null = null;
-  l1Rng: Rng | null = null;
-  readonly tierStart = { frail: 0, average: 0, athletic: 0 };
-  readonly tierCount = { frail: 0, average: 0, athletic: 0 };
-  /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
-  configureHumanBrain(humans?: HumanTargetQuery): Perception {
-    return configureHumanBrain(this, humans);
+  playerSpeedScale(): number {
+    return playerSpeedScale(this);
   }
-
-  /** Infected currently holding `civilianId` in a bite grab, or 0. Lane D freezes the victim while this is set. */
-  holding(civilianId: number): number {
-    return holding(this, civilianId);
+  playerPinned(): boolean {
+    return playerPinned(this);
   }
-  /**
-   * Sends an L1 infected running to a point, then searching around it until `untilTick` (distractions, accident exits,
-   * director steering). Ignored while it chases or bites. `completeApproach` retains a finite authored entrance
-   * through long street detours and herd headings; visible humans still take priority.
-   */
-  rush(id: number, point: { x: number; z: number }, untilTick: number, completeApproach = false): boolean {
-    return rush(this, id, point, untilTick, completeApproach);
+  /** L8 lion pins accept discrete struggle presses even while knockdown blocks attacks. */
+  struggleLion(pressed: boolean): boolean {
+    return struggleLion(this, pressed);
   }
-  /** Director pressure: direct an arrival at a human, retaining its archetype's movement and attacks. */
-  press(id: number, targetId: number, untilTick: number, focusBiasM?: number, authoredAssault = false): boolean {
-    return press(this, id, targetId, untilTick, focusBiasM, authoredAssault);
+  /** The move resolver chooses a visible/last-seen target. This copies and locks its position. */
+  startSpecial(
+    sourceId: number,
+    move: InfectedSpecialMove,
+    target: { id: number; x: number; z: number },
+    area: { x: number; z: number; radius: number; dx: number; dz: number },
+    follower = false,
+  ): boolean {
+    return startSpecial(this, sourceId, move, target, area, follower);
   }
-
-  /** Civilians (never the survivor) within 18 m of a point: wander drifts toward populated blocks. */
-  readonly crowdAt = (x: number, z: number): number => {
-    let count = 0;
-    for (const h of this.l1!.humans.within({ x, z }, 18)) if (h.kind === 'civilian') count++;
-    return count;
-  };
-  /** First 90 s after the accident exits: wander follows the "panic flow" toward the densest civilian blocks. */
-  flowUntil = -1;
-  flowTick = -1;
-  readonly flowCells = new Map<number, { x: number; z: number; n: number }>();
-
+  /** Active resolvers call this before each target effect, never during the windup. */
+  specialHit(sourceId: number, targetId: number): boolean {
+    return specialHit(this, sourceId, targetId);
+  }
+  finishSpecial(sourceId: number): boolean {
+    return finishSpecial(this, sourceId);
+  }
+  cancelSpecial(sourceId: number): void {
+    return cancelSpecial(this, sourceId);
+  }
   /** Preserve unique ids even after restoring entity records from a checkpoint. */
   nextAttackId(): number {
     return ++this.sequence;
@@ -440,28 +472,6 @@ export class InfectedSystem {
   restoreSpecialTimers(b: InfectedState, delta: number): void {
     return restoreSpecialTimers(this, b, delta);
   }
-  /** The move resolver chooses a visible/last-seen target. This copies and locks its position. */
-  startSpecial(
-    sourceId: number,
-    move: InfectedSpecialMove,
-    target: { id: number; x: number; z: number },
-    area: { x: number; z: number; radius: number; dx: number; dz: number },
-    follower = false,
-  ): boolean {
-    return startSpecial(this, sourceId, move, target, area, follower);
-  }
-
-  /** Active resolvers call this before each target effect, never during the windup. */
-  specialHit(sourceId: number, targetId: number): boolean {
-    return specialHit(this, sourceId, targetId);
-  }
-  finishSpecial(sourceId: number): boolean {
-    return finishSpecial(this, sourceId);
-  }
-  cancelSpecial(sourceId: number): void {
-    return cancelSpecial(this, sourceId);
-  }
-
   /** Stable test/debug surface, including RNG and pool/director counters needed for deterministic replay. */
   snapshot() {
     return {
@@ -491,19 +501,5 @@ export class InfectedSystem {
         members: m.members,
       })),
     };
-  }
-  /** E26 uses the same authored attack damage when resolving barricades. */
-  barricadeDamage(sourceId: number, base: number): number {
-    return barricadeDamage(this, sourceId, base);
-  }
-  /**
-   * L1 steering under the motion limits: straight when the goal is in clear view (re-checked every 6 ticks or when the
-   * goal moved), else a budgeted A* route (at most 4 new routes per tick; moving goals re-route every 0.25 s), or the
-   * shared flow field when chasing the survivor in a crowd. `pursue` keeps full speed onto a moving human.
-   */
-  readonly ringPoint = { x: 0, z: 0 };
-
-  seek(e: EntitySnapshot, target: { x: number; y?: number; z: number }, specialSpeed?: number): void {
-    return seek(this, e, target, specialSpeed);
   }
 }
