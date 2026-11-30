@@ -728,7 +728,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
   let escortClearance = new EscortClearance();
   let marketWaypoint = 0, marketWalkLogged = false;
   let marketLastPosition: { x: number; z: number } | null = null;
-  let navPos = { x: 0, z: 0, wall: Date.now() }, sideStep = 0, navAssist = false, navUntil = 0, navEpisodes = 0, navLog = 0, lastPos = { x: 0, z: 0, wall: Date.now() }, lastShot = -1e9, lastTrace = -1e9, lastHp = 0, prevWeapons: string[] | null = null, frameCursor = 0, renderErrorsSeen = 0, unstickDir = 0, stairFrame = 0;
+  let navPos = { x: 0, z: 0, wall: Date.now() }, sideStep = 0, navAssist = false, navUntil = 0, navEpisodes = 0, navLog = 0, lastPos = { x: 0, z: 0, wall: Date.now() }, lastShot = -1e9, lastTrace = -1e9, lastHp = 0, prevWeapons: string[] | null = null, frameCursor = 0, renderErrorsSeen = 0, forcedDeath = false, unstickDir = 0, stairFrame = 0;
   const allyWatch = new Map<number, { still: number; hits: number; backwards: number; lastHp: number; reported: Set<string> }>();
   const enemyWatch = new Map<number, { still: number; reported: boolean }>();
   const levelDeadline = () => wallStart + o.levelMinutes * 60_000;
@@ -1353,6 +1353,12 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     // Hitches: long frames during play only.
     const frames = await observeWithin(page.evaluate(n => (window as unknown as { __playtestFrames: LongFrame[] }).__playtestFrames.slice(n), frameCursor));
     frameCursor += frames.length;
+    // PLAYTEST_FORCE_DEATH_SECONDS=N: one death N sim seconds into the run, so the game's own retry (in-place restore, reused ids) is covered.
+    const forceDeath = Number(process.env.PLAYTEST_FORCE_DEATH_SECONDS ?? 0);
+    if (forceDeath > 0 && run && !forcedDeath && e.phase === 'playing' && (e.tick - tickStart) / 60 >= forceDeath) {
+      forcedDeath = true; await page.evaluate(() => { const a = window.__SS__!; a.cheats.god(false); a.survivor.damage(100_000); });
+      log({ forcedDeath: { tick: e.tick, level: e.level, checkpoint: e.checkpoint } });
+    }
     // l4-weapon-litter: a view that throws every frame is logged once and the frame tail silently stops (P1, any increase).
     const failed = await observeWithin(page.evaluate(() => { const v = (window.__SCENE__ as unknown as { game?: Game } | undefined)?.game?.view; if (v) return { count: v.renderErrors, last: v.lastRenderError };
       const p = window.__SS__?.perf(); return p ? { count: p.renderErrors, last: p.lastRenderError } : null; }));
