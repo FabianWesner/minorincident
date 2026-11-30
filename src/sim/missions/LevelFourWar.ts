@@ -1463,7 +1463,13 @@ export class LevelFourWar {
   /** One car per call (staggered after the break, l4-collapse perf: the fuel-truck chain and three car blasts used to land in one frame). */
   private burnCars(): void {
     const s = this.s, v = this.world.vehicles; if (!v) { s.director.burnAt = 0; return; }
-    const near = s.carIds.filter(id => v.cars.has(id) && !s.burning.includes(id)).sort((a, b) => dist(v.cars.get(a)!.entity.transform, l4.map.centre) - dist(v.cars.get(b)!.entity.transform, l4.map.centre));
+    // l4-fewer round 3: the car parked at the escape street's corner (-6, 43.3) burned 2 m from the route and its fire (radius 1.8 +
+    // spread) sat on the courier's way out; the native bot died to it every ~6.6 s. Cars within 4 m of the escape route never burn.
+    const route = l4.director.escape.route, offRoute = (p: Point) => Math.min(...route.slice(1).map(([bx, bz], i) => {
+      const [ax, az] = route[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(p.x - ax - t * dx, p.z - az - t * dz);
+    })) >= 4;
+    const near = s.carIds.filter(id => v.cars.has(id) && !s.burning.includes(id) && offRoute(v.cars.get(id)!.entity.transform)).sort((a, b) => dist(v.cars.get(a)!.entity.transform, l4.map.centre) - dist(v.cars.get(b)!.entity.transform, l4.map.centre));
     if (near.length && s.burning.length < l4.collapse.burningCars) { v.damage(near[0], 99999); s.burning.push(near[0]); }
     s.director.burnAt = near.length > 1 && s.burning.length < l4.collapse.burningCars ? this.world.tick + ticks(.7) : 0;
   }
