@@ -47,6 +47,7 @@ qa:accept L4 --skip-browser (final code):
 
 qa:threat --levels L4: 0 L4 flags; HIGH first breach 52 / peak 64 / plaza min 41; LOW 41 / 56 / 31; first attack 8.30 s, reach 100 %.
 tests/engine/l4-contact.test.ts (remote): PASS.
+Vehicle fixtures: l4-parked PASS (max 3.4 cm); l4-tank FAIL once (hull-ground 276, max 38.6 cm), rerun PASS (max 4.7 cm).
 Nightly waves: waves.test.ts L4 alarm high/low PASS; war-waves L4 low PASS; **war-waves L4 high FAIL** (main PASS):
 war-3 authored 72, reached 71: id 322 stands at (−14.26, −22.75), alerted, scripted (−13.89, −18), nearest guard 7.5 m.
 Same result with the stuck-vault rule disabled, so it comes from the new wave sizes / cap timing, not that rule.
