@@ -6,6 +6,7 @@ import { Recorder } from '../../src/input/Recorder';
 import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { stateHash } from '../../src/sim/world/stateHash';
+import { fnv1a } from '../../src/core/Rng';
 import { loadLevel, type RunnerLevel } from '../../tools/sim-runner/levels';
 import { EntityStore } from '../../src/sim/world/EntityStore';
 
@@ -171,4 +172,57 @@ test('real levels replay deterministically: same seed and script give the same h
     expect(a, level).toEqual(b);
     if (level === 'L1') expect((await run(2)).at(-1), 'another seed diverges').not.toBe(a.at(-1));
   }
+}, 240_000);
+
+// Wave 3 F1 goal: infected decisions are keyed by agent identity, not by the shared entity-id sequence. One unrelated
+// record created early (a dropped hand prop takes the next actor id, so every later spawn gets an id one higher) must
+// leave the infected-only state identical over the whole run.
+test('locality: an unrelated early entity does not change infected decisions (L8, 1800 ticks)', async () => {
+  const run = async (extra: boolean) => {
+    const world = await loadLevel('L8', 1),
+      samples: string[] = [];
+    let firstLate = Infinity,
+      late = 0;
+    try {
+      if (extra)
+        firstLate = world.entities.create({
+          kind: 'dropped-prop',
+          archetype: 'prop.bag',
+          faction: 'environment',
+          health: { current: 1, max: 1 },
+          transform: { x: 4000, y: 0, z: 4000, yaw: 0 },
+          droppedProp: 'bag',
+        }).id;
+      for (let tick = 0; tick < 1800; tick++) {
+        world.applyInput(scripted(tick), 'keyboard');
+        world.update();
+        if (tick % 60 !== 59) continue;
+        const infected = world.entities
+          .values()
+          .filter(e => e.infected && e.agent)
+          .map(e => {
+            if (e.id > firstLate) late++;
+            const b = e.infected!;
+            return [
+              e.agent!.key,
+              Math.round(e.transform.x * 1e3),
+              Math.round(e.transform.z * 1e3),
+              b.state,
+              e.health.current,
+              b.human?.mode ?? '-',
+            ];
+          })
+          .sort((p, q) => (p[0] as number) - (q[0] as number));
+        samples.push(fnv1a(JSON.stringify(infected)).toString(16));
+      }
+      return { samples, late };
+    } finally {
+      world.dispose();
+    }
+  };
+  const base = await run(false),
+    shifted = await run(true);
+  // Meaningful only if infected spawned after the extra record (their ids moved by one).
+  expect(shifted.late, 'infected samples with a shifted id').toBeGreaterThan(0);
+  expect(shifted.samples).toEqual(base.samples);
 }, 240_000);

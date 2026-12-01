@@ -6,7 +6,8 @@
  * Context (`RoutingContext`): active, hooks, infectedNav, navigation, routeBudget, rules, wideNav, world; plus
  * what awareness.ts needs.
  */
-import { agentRng } from '../world/AgentKeys';
+import { agentRng, keyed } from '../world/AgentKeys';
+import { onBeat, phaseOf, sideOf } from '../../core/agent';
 import { moveAgent } from '../locomotion/AgentMotion';
 import { planSearch, type HumanBrain } from '../ai/Search';
 import type { EntitySnapshot } from '../world/types';
@@ -70,7 +71,7 @@ export function steerHuman(
   const nav = sys.navigation.grid(e.transform);
   if ((brain.escapeUntil ?? 0) > tick && walkOutOfPocket(sys, e, brain, speed)) return;
   const target = sys.navigation.target(e.transform, goal);
-  if ((tick + e.id) % 6 === 0 || brain.directTick < 0 || dHypot(target.x - brain.directX, target.z - brain.directZ) > 1.5) {
+  if (onBeat(keyed(e), tick, 6) || brain.directTick < 0 || dHypot(target.x - brain.directX, target.z - brain.directZ) > 1.5) {
     brain.direct = nav.visible(e.transform, target, radius);
     brain.directTick = tick;
     brain.directX = target.x;
@@ -136,7 +137,7 @@ function routeHuman(
     tick = sys.world.tick,
     radius = e.combat!.radius;
   const to = nav.nearestCell(target.x, target.z);
-  const stale = b.pathIndex >= b.path.length || (b.goal !== to && (tick + e.id) % 15 === 0);
+  const stale = b.pathIndex >= b.path.length || (b.goal !== to && onBeat(keyed(e), tick, 15));
   if (!(stale && sys.routeBudget.cells > 0 && sys.routeBudget.routes < 4 && tick >= (brain.routeAt ?? 0))) return false;
   sys.routeBudget.routes++;
   const strict = sys.rules.strictHumanRoutes;
@@ -170,7 +171,7 @@ function followHumanPath(sys: RoutingContext, e: EntitySnapshot, nav: NavGrid): 
     if (sys.rules.strictHumanRoutes && next !== undefined && !nav.visible(e.transform, { x: nav.x(next), z: nav.z(next) }, radius)) break;
     b.pathIndex++;
   }
-  if ((tick + e.id) % 3 === 0 && b.pathIndex + 2 < b.path.length) {
+  if (onBeat(keyed(e), tick, 3) && b.pathIndex + 2 < b.path.length) {
     waypoint.x = nav.x(b.path[b.pathIndex + 2]);
     waypoint.z = nav.z(b.path[b.pathIndex + 2]);
     if (nav.visible(e.transform, waypoint, radius)) b.pathIndex += 2;
@@ -207,7 +208,7 @@ function courierDetour(
     )
   )
     return false;
-  const side = Math.sign(dx * (e.transform.z - p.z) - dz * (e.transform.x - p.x)) || (e.id % 2 ? 1 : -1);
+  const side = Math.sign(dx * (e.transform.z - p.z) - dz * (e.transform.x - p.x)) || sideOf(keyed(e));
   for (let attempt = 0; attempt < 2; attempt++) {
     const sign = attempt ? -side : side;
     ringPoint.x = p.x - (dz / length) * passM * sign;
@@ -255,7 +256,7 @@ export function watchStuck(sys: RoutingContext, e: EntitySnapshot, brain: HumanB
  */
 export function noRoute(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain, nav: NavGrid, survivor: boolean, slot: boolean): void {
   const tick = sys.world.tick;
-  brain.routeAt = tick + 30 + (e.id % 15);
+  brain.routeAt = tick + 30 + phaseOf(keyed(e), 15);
   if (slot || nav.searchSize < 400) {
     // A body pressed against the gap posts still walks out (60 % radius for the reach test).
     const cell = nav.escapeCell(e.transform, e.combat!.radius * 0.6, slot ? 8 : 6, !slot);
