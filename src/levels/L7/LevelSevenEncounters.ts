@@ -394,6 +394,50 @@ export class LevelSevenEncounters {
     this.reserveSlots();
     if (!s.started && w.combat!.runner.loadout.activeEntries().some(e => e.id === 'weapon.rocket-launcher')) this.start();
     this.advanceEncounters();
+    this.recordArrivals();
+    const finals = s.finalReady ? [] : s.arrivals.filter(a => a.group === l7Encounters.finalGroup);
+    s.finalReady ||= finals.filter(a => !a.alpha).length >= 120 && finals.filter(a => a.alpha).length >= 2;
+    const p = w.entities.get(1)!.transform;
+    this.pressAndRecycle(p);
+    for (const r of s.roster) {
+      const e = w.entities.get(r.id);
+      if (r.status !== 'following') continue;
+      if (!e || e.health.current <= 0 || e.civilian?.state === 'finished') r.status = 'dead';
+      else if (e.infected || e.infection) r.status = 'turned';
+      else if (e.transform.x <= l7Encounters.passage.x && Math.abs(e.transform.z - l7Encounters.passage.z) < 7) r.passed = true;
+      if (r.status !== 'following') {
+        if (e && this.behind(e)) this.warn(e, 'lost');
+        w.events.emit({ type: 'mission.signal', tick: w.tick, name: `l7.survivor-${r.status}`, actorId: r.id });
+      }
+    }
+    // The crowd already builds this field above twenty infected. Keep it
+    // available for out-of-range followers after the fighting has thinned out too.
+    if (
+      ai.active.length <= 20 &&
+      s.roster.some(r => r.status === 'following' && distance(w.entities.get(r.id)!.transform, p) > l7FollowerRangeM)
+    )
+      ai.nav.flow(p.x, p.z, 1500);
+    s.passageReady =
+      s.finalReady &&
+      p.x <= l7Encounters.passage.x &&
+      Math.abs(p.z - l7Encounters.passage.z) < 7 &&
+      s.roster.every(r => r.status !== 'following' || r.passed);
+    const m = w.missions;
+    if (m?.state.steps.corridor?.status === 'active') {
+      const entrances = ['l7-corridor-east', 'l7-corridor-west'];
+      m.setMarker('l7-corridor-east');
+      const arrived = entrances.some(name => {
+        const a = m.def.anchors[name];
+        return distance(p, a) <= a.radius;
+      });
+      m.setState('corridor-group', arrived && this.corridorGroup().missing.length === 0);
+    }
+  }
+  /** Authored arrivals: each newly active encounter infected is recorded once (residents leashed to their block). */
+  private recordArrivals(): void {
+    const w = this.world,
+      s = this.state,
+      ai = w.infected!;
     for (const e of ai.active)
       if (
         e.infected!.pack >= l7Encounters.finalGroup &&
@@ -418,9 +462,12 @@ export class LevelSevenEncounters {
           safe: ai.director.safe(e.archetype, e.transform),
         });
       }
-    const finals = s.finalReady ? [] : s.arrivals.filter(a => a.group === l7Encounters.finalGroup);
-    s.finalReady ||= finals.filter(a => !a.alpha).length >= 120 && finals.filter(a => a.alpha).length >= 2;
-    const p = w.entities.get(1)!.transform;
+  }
+  /** Director slots: far residents behind the column and passed street ranks free their slots; the final pack presses. */
+  private pressAndRecycle(p: Point): void {
+    const w = this.world,
+      s = this.state,
+      ai = w.infected!;
     // Opening residents can otherwise occupy director slots after the column
     // has left them far behind, delaying the later authored approaches.
     if (p.x < 80 && w.tick % 10 === 0 && ai.director.queue.length) {
@@ -489,39 +536,6 @@ export class LevelSevenEncounters {
           ai.director.offscreen(e.transform, e.transform.y - 0.7)
         )
           ai.release(e);
-    }
-    for (const r of s.roster) {
-      const e = w.entities.get(r.id);
-      if (r.status !== 'following') continue;
-      if (!e || e.health.current <= 0 || e.civilian?.state === 'finished') r.status = 'dead';
-      else if (e.infected || e.infection) r.status = 'turned';
-      else if (e.transform.x <= l7Encounters.passage.x && Math.abs(e.transform.z - l7Encounters.passage.z) < 7) r.passed = true;
-      if (r.status !== 'following') {
-        if (e && this.behind(e)) this.warn(e, 'lost');
-        w.events.emit({ type: 'mission.signal', tick: w.tick, name: `l7.survivor-${r.status}`, actorId: r.id });
-      }
-    }
-    // The crowd already builds this field above twenty infected. Keep it
-    // available for out-of-range followers after the fighting has thinned out too.
-    if (
-      ai.active.length <= 20 &&
-      s.roster.some(r => r.status === 'following' && distance(w.entities.get(r.id)!.transform, p) > l7FollowerRangeM)
-    )
-      ai.nav.flow(p.x, p.z, 1500);
-    s.passageReady =
-      s.finalReady &&
-      p.x <= l7Encounters.passage.x &&
-      Math.abs(p.z - l7Encounters.passage.z) < 7 &&
-      s.roster.every(r => r.status !== 'following' || r.passed);
-    const m = w.missions;
-    if (m?.state.steps.corridor?.status === 'active') {
-      const entrances = ['l7-corridor-east', 'l7-corridor-west'];
-      m.setMarker('l7-corridor-east');
-      const arrived = entrances.some(name => {
-        const a = m.def.anchors[name];
-        return distance(p, a) <= a.radius;
-      });
-      m.setState('corridor-group', arrived && this.corridorGroup().missing.length === 0);
     }
   }
   /** A completed bite on a following evacuee costs the shared bite damage of its health and staggers the biter while

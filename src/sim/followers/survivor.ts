@@ -82,80 +82,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const catchingUp = !inCombat && speed > 0.2 && behind > stop + 0.8;
   const pace = courierPace(s, v, tick),
     paceSpeed = dHypot(pace.x, pace.z);
-  if (!inCombat && paceSpeed > 0.8) {
-    // Calm escort travel tracks the moving formation slot: walk with the
-    // courier's velocity plus a correction toward the slot. A follower ahead
-    // of its slot eases off instead of standing until it is passed, and one
-    // behind it closes at no more than 1.05x the courier's speed, so
-    // the group does not lag a full braking distance after every start. In
-    // combat the authored 3.8 m/s run and defensive slot below apply. The
-    // perceived pace rides through a courier's momentary stops, and beside a
-    // wall the side slot falls back to single file on the courier's line.
-    const heading = { x: pace.x / paceSpeed, z: pace.z / paceSpeed },
-      nav = world.infected!.nav;
-    // Keep both moving rows inside the 2-5 m band with room on each side for
-    // the resolved body's turning and braking error (2.7 m and 3.4 m back; the
-    // shared slots sit 2.3 m back, 0.3 m from the band's near edge). The rear
-    // row staggers into the front row's gaps so the rows can sit close.
-    // Solve slot wander before the bounded velocity, so lateral intent shares the 1.05x headroom.
-    const row = Math.floor(slot / 3),
-      back = 2.7 + row * 0.7,
-      side = (row ? [-0.6, 0.6, 0][slot % 3] : ((slot % 3) - 1) * 1.2) + looseSlotOffset(slot).side * 0.4 + swayOffset(e.id, tick, 0.12);
-    const target = [
-      { x: p.x - heading.x * back - heading.z * side, z: p.z - heading.z * back + heading.x * side },
-      { x: p.x - heading.x * back, z: p.z - heading.z * back },
-    ].find(t => nav.clear(t.x, t.z, 0.35) && nav.visible(t, p, 0.35));
-    if (target) {
-      // Closing the gap along the route has priority over sliding sideways
-      // into the column, so a capped catch-up never loses ground to steering.
-      const ex = target.x - me.x,
-        ez = target.z - me.z,
-        cap = paceSpeed * escortCatchUp(behind);
-      // A follower left in front of a courier who turned back towards it steps
-      // out of her lane on its own side at once; easing towards a slot across
-      // her line kept it pinned in front of her body for over a second.
-      const ownBehind = (p.x - me.x) * heading.x + (p.z - me.z) * heading.z,
-        ownSide = (me.z - p.z) * heading.x - (me.x - p.x) * heading.z;
-      const inLane = ownBehind < 1.2 && Math.abs(ownSide) < 0.9;
-      // A follower ahead of its slot (left beside her at a stop) drops back twice as briskly,
-      // but only near her (within 2.2 m) or in her lane: inside the band it keeps at least
-      // 0.95x her pace, so a small slot error never reads as a slow follower.
-      const ahead = ex * heading.x + ez * heading.z;
-      const along = Math.max(
-        ahead < 0 && ownBehind > 2.2 && !inLane ? paceSpeed * 0.95 : 0,
-        Math.min(cap, paceSpeed + ahead * (ahead < 0 ? 2 * slotGain : slotGain)),
-      );
-      const sideRoom = Math.sqrt(Math.max(0, cap * cap - along * along));
-      const across = inLane
-        ? (ownSide || side) < 0
-          ? -sideRoom
-          : sideRoom
-        : Math.max(-sideRoom, Math.min(sideRoom, (ez * heading.x - ex * heading.z) * slotGain));
-      const vx = heading.x * along - heading.z * across,
-        vz = heading.z * along + heading.x * across;
-      const step = dHypot(vx, vz),
-        aim = { x: me.x + vx * 0.5, z: me.z + vz * 0.5 };
-      // With a wall between the follower and its heading, route to where the
-      // slot will be in half a second, so the route does not brake on arrival.
-      const lead = { x: target.x + pace.x * 0.5, z: target.z + pace.z * 0.5 };
-      // A short clear stride can still lead into a frontage pocket while the
-      // courier is around its corner. Keep the global slot route until it is visible.
-      const goal =
-        nav.visible(me, target, 0.35) && nav.visible(me, aim, 0.35)
-          ? aim
-          : nav.clear(lead.x, lead.z, 0.35) && nav.visible(target, lead, 0.35)
-            ? lead
-            : target;
-      // Track her already smooth pace without the crowd response lag: a
-      // critically damped 6/s response trails a starting courier by 1-1.5 m,
-      // which a 1.05x catch-up then needs seconds to win back.
-      s.briskAt = tick;
-      if (step > 0.3 && world.followers.move(e, goal, step, c, 0)) {
-        world.spatial.set(e.id, me.x, me.z);
-        return true;
-      }
-    }
-  }
+  if (!inCombat && paceSpeed > 0.8 && trackMovingSlot(world, e, pace, paceSpeed, behind)) return true;
   let goal: Point = p,
     reach = stop;
   if (speed > 0.8 || threat) {
@@ -195,4 +122,87 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   }
   world.spatial.set(e.id, me.x, me.z);
   return true;
+}
+
+/** Calm escort travel on a moving courier: the moving formation slot tracked at her (eased) pace; true = walked. */
+function trackMovingSlot(world: SimWorld, e: EntitySnapshot, pace: Point, paceSpeed: number, behind: number): boolean {
+  const c = e.civilian!,
+    s = c.survivor!,
+    tick = world.tick,
+    me = e.transform,
+    p = world.entities.get(1)!.transform,
+    slot = Math.max(0, s.slot);
+  // Calm escort travel tracks the moving formation slot: walk with the
+  // courier's velocity plus a correction toward the slot. A follower ahead
+  // of its slot eases off instead of standing until it is passed, and one
+  // behind it closes at no more than 1.05x the courier's speed, so
+  // the group does not lag a full braking distance after every start. In
+  // combat the authored 3.8 m/s run and defensive slot below apply. The
+  // perceived pace rides through a courier's momentary stops, and beside a
+  // wall the side slot falls back to single file on the courier's line.
+  const heading = { x: pace.x / paceSpeed, z: pace.z / paceSpeed },
+    nav = world.infected!.nav;
+  // Keep both moving rows inside the 2-5 m band with room on each side for
+  // the resolved body's turning and braking error (2.7 m and 3.4 m back; the
+  // shared slots sit 2.3 m back, 0.3 m from the band's near edge). The rear
+  // row staggers into the front row's gaps so the rows can sit close.
+  // Solve slot wander before the bounded velocity, so lateral intent shares the 1.05x headroom.
+  const row = Math.floor(slot / 3),
+    back = 2.7 + row * 0.7,
+    side = (row ? [-0.6, 0.6, 0][slot % 3] : ((slot % 3) - 1) * 1.2) + looseSlotOffset(slot).side * 0.4 + swayOffset(e.id, tick, 0.12);
+  const target = [
+    { x: p.x - heading.x * back - heading.z * side, z: p.z - heading.z * back + heading.x * side },
+    { x: p.x - heading.x * back, z: p.z - heading.z * back },
+  ].find(t => nav.clear(t.x, t.z, 0.35) && nav.visible(t, p, 0.35));
+  if (target) {
+    // Closing the gap along the route has priority over sliding sideways
+    // into the column, so a capped catch-up never loses ground to steering.
+    const ex = target.x - me.x,
+      ez = target.z - me.z,
+      cap = paceSpeed * escortCatchUp(behind);
+    // A follower left in front of a courier who turned back towards it steps
+    // out of her lane on its own side at once; easing towards a slot across
+    // her line kept it pinned in front of her body for over a second.
+    const ownBehind = (p.x - me.x) * heading.x + (p.z - me.z) * heading.z,
+      ownSide = (me.z - p.z) * heading.x - (me.x - p.x) * heading.z;
+    const inLane = ownBehind < 1.2 && Math.abs(ownSide) < 0.9;
+    // A follower ahead of its slot (left beside her at a stop) drops back twice as briskly,
+    // but only near her (within 2.2 m) or in her lane: inside the band it keeps at least
+    // 0.95x her pace, so a small slot error never reads as a slow follower.
+    const ahead = ex * heading.x + ez * heading.z;
+    const along = Math.max(
+      ahead < 0 && ownBehind > 2.2 && !inLane ? paceSpeed * 0.95 : 0,
+      Math.min(cap, paceSpeed + ahead * (ahead < 0 ? 2 * slotGain : slotGain)),
+    );
+    const sideRoom = Math.sqrt(Math.max(0, cap * cap - along * along));
+    const across = inLane
+      ? (ownSide || side) < 0
+        ? -sideRoom
+        : sideRoom
+      : Math.max(-sideRoom, Math.min(sideRoom, (ez * heading.x - ex * heading.z) * slotGain));
+    const vx = heading.x * along - heading.z * across,
+      vz = heading.z * along + heading.x * across;
+    const step = dHypot(vx, vz),
+      aim = { x: me.x + vx * 0.5, z: me.z + vz * 0.5 };
+    // With a wall between the follower and its heading, route to where the
+    // slot will be in half a second, so the route does not brake on arrival.
+    const lead = { x: target.x + pace.x * 0.5, z: target.z + pace.z * 0.5 };
+    // A short clear stride can still lead into a frontage pocket while the
+    // courier is around its corner. Keep the global slot route until it is visible.
+    const goal =
+      nav.visible(me, target, 0.35) && nav.visible(me, aim, 0.35)
+        ? aim
+        : nav.clear(lead.x, lead.z, 0.35) && nav.visible(target, lead, 0.35)
+          ? lead
+          : target;
+    // Track her already smooth pace without the crowd response lag: a
+    // critically damped 6/s response trails a starting courier by 1-1.5 m,
+    // which a 1.05x catch-up then needs seconds to win back.
+    s.briskAt = tick;
+    if (step > 0.3 && world.followers.move(e, goal, step, c, 0)) {
+      world.spatial.set(e.id, me.x, me.z);
+      return true;
+    }
+  }
+  return false;
 }
