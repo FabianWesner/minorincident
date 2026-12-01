@@ -29,7 +29,7 @@ export class VehicleBody {
   readonly previousWheels = Array.from({ length: 4 }, () => ({ rotation: 0, steer: 0, suspension: 0, contact: false }));
   readonly intent: DriveIntent = { throttle: 0, steer: 0, brake: true, boost: false };
   boostScale = 1;
-  /** Share of the healthy top speed (floor policy sets 0.6 at zero durability). */
+  /** Share of the healthy top speed (L9 floor policy sets 0.6 at zero durability). */
   speedCap = 1;
   /** Per-tick horizontal speed damping applied while above the capped top speed. */
   overspeedDamp = 0;
@@ -94,7 +94,7 @@ export class VehicleBody {
       this.wheels[i].suspension = this.previousWheels[i].suspension = def.suspension;
     }
   }
-  /** Tall transport hull: native contact prevents the chasing bus climbing into the APC. */
+  /** L9 tall transport hull: native contact prevents the chasing bus climbing into the APC. */
   private transportShell: RAPIER.Collider | null = null;
   enableTransportShell(): void {
     if (this.transportShell) return;
@@ -182,7 +182,7 @@ export class VehicleBody {
       // A horde shoving the APC creeps it ~0.3 m/s (0.9 m per 3 s window), which the old 0.5 m bound never called stuck.
       this.stuck = this.travelCount === 180 && this.travelSum < 1.6;
     } else if (!(this.intent.handbrake && Math.abs(this.intent.throttle) > 0.5 && !this.upsideDown)) this.clearStuck();
-    // A handbrake tap with the gas held pauses the stuck window instead of clearing it. The driver taps the handbrake every
+    // A handbrake tap with the gas held pauses the stuck window instead of clearing it. The L9 driver taps the handbrake every
     // ~1.5 s to throw boarders; each tap wiped the 3 s window, so an APC pinned in a horde was never recognised as stuck (no reverse, 0 m/s).
   }
   /** Exact planar distance from a point to the rectangular chassis, independent of yaw. */

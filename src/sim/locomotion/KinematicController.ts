@@ -30,7 +30,7 @@ export class KinematicController {
   /** Solid props without a static collider (the parked bicycle): always pushed out of, at up to 4 m/s. */
   props: readonly CrowdObstacle[] = [];
   groundHeight: ((x: number, z: number) => number) | null = null;
-  /** Raised Northgate road must continue supporting the courier during Alpha stun. */
+  /** L7's raised Northgate road must continue supporting the courier during Alpha stun. */
   supportWhenDisabled = false;
   /**
    * Keyboard/joystick corner slip: a head-on push into the edge of a static box or post that ends within
@@ -81,7 +81,7 @@ export class KinematicController {
     this.displacement.x = this.velocity.x * FIXED_DT;
     this.displacement.z = this.velocity.z * FIXED_DT;
     // Keep the resting contact intent, but accelerate unsupported falls. A
-    // constant 2 cm/tick let the courier float from the gun deck onto the
+    // constant 2 cm/tick let the courier float from the gun deck onto the L10
     // console several metres away; the same Rapier sweep still owns landing.
     this.fallSpeed -= this.physics.world!.gravity.y * FIXED_DT;
     this.displacement.y = -Math.max(0.02, this.fallSpeed * FIXED_DT);

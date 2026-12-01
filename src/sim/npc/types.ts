@@ -95,7 +95,7 @@ export interface Civilian {
   activityUntil?: number;
   activityStarted?: number;
   lastTravelProgress?: number;
-  /** Panic layer (src/sim/outbreak): seeded speeds, startle length, chosen refuge door or edge. */
+  /** L1 v2 panic layer (src/sim/outbreak): seeded speeds, startle length, chosen refuge door or edge. */
   /** E20 §5.2 allied fighter: a live, biteable human who engages visible infected instead of fleeing (no immunity). */
   ally?: AllyState;
   /** E23 survivor (Dale, Rosa, Okafor, Mia, Sam): hidden at a hiding place until found, then follows the player (biteable; may collect one ground firearm). */
@@ -133,13 +133,13 @@ export interface SurvivorState {
   slot: number;
   leader: number;
   cover: boolean;
-  /** Deliberate wait outside an active animal cage. */ arenaWait?: boolean;
+  /** L8: deliberate wait outside an active animal cage. */ arenaWait?: boolean;
   /** Story injury, independent of the civilian's ambient walking pace. */ injured?: boolean;
   fearUntil?: number;
   waitAt: number;
   foundAt: number;
-  /** Calm travel tick: this tick the follower tracks the courier's pace without crowd response lag. */ briskAt?: number;
-  /** Swept detour legs around a large solid corpse during travel. */
+  /** L5 calm travel tick: this tick the follower tracks the courier's pace without crowd response lag. */ briskAt?: number;
+  /** Swept L7 detour legs around a large solid corpse during L5 travel. */
   corpseRoute?: Point[];
   /** Courier travel velocity as this follower perceives it: rises with the courier at once, eases off over ~0.6 s. */
   pace?: { x: number; z: number; tick: number };
@@ -156,7 +156,7 @@ export interface AllyGun {
   hitNear: number;
   hitFar: number;
 }
-/** Serializable allied-fighter task state (firefighters in police from soldiers at the army checkpoint). Ticks are sim ticks. */
+/** Serializable allied-fighter task state (firefighters in L2, police from L3, soldiers at the L3 army checkpoint). Ticks are sim ticks. */
 export interface AllyState {
   role: 'firefighter' | 'officer' | 'soldier' | 'civilian';
   /** E22 allied fighters v3: what the shooter carries (audio/tracer look; `hmg` crews a nest), improvised melee of an armed civilian, and the flight timer of one that panics. */
@@ -167,7 +167,7 @@ export interface AllyState {
   weapon?: 'hmg' | 'rifle' | 'pistol' | 'shotgun' | 'hunting-rifle';
   melee?: { damage: number; reachM: number; swingS: number };
   panicUntil?: number;
-  /** v2 firearm (officers and soldiers); without it officers keep the v1 values. */
+  /** v2 firearm (officers and soldiers from L3); without it officers keep the L2 v1 values. */
   gun?: AllyGun;
   /** v2 squad: follow this entity (the player) at 2-6 m, engage within `engageM`, never more than `leashM` away when engaged. */
   follow?: {
@@ -191,7 +191,7 @@ export interface AllyState {
   /** Regroup / hold point; officers never leave it. */
   post: Point | null;
   hold: boolean;
-  /** Cage wait ownership, so the survivor group resumes its previous order on clear. */
+  /** L8 cage wait ownership, so the survivor group resumes its previous order on clear. */
   arenaWait?: boolean;
   /** Officers: acquisition radius around the post (the line), raised while covering an evacuee. */
   range?: number;
@@ -221,11 +221,11 @@ export interface AllyState {
   blockedAt?: number;
 }
 export interface Companion {
-  /** Wait with the survivors outside the active animal cage. */
+  /** L8: wait with the survivors outside the active animal cage. */
   arenaWait?: boolean;
-  /** Seated in the motorbike sidecar; presentation holds the authored sit clip while passengerOf pins position. */
+  /** Seated in the L10 motorbike sidecar; presentation holds the authored sit clip while passengerOf pins position. */
   riding?: boolean;
-  /** Rejected pair steps without meaningful progress, and the bounded yielding leg. */
+  /** Rejected L5 pair steps without meaningful progress, and the bounded yielding leg. */
   contactRejected?: number;
   contactFrom?: Point & { at: number; blocker: number };
   contactYield?: Point & { until: number };
@@ -244,7 +244,7 @@ export interface Companion {
   path: number[];
   goal: number;
   pathIndex: number;
-  /** Warning state (spec 5.8): highest stage reached for the current threat, and the nervous-idle end tick. */
+  /** L1 v2 warning state (spec 5.8): highest stage reached for the current threat, and the nervous-idle end tick. */
   warn?: { stage: CorgiWarnStage; threat: number; nervousUntil: number };
 }
 type CorgiWarnStage = 'none' | 'stiffen' | 'growl' | 'bark' | 'nervous';
@@ -293,7 +293,7 @@ export type NpcEvent =
   /** E19 story beat line (speech bubble above the speaker). */
   | { tick: number; type: 'story.say'; id: number; text: string; position: Point }
   | { tick: number; type: 'story.thud'; position: Point }
-  /** Warning without UI text: stiffen (20 m), growl (14 m), bark (9 m, 1 per 2 s), then nervous idle (6 s). */
+  /** L1 v2 warning without UI text: stiffen (20 m), growl (14 m), bark (9 m, 1 per 2 s), then nervous idle (6 s). */
   | {
       tick: number;
       type: 'corgi.warn';

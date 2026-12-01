@@ -1,7 +1,7 @@
 import type { SimWorld } from '../world/SimWorld';
 
 /**
- * Engine and road sound for scripted (kinematic) heavy vehicles: the convoy now, the handover buses and the bus
+ * Engine and road sound for scripted (kinematic) heavy vehicles: the L4 convoy now, the L3 -> L4 handover buses and the L7 bus
  * departure later. Emits the same `vehicle.sound` events a driven car would, so the audio service owns everything else (positional
  * loops, doppler, tyre noise, mixer, voice limiter). Idle at a standstill rising to a diesel cruise at `topSpeed`.
  */

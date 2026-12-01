@@ -1,5 +1,5 @@
 /**
- * Outbreak contracts (specs/epic-19, section 5). Types only: lane C (infected AI), D (civilians/outbreak),
+ * L1 v2 outbreak contracts (specs/epic-19, section 5). Types only: lane C (infected AI), D (civilians/outbreak),
  * E (mission), F (toys/companions) and H (audio/VFX) build against these without importing each other.
  * Positions are world metres on the XZ plane; yaw is radians; time is sim ticks unless named `...S`.
  */

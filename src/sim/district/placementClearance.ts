@@ -4,7 +4,7 @@ import { placementColliders } from '../../content/districts/staticCollision';
 import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
 
 /**
- * Footprint test shared by the level layout rules (dressing, additions) and the layout overlap gate. A footprint is the
+ * Footprint test shared by the level layout rules (L2 dressing, L3 additions) and the layout overlap gate. A footprint is the
  * set of the asset's baked static-collision boxes, oriented by the placement transform, so a rotated barricade is tested as
  * a rotated rectangle and not as its fat axis-aligned hull. Low paving (top below 45 cm: steps, kerbs, slabs) is walkable
  * and never counts as an obstacle.
@@ -154,7 +154,7 @@ export function solidOverlaps(
 }
 
 /** Placements nudged off solids by every level layout: vehicles and free-standing equipment that is never part of an authored
- * composition (e.g. a light tower through a privacy fence corner). */
+ * composition (PO 10-13 L4 "collision": a light tower through a privacy fence corner). */
 export const freestanding = (p: Placement): boolean =>
   p.assetId.startsWith('veh.') || /^prop\.(light-tower|generator|porta-potty|vending-machine)/.test(p.assetId);
 

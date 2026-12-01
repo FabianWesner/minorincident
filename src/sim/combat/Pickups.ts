@@ -89,7 +89,7 @@ export class Pickups {
         if (distance > 0.8) pickup.armed = true;
         continue;
       }
-      // A shelf behind a rail can't be stood next to: a clicked shelf pickup is reachable from 2.2 m.
+      // A shelf behind a rail can't be stood next to: a clicked shelf pickup is reachable from 2.2 m (PO 10-15 L5 shotgun).
       // PO 10-31 ("It worked when I pressed E, but this is a surprise for the user. You should just take it when I come
       // close to it"): authored weapon pickups are taken on approach, no E, click or standing still needed.
       const reach = pickup.reachM ?? (!pickup.interactTicks ? 0.6 : (pickup.surfaceY ?? 0) > 0 ? 2.2 : 1.5);

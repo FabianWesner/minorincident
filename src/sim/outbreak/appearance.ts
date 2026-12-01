@@ -15,7 +15,7 @@ export interface Appearance {
   /** Carried prop; cleared when dropped (startle or bite). */
   handProp: string | null;
   tier: SpeedTier;
-  /** E22: where this person came from (`bus`: the evacuees from the buses; two of them turn first). */
+  /** E22: where this person came from (`L3-bus`: the evacuees from the L3 buses; two of them turn first). */
   origin?: string;
   /** Dressed as an infected (never a living pedestrian): counts toward the infected accessory share. */
   bornInfected?: boolean;

@@ -12,7 +12,7 @@ export function fireTarget(target: EntitySnapshot): boolean {
 
 /** A friendly-fire source in Hard: the courier (melee, guns, explosives, fire — vehicle impacts excluded
  * by the PO), player-attributed hazards/chains, allied fighters (soldiers, officers, firefighters, armed
- * civilians and survivors) and scripted allied set pieces (the tank and helicopter). Infected never are. */
+ * civilians and survivors) and scripted allied set pieces (the L4 tank and helicopter). Infected never are. */
 export function friendlyCapable(source: EntitySnapshot | undefined | null): boolean {
   return (
     !!source &&

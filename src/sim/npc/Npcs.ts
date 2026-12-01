@@ -23,7 +23,7 @@ export class Npcs {
   /** Last walk-out search per follower: repeated only after the body moved or half a second passed (E18 sim budget). */
   private readonly escapes = new Map<number, { x: number; z: number; tick: number; cell: number; step?: Point }>();
   /** A failed route search is retried after a second, not every tick (l4-collapse-2: a soldier sent to a post behind a closed
-   * barricade ran a 1600-expansion A* per tick, 3 ms of every war tick). */
+   * barricade ran a 1600-expansion A* per tick, 3 ms of every L4 war tick). */
   private readonly unreachable = new Map<number, { x: number; z: number; until: number }>();
   /** First tick of a companion's current run of failed route searches. */
   private readonly routeless = new Map<number, number>();
@@ -69,7 +69,7 @@ export class Npcs {
             c.contactYield = { ...side, until: this.world.tick + 90 };
             break search;
           }
-        // Wedged in a pocket with no clear spot (storefront, f7/c2 traces):
+        // Wedged in a pocket with no clear spot (L5 storefront, f7/c2 traces):
         // let the held body walk past the dog rather than lock both for good.
         if (!c.contactYield) c.letPass = { id: blocker.id, until: this.world.tick + 120 };
       }
@@ -115,7 +115,7 @@ export class Npcs {
         speed = Math.min(speed, leaderSpeed + catchUp);
     }
     const survivor = e.civilian?.survivor;
-    // R12 remains disabled for its authored queue and encounter lanes stay exact.
+    // R12 remains disabled for L7: its authored queue and encounter lanes stay exact.
     if (this.world.rules.followers.groupNature && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
       // A resting follower sets off a personal beat after it is asked to.
       if (this.reacting(e, target, stop)) return true;
@@ -193,7 +193,7 @@ export class Npcs {
       this.waypoint.z = step?.z ?? nav.z(escape);
     } else if (flowNext >= 0 && flowNext !== cell) {
       // Reuse the shared reverse field rather than starving a long per-officer A* search.
-      // The routed speed cap (4 × waypoint distance) held a far corgi on the adjacent half-metre cell to ~2 m/s,
+      // The routed speed cap (4 × waypoint distance) held a far L3 corgi on the adjacent half-metre cell to ~2 m/s,
       // so it crawled 40 m to the army boom while the evacuation waited for it. Look further along the same field.
       const step =
         e.companion && (routes === 'companion-and-squad' || followers.companionFlowWaypoint)
@@ -219,14 +219,14 @@ export class Npcs {
       if (failed && tick < failed.until && Math.abs(failed.x - target.x) + Math.abs(failed.z - target.z) < 0.25) return false;
       // Reserve the full body around posts when the actual goal has that room.
       // A goal beside a bench/wall needs the narrow approach, rather than a
-      // wider nearest-cell goal on the other side. A follower keeps its shared field's clearance.
+      // wider nearest-cell goal on the other side. L3 keeps its shared field's clearance.
       const wide = footprint + 0.4;
       const routeRadius = e.companion && !routeFollower && nav.clear(target.x, target.z, wide, true) ? wide : footprint;
       if (
         !nav.steer(e.transform, target, path, routeRadius, this.waypoint, budget) &&
         (routeRadius === footprint || !nav.steer(e.transform, target, path, footprint, this.waypoint, budget))
       ) {
-        // A corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
+        // An L3 corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
         // cut off from the street (the wreck's baked box closes the lane the courier and dog physically fit through).
         // Every route search from that pocket fails, so it stood there for the rest of the level and the army boom waited
         // for it forever. After 2 s without any route, body-swept movement toward the courier's own trail slides it back
@@ -272,7 +272,7 @@ export class Npcs {
   private sway(e: EntitySnapshot, target: Point, nav: NavGrid): Point {
     const v = this.world.entities.get(1)?.survivor?.velocity,
       speed = v ? Math.hypot(v.x, v.z) : 0;
-    // Calm already includes slot wander in its bounded tracking velocity.
+    // Calm L5 already includes slot wander in its bounded tracking velocity.
     const followers = this.world.rules.followers;
     if (!v || speed <= 0.8 || (followers.briskSkipsSway && e.civilian?.survivor?.briskAt === this.world.tick)) return target;
     const offset = swayOffset(e.id, this.world.tick, followers.swayM);
@@ -290,7 +290,7 @@ export class Npcs {
       z = e.transform.z;
     // At its catch-up pace the ordinary crowd response carries the dog several
     // metres beyond a corner before it can turn back toward the courier.
-    // Calm personal-space corrections already track her swept step; motor
+    // Calm L3 personal-space corrections already track her swept step; motor
     // lag must not let the accelerating courier overtake that correction.
     moveAgent(
       e,
@@ -420,7 +420,7 @@ export class Npcs {
     this.civilians.restore();
     this.civilians.outbreak?.restore(delta);
   }
-  /** Stop density maintenance (owns its population through the outbreak layer). */
+  /** Stop density maintenance (L1 v2 owns its population through the outbreak layer). */
   setAmbient(count: number): void {
     this.ambientTarget = count;
   }
@@ -440,7 +440,7 @@ export class Npcs {
   }
   private density(): void {
     if (!this.ambientTarget || this.world.tick % 60 !== 0) return;
-    // Fractional low-tier targets (e.g. 3.6) alternate counts over ten seconds, preserving the average.
+    // Fractional low-tier targets (e.g. L5=3.6) alternate counts over ten seconds, preserving the average.
     const floor = Math.floor(this.ambientTarget),
       fraction = this.ambientTarget - floor;
     const desired = floor + Number(fraction > 0 && this.world.tick % 600 >= Math.round((1 - fraction) * 600));

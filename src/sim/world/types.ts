@@ -57,9 +57,9 @@ export interface EntitySnapshot {
   /** E07 consumes this temporary noise target in preference to the player. */
   /** A newborn is rendered in its collapse/rise pose and cannot act until this timer ends. */
   infectionRise?: { started: number; until: number };
-  /** Identity of a pedestrian, kept through infection (same model, tint, accessories; section 5.7). */
+  /** L1 v2 identity of a pedestrian, kept through infection (same model, tint, accessories; section 5.7). */
   appearance?: import('../outbreak/appearance').Appearance;
-  /** Transformation of a bitten pedestrian (0 to 1); removed when the same entity rises infected. */
+  /** L1 v2 transformation of a bitten pedestrian (0 to 1); removed when the same entity rises infected. */
   infection?: import('../outbreak/types').InfectionState;
   noiseTarget?: { id: number; until: number };
   pickup?:
@@ -67,7 +67,7 @@ export interface EntitySnapshot {
     | {
         actionId: string;
         armed: boolean;
-        /** Existing street firearms belong to the group, not the courier loadout. */ survivorOnly?: boolean;
+        /** Existing L5 street firearms belong to the group, not the courier loadout. */ survivorOnly?: boolean;
         dropped?: boolean;
         /** Authored shelf top in world metres; absent means the drawn ground. */ surfaceY?: number;
         retain?: boolean;
@@ -81,7 +81,7 @@ export interface EntitySnapshot {
   emerging?: boolean;
   /** Infected currently clinging to this vehicle entity. */
   attachedTo?: number;
-  /** Scripted story actor (depot clerk): contact admission ignores this one body (the locked courier) while the beat runs. */
+  /** Scripted story actor (L1 depot clerk): contact admission ignores this one body (the locked courier) while the beat runs. */
   contactExempt?: number;
   /** Scripted story actor walking a building door route: the straight lane in front of the door (door plane `x/z`,
    * outward `ox/oz`, half width, outward length) where door seals/porch colliders neither hide nor push him. */
@@ -89,12 +89,12 @@ export interface EntitySnapshot {
   /** Retaliation HP cost for vehicle ramming; supplied by infected definitions. */
   ramDamage?: number;
   vehicle?: import('../vehicles/Vehicles').VehicleState;
-  /** V2: the courier bicycle (entity) and the id of the bicycle the player is riding (player entity). */
+  /** L1 v2: the courier bicycle (entity) and the id of the bicycle the player is riding (player entity). */
   bicycle?: import('../vehicles/Bicycle').BicycleState;
   riding?: number;
   /** Survivor inside or crossing a transport doorway; independent of infected clingers. */
   passengerOf?: number;
-  /** Interactive toys (dumpster, car alarm, car wash); gates use `interactable`. */
+  /** L1 v2 interactive toys (dumpster, car alarm, car wash); gates use `interactable`. */
   toy?: import('../interact/Toys').ToyState;
   survivor?: SurvivorState;
   weapons?: import('../combat/Loadout').LoadoutState;
@@ -106,11 +106,11 @@ export interface EntitySnapshot {
     attacking: boolean;
     damageMultiplier: number;
     statuses: import('../combat/Status').StatusState[];
-    /** Riot shield: fixed-step frontal-fire strain and its 1.5 s open window. */
+    /** L4 riot shield: fixed-step frontal-fire strain and its 1.5 s open window. */
     shieldStress?: number;
     shieldBrokenAt?: number;
     shieldBrokenUntil?: number;
-    /** Scale of the damage taken from anyone but the courier (Alphas against the army); absent = 1. */
+    /** Scale of the damage taken from anyone but the courier (L4 Alphas against the army, PO 10-13); absent = 1. */
     allyResist?: number;
     /** Authored reaction intent and swept knockback endpoints; presentation only. */
     reaction?: {
@@ -233,7 +233,7 @@ export type GameEvent =
       after: number;
     }
   | { tick: number; type: 'vehicle.infected-hit'; sourceId: number; targetId: number; position: Transform; runOver: boolean }
-  /** Floor policy: one event per cumulative damage stage (1 = 75%, 2 = 50%, 3 = 25%, 4 = 0%), never replayed on load. */
+  /** L9 floor policy: one event per cumulative damage stage (1 = 75%, 2 = 50%, 3 = 25%, 4 = 0%), never replayed on load. */
   | { tick: number; type: 'vehicle.damage-stage'; sourceId: number; stage: number }
   | { tick: number; type: 'vehicle.attack-windup'; sourceId: number; targetId: number; attackId: number; hitAt: number }
   | { tick: number; type: 'vehicle.obstacle-broken'; targetId: number }
@@ -242,7 +242,7 @@ export type GameEvent =
       type: 'vehicle.entered' | 'vehicle.exited' | 'vehicle.grabbed' | 'vehicle.shaken';
       sourceId: number;
       targetId: number;
-      /** E20: absent = driver (E09); the fire truck seats the player as a passenger. */ role?: 'driver' | 'passenger';
+      /** E20: absent = driver (E09); the L2 fire truck seats the player as a passenger. */ role?: 'driver' | 'passenger';
     }
   | { tick: number; type: 'vehicle.smoking' | 'vehicle.burning' | 'vehicle.exploded' | 'vehicle.recovering'; sourceId: number }
   | { tick: number; type: 'mounted-gun.mounted'; sourceId: number; heat: number }

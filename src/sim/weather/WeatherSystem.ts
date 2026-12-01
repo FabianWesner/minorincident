@@ -143,7 +143,7 @@ export class WeatherSystem {
     // Ash continues drifting as dusk fog rolls in.
     if (to.flakes && this.kind === 'fog') this.ash = 1;
     // Six scalar blends retain live transitions without allocating two modifier
-    // objects and a key array on every tick of the persistent weather.
+    // objects and a key array on every tick of the persistent L7 weather.
     this.modifiers.noiseRadius = mix(from.rain ? 0.8 : 1, to.rain ? 0.8 : 1);
     this.modifiers.fireDuration = mix(from.rain ? 0.6 : 1, to.rain ? 0.6 : 1);
     this.modifiers.fireSpread = mix(from.rain ? 0.6 : from.wind > 0.3 ? 1.4 : 1, to.rain ? 0.6 : to.wind > 0.3 ? 1.4 : 1);

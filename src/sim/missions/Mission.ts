@@ -392,15 +392,15 @@ export class Mission {
   private result(): void {
     this.state.phase = 'result';
     this.state.stats.time = (this.world.tick - this.startTick) / 60;
-    // The route timing includes its playable epilogue; title and credits have their own presentation clock.
+    // The L10 route timing includes its playable epilogue; title and credits have their own presentation clock.
     if (this.state.epilogue && this.state.cureFront)
       this.state.stats.time -= Math.max(0, this.state.cureFront.elapsed - this.state.counters['epilogue-ticks']) / 60;
-    // Before the stats are cloned: a level result may write them (sets stats.rescued).
+    // Before the stats are cloned: a level result may write them (L5 sets stats.rescued).
     const extra = this.controller?.result?.();
     this.state.result = { ...structuredClone(this.state.stats), ...extra };
     this.controller?.end?.();
     this.emit({ type: 'level.completed', id: this.def.id, result: this.state.result });
-    // E20/E21: no caption card or reward screen after these levels; the campaign continues straight into the next level.
+    // E20/E21: no caption card or reward screen after L2 and L3; the campaign continues straight into the next level.
     if (this.controller?.autoContinue || this.state.epilogue) this.continue();
   }
   continue(): void {
@@ -419,7 +419,7 @@ export class Mission {
   }
   private event(event: GameEvent): void {
     if (event.type === 'player.respawned') {
-      // Some levels keep the live world on a death (war/collapse); the others restore their last checkpoint snapshot.
+      // Some levels keep the live world on a death (L1, L4 war/collapse); the others restore their last checkpoint snapshot.
       // Shared Respawn then places the courier at that checkpoint and clears its immediate threats.
       if (this.state.phase === 'playing') {
         const cp = this.world.entities.get(1)!.survivor!.checkpoint,
@@ -779,7 +779,7 @@ export class Mission {
       if (this.state.phase === 'cinematic')
         for (let frame = 0; frame < 30; frame++) this.advanceCinematic({ ...this.world.inputFrame, interact: true });
       if (this.state.phase !== 'playing') break;
-      // A scripted gap without an objective (before the infected exit) is fast-forwarded to reach the checkpoint.
+      // A scripted gap without an objective (L1 before the infected exit) is fast-forwarded to reach the checkpoint.
       if (
         this.controller?.fastForwardGap &&
         !this.def.steps.some(s => this.state.steps[s.id].status === 'active') &&
@@ -914,7 +914,7 @@ export class Mission {
         checkpoint.combatSequence ?? 0,
         ...(entities.find(e => e.infected?.pursuit)?.infected?.megaRocketIds ?? []),
       );
-      // A rack grown past the campaign size (rocket: five right-hand weapons) must fit when the retry record is applied to a fresh load (Continue).
+      // A rack grown past the campaign size (L7 rocket: five right-hand weapons) must fit when the retry record is applied to a fresh load (Continue).
       this.world.combat.rackCapacity = Math.max(this.world.combat.rackCapacity, saved.LEFT.rack.length, saved.RIGHT.rack.length);
       this.world.combat.setLoadout(
         saved.LEFT.rack.map(s => s.id),

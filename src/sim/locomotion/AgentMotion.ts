@@ -36,7 +36,7 @@ export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<type
     const leader = world.entities.get(1);
     return leader && Math.hypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) > 0.2 ? followerTracking : undefined;
   }
-  // Moving loose slots need the same response as catch-up and boarding.
+  // L8's moving loose slots need the same response as catch-up and boarding.
   // Arrival heals the roster, so carried injury/temperament must not dilute that response.
   if (s.briskAt === world.tick || policy === 'always') return followerTracking;
   return { ...motionLimits, acceleration: motionLimits.acceleration * responseScale(e, rules.temperament) };
@@ -94,7 +94,7 @@ export function moveAgent(
   e.transform.yaw = faceMotion(state, e.transform.yaw, actualX, actualZ);
   if (e.companion) Object.assign((e.companion.velocity ??= { x: 0, z: 0 }), { x: actualX, z: actualZ });
 }
-/** Scripted story walks (hand-overs) cross shop steps without the crowd foot solver's ground probe: support the body
+/** Scripted story walks (L1 hand-overs) cross shop steps without the crowd foot solver's ground probe: support the body
  * on the highest ground under either foot (0.22 m fore and aft), so the trailing foot never sinks into the step edge. */
 function stepSupport(world: SimWorld, e: EntitySnapshot): number {
   const d = world.districts!,
@@ -285,7 +285,7 @@ export function installAgentMotion(world: SimWorld): void {
           world.tick >= (a.reloadUntil ?? 0) &&
           Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <=
             (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
-        // Retreating squad aims continuously while its feet follow the courier.
+        // L3's retreating squad aims continuously while its feet follow the courier.
         if (aiming && world.rules.squad.aimsWhileFollowing && a!.follow) continue;
         if (aiming && world.tick >= (a!.aimMoveRestUntil ?? 0)) {
           a!.aimMoveAt ??= world.tick;
@@ -319,7 +319,7 @@ export function installAgentMotion(world: SimWorld): void {
             blocker = world.solids.blockingBody(e.id);
           // Either half of the pair can be rejected: a stationary corgi can also
           // seal a follower's route. Let just the companion yield to break symmetry
-          // (storefront: a dog standing on a follower's only waypoint locked both for good).
+          // (L5 storefront: a dog standing on a follower's only waypoint locked both for good).
           if (
             world.rules.companion.contactYield &&
             response?.updatedAt === world.tick &&
@@ -350,7 +350,7 @@ export function installAgentMotion(world: SimWorld): void {
             response.vz = dz / FIXED_DT;
             response.ax = response.az = 0;
           }
-          // Boarders are repositioned with the APC before this resolved-motion
+          // L9 boarders are repositioned with the APC before this resolved-motion
           // pass. Their roots travel with the hull, so suppressing their render
           // motion left a stationary attack pose sliding along the vehicle.
           // A hidden passenger can be placed at an exit in this tick. That
@@ -401,7 +401,7 @@ export function installAgentMotion(world: SimWorld): void {
 }
 
 /** Bodies the companion steps aside for when its body holds them: the courier and her human followers. */
-/** A companion whose spacing ring (0.9 m outside the Metro queue) touches this stalled body. */
+/** A companion whose spacing ring (0.9 m outside the L5 Metro queue) touches this stalled body. */
 function heldBySpacing(world: SimWorld, e: EntitySnapshot): EntitySnapshot | undefined {
   for (const o of world.entities.iterate())
     if (

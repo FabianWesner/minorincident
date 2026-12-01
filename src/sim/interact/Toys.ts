@@ -86,7 +86,7 @@ const aabb = (x: number, z: number, hx: number, hz: number): LosShape => ({
   max: { x: x + hx, z: z + hz },
 });
 /**
- * Interactive toys (spec 5.11), placed from the D-GROVE anchors. Each toy is an `Interactables` device (so the existing
+ * L1 v2 interactive toys (spec 5.11), placed from the D-GROVE anchors. Each toy is an `Interactables` device (so the existing
  * prompt, instant `E` / stand-to-interact flow and the removable collider/nav occupancy are reused) plus derived state.
  */
 export class Toys {

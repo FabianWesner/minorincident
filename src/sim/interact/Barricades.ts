@@ -22,7 +22,7 @@ export interface BarricadeSlot {
   sandbag?: boolean;
   /** Army/destructible cover can break without exposing a player rebuild interaction. */
   playerBuildable?: boolean;
-  /** Share of their damage that attackers other than the Alpha deal to this slot (military wall: the horde scratches, an Alpha tears it down). */
+  /** Share of their damage that attackers other than the Alpha deal to this slot (L4 military wall: the horde scratches, an Alpha tears it down). */
   hordeShare?: number;
 }
 /** Serialized on the slot entity: checkpoints preserve HP, coverage and participating prop IDs. */
@@ -154,7 +154,7 @@ export class Barricades {
   private wall(e: EntitySnapshot): CoverWall {
     const s = e.barricade!.slot,
       depth = s.depth ?? 0.7;
-    // The night exit is authored on the raised Northgate landing. Its gate
+    // The L6 night exit is authored on the raised Northgate landing. Its gate
     // leaf is drawn at the entity's elevated pose, so its physical slab must
     // occupy that same vertical band instead of sealing only ground level.
     const y = s.id === 'l6-night-exit' ? e.transform.y : s.height / 2;
@@ -421,7 +421,7 @@ export class Barricades {
       if (attack) return e;
     }
   }
-  /** Fixed tick vault over low sandbags and military wire; crawlers and Alphas keep attacking. */
+  /** Fixed tick vault over low sandbags and L4 military wire; crawlers and Alphas keep attacking. */
   vault(attacker: EntitySnapshot, target?: EntitySnapshot): boolean {
     const brain = attacker.infected!;
     // A nail fixes the body in place even if it lands during a vault. Pause

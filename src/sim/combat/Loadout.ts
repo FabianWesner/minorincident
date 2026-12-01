@@ -71,7 +71,7 @@ export class Loadout {
       }),
     );
     // Innate fists have no carried rack slot. The sentinel preserves campaign
-    // arsenal/checkpoint invariants at the unarmed crash start.
+    // arsenal/checkpoint invariants at the unarmed L10 crash start.
     if (!seen.has('weapon.fists') && !entries.some(entry => this.definition(entry.id).category === 'melee'))
       entries.push({ side: 'LEFT', index: -1, id: 'weapon.fists' });
     else if (entries.some(entry => entry.id !== 'weapon.fists' && this.definition(entry.id).category === 'melee')) {

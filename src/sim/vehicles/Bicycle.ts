@@ -16,7 +16,7 @@ export interface BicycleState {
   mounted: boolean;
   heading: number;
   speed: number;
-  /** Motorbike reuses bicycle contacts and mount rules with independent handling. */
+  /** L10 motorbike reuses bicycle contacts and mount rules with independent handling. */
   motorbike?: boolean;
   previousWeaponSelection?: { selectedSide: 'LEFT' | 'RIGHT'; left: number; right: number };
   /** Pedal crank phase and handlebar angle for the view; both derived, never read by the sim. */
@@ -58,7 +58,7 @@ const inPolygon = (p: Vec2, poly: readonly Vec2[]): boolean => {
   return inside;
 };
 /**
- * Courier bicycle (spec 5.10). The rider is the normal survivor capsule: the bicycle only steers the movement intent
+ * L1 v2 courier bicycle (spec 5.10). The rider is the normal survivor capsule: the bicycle only steers the movement intent
  * (heading with a bounded turn radius, 0 to 7 m/s in 1.5 s) and raises the controller speed scale, so walls, props and
  * crowds collide exactly like on foot. It deals no damage; touching an infected stops it and dismounts the rider.
  */
@@ -123,7 +123,7 @@ export class Bicycle {
     this.postPhysics();
     return e.id;
   }
-  /** Creates the reusable motorbike using the bicycle's persistent ride/contact state. */
+  /** Creates the reusable L10 motorbike using the bicycle's persistent ride/contact state. */
   spawnMotorbike(pos: Vec2, heading = 0): number {
     const id = this.spawn(pos, heading, false, true),
       e = this.world.entities.get(id)!;
@@ -443,7 +443,7 @@ export class Bicycle {
     this.lean(b, turnRate);
     if (want > 0) b.pedal += b.speed * FIXED_DT * 1.8; // cadence follows speed; freewheeling while coasting
     const m = b.speed / maxSpeed;
-    // The bicycle disables attacks; the motorcycle permits only a carried handgun.
+    // The bicycle disables attacks; the L10 motorcycle permits only a carried handgun.
     const off = { down: false, held: false, up: false };
     const weapon = player.weapons;
     const handgunSide =
@@ -649,7 +649,7 @@ export class Bicycle {
   }
   /**
    * The spot is on the rider's side of every solid: no wall, fence or prop between her and it. A clear, level frame
-   * alone is not enough; a ring search 3 m out from the gravel strip south of the fire station found free grass
+   * alone is not enough; a ring search 3 m out from the gravel strip south of the L1 fire station found free grass
    * behind the 0.27 m privacy fence (PO 10-22: "the bike is now on the other side of the fence").
    */
   private reachable(px: number, pz: number, x: number, z: number, includeBodies = false): boolean {
@@ -712,7 +712,7 @@ export class Bicycle {
   /**
    * A frame parked in a gate or doorway blocks the 0.5 m nav grid for the rider navigation route (a 3 m fence gap minus the
    * frame and the capsule clearance leaves only a diagonal squeeze the grid's 4-neighbour routes cannot use), so every far
-   * click from inside the yard routes to the fence and the courier walks back and forth (lab forecourt, 10-09).
+   * click from inside the yard routes to the fence and the courier walks back and forth (L1 lab forecourt, 10-09).
    * True when a no-bike zone the rider just left is routable from her without the frame but not with it.
    */
   private sealsNoBikeEntrance(spot: Vec2, heading: number, from: Vec2): boolean {

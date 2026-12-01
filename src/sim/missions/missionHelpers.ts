@@ -202,7 +202,7 @@ export function formationBack(slot: number): number {
 }
 
 /** Three-column follower formation behind the leader, loosened per slot into a
- * cluster of pairs. Scripted staging/travel passes false to retain authored targets. */
+ * cluster of pairs. Scripted L7 staging/travel passes false to retain authored targets. */
 export function formationSlot(leader: Point, heading: Point, slot: number, natural = true): Point {
   const loose = natural ? looseSlotOffset(slot) : { back: 0, side: 0 },
     back = formationBack(slot) + loose.back,

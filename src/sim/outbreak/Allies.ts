@@ -76,7 +76,7 @@ function gunHitChance(gun: AllyGun, distance: number): number {
   if (distance <= gun.nearM) return gun.hitNear;
   return gun.hitNear + (gun.hitFar - gun.hitNear) * Math.min(1, (distance - gun.nearM) / Math.max(1e-6, gun.rangeM - gun.nearM));
 }
-// A retreat order (`a.run`) can cross a whole district: the straggler route from the station to the relocated army
+// A retreat order (`a.run`) can cross a whole district: the L3 straggler route from the station to the relocated army
 // boom needs ~32k A* nodes, far beyond the 1600-node per-tick NPC budget. The route is cached once found.
 const runBudget = 48_000;
 
@@ -337,7 +337,7 @@ export function updateAlly(
         ? civicAllies.officer.rangeM + 4
         : ff.engageM;
     let target = c.state === 'grabbed' ? world.entities.get(c.attacker) : a.targetId ? world.entities.get(a.targetId) : undefined;
-    // A fresh breach cohort runs for the courier. Allies fire on it
+    // L4: a fresh breach cohort runs for the courier. Allies fire on it
     // only in close self-defence until it has made its first windup.
     const spared = (o: EntitySnapshot) =>
       (o.infected?.spearheadUntil ?? -1) > tick && dist(o.transform, e.transform) > spearheadSelfDefenceM;
@@ -750,7 +750,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
   if (d > f.maxM || (moving && d > f.minM) || spread) {
     // E08 shared NPC movement uses the same obstacle routing/steering as corgi and survivor escorts.
     // Slots trail the courier's facing, leaving her walking line clear even when she changes avenue.
-    // Armed retreat can aim behind while walking forward. Keep its
+    // L3's armed retreat can aim behind while walking forward. Keep its
     // formation behind the travel direction instead of swinging every slot
     // across the courier whenever she switches targets.
     const forward =
@@ -838,7 +838,7 @@ function playerSees(world: SimWorld, p: { x: number; z: number; y?: number }, in
   return director ? director.inPlayerView(p, allyViewM, inset) : true;
 }
 /** An ally the view rule binds: inside the player's sim-camera frame and within `allyViewM` of the courier. (A plain 22 m circle bound
- * nearly the whole camp around the quartermaster: 3 of 20 soldiers left 50 s after the turn; the frame keeps 17 at 84 s.) Without a
+ * nearly the whole L4 camp around the quartermaster: 3 of 20 soldiers left 50 s after the turn; the frame keeps 17 at 84 s.) Without a
  * camera volume (bare sim worlds) nobody is bound. */
 export function allyOnScreen(world: SimWorld, p: { x: number; z: number; y?: number }): boolean {
   const player = world.entities.get(1)?.transform;

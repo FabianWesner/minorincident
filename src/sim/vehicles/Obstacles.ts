@@ -13,7 +13,7 @@ interface Obstacle {
   halfZ: number;
   light: boolean;
   broken: boolean;
-  /** Thrown by a Thrower, no contact until it lands. */ airborne?: boolean;
+  /** Thrown by an L9 Thrower, no contact until it lands. */ airborne?: boolean;
 }
 /** Light obstacles have a fixed 24-body debris pool; heavy blockers remain Rapier geometry. */
 export class Obstacles {

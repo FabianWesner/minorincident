@@ -2,7 +2,7 @@ import { actorRadius } from '../world/SolidRegistry';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';
-/** Kinematic ambient lanes and convoy. Collision prediction uses braking distance, without Rapier cars. */
+/** Kinematic ambient lanes and L5 convoy. Collision prediction uses braking distance, without Rapier cars. */
 export class Traffic {
   private readonly target = { x: 0, z: 0 };
   private readonly cars: EntitySnapshot[] = [];

@@ -1,7 +1,7 @@
 import { deterministicAtan2, deterministicSin } from '../../core/deterministicMath';
 /**
  * r12-group (PO 11-08: "They move too parallel, there needs to be a bit more natural group movements"):
- * shared personality for every following survivor group. Everything here is a pure function of
+ * shared personality for every following survivor group (L5–L8). Everything here is a pure function of
  * entity id / slot and the sim tick, plus small serializable fields on SurvivorState, so seeds, replays
  * and checkpoints stay deterministic. Mission controllers keep their own targets, pace caps and boarding.
  *

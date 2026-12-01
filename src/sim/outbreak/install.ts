@@ -8,8 +8,8 @@ export interface L1OutbreakSetup {
   civilians?: number;
 }
 /**
- * Lane E entry point for on D-GROVE: installs combat/infected/NPC systems if the composition did not
- * (D-GROVE is not a campaign level id yet), attaches the outbreak layer and populates the morning.
+ * Lane E entry point for L1 v2 on D-GROVE: installs combat/infected/NPC systems if the composition did not
+ * (D-GROVE is not a campaign `L1..L6` id yet), attaches the outbreak layer and populates the morning.
  * High tier: 57 morning pedestrians plus the three scripted opening civilians (60 total), low tier: 50 plus those three
  * (53 total), within section 5.1's 50-60 census; the infected cap is 60 / 30 (section 5.9).
  */

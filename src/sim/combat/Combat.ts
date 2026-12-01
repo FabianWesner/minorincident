@@ -347,7 +347,7 @@ export class Combat {
     if (alive && target.health.current === 0 && def.category === 'melee') this.effects.noise(origin, def.noiseRadius, def.id);
     if (alive && target.faction === 'infected' && (amount || def.damage === 0) && def.status)
       this.status.apply(target, def.status, attack.sourceId, def.id, attack.id);
-    // No MG slow. Every suppression variant either raised threat flags or broke the contact routing test; the MG's job is pierce + volume of fire.
+    // Orchestrator 2026-11-20: no MG slow. Every suppression variant either raised L6 threat flags or broke the L4 contact routing test; the MG's job is pierce + volume of fire.
     if (
       alive &&
       amount > 0 &&

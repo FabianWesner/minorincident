@@ -14,7 +14,7 @@ function isLiveHuman(e: EntitySnapshot): boolean {
 }
 
 /**
- * Lane D implementation of the HumanTarget query (player + adult pedestrians + zoo animals; never the corgi, domestic pets, children,
+ * Lane D implementation of the L0 HumanTarget query (player + adult pedestrians + zoo animals; never the corgi, domestic pets, children,
  * escaped or turning people). Rebuilt at most once per tick; order is stable by id.
  */
 export class HumanTargets implements HumanTargetQuery {
