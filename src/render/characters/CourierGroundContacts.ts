@@ -74,7 +74,36 @@ export interface GaitStyle {
   /** Heel strike/toe-off roll gain; broad creature soles plant flat. */
   footRoll?: number;
 }
+/** Per-frame inputs and derived gait values shared by the update steps (one reused object per solver). */
+interface FrameState {
+  phase: number;
+  stride: number;
+  run: number;
+  weight: number;
+  speed: number;
+  dt: number;
+  style: GaitStyle | undefined;
+  s: number;
+  ground: number;
+  heading: number;
+  yawRate: number;
+  moving: boolean;
+  stopped: boolean;
+  stance: number;
+  reach: number;
+  heelOff: number;
+  heelStrike: number;
+  strikeWindow: number;
+  toe: number;
+  heel: number;
+  soleDepth: number;
+  /** Pelvis target and bounds (settlePelvis). */
+  height: number;
+  minimumHeight: number;
+  maximumHeight: number;
+}
 export class CourierGroundContacts {
+  private readonly frameState = {} as FrameState;
   private readonly feet: Foot[];
   private readonly origin = new Vector3();
   private readonly forward = new Vector3();
@@ -251,8 +280,32 @@ export class CourierGroundContacts {
     worldReady = false,
     travel?: { x: number; z: number },
   ): void {
-    const rig = this.rig;
     this.time += dt;
+    const c = this.beginFrame(phase, stride, run, weight, speed, dt, style, worldReady, travel);
+    this.catchUpPlants(c);
+    // A stop mid-swing finishes as a short timed step.
+    if (c.stopped) this.finishStoppedSwings(c);
+    this.releaseGait(c);
+    this.takeTimedSteps(c);
+    this.advanceFeet(c);
+    this.settlePelvis(c);
+    this.solveLegs(c);
+    this.liftSunkSoles(c);
+  }
+  /** Frame decomposition, heading, gait state and the per-frame gait constants. */
+  private beginFrame(
+    phase: number,
+    stride: number,
+    run: number,
+    weight: number,
+    speed: number,
+    dt: number,
+    style: GaitStyle | undefined,
+    worldReady: boolean,
+    travel: { x: number; z: number } | undefined,
+  ): FrameState {
+    const rig = this.rig,
+      c = this.frameState;
     if (!worldReady) rig.root.updateWorldMatrix(true, true);
     rig.root.matrixWorld.decompose(this.origin, this.frame, this.scale);
     if (this.scaleNode !== rig.root) this.scaleNode.matrixWorld.decompose(this.joint, this.footFrame, this.scale);
@@ -274,94 +327,124 @@ export class CourierGroundContacts {
     this.moving = moving;
     const stance = style?.stance ?? 0.52 - 0.25 * run,
       reach = (this.feet[0].a + this.feet[0].b) * s;
-    const legLength = (foot: Foot, knee: number): number => Math.sqrt(foot.a ** 2 + foot.b ** 2 + 2 * foot.a * foot.b * Math.cos(knee)) * s;
-    /** Knee flexion for a hip-to-ankle distance (world). */
-    const kneeOf = (foot: Foot, distance: number): number => {
-      const d = Math.min(distance / s, foot.a + foot.b);
-      return Math.PI - Math.acos(Math.max(-1, Math.min(1, (foot.a ** 2 + foot.b ** 2 - d * d) / (2 * foot.a * foot.b))));
-    };
-    const kneeNow = (foot: Foot): number =>
-      kneeOf(foot, this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld).distanceTo(foot.target));
-    // Swing knee peaks (chibi legs: a readable arc, not motion-capture clearance).
-    const drag = (foot: Foot): number => (style?.drag && this.feet.indexOf(foot) === style.dragFoot ? style.drag : 0);
-    const peakKnee = (gait: boolean, foot: Foot): number =>
-      (gait ? (68 + 17 * run) * (style?.knee ?? 1) * (1 - 0.55 * drag(foot)) : 50) * DEG;
+    Object.assign(c, { phase, stride, run, weight, speed, dt, style, s, ground, heading, yawRate, moving, stopped, stance, reach });
     // Heel-off/strike angles shrink at run: its stance lasts ~0.1 s, so the rolls would otherwise snap.
-    const heelOff = (24 - 8 * run) * DEG * alignment * (style?.footRoll ?? 1),
-      heelStrike = (10 - 4 * run) * DEG * alignment * (style?.footRoll ?? 1),
-      strikeWindow = stance * (0.18 + 0.22 * run);
-    const neutralOf = (foot: Foot, out: Vector3): Vector3 => {
-      out.set(foot.rest.x, 0, foot.rest.z).multiplyScalar(s).applyQuaternion(this.frame).add(this.origin);
-      out.y = ground;
-      return out;
+    c.heelOff = (24 - 8 * run) * DEG * alignment * (style?.footRoll ?? 1);
+    c.heelStrike = (10 - 4 * run) * DEG * alignment * (style?.footRoll ?? 1);
+    c.strikeWindow = stance * (0.18 + 0.22 * run);
+    c.toe = 0.085 * s;
+    c.heel = 0.05 * s;
+    c.soleDepth = this.sole * s;
+    return c;
+  }
+  private legLength(c: FrameState, foot: Foot, knee: number): number {
+    return Math.sqrt(foot.a ** 2 + foot.b ** 2 + 2 * foot.a * foot.b * Math.cos(knee)) * c.s;
+  }
+  /** Knee flexion for a hip-to-ankle distance (world). */
+  private kneeOf(c: FrameState, foot: Foot, distance: number): number {
+    const d = Math.min(distance / c.s, foot.a + foot.b);
+    return Math.PI - Math.acos(Math.max(-1, Math.min(1, (foot.a ** 2 + foot.b ** 2 - d * d) / (2 * foot.a * foot.b))));
+  }
+  private kneeNow(c: FrameState, foot: Foot): number {
+    return this.kneeOf(c, foot, this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld).distanceTo(foot.target));
+  }
+  private drag(c: FrameState, foot: Foot): number {
+    return c.style?.drag && this.feet.indexOf(foot) === c.style.dragFoot ? c.style.drag : 0;
+  }
+  /** Swing knee peaks (chibi legs: a readable arc, not motion-capture clearance). */
+  private peakKnee(c: FrameState, gait: boolean, foot: Foot): number {
+    return (gait ? (68 + 17 * c.run) * (c.style?.knee ?? 1) * (1 - 0.55 * this.drag(c, foot)) : 50) * DEG;
+  }
+  private neutralOf(c: FrameState, foot: Foot, out: Vector3): Vector3 {
+    out.set(foot.rest.x, 0, foot.rest.z).multiplyScalar(c.s).applyQuaternion(this.frame).add(this.origin);
+    out.y = c.ground;
+    return out;
+  }
+  /** Where the gait plants this foot at phase `p` (world). */
+  private gaitPlant(c: FrameState, foot: Foot, p: number, out: Vector3): Vector3 {
+    return this.neutralOf(c, foot, out).addScaledVector(this.forward, c.moving ? c.stride * (c.stance / 2 - Math.min(p, c.stance)) : 0);
+  }
+  private lock(c: FrameState, foot: Foot, yaw: number): void {
+    foot.locked = true;
+    foot.swing = undefined;
+    foot.planted.copy(foot.target);
+    foot.planted.y = c.ground;
+    foot.plantYaw = foot.yaw = yaw;
+  }
+  /** Ankle offset (foot frame) when the foot rests on its heel, pitched `phi` toes-up. */
+  private strikeDelta(c: FrameState, phi: number, out: Vector3): Vector3 {
+    const { heel, soleDepth } = c;
+    return out.set(
+      heel * Math.cos(phi) - soleDepth * Math.sin(phi) - heel,
+      heel * Math.sin(phi) + soleDepth * Math.cos(phi) - soleDepth,
+      0,
+    );
+  }
+  /** A timed (non-gait) step of `duration` seconds from where the foot is now. */
+  private step(c: FrameState, foot: Foot, duration: number): void {
+    foot.swing = {
+      from: foot.target.clone(),
+      fromYaw: foot.yaw,
+      fromPitch: foot.pitch,
+      offset: new Vector3(),
+      start: this.time,
+      duration,
+      gait: false,
+      u: 0,
+      knee0: this.kneeNow(c, foot),
+      dip: 0,
+      land: undefined,
+      releaseP: 0,
     };
-    /** Where the gait plants this foot at phase `p` (world). */
-    const gaitPlant = (foot: Foot, p: number, out: Vector3): Vector3 =>
-      neutralOf(foot, out).addScaledVector(this.forward, moving ? stride * (stance / 2 - Math.min(p, stance)) : 0);
-    const lock = (foot: Foot, yaw: number): void => {
-      foot.locked = true;
-      foot.swing = undefined;
-      foot.planted.copy(foot.target);
-      foot.planted.y = ground;
-      foot.plantYaw = foot.yaw = yaw;
-    };
+    foot.locked = false;
+    this.steps++;
+  }
+  /** Fresh contacts lock where they are; a plant the body has left behind catches up. */
+  private catchUpPlants(c: FrameState): void {
     for (const foot of this.feet) {
       // Fresh contacts (first frame, after riding/kicks, teleports): lock where the foot is now.
       if (foot.fresh) {
         foot.target.setFromMatrixPosition(foot.ik.end.matrixWorld);
         foot.pitch = 0;
-        lock(foot, heading + toeOut * foot.side);
+        this.lock(c, foot, c.heading + toeOut * foot.side);
         foot.fresh = false;
       }
       if (!foot.locked) continue;
-      this.delta.copy(foot.planted).sub(neutralOf(foot, this.neutral));
+      this.delta.copy(foot.planted).sub(this.neutralOf(c, foot, this.neutral));
       this.delta.y = 0;
-      if (this.delta.length() > reach * 1.1) {
+      if (this.delta.length() > c.reach * 1.1) {
         // Crowds never teleport a planted foot: it catches up with a quick step instead.
-        if (style?.maxSwing) {
-          foot.swing = {
-            from: foot.target.clone(),
-            fromYaw: foot.yaw,
-            fromPitch: foot.pitch,
-            offset: new Vector3(),
-            start: this.time,
-            duration: 0.12,
-            gait: false,
-            u: 0,
-            knee0: kneeNow(foot),
-            dip: 0,
-            land: undefined,
-            releaseP: 0,
-          };
-          foot.locked = false;
-          this.steps++;
-        } else {
+        if (c.style?.maxSwing) this.step(c, foot, 0.12);
+        else {
           foot.target.copy(this.neutral);
           foot.pitch = 0;
-          lock(foot, heading + toeOut * foot.side);
+          this.lock(c, foot, c.heading + toeOut * foot.side);
         }
       }
     }
-    // A stop mid-swing finishes as a short timed step.
-    if (stopped)
-      for (const foot of this.feet) {
-        if (!foot.swing?.gait) continue;
-        Object.assign(foot.swing, {
-          gait: false,
-          start: this.time,
-          duration: 0.15,
-          u: 0,
-          knee0: kneeNow(foot),
-          fromYaw: foot.yaw,
-          fromPitch: foot.pitch,
-          land: undefined,
-          releaseP: 0,
-        });
-        foot.swing.from.copy(foot.target);
-      }
-    // Gait release: a locked foot past its stance fraction swings (release offset keeps it continuous).
+  }
+  private finishStoppedSwings(c: FrameState): void {
+    for (const foot of this.feet) {
+      if (!foot.swing?.gait) continue;
+      Object.assign(foot.swing, {
+        gait: false,
+        start: this.time,
+        duration: 0.15,
+        u: 0,
+        knee0: this.kneeNow(c, foot),
+        fromYaw: foot.yaw,
+        fromPitch: foot.pitch,
+        land: undefined,
+        releaseP: 0,
+      });
+      foot.swing.from.copy(foot.target);
+    }
+  }
+  /** Gait release: a locked foot past its stance fraction swings (release offset keeps it continuous). */
+  private releaseGait(c: FrameState): void {
+    const { moving, stance, reach } = c;
     for (const [index, foot] of this.feet.entries()) {
-      const p = (phase + index * 0.5) % 1;
+      const p = (c.phase + index * 0.5) % 1;
       // Also release a foot the leg can no longer reach (first steps from standstill plant earlier than the cycle would).
       const stretched =
         moving &&
@@ -371,7 +454,7 @@ export class CourierGroundContacts {
       // A foot that landed early (maxSwing) waits for its next stance window instead of releasing again at once.
       if (foot.hold && (p <= stance || !moving)) foot.hold = false;
       if (moving && foot.locked && ((p > stance && !foot.hold) || stretched)) {
-        gaitPlant(foot, stance, this.landing);
+        this.gaitPlant(c, foot, stance, this.landing);
         foot.swing = {
           from: foot.target.clone(),
           fromYaw: foot.yaw,
@@ -381,7 +464,7 @@ export class CourierGroundContacts {
           duration: 0.12,
           gait: p <= 0.9,
           u: 0,
-          knee0: kneeNow(foot),
+          knee0: this.kneeNow(c, foot),
           dip: 0,
           land: undefined,
           releaseP: p,
@@ -389,277 +472,234 @@ export class CourierGroundContacts {
         foot.locked = false;
       }
     }
-    // Twist or drift beyond comfort: one timed step at a time (both feet airborne only in running flight).
+  }
+  /** Twist or drift beyond comfort: the locked foot that most needs a timed step (both feet airborne only in running flight). */
+  private stepCandidate(c: FrameState): Foot | undefined {
+    const { moving, run, s } = c;
     const anyAir = this.feet.some(f => !f.locked);
     let candidate: Foot | undefined,
       score = 0;
     for (const foot of this.feet) {
       if (!foot.locked) continue;
-      const twist = Math.abs(wrap(heading + toeOut * foot.side - foot.plantYaw));
-      this.delta.copy(foot.planted).sub(neutralOf(foot, this.neutral));
+      const twist = Math.abs(wrap(c.heading + toeOut * foot.side - foot.plantYaw));
+      this.delta.copy(foot.planted).sub(this.neutralOf(c, foot, this.neutral));
       this.delta.y = 0;
       const drift = this.delta.length() / s,
         limit = moving ? twistStepMoving : twistStep;
       if (!(twist > limit || (!moving && drift > 0.055 && this.time - this.lastLanding > 0.08))) continue;
       if (anyAir && twist < twistPivot && !(moving && run > 0.5)) continue;
       // Crowds at a run: the next gait swing (a few tenths of a second away) re-aims the foot; a timed step there trips over the stride.
-      if (style?.maxSwing && moving && (run > 0.5 || anyAir) && twist < twistPivot) continue;
-      const value = twist / limit + drift + (Math.sign(yawRate) === foot.side ? 0.1 : 0);
+      if (c.style?.maxSwing && moving && (run > 0.5 || anyAir) && twist < twistPivot) continue;
+      const value = twist / limit + drift + (Math.sign(c.yawRate) === foot.side ? 0.1 : 0);
       if (value > score) {
         score = value;
         candidate = foot;
       }
     }
-    const step = (foot: Foot, duration: number): void => {
-      foot.swing = {
-        from: foot.target.clone(),
-        fromYaw: foot.yaw,
-        fromPitch: foot.pitch,
-        offset: new Vector3(),
-        start: this.time,
-        duration,
-        gait: false,
-        u: 0,
-        knee0: kneeNow(foot),
-        dip: 0,
-        land: undefined,
-        releaseP: 0,
-      };
-      foot.locked = false;
-      this.steps++;
-    };
+    return candidate;
+  }
+  /** One timed step at a time, the roundhouse pivot's circling foot, and crowd hops past the pivot limit. */
+  private takeTimedSteps(c: FrameState): void {
+    let candidate = this.stepCandidate(c);
     if (candidate && this.pivot) candidate = undefined;
     if (this.pivot) {
       const trail = this.feet[1];
-      if (!trail.swing) step(trail, 0.2);
+      if (!trail.swing) this.step(c, trail, 0.2);
     } else if (this.pivoting) {
       // Spin over: the circling foot finishes as the second half of a short step onto its neutral plant.
       const swing = this.feet[1].swing;
       if (swing) Object.assign(swing, { gait: false, start: this.time - 0.1, duration: 0.2, from: this.feet[1].target.clone() });
     }
     this.pivoting = this.pivot;
-    if (candidate) step(candidate, moving ? 0.14 : 0.17);
+    if (candidate) this.step(c, candidate, c.moving ? 0.14 : 0.17);
     // Crowds never pivot a planted foot: past the pivot limit it hops onto the new heading (a quick step, even mid-stride).
-    if (!this.pivot && style?.maxSwing)
+    if (!this.pivot && c.style?.maxSwing)
       for (const foot of this.feet)
-        if (foot.locked && Math.abs(wrap(heading + toeOut * foot.side - foot.plantYaw)) > twistPivot) step(foot, 0.12);
-    const toe = 0.085 * s,
-      heel = 0.05 * s,
-      soleDepth = this.sole * s;
-    /** Ankle offset (foot frame) when the foot rests on its heel, pitched `phi` toes-up. */
-    const strikeDelta = (phi: number, out: Vector3): Vector3 =>
-      out.set(heel * Math.cos(phi) - soleDepth * Math.sin(phi) - heel, heel * Math.sin(phi) + soleDepth * Math.cos(phi) - soleDepth, 0);
+        if (foot.locked && Math.abs(wrap(c.heading + toeOut * foot.side - foot.plantYaw)) > twistPivot) this.step(c, foot, 0.12);
+  }
+  /** Swings advance (and land), planted feet hold and roll. */
+  private advanceFeet(c: FrameState): void {
     for (const [index, foot] of this.feet.entries()) {
-      const p = (phase + index * 0.5) % 1,
+      const p = (c.phase + index * 0.5) % 1,
         previous = foot.phase;
-      foot.phase = moving ? p : -1;
-      const landYaw = heading + toeOut * foot.side;
+      foot.phase = c.moving ? p : -1;
+      const landYaw = c.heading + toeOut * foot.side;
       if (this.pivot && foot.swing && foot === this.feet[1]) {
         // Mid-air, following its neutral spot round the body (u held at the knee-peak half of a step).
         const swing = foot.swing;
-        neutralOf(foot, foot.target);
+        this.neutralOf(c, foot, foot.target);
         swing.land = (swing.land ?? new Vector3()).copy(foot.target);
         foot.yaw = landYaw;
         foot.pitch = 0;
         swing.dip = 0;
         swing.u = 0.5;
-      } else if (foot.swing) {
-        const swing = foot.swing;
-        let u: number, landed: boolean;
-        // Standing steps lift first, then travel and yaw while the sole is clearly off the floor (a foot dragged or twisted
-        // within 1.2 cm of the floor is a slide); gait swings and crowd steps keep the full window.
-        const clear = !swing.gait && !moving && !style?.maxSwing,
-          stepFrom = clear ? 0.3 : 0.12,
-          stepSpan = clear ? 0.45 : 0.76;
-        if (swing.gait) {
-          landed = previous >= 0 && p < previous;
-          // Progress from the release phase: a stance fraction shifting under a walk/run blend must not stall the swing.
-          u = landed ? 1 : Math.max(0, (p - swing.releaseP) / (1 - swing.releaseP));
-          if (style?.maxSwing && !landed) {
-            // When crowd displacement releases both feet, finish the older
-            // swing promptly so one foot can support the next step.
-            const bothAir = this.feet.every(f => !f.locked && f.swing);
-            const older = bothAir && this.feet.every(f => !f.swing || swing.start <= f.swing.start);
-            const limit = older ? Math.min(style.maxSwing, 0.15) : style.maxSwing;
-            u = Math.max(u, (this.time - swing.start) / limit);
-            if (u >= 1) {
-              u = 1;
-              landed = true;
-              foot.hold = true;
-            }
-          }
-          // Land where the swing arrived (no touchdown jump); the stance holds that plant.
-          if (!landed) {
-            // Actor-space swing matching the stance velocity at toe-off and, when walking, at heel strike
-            // (the release offset fades out). Short legs cannot reach the body-space overshoot a fully
-            // matched running touchdown needs, so a run lands with part of the body speed instead.
-            const match = 1 - 0.5 * run * ease((u - 0.5) / 0.5);
-            const x = stride * (stance * (ease(u) - 0.5) - (1 - stance) * (2 * u * u * u - 3 * u * u + u) * match);
-            neutralOf(foot, foot.target)
-              .addScaledVector(this.forward, x)
-              .addScaledVector(swing.offset, 1 - ease(u));
-            if (style?.maxSwing) {
-              // Crowds: the last part of the swing approaches a fixed world landing point (Hermite from the current
-              // foot velocity to rest), so a turning or running body cannot carry the arriving foot along the ground.
-              if (!swing.approach && u >= 0.6) {
-                // Landing point: where the stance will plant this foot when its phase wraps, along the body's current turn.
-                // The swing ends at the phase wrap or at the swing time cap, whichever comes first.
-                const rate = dt > 0 && u > swing.u ? (u - swing.u) / dt : 0,
-                  left = Math.max(0, Math.min(((1 - p) * stride) / Math.max(speed, 0.05), style.maxSwing - (this.time - swing.start)));
-                const remain = speed * left,
-                  turn = Math.max(-1.2, Math.min(1.2, yawRate * left));
-                const to = new Vector3(foot.rest.x, 0, foot.rest.z)
-                  .multiplyScalar(s)
-                  .applyQuaternion(this.footFrame.setFromAxisAngle(this.up, turn).multiply(this.frame))
-                  .add(this.origin);
-                to.addScaledVector(this.landing.copy(this.forward).applyAxisAngle(this.up, turn / 2), remain).addScaledVector(
-                  this.landing.copy(this.forward).applyAxisAngle(this.up, turn),
-                  (stride * stance) / 2,
-                );
-                to.y = ground;
-                const v = swing.last && dt > 0 ? foot.target.clone().sub(swing.last).divideScalar(dt) : new Vector3();
-                v.y = 0;
-                v.clampLength(0, 6);
-                swing.approach = { from: foot.target.clone(), v, to, u0: u, T: Math.min(0.25, rate > 0 ? (1 - u) / rate : 0.1) };
-              }
-              const a = swing.approach;
-              if (a) {
-                const t = Math.min(1, (u - a.u0) / Math.max(1e-4, 1 - a.u0)),
-                  t2 = t * t,
-                  t3 = t2 * t,
-                  h00 = 2 * t3 - 3 * t2 + 1,
-                  h10 = t3 - 2 * t2 + t,
-                  h01 = 3 * t2 - 2 * t3;
-                foot.target.x = h00 * a.from.x + h10 * a.v.x * a.T + h01 * a.to.x;
-                foot.target.z = h00 * a.from.z + h10 * a.v.z * a.T + h01 * a.to.z;
-              }
-              (swing.last ??= new Vector3()).copy(foot.target);
-            }
-          }
-        } else {
-          u = Math.min(1, (this.time - swing.start) / swing.duration);
-          landed = u >= 1;
-          // Travel and yaw happen mid-step, once the foot is off the ground.
-          if (u < 0.5 || !swing.land) {
-            swing.land = gaitPlant(foot, p, swing.land ?? new Vector3());
-            // Crowds stepping while on the move aim where the body will be when the step lands.
-            if (style?.maxSwing && moving) swing.land.addScaledVector(this.forward, speed * (1 - u) * swing.duration);
-          }
-          foot.target.copy(swing.from).lerp(swing.land, ease((u - stepFrom) / stepSpan));
-        }
-        // Crowds latch the landing heading late in the swing, so a foot never yaws once it is down.
-        if (style?.maxSwing && u >= 0.7) swing.landYaw ??= landYaw;
-        foot.yaw = swing.fromYaw + wrap((swing.landYaw ?? landYaw) - swing.fromYaw) * ease((u - stepFrom) / stepSpan);
-        // Toes trail at toe-off, then the heel leads into contact.
-        const strikePitch = swing.gait || moving ? heelStrike : heelStrike * 0.5;
-        foot.pitch = u < 0.5 ? swing.fromPitch * (1 - ease(u / 0.5)) : strikePitch * ease((u - 0.5) / 0.35);
-        // A dragged foot keeps its toes down through the swing (the toe scrapes forward, no heel strike).
-        const dragged = swing.gait ? drag(foot) : 0;
-        if (dragged) foot.pitch += (-(18 * DEG) * Math.sin(Math.PI * u) - foot.pitch) * dragged;
-        // The lowest sole point rides the arc: a pitched foot needs its ankle raised.
-        // The lowest sole point must clear the ground: a pitched foot needs its ankle raised.
-        swing.dip = Math.max(
-          0,
-          foot.pitch < 0
-            ? toe * Math.sin(-foot.pitch) - soleDepth * (1 - Math.cos(foot.pitch))
-            : heel * Math.sin(foot.pitch) - soleDepth * (1 - Math.cos(foot.pitch)),
-        );
-        foot.target.y = ground + swing.dip;
-        swing.u = u;
-        if (landed) {
-          // The heel contact stays where the swing put it: the plant is that heel's flat-foot ankle.
-          if (foot.pitch > 0)
-            foot.target.sub(strikeDelta(foot.pitch, this.delta).applyQuaternion(this.footFrame.setFromAxisAngle(this.up, landYaw)));
-          // Plant on the yaw the foot arrived with (a fast turn keeps rotating during the last frames).
-          lock(foot, foot.yaw);
-          if (!moving) foot.pitch = 0;
-          this.lastLanding = this.time;
-        }
-      }
-      if (foot.locked) {
-        // Roundhouse: the planted lead foot turns with the body on the spot.
-        if (this.pivot) foot.plantYaw = landYaw;
-        // Hold the plant; only the pivot clamp lets a planted foot yaw (counted).
-        let twist = wrap(landYaw - foot.plantYaw);
-        if (Math.abs(twist) > twistPivot) {
-          foot.plantYaw += twist - Math.sign(twist) * twistPivot;
-          this.pivots++;
-          twist = Math.sign(twist) * twistPivot;
-        }
-        foot.yaw = foot.plantYaw;
-        foot.target.copy(foot.planted);
-        foot.pitch = 0;
-        if (moving && p <= stance) {
-          // Heel-to-toe roll: the heel strike settles flat, then the heel rises towards toe-off.
-          const roll = ease((p - stance * 0.55) / (stance * 0.45)),
-            strike = 1 - ease(p / strikeWindow);
-          foot.pitch = heelStrike * strike - heelOff * roll;
-          this.footFrame.setFromAxisAngle(this.up, foot.yaw);
-          if (roll > 0) {
-            // The ankle sits above and behind the toe contact; rotate it about the toe.
-            const theta = heelOff * roll;
-            this.delta
-              .set(
-                -toe * Math.cos(theta) + soleDepth * Math.sin(theta) + toe,
-                toe * Math.sin(theta) + soleDepth * Math.cos(theta) - soleDepth,
-                0,
-              )
-              .applyQuaternion(this.footFrame);
-            foot.target.add(this.delta);
-          } else if (strike > 0) foot.target.add(strikeDelta(heelStrike * strike, this.delta).applyQuaternion(this.footFrame));
-        }
+      } else if (foot.swing) this.advanceSwing(c, foot, foot.swing, p, previous, landYaw);
+      if (foot.locked) this.holdPlant(c, foot, p, landYaw);
+    }
+  }
+  private advanceSwing(c: FrameState, foot: Foot, swing: Swing, p: number, previous: number, landYaw: number): void {
+    const { moving, style, toe, heel, soleDepth, heelStrike } = c;
+    // Standing steps lift first, then travel and yaw while the sole is clearly off the floor (a foot dragged or twisted
+    // within 1.2 cm of the floor is a slide); gait swings and crowd steps keep the full window.
+    const clear = !swing.gait && !moving && !style?.maxSwing,
+      stepFrom = clear ? 0.3 : 0.12,
+      stepSpan = clear ? 0.45 : 0.76;
+    // Both progress functions return u = 1 exactly when the swing lands.
+    const u = swing.gait ? this.gaitSwing(c, foot, swing, p, previous) : this.timedSwing(c, foot, swing, p, stepFrom, stepSpan);
+    const landed = u >= 1;
+    // Crowds latch the landing heading late in the swing, so a foot never yaws once it is down.
+    if (style?.maxSwing && u >= 0.7) swing.landYaw ??= landYaw;
+    foot.yaw = swing.fromYaw + wrap((swing.landYaw ?? landYaw) - swing.fromYaw) * ease((u - stepFrom) / stepSpan);
+    // Toes trail at toe-off, then the heel leads into contact.
+    const strikePitch = swing.gait || moving ? heelStrike : heelStrike * 0.5;
+    foot.pitch = u < 0.5 ? swing.fromPitch * (1 - ease(u / 0.5)) : strikePitch * ease((u - 0.5) / 0.35);
+    // A dragged foot keeps its toes down through the swing (the toe scrapes forward, no heel strike).
+    const dragged = swing.gait ? this.drag(c, foot) : 0;
+    if (dragged) foot.pitch += (-(18 * DEG) * Math.sin(Math.PI * u) - foot.pitch) * dragged;
+    // The lowest sole point must clear the ground: a pitched foot needs its ankle raised.
+    swing.dip = Math.max(
+      0,
+      foot.pitch < 0
+        ? toe * Math.sin(-foot.pitch) - soleDepth * (1 - Math.cos(foot.pitch))
+        : heel * Math.sin(foot.pitch) - soleDepth * (1 - Math.cos(foot.pitch)),
+    );
+    foot.target.y = c.ground + swing.dip;
+    swing.u = u;
+    if (landed) {
+      // The heel contact stays where the swing put it: the plant is that heel's flat-foot ankle.
+      if (foot.pitch > 0)
+        foot.target.sub(this.strikeDelta(c, foot.pitch, this.delta).applyQuaternion(this.footFrame.setFromAxisAngle(this.up, landYaw)));
+      // Plant on the yaw the foot arrived with (a fast turn keeps rotating during the last frames).
+      this.lock(c, foot, foot.yaw);
+      if (!moving) foot.pitch = 0;
+      this.lastLanding = this.time;
+    }
+  }
+  /** Gait swing progress (1 = landed) and its body-space path. */
+  private gaitSwing(c: FrameState, foot: Foot, swing: Swing, p: number, previous: number): number {
+    const { style, run, stride, stance } = c;
+    let landed = previous >= 0 && p < previous;
+    // Progress from the release phase: a stance fraction shifting under a walk/run blend must not stall the swing.
+    let u = landed ? 1 : Math.max(0, (p - swing.releaseP) / (1 - swing.releaseP));
+    if (style?.maxSwing && !landed) {
+      // When crowd displacement releases both feet, finish the older
+      // swing promptly so one foot can support the next step.
+      const bothAir = this.feet.every(f => !f.locked && f.swing);
+      const older = bothAir && this.feet.every(f => !f.swing || swing.start <= f.swing.start);
+      const limit = older ? Math.min(style.maxSwing, 0.15) : style.maxSwing;
+      u = Math.max(u, (this.time - swing.start) / limit);
+      if (u >= 1) {
+        u = 1;
+        landed = true;
+        foot.hold = true;
       }
     }
-    // Pelvis: the highest height that keeps every supporting leg on a softly bent knee,
-    // lower through mid-stance so the body does not vault over the short legs, and
-    // already descending as a swing foot reaches for its heel strike.
-    const locked = this.feet.filter(f => f.locked);
-    let height = Infinity,
-      minimumHeight = -Infinity,
-      maximumHeight = Infinity;
-    for (const foot of this.feet) {
-      // Unequal thigh/shin lengths also impose an inner reach limit. A low
-      // pelvis can put a swing target inside that sphere: IK folds fully back
-      // and the travelling toe scrapes the floor instead of reaching its arc.
-      this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld);
-      const a = this.delta.setFromMatrixPosition(foot.ik.middle.matrixWorld).distanceTo(this.joint);
-      const b = this.neutral.setFromMatrixPosition(foot.ik.end.matrixWorld).distanceTo(this.delta);
-      const innerReach = Math.sqrt(Math.max(0, a * a + b * b + 2 * a * b * Math.cos(150 * DEG)));
-      const tx = foot.target.x - this.joint.x,
-        tz = foot.target.z - this.joint.z;
-      const hipOffset = this.joint.y - this.landing.setFromMatrixPosition(rig.hip.matrixWorld).y;
-      minimumHeight = Math.max(
-        minimumHeight,
-        foot.target.y + (foot.swing ? 0.02 * s : 0) + Math.sqrt(Math.max(0, innerReach * innerReach - tx * tx - tz * tz)) - hipOffset,
+    // Land where the swing arrived (no touchdown jump); the stance holds that plant.
+    if (!landed) {
+      // Actor-space swing matching the stance velocity at toe-off and, when walking, at heel strike
+      // (the release offset fades out). Short legs cannot reach the body-space overshoot a fully
+      // matched running touchdown needs, so a run lands with part of the body speed instead.
+      const match = 1 - 0.5 * run * ease((u - 0.5) / 0.5);
+      const x = stride * (stance * (ease(u) - 0.5) - (1 - stance) * (2 * u * u * u - 3 * u * u + u) * match);
+      this.neutralOf(c, foot, foot.target)
+        .addScaledVector(this.forward, x)
+        .addScaledVector(swing.offset, 1 - ease(u));
+      if (style?.maxSwing) this.crowdApproach(c, foot, swing, u, p, style.maxSwing);
+    }
+    return u;
+  }
+  /** Crowds: the last part of the swing approaches a fixed world landing point (Hermite from the current
+   * foot velocity to rest), so a turning or running body cannot carry the arriving foot along the ground. */
+  private crowdApproach(c: FrameState, foot: Foot, swing: Swing, u: number, p: number, maxSwing: number): void {
+    const { dt, s, speed, stride, stance } = c;
+    if (!swing.approach && u >= 0.6) {
+      // Landing point: where the stance will plant this foot when its phase wraps, along the body's current turn.
+      // The swing ends at the phase wrap or at the swing time cap, whichever comes first.
+      const rate = dt > 0 && u > swing.u ? (u - swing.u) / dt : 0,
+        left = Math.max(0, Math.min(((1 - p) * stride) / Math.max(speed, 0.05), maxSwing - (this.time - swing.start)));
+      const remain = speed * left,
+        turn = Math.max(-1.2, Math.min(1.2, c.yawRate * left));
+      const to = new Vector3(foot.rest.x, 0, foot.rest.z)
+        .multiplyScalar(s)
+        .applyQuaternion(this.footFrame.setFromAxisAngle(this.up, turn).multiply(this.frame))
+        .add(this.origin);
+      to.addScaledVector(this.landing.copy(this.forward).applyAxisAngle(this.up, turn / 2), remain).addScaledVector(
+        this.landing.copy(this.forward).applyAxisAngle(this.up, turn),
+        (stride * stance) / 2,
       );
-      const reaching = !foot.locked && foot.swing ? ease((foot.swing.u - 0.4) / 0.45) : 0;
-      if (!foot.locked && reaching <= 0) continue;
-      this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld);
-      // A swing foot is judged at its landing point (the body-space swing path overshoots before heel strike).
-      const point = foot.locked ? foot.target : gaitPlant(foot, 0, this.landing);
-      const dx = point.x - this.joint.x,
-        dz = point.z - this.joint.z,
-        offset = this.joint.y - this.delta.setFromMatrixPosition(rig.hip.matrixWorld).y;
-      const compression =
-        moving && foot.locked && foot.phase >= 0 && foot.phase <= stance ? Math.sin((Math.PI * foot.phase) / stance) ** 2 : 0;
-      const supportKnee = (foot.locked ? 14 + 15 * run + (16 + 10 * run) * compression : 22) * DEG;
-      // A foot beyond the leg's horizontal reach (a plant left behind by a sprint) must not pull the pelvis to the floor: cap its pull at a deep crouch.
-      const reachable = legLength(foot, supportKnee),
-        horizontalSq = Math.min(dx * dx + dz * dz, (reachable * 0.75) ** 2);
-      const desired = foot.target.y + Math.sqrt(Math.max(0.001, reachable ** 2 - horizontalSq)) - offset;
-      if (foot.locked) {
-        height = Math.min(height, desired);
-        if (!moving)
-          minimumHeight = Math.max(
-            minimumHeight,
-            foot.target.y + Math.sqrt(Math.max(0.001, legLength(foot, 50 * DEG) ** 2 - dx * dx - dz * dz)) - offset,
-          );
-        maximumHeight = Math.min(
-          maximumHeight,
-          foot.target.y + Math.sqrt(Math.max(0.001, legLength(foot, (14 + 10 * run) * DEG) ** 2 - dx * dx - dz * dz)) - offset,
-        );
-      } else height = Math.min(height, desired + (1 - reaching) * 0.12);
+      to.y = c.ground;
+      const v = swing.last && dt > 0 ? foot.target.clone().sub(swing.last).divideScalar(dt) : new Vector3();
+      v.y = 0;
+      v.clampLength(0, 6);
+      swing.approach = { from: foot.target.clone(), v, to, u0: u, T: Math.min(0.25, rate > 0 ? (1 - u) / rate : 0.1) };
     }
+    const a = swing.approach;
+    if (a) {
+      const t = Math.min(1, (u - a.u0) / Math.max(1e-4, 1 - a.u0)),
+        t2 = t * t,
+        t3 = t2 * t,
+        h00 = 2 * t3 - 3 * t2 + 1,
+        h10 = t3 - 2 * t2 + t,
+        h01 = 3 * t2 - 2 * t3;
+      foot.target.x = h00 * a.from.x + h10 * a.v.x * a.T + h01 * a.to.x;
+      foot.target.z = h00 * a.from.z + h10 * a.v.z * a.T + h01 * a.to.z;
+    }
+    (swing.last ??= new Vector3()).copy(foot.target);
+  }
+  /** Timed step progress (1 = landed): travel and yaw happen mid-step, once the foot is off the ground. */
+  private timedSwing(c: FrameState, foot: Foot, swing: Swing, p: number, stepFrom: number, stepSpan: number): number {
+    const u = Math.min(1, (this.time - swing.start) / swing.duration);
+    if (u < 0.5 || !swing.land) {
+      swing.land = this.gaitPlant(c, foot, p, swing.land ?? new Vector3());
+      // Crowds stepping while on the move aim where the body will be when the step lands.
+      if (c.style?.maxSwing && c.moving) swing.land.addScaledVector(this.forward, c.speed * (1 - u) * swing.duration);
+    }
+    foot.target.copy(swing.from).lerp(swing.land, ease((u - stepFrom) / stepSpan));
+    return u;
+  }
+  /** Hold the plant; only the pivot clamp lets a planted foot yaw (counted). Stance feet roll heel to toe. */
+  private holdPlant(c: FrameState, foot: Foot, p: number, landYaw: number): void {
+    const { stance, toe, soleDepth, heelOff, heelStrike } = c;
+    // Roundhouse: the planted lead foot turns with the body on the spot.
+    if (this.pivot) foot.plantYaw = landYaw;
+    let twist = wrap(landYaw - foot.plantYaw);
+    if (Math.abs(twist) > twistPivot) {
+      foot.plantYaw += twist - Math.sign(twist) * twistPivot;
+      this.pivots++;
+      twist = Math.sign(twist) * twistPivot;
+    }
+    foot.yaw = foot.plantYaw;
+    foot.target.copy(foot.planted);
+    foot.pitch = 0;
+    if (c.moving && p <= stance) {
+      // Heel-to-toe roll: the heel strike settles flat, then the heel rises towards toe-off.
+      const roll = ease((p - stance * 0.55) / (stance * 0.45)),
+        strike = 1 - ease(p / c.strikeWindow);
+      foot.pitch = heelStrike * strike - heelOff * roll;
+      this.footFrame.setFromAxisAngle(this.up, foot.yaw);
+      if (roll > 0) {
+        // The ankle sits above and behind the toe contact; rotate it about the toe.
+        const theta = heelOff * roll;
+        this.delta
+          .set(
+            -toe * Math.cos(theta) + soleDepth * Math.sin(theta) + toe,
+            toe * Math.sin(theta) + soleDepth * Math.cos(theta) - soleDepth,
+            0,
+          )
+          .applyQuaternion(this.footFrame);
+        foot.target.add(this.delta);
+      } else if (strike > 0) foot.target.add(this.strikeDelta(c, heelStrike * strike, this.delta).applyQuaternion(this.footFrame));
+    }
+  }
+  /** Pelvis: the highest height that keeps every supporting leg on a softly bent knee,
+   * lower through mid-stance so the body does not vault over the short legs, and
+   * already descending as a swing foot reaches for its heel strike. */
+  private settlePelvis(c: FrameState): void {
+    const { s, dt, style, moving, weight } = c,
+      rig = this.rig;
+    const locked = this.feet.filter(f => f.locked);
+    this.pelvisLimits(c);
+    let height = c.height;
     if (!locked.length && this.pelvisHeight !== undefined) {
       // Flight (running): hold the pelvis on its arc with a slight rise; the reaching foot brings it down for heel strike.
       // A pelvis dropped by an out-of-reach plant recovers fast; a healthy flight only rises slowly.
@@ -677,7 +717,7 @@ export class CourierGroundContacts {
       style?.pelvisHeight === undefined
         ? current + (height - current) * (1 - Math.exp(-dt / (height < current ? 0.03 : 0.05)))
         : this.origin.y + style.pelvisHeight;
-    height = Math.max(minimumHeight, Math.min(maximumHeight, filtered));
+    height = Math.max(c.minimumHeight, Math.min(c.maximumHeight, filtered));
     this.pelvisHeight = height - this.origin.y;
     this.joint.setFromMatrixPosition(rig.hip.matrixWorld);
     const parentScale = rig.hip.parent!.getWorldScale(this.delta).y;
@@ -687,80 +727,138 @@ export class CourierGroundContacts {
     this.shift += (shiftTarget - this.shift) * (1 - Math.exp(-dt / 0.09));
     rig.hip.position.z -= ((this.shift * s) / parentScale) * weight;
     updateWorldTranslation(rig.hip);
+  }
+  /** The pelvis target (`height`) and its bounds from every leg's reach. */
+  private pelvisLimits(c: FrameState): void {
+    const { s, run, moving, stance } = c,
+      rig = this.rig;
+    c.height = Infinity;
+    c.minimumHeight = -Infinity;
+    c.maximumHeight = Infinity;
     for (const foot of this.feet) {
-      if (!foot.locked && foot.swing) {
-        // Swing height follows a knee profile (release flex -> peak -> the landing flex the
-        // geometry needs), so the knee never races through the straight-leg singularity.
-        const swing = foot.swing,
-          u = swing.u;
-        this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld);
-        const dx = foot.target.x - this.joint.x,
-          dz = foot.target.z - this.joint.z,
-          floor = ground + swing.dip;
-        const landing = kneeOf(foot, Math.hypot(dx, dz, this.joint.y - floor));
-        // Guaranteed clearance through the swing, on top of the readable knee arc.
-        // Slow steps (turning on the spot, first/last steps) lift fast and a little higher: the shoe must clear the floor band before it travels.
-        const slow = style?.maxSwing ? 0 : Math.max(0, Math.min(1, (0.5 - speed) / 0.3));
-        const dragged = swing.gait ? drag(foot) : 0;
-        // A dragged foot scrapes just above the ground (toes down), lifting off and touching down quickly.
-        const clearance = dragged
-          ? Math.max(0.016, (0.025 + 0.02 * run) * (1 - 0.8 * dragged) * s) * Math.min(1, u / 0.04, (1 - u) / 0.06)
-          : Math.max(style?.maxSwing ? (swing.gait ? 0.022 : 0.04) : 0, (swing.gait ? 0.025 + 0.02 * run + 0.012 * slow : 0.035) * s) *
-            Math.min(1, u / (0.1 - 0.06 * slow), (1 - u) / (style?.maxSwing && !swing.gait ? 0.05 : 0.12));
-        const needed = kneeOf(foot, Math.hypot(dx, dz, this.joint.y - floor - clearance));
-        const peak = Math.max(peakKnee(swing.gait, foot), swing.knee0);
-        const profile = swing.knee0 + (peak - swing.knee0) * ease(u / 0.35);
-        // The leg must still span the horizontal distance with the foot no higher than ~14 cm: a trailing
-        // foot at a running toe-off folds less rather than kicking up to a hard height cap.
-        const horizontalNow = Math.hypot(dx, dz),
-          ceiling = kneeOf(foot, Math.hypot(horizontalNow, Math.max(0.1 * s, this.joint.y - floor - 0.14 * s)));
-        const knee = Math.max(
-          needed,
-          14 * DEG,
-          Math.min(Math.max(needed, ceiling), u < 0.5 ? profile : profile + (landing - profile) * ease((u - 0.5) / 0.5)),
+      // Unequal thigh/shin lengths also impose an inner reach limit. A low
+      // pelvis can put a swing target inside that sphere: IK folds fully back
+      // and the travelling toe scrapes the floor instead of reaching its arc.
+      this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld);
+      const a = this.delta.setFromMatrixPosition(foot.ik.middle.matrixWorld).distanceTo(this.joint);
+      const b = this.neutral.setFromMatrixPosition(foot.ik.end.matrixWorld).distanceTo(this.delta);
+      const innerReach = Math.sqrt(Math.max(0, a * a + b * b + 2 * a * b * Math.cos(150 * DEG)));
+      const tx = foot.target.x - this.joint.x,
+        tz = foot.target.z - this.joint.z;
+      const hipOffset = this.joint.y - this.landing.setFromMatrixPosition(rig.hip.matrixWorld).y;
+      c.minimumHeight = Math.max(
+        c.minimumHeight,
+        foot.target.y + (foot.swing ? 0.02 * s : 0) + Math.sqrt(Math.max(0, innerReach * innerReach - tx * tx - tz * tz)) - hipOffset,
+      );
+      const reaching = !foot.locked && foot.swing ? ease((foot.swing.u - 0.4) / 0.45) : 0;
+      if (!foot.locked && reaching <= 0) continue;
+      this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld);
+      // A swing foot is judged at its landing point (the body-space swing path overshoots before heel strike).
+      const point = foot.locked ? foot.target : this.gaitPlant(c, foot, 0, this.landing);
+      const dx = point.x - this.joint.x,
+        dz = point.z - this.joint.z,
+        offset = this.joint.y - this.delta.setFromMatrixPosition(rig.hip.matrixWorld).y;
+      const compression =
+        moving && foot.locked && foot.phase >= 0 && foot.phase <= stance ? Math.sin((Math.PI * foot.phase) / stance) ** 2 : 0;
+      const supportKnee = (foot.locked ? 14 + 15 * run + (16 + 10 * run) * compression : 22) * DEG;
+      // A foot beyond the leg's horizontal reach (a plant left behind by a sprint) must not pull the pelvis to the floor: cap its pull at a deep crouch.
+      const reachable = this.legLength(c, foot, supportKnee),
+        horizontalSq = Math.min(dx * dx + dz * dz, (reachable * 0.75) ** 2);
+      const desired = foot.target.y + Math.sqrt(Math.max(0.001, reachable ** 2 - horizontalSq)) - offset;
+      if (foot.locked) {
+        c.height = Math.min(c.height, desired);
+        if (!moving)
+          c.minimumHeight = Math.max(
+            c.minimumHeight,
+            foot.target.y + Math.sqrt(Math.max(0.001, this.legLength(c, foot, 50 * DEG) ** 2 - dx * dx - dz * dz)) - offset,
+          );
+        c.maximumHeight = Math.min(
+          c.maximumHeight,
+          foot.target.y + Math.sqrt(Math.max(0.001, this.legLength(c, foot, (14 + 10 * run) * DEG) ** 2 - dx * dx - dz * dz)) - offset,
         );
-        const length = legLength(foot, knee);
-        foot.target.y = Math.max(floor + clearance, this.joint.y - Math.sqrt(Math.max(0, length * length - dx * dx - dz * dz)));
-        // Crowds: a foot the leg cannot reach trails low (the reach clamp below) instead of kicking up towards the hip.
-        if (style?.maxSwing) foot.target.y = Math.min(foot.target.y, floor + Math.max(clearance, style.maxLift ?? 0.15 * s));
-        // Out of reach (fast toe-off at a run): the foot trails closer under the body at this height,
-        // folding the shin, instead of being pulled up the leg line (which snapped the knee when it let go).
-        const dy = foot.target.y - this.joint.y,
-          limit = legLength(foot, 14 * DEG),
-          horizontal = Math.hypot(dx, dz);
-        const allowed = Math.sqrt(Math.max(0, limit * limit - dy * dy));
-        if (horizontal > allowed) {
-          foot.target.x = this.joint.x + (dx * allowed) / horizontal;
-          foot.target.z = this.joint.z + (dz * allowed) / horizontal;
-        }
-      }
+      } else c.height = Math.min(c.height, desired + (1 - reaching) * 0.12);
+    }
+  }
+  /** Swing feet get their height from the knee profile; every leg is then solved by IK. */
+  private solveLegs(c: FrameState): void {
+    for (const foot of this.feet) {
+      if (!foot.locked && foot.swing) this.swingHeight(c, foot, foot.swing);
       this.footFrame.setFromAxisAngle(this.up, foot.yaw).multiply(this.footPitch.setFromAxisAngle(this.lateralAxis, foot.pitch));
       // Knee between the body heading and the foot's own direction.
       this.pole.set(1, 0, 0).applyQuaternion(this.footFrame);
       this.pole.y = 0;
       this.pole.add(this.bodyForward).normalize();
-      foot.ik.solve(foot.target, this.pole, this.footFrame, weight, true);
+      foot.ik.solve(foot.target, this.pole, this.footFrame, c.weight, true);
     }
-    // Blending in or out (crowd footwork admission, ~0.12 s): the pelvis has moved `weight` of the way to the solved
-    // height but the partially slerped legs fold less than that, so the soles dipped 2-3 cm under the floor (QA: infected
-    // feet under the floor). Lift the pelvis by whatever a heel or toe is below the ground. Crowds (maxSwing) always:
-    // their instance frame can drop under feet locked in world space (a hit pop), dipping the soles up to 5 cm.
-    if ((weight < 1 || style?.maxSwing) && style?.pelvisHeight === undefined) {
-      let deficit = 0;
-      for (const foot of this.feet) {
-        const end = foot.ik.end;
-        this.joint.setFromMatrixPosition(end.matrixWorld);
-        end.getWorldQuaternion(this.footFrame);
-        for (const x of [-heel, toe])
-          deficit = Math.max(
-            deficit,
-            ground - soleDepth - (this.joint.y + this.delta.set(x, -soleDepth, 0).applyQuaternion(this.footFrame).y),
-          );
-      }
-      if (deficit > 1e-4) {
-        rig.hip.position.y += deficit / rig.hip.parent!.getWorldScale(this.delta).y;
-        updateWorldTranslation(rig.hip);
-      }
+  }
+  /** Swing height follows a knee profile (release flex -> peak -> the landing flex the
+   * geometry needs), so the knee never races through the straight-leg singularity. */
+  private swingHeight(c: FrameState, foot: Foot, swing: Swing): void {
+    const { s, run, speed, style } = c,
+      u = swing.u;
+    this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld);
+    const dx = foot.target.x - this.joint.x,
+      dz = foot.target.z - this.joint.z,
+      floor = c.ground + swing.dip;
+    const landing = this.kneeOf(c, foot, Math.hypot(dx, dz, this.joint.y - floor));
+    // Guaranteed clearance through the swing, on top of the readable knee arc.
+    // Slow steps (turning on the spot, first/last steps) lift fast and a little higher: the shoe must clear the floor band before it travels.
+    const slow = style?.maxSwing ? 0 : Math.max(0, Math.min(1, (0.5 - speed) / 0.3));
+    const dragged = swing.gait ? this.drag(c, foot) : 0;
+    // A dragged foot scrapes just above the ground (toes down), lifting off and touching down quickly.
+    const clearance = dragged
+      ? Math.max(0.016, (0.025 + 0.02 * run) * (1 - 0.8 * dragged) * s) * Math.min(1, u / 0.04, (1 - u) / 0.06)
+      : Math.max(style?.maxSwing ? (swing.gait ? 0.022 : 0.04) : 0, (swing.gait ? 0.025 + 0.02 * run + 0.012 * slow : 0.035) * s) *
+        Math.min(1, u / (0.1 - 0.06 * slow), (1 - u) / (style?.maxSwing && !swing.gait ? 0.05 : 0.12));
+    const needed = this.kneeOf(c, foot, Math.hypot(dx, dz, this.joint.y - floor - clearance));
+    const peak = Math.max(this.peakKnee(c, swing.gait, foot), swing.knee0);
+    const profile = swing.knee0 + (peak - swing.knee0) * ease(u / 0.35);
+    // The leg must still span the horizontal distance with the foot no higher than ~14 cm: a trailing
+    // foot at a running toe-off folds less rather than kicking up to a hard height cap.
+    const horizontalNow = Math.hypot(dx, dz),
+      ceiling = this.kneeOf(c, foot, Math.hypot(horizontalNow, Math.max(0.1 * s, this.joint.y - floor - 0.14 * s)));
+    const knee = Math.max(
+      needed,
+      14 * DEG,
+      Math.min(Math.max(needed, ceiling), u < 0.5 ? profile : profile + (landing - profile) * ease((u - 0.5) / 0.5)),
+    );
+    const length = this.legLength(c, foot, knee);
+    foot.target.y = Math.max(floor + clearance, this.joint.y - Math.sqrt(Math.max(0, length * length - dx * dx - dz * dz)));
+    // Crowds: a foot the leg cannot reach trails low (the reach clamp below) instead of kicking up towards the hip.
+    if (style?.maxSwing) foot.target.y = Math.min(foot.target.y, floor + Math.max(clearance, style.maxLift ?? 0.15 * s));
+    // Out of reach (fast toe-off at a run): the foot trails closer under the body at this height,
+    // folding the shin, instead of being pulled up the leg line (which snapped the knee when it let go).
+    const dy = foot.target.y - this.joint.y,
+      limit = this.legLength(c, foot, 14 * DEG),
+      horizontal = Math.hypot(dx, dz);
+    const allowed = Math.sqrt(Math.max(0, limit * limit - dy * dy));
+    if (horizontal > allowed) {
+      foot.target.x = this.joint.x + (dx * allowed) / horizontal;
+      foot.target.z = this.joint.z + (dz * allowed) / horizontal;
+    }
+  }
+  /** Blending in or out (crowd footwork admission, ~0.12 s): the pelvis has moved `weight` of the way to the solved
+   * height but the partially slerped legs fold less than that, so the soles dipped 2-3 cm under the floor (QA: infected
+   * feet under the floor). Lift the pelvis by whatever a heel or toe is below the ground. Crowds (maxSwing) always:
+   * their instance frame can drop under feet locked in world space (a hit pop), dipping the soles up to 5 cm. */
+  private liftSunkSoles(c: FrameState): void {
+    const { style, heel, toe, soleDepth, ground } = c,
+      rig = this.rig;
+    if (!((c.weight < 1 || style?.maxSwing) && style?.pelvisHeight === undefined)) return;
+    let deficit = 0;
+    for (const foot of this.feet) {
+      const end = foot.ik.end;
+      this.joint.setFromMatrixPosition(end.matrixWorld);
+      end.getWorldQuaternion(this.footFrame);
+      for (const x of [-heel, toe])
+        deficit = Math.max(
+          deficit,
+          ground - soleDepth - (this.joint.y + this.delta.set(x, -soleDepth, 0).applyQuaternion(this.footFrame).y),
+        );
+    }
+    if (deficit > 1e-4) {
+      rig.hip.position.y += deficit / rig.hip.parent!.getWorldScale(this.delta).y;
+      updateWorldTranslation(rig.hip);
     }
   }
 }
