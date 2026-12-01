@@ -3,7 +3,11 @@
 Everything level-specific lives in `src/levels/LN/`: the package (`index.ts`: mission graph, layout preparation, world
 installation, campaign policy and the `LevelController` adapter that `Mission` calls), the controller classes, the level's
 data (`data.ts` or `data/`), its mission state type (`state.ts`, augmenting `MissionState` through `LevelStates`) and
-temporary compatibility accessors (`compat.ts`: `missions.lN`, `world.l7Encounters`, ...). The contract is
+temporary compatibility accessors (`compat.ts`: `missions.lN`, `world.l7Encounters`, ...). Shared systems read a level's values from
+`rules.ts` (`LevelRules`, only the fields that differ from `defaultLevelRules` in `src/sim/missions/levelRules.ts`) and
+call its behaviour through `hooks.ts` (`LevelSimHooks` in `src/sim/missions/level.ts`); they never branch on a level id.
+ESLint (`no-restricted-syntax`, counted by the lint ratchet) flags level ids, `missions.lN`/`state.lN` reads and level
+imports in src/sim, src/core, src/physics, src/render, src/ui and src/audio. The contract is
 `src/sim/missions/level.ts`; shared code finds a package only through `levelPackage(id)` (`levelRegistry.ts`), which the
 composition roots fill by importing `src/levels/install.ts`. Campaign-wide data that several levels share lives in
 `src/data` (`campaignTuning.ts`, `survivorRoster.ts`, `allyRoster.ts`).
@@ -11,7 +15,7 @@ composition roots fill by importing `src/levels/install.ts`. Campaign-wide data 
 # Level 1 v2: Special Delivery
 
 `resolveCampaignMission('L1', world.districts)` (`L1/mission.ts`, through the L1 package) builds the L1 v2 graph on the D-GROVE anchors:
-`pickup` (depot counter, 1.0 s) → `deliver` (Medical Annex door) → *4 to 6 s calm and the accident, no objective* →
+`pickup` (depot counter, 1.0 s) → `deliver` (Medical Annex door) → _4 to 6 s calm and the accident, no objective_ →
 `escape` (get 30 m from the facility) → `weapon` (bat in the Henderson garage) → `firestation` (bay trigger; the
 shutter gate closes, caption "Delivery complete. Outbreak: not contained.", result). `compositions.L1` is D-GROVE alone;
 the retired M1 map (diner, hardware store) stays reachable as `compositions['L1-M1']` for its geometry regression suites.
