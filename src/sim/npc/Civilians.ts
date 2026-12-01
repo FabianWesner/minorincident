@@ -3,8 +3,8 @@ import { combatHeightReachable } from '../combat/height';
 import { dogModel } from '../../data/dogAppearance';
 import { storyProtected } from './storyProtection';
 import { draw } from '../../core/Rng';
-import { agentOf } from '../world/AgentKeys';
-import { onBeat } from '../../core/agent';
+import { agentOf, keyed, lookOf } from '../world/AgentKeys';
+import { onBeat, sideOf } from '../../core/agent';
 import { infectedDef } from '../../data/infected';
 import { civilianRoles, npcs, npcTable, type NpcTable } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
@@ -138,7 +138,7 @@ export class Civilians {
     this.world.entities.agentKeys.assign(e, animal || options.pet ? 'animal' : 'civilian', this.world.seed);
     if (animal) civilian.panic = { walkSpeed: 1, fleeSpeed: 2, startleTicks: 30, refuge: null, target: null, repickAt: 0, noticed: -1 };
     if (options.pet === 'dog') {
-      civilian.model = dogModel(this.world.seed, e.id, false);
+      civilian.model = dogModel(this.world.seed, lookOf(e), false);
       civilian.variant = civilian.model.replace(/^amb\./, 'inf.');
     }
     this.world.spatial.set(e.id, position.x, position.z);
@@ -412,7 +412,7 @@ export class Civilians {
           dz = e.transform.z - c.threat.z,
           distance = dHypot(dx, dz);
         if (!distance) {
-          dx = e.id % 2 ? 1 : -1;
+          dx = sideOf(keyed(e));
           dz = 0.3;
           distance = dHypot(dx, dz);
         }
@@ -444,7 +444,7 @@ export class Civilians {
       }
       if (!e.hidden) this.world.spatial.set(e.id, e.transform.x, e.transform.z);
       // Systemic grabs share E07's archetype chance; retry at 2 Hz, not every tick.
-      if (!e.hidden && (!c.pet || !c.owner) && onBeat(agentOf(e), tick, 30) && grabStates.has(c.state)) {
+      if (!e.hidden && (!c.pet || !c.owner) && onBeat(keyed(e), tick, 30) && grabStates.has(c.state)) {
         for (const infected of ai.active)
           if (
             infected.health.current > 0 &&

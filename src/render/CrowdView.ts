@@ -1,3 +1,4 @@
+import { lookOf } from '../sim/world/AgentKeys';
 import { livingStencil } from './characters/figureStencil';
 import { K9Vest } from './characters/K9Vest';
 import { paintedSkinMask } from './characters/paintedSkin';
@@ -1988,7 +1989,7 @@ export class CrowdView extends Group {
         ? batch.role === 'inf.dog' && batch.lod === 'lod1'
           ? this.dogCoatTints[Number(key === 'inf.dog.cream')]
           : batch.shirt
-        : crowdShirt(e.id);
+        : crowdShirt(lookOf(e));
     const presented = this.presentation.sample(e.id, e.transform, this.world.tick, alpha);
     const resting =
       (b.state === 'dead' || e.squashed) && !e.knockbackSlide
@@ -2052,7 +2053,7 @@ export class CrowdView extends Group {
         writeCrowdAppearance(
           batch.tint,
           batch.count,
-          e.id,
+          lookOf(e),
           tint,
           blend[0] * 2 + blend[1],
           this.accessories?.slot(e),
@@ -2353,7 +2354,7 @@ export class CrowdView extends Group {
     const figure = batch.probe.figures.at(-1);
     if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.zooAnimal)
       figure.appearance = renderedCrowdLook(
-        e.id,
+        lookOf(e),
         this.definitions.get(key)!.asset,
         batch.mesh.geometry,
         tint,
@@ -2363,7 +2364,7 @@ export class CrowdView extends Group {
     writeCrowdAppearance(
       batch.tint,
       batch.count,
-      e.id,
+      lookOf(e),
       tint,
       blend[0] * 2 + blend[1],
       this.accessories?.slot(e),

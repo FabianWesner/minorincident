@@ -4,6 +4,8 @@
  * Context (`SpecialsContext`): active, alphaSupport, director, hearing, hooks, infectedNav, nextAttackId, props, world;
  * plus what physical.ts, specialLifecycle.ts need.
  */
+import { sideOf } from '../../../core/agent';
+import { keyed } from '../../world/AgentKeys';
 import { megaAlpha } from '../../../data/megaAlpha';
 import { resetResponse } from '../../locomotion/MotionResponse';
 import { infectedSpecialMoves, type InfectedSpecialMove } from '../../../data/infected';
@@ -293,7 +295,7 @@ function aimCloseMove(
 
 /** A lion flank ends at the visible target's side: a deterministic 75 degree approach offset. Re-aims `area`. */
 function flankDestination(e: EntitySnapshot, target: SpecialTarget, area: SpecialArea, length: number): { x: number; z: number } {
-  const side = e.id % 2 ? 1 : -1,
+  const side = sideOf(keyed(e)),
     r = Math.min(6, Math.max(2, length));
   const destination = {
     x: target.x - area.dx * r * dCos((Math.PI * 5) / 12) - area.dz * side * r * dSin((Math.PI * 5) / 12),

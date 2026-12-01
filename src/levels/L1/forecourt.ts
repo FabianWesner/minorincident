@@ -3,6 +3,8 @@
  * nearest pursuers keep her, the rest (and the garage-house residents) wait behind the garage. Also the respawn pause of
  * the human brain. The per-tick forecourt state is recomputed from live positions every tick and is never saved.
  */
+import { phaseOf } from '../../core/agent';
+import { keyed } from '../../sim/world/AgentKeys';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { InfectedState } from '../../sim/ai/types';
@@ -100,7 +102,7 @@ export function divertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: I
     bl = dHypot(bx, bz) || 1;
   // Each resident needs its own waiting place: modulo slots stacked up to
   // three bodies on one goal and separation pushed them inside the hold line.
-  const side = (resident ? residentIndex - (l1v2.house.count - 1) / 2 : (e.id % 7) - 3) * 2.5;
+  const side = (resident ? residentIndex - (l1v2.house.count - 1) / 2 : phaseOf(keyed(e), 7) - 3) * 2.5;
   let cell = sys.nav.nearestCell(
     garage.x + (bx / bl) * cfg.holdM - (bz / bl) * side,
     garage.z + (bz / bl) * cfg.holdM + (bx / bl) * side,

@@ -1,3 +1,5 @@
+import { onBeat, phaseOf } from '../../core/agent';
+import { keyed, keyedId } from '../../sim/world/AgentKeys';
 import { angleDelta } from '../../sim/locomotion/MotionResponse';
 import { alphaTypeFor } from '../../data/alphaTypes';
 import { level4Rules } from './rules';
@@ -1502,7 +1504,7 @@ export class LevelFourWar {
           !e.hidden &&
           !e.infected?.specialAttack &&
           dist(e.transform, player.transform) > l4.director.escape.nearM &&
-          tick % 60 === e.id % 60
+          onBeat(keyed(e), tick, 60)
         ) {
           // Surviving Alphas finish the battle with the retreating army rather
           // than retaining their now-silent tank staging point forever.
@@ -1540,7 +1542,7 @@ export class LevelFourWar {
           b.grabUntil <= tick &&
           b.state !== 'attack' &&
           (dist(e.transform, player.transform) > l4.director.escape.nearM || (b.flankTarget ?? b.heardTargetId ?? 0) > 1) &&
-          tick % 60 === e.id % 60
+          onBeat(keyed(e), tick, 60)
         ) {
           // The mixed native archetypes also finish the retreating army. Leaving
           // them on their alarm target made most of the flood ignore its survivors.
@@ -1578,7 +1580,7 @@ export class LevelFourWar {
           e.emerging ||
           (e.infected?.scripted && !e.infected.breachApproach) ||
           (dist(e.transform, player.transform) <= l4.director.escape.nearM && (!brain.focusId || brain.focusId === 1)) ||
-          tick % 60 !== e.id % 60 ||
+          !onBeat(keyed(e), tick, 60) ||
           brain.mode === 'bite' ||
           e.infected?.state === 'attack'
         )
@@ -1642,7 +1644,7 @@ export class LevelFourWar {
         e.health.current <= 0 ||
         e.hidden ||
         e.emerging ||
-        tick % retargetEvery !== e.id % retargetEvery
+        !onBeat(keyed(e), tick, retargetEvery)
       )
         continue;
       if (brain.mode === 'chase' || brain.mode === 'bite' || e.infected?.state === 'attack') continue;
@@ -2039,7 +2041,7 @@ export class LevelFourWar {
           const perimeter = l4.perimeter;
           const goal = {
             x: Math.max(perimeter.x0 + 2, Math.min(perimeter.x1 - 2, to.x + (g - size / 2) * 1.5)),
-            z: Math.max(perimeter.z0 + 2, Math.min(perimeter.z1 - 2, to.z + ((id % 5) - 2) * 1.5)),
+            z: Math.max(perimeter.z0 + 2, Math.min(perimeter.z1 - 2, to.z + (phaseOf(keyedId(world.entities, id), 5) - 2) * 1.5)),
           };
           const until = tick + ticks(Math.max(w.emergeLeashM, dist(at, goal) / 1.6 + 20));
           if (target) ai.press(id, target.id, until, target.id === 1 ? 100 : 15);
@@ -2283,7 +2285,10 @@ export class LevelFourWar {
         (s.phase === 'collapse' ? s.collapseIds : s.emergedIds).push(id);
         // Once the army retreats, street waves join its real remaining fights
         // instead of spending their whole approach on the vacated plaza centre.
-        const goal = defender?.transform ?? { x: centre.x + (k - 0.5) * 6, z: centre.z + ((id % 5) - 2) * 3 };
+        const goal = defender?.transform ?? {
+          x: centre.x + (k - 0.5) * 6,
+          z: centre.z + (phaseOf(keyedId(this.world.entities, id), 5) - 2) * 3,
+        };
         const until = world.tick + ticks(Math.max(l4.war.emergeLeashM, dist(point, goal) / 1.6 + 20));
         if (defender) {
           ai.press(id, defender.id, until, 30);

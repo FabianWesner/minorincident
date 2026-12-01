@@ -1,3 +1,5 @@
+import { sideOf } from '../../core/agent';
+import { keyed } from '../world/AgentKeys';
 import type { Vec2 } from '../../core/maths';
 import { noiseForAction } from '../../data/noise';
 import { action } from '../../data/actions/catalog';
@@ -220,7 +222,7 @@ export class ActionEffects {
         const along = -(px * dx + pz * dz) / distance,
           cross = (px * dz - pz * dx) / distance;
         if (radial > zone.radius && along > 0 && along < distance && Math.abs(cross) < radius) {
-          const sign = cross === 0 ? (entity.id % 2 ? 1 : -1) : Math.sign(cross);
+          const sign = cross === 0 ? sideOf(keyed(entity)) : Math.sign(cross);
           const tangentAngle = dAtan2(pz, px) + sign * dAcos(Math.min(1, radius / radial));
           dx = zone.x + dCos(tangentAngle) * radius - entity.transform.x;
           dz = zone.z + dSin(tangentAngle) * radius - entity.transform.z;

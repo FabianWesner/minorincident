@@ -1,3 +1,4 @@
+import { lookOf } from '../../sim/world/AgentKeys';
 import { livingStencil } from './figureStencil';
 import { skinnedBrow, referenceSkullWidth } from './headMeasurements';
 import { crowdSurfaceBindings } from './crowdTexture';
@@ -328,7 +329,10 @@ export class CrowdAccessories extends Group {
     this.headTransform.multiply(this.fitTransform);
     mesh.setMatrixAt(mesh.count, this.headTransform);
     (mesh.geometry.getAttribute('_crowdThreat') as InstancedBufferAttribute).setX(mesh.count, e.faction === 'infected' ? 1 : 0);
-    mesh.setColorAt(mesh.count++, definitions.get(id)?.tint === 'hair' ? hairColors[crowdAppearance(e.id).hair] : crowdShirt(e.id + 503));
+    mesh.setColorAt(
+      mesh.count++,
+      definitions.get(id)?.tint === 'hair' ? hairColors[crowdAppearance(lookOf(e)).hair] : crowdShirt(lookOf(e) + 503),
+    );
     mesh.visible = true;
     if (e.faction === 'infected') this.infectedBatches.add(mesh);
   }

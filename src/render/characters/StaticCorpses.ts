@@ -1,3 +1,4 @@
+import { lookOf } from '../../sim/world/AgentKeys';
 import { premultiplyRow, skinnedVertexMatrix, skinnedWoundNormal } from './skinnedCrowd';
 import { interleaveCrowdSurface, crowdSurfaceBindings } from './crowdTexture';
 import { writeCrowdAppearance, renderedCrowdLook, resolveCrowdAppearance } from './CrowdAppearance';
@@ -236,7 +237,7 @@ export class StaticCorpses extends Group {
     this.slots.set(instanceKey, { page, index });
     page.keys[index] = instanceKey;
     page.mesh.setMatrixAt(index, instance);
-    writeCrowdAppearance(page.tint, index, e.id, tint, 1, look?.slot, look?.hidesHair);
+    writeCrowdAppearance(page.tint, index, lookOf(e), tint, 1, look?.slot, look?.hidesHair);
     if (page.mesh.instanceColor) {
       page.mesh.instanceColor.setXYZ(index, 0.64, 0.64, 0.64);
       page.mesh.instanceColor.needsUpdate = true;
@@ -262,7 +263,7 @@ export class StaticCorpses extends Group {
         phase: 1,
         drawn: false,
         feet: [],
-        ...(look ? { appearance: renderedCrowdLook(e.id, look.model, source, tint, look.accessory) } : {}),
+        ...(look ? { appearance: renderedCrowdLook(lookOf(e), look.model, source, tint, look.accessory) } : {}),
       });
   }
   /** Drop one body: the page's last instance moves into its slot (matrix, tint, overlay), bounds refit. */

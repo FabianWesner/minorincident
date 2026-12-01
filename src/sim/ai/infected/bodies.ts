@@ -2,6 +2,8 @@
  * Body state: spatial placement, depenetration, knockdown, recovery, death and dismemberment.
  * Context (`BodiesContext`): director, infectedNav, nextAttackId, world; plus what specialLifecycle.ts needs.
  */
+import { phaseOf } from '../../../core/agent';
+import { keyed } from '../../world/AgentKeys';
 import { infectedRecovery } from '../../../data/infected';
 import { Rng } from '../../../core/Rng';
 import { ticks } from '../../../core/maths';
@@ -25,7 +27,7 @@ export function depenetrate(sys: BodiesContext, e: EntitySnapshot): void {
   if (nav.clear(t.x, t.z, r - 0.001)) return;
   for (let d = 0.25; d <= 3; d += 0.25)
     for (let k = 0; k < 16; k++) {
-      const a = ((k + (e.id % 16) * 0.5) * Math.PI) / 8,
+      const a = ((k + phaseOf(keyed(e), 16) * 0.5) * Math.PI) / 8,
         x = t.x + dCos(a) * d,
         z = t.z + dSin(a) * d;
       if (!nav.clear(x, z, r)) continue;

@@ -1,3 +1,5 @@
+import { goldenAngle } from '../../core/agent';
+import { keyed } from '../world/AgentKeys';
 import { actorRadius, courierFollower } from '../world/SolidRegistry';
 import { storyProtected } from '../npc/storyProtection';
 import type { SimWorld } from '../world/SimWorld';
@@ -298,7 +300,7 @@ export function installCharacterSeparation(world: SimWorld): void {
         if (overlap <= 0.001) return;
         // A protected story actor holding a post is authoritative like the courier;
         // crowd overlap cannot push the invitation away from its interaction. Damage may still shove it.
-        const angle = e.id * 2.399963,
+        const angle = goldenAngle(keyed(e)),
           scale = neighbor.fixed ? 1 : 0.5;
         let shift = overlap * scale;
         if (e.infected?.pursuit) {

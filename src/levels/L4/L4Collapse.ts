@@ -1,3 +1,5 @@
+import { phaseOf } from '../../core/agent';
+import { keyed } from '../../sim/world/AgentKeys';
 import { l4, l4Edges, l4OffscreenMouths } from './data';
 import { l4BreachSides, l4BreachSite, l4Breaches, l4PerimeterSegments, l4Wall, type L4BreachSide } from './perimeter';
 import { l4AlphaEmergence, l4BreakableLine } from './layout';
@@ -623,7 +625,7 @@ export class L4Collapse {
     // Tank staging ends as soon as a human is perceived or the Alpha arrives.
     // Otherwise the scripted branch suppresses its combat brain forever.
     if (this.world.infected!.hearing.closest(e, b.heardTargetId ?? 0) || (b.scripted && dist(e.transform, b.scripted) <= 1.2)) return false;
-    b.scripted = this.h.snap({ x: tank.transform.x + ((id % 3) - 1) * 2.5, z: tank.transform.z + 3 }, 0.55);
+    b.scripted = this.h.snap({ x: tank.transform.x + (phaseOf(keyed(e), 3) - 1) * 2.5, z: tank.transform.z + 3 }, 0.55);
     return true;
   }
   /**

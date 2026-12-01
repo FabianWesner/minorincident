@@ -1,3 +1,4 @@
+import { ordinalOf } from '../../sim/world/AgentKeys';
 import { L2TruckDrive } from './L2TruckDrive';
 import { Rng } from '../../core/Rng';
 import { l2, l2Station, l2StationLooks, l2Truck, l2TruckRoute, l2WeaponPickup, type GlassRole } from './data';
@@ -784,7 +785,7 @@ export class LevelTwoRescue {
         // Singles watch their approach. A street group looks in different
         // directions instead of all four immediately facing the same courier.
         const yaw = door.startsWith('l2-street-edge-')
-          ? hash(id * 17 + world.seed) * Math.PI * 2
+          ? hash(ordinalOf(e) * 17 + world.seed) * Math.PI * 2
           : Math.abs(home.x + 30) <= 5 || home.x === -64
             ? Math.PI / 2
             : Math.PI;
@@ -1203,7 +1204,8 @@ export class LevelTwoRescue {
         e = this.world.entities.get(id);
       if (!e?.civilian) continue;
       const front = i % 2 === 0,
-        k = Math.floor(i / 2) % 5;
+        k = Math.floor(i / 2) % 5,
+        n = ordinalOf(e);
       const at = front ? { x: -50.4, z: -44 + k * 0.9 } : { x: -57.4 + k * 0.9, z: -36.8 };
       // Search outwards from this door. An unconstrained nearest-point search
       // may choose the market interior when the doorstep is crowded.
@@ -1230,27 +1232,27 @@ export class LevelTwoRescue {
       c.scheduleStep = 0;
       c.activityUntil = 0;
       c.story = null;
-      if (c.panic) c.panic.walkSpeed = c.panic.fleeSpeed * (0.85 + hash(id * 3 + this.world.seed) * 0.15);
+      if (c.panic) c.panic.walkSpeed = c.panic.fleeSpeed * (0.85 + hash(n * 3 + this.world.seed) * 0.15);
       // A fan away from the door (front: east, loading: south), each person its own heading and distance.
-      const heading = (front ? 0 : Math.PI / 2) + (((i * 0.618 + hash(id + this.world.seed * 31)) % 1) * 2 - 1) * r.burstSpreadDeg * DEG;
-      const d1 = r.burstM[0] + hash(id * 5) * (r.burstM[1] - r.burstM[0]),
+      const heading = (front ? 0 : Math.PI / 2) + (((i * 0.618 + hash(n + this.world.seed * 31)) % 1) * 2 - 1) * r.burstSpreadDeg * DEG;
+      const d1 = r.burstM[0] + hash(n * 5) * (r.burstM[1] - r.burstM[0]),
         burst = this.snap({ x: at.x + dCos(heading) * d1, z: at.z + dSin(heading) * d1 }, 0.35);
-      const look = r.lookBackS[0] + hash(id * 7) * (r.lookBackS[1] - r.lookBackS[0]);
+      const look = r.lookBackS[0] + hash(n * 7) * (r.lookBackS[1] - r.lookBackS[0]);
       c.schedule = [
         { activity: 'walk', anchor: 'l2/out', target: burst, ticks: 1 },
         { activity: 'look', anchor: 'l2/out', target: burst, facing: this.anchor('l2-door-front'), ticks: ticks(look + 30) },
       ];
       // Then the checkpoint, along one of three streets (by street logic, not by knowing where the infected are).
-      const route = r.fleeRoutes[(i + Math.floor(hash(id * 13 + this.world.seed) * 3)) % r.fleeRoutes.length].map(([x, z]) => ({ x, z }));
+      const route = r.fleeRoutes[(i + Math.floor(hash(n * 13 + this.world.seed) * 3)) % r.fleeRoutes.length].map(([x, z]) => ({ x, z }));
       const hb = r.havenBehind,
-        haven = this.snap({ x: hb.x[0] + hash(id * 17) * (hb.x[1] - hb.x[0]), z: hb.z[0] + hash(id * 19) * (hb.z[1] - hb.z[0]) }, 0.35);
+        haven = this.snap({ x: hb.x[0] + hash(n * 17) * (hb.x[1] - hb.x[0]), z: hb.z[0] + hash(n * 19) * (hb.z[1] - hb.z[0]) }, 0.35);
       if (c.panic) c.panic.haven = { route, leg: 0, ...haven };
       (s.flee ??= []).push({
         id,
         at: tick + ticks(d1 / Math.max(1, c.panic?.walkSpeed ?? 3) + 0.4 + look) + (i % r.tripEvery === 3 ? ticks(1.5) : 0),
       });
       if (i % r.tripEvery === 3)
-        (s.trips ??= []).push({ id, at: tick + ticks(0.55 + hash(id * 11) * 0.35), helper: s.trappedIds[i + 2] ?? 0 });
+        (s.trips ??= []).push({ id, at: tick + ticks(0.55 + hash(n * 11) * 0.35), helper: s.trappedIds[i + 2] ?? 0 });
     }
   }
   /** Tripped: down (knockdown) for half a second, back up, running on; the helper runs over and waves them up. */

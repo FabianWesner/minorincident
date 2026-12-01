@@ -1,3 +1,5 @@
+import { sideOf } from '../../core/agent';
+import { keyed, keyedId } from '../../sim/world/AgentKeys';
 import { surfaceUnder } from '../../content/districts/decorationSurface';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { apcDurability, apcFloor, vehicleBoardingTicks, vehicleDef } from '../../data/vehicles';
@@ -359,7 +361,7 @@ export class Vehicles {
     for (const [slot, actorId] of car.entity.vehicle!.attached.entries()) {
       const e = this.world.entities.get(actorId);
       if (!e) continue;
-      const side = car.entity.vehicle!.apcBoarders?.[actorId]?.side ?? (actorId % 2 ? 1 : -1),
+      const side = car.entity.vehicle!.apcBoarders?.[actorId]?.side ?? sideOf(keyed(e)),
         along = -car.physics.def.length * 0.25 + Math.floor(slot / 2) * 0.65;
       Object.assign(e.transform, {
         x: pose.x + dCos(pose.yaw) * along + (dSin(pose.yaw) * side * car.physics.def.width) / 2,
@@ -664,7 +666,7 @@ export class Vehicles {
       if (target) {
         delete target.attachedTo;
         const boarder = state.apcBoarders?.[id],
-          side = boarder?.side ?? (id % 2 ? 1 : -1);
+          side = boarder?.side ?? sideOf(keyedId(this.world.entities, id));
         target.transform.x = boarder ? target.transform.x + dSin(p.yaw) * side * 0.9 : p.x + dSin(p.yaw) * side * 2;
         target.transform.z = boarder ? target.transform.z + dCos(p.yaw) * side * 0.9 : p.z + dCos(p.yaw) * side * 2;
         if (state.floor && boarder && target.health.current > 0) {
@@ -795,7 +797,7 @@ export class Vehicles {
       const target = this.world.entities.get(id);
       if (target) {
         Object.assign(target.transform, p);
-        const side = id % 2 ? 1 : -1;
+        const side = sideOf(keyedId(this.world.entities, id));
         target.transform.x += (dSin(p.yaw) * side * car.physics.def.width) / 2;
         target.transform.z += (dCos(p.yaw) * side * car.physics.def.width) / 2;
         this.world.spatial.set(id, target.transform.x, target.transform.z);
@@ -966,7 +968,7 @@ export class Vehicles {
         delete boarders[id];
         continue;
       }
-      const side = climb.side ?? (id % 2 ? 1 : -1),
+      const side = climb.side ?? sideOf(keyedId(this.world.entities, id)),
         slot = Math.floor(i / 2),
         localX = -car.physics.def.length * 0.25 + slot * 0.65;
       target.transform.x = p.x + dCos(p.yaw) * localX + dSin(p.yaw) * side * (car.physics.def.width / 2 + 0.12);

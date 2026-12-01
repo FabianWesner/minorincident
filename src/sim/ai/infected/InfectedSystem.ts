@@ -5,6 +5,8 @@
  * documented state; per-module scratch is module-private and per-module state objects are declared by their module.
  * Callers outside src/sim/ai/infected use the methods (and the read-only grids, director and perception).
  */
+import { onBeat } from '../../../core/agent';
+import { keyed } from '../../world/AgentKeys';
 import { catalog as actionCatalog, mountedActions } from '../../../data/actions/catalog';
 import { installAgentMotion } from '../../locomotion/AgentMotion';
 import { installCharacterSeparation } from '../CharacterSeparation';
@@ -309,7 +311,7 @@ export class InfectedSystem {
     if (
       !b.specialAttack &&
       !e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick) &&
-      (this.world.tick + e.id) % 3 === 0 &&
+      onBeat(keyed(e), this.world.tick, 3) &&
       !e.emerging &&
       !b.perched &&
       !b.hidden &&

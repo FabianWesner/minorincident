@@ -1,3 +1,5 @@
+import { phaseOf } from '../../core/agent';
+import { keyed } from '../../sim/world/AgentKeys';
 import {
   l8FlamingoLanding,
   l8PathWalls,
@@ -1176,7 +1178,7 @@ export class L8BossArenas {
           (member.infected!.arenaBoss!.slot === 6 && arena.phase < 2)
         )
           continue;
-        if ((arena.cycle + member.id) % 3 === 0) this.scavenge(member);
+        if ((arena.cycle + phaseOf(keyed(member), 3)) % 3 === 0) this.scavenge(member);
         else this.start(member, 'monkey.grab', 48 + member.infected!.arenaBoss!.slot * 2, 10, 0.8);
       }
     }

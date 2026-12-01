@@ -4,7 +4,8 @@ import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels }
 import { isCorgi, storyProtected } from '../npc/storyProtection';
 import { SimPhase } from '../../core/EventBus';
 import { draw, seedOf } from '../../core/Rng';
-import { agentOf, lookOf } from '../world/AgentKeys';
+import { agentOf, keyed, lookOf } from '../world/AgentKeys';
+import { onBeat, phaseOf } from '../../core/agent';
 import { campaignTuning } from '../../data/campaignTuning';
 import { civilianRoles, pedestrianLooks } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
@@ -393,8 +394,8 @@ export class Outbreak {
         continue;
       }
       if (c.schedule && (c.state === 'calm' || c.state === 'alarmed')) followSeat(this.world, e);
-      if ((tick + e.id) % 6 === 0 || this.heard.length) this.perceive(e);
-      if (c.state === 'calm' && this.gunfire.length && (tick + e.id) % 6 === 3) this.hearGunfire(e);
+      if (onBeat(keyed(e), tick, 6) || this.heard.length) this.perceive(e);
+      if (c.state === 'calm' && this.gunfire.length && onBeat(keyed(e), tick, 6, 3)) this.hearGunfire(e);
       if (c.state === 'calm') this.routine(e);
       else if (c.state === 'alarmed') {
         this.face(e, c.threat, 0.2);
@@ -403,7 +404,7 @@ export class Outbreak {
           c.panic.repickAt = tick;
         }
       } else if (c.state === 'flee' || c.state === 'hide') this.flee(e);
-      if (!e.hidden && e.civilian && mobile.has(c.state) && (tick + e.id) % 2 === 0 && !this.aiBites()) this.contact(e);
+      if (!e.hidden && e.civilian && mobile.has(c.state) && onBeat(keyed(e), tick, 2) && !this.aiBites()) this.contact(e);
     }
   }
 
@@ -803,7 +804,7 @@ export class Outbreak {
     let gathered = false;
     for (let radius = 1.4; radius <= 4; radius += 0.65)
       for (let k = 0; k < 9; k++) {
-        const a = angle + ((((k + (e.id % 9)) % 9) - 4) * Math.PI) / 12;
+        const a = angle + ((((k + phaseOf(keyed(e), 9)) % 9) - 4) * Math.PI) / 12;
         const p = { x: refuge.x + dCos(a) * radius, z: refuge.z + dSin(a) * radius };
         if (!nav.clear(p.x, p.z, 0.5)) continue;
         if (!gathered) {
@@ -1012,7 +1013,7 @@ export class Outbreak {
         c.story = null;
       }
       if (!c.animalActivity && this.heard.some(noise => dHypot(noise.x - e.transform.x, noise.z - e.transform.z) < 12)) {
-        c.animalActivity = { kind: 'scatter', started: tick, until: tick + 100 + (e.id % 60) };
+        c.animalActivity = { kind: 'scatter', started: tick, until: tick + 100 + phaseOf(keyed(e), 60) };
         c.pauseUntil = tick;
         c.waypoint = (c.waypoint + 1) % c.waypoints.length;
       }
@@ -1024,8 +1025,8 @@ export class Outbreak {
       if (arrived || !this.world.npcs!.move(e, target, speed, c, 0.08)) {
         if (monkey && c.animalActivity?.kind !== 'scatter') {
           const climbing = arrived && c.waypoint === activities!.climbWaypoint && !civilians?.enclosuresOpen?.(this.world);
-          const grooming = !climbing && (e.id + c.waypoint) % 3 !== 0;
-          const duration = 120 + ((e.id * 29 + c.waypoint * 53) % 240);
+          const grooming = !climbing && (phaseOf(keyed(e), 3) + c.waypoint) % 3 !== 0;
+          const duration = 120 + ((phaseOf(keyed(e), 240) * 29 + c.waypoint * 53) % 240);
           if (climbing || grooming) {
             c.animalActivity = { kind: climbing ? 'climb' : 'groom', started: tick, until: tick + duration };
             c.story = { clip: climbing ? 'windup' : 'swing', start: tick };
@@ -1036,7 +1037,7 @@ export class Outbreak {
         this.face(e, c.waypoints[c.waypoint], 0.2);
       }
     } else if (target) this.face(e, target, 0.2);
-    if (!this.aiBites() && this.world.tick % 2 === e.id % 2) this.contact(e);
+    if (!this.aiBites() && onBeat(keyed(e), this.world.tick, 2)) this.contact(e);
   }
   private bite(e: EntitySnapshot, attacker: EntitySnapshot): void {
     if (!combatHeightReachable(attacker, e)) {
@@ -1152,7 +1153,7 @@ export class Outbreak {
     let held = false;
     if (tick >= inf.endsTick - ticks(phaseS.rise) && inf.phase !== 'rise' && inf.phase !== 'infected') {
       const waiting = inf.holdUntil !== undefined;
-      if (waiting && (tick + e.id) % 60 !== 0) held = true;
+      if (waiting && !onBeat(keyed(e), tick, 60)) held = true;
       else if (!this.world.infected!.population.riseRoom(e)) {
         held = true;
         inf.holdUntil ??= tick + ticks(holdS);

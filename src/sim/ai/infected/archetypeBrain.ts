@@ -5,7 +5,8 @@
  * rules, world; plus what awareness.ts, bodies.ts, melee.ts, routing.ts, specials.ts need.
  */
 import { draw } from '../../../core/Rng';
-import { agentOf } from '../../world/AgentKeys';
+import { agentOf, keyed } from '../../world/AgentKeys';
+import { onBeat } from '../../../core/agent';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { infectedSpecialMoves, infectedDef, type InfectedSpecialMove } from '../../../data/infected';
 import { ticks } from '../../../core/maths';
@@ -193,7 +194,7 @@ function idleOrWander(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infected
     moveAgent(e, (b.dx * b.speed) / 2, (b.dz * b.speed) / 2, sys.infectedNav, sys.world.tick);
     place(sys, e);
     if (sys.world.tick >= b.until) b.state = 'idle';
-  } else if (sys.world.tick >= 240 && sys.world.tick % 240 === e.id % 240) {
+  } else if (sys.world.tick >= 240 && onBeat(keyed(e), sys.world.tick, 240)) {
     b.state = 'wander';
     b.until = sys.world.tick + 120;
     wanderDirection(e, b);

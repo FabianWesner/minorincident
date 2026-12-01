@@ -12,7 +12,8 @@ import type { HumanTarget, HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
 import { searchPlan, type HumanBrain } from '../Search';
 import { Rng } from '../../../core/Rng';
-import { agentRng } from '../../world/AgentKeys';
+import { agentRng, keyed } from '../../world/AgentKeys';
+import { goldenAngle, onBeat, phaseOf } from '../../../core/agent';
 import { Status } from '../../combat/Status';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
@@ -154,7 +155,7 @@ export function updateHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infect
     place(sys, e);
     return;
   }
-  if ((tick + e.id) % ticks(campaignTuning.infected.targetReevalS) === 0) perceive(sys, e, b, brain);
+  if (onBeat(keyed(e), tick, ticks(campaignTuning.infected.targetReevalS))) perceive(sys, e, b, brain);
   if (brain.mode === 'chase') chaseHuman(sys, e, b, brain);
   else if (brain.mode === 'attracted') attractedHuman(sys, e, b, brain);
   else if (brain.mode === 'search') searchHuman(sys, e, b, brain);
@@ -269,7 +270,7 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     sys.humanPerception!.lineOfSight(e.transform, target.position)
   ) {
     // On a following squad member the infected also land their normal melee hit, not only bites.
-    if (sys.hooks.infected?.squadMember?.(sys.world, target.id) && ((e.id + ((sys.world.tick / 120) | 0)) & 1) === 0) {
+    if (sys.hooks.infected?.squadMember?.(sys.world, target.id) && ((phaseOf(keyed(e), 2) + ((sys.world.tick / 120) | 0)) & 1) === 0) {
       e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
       if (sys.world.tick >= b.cooldown) {
         b.combo = 0;
@@ -354,7 +355,7 @@ function takeRingSlot(sys: HumanBrainContext, e: EntitySnapshot, brain: HumanBra
     )
       ahead++;
   const ring = Math.min(4.7, 1.4 + 1.1 * Math.floor(ahead / 8));
-  const slot = (e.id * 2.399963) % (Math.PI * 2),
+  const slot = goldenAngle(keyed(e)) % (Math.PI * 2),
     bearing = dAtan2(e.transform.z - target.position.z, e.transform.x - target.position.x);
   const a = bearing + Math.max(-1.6, Math.min(1.6, dAtan2(dSin(slot - bearing), dCos(slot - bearing))));
   ringPoint.x = target.position.x + dCos(a) * ring;

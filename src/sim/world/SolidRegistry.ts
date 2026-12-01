@@ -1,3 +1,5 @@
+import { goldenAngle, onBeat } from '../../core/agent';
+import { keyed } from './AgentKeys';
 import { groundAgent } from '../locomotion/AgentMotion';
 import { resetResponse } from '../locomotion/MotionResponse';
 import { staticCollision } from '../../assets/staticCollision';
@@ -945,7 +947,7 @@ export class SolidRegistry {
           p = e.transform;
         const scripted = pending.x !== p.x || pending.z !== p.z || pending.y !== p.y;
         if (scripted) Object.assign(pending, p);
-        if (!scripted && this.world.tick % 30 !== e.id % 30) {
+        if (!scripted && !onBeat(keyed(e), this.world.tick, 30)) {
           e.hidden = true;
           this.world.spatial.delete(e.id);
           continue;
@@ -1160,7 +1162,7 @@ export class SolidRegistry {
           !e.infected.scripted &&
           !e.infected.specialAttack &&
           proof &&
-          (this.world.tick + e.id) % 10 !== 0 &&
+          !onBeat(keyed(e), this.world.tick, 10) &&
           old &&
           !this.failures &&
           !staticChanged &&
@@ -1252,8 +1254,8 @@ export class SolidRegistry {
                 if (squared >= (reach - tolerance) ** 2) continue;
                 const d = Math.sqrt(squared);
                 depth = reach - d;
-                nx = d ? dx / d : dCos(e.id * 2.399963);
-                nz = d ? dz / d : dSin(e.id * 2.399963);
+                nx = d ? dx / d : dCos(goldenAngle(keyed(e)));
+                nz = d ? dz / d : dSin(goldenAngle(keyed(e)));
               }
               const to = this.correction;
               to.x = p.x + nx * (depth + skin);

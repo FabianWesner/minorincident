@@ -1,3 +1,5 @@
+import { sideOf } from '../../core/agent';
+import { keyed } from '../../sim/world/AgentKeys';
 import { staticCollision } from '../../assets/staticCollision';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l2, l2TruckPath } from './data';
@@ -131,7 +133,7 @@ export class L2TruckDrive {
       dx = e.transform.x - p.x,
       dz = e.transform.z - p.z,
       along = dx * cs - dz * sn;
-    const side = Math.sign(dx * sn + dz * cs) || (e.id % 2 ? 1 : -1);
+    const side = Math.sign(dx * sn + dz * cs) || sideOf(keyed(e));
     for (const k of [side, -side])
       for (let offset = 2.8; offset <= 5; offset += 0.5) {
         const target = { x: p.x + cs * along + sn * k * offset, z: p.z - sn * along + cs * k * offset };
@@ -249,7 +251,7 @@ export class L2TruckDrive {
         const c = dCos(p.yaw),
           sn = dSin(p.yaw);
         const cross = (e.transform.x - p.x) * sn + (e.transform.z - p.z) * c;
-        const side = Math.sign(cross) || (e.id % 2 ? 1 : -1);
+        const side = Math.sign(cross) || sideOf(keyed(e));
         const direction = { x: sn * side, z: c * side };
         const shove = def.width / 2 + (e.combat?.radius ?? 0.35) + 0.5 - Math.abs(cross);
         if (e.health.current > 0)

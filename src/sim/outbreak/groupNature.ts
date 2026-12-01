@@ -11,20 +11,13 @@
  * - idleLook: standing followers look around, toward threats, the courier or each other.
  */
 import { dAtan2, dSin, dHypot } from '../../core/deterministicMath';
+import { personalHash } from '../../core/agent';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { Point } from '../npc/types';
 
-/** Deterministic hash in [0, 1) of two integers. */
-export function personal(id: number, salt: number): number {
-  let h = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(salt + 0x632be5ab, 0xc2b2ae35);
-  h ^= h >>> 15;
-  h = Math.imul(h, 0x2c1b3c6d);
-  h ^= h >>> 12;
-  h = Math.imul(h, 0x297a2d39);
-  h ^= h >>> 15;
-  return (h >>> 0) / 4294967296;
-}
+/** Deterministic hash in [0, 1) of two integers (the agent identity hash; call sites key it by id until the follower flip). */
+export const personal = personalHash;
 const centred = (id: number, salt: number) => personal(id, salt) * 2 - 1;
 
 const slotCount = 48;

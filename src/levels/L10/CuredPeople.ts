@@ -1,3 +1,5 @@
+import { phaseOf } from '../../core/agent';
+import { keyed } from '../../sim/world/AgentKeys';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 
@@ -20,7 +22,7 @@ export function curedPerson(source: EntitySnapshot, tick: number): EntitySnapsho
         ? 'npc.paramedic'
         : ['armored', 'riot', 'alpha'].includes(kind)
           ? 'npc.national-guard'
-          : ['npc.civilian-man-a', 'npc.civilian-woman-a', 'npc.civilian-man-b'][e.id % 3]);
+          : ['npc.civilian-man-a', 'npc.civilian-woman-a', 'npc.civilian-man-b'][phaseOf(keyed(e), 3)]);
   e.kind = animal ? 'pet' : 'civilian';
   e.archetype = animal ? `animal.${kind}` : 'npc.resident';
   e.faction = 'civilian';
@@ -70,12 +72,13 @@ export function recoverCuredPeople(w: SimWorld, ids: readonly number[]): void {
     const e = w.entities.get(id),
       c = e?.civilian;
     if (!e || !c || w.tick < c.pauseUntil || !c.story) continue;
-    c.story = id % 3 === 0 ? { clip: 'npc-sit', start: w.tick } : id % 3 === 2 ? { clip: 'npc-look-around', start: w.tick } : null;
+    const beat = phaseOf(keyed(e), 3);
+    c.story = beat === 0 ? { clip: 'npc-sit', start: w.tick } : beat === 2 ? { clip: 'npc-look-around', start: w.tick } : null;
     c.pauseUntil = w.tick + 3600;
-    if (id % 3 === 1) {
+    if (beat === 1) {
       const p = w.entities.get(1)!.transform,
         nav = w.infected!.nav;
-      const cell = nav.nearestCell(p.x + ((id % 5) - 2) * 1.5, p.z + 3, 0.35);
+      const cell = nav.nearestCell(p.x + (phaseOf(keyed(e), 5) - 2) * 1.5, p.z + 3, 0.35);
       if (cell >= 0) {
         c.waypoints = [
           { x: nav.x(cell), z: nav.z(cell) },

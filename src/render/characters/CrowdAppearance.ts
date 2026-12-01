@@ -1,3 +1,4 @@
+import { lookOf } from '../../sim/world/AgentKeys';
 import { skinnedBrow, referenceSkullWidth } from './headMeasurements';
 import { Box3, Color, Matrix4, Vector3, type BufferGeometry, type InstancedBufferAttribute, type InterleavedBufferAttribute } from 'three';
 import type { Node } from 'three/webgpu';
@@ -36,7 +37,7 @@ export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[]
     !e.civilian?.zooAnimal &&
     !e.archetype.startsWith('healthy.') &&
     (!e.infected || ['infected.runner', 'infected.sprinter'].includes(e.archetype));
-  const channels = crowdAppearance(e.id),
+  const channels = crowdAppearance(lookOf(e)),
     explicit = e.appearance?.accessories.find(id => ids.includes(id));
   // A person who turned keeps the head piece they wore alive (story-true); infected generated as infected are capped.
   const turnedPerson = !!e.infected && e.appearance?.entityId === e.id && !e.appearance.bornInfected;

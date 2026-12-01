@@ -59,7 +59,7 @@ export class AgentKeys {
 
 /** The agent's identity; a record no owning system keyed gets one derived from its id (stored, so draws advance). */
 export function agentOf(e: EntitySnapshot): AgentIdentity {
-  return (e.agent ??= { key: ((unkeyedSystem << ordinalBits) | (e.id & 0xffffff)) >>> 0, rng: mix32(e.id ^ 0x2545f491), look: e.id });
+  return (e.agent ??= unkeyed(e.id));
 }
 
 /** Stable look ordinal for crowd colours (hair, skin, trousers, shirt): survives a turn and unrelated spawns. */
@@ -70,4 +70,22 @@ export function lookOf(e: EntitySnapshot): number {
 /** The agent's own random stream as a `RandomSource` (for code written against `Rng`, e.g. `planSearch`). */
 export function agentRng(e: EntitySnapshot): RandomSource {
   return entityStream(agentOf(e));
+}
+
+/** Key-only view for stagger, side and slot sites (`onBeat`, `sideOf`, `goldenAngle`): the owner-assigned identity, or
+ * the id-derived one `agentOf` would create, without storing anything on the record. */
+export function keyed(e: EntitySnapshot): AgentIdentity {
+  return e.agent ?? unkeyed(e.id);
+}
+function unkeyed(id: number): AgentIdentity {
+  return { key: ((unkeyedSystem << ordinalBits) | (id & 0xffffff)) >>> 0, rng: mix32(id ^ 0x2545f491), look: id };
+}
+/** `keyed` for a site that only holds an entity id (an id with no record keys like an unkeyed one). */
+export function keyedId(entities: { get(id: number): EntitySnapshot | undefined }, id: number): AgentIdentity {
+  const e = entities.get(id);
+  return e ? keyed(e) : unkeyed(id);
+}
+/** Spawn ordinal within the agent's system: a small integer for authoring hashes that used the entity id. */
+export function ordinalOf(e: EntitySnapshot): number {
+  return keyed(e).key & 0xffffff;
 }

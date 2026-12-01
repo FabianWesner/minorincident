@@ -2,6 +2,8 @@
  * The sealed cure hangar doorway (the `drivesInfected` hook): while the courier, the body or the human it hunts is inside
  * the hangar, an infected within 65 m walks to the exterior instead of running its brain, and resumes once she leaves.
  */
+import { phaseOf } from '../../core/agent';
+import { keyed } from '../../sim/world/AgentKeys';
 import { moveAgent } from '../../sim/locomotion/AgentMotion';
 import { Status } from '../../sim/combat/Status';
 import type { SimWorld } from '../../sim/world/SimWorld';
@@ -24,7 +26,7 @@ export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: Enti
   // Guards/researchers cannot lure hunters through the doorway before the courier arrives.
   if (!insideCureHangar(courier.transform) && !insideCureHangar(e.transform) && !(target?.civilian && insideCureHangar(target.transform)))
     return false;
-  const at = { x: cureHangar.outside.x + ((e.id % 5) - 2) * 2, z: cureHangar.outside.z };
+  const at = { x: cureHangar.outside.x + (phaseOf(keyed(e), 5) - 2) * 2, z: cureHangar.outside.z };
   b.hidden = false;
   if (b.pursuit && world.megaPursuit) world.megaPursuit.state.mode = 'detailed';
   if (b.specialAttack) cancelSpecial(sys, e.id);

@@ -4,6 +4,8 @@
  * Context (`GatesContext`): alphaSupport, director, hearing, hooks, infectedNav, rules, world; plus what
  * archetypeBrain.ts, awareness.ts, bodies.ts, melee.ts, routing.ts, specialLifecycle.ts, specials.ts need.
  */
+import { onBeat } from '../../../core/agent';
+import { keyed } from '../../world/AgentKeys';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { resetResponse } from '../../locomotion/MotionResponse';
 import { Status } from '../../combat/Status';
@@ -109,7 +111,7 @@ export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
     !e.locomotion ||
     b.specialAttack ||
     e.emerging ||
-    sys.world.tick % 6 === e.id % 6 ||
+    onBeat(keyed(e), sys.world.tick, 6) ||
     dHypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z) <= 35 ||
     (e.combat?.reaction && sys.world.tick < e.combat.reaction.until) ||
     !sys.director.offscreen(e.transform, e.transform.y - 0.7) ||

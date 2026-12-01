@@ -1,4 +1,6 @@
 /** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
+import { sideOf } from '../../core/agent';
+import { keyed } from '../../sim/world/AgentKeys';
 import type { LevelSimHooks } from '../../sim/missions/level';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -110,7 +112,7 @@ function gateLeg(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean 
   if (!b.breachApproach || !gateLegs.has(b.breachApproach)) return false;
   if (!arrived) return true;
   if (b.breachApproach === 'north-gate') {
-    b.scripted = { x: e.id % 2 ? -7 : 7, z: 82 };
+    b.scripted = { x: sideOf(keyed(e)) * -7, z: 82 };
     b.breachApproach = 'north-side';
   } else if (b.breachApproach === 'north-side') {
     b.scripted = { x: b.scripted!.x, z: 70 };

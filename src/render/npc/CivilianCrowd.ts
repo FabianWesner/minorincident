@@ -1,3 +1,4 @@
+import { lookOf } from '../../sim/world/AgentKeys';
 import { crowdTexture, crowdSurfaceBindings, type CrowdSurfaceBinding } from '../characters/crowdTexture';
 import { waitingIdle, idleOffset } from './waitingIdle';
 import {
@@ -1200,12 +1201,20 @@ class CivilianBatch extends Group {
   }
   private tintOf(e: EntitySnapshot, index: number, blend: number): void {
     if (e.appearance) this.shirt.set(e.appearance.tint);
-    else this.shirt.copy(crowdShirt(e.id));
-    writeCrowdAppearance(this.tint, index, e.id, this.shirt, blend, this.accessories?.slot(e), this.accessories?.hidesHair(e, this.lod));
+    else this.shirt.copy(crowdShirt(lookOf(e)));
+    writeCrowdAppearance(
+      this.tint,
+      index,
+      lookOf(e),
+      this.shirt,
+      blend,
+      this.accessories?.slot(e),
+      this.accessories?.hidesHair(e, this.lod),
+    );
     const figure = this.probe.figures.at(-1);
     if (this.probe.details && figure?.id === e.id)
       figure.appearance = renderedCrowdLook(
-        e.id,
+        lookOf(e),
         this.model,
         this.mesh.geometry,
         this.shirt,

@@ -1,3 +1,5 @@
+import { goldenAngle } from '../../core/agent';
+import { keyed } from '../world/AgentKeys';
 import { ticksCeil, type Vec2 } from '../../core/maths';
 // Adapted from Bruno Simon folio-2025 World/ExplosiveCrates.js (MIT, 41046b5):
 // arm once, delay the blast, disable. Fixed tick timers replace GSAP/wall time.
@@ -426,7 +428,9 @@ export class Hazards {
     if (count >= Explosions.maxFires) return null;
     const weather = this.world.weather,
       windy = (weather?.modifiers.fireSpread ?? 1) > 1;
-    const angle = windy ? dAtan2(weather!.wind.z, weather!.wind.x) + dSin(sourceId * 2.399963) * 0.8 : sourceId * 2.399963;
+    const source = this.world.entities.get(sourceId),
+      spread = source ? goldenAngle(keyed(source)) : sourceId * 2.399963;
+    const angle = windy ? dAtan2(weather!.wind.z, weather!.wind.x) + dSin(spread) * 0.8 : spread;
     const step = radius * 1.4 * (weather?.modifiers.fireSpread ?? 1);
     return this.spawn(
       'fire',

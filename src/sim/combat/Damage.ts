@@ -1,3 +1,5 @@
+import { phaseOf } from '../../core/agent';
+import { keyed } from '../world/AgentKeys';
 import { ticksCeil, type Vec2 } from '../../core/maths';
 import { megaAlpha } from '../../data/megaAlpha';
 import { alphaDamageMultiplier, infectedDef, riotShieldResponse } from '../../data/infected';
@@ -555,7 +557,7 @@ export class Damage {
             ((!!special && target.archetype !== 'infected.alpha') ||
               (!normal && ((hit.type === 'explosive' && hit.actionId !== 'weapon.molotov') || hit.type === 'vehicle'))));
         const downed = target.combat.reaction?.heavy && target.combat.reaction.until > this.world.tick;
-        const previous = target.combat.reaction?.index ?? target.id % 3;
+        const previous = target.combat.reaction?.index ?? phaseOf(keyed(target), 3);
         if (downed && target.health.current === 0) target.combat.reaction!.groundDeath = true;
         else if (!downed || heavy)
           target.combat.reaction = {
@@ -620,7 +622,7 @@ export class Damage {
         target.combat.staggerUntil = Math.max(target.combat.staggerUntil, until);
         target.combat.attacking = false;
         target.combat.reaction = {
-          index: target.id % 6,
+          index: phaseOf(keyed(target), 6),
           started: this.world.tick,
           until,
           direction: { ...hit.direction },
