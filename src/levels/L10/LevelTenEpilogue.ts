@@ -7,6 +7,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { l10Of } from './access';
 import { deriveStoryLock } from '../../sim/missions/worldFlags';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
+import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 export const epilogueTicks = 65 * 60;
 const pulloutTicks = 15 * 60;
@@ -89,7 +90,7 @@ export class LevelTenEpilogue {
       nav = w.infected?.nav;
     if (!front || !npcs || !nav) return;
     const p = w.entities.get(1)!.transform,
-      low = w.infected!.director.tier === 'low',
+      low = gameplayTier(w) === 'low',
       desired = low ? 4 : 7;
     const near = (e: EntitySnapshot | undefined, r: number) => !!e && dHypot(e.transform.x - p.x, e.transform.z - p.z) < r;
     let present = front.affectedIds.filter(id => {
@@ -164,7 +165,7 @@ export class LevelTenEpilogue {
       ai = w.infected,
       npcs = w.npcs;
     if (!ai || !npcs) return;
-    const low = ai.director.tier === 'low';
+    const low = gameplayTier(ai.world) === 'low';
     const refuge = def.anchors['epilogue-survivors'],
       walk = def.anchors['epilogue-walk'];
     // These anchors already belong to D4. Custom arenas may omit them entirely.
@@ -209,7 +210,7 @@ export class LevelTenEpilogue {
         if (
           kind === 'infected.alpha' &&
           w.scenario === 'L10' &&
-          cureRegularAlphaCount(cureAlphaPopulation(w), 'dispersal-complex') >= cureAlphaCap('dispersal-complex', ai.director.tier)
+          cureRegularAlphaCount(cureAlphaPopulation(w), 'dispersal-complex') >= cureAlphaCap('dispersal-complex', gameplayTier(ai.world))
         )
           continue;
         const cell = ai.nav.nearestCell(approach.x + (i % 3) * 2, approach.z + Math.floor(i / 3) * 2, 1);

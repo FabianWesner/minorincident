@@ -22,6 +22,7 @@ import { looseSlotOffset } from '../../sim/outbreak/groupNature';
 import { L8BossArenas, type L8ArenaState } from './L8BossArenas';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 import { dist as distance, ringSearch } from '../../core/maths';
+import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 export interface L8ZooState {
   arenas: L8ArenaState[];
@@ -977,7 +978,7 @@ export class LevelEightZoo {
       s.gateBreachLineAt = t + 60;
       // Admit each outside cohort as the four gates begin breaking. The first three cohorts
       // share the breach tick for the gate-pressure audit; the visible break remains staggered.
-      const count = ai.director.tier === 'low' ? 3 : 6;
+      const count = gameplayTier(ai.world) === 'low' ? 3 : 6;
       for (let i = 0; i < perimeterGates.length; i++) {
         const arrivals = this.releaseGate(i, count);
         s.perimeterGateReleased[i] = arrivals.length > 0;
@@ -1003,7 +1004,7 @@ export class LevelEightZoo {
           w.events.emit({ type: 'vfx.effect', tick: t, kind: 'objective', position, radius: 2 });
           s.perimeterGateSounded![i] = true;
         }
-        const count = ai.director.tier === 'low' ? 3 : 6;
+        const count = gameplayTier(ai.world) === 'low' ? 3 : 6;
         const arrivals = s.perimeterGateReleased?.[i] ? [] : this.releaseGate(i, count);
         if (arrivals.length) {
           s.perimeterGateReleased![i] = true;
@@ -1158,7 +1159,7 @@ export class LevelEightZoo {
       s.plazaBursts++;
       // Every announced cohort admits at least three; LOW splits three runners over the two hatches.
       this.releaseGate(0, 2);
-      this.releaseGate(1, ai.director.tier === 'low' ? 1 : 2);
+      this.releaseGate(1, gameplayTier(ai.world) === 'low' ? 1 : 2);
     }
     // A courier camping in the sealed plaza keeps being hunted from the two hatches in the cell (the flamingo fight has not started).
     if (here === 8 && s.arenas[0]?.phase === 0 && t >= (s.plazaWaveAt ||= t + 40 * 60)) {
@@ -1174,7 +1175,7 @@ export class LevelEightZoo {
     if (here && here !== 8 && !(s.legWaves & here)) {
       s.legWaves |= here;
       const gate = here === 1 ? 0 : here === 2 ? 1 : here === 4 ? 3 : 2;
-      this.releaseGate(gate, ai.director.tier === 'low' ? 3 : 4);
+      this.releaseGate(gate, gameplayTier(ai.world) === 'low' ? 3 : 4);
     }
     for (const arrival of s.arrivals) {
       const infected = w.entities.get(arrival.id)?.infected;

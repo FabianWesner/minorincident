@@ -21,6 +21,21 @@ interface Request {
 const silhouetteOffsets = [-0.5, 0.5],
   silhouetteHeights = [0.1, 1.9];
 const silhouetteAxes = ['x', 'y', 'z'] as const;
+/** The quality tier as the simulation's gameplay numbers see it. */
+export type GameplayTier = 'high' | 'low';
+/**
+ * The one place the simulation turns the player's quality setting into gameplay numbers. Every sim, level and bot read
+ * of the quality tier goes through here (inventory: docs/process/tier-inventory.md); views and audio read the quality
+ * tier directly. Today it passes the quality tier through unchanged. Flip F3 makes it return 'high' (decision D0: LOW
+ * only renders less); a follow-up then deletes it and collapses the `{ high, low }` data to scalars.
+ */
+export function gameplayTierOf(quality: 'high' | 'low'): GameplayTier {
+  return quality;
+}
+/** The world's gameplay tier: the director's stored quality tier through `gameplayTierOf` ('high' without an infected system). */
+export function gameplayTier(world: { readonly infected: { readonly director: { readonly tier: 'high' | 'low' } } | null }): GameplayTier {
+  return gameplayTierOf(world.infected?.director.tier ?? 'high');
+}
 /** Level-owned director: admission against the population budget (`ai.population`); scripted requests remain queued until safe. */
 export class SpawnDirector {
   tier: 'high' | 'low' = 'high';
@@ -213,7 +228,7 @@ export class SpawnDirector {
   }
   request(archetype: string, position: { x: number; y?: number; z: number }, options: InfectedSpawn = {}): void {
     infectedDef(archetype);
-    this.ai.world.hooks.admitSpawn?.(this.ai.world, archetype, options, this.tier, 'request');
+    this.ai.world.hooks.admitSpawn?.(this.ai.world, archetype, options, gameplayTier(this.ai.world), 'request');
     if (!Number.isFinite(position.x) || !Number.isFinite(position.z)) throw new RangeError('Spawn position must be finite');
     this.queue.push({ archetype, position: { ...position }, options: { ...options } });
   }
@@ -245,7 +260,10 @@ export class SpawnDirector {
         i++;
         continue;
       }
-      if (this.ai.world.hooks.admitSpawn?.(this.ai.world, request.archetype, request.options, this.tier, 'queue') === 'defer') {
+      if (
+        this.ai.world.hooks.admitSpawn?.(this.ai.world, request.archetype, request.options, gameplayTier(this.ai.world), 'queue') ===
+        'defer'
+      ) {
         i++;
         continue;
       }

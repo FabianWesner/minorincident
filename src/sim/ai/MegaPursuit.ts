@@ -10,6 +10,7 @@ import type { EntitySnapshot } from '../world/types';
 import { dist } from '../../core/maths';
 import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';
 import { worldFlag } from '../missions/worldFlags';
+import { gameplayTier } from './SpawnDirector';
 
 /**
  * E32 §5.4 / AC10: the one persistent Mega Alpha and its global pursuit.
@@ -625,7 +626,7 @@ export class MegaPursuit {
     // kilometres. Once delivery enters R6, close that accumulated gap while
     // hidden, along the same links. Within 200m or on camera, ordinary cruise
     // still owns every step; no rally, relocation or charge timer is involved.
-    const tier = this.world.infected!.director.tier;
+    const tier = gameplayTier(this.world);
     // Hidden final-route pressure is faster than the ordinary far-pursuit pace
     // without collapsing the arrival interval before the charge is activated.
     const farSpeed = finalApproach ? (tier === 'low' ? 1.2 : 1.24) : tier === 'low' ? 1.15 : 1.11;

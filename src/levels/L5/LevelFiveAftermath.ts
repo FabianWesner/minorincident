@@ -12,6 +12,7 @@ import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnCorpse, spawnMedkits } from '../../sim/missions/kit/props';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
+import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 const NEVER = Number.MAX_SAFE_INTEGER;
 const fresh = (): L5State => ({
@@ -97,7 +98,7 @@ export class LevelFiveAftermath {
     return this.world.npcs!.civilians.outbreak!;
   }
   private get low(): boolean {
-    return this.world.infected!.director.tier === 'low';
+    return gameplayTier(this.world) === 'low';
   }
   private snap(p: Point, r = 0.4): Point {
     return snapToClear(this.world, p, r);
@@ -824,7 +825,7 @@ export class LevelFiveAftermath {
   /** Checkpoint restore: shift the timeline. Entities (survivors, infected, corpses, pickups) come back from the snapshot. */
   /** Scattered fixed starts: the budget halves levelCap on the low tier, so both tiers cap at the authored numbers. */
   worldFlags(): LevelWorldFlags {
-    const low = this.mission.world.infected?.director.tier === 'low';
+    const low = gameplayTier(this.mission.world) === 'low';
     return { population: { levelCap: low ? l5.infected.cap.low * 2 : l5.infected.cap.high, strict: true } };
   }
   restore(delta: number): void {

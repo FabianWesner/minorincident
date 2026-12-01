@@ -13,6 +13,7 @@ import type { Point } from './types';
 import type { NavGrid } from '../ai/NavGrid';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
 import { dHypot } from '../../core/deterministicMath';
+import { gameplayTierOf } from '../ai/SpawnDirector';
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
   readonly civilians: Civilians;
@@ -330,7 +331,11 @@ export class Npcs {
     if (!offscreen && placed !== count) throw new Error('Insufficient safe civilian routines');
   }
   /** Per-level campaign authoring entry point; density is quality-scaled and pets are separate. */
-  configure(table: NpcTable, tier: 'high' | 'low' = 'high', count = Math.round(table.density * (tier === 'low' ? 0.6 : 1))): void {
+  configure(
+    table: NpcTable,
+    tier: 'high' | 'low' = 'high',
+    count = Math.round(table.density * (gameplayTierOf(tier) === 'low' ? 0.6 : 1)),
+  ): void {
     this.civilians.table = table;
     this.world.infected!.population.levelCap = table.cap;
     this.world.infected!.director.tier = tier;
@@ -435,7 +440,7 @@ export class Npcs {
       return;
     }
     this.world.infected!.director.setTier(tier);
-    this.ambientTarget = Math.round(this.civilians.table.density * (tier === 'low' ? 0.6 : 1));
+    this.ambientTarget = Math.round(this.civilians.table.density * (gameplayTierOf(tier) === 'low' ? 0.6 : 1));
   }
   private density(): void {
     if (!this.ambientTarget || this.world.tick % 60 !== 0) return;

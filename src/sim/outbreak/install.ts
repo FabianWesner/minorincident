@@ -2,6 +2,7 @@ import { installNpcSystems } from '../npc/install';
 import type { SimWorld } from '../world/SimWorld';
 import { Outbreak } from './Outbreak';
 import { groveRefuges, populateGrove } from './Population';
+import { gameplayTierOf } from '../ai/SpawnDirector';
 
 export interface GroveOutbreakSetup {
   tier?: 'high' | 'low';
@@ -25,6 +26,6 @@ export function installGroveOutbreak(world: SimWorld, setup: GroveOutbreakSetup 
   const tier = setup.tier ?? world.infected!.director.tier;
   const outbreak = new Outbreak(world, { ...groveRefuges({ world }), tier });
   world.npcs!.civilians.outbreak = outbreak;
-  populateGrove(outbreak, setup.civilians ?? (tier === 'low' ? 50 : 57));
+  populateGrove(outbreak, setup.civilians ?? (gameplayTierOf(tier) === 'low' ? 50 : 57));
   return outbreak;
 }
