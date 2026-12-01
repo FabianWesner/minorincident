@@ -12,6 +12,7 @@ import { RenderProbes } from '../render/RenderProbes';
 import type { Renderer } from '../render/Renderer';
 import type { RendererQa, ViewQa } from '../render/ViewQa';
 import { debugFlagEnabled } from '../ui/debugFlag';
+import { holdsReviewCamera, labScene, qaSpot } from './qaSpots';
 
 export function createViewQa(params: URLSearchParams): ViewQa {
   const testMode = params.get('test') === '1';
@@ -35,6 +36,9 @@ export function createViewQa(params: URLSearchParams): ViewQa {
     probes: targets => new RenderProbes(targets),
     lookdev: (materials, occlusion, characters) => new Lookdev(materials, occlusion, characters),
     photoSpot: name => photoSpots[name as keyof typeof photoSpots],
+    labScene,
+    holdsReviewCamera,
+    fixtureSpot: qaSpot,
     wireframe: physics => new PhysicsWireframe(physics),
   };
 }

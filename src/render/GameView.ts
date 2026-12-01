@@ -24,7 +24,6 @@ import { MissionUI } from '../ui/MissionUI';
 import { ObjectiveMarker } from './ObjectiveMarker';
 import { VehicleView } from './VehicleView';
 import { BicycleView } from './BicycleView';
-import { combatPhotoSpots } from '../../tests/fixtures/scenarios/combat-arena';
 import { ActionView } from './ActionView';
 import { CharacterView } from './characters/CharacterView';
 import { corpseLayout } from './characters/CorpseLayout';
@@ -60,7 +59,6 @@ import { Occlusion } from './Occlusion';
 import { projectHullReveal, projectReveal, seeThrough } from './SeeThrough';
 import { PostFx } from './PostFx';
 import type { TimeOfDay } from '../data/timeOfDay';
-import { vfxPhotoSpots, vfxLitSpots } from '../data/vfxPhotoSpots';
 import { Vector2, Vector3, Vector4 } from 'three';
 import { VehicleFeedback } from './vfx/VehicleFeedback';
 import { Vfx, type VfxSettings } from './vfx/Vfx';
@@ -389,7 +387,7 @@ export class GameView implements Lifecycle {
       ground.receiveShadow = true;
       this.meshes.push(ground);
       this.scene.add(ground);
-      if (this.qa && this.world.scenario === 'horde-readability') {
+      if (this.qa?.labScene(this.world.scenario) === 'overlay') {
         this.labView = this.qa.lookdev(this.materials, this.occlusion, false);
         this.scene.add(this.labView);
       }
@@ -407,7 +405,7 @@ export class GameView implements Lifecycle {
         this.world.scenario === 'survivor' ? player?.survivor?.variant : undefined,
       );
       this.scene.add(this.character);
-    } else if (this.qa && this.world.scenario === 'lookdev') {
+    } else if (this.qa?.labScene(this.world.scenario) === 'full') {
       this.renderer.shadowMap.enabled = true;
       this.lighting = new Lighting(this.scene, this.look, this.renderer, (this.environment ??= new Environment(this.renderer)));
       this.materials = new Materials(this.lighting, this.renderer);
@@ -481,7 +479,8 @@ export class GameView implements Lifecycle {
     await this.addLevelViews('actors');
     t = loadMeasure('view:actors', t);
     if (this.world.combat && this.materials) this.createVfx(this.materials);
-    if (this.world.scenario === 'drive-course') this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
+    if (this.qa?.labScene(this.world.scenario) === 'composite')
+      this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
     if (this.qa?.physicsDebug) {
       this.wireframe = this.qa.wireframe(this.world.physics);
       this.scene.add(this.wireframe.lines);
@@ -1317,7 +1316,7 @@ export class GameView implements Lifecycle {
       this.view.reset(reviewSpot);
       this.view.spot = name;
       // Crowd physics may push the survivor; the stress fixture must still measure the fixed worst view.
-      if (this.world.scenario === 'perf-l1-foliage-200')
+      if (this.qa?.holdsReviewCamera(this.world.scenario))
         this.view.preset(name, {
           position: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
           target: [reviewSpot.x, 0, reviewSpot.z],
@@ -1325,59 +1324,10 @@ export class GameView implements Lifecycle {
       this.update(1);
       return;
     }
-    if (name === 'hud-golden') {
-      const player = this.world.entities.get(1)!.transform;
-      this.view.preset(name, { position: [player.x + 15, 18, player.z + 15], target: [player.x, 0.4, player.z] });
-      this.update(1);
-      return;
-    }
-    if (this.npcs && (name === 'turning-probe' || name === 'corgi')) {
-      this.view.preset(name, { position: name === 'corgi' ? [5, 3, 6] : [8, 5, 8], target: name === 'corgi' ? [0, 0.4, 2] : [5, 0.6, 0] });
-      this.update(1);
-      return;
-    }
-    if (name === 'perf-horde' && this.crowd) {
-      this.view.preset(name, { position: [24, 28, 18], target: [0, 0.5, -5] });
-      this.update(1);
-      return;
-    }
-    if (name === 'horde-readability' && this.crowd) {
-      this.view.preset(name, { position: [15, 15, 19], target: [0, 0.5, -1] });
-      this.update(1);
-      return;
-    }
-    if (name === 'interact-ui' && this.world.interactables) {
-      const p = this.world.entities.get(1)!.transform;
-      this.view.preset(name, { position: [p.x + 15, 18, p.z + 15], target: [p.x, 0.4, p.z] });
-      this.update(1);
-      return;
-    }
-    if (this.world.vehicles && name === 'vehicle') {
-      this.view.preset(name, { position: [-9, 6, 21], target: [0, 0.8, 12] });
-      this.update(1);
-      return;
-    }
-    // E27 labs: the game camera geometry (radius 19, default player zoom) centred on the blast origin.
-    if (
-      (this.world.scenario?.startsWith('blast') || this.world.scenario === 'smoke-lab') &&
-      (name === 'blast' || name === 'blast-wide' || name === 'blast-car')
-    ) {
-      const k = name === 'blast-wide' ? 1.45 : 1,
-        [x, z] = name === 'blast-car' ? [7, -3] : [0, 0];
-      this.view.preset(name, { position: [x + 10.9 * k, 11.2 * k, z + 10.9 * k], target: [x, 0, z] });
-      this.update(1);
-      return;
-    }
-    if (this.world.combat && name === 'aim') {
-      this.view.preset(name, combatPhotoSpots.aim);
-      this.update(1);
-      return;
-    }
-    if (this.world.scenario?.startsWith('vfx') || this.world.scenario === 'blood-probe' || this.world.scenario === 'gore-probe') {
-      const lit = vfxLitSpots.find(spot => spot === name);
-      if (!lit && !vfxPhotoSpots.includes(name)) throw new Error(`Unknown VFX photo spot: ${name}`);
-      if (lit) this.lighting?.set(lit);
-      this.view.preset(name, { position: [15, 18, 15], target: [0, 0, 0] });
+    const fixture = this.qa?.fixtureSpot(name, { world: this.world, crowd: !!this.crowd, npcs: !!this.npcs });
+    if (fixture) {
+      if (fixture.lit) this.lighting?.set(fixture.lit);
+      this.view.preset(name, fixture.pose);
       this.update(1);
       return;
     }

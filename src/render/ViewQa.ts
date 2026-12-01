@@ -11,6 +11,8 @@ import type { PhysicsWireframe } from './PhysicsWireframe';
 import type { ProbeTargets, RenderProbes } from './RenderProbes';
 import type { Renderer } from './Renderer';
 import type { CameraPose } from './View';
+import type { SimWorld } from '../sim/world/SimWorld';
+import type { TimeOfDay } from '../data/timeOfDay';
 
 export interface RendererQa {
   /** ?renderer=webgl */
@@ -56,5 +58,15 @@ export interface ViewQa {
   probes(targets: ProbeTargets): RenderProbes;
   lookdev(materials: Materials, occlusion: Occlusion, characters?: boolean): Lookdev;
   photoSpot(name: string): CameraPose | undefined;
+  /** The lab scene of a fixture scenario: 'full' = lookdev replaces the world, 'overlay' = its props join the survivor
+   *  lab, 'composite' = the fixture draws through the production composite. */
+  labScene(scenario: string | null): 'full' | 'overlay' | 'composite' | null;
+  /** The fixture keeps the review camera fixed on its target (crowd physics may push the survivor). */
+  holdsReviewCamera(scenario: string | null): boolean;
+  /** A QA fixture's photo spot (camera pose, optional lighting preset); undefined = not a fixture spot. */
+  fixtureSpot(
+    name: string,
+    scene: { readonly world: SimWorld; readonly crowd: boolean; readonly npcs: boolean },
+  ): { readonly pose: CameraPose; readonly lit?: TimeOfDay } | undefined;
   wireframe(physics: Physics): PhysicsWireframe;
 }
