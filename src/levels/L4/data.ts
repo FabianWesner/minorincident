@@ -1,6 +1,6 @@
-import { deterministicAtan2, deterministicAngleDelta, deterministicSin, deterministicCos } from '../core/deterministicMath';
-import { l1Pedestrians } from './npcs';
-import { armyAllies } from './allyRoster';
+import { deterministicAtan2, deterministicAngleDelta, deterministicSin, deterministicCos } from '../../core/deterministicMath';
+import { l1Pedestrians } from '../../data/npcs';
+import { armyAllies } from '../../data/allyRoster';
 
 /** Exterior horde roster, shared with render preloading so every combat archetype keeps its silhouette. */
 export const l4InfectedArchetypes = [

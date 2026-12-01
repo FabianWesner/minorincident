@@ -1,13 +1,13 @@
-import { allyOnScreen } from '../outbreak/Allies';
+import { allyOnScreen } from '../../sim/outbreak/Allies';
 import { Rng } from '../../core/Rng';
-import { l4, l4FuelCrater, l4Edges, l4Emergence, l4Glass } from '../../data/l4';
-import type { EntitySnapshot } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
-import type { L4State } from './types';
-import type { Point } from '../npc/types';
+import { l4, l4FuelCrater, l4Edges, l4Emergence, l4Glass } from './data';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { L4State } from './state';
+import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
-import { spawnSetPiece } from './kit/setPiece';
+import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 
 const CELL = 5;
 

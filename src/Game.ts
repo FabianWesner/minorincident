@@ -58,7 +58,7 @@ import { gpuDeviceLostEvent, gpuErrorEvent } from './render/Renderer';
 import { loadLayouts } from './levels/layouts';
 import type { DistrictLayout, LevelComposition, Tier } from './levels/districts/types';
 import { SimWorld } from './sim/world/SimWorld';
-import { warmL4Alarm } from './sim/missions/l4AlarmWarmup';
+import { warmL4Alarm } from './levels/L4/l4AlarmWarmup';
 import { DistrictWorld } from './sim/world/DistrictWorld';
 import { loadMeasure } from './assets/loadTiming';
 import { assetUrl } from './assets/assetUrl';

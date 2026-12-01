@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { provenance } from './probe.ts';
 import { loadLevel } from '../../sim-runner/levels.ts';
 import { NavGrid } from '../../../src/sim/ai/NavGrid.ts';
-import { l4WallSlots } from '../../../src/data/l4Perimeter.ts';
+import { l4WallSlots } from '../../../src/levels/L4/perimeter.ts';
 import { PathProbe, ThreatObserver } from '../threat/observer.ts';
 const d = JSON.parse(gunzipSync(readFileSync('docs/reports/fix51-r6b/l4-seam-native-snapshot.json.gz')).toString());
 const s = d.snapshots.filter(s => s.key === 'phase/war').at(-1);

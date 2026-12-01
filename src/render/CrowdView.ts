@@ -8,7 +8,7 @@ import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
 import { dogCoats, dogCoat } from '../data/dogAppearance';
 import { isMega } from '../data/megaPresentation';
 import { regularInfectedModels } from '../data/crowdAppearance';
-import { l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks } from '../data/l4';
+import { l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks } from '../levels/L4/data';
 import {
   resolveCrowdAppearance,
   crowdAppearanceColor,

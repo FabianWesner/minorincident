@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { loadLevel } from './world';
-import { l4, l4Edges, l4Emergence, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/data/l4';
+import { l4, l4Edges, l4Emergence, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/levels/L4/data';
 import { followFrustum } from '../../../tools/sim-runner/l3Bots';
 import { loadLevel as loadTieredLevel } from './world';
 import { l5, l5Wanderers } from '../../../src/data/l5';

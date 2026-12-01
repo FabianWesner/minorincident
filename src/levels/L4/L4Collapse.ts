@@ -1,10 +1,10 @@
-import { l4, l4Edges, l4OffscreenMouths } from '../../data/l4';
-import { l4BreachSides, l4BreachSite, l4Breaches, l4PerimeterSegments, l4Wall, type L4BreachSide } from '../../data/l4Perimeter';
-import { l4AlphaEmergence, l4BreakableLine } from '../../levels/L4/layout';
-import type { Mission } from './Mission';
-import type { L4Director, L4Line, L4State } from './types';
-import type { EntitySnapshot } from '../world/types';
-import type { Point } from '../npc/types';
+import { l4, l4Edges, l4OffscreenMouths } from './data';
+import { l4BreachSides, l4BreachSite, l4Breaches, l4PerimeterSegments, l4Wall, type L4BreachSide } from './perimeter';
+import { l4AlphaEmergence, l4BreakableLine } from './layout';
+import type { Mission } from '../../sim/missions/Mission';
+import type { L4Director, L4Line, L4State } from './state';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
 
 const D = l4.director;

@@ -1,4 +1,4 @@
-import { l4Route, l4RoutePose, l4ConvoyStations, l4 } from '../../src/data/l4';
+import { l4Route, l4RoutePose, l4ConvoyStations, l4 } from '../../src/levels/L4/data';
 /** Prints the L4 convoy route and the start/parked poses of every vehicle (authoring check): `npx tsx tools/l4/route.ts`. */
 const r = l4Route();
 console.log('length', r.length.toFixed(1), 'points', r.pts.length);

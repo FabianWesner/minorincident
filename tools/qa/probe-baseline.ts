@@ -1,14 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { l4 } from '../../src/data/l4';
-import { l4PerimeterWalls } from '../../src/data/l4Perimeter';
+import { l4 } from '../../src/levels/L4/data';
+import { l4PerimeterWalls } from '../../src/levels/L4/perimeter';
 import physicsAssets from '../../src/data/physicsAssets';
 import { obbHitsAabb } from '../../tests/qa/invariants/oracles';
 import type { DistrictLayout } from '../../src/levels/districts/types';
 
 // Cheap historical component probe, with no checkout or second build. Imported data must be byte-identical to the ref.
 const ref = process.argv[2] ?? 'lane/batch13g';
-const files = ['src/data/l3.ts', 'src/data/l4.ts', 'src/data/l4Perimeter.ts', 'src/data/physicsAssets.ts', 'src/sim/missions/L4Spectacle.ts'];
+const files = ['src/levels/L3/data.ts', 'src/levels/L4/data.ts', 'src/levels/L4/perimeter.ts', 'src/data/physicsAssets.ts', 'src/levels/L4/L4Spectacle.ts'];
 const sources = files.map(path => {
   const old = execFileSync('git', ['show', `${ref}:${path}`]);
   if (!old.equals(readFileSync(path))) throw new Error(`Historical source differs: ${path}; use an isolated full probe instead`);

@@ -2,7 +2,7 @@ import type { Mission } from './Mission';
 import { l3EvacuationText } from '../../levels/L3/LevelThreeCollapse';
 import { cureFinaleText } from './LevelTenFinale';
 import { LevelSixSubway } from './LevelSixSubway';
-import { l4 } from '../../data/l4';
+import { l4 } from '../../levels/L4/data';
 import { survivorName } from './survivorName';
 
 const clock = (ticks: number) => {

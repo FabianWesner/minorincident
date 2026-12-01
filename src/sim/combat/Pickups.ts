@@ -1,6 +1,6 @@
 import { clearPickupPosition } from '../interact/PickupPlacement';
 import { allyState } from '../outbreak/Allies';
-import { l4 } from '../../data/l4';
+import { l4 } from '../../levels/L4/data';
 import { armyAllies } from '../../data/allyRoster';
 import type { EntitySnapshot } from '../world/types';
 import { action } from '../../data/actions/catalog';

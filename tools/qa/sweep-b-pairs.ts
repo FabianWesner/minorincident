@@ -1,7 +1,7 @@
 /** Matched authored L4/L5 cameras; a PO prompt remains separate from numeric sunset. */
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { l4PhotoSpots } from '../../src/data/l4';
+import { l4PhotoSpots } from '../../src/levels/L4/data';
 import type { Game } from '../../src/Game';
 import { preset } from '../../src/sim/progression/Campaign';
 import { SceneSession, stopServer } from '../scenelab/session';

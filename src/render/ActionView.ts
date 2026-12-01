@@ -29,7 +29,7 @@ import {
 import { actionIconUrl } from '../assets/icons';
 import { heldActionScale } from './heldActionScale';
 import { catalog, action } from '../data/actions/catalog';
-import { l4 } from '../data/l4';
+import { l4 } from '../levels/L4/data';
 import { lightPalette } from '../data/lights';
 import { AssetRegistry, type PlaceholderLog } from '../assets/registry';
 import type { SimWorld } from '../sim/world/SimWorld';

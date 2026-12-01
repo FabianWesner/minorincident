@@ -20,7 +20,7 @@ import { l5 } from '../data/l5';
 import { L1ArcDirector } from './L1Arc';
 import { BaseAlarm } from './BaseAlarm';
 import { BusRadio } from './BusRadio';
-import { l4 } from '../data/l4';
+import { l4 } from '../levels/L4/data';
 export interface AudioSettings {
   muted: boolean;
   captions: boolean;

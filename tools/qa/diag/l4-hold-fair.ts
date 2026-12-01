@@ -10,7 +10,7 @@ import { runLevel } from '../../sim-runner/levels';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { visibleThreats, dist } from '../../../src/debug/bot/helpers';
 import { Walker } from '../../../src/debug/bot/Walker';
-import { l4Emergence } from '../../../src/data/l4';
+import { l4Emergence } from '../../../src/levels/L4/data';
 const emergenceCount = l4Emergence.length;
 const seed = Number(process.argv[2] ?? 1), tier = (process.env.TIER ?? 'low') as 'low' | 'high', policy = process.env.POLICY ?? 'complete';
 const windowS = Number(process.env.WINDOW ?? 200), kiteM = Number(process.env.KITE ?? 3.5);

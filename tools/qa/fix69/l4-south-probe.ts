@@ -1,7 +1,7 @@
 /** fix69-r diagnostic: L4 passive perimeter state once breach-south opens. Read-only replay (qa:threat passive policy, low, seed 1). */
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
-import { l4BreachApproaches } from '../../../src/data/l4';
+import { l4BreachApproaches } from '../../../src/levels/L4/data';
 const campaign = preset('L4-default'); campaign.seed = 1; campaign.settings.quality = 'low';
 await runLevel('L4', 'complete', 1, 250, 'auto', campaign, undefined, 0, { quality: 'low', passive: true, beforeBegin: w => {
   const old = w.update.bind(w);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { l4 } from '../../src/data/l4';
+import { l4 } from '../../src/levels/L4/data';
 import { preset } from '../../src/sim/progression/Campaign';
 import { stateHash } from '../../src/sim/world/stateHash';
 import { runLevel } from '../sim-runner/levels';

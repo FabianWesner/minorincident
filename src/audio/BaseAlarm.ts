@@ -1,4 +1,4 @@
-import { l4 } from '../data/l4';
+import { l4 } from '../levels/L4/data';
 import type { AudioCue } from '../data/audioCues';
 import type { GameEvent } from '../sim/world/types';
 import type { AudioGraph, GraphVoice } from './AudioGraph';

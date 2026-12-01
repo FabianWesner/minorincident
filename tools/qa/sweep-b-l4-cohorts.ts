@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { preset } from '../../src/sim/progression/Campaign';
 import { stateHash } from '../../src/sim/world/stateHash';
 import { runLevel } from '../sim-runner/levels';
-import { l4Emergence } from '../../src/data/l4';
+import { l4Emergence } from '../../src/levels/L4/data';
 import { provenance } from './accept/probe';
 const rows = [];
 for (const tier of ['low', 'high'] as const) {

@@ -70,7 +70,7 @@ try {
   if (fixed) {
     const street = await page.evaluate(async () => {
       const a = window.__SS__!, g = (window.__SCENE__ as unknown as { game: Game }).game, w = g.world;
-      const { l4InfectedArchetypes } = await import('/src/data/l4.ts' as string) as typeof import('../../src/data/l4');
+      const { l4InfectedArchetypes } = await import('/src/levels/L4/data.ts' as string) as typeof import('../../src/levels/L4/data');
       const checks = [];
       for (const e of [...w.infected!.active]) w.infected!.release(e);
       // All regular emergence paths share InfectedSystem.spawn; arrivals add a

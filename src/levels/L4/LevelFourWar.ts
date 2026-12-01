@@ -1,9 +1,9 @@
-import { angleDelta } from '../locomotion/MotionResponse';
+import { angleDelta } from '../../sim/locomotion/MotionResponse';
 import { alphaTypeFor } from '../../data/alphaTypes';
-import type { InfectedSystem } from '../ai/infected/InfectedSystem';
-import type { Combat } from '../combat/Combat';
+import type { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
+import type { Combat } from '../../sim/combat/Combat';
 import { survivor } from '../../data/survivor';
-import { l4PerimeterSegments, l4WallSlots, l4BreachOf, l4Breaches, l4BreachSite, type L4BreachSide } from '../../data/l4Perimeter';
+import { l4PerimeterSegments, l4WallSlots, l4BreachOf, l4Breaches, l4BreachSite, type L4BreachSide } from './perimeter';
 import { Rng } from '../../core/Rng';
 import {
   l4,
@@ -30,26 +30,26 @@ import {
   l4ConvoyGate,
   l4ConvoyPose,
   type L4Weapon,
-} from '../../data/l4';
+} from './data';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
-import { l4AlphaEmergence } from '../../levels/L4/layout';
+import { l4AlphaEmergence } from './layout';
 import { infectedDef } from '../../data/infected';
-import { Outbreak, ownsTurnSlot } from '../outbreak/Outbreak';
-import { populateGrove } from '../outbreak/Population';
-import { allyState } from '../outbreak/Allies';
-import { emitEngine, stopEngine } from '../vehicles/ConvoySound';
+import { Outbreak, ownsTurnSlot } from '../../sim/outbreak/Outbreak';
+import { populateGrove } from '../../sim/outbreak/Population';
+import { allyState } from '../../sim/outbreak/Allies';
+import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
 import { L4Spectacle } from './L4Spectacle';
-import { spawnSetPiece } from './kit/setPiece';
+import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { convoyFootprint, L4ConvoyClearance } from './L4ConvoyClearance';
-import { respawnRule } from './Respawn';
+import { respawnRule } from '../../sim/missions/Respawn';
 import { L4Collapse, freshDirector, postLine } from './L4Collapse';
-import type { Mission } from './Mission';
-import type { L4State } from './types';
-import type { EntitySnapshot } from '../world/types';
-import type { CivilianActivity, Point } from '../npc/types';
-import type { CoverWall } from '../combat/HitQuery';
+import type { Mission } from '../../sim/missions/Mission';
+import type { L4State } from './state';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { CivilianActivity, Point } from '../../sim/npc/types';
+import type { CoverWall } from '../../sim/combat/HitQuery';
 import { dist, ringSearch, ticks } from '../../core/maths';
-import { emitGunfire, spawnMedkits } from './kit/props';
+import { emitGunfire, spawnMedkits } from '../../sim/missions/kit/props';
 
 const NAV_CONVOY = 900_500,
   NAV_GATE = 900_520;

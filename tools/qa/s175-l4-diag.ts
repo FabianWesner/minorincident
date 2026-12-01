@@ -1,6 +1,6 @@
 /** Temporary s175 diagnostic: per-second L4 hold admission/attrition telemetry. Read-only. */
 import { runLevel } from '../sim-runner/levels';
-import { l4 } from '../../src/data/l4';
+import { l4 } from '../../src/levels/L4/data';
 
 const tier = (process.argv[2] ?? 'low') as 'low' | 'high';
 const seconds = Number(process.argv[3] ?? 250);

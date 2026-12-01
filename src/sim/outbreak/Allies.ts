@@ -1,7 +1,7 @@
 import { l3 } from '../../levels/L3/data';
 import { Rng } from '../../core/Rng';
 import { civicAllies } from '../../data/allyRoster';
-import { l4 } from '../../data/l4';
+import { l4 } from '../../levels/L4/data';
 import { inRect, l8Route } from '../../data/l8Bosses';
 import { policeTactics as pt } from '../../levels/L3/data';
 import { policeTargetInView, policeShotRangeM } from '../../data/cameraFraming';

@@ -8,7 +8,7 @@ import { animalSpine } from '../CharacterSeparation';
 import { noise } from '../../../data/noise';
 import { infectedDef } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
-import { l4InfectedArchetypes } from '../../../data/l4';
+import { l4InfectedArchetypes } from '../../../levels/L4/data';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import { place } from './bodies';

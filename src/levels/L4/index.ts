@@ -5,7 +5,7 @@
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { defaultLevelRules } from '../../sim/missions/levelRules';
-import { LevelFourWar } from '../../sim/missions/LevelFourWar';
+import { LevelFourWar } from './LevelFourWar';
 import { levelFourLayouts } from './layout';
 import { levelFourMission } from './mission';
 import './compat';

@@ -2,7 +2,7 @@
  * The five survivors hidden in L5 and carried through the rest of the campaign (L6 shelter, L9 bus, epilogue): names,
  * skins, hiding places, cues. Dale hides in the wrecked L4 convoy truck, so his spot derives from the L4 route.
  */
-import { l4ConvoyStations, l4Route, l4RoutePose } from './l4';
+import { l4ConvoyStations, l4Route, l4RoutePose } from '../levels/L4/data';
 
 type P = readonly [number, number];
 

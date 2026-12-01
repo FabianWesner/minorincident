@@ -2,7 +2,7 @@
  * The ordinary seeded bot drives the same mission; these inclusive method costs are diagnostic, not frame budgets. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { loadL4, runL4 } from '../sim-runner/l4Bots';
-import { warmL4Alarm } from '../../src/sim/missions/l4AlarmWarmup';
+import { warmL4Alarm } from '../../src/levels/L4/l4AlarmWarmup';
 
 const out = process.env.L4_CPU_OUT ?? 'test-results/perf-l4-l6/l4-cpu';
 mkdirSync(out, { recursive: true });

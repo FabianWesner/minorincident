@@ -6,7 +6,7 @@ import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../lev
 import { cureReached } from '../../sim/missions/CureFront';
 import { levelTenMission } from '../../levels/L10/mission';
 import { resolveCampaignMission } from '../../levels/missions';
-import { convoyFootprint, convoyOverlaps } from '../../sim/missions/L4ConvoyClearance';
+import { convoyFootprint, convoyOverlaps } from '../../levels/L4/L4ConvoyClearance';
 import { preset } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
 import { completeCampaignLevel } from '../../sim/progression/carryover';
@@ -52,7 +52,7 @@ import { standNear } from '../../sim/npc/gardening';
 import { seatAnchor } from '../../sim/npc/seats';
 import { allyState } from '../../sim/outbreak/Allies';
 import { infectedDef, type InfectedDef } from '../../data/infected';
-import { l4 } from '../../data/l4';
+import { l4 } from '../../levels/L4/data';
 import { cameraFraming } from '../../data/cameraFraming';
 import { levelThreeLayouts } from '../../levels/L3/layout';
 import { levelFourLayouts } from '../../levels/L4/layout';

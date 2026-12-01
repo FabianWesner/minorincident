@@ -8,7 +8,7 @@ import { cureEncounters, curePaceEncounters, cureEncounterSlots, cureEncounterSp
 import { LevelNineSetPieces } from '../../src/sim/missions/LevelNineSetPieces';
 import { crossing } from '../../src/levels/L9/district';
 import { followFrustum } from '../sim-runner/l3Bots';
-import { l4CollapseGroups } from '../../src/data/l4';
+import { l4CollapseGroups } from '../../src/levels/L4/data';
 import { l4AlphaEmergence } from '../../src/levels/L4/layout';
 import { l7Encounters } from '../../src/data/l7';
 import { l5Wanderers } from '../../src/data/l5';

@@ -1,8 +1,8 @@
-import { resolveCampaignMission } from '../../levels/missions';
-import type { DistrictLayout, LevelComposition } from '../../levels/districts/types';
-import { preset } from '../progression/Campaign';
-import { applyCampaign } from '../progression/apply';
-import { SimWorld } from '../world/SimWorld';
+import { resolveCampaignMission } from '../missions';
+import type { DistrictLayout, LevelComposition } from '../districts/types';
+import { preset } from '../../sim/progression/Campaign';
+import { applyCampaign } from '../../sim/progression/apply';
+import { SimWorld } from '../../sim/world/SimWorld';
 
 /**
  * perf-w6: the L4 alarm (the quartermaster's gun, the turn, the crowd's flight, the first wave groups) runs code that nothing

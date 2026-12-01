@@ -1,5 +1,5 @@
 import { megaAlpha } from '../../data/megaAlpha';
-import { l4 } from '../../data/l4';
+import { l4 } from '../../levels/L4/data';
 import { l3 } from '../../levels/L3/data';
 import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';
 import { cureAlphaPopulation, cureAlphaCap, cureRegularAlphaCount } from '../../levels/L10/alphaContracts';

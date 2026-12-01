@@ -4,7 +4,7 @@
  * layout, no soldiers or civilian crowds, scattered infected, five hidden survivors and the Metro as the destination.
  * Times in seconds, speeds in m/s. Every number is read by the L5 controller, the survivor follower, bots and tests.
  */
-import { l4PhotoSpots } from './l4';
+import { l4PhotoSpots } from '../levels/L4/data';
 import { survivorRoster } from './survivorRoster';
 
 type P = readonly [number, number];

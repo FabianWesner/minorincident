@@ -1,6 +1,6 @@
 /** r37-l4north: do the three street-north encounters spawn on the route and engage the courier? Native complete run, read-only observers. */
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { l4CollapseGroups } from '../../src/data/l4';
+import { l4CollapseGroups } from '../../src/levels/L4/data';
 import { preset } from '../../src/sim/progression/Campaign';
 import { runLevel } from '../sim-runner/levels';
 import { Walker } from '../../src/debug/bot/Walker';

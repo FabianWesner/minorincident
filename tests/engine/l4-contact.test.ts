@@ -10,9 +10,9 @@ import {
   l4ConvoyStations,
   l4RearTruckParkOffset,
   l4CollapseGroups,
-} from '../../src/data/l4';
+} from '../../src/levels/L4/data';
 import physicsAssets from '../../src/data/physicsAssets';
-import { l4Breaches, l4BreachSite, l4PerimeterSegments, l4PerimeterWalls } from '../../src/data/l4Perimeter';
+import { l4Breaches, l4BreachSite, l4PerimeterSegments, l4PerimeterWalls } from '../../src/levels/L4/perimeter';
 import { infectedDef } from '../../src/data/infected';
 import {
   barEligible,

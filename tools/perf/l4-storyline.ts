@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { chromium, devices } from '@playwright/test';
 import { preview } from 'vite';
 import { uncappedArgs } from './uncapped';
-import { l4 } from '../../src/data/l4';
+import { l4 } from '../../src/levels/L4/data';
 
 const out = resolve(process.env.L4_STORYLINE_PERF_OUT ?? 'test-results/l4-storyline/perf');
 const diagnostic = process.env.L4_STORYLINE_PROFILE === '1';

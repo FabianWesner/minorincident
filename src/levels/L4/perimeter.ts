@@ -1,4 +1,4 @@
-import { l4 } from './l4';
+import { l4 } from './data';
 
 /** Shared solid collision and visible military line for every actor. */
 const p = l4.perimeter;

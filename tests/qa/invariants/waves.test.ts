@@ -8,8 +8,8 @@ import { LevelSevenEncounters } from '../../../src/sim/missions/LevelSevenEncoun
 import { l7Encounters } from '../../../src/data/l7';
 import { cureEncounters, cureEncounterSlots } from '../../../src/levels/L10/encounters';
 import { followFrustum } from '../../../tools/sim-runner/l3Bots';
-import { l4, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/data/l4';
-import { l4BreachSite } from '../../../src/data/l4Perimeter';
+import { l4, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/levels/L4/data';
+import { l4BreachSite } from '../../../src/levels/L4/perimeter';
 
 const failure = (authored: number, ids: number[]) => ids.length !== authored || ids.some(id => id <= 0);
 function observed(world: SimWorld, ids: number[]) {

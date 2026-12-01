@@ -1,5 +1,5 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { l4, l4Emergence, l4TentEntrances } from '../../src/data/l4';
+import { l4, l4Emergence, l4TentEntrances } from '../../src/levels/L4/data';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { loadL4, runL4 } from './l4Bots';
 

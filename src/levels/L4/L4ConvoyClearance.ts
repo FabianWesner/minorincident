@@ -1,13 +1,13 @@
 import { survivor } from '../../data/survivor';
 import { worldAssets } from '../../assets/worldDefinitions';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
-import { l4, l4ConvoyPose, l4ConvoyStations, type l4Route } from '../../data/l4';
-import { resetResponse } from '../locomotion/MotionResponse';
-import { leaveSeat } from '../npc/MorningRoutines';
-import type { Point } from '../npc/types';
-import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot, Transform } from '../world/types';
-import type { L4State } from './types';
+import { l4, l4ConvoyPose, l4ConvoyStations, type l4Route } from './data';
+import { resetResponse } from '../../sim/locomotion/MotionResponse';
+import { leaveSeat } from '../../sim/npc/MorningRoutines';
+import type { Point } from '../../sim/npc/types';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { EntitySnapshot, Transform } from '../../sim/world/types';
+import type { L4State } from './state';
 import { ringSearch } from '../../core/maths';
 
 /** Clearance includes knees, bent torso, bags and quadruped length, rather than just the combat capsule. */
