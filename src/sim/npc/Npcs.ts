@@ -9,7 +9,7 @@ import { Traffic } from './Traffic';
 import { Companion } from './Companion';
 import { Escorts } from './Escorts';
 import { Civilians } from './Civilians';
-import { moveAgent, trackingFor } from '../locomotion/AgentMotion';
+import { moveAgent } from '../locomotion/AgentMotion';
 import type { Point } from './types';
 import type { NavGrid } from '../ai/NavGrid';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
@@ -138,7 +138,7 @@ export class Npcs {
       this.world.tick,
       actorRadius(e),
       e.civilian?.ally?.follow?.spacingAt === this.world.tick,
-      trackingFor(this.world, e),
+      this.world.followers.tracking(e),
     );
     if ((e.civilian || e.escort) && this.traffic.overlaps(e.transform)) {
       e.transform.x = x;
@@ -231,8 +231,7 @@ export class Npcs {
   update(): void {
     this.density();
     this.civilians.update();
-    this.companion.update();
-    this.escorts.update();
+    this.world.followers.update();
     this.traffic.update();
   }
 }

@@ -55,6 +55,7 @@ import {
 import type { Difficulty } from '../progression/Campaign';
 import { dHypot } from '../../core/deterministicMath';
 import { worldFlag } from '../missions/worldFlags';
+import { Followers } from '../followers/Followers';
 
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */
 /** An open building door (see SimWorld.openDoors). */
@@ -87,6 +88,8 @@ export class SimWorld implements Lifecycle {
   combat: Combat | null = null;
   infected: InfectedSystem | null = null;
   npcs: Npcs | null = null;
+  /** The follower controller (survivors, allies, escorts, companion, level followers). */
+  readonly followers = new Followers(this);
   interactables: Interactables | null = null;
   /** Toys (gates, dumpsters, car alarms, car wash) and the LOS blocker registry; null outside D-GROVE. */
   toys: Toys | null = null;

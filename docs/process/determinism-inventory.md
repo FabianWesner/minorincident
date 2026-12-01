@@ -54,8 +54,8 @@ F1 also moves the identity onto `EntitySnapshot.agent`, snapshots `AgentKeys` or
 | 23  | `sim/outbreak/Allies.ts:355`                                                             | 15 / 6 | C     |
 | 24  | `sim/outbreak/Allies.ts:938`                                                             | 6      | C     |
 | 25  | `sim/npc/Companion.ts:514` `(tick + e.id * 37) % 200 < 40`                               | 200    | C     |
-| 26  | `levels/L7/LevelSevenEncounters.ts:636`                                                  | 30     | C     |
-| 27  | `levels/L7/LevelSevenEncounters.ts:668`                                                  | 15     | C     |
+| 26  | `levels/L7/LevelSevenEncounters.ts:639`                                                  | 30     | C     |
+| 27  | `levels/L7/LevelSevenEncounters.ts:671`                                                  | 15     | C     |
 | 28  | `levels/L7/LevelSevenDeparture.ts:260`                                                   | 15     | N     |
 
 ## 2. Side, slot, offset and look from the entity id → `sideOf` / `goldenAngle` / `personal` / slot index (53)
@@ -78,8 +78,8 @@ K (40):
 B (3): `sim/ai/infected/routing.ts:295` (side), `sim/ai/MegaPursuit.ts:1088-1089` (`dCos(e.id)` fallback push),
 `sim/missions/Respawn.ts:61-62` (`dCos(e.id)` fallback push).
 
-C (10): `sim/outbreak/Survivors.ts:81` (`id * 11` clip phase), `Allies.ts:263` (`id * 17` clip phase),
-`sim/locomotion/AgentMotion.ts:317` (`motion.distance: e.id * 0.137`), `sim/outbreak/groupNature.ts:80`, `:81`, `:88`,
+C (10): `sim/followers/survivor.ts:62` (`id * 11` clip phase), `Allies.ts:263` (`id * 17` clip phase),
+`sim/locomotion/AgentMotion.ts:250` (`motion.distance: e.id * 0.137`), `sim/outbreak/groupNature.ts:80`, `:81`, `:88`,
 `:96`, `:138`, `:139`, `:140` (`personal(id, …)`; `groupNature.personal` itself moves to `agent.personalHash`).
 
 **Keep (id allocation or authoring order, not per-agent timing):** `sim/missions/kit/props.ts:54`
@@ -140,7 +140,7 @@ Contact flags made unconditional (§3.6, field deleted in F8):
 
 Fixed per-caller budgets that stay immediate (`NavGrid.solve` / `path` wrapper in F2, not queued):
 
-17. `Companion.ts:503`/`:619` (1600 / `farRouteBudget` 16000), `Allies.ts:82` `runBudget 48000`, `Barricades.ts:414`, `HouseEmergence.ts:140`, `Bicycle.ts:752`, `:755`, `L1/doorRoute.ts:70`, `L7/LevelSevenEncounters.ts:231`, `:876`, `L8/LevelEightZoo.ts:545`, `L8/hooks.ts:88`, `L9/LevelNineDriving.ts:1469`, debug bot `NpcPatrol.ts:45`, `Walker.ts:25`; level flow builds `L3/LevelThreeCollapse.ts:1155`, `L7/LevelSevenEncounters.ts:536`, `:756`, `DistrictNavigation.ts:68`, `:74` (1500-cell flows)
+17. `Companion.ts:503`/`:619` (1600 / `farRouteBudget` 16000), `Allies.ts:82` `runBudget 48000`, `Barricades.ts:414`, `HouseEmergence.ts:140`, `Bicycle.ts:752`, `:755`, `L1/doorRoute.ts:70`, `L7/LevelSevenEncounters.ts:235`, `:879`, `L8/LevelEightZoo.ts:549`, `L8/hooks.ts:88`, `L9/LevelNineDriving.ts:1469`, debug bot `NpcPatrol.ts:45`, `Walker.ts:25`; level flow builds `L3/LevelThreeCollapse.ts:1155`, `L7/LevelSevenEncounters.ts:539`, `:759`, `DistrictNavigation.ts:68`, `:74` (1500-cell flows)
 
 ## Counts
 

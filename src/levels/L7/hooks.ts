@@ -2,7 +2,7 @@
 import type { LevelSimHooks } from '../../sim/missions/level';
 import { l7Contains, levelSevenLayouts } from './layout';
 import { northgateDecor } from './decor';
-import { formationBack } from '../../sim/missions/missionHelpers';
+import { formationBack } from '../../sim/followers/formations';
 import { l7DepartureOf, l7EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -12,8 +12,8 @@ export const level7Hooks: LevelSimHooks = {
   allies: { rescueFirst: (world, id) => !!l7EncountersOf(world)?.state.roster.some(r => r.status === 'following' && r.id === id) },
   /** An evacuee's bite costs its shown health first; only the bite that empties it kills or turns. */
   infected: { woundsFollower: (world, target, biter) => !!l7EncountersOf(world)?.woundFollower(target, biter) },
-  drivesActor: (world, e, point) => point === 'follower' && !!l7EncountersOf(world)?.follower(e),
   followers: {
+    step: (world, e) => !!l7EncountersOf(world)?.follower(e),
     /**
      * The escape route owns unarmed travel, boarding and rear-guard regrouping. Repeated self-defence flight used to steer
      * a trailing evacuee away from the courier and into frontage pockets; each nearby biter restarted that flight before

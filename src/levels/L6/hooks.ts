@@ -5,8 +5,8 @@ import { subwayDistrictDecor } from './decor';
 
 export const level6Hooks: LevelSimHooks = {
   layout: { decor: district => subwayDistrictDecor(district) },
-  drivesActor: (world, e, point) => point === 'follower' && !!l6Of(world.missions)?.follower(e),
   followers: {
+    step: (world, e) => !!l6Of(world.missions)?.follower(e),
     navigation: (world, e) => l6Of(world.missions)?.navigationFor(e),
     /** Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column. */
     crossesNavOnly: (world, e) => !!world.missions?.state.l6?.survivors.some(r => r.id === e.id && r.status === 'following'),

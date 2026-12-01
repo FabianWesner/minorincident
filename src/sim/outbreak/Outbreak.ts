@@ -13,9 +13,7 @@ import { keepsLook, type Appearance } from './appearance';
 import { HumanTargets } from './humans';
 import { defendHuman } from '../npc/defence';
 import { combatHeightReachable } from '../combat/height';
-import { updateAlly } from './Allies';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
-import { updateSurvivor } from './Survivors';
 import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier } from './types';
 import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
@@ -377,14 +375,14 @@ export class Outbreak {
       // updateSurvivor can give them the group's route.
       const column = civilians?.step?.(world, e, 'column');
       if (column === 'ally') {
-        updateAlly(world, e, (a, b, id) => this.sees(a, b, id));
+        world.followers.step('ally', e, { sees: (a, b, id) => this.sees(a, b, id) });
         continue;
       }
-      if (c.survivor && column === 'survivor' && updateSurvivor(world, e)) continue;
+      if (c.survivor && column === 'survivor' && world.followers.step('survivor', e)) continue;
       if ((!c.ally || c.survivor) && defendHuman(world, e)) continue;
       // E20 §5.2: allied fighters engage visible infected instead of fleeing (still biteable humans).
-      if (c.survivor && updateSurvivor(world, e)) continue;
-      if (c.ally && updateAlly(world, e, (a, b, id) => this.sees(a, b, id))) continue;
+      if (c.survivor && world.followers.step('survivor', e)) continue;
+      if (c.ally && world.followers.step('ally', e, { sees: (a, b, id) => this.sees(a, b, id) })) continue;
       // Sheltered residents keep their indoor routines (protected story actors; outside panic must not send them out).
       if (civilians?.step?.(world, e, 'sheltered') === 'routine') {
         this.routine(e);
@@ -940,7 +938,7 @@ export class Outbreak {
       attacker?.infected &&
       attacker.health.current > 0
     )
-      updateAlly(this.world, e, (a, b, id) => this.sees(a, b, id));
+      this.world.followers.step('ally', e, { sees: (a, b, id) => this.sees(a, b, id) });
     // An evacuee may struggle free on its own (the mission decides). Ordinary rescue releases the hold and keeps both actors vulnerable.
     if (this.world.hooks.civilians?.strugglesFree?.(this.world, e)) {
       // A shove interrupts the infected's native hold as well as the civilian pose.
