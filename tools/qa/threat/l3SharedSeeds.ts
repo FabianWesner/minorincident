@@ -21,6 +21,58 @@ export interface L3SharedSeed {
   survival: L3SurvivalSeed;
 }
 
+/** Disposable seed-1 route that only collects the kiting receipt. */
+async function runKitingRoute(tier: 'low' | 'high', seed: number, kiting: KitingReceipt): Promise<void> {
+  const kiteCampaign = preset('L3-default');
+  kiteCampaign.seed = seed;
+  kiteCampaign.settings.quality = tier;
+  let kitingComplete = () => false;
+  const kiteWorld = await loadLevel('L3', seed, kiteCampaign, 0, {
+    quality: tier,
+    beforeBegin: value => {
+      kitingComplete = installKitingPolicy(value, kiting, 'L3', process.env.MI_THREAT_KITING_STYLE === 'circles' ? 'circles' : 'retreat');
+    },
+  });
+  try {
+    // This disposable route contributes only the kiting receipt.
+    runL3(kiteWorld, kiteWorld.missions!, 'complete', { seed, maxSeconds: 1200, street: 'auto', stopWhen: kitingComplete });
+  } finally {
+    kiteWorld.dispose();
+  }
+}
+
+/** The runL3 result in the shared LevelReport shape (collision invariant failures fail the run). */
+function toLevelReport(report: ReturnType<typeof runL3>, world: SimWorld, seed: number): LevelReport {
+  const collision = world.solids.snapshot();
+  const objectiveTimeline = report.timeline
+    .filter(row => row.type.startsWith('objective:'))
+    .map(row => ({ id: row.type.slice('objective:'.length), t: row.t }));
+  const levelReport: LevelReport = {
+    collision,
+    level: 'L3',
+    policy: 'complete',
+    seed,
+    completed: report.outcome === 'complete',
+    time: report.simSeconds,
+    deaths: report.deaths,
+    kills: report.kills,
+    damageTaken: report.damage,
+    failures: {},
+    objectiveTimeline,
+    furthestObjective: objectiveTimeline.at(-1)?.id ?? null,
+    activeObjectives: [],
+    outcome: report.outcome === 'complete' ? 'complete' : 'tick-budget',
+    blocker: null,
+  };
+  if (collision.failures) {
+    levelReport.failures['collision-invariant'] = collision.failures;
+    levelReport.completed = false;
+    levelReport.outcome = 'mission-failed';
+    levelReport.blocker = { objective: levelReport.furthestObjective, detail: JSON.stringify(collision) };
+  }
+  return levelReport;
+}
+
 /** One complete native L3 route supplies the threat, army-line and survival receipts for each seed. */
 export async function l3SharedSeeds(
   tier: 'low' | 'high',
@@ -61,56 +113,8 @@ export async function l3SharedSeeds(
       if (seed === 1) seedOne?.end(world);
       const observation = observer?.finish() ?? null,
         hash = stateHash(world.getState());
-      if (seed === 1) {
-        const kiteCampaign = preset('L3-default');
-        kiteCampaign.seed = seed;
-        kiteCampaign.settings.quality = tier;
-        let kitingComplete = () => false;
-        const kiteWorld = await loadLevel('L3', seed, kiteCampaign, 0, {
-          quality: tier,
-          beforeBegin: value => {
-            kitingComplete = installKitingPolicy(
-              value,
-              kiting,
-              'L3',
-              process.env.MI_THREAT_KITING_STYLE === 'circles' ? 'circles' : 'retreat',
-            );
-          },
-        });
-        try {
-          // This disposable route contributes only the kiting receipt.
-          runL3(kiteWorld, kiteWorld.missions!, 'complete', { seed, maxSeconds: 1200, street: 'auto', stopWhen: kitingComplete });
-        } finally {
-          kiteWorld.dispose();
-        }
-      }
-      const collision = world.solids.snapshot();
-      const objectiveTimeline = report.timeline
-        .filter(row => row.type.startsWith('objective:'))
-        .map(row => ({ id: row.type.slice('objective:'.length), t: row.t }));
-      const levelReport: LevelReport = {
-        collision,
-        level: 'L3',
-        policy: 'complete',
-        seed,
-        completed: report.outcome === 'complete',
-        time: report.simSeconds,
-        deaths: report.deaths,
-        kills: report.kills,
-        damageTaken: report.damage,
-        failures: {},
-        objectiveTimeline,
-        furthestObjective: objectiveTimeline.at(-1)?.id ?? null,
-        activeObjectives: [],
-        outcome: report.outcome === 'complete' ? 'complete' : 'tick-budget',
-        blocker: null,
-      };
-      if (collision.failures) {
-        levelReport.failures['collision-invariant'] = collision.failures;
-        levelReport.completed = false;
-        levelReport.outcome = 'mission-failed';
-        levelReport.blocker = { objective: levelReport.furthestObjective, detail: JSON.stringify(collision) };
-      }
+      if (seed === 1) await runKitingRoute(tier, seed, kiting);
+      const levelReport = toLevelReport(report, world, seed);
       const extra = armyObserver?.finish();
       const army = observation?.l3Squad?.army ?? extra?.army ?? null;
       const checkpoint = observation?.phases.find(phase => phase.key === 'step/checkpoint');

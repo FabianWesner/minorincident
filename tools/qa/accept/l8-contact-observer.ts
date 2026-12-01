@@ -7,7 +7,8 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { runLevel } from '../../sim-runner/levels';
 import { provenance, type NativeReceipt } from './probe';
-import { atomicJson } from './report';
+import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import { atomicJson, reportRoot } from './report';
 import { l8Of } from '../../../src/levels/L8/access';
 
 // Additional observations, without changing the canonical policies or evaluator.
@@ -17,7 +18,7 @@ for (const tier of ['low', 'high'] as const)
   for (const policy of ['complete', 'stationary'] as const) {
     const campaign = preset('L8-default');
     campaign.settings.quality = tier;
-    const control = JSON.parse(readFileSync(`docs/reports/fix51-verify/receipts/L8-${tier}-${policy}.json`, 'utf8')) as NativeReceipt;
+    const control = JSON.parse(readFileSync(`${reportRoot}/receipts/L8-${tier}-${policy}.json`, 'utf8')) as NativeReceipt;
     assert.equal(control.sourceHash, identity.sourceHash);
     assert.equal(control.observerHash, identity.observerHash);
     const initial = new Map<
@@ -54,49 +55,53 @@ for (const tier of ['low', 'high'] as const)
           : /^npc\.(zookeeper|vet|groundskeeper)$/.test(actor.archetype)
             ? 'staff'
             : 'civilian';
+    // Turn, attack, bite and damaging-hit ledgers by victim class.
+    const listen = (world: SimWorld) => {
+      world.events.on('outbreak.infection', event => {
+        if (event.type !== 'outbreak.infection') return;
+        if (event.phase === 'stagger')
+          turns.set(event.entityId, {
+            id: event.entityId,
+            startTick: event.tick,
+            endTick: null,
+            seconds: null,
+            initial: initial.get(event.entityId),
+            finalArchetype: null,
+            finalVariant: null,
+          });
+        if (event.phase === 'infected') {
+          const row = turns.get(event.entityId),
+            actor = world.entities.get(event.entityId);
+          if (row && actor)
+            Object.assign(row, {
+              endTick: event.tick,
+              seconds: (event.tick - row.startTick) / 60,
+              finalArchetype: actor.archetype,
+              finalVariant: actor.infected?.variant ?? null,
+            });
+        }
+      });
+      world.events.on('infected.attack', event => {
+        if (event.type === 'infected.attack')
+          attacks.push({
+            ...event,
+            victimClass: initial.get(event.targetId)?.victimClass ?? (event.targetId === 1 ? 'player' : 'other'),
+          });
+      });
+      world.events.on('outbreak.bite', event => {
+        if (event.type === 'outbreak.bite')
+          hits.push({ ...event, successfulBite: true, victimClass: initial.get(event.targetId)?.victimClass ?? 'other' });
+      });
+      world.events.on('combat.hit', event => {
+        if (event.type === 'combat.hit' && event.amount > 0 && world.entities.get(event.sourceId)?.infected)
+          hits.push({ ...event, victimClass: initial.get(event.targetId)?.victimClass ?? (event.targetId === 1 ? 'player' : 'other') });
+      });
+    };
     const run = await runLevel('L8', 'complete', 1, policy === 'stationary' ? 180 : undefined, 'auto', campaign, undefined, 0, {
       quality: tier,
       passive: policy === 'stationary',
       beforeBegin: world => {
-        world.events.on('outbreak.infection', event => {
-          if (event.type !== 'outbreak.infection') return;
-          if (event.phase === 'stagger')
-            turns.set(event.entityId, {
-              id: event.entityId,
-              startTick: event.tick,
-              endTick: null,
-              seconds: null,
-              initial: initial.get(event.entityId),
-              finalArchetype: null,
-              finalVariant: null,
-            });
-          if (event.phase === 'infected') {
-            const row = turns.get(event.entityId),
-              actor = world.entities.get(event.entityId);
-            if (row && actor)
-              Object.assign(row, {
-                endTick: event.tick,
-                seconds: (event.tick - row.startTick) / 60,
-                finalArchetype: actor.archetype,
-                finalVariant: actor.infected?.variant ?? null,
-              });
-          }
-        });
-        world.events.on('infected.attack', event => {
-          if (event.type === 'infected.attack')
-            attacks.push({
-              ...event,
-              victimClass: initial.get(event.targetId)?.victimClass ?? (event.targetId === 1 ? 'player' : 'other'),
-            });
-        });
-        world.events.on('outbreak.bite', event => {
-          if (event.type === 'outbreak.bite')
-            hits.push({ ...event, successfulBite: true, victimClass: initial.get(event.targetId)?.victimClass ?? 'other' });
-        });
-        world.events.on('combat.hit', event => {
-          if (event.type === 'combat.hit' && event.amount > 0 && world.entities.get(event.sourceId)?.infected)
-            hits.push({ ...event, victimClass: initial.get(event.targetId)?.victimClass ?? (event.targetId === 1 ? 'player' : 'other') });
-        });
+        listen(world);
         if (policy === 'stationary') {
           const apply = world.applyInput.bind(world);
           world.applyInput = (frame, scheme) => apply(l8Of(world.missions!)!.state.breachedAt ? emptyInput() : frame, scheme);

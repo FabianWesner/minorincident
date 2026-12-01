@@ -6,13 +6,13 @@ import { preset } from '../../../src/sim/progression/Campaign';
 import { objectiveText } from '../../../src/sim/missions/objectiveText';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { provenance, type NativeReceipt } from './probe';
-import { atomicJson } from './report';
+import { atomicJson, reportRoot } from './report';
 import { l7EncountersOf } from '../../../src/levels/L7/services';
 
 const identity = provenance(undefined, 'L7'),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
-  const control = JSON.parse(readFileSync(`docs/reports/fix51-verify/receipts/L7-${tier}-complete.json`, 'utf8')) as NativeReceipt;
+  const control = JSON.parse(readFileSync(`${reportRoot}/receipts/L7-${tier}-complete.json`, 'utf8')) as NativeReceipt;
   assert.equal(control.sourceHash, identity.sourceHash);
   assert.equal(control.observerHash, identity.observerHash);
   const campaign = preset('L7-default');
@@ -80,7 +80,7 @@ for (const tier of ['low', 'high'] as const) {
   assert.equal(finalHash, control.nativeStateHash, 'counter observation must leave the native control identical');
   rows.push({ tier, samples, mismatches, movingMarkers, expectedAnchor, nativeStateHash: finalHash, controlIdentical: true, values });
 }
-atomicJson('docs/reports/fix51-verify/receipts/L7-counter.json', {
+atomicJson('docs/reports/acceptance/receipts/L7-counter.json', {
   ...identity,
   toolSha256: createHash('sha256')
     .update(readFileSync(new URL(import.meta.url)))

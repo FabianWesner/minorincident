@@ -105,22 +105,21 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
     const passive = level?.passiveObservation?.phases.find(row => row.key === key);
     const skilled = level?.observation?.phases.find(row => row.key === key);
     const row = spec.mode === 'passive' ? passive : skilled;
-    const reachSnapshot = row && row.maxBlockedSeconds > 20 && row.blockedEvidence ? row.blockedEvidence : row?.last;
+    // Reachable % is the minimum bounded-path share over the window (same measurement as the evaluator).
+    const reach = row?.boundedPaths?.samples ? row.boundedPaths.minimumPercent : null;
     const measured = row
       ? spec.metric === 'perMinute'
         ? spec.includeGroup
           ? `${n(row.attacksPerMinute)} + ${n(row.groupAttacksPerMinute)} group`
           : n(row.attacksPerMinute)
-        : reachSnapshot
-          ? n((reachSnapshot.reachable * 100) / Math.max(1, reachSnapshot.alive)) + '%'
+        : reach !== null
+          ? n(reach) + '%'
           : '—'
       : 'not measured';
     const val = row
       ? spec.metric === 'perMinute'
         ? row.attacksPerMinute + (spec.includeGroup ? row.groupAttacksPerMinute : 0)
-        : reachSnapshot
-          ? (reachSnapshot.reachable * 100) / Math.max(1, reachSnapshot.alive)
-          : null
+        : reach
       : null;
     const pass = val !== null && val >= spec.floor && (spec.ceiling === undefined || val <= spec.ceiling);
     const complete =

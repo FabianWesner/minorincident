@@ -211,12 +211,9 @@ export async function levelReceipts(
         (row.firstAttackSeconds === null || row.firstAttackSeconds > floor.firstAttack)
       )
         passiveFlags.push(`${row.key}:FIRST_ATTACK_OVER_${floor.firstAttack}_SECONDS`);
-      if (
-        floor.reachability !== undefined &&
-        row.last &&
-        row.last.alive > 0 &&
-        (row.last.reachable * 100) / row.last.alive < floor.reachability
-      )
+      // Reachable % = minimum bounded-path share (path ≤ 2.5× direct within 30 m), the doc's definition and the
+      // evaluator's measurement (orchestrator decision 2026-12-01; replaced the last-snapshot share).
+      if (floor.reachability !== undefined && row.boundedPaths?.samples && row.boundedPaths.minimumPercent < floor.reachability)
         passiveFlags.push(`${row.key}:BELOW_REACHABILITY_PERCENT_${floor.reachability}`);
     }
     for (const wave of passiveObservation?.waves ?? []) passiveFlags.push(...wave.flags.map(flag => `wave/${wave.key}:${flag}`));
