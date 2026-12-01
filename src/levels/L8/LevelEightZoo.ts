@@ -26,6 +26,10 @@ import { L8BossArenas, type L8ArenaState } from './L8BossArenas';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 import { dist as distance } from '../../core/maths';
 import { findClear } from '../../sim/steering/findClear';
+import { watchStall } from '../../sim/steering/route';
+import { nudge } from '../../sim/steering/Unstick';
+/** Boarding and escort jams: under 0.25 m of travel in 1.5 s (the one stall detector, one window). */
+const jamWindow = { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 } as const;
 
 export interface L8ZooState {
   arenas: L8ArenaState[];
@@ -186,7 +190,6 @@ export class LevelEightZoo {
   private passengersCache: number[] = [];
   private readonly seatedPassengers = new Set<number>();
   private readonly boardingDetours = new Map<number, { goal: Point; path: Point[]; tick: number }>();
-  private readonly boardingProgress = new Map<number, { x: number; z: number; tick: number }>();
   private readonly cacheStops: (() => void)[] = [];
   constructor(private readonly mission: Mission) {
     this.bosses = new L8BossArenas(mission);
@@ -1466,28 +1469,12 @@ export class LevelEightZoo {
   }
   /** A boarding member jammed between the fallen elephant and the packed group
    * (r27-l8board: queue head stuck 30+ s) has no legal step: every proposal is
-   * rejected by the atomic contact commit. After 1.5 s without progress it is
-   * moved at most 1.5 m along its route to the nearest physically clear spot
-   * (the same relocation the door approach already uses), then walks on. */
+   * rejected by the atomic contact commit. After 1.5 s without 0.25 m of progress (the one stall detector) it is
+   * nudged at most 1.5 m along its route to the nearest physically clear spot (Unstick), then walks on. */
   private unjamBoarding(e: EntitySnapshot, target: Point): void {
-    const w = this.w,
-      p = e.transform,
-      seen = this.boardingProgress.get(e.id);
-    if (!seen || dHypot(p.x - seen.x, p.z - seen.z) > 0.25) {
-      this.boardingProgress.set(e.id, { x: p.x, z: p.z, tick: w.tick });
-      return;
-    }
-    const toTarget = distance(p, target);
-    if (w.tick - seen.tick < 90 || toTarget < 1) return;
-    const step = Math.min(1.5, toTarget);
-    w.solids.relocate(
-      e,
-      { x: p.x + ((target.x - p.x) / toTarget) * step, y: p.y, z: p.z + ((target.z - p.z) / toTarget) * step },
-      'l8.board-unjam',
-      1.5,
-      false,
-    );
-    this.boardingProgress.set(e.id, { x: e.transform.x, z: e.transform.z, tick: w.tick });
+    if (distance(e.transform, target) < 1) return;
+    if (watchStall(e.companion ?? e.civilian!, e.transform, target, this.w.tick, jamWindow))
+      nudge(this.w, e, target, { stepM: 1.5, rangeM: 1.5, writer: 'l8.board-unjam' });
   }
   private boardingTarget(e: EntitySnapshot, goal: Point): Point {
     const w = this.w;
@@ -1816,42 +1803,20 @@ export class LevelEightZoo {
     }
     return true;
   }
+  /** Reachable arena wait spot per follower (key = stage:slot); transient. */
+  private readonly waitSlots = new Map<number, { key: string; at: Point }>();
   /** The rescued column can lock solid in a narrow lane (seed 1: twenty bodies against the crowd fences at
    * the east service-lane corner while the courier walked on). Like the APC queue's unjam, a separated follower that made
-   * no 0.25 m progress for 1.5 s steps at most 1 m along its own nav route to a physically clear spot. */
-  private readonly escortProgress = new Map<number, { x: number; z: number; tick: number }>();
-  /** Reachable arena wait spot per follower (key = stage:slot); transient like escortProgress. */
-  private readonly waitSlots = new Map<number, { key: string; at: Point }>();
+   * no 0.25 m progress for 1.5 s is nudged at most 1 m along its own nav route to a physically clear spot (Unstick). */
   private unjamEscort(e: EntitySnapshot, target: Point): void {
-    const w = this.w,
-      p = e.transform,
-      seen = this.escortProgress.get(e.id),
-      c = e.civilian!;
-    if (!seen || w.tick < seen.tick || dHypot(p.x - seen.x, p.z - seen.z) > 0.25) {
-      this.escortProgress.set(e.id, { x: p.x, z: p.z, tick: w.tick });
-      return;
-    }
-    if (w.tick - seen.tick < 90) return;
+    const c = e.civilian!;
+    if (!watchStall(c, e.transform, target, this.w.tick, jamWindow)) return;
     // G-13 (from lane l8-g13-stuck, 89f9f108): the route is empty whenever the current leg is directly visible (a corpse-detour
-    // leg or a short catch-up target), so the unjam used to bail out and a pressed cluster stood still for the rest of the level.
-    // Without a route cell, step toward the leg itself; when that spot is taken by another body, try the side steps around it.
+    // leg or a short catch-up target): then step toward the leg itself, trying the side steps when that spot is taken.
     const nav = this.followerNav(),
-      cell = c.path?.length ? c.path[Math.min(c.path.length - 1, (c.pathIndex ?? 0) + 2)] : undefined;
-    const to = cell !== undefined && cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : target,
-      d = distance(p, to);
-    if (d < 0.3) return;
-    const step = Math.min(1, d),
-      radius = actorRadius(e),
-      heading = dAtan2(to.z - p.z, to.x - p.x);
-    for (const turn of [0, 0.5, -0.5, 1, -1]) {
-      const angle = heading + turn,
-        at = { x: p.x + dCos(angle) * step, z: p.z + dSin(angle) * step };
-      if (!nav.visible(p, at, radius)) continue;
-      if (w.solids.relocate(e, { x: at.x, y: p.y, z: at.z }, 'l8.escort-unjam', 0.4, false)) {
-        this.escortProgress.set(e.id, { x: e.transform.x, z: e.transform.z, tick: w.tick });
-        return;
-      }
-    }
+      cell = c.path.length ? c.path[Math.min(c.path.length - 1, c.pathIndex + 2)] : undefined;
+    const to = cell !== undefined && cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : target;
+    nudge(this.w, e, to, { stepM: 1, rangeM: 0.4, writer: 'l8.escort-unjam', nav });
   }
   /** The courier's recent walked line after the breach, newest last (transient, like the companion trail). */
   private readonly trail: Point[] = [];

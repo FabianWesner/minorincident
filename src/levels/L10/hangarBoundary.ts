@@ -12,9 +12,7 @@ import { place } from '../../sim/ai/infected/bodies';
 import { cancelSpecial } from '../../sim/ai/infected/specialLifecycle';
 import { cureHangar, insideCureHangar } from './data/story';
 import { dHypot } from '../../core/deterministicMath';
-import { steerRoute } from '../../sim/steering/steer';
-
-const waypoint = { x: 0, z: 0 };
+import { steer } from '../../sim/steering/steer';
 
 /** Researchers hold the sealed doorway. The hunt walks to the exterior and resumes as soon as the courier leaves. */
 export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: EntitySnapshot): boolean {
@@ -33,17 +31,20 @@ export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: Enti
   b.state = 'wander';
   b.grabUntil = 0;
   e.combat!.attacking = false;
-  const distance = dHypot(e.transform.x - at.x, e.transform.z - at.z);
-  let vx = 0,
-    vz = 0;
-  if (!Status.stunned(e, world.tick) && distance > 1 && steerRoute(sys.nav, e.transform, at, b, e.combat!.radius, waypoint)) {
-    const dx = waypoint.x - e.transform.x,
-      dz = waypoint.z - e.transform.z,
-      d = dHypot(dx, dz) || 1;
-    vx = (dx / d) * b.speed;
-    vz = (dz / d) * b.speed;
-  }
-  moveAgent(e, vx, vz, sys.infectedNav, world.tick, e.combat!.radius, true);
+  const radius = e.combat!.radius;
+  if (!Status.stunned(e, world.tick) && dHypot(e.transform.x - at.x, e.transform.z - at.z) > 1)
+    steer(world, e, b, at.x, at.z, {
+      nav: sys.nav,
+      speed: b.speed,
+      radius,
+      stop: 1,
+      gain: 60,
+      solve: { budget: 1600 },
+      unstick: { radius },
+      move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, world.tick, radius, true),
+    });
+  // Brakes when it did not step this tick (stunned, arrived, no route); a no-op after a step.
+  moveAgent(e, 0, 0, sys.infectedNav, world.tick, radius, true);
   place(sys, e);
   return true;
 }

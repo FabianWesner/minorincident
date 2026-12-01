@@ -14,6 +14,9 @@ import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
 import { deriveStoryLock } from '../../sim/missions/worldFlags';
 import { dHypot, dAtan2 } from '../../core/deterministicMath';
+import { dropPath, watchStall, type StallMark } from '../../sim/steering/route';
+/** A survivor without 0.5 m net approach to its queue slot for `stallTicks` is recovered. */
+const boardingStall = { mode: 'closing', ticks: cfg.stallTicks, minM: 0.5, strikes: 1 } as const;
 
 export interface L7DepartureState {
   phase: 'waiting' | 'boarding' | 'departing' | 'done';
@@ -46,7 +49,8 @@ export class LevelSevenDeparture {
   private blocker: number | undefined;
   private readonly from = new Map<number, { x: number; z: number }>();
   private readonly approaches = new Map<number, { x: number; z: number; at: number; around?: { x: number; z: number }[] }>();
-  private readonly progress = new Map<number, { distance: number; at: number; repathed?: boolean }>();
+  /** Boarding progress per survivor: the stall mark of `boardingStall` and whether a recovery re-route was tried. */
+  private readonly progress = new Map<number, { stall?: StallMark; repathed?: boolean }>();
   private readonly clearingGuards = new Set<number>();
   private readonly evacuatedGuards = new Set<number>();
   private readonly boarding = l7CorridorAnchors['l7-bus-boarding'].position;
@@ -353,13 +357,11 @@ export class LevelSevenDeparture {
         continue;
       }
       const e = w.entities.get(r.id)!,
-        queue = this.queue(e.civilian!.survivor!.slot),
-        remaining = distance(e.transform, queue);
-      const progress = this.progress.get(r.id);
-      // Net progress toward the queue, not jitter or walking in circles.
-      if (!progress || remaining < progress.distance - 0.5)
-        this.progress.set(r.id, { distance: remaining, at: w.tick, repathed: progress?.repathed });
-      else if (w.tick - progress.at >= cfg.stallTicks && w.tick - s.lastEnterAt >= cfg.gapTicks) this.recover(e, queue);
+        queue = this.queue(e.civilian!.survivor!.slot);
+      let progress = this.progress.get(r.id);
+      if (!progress) this.progress.set(r.id, (progress = {}));
+      // Net progress toward the queue (the one stall detector, closing mode), not jitter or walking in circles.
+      if (w.tick - s.lastEnterAt >= cfg.gapTicks && watchStall(progress, e.transform, queue, w.tick, boardingStall)) this.recover(e, queue);
     }
     if (living.every(r => s.boarded.includes(r.id)) && !Object.keys(s.entering).length) {
       s.readyAt ??= w.tick;
@@ -379,11 +381,9 @@ export class LevelSevenDeparture {
     const player = w.entities.get(1)!;
     if (distance(e.transform, player.transform) <= 12 || !w.infected!.director.offscreen(e.transform, e.transform.y - 0.7)) {
       // Retry navigation before escalating to the same bounded scripted motion used at the door.
-      c.path.length = 0;
-      c.goal = -1;
-      c.pathIndex = 0;
+      dropPath(c);
       if (!this.progress.get(e.id)?.repathed && w.npcs!.move(e, queue, 3.8, c, 0.5, 6400)) {
-        this.progress.set(e.id, { distance: distance(e.transform, queue), at: w.tick, repathed: true });
+        this.progress.set(e.id, { repathed: true });
         return;
       }
       (s.assisting ??= []).push(e.id);
@@ -562,7 +562,8 @@ export class LevelSevenDeparture {
     // Detours belong to the discarded contact timeline; rebuild them from the restored actors.
     this.approaches.clear();
     this.progress.clear();
-    for (const [id, progress] of record.progress ?? []) this.progress.set(id, { ...progress, at: progress.at + delta });
+    for (const [id, progress] of record.progress ?? [])
+      this.progress.set(id, { ...progress, stall: progress.stall && { ...progress.stall, at: progress.stall.at + delta } });
     this.clearingGuards.clear();
     for (const id of record.clearingGuards ?? []) this.clearingGuards.add(id);
     this.evacuatedGuards.clear();
