@@ -87,7 +87,7 @@ export class L8BossArenas {
       zoo = l8Of(this.mission)!,
       civilians = w.npcs!.civilians;
     for (const def of l8BossArenas) {
-      this.mission.def.anchors[`arena-${def.id}`] = { x: def.entry.x, z: def.entry.z, radius: 2 };
+      this.mission.placeAnchor(`arena-${def.id}`, { x: def.entry.x, z: def.entry.z, radius: 2 });
       const ids = zoo.state.animals.filter(
         id => w.entities.get(id)?.civilian?.zooAnimal === def.id || w.entities.get(id)?.archetype === `infected.${def.id}`,
       );

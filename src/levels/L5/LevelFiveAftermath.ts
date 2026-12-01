@@ -784,7 +784,7 @@ export class LevelFiveAftermath {
     if (s.phase === 'cellar' && state.steps.emerge.status === 'completed') this.emerge();
     if (s.phase === 'emerged' && tick >= s.emergedAt + ticks(l5.emerge.objectiveAfterS)) this.startSearch();
     // No marker ever points at a survivor (or at the search area): only the cellar brace and the Metro entrance are marked.
-    if (state.marker === 'l5-plaza') state.marker = null;
+    if (state.marker === 'l5-plaza') this.mission.setMarker(null);
     if (s.phase !== 'cellar') {
       this.losses();
       this.chain();

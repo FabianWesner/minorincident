@@ -1328,8 +1328,7 @@ export class LevelThreeCollapse {
     }
     if (s.crossedAt && !s.doneAt && s.barrierClosedAt) this.evacuation(tick);
     // Arrival is already achieved; closing the boom must not leave a waypoint under the courier.
-    if (s.crossedAt && (this.mission.state.marker === 'l3-zone' || this.mission.state.marker === 'l3-route'))
-      this.mission.state.marker = null;
+    if (s.crossedAt && (this.mission.state.marker === 'l3-zone' || this.mission.state.marker === 'l3-route')) this.mission.setMarker(null);
   }
 
   /**

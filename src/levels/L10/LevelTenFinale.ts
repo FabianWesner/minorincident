@@ -33,7 +33,7 @@ export class LevelTenFinale {
     this.epilogue = new LevelTenEpilogue(mission);
     this.story = new LevelTenStory(mission);
     const console = mission.def.anchors['cure-console'];
-    if (console) mission.def.anchors['cure-mega'] = { ...console };
+    if (console) mission.placeAnchor('cure-mega', { ...console });
   }
   private perimeterOn: boolean | null = null;
   /** A closed service-fence square around the console (sim barriers; the drawn fence follows `perimeter-up`). */

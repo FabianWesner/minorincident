@@ -20,7 +20,17 @@ import { rebaseRecovery } from '../ai/infected/restore';
 import { rebaseTicks } from '../../core/ticks';
 import { validateMission } from './schema';
 import { deriveWorldFlags } from './worldFlags';
-import type { FailReason, MissionCheckpoint, MissionDef, MissionState, ObjectiveDef, ScriptAction, StepState, Trigger } from './types';
+import type {
+  Anchor,
+  FailReason,
+  MissionCheckpoint,
+  MissionDef,
+  MissionState,
+  ObjectiveDef,
+  ScriptAction,
+  StepState,
+  Trigger,
+} from './types';
 import { dHypot } from '../../core/deterministicMath';
 
 type Unticked<E> = E extends { tick: number } ? Omit<E, 'tick'> : never;
@@ -257,10 +267,10 @@ export class Mission {
     const current = this.def.steps.find(s => this.state.steps[s.id].status === 'active');
     if (this.markerObjective !== (current?.id ?? null)) {
       this.markerObjective = current?.id ?? null;
-      this.state.marker = current?.waypoint === false ? null : (current?.anchor ?? null);
+      this.setMarker(current?.waypoint === false ? null : (current?.anchor ?? null));
     }
     if (this.pendingMarker) {
-      this.state.marker = this.pendingMarker;
+      this.setMarker(this.pendingMarker);
       this.pendingMarker = null;
     }
   }
@@ -568,6 +578,17 @@ export class Mission {
     this.activate();
     this.flushCheckpoint();
     if (this.finishApplied && !this.state.cinematic) this.result();
+  }
+  /**
+   * The objective marker: `anchor` names a mission anchor, null hides the marker. The graph sets it when an objective
+   * starts (and from a `marker` action); a level overrides it here, never by writing `state.marker`.
+   */
+  setMarker(anchor: string | null): void {
+    this.state.marker = anchor;
+  }
+  /** Places (or replaces) a named runtime anchor that a marker, ring or checkpoint reads by name. */
+  placeAnchor(name: string, at: Anchor): void {
+    this.def.anchors[name] = at;
   }
   /** Story-triggered checkpoint: captured at tick end after spawns; an explicit anchor sets the respawn position without teleporting. */
   requestCheckpoint(id: string, anchor?: { x: number; z: number }): void {

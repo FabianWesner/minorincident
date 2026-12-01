@@ -992,7 +992,7 @@ export class LevelFourWar {
     // The perimeter opening admits the horde. The defense line falls on the
     // director's separate casualty/deadline beat, 50–62 seconds after the turn.
     this.mission.radio(`L4.breach-${side}`);
-    this.mission.state.marker = `l4-breach-${side}`;
+    this.mission.setMarker(`l4-breach-${side}`);
   }
   /**
    * The wall's walkable layout gap can sit off a breach site's centre (the west site's clear band lies between
@@ -1247,7 +1247,7 @@ export class LevelFourWar {
       special: 'alpha.roar',
       duration: 0.6,
     });
-    if (!Object.values(breaches).some(x => x && x.openAt)) this.mission.state.marker = `l4-breach-${side}`;
+    if (!Object.values(breaches).some(x => x && x.openAt)) this.mission.setMarker(`l4-breach-${side}`);
   }
   private gateWalls(): CoverWall[] {
     return this.s.gateIds

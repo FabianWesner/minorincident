@@ -767,9 +767,9 @@ export class LevelSixSubway {
       if (!anchors['l6-stair']) {
         const aligned = Math.abs(p.z - 15) <= 0.7;
         const spot = LevelSixSubway.stairSpots[aligned ? 0 : 1];
-        anchors['l6-stair'] = { x: spot.x, z: spot.z, y: aligned ? 1.0125 : 0.6, radius: 0.65 };
+        m.placeAnchor('l6-stair', { x: spot.x, z: spot.z, y: aligned ? 1.0125 : 0.6, radius: 0.65 });
       }
-      m.state.marker = 'l6-stair';
+      m.setMarker('l6-stair');
       return;
     }
     const walkers = this.living()
@@ -780,10 +780,10 @@ export class LevelSixSubway {
       s.strayFlipAt = 0;
       if (s.strayed) {
         s.strayed = false;
-        m.state.marker = s.phase === 'exit' ? 'night-exit' : 'exit-platform';
+        m.setMarker(s.phase === 'exit' ? 'night-exit' : 'exit-platform');
       }
       // Past the escalator foot the stair waypoint must hand back to the street ring even with nobody following.
-      if (s.phase === 'exit' && m.state.marker === 'l6-stair') m.state.marker = 'night-exit';
+      if (s.phase === 'exit' && m.state.marker === 'l6-stair') m.setMarker('night-exit');
       return;
     }
     const near = Math.min(...walkers.map(({ e }) => dist(e.transform, p)));
@@ -807,12 +807,12 @@ export class LevelSixSubway {
       // When a gate is in reach and the whole column has crossed, keep the
       // destination ring at its fixed wait spot. Otherwise it stays on the
       // fixed exit platform; it never follows the courier or walking group.
-      anchors['l6-next'] = gate ? { x: gate.x + 2.4, z: 17.3, y: 0.6, radius: 2 } : { ...exit, y: exit.y ?? 0.6, radius: 2 };
+      m.placeAnchor('l6-next', gate ? { x: gate.x + 2.4, z: 17.3, y: 0.6, radius: 2 } : { ...exit, y: exit.y ?? 0.6, radius: 2 });
     }
     // PO 10-31: the marker is a fixed destination, never a moving group
     // or survivor position. Regroup/rescue wording stays in the objective;
     // navigation keeps the fixed platform or a gate the player can close.
-    m.state.marker = s.phase === 'retreat' ? 'l6-next' : 'night-exit';
+    m.setMarker(s.phase === 'retreat' ? 'l6-next' : 'night-exit');
   }
   /** Every movement mode must be able to bring a displaced follower off the walkable side floor. */
   navigationFor(e: EntitySnapshot) {

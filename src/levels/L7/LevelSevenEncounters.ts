@@ -538,7 +538,7 @@ export class LevelSevenEncounters {
     const m = w.missions;
     if (m?.state.steps.corridor?.status === 'active') {
       const entrances = ['l7-corridor-east', 'l7-corridor-west'];
-      m.state.marker = 'l7-corridor-east';
+      m.setMarker('l7-corridor-east');
       const arrived = entrances.some(name => {
         const a = m.def.anchors[name];
         return distance(p, a) <= a.radius;
