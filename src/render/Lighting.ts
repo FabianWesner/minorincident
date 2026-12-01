@@ -203,7 +203,7 @@ export class Lighting {
     readonly look = new LookUniforms(),
     private readonly renderer?: WebGPURenderer,
     private readonly sharedEnvironment?: Environment,
-    readonly departureBackdrop = false,
+    readonly skylineBackdrop = false,
   ) {
     this.fallbackEnvironment.needsUpdate = true;
     if (renderer) this.environment = sharedEnvironment ?? new Environment(renderer);
@@ -326,7 +326,7 @@ export class Lighting {
     this.sun.intensity = p.intensity;
     this.fogColorA.value.set(p.sky);
     this.fogColor.value.set(p.fog);
-    this.scene.backgroundNode = this.departureBackdrop ? this.backdropFog : this.radialFog;
+    this.scene.backgroundNode = this.skylineBackdrop ? this.backdropFog : this.radialFog;
     this.fogNear.value = p.fogNear;
     this.fogFar.value = p.fogFar;
     if (this.scene.background instanceof Color) this.scene.background.set(p.sky);
@@ -394,72 +394,13 @@ export class Lighting {
     this.gloom = next;
     this.applyLook();
   }
-  private readonly dawnColor = new Color();
-  /** Blend the existing golden preset into the road fog without changing its night key. */
-  cureRoadDust(amount: number): void {
-    const t = Math.max(0, Math.min(1, amount)),
-      night = timeOfDay['night-run'],
-      dust = timeOfDay.golden,
-      warm = timeOfDay.L3;
-    const nightLook = night.look!,
-      warmLook = warm.look!;
-    this.look.nodes.dust.value.set(nightLook.dust!).lerp(this.dawnColor.set(timeOfDay.L5.look!.dust!), t);
-    this.color.value.set(night.sun).lerp(this.dawnColor.set(dust.sun), t * 0.55);
-    this.sun.color.copy(this.color.value);
-    this.intensity.value = night.intensity + (dust.intensity - night.intensity) * t * 0.35;
-    this.sun.intensity = this.intensity.value;
-    this.shadow.value.set(night.shadow).lerp(this.dawnColor.set(dust.shadow), t * 0.55);
-    const shadow = this.shadow.value;
-    this.shadowHue.value.copy(shadow).multiplyScalar(1 / Math.max(shadow.r, shadow.g, shadow.b, 1e-3));
-    this.skyAmbient.value.set(this.look.values.skyAmbient).lerp(this.dawnColor.set(warmLook.skyAmbient!), t);
-    this.groundAmbient.value.set(this.look.values.groundAmbient).lerp(this.dawnColor.set(warmLook.groundAmbient!), t);
-    this.look.nodes.gradeShadow.value.set(nightLook.gradeShadow!).lerp(this.dawnColor.set(warmLook.gradeShadow!), t);
-    this.look.nodes.gradeHighlight.value.set(nightLook.gradeHighlight!).lerp(this.dawnColor.set(warmLook.gradeHighlight!), t);
-    this.look.nodes.gradeSaturation.value = nightLook.gradeSaturation! + (warmLook.gradeSaturation! - nightLook.gradeSaturation!) * t;
-    this.look.nodes.haze.value.set(nightLook.haze!).lerp(this.dawnColor.set(warmLook.haze!), t);
-    this.look.nodes.hazeAmount.value = nightLook.hazeAmount! + (warmLook.hazeAmount! - nightLook.hazeAmount!) * t;
-    // The standard haze begins beyond the 19 m follow lens, so the close
-    // corridor ground never receives the warm preset's dust colour.
-    this.hazeNear.value *= 1 - 0.65 * t;
-    this.fogColor.value.set(night.fog).lerp(this.dawnColor.set(dust.fog), t);
-    this.fogColorA.value.set(night.sky).lerp(this.dawnColor.set(dust.sky), t);
-    this.fogNear.value = night.fogNear + (dust.fogNear - night.fogNear) * t;
-    this.fogFar.value = night.fogFar + (dust.fogFar - night.fogFar) * t;
+  /** Copy the fog uniforms onto the scene fog (after a level wrote them directly). */
+  syncSceneFog(): void {
     if (this.scene.fog instanceof Fog) {
       this.scene.fog.color.copy(this.fogColor.value);
       this.scene.fog.near = this.fogNear.value;
       this.scene.fog.far = this.fogFar.value;
     }
-  }
-  /** Release-relative dawn: uniform/light changes only, retaining the warmed shader and shadow graphs. */
-  cureDawn(amount: number): void {
-    const t = Math.max(0, Math.min(1, amount)),
-      p = timeOfDay[this.preset],
-      dawn = timeOfDay.golden;
-    this.color.value.set(p.sun).lerp(this.dawnColor.set(dawn.sun), t);
-    this.sun.color.copy(this.color.value);
-    this.intensity.value = p.intensity + (dawn.intensity - p.intensity) * t;
-    this.sun.intensity = this.intensity.value;
-    this.shadow.value.set(p.shadow).lerp(this.dawnColor.set(dawn.shadow), t);
-    const s = this.shadow.value;
-    this.shadowHue.value.copy(s).multiplyScalar(1 / Math.max(s.r, s.g, s.b, 1e-3));
-    this.skyAmbient.value.set(this.look.values.skyAmbient).lerp(this.dawnColor.set('#c7d9e3'), t);
-    this.groundAmbient.value.set(this.look.values.groundAmbient).lerp(this.dawnColor.set('#d2bd95'), t);
-    this.fogColor.value.set(p.fog).lerp(this.dawnColor.set(dawn.fog), t);
-    this.fogColorA.value.set(p.sky).lerp(this.dawnColor.set(dawn.sky), t);
-    this.field.strength.value = (p.practical ?? 0) * (1 - t);
-    this.nightThreat.value = 1 - t;
-    // The sunrise fills the shadows too (the closing shot read as night).
-    this.hemisphere.intensity = this.look.values.hemisphereIntensity * (1 + 0.7 * t);
-    this.rim.value = (p.rim ?? 0) * (1 - t);
-    this.roadLift.value = (p.roadLift ?? 0) * (1 - t);
-    const grade = this.look.nodes,
-      values = this.look.values;
-    grade.gradeShadow.value.set(values.gradeShadow).lerp(this.dawnColor.set('#927b69'), t);
-    grade.gradeHighlight.value.set(values.gradeHighlight).lerp(this.dawnColor.set('#ffe2ad'), t);
-    grade.gradeAmount.value = values.gradeAmount * (1 - t * 0.55);
-    grade.gradeContrast.value = values.gradeContrast + (1.05 - values.gradeContrast) * t;
-    grade.gradeSaturation.value = values.gradeSaturation + (0.9 - values.gradeSaturation) * t;
   }
   /** Reapply authored presets plus explicit live overrides; gameplay never reads these values. */
   applyLook(): void {
@@ -500,7 +441,7 @@ export class Lighting {
     );
     this.scene.background = new Color(this.look.has('sky') || !!timeOfDay[this.preset].authoredLook ? v.sky : p.sky);
     this.fogCenter.value.set(v.fogCenterX, v.fogCenterY);
-    this.scene.backgroundNode = this.departureBackdrop ? this.backdropFog : this.radialFog;
+    this.scene.backgroundNode = this.skylineBackdrop ? this.backdropFog : this.radialFog;
     if (this.scene.fog instanceof Fog) this.scene.fog.color.copy(this.fogColor.value);
     this.sun.shadow.bias = v.shadowBias;
     this.sun.shadow.normalBias = v.shadowNormalBias;

@@ -1,4 +1,4 @@
-import { levelViewConfig, presented } from '../sim/missions/levelPresentation';
+import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { useCourierDepth } from './characters/courierDepth';
 import { gunCarryElevation, gunHoldOffset, longGunHolds, mountedGunHold } from './characters/GunAim';
 import { meleeChains } from '../data/meleeCombos';
@@ -212,14 +212,14 @@ export class ActionView extends Group {
       needed = new Set(['weapon.fists', 'weapon.kick', 'weapon.bat']);
     // The crash pickup is created on the first mission tick, after init scans
     // resident entities. Load its model before the loading draw.
-    const opening = levelViewConfig(this.world.scenario).openingPickup;
+    const opening = viewConfigOf(this.world).loading.openingPickup;
     if (opening) needed.add(opening);
     if (loadout) for (const side of sides) for (const slot of loadout.state[side].rack) needed.add(slot.id);
     for (const entity of this.world.entities.iterate())
       if (entity.pickup && 'actionId' in entity.pickup) needed.add(entity.pickup.actionId);
     // perf-w6: the quartermaster issues the machine gun on the alarm tick (no pickup entity). Loading it on first
     // equip compiled its six held materials inside the alarm frame (92 ms render at low/4x CPU).
-    for (const id of presented(this.world, p => p.issuedWeapons?.(this.world)) ?? []) needed.add(id);
+    for (const id of presentationOf(this.world).courier?.issuedWeapons?.(this.world) ?? []) needed.add(id);
     // Weapons a level hands over later (fire axe, handgun, shotgun) must be loaded and warmed up too.
     for (const id of this.world.combat?.withheld ?? []) needed.add(id);
     // Mission arsenal transactions are deferred until the player reaches a checkpoint. Load their view assets now,
@@ -237,7 +237,7 @@ export class ActionView extends Group {
     const group = new Group();
     group.name = 'held-weapon-prewarm';
     group.position.copy(at);
-    const opening = levelViewConfig(this.world.scenario).openingPickup;
+    const opening = viewConfigOf(this.world).loading.openingPickup;
     for (const [assetId, asset] of this.assets) {
       const clone = asset.model.clone(true);
       clone.traverse(node => {
@@ -317,7 +317,7 @@ export class ActionView extends Group {
       // muzzle, so the asset GLB is never re-exported and both LODs get the same lamp. Gated by GameView's rifleTorch.
       if (def.id === 'weapon.assault-rifle') this.attachRifleTorch(model);
       const log = this.placeholders.find(e => e.id === def.viewAssetId);
-      if (levelViewConfig(this.world.scenario).meleePrototypes && ['weapon.bat', 'weapon.crowbar', 'weapon.machete'].includes(def.id))
+      if (viewConfigOf(this.world).actors.meleePrototypes && ['weapon.bat', 'weapon.crowbar', 'weapon.machete'].includes(def.id))
         this.prototypes.add(model);
       this.assets.set(def.viewAssetId, { model, source: model.userData.placeholder ? 'placeholder' : 'glb', reason: log?.reason ?? null });
     }
@@ -463,7 +463,7 @@ export class ActionView extends Group {
     const loadout = combat.runner.loadout;
     // Weapons stay stowed for the entire forced-crash ending.
     const animation = player.survivor?.animation;
-    const crash = presented(this.world, p => p.scriptedCrash?.(this.world));
+    const crash = presentationOf(this.world).courier?.crash?.(this.world);
     const scriptedEnding = !!crash?.stowed;
     const downed =
       player.health.current <= 0 ||

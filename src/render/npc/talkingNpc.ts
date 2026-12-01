@@ -3,16 +3,16 @@
  * (LevelPresentation speakingNpc / gateGuard / castMember / joiningConversation); this module adds the shared rules.
  */
 import type { SimWorld } from '../../sim/world/SimWorld';
-import { presented, presentedAny } from '../../sim/missions/levelPresentation';
+import { presentationOf } from '../../presentation/levelPresentation';
 
 /** The gate guard is staged while the opening briefing is visible. */
 export function zooGateGuard(world: SimWorld, id: number): boolean {
-  return presentedAny(world, p => p.gateGuard?.(world, id));
+  return !!presentationOf(world).story?.gateGuard?.(world, id);
 }
 
 /** Actor-anchored story bubbles carry their speaker ID. */
 export function bubbleSpeaker(world: SimWorld, id: number): boolean {
-  const say = presented(world, p => p.say?.(world));
+  const say = presentationOf(world).story?.bubble?.(world) ?? undefined;
   return id !== 1 && !!say && say.id === id && world.tick >= say.at && world.tick < say.until;
 }
 
@@ -21,21 +21,21 @@ export function speakingNpc(world: SimWorld, id: number): boolean {
   const mission = world.missions,
     subtitle = mission?.state.subtitle;
   if (!subtitle || subtitle.until <= world.tick || !mission) return false;
-  return presentedAny(world, p => p.speakingNpc?.(world, id));
+  return !!presentationOf(world).story?.speaking?.(world, id);
 }
 
 export function hangarCastMember(world: SimWorld, id: number): boolean {
-  return presentedAny(world, p => p.castMember?.(world, id));
+  return !!presentationOf(world).story?.castMember?.(world, id);
 }
 
 /** Keep the speakers of a scripted exchange in it across adjacent lines. */
 export function joiningHangarConversation(world: SimWorld, id: number): boolean {
-  return presentedAny(world, p => p.joiningConversation?.(world, id));
+  return !!presentationOf(world).story?.joiningConversation?.(world, id);
 }
 
 /** A briefing officer can approach during the narrated opening before his line. */
 export function joiningArmoryBriefing(world: SimWorld, id: number): boolean {
-  return presentedAny(world, p => p.approachingBriefing?.(world, id));
+  return !!presentationOf(world).story?.approachingBriefing?.(world, id);
 }
 
 /** Stable per-actor conversational beat: gestures alternate with a breathing/weight-shift idle. */

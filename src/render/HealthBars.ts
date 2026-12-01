@@ -18,7 +18,7 @@ import {
   SRGBColorSpace,
   type PerspectiveCamera,
 } from 'three/webgpu';
-import { levelViewConfig, presented, presentedAny } from '../sim/missions/levelPresentation';
+import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard } from 'three/tsl';
 import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
 import { infectedDefinitions } from '../data/infected';
@@ -231,7 +231,7 @@ export class HealthBars extends Group {
     }
   }
   update(camera: PerspectiveCamera, width: number, height: number, occluded?: (target: Vector3) => boolean, cityNight = false): void {
-    const mega = presented(this.world, p => p.pursuitBoss?.(this.world));
+    const mega = presentationOf(this.world).hud?.pursuitBoss?.(this.world) ?? undefined;
     this.megaWeakSpot.visible =
       !!mega &&
       mega.health.current > 0 &&
@@ -248,7 +248,7 @@ export class HealthBars extends Group {
     this.probes.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.count = 0;
     if (
-      presentedAny(this.world, p => p.cinematic?.(this.world)) ||
+      !!presentationOf(this.world).camera?.cinematic?.(this.world) ||
       this.world.storyLock ||
       this.world.missions?.state.cinematic ||
       this.world.missions?.state.epilogue
@@ -257,7 +257,7 @@ export class HealthBars extends Group {
     const player = this.world.entities.get(1);
     if (!player) return;
     // "show a health bar for 'my' police officers" — the squad uses the follower bars.
-    const squad = new Set(presented(this.world, p => p.allyBarIds?.(this.world)) ?? []);
+    const squad = new Set(presentationOf(this.world).hud?.allyBarIds?.(this.world) ?? []);
     const ally = (e: EntitySnapshot) =>
       isFollower(e) || (squad.has(e.id) && e.health.current > 0 && !e.hidden && !e.corpse && !e.infection);
     let followerCount = 0;
@@ -286,7 +286,7 @@ export class HealthBars extends Group {
     // every healthy nearby attacker makes a red bar thicket around the player.
     // Keep the six closest healthy attackers; damaged and mandatory bars are
     // still useful information and remain visible at any distance.
-    const megaBarEnabled = !presentedAny(this.world, p => p.bossBarsLocked?.(this.world));
+    const megaBarEnabled = !!!presentationOf(this.world).hud?.bossBarsLocked?.(this.world);
     const nearbyAttackerIds = nearestHealthyAttackers(this.world.entities.iterate(), player.transform, megaBarEnabled);
     for (const e of this.world.entities.iterate()) {
       if (!(squad.has(e.id) ? ally(e) : barEligible(e, player.transform, this.definitions.get(e.archetype)?.bar === true, megaBarEnabled)))
@@ -296,7 +296,7 @@ export class HealthBars extends Group {
       // Riot/Alpha/Mega bars remain mandatory, including healthy threats.
       if (!pickBodies.bounds(e.id, this.bounds)) continue;
       const follower = ally(e),
-        evacuee = follower && levelViewConfig(this.world.scenario).followersAreEvacuees;
+        evacuee = follower && viewConfigOf(this.world).hud.followersAreEvacuees;
       // E32-AC09: the Mega's bar is larger; regular Alphas retain their E07 size and shared pool.
       const size = barSize(width, height, !!e.infected?.pursuit);
       // Use the actual displayed bounds, including pose blending and interpolated movement.

@@ -1,7 +1,7 @@
 import { Group, Mesh, MeshBasicNodeMaterial, TorusGeometry, ConeGeometry } from 'three/webgpu';
-import { objectiveRingRadius } from '../sim/missions/markerAnchor';
-import { objectiveView } from '../sim/missions/objectiveView';
-import { missionPresentation, presentedAny } from '../sim/missions/levelPresentation';
+import { objectiveRingRadius } from '../presentation/markerAnchor';
+import { objectiveView } from '../presentation/objectiveView';
+import { presentationOf } from '../presentation/levelPresentation';
 import type { SimWorld } from '../sim/world/SimWorld';
 /** Resolve the marker on its walkable layer, including paving/roof edges, rather than an obsolete authored street height. */
 export function markerSurfaceY(world: SimWorld, anchor: { x: number; z: number; y?: number }): number {
@@ -43,7 +43,7 @@ export class ObjectiveMarker extends Group {
   // This marker draws the single current objective at the ring anchor of the objective view.
   update(_storyShot?: boolean, zoomScale = 1): void {
     const mission = this.world.missions,
-      presentation = missionPresentation(mission),
+      presentation = presentationOf(mission?.world).objective,
       { anchor, reached } = objectiveView(mission, undefined).ring;
     this.ringMaterial.depthTest = !(mission && anchor && presentation?.ringThroughWalls?.(mission, anchor));
     const metroDone = !!(mission && presentation?.markerDone?.(mission));
@@ -53,7 +53,7 @@ export class ObjectiveMarker extends Group {
     // Camera pull-backs retain the active waypoint, so guidance survives the reveal.
     this.visible =
       !this.world.storyLock &&
-      !presentedAny(this.world, p => p.cinematic?.(this.world)) &&
+      !!!presentationOf(this.world).camera?.cinematic?.(this.world) &&
       mission?.state.phase === 'playing' &&
       !metroDone &&
       !!anchor;

@@ -9,7 +9,7 @@ import {
   talkClip,
   zooGateGuard,
 } from './talkingNpc';
-import { presented as levelPresented, presentedAny, levelViewConfig } from '../../sim/missions/levelPresentation';
+import { levelConfig, presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
 import {
   resolveCrowdAppearance,
   markCrowdAppearance,
@@ -83,6 +83,7 @@ import { keepsLook } from '../../sim/outbreak/appearance';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } from './prepareCivilianGeometry';
 import { EntityCache, fixedEpoch } from '../EntityCache';
+import { levelPackage } from '../../sim/missions/levelRegistry';
 const finishedPose = (e: EntitySnapshot) => ({ ...e.transform, y: e.transform.y - 0.7 });
 // Cache prepared CPU geometry, including LOD simplification; each scene owns a clone.
 const preparedCrowds = new Map<string, PreparedCivilian>();
@@ -211,8 +212,8 @@ class CivilianBatch extends Group {
   ) {
     super();
     this.registry = sharedRegistry;
-    const config = levelViewConfig(world.scenario);
-    if (config.staticNpcMatrices) {
+    const config = viewConfigOf(world);
+    if (config.actors.staticNpcMatrices) {
       this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
       this.corpses.matrixAutoUpdate = this.corpses.matrixWorldAutoUpdate = false;
     }
@@ -373,580 +374,8 @@ class CivilianBatch extends Group {
     const renderTick = Math.max(0, this.world.tick + alpha - 1);
     const shot = shotId === undefined ? undefined : this.world.entities.get(shotId);
     for (const e of shot ? [shot] : (figures ?? this.world.entities.iterate())) {
-      if (index >= this.capacity && !e.corpse) continue;
-      // Match once before projection: the other nineteen model/LOD batches
-      // need no culling work for this person (or for ordinary infected).
-      const c = e.civilian;
-      const model = crowdModelOf(e);
-      if (model !== this.model) continue;
-      const closingPose = levelPresented(this.world, p => p.closingPose?.(this.world, e));
-      const lineSpeaker = !!c && speakingNpc(this.world, e.id);
-      const bubbleLine = !!c && bubbleSpeaker(this.world, e.id);
-      const holdsStoryClip = lineSpeaker && presentedAny(this.world, p => p.speakerHoldsStoryClip?.(this.world, e));
-      const speaking = lineSpeaker && !holdsStoryClip && c?.state === 'calm';
-      const gateGuard = !!c && c.state === 'calm' && zooGateGuard(this.world, e.id);
-      const armoryBriefing = !!c && c.state === 'calm' && joiningArmoryBriefing(this.world, e.id);
-      const joining = !!c && c.state === 'calm' && (joiningHangarConversation(this.world, e.id) || gateGuard || armoryBriefing);
-      let conversation = this.conversationPositions.get(e.id);
-      // Combat, flight, injury or a hidden actor must follow the authoritative body immediately.
-      if (conversation && (!c || c.state !== 'calm' || e.hidden || e.health.current <= 0)) {
-        this.conversationPositions.delete(e.id);
-        conversation = undefined;
-      }
-      if ((speaking || joining) && !conversation) {
-        let start = e.transform;
-        // The sergeant's briefing walk starts at his real post and walks in; only the zoo gate guard may still start beside the courier.
-        if (gateGuard && !armoryBriefing && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)) {
-          const player = this.world.entities.get(1)!.transform,
-            dx = e.transform.x - player.x,
-            dz = e.transform.z - player.z;
-          const length = Math.hypot(dx, dz) || 1;
-          for (const angle of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI]) {
-            const cos = Math.cos(angle),
-              sin = Math.sin(angle);
-            const candidate = {
-              ...e.transform,
-              x: player.x + ((dx * cos - dz * sin) / length) * 3,
-              z: player.z + ((dx * sin + dz * cos) / length) * 3,
-            };
-            if (this.world.infected?.nav.clear(candidate.x, candidate.z, 0.35) === false) continue;
-            start = candidate;
-            break;
-          }
-        }
-        conversation = { x: start.x, z: start.z, tick: this.world.tick, distance: 0, speed: 0, yaw: e.transform.yaw };
-        this.conversationPositions.set(e.id, conversation);
-      }
-      let conversationSpeed = conversation?.speed ?? 0,
-        conversationYaw = conversation?.yaw ?? e.transform.yaw;
-      if (conversation) {
-        const player = this.world.entities.get(1)!.transform;
-        let dx = e.transform.x - player.x,
-          dz = e.transform.z - player.z;
-        let length = Math.hypot(dx, dz);
-        if (length < 0.001) {
-          dx = Math.cos(e.transform.yaw);
-          dz = -Math.sin(e.transform.yaw);
-          length = 1;
-        }
-        const distance = Math.max(2.25, Math.min(3, length));
-        let goal = speaking || joining ? { x: player.x + (dx / length) * distance, z: player.z + (dz / length) * distance } : e.transform;
-        const clearOf = speaking || joining ? levelPresented(this.world, p => p.speakerClearOf?.(this.world, e.id)) : undefined;
-        if (clearOf && length > 3) {
-          // Keep the handoff props from masking her when the courier stands beside the canister.
-          for (const angle of [0, 0.8, -0.8, 1.4, -1.4]) {
-            const cos = Math.cos(angle),
-              sin = Math.sin(angle);
-            const candidate = { x: player.x + ((dx * cos - dz * sin) / length) * 3, z: player.z + ((dx * sin + dz * cos) / length) * 3 };
-            if (clearOf.some(prop => Math.hypot(candidate.x - prop.x, candidate.z - prop.z) < 2.2)) continue;
-            if (this.world.infected?.nav.clear(candidate.x, candidate.z, 0.35) === false) continue;
-            goal = candidate;
-            break;
-          }
-        }
-        const gx = goal.x - conversation.x,
-          gz = goal.z - conversation.z,
-          remaining = Math.hypot(gx, gz);
-        const dt = Math.max(0, Math.min(1, (this.world.tick - conversation.tick) / 60));
-        const step = Math.min(remaining, dt * 1.5);
-        if (dt > 0) conversationSpeed = 0;
-        if (remaining > 0.001 && step > 0) {
-          const nav = this.world.infected?.nav;
-          const origin = { x: conversation.x, z: conversation.z };
-          // Steer around nearby solids without touching the simulation's path search state.
-          for (const angle of [0, 0.55, -0.55, 1.1, -1.1, 1.57, -1.57]) {
-            const cos = Math.cos(angle),
-              sin = Math.sin(angle);
-            const sx = ((gx * cos - gz * sin) / remaining) * step,
-              sz = ((gx * sin + gz * cos) / remaining) * step;
-            if (nav && !nav.visible(origin, { x: origin.x + sx, z: origin.z + sz }, 0.35)) continue;
-            conversation.x += sx;
-            conversation.z += sz;
-            conversation.distance += step;
-            conversationYaw = -Math.atan2(sz, sx);
-            conversationSpeed = 1.5;
-            break;
-          }
-        }
-        conversation.tick = this.world.tick;
-        conversation.speed = conversationSpeed;
-        conversation.yaw = conversationYaw;
-        if (!speaking && !joining && remaining < 0.02) {
-          this.conversationPositions.delete(e.id);
-          conversation = undefined;
-        }
-      }
-      // The researcher and guards occasionally take a short, clear step to a nearby work spot and back.
-      const working = !conversation && c?.state === 'calm' && presentedAny(this.world, p => p.workSpotActor?.(this.world, e.id));
-      const cycle = (((this.world.tick / 60 + idleOffset(e.id) * 4) % 18) + 18) % 18;
-      const excursion = cycle < 2 ? cycle * 0.5 : cycle < 8 ? 1 : cycle < 10 ? (10 - cycle) * 0.5 : 0;
-      const direction = e.id % 2 ? 1 : -1;
-      const workPoint = { x: e.transform.x + direction * excursion, z: e.transform.z };
-      const workClear =
-        !!working && (this.world.infected?.nav.visible(e.transform, { x: e.transform.x + direction, z: e.transform.z }, 0.35) ?? true);
-      const workSpeed = workClear && (cycle < 2 || (cycle >= 8 && cycle < 10)) ? 0.5 : 0;
-      const drawTransform =
-        closingPose ??
-        (conversation
-          ? { ...e.transform, x: conversation.x, z: conversation.z }
-          : workClear
-            ? {
-                ...e.transform,
-                ...workPoint,
-                yaw: workSpeed ? (cycle < 2 ? (direction > 0 ? 0 : Math.PI) : direction > 0 ? Math.PI : 0) : e.transform.yaw,
-              }
-            : e.transform);
-      // Permanently dead civilians use the same ground-body layer as settled infected. Keep their final fall pose,
-      // appearance and position; leaving them in the living batch lets them cover a passer-by's legs.
-      if (c?.state === 'finished' && !e.infected && e.health.current <= 0 && this.world.tick - c.entered >= 120) {
-        if (this.lod === this.corpseLod && !e.hidden && !this.corpses.has(e.id)) {
-          const pose = finishedPose(e);
-          this.transform.makeRotationY(pose.yaw).setPosition(pose.x, pose.y, pose.z);
-          this.tintOf(e, index, 1);
-          const source =
-            this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
-          if (this.surface) crowdSurfaceBindings.set(source, this.surface);
-          this.corpses.place(
-            e,
-            `${this.model}:death-side`,
-            source,
-            this.mesh.material as MeshLambertNodeMaterial,
-            this.bakedClip,
-            civilianClips.indexOf('death-side') * framesPerClip + framesPerClip - 1,
-            this.transform,
-            this.shirt,
-            [c.veins, 0, 0],
-            String(e.id),
-            [],
-            resolveCrowdAppearance(e),
-          );
-        }
-        continue;
-      }
-      // Settled corpses become static instances once, wherever the camera is; they are never culled or LOD-switched.
-      if (e.ashDeath) continue; // CrowdView owns the char, crumble and retained heap.
-      if (e.corpse) {
-        if (this.lod === this.corpseLod && !e.civilian && e.infected && keepsLook(e)) this.place(e, index, alpha);
-        continue;
-      }
-      // Conservative animated bounds retain limbs, falling bodies and interpolated motion.
-      if (shotId === undefined && !this.visibility.visible(drawTransform.x, drawTransform.y + 0.2, drawTransform.z, 1.8)) continue;
-      const pixels = this.visibility.pixels(drawTransform.x, drawTransform.y, drawTransform.z, e.civilian?.adult === false ? 1.3 : 1.8);
-      // Downed figures keep the same projected detail band as their living
-      // neighbours; halving their size estimate made close bodies look shredded.
-      if (
-        (shotId !== undefined && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)
-          ? 'lod1'
-          : this.visibility.band(
-              e.id,
-              !levelViewConfig(this.world.scenario).crowd.humanCorpseDetail && (e.health?.current ?? 1) <= 0 ? pixels * 0.55 : pixels,
-              this.model,
-            )) !== this.lod
-      )
-        continue;
-      if (!e.civilian && e.infected && keepsLook(e)) {
-        if (this.place(e, index, alpha, low)) {
-          index++;
-          shadowPixels = Math.max(shadowPixels, pixels);
-        }
-        continue;
-      }
-      if (!c || c.pet || e.hidden || c.state === 'infected') continue;
-      const down = c.state === 'down' || c.state === 'finished' || (this.world.tick < c.knockedUntil && !holdsStoryClip);
-      const rising = c.state === 'rising',
-        startle = c.state === 'alarmed' && !!c.panic;
-      const motion = e.motion ?? this.motion.sample(e.id, this.world.tick, e.transform.x, e.transform.z);
-      const speed = conversation ? conversationSpeed : workSpeed || (closingPose || (e.motion && !e.motion.moving) ? 0 : motion.speed);
-      const activity = c.schedule?.[c.scheduleStep ?? 0];
-      // A sitter that is not at its seat (moved off by a fight/flight) never keeps the sitting pose or the seat lift.
-      // Physics keeps the civilian at the clear approach point; the seated
-      // presentation moves onto the seat anchor below. Navigation can snap
-      // that approach over 1.2 m from the bench, so test the authored approach
-      // rather than rejecting a sitter that has reached its own destination.
-      const offSeat = !!activity?.seat && Math.hypot(e.transform.x - activity.target.x, e.transform.z - activity.target.z) > 0.75;
-      const performing = c.state === 'calm' && !!c.activityUntil && !offSeat;
-      const elapsed = (this.world.tick - (c.activityStarted ?? this.world.tick)) / 60;
-      const noticingSeated = c.state === 'alarmed' && !!activity?.seat && !!c.activityUntil && !offSeat;
-      const noticeElapsed = (this.world.tick - c.entered) / 60;
-      const routineClip: Clip =
-        activity?.activity === 'stand'
-          ? 'npc-stand-up'
-          : activity?.activity === 'sit'
-            ? elapsed < 0.6
-              ? 'npc-sit-down'
-              : 'npc-sit'
-            : activity?.activity === 'water'
-              ? 'npc-water'
-              : activity?.activity === 'chat'
-                ? 'npc-gesture'
-                : 'npc-look-around';
-      const annoyed = c.state === 'annoyed' && this.world.tick - c.entered < 24;
-      const walkClip: Clip =
-        activity?.prop === 'cane' ? 'npc-cane' : activity?.prop ? 'npc-carry' : e.id % 2 ? 'npc-walk' : 'npc-walk-relaxed';
-      // E19 story beats override the routine (render-only, set by the mission script).
-      const storyClip =
-        !down && !rising && c.story && (civilianClips as readonly string[]).includes(c.story.clip) ? (c.story.clip as Clip) : null;
-      // A bubble already points at the simulation actor. Keep scripted physical
-      // actions such as prying and banging, and animate only an idle speaker.
-      const bubbleTalking = (!storyClip || storyClip === 'idle') && bubbleLine;
-      const talking = !down && !rising && c.state === 'calm' && (speaking || bubbleTalking);
-      const pointing = talking ? levelPresented(this.world, p => p.speakerPointing?.(this.world)) : undefined;
-      const conversationClip = talking ? (pointing !== undefined ? 'npc-gesture' : (talkClip(e.id, this.world.tick) as Clip)) : null;
-      let clip: Clip =
-        conversationClip ??
-        (storyClip && (c.state === 'calm' || (c.state === 'grabbed' && storyClip === 'swing'))
-          ? storyClip
-          : annoyed
-            ? 'stagger-left'
-            : c.state === 'down'
-              ? 'infection-collapse'
-              : down
-                ? 'death-side'
-                : rising
-                  ? 'infection-rise'
-                  : c.state === 'bitten'
-                    ? 'infection-stagger'
-                    : c.state === 'grabbed'
-                      ? c.panic
-                        ? civGrabbed
-                        : 'hurt'
-                      : startle
-                        ? civStartle
-                        : c.state === 'alarmed'
-                          ? noticingSeated && noticeElapsed < 0.6
-                            ? 'npc-stand-up'
-                            : 'npc-look-around'
-                          : performing && activity?.activity !== 'walk'
-                            ? routineClip
-                            : speed > 2.5
-                              ? c.panic && c.state === 'flee'
-                                ? civFlee
-                                : 'run'
-                              : speed > 0.06
-                                ? walkClip
-                                : c.schedule
-                                  ? 'npc-look-around'
-                                  : 'idle');
-      if ((conversation || workClear) && speed > 0.06) clip = 'npc-walk-relaxed';
-      // Waiting civilians in the war/aftermath keep their hands close, with individual gestures.
-      if (
-        (!storyClip || hangarCastMember(this.world, e.id)) &&
-        !talking &&
-        !down &&
-        !rising &&
-        speed <= 0.06 &&
-        (c.state === 'hide' ||
-          c.state === 'flee' ||
-          (c.state === 'calm' && (!performing || activity?.activity === 'chat' || (activity?.activity === 'stand' && elapsed >= 0.6)))) &&
-        !c.ally &&
-        !activity?.prop &&
-        (levelViewConfig(this.world.districts?.composition.timeOfDay ?? this.world.scenario).crowd.waitingIdles ||
-          hangarCastMember(this.world, e.id))
-      )
-        clip = waitingIdle(e.id, e.appearance?.handProp, c.state === 'hide' || c.state === 'flee');
-      if (hangarCastMember(this.world, e.id) && !talking && !down && !rising && c.state === 'calm' && c.ally && speed <= 0.06)
-        clip = waitingIdle(e.id, 'rifle');
-      if (
-        e.passengerOf === undefined &&
-        !(performing && activity?.seat) &&
-        speed > 0.06 &&
-        !strides[clip] &&
-        !down &&
-        !rising &&
-        c.state !== 'grabbed' &&
-        c.state !== 'bitten'
-      )
-        clip = speed > 2.5 ? civFlee : walkClip;
-      if (closingPose) clip = 'idle';
-      const duration = authoredClips.get(clip)!.duration,
-        gaitDistance = conversation
-          ? conversation.distance
-          : workClear
-            ? Math.floor((this.world.tick / 60 + idleOffset(e.id) * 4) / 18) * 2 +
-              (cycle < 2 ? excursion : cycle < 8 ? 1 : cycle < 10 ? 2 - excursion : 2)
-            : Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60);
-      const phase = strides[clip]
-        ? this.gait.sample(e.id, gaitDistance, clip, this.strideScale, speed)
-        : annoyed
-          ? Math.min(1, (this.world.tick - c.entered) / 24)
-          : clip === 'npc-sit-down' || clip === 'npc-stand-up'
-            ? Math.min(1, (noticingSeated ? noticeElapsed : elapsed) / 0.6)
-            : c.state === 'down' || c.state === 'bitten' || rising
-              ? Math.min(1, (this.world.tick - c.entered) / Math.max(1, c.until - c.entered))
-              : startle
-                ? Math.min(civStartle === 'hurt' ? 0.5 : 1, (this.world.tick - c.entered) / Math.max(1, c.until - c.entered))
-                : down
-                  ? 1
-                  : strides[clip]
-                    ? this.gait.sample(e.id, gaitDistance, clip, this.strideScale, motion.speed)
-                    : ((renderTick / 60 + idleOffset(e.id)) / duration) % 1;
-      const storyElapsed =
-        !talking && storyClip && clip === storyClip && !strides[clip]
-          ? (this.world.tick - c.story!.start) / 60 / authoredClips.get(clip)!.duration
-          : null;
-      const storyFrame =
-        storyElapsed === null
-          ? null
-          : loopingStory.has(clip)
-            ? (storyElapsed + idleOffset(e.id) / duration) % 1
-            : Math.min(0.999, storyElapsed);
-      const facingPlayer = this.world.entities.get(1)!.transform;
-      const targetYaw = -Math.atan2(facingPlayer.z - drawTransform.z, facingPlayer.x - drawTransform.x);
-      const facingCourier =
-        conversationSpeed > 0.06
-          ? { ...drawTransform, yaw: conversationYaw }
-          : talking
-            ? { ...drawTransform, yaw: targetYaw }
-            : drawTransform;
-      const presented = this.presentation.sample(
-        e.id,
-        facingCourier,
-        this.world.tick,
-        alpha,
-        talking || conversation ? Math.PI : c.ally?.targetId ? 14 : crowdTurnRate,
-      );
-      // Convulsions while on the ground: a seeded body shudder that grows with the infection.
-      this.transform.makeRotationY(
-        presented.yaw +
-          (down && c.state !== 'finished'
-            ? Math.sin(this.world.tick * 0.9 + e.id) * Math.max(c.veins, e.infection ? 0.4 : 0) * (e.infection ? 0.09 : 0.012)
-            : 0),
-      );
-      this.transform.setPosition(presented.x, presented.y - 0.7, presented.z);
-      if ((performing || noticingSeated) && activity?.seat) {
-        const seatBlend = noticingSeated
-          ? Math.max(0, 1 - noticeElapsed / 0.6)
-          : activity.activity === 'stand'
-            ? Math.max(0, 1 - elapsed / 0.6)
-            : Math.min(1, elapsed / 0.6);
-        this.transform.setPosition(
-          presented.x + (activity.seat.x - presented.x) * seatBlend,
-          presented.y - 0.7 + ((activity.seatLift ?? 0) + this.seatHipCorrection) * seatBlend,
-          presented.z + (activity.seat.z - presented.z) * seatBlend,
-        );
-      }
-      let frame = civilianClips.indexOf(clip) * framesPerClip + (storyFrame ?? phase) * (framesPerClip - 1);
-      // Okafor's v2 body is cane-free; the shared held-prop path replaces the
-      // rigid cane baked into his original hand, with the same visible identity.
-      const authoredCane = this.model === 'npc.mr-okafor.aftermath' && !!this.bakedClip.binds;
-      const carried = e.appearance?.handProp ?? (authoredCane ? 'cane' : undefined);
-      const allyProp = c.ally?.weapon === 'hmg' ? 'rifle' : c.ally?.weapon;
-      const weaponFirst = levelViewConfig(this.world.scenario).crowd.alliesShowGuns && !!c.ally?.gun ? allyProp : undefined;
-      const handProp =
-        (c.story ? c.story.prop : activity?.prop) ??
-        weaponFirst ??
-        (carried ? (carried as CivilianProp) : c.ally?.role === 'officer' ? 'pistol' : c.ally?.gun ? 'rifle' : undefined);
-      // A gun is only held in an upright pose. Seated, lying (the 'rest' routine), cowering
-      // and downed bodies stow it: the aim layer squares the torso to the barrel and twisted a lying survivor around a vertical rifle.
-      const stowed =
-        !!handProp &&
-        isCrowdGun(handProp) &&
-        (/sit|death|die|collapse|rise|cower|hug|crawl|knockdown|flung|get-up/.test(clip) ||
-          (!!activity?.seat && (performing || noticingSeated)));
-      const holding =
-        !stowed &&
-        !!handProp &&
-        (c.state === 'calm' ||
-          (c.state === 'flee' && (!!c.ally?.gun || authoredCane)) ||
-          (c.state === 'grabbed' && (c.ally?.role === 'officer' || !!c.ally?.gun))) &&
-        !!this.props &&
-        !!(c.story || c.ally?.gun || c.ally?.role === 'officer' || authoredCane || e.appearance?.handProp !== null);
-      const sourceFrame = frame;
-      const player = this.world.entities.get(1)!.transform;
-      const baked =
-        low &&
-        !handProp &&
-        useBakedCivilianPose(
-          e,
-          true,
-          this.distant,
-          this.visibility.renderPixels(e.transform.x, e.transform.y, e.transform.z, e.civilian?.adult === false ? 1.3 : 1.8),
-          Math.hypot(presented.x - player.x, presented.z - player.z),
-          clip,
-        );
-      const blend = this.poses.sample(e.id, clip, frame, renderTick / 60);
-      // The near batch is the pixel band: the courier's footwork there, stance plants or the baked clip further out.
-      {
-        const pose = this.locomotion.presentation;
-        pose.frame = frame;
-        pose.blend = blend;
-        pose.clip = clip;
-        pose.phase = phase;
-        pose.instance = this.transform;
-        pose.scale = this.strideScale;
-        pose.speed = speed;
-        pose.time = renderTick / 60;
-        pose.near = !this.distant;
-        const directionBlend = pointing ?? 0;
-        const gazeYaw = targetYaw + Math.atan2(Math.sin(-targetYaw), Math.cos(-targetYaw)) * directionBlend;
-        const headTurn = Math.atan2(Math.sin(gazeYaw - presented.yaw), Math.cos(gazeYaw - presented.yaw));
-        pose.layers =
-          (talking || bubbleLine || holdsStoryClip) && Math.abs(headTurn) > 0.01
-            ? { headYaw: Math.max(-0.5, Math.min(0.5, headTurn * 0.7)) }
-            : undefined;
-        pose.style = undefined;
-        pose.procedural = !baked;
-        pose.cadence = undefined;
-        pose.holdDistanceM = undefined;
-        frame = this.locomotion.present(e.id, this.poses, pose);
-      }
-      const seatedBubble =
-        bubbleLine && !!storyClip && ['npc-cower', 'npc-sit', 'npc-look-around', 'npc-gesture', 'npc-give'].includes(storyClip);
-      if (
-        ((lineSpeaker && speed > 0.06) || seatedBubble) &&
-        !down &&
-        !rising &&
-        !holding &&
-        c.state !== 'grabbed' &&
-        c.state !== 'bitten'
-      ) {
-        // Retain the legs and authored activity while applying an existing gesture relative to the current torso.
-        const gestureTime = renderTick / 60 + idleOffset(e.id),
-          weight = Math.sin((Math.PI * (gestureTime % 3)) / 3) ** 2;
-        const gestureDuration = authoredClips.get('npc-gesture')!.duration;
-        const gestureFrame =
-          civilianClips.indexOf('npc-gesture') * framesPerClip + ((gestureTime % gestureDuration) / gestureDuration) * (framesPerClip - 1);
-        const torso = this.bakedClip.parts.indexOf('torso');
-        if (torso >= 0 && weight > 0.01) {
-          frame = this.poses.correct(e.id, frame, ...blend, pose => {
-            const currentTorso = new Matrix4().fromArray(pose, torso * 16);
-            const gestureTorso = this.poses.part(gestureFrame, gestureFrame, 1, torso, new Matrix4()).invert();
-            for (const name of ['armL', 'foreArmL', 'handL', 'armR', 'foreArmR', 'handR']) {
-              const part = this.bakedClip.parts.indexOf(name);
-              if (part < 0) continue;
-              const current = new Matrix4().fromArray(pose, part * 16),
-                target = this.poses
-                  .part(gestureFrame, gestureFrame, 1, part, new Matrix4())
-                  .premultiply(gestureTorso)
-                  .premultiply(currentTorso);
-              const p = new Vector3(),
-                q = new Quaternion(),
-                s = new Vector3(),
-                tp = new Vector3(),
-                tq = new Quaternion(),
-                ts = new Vector3();
-              current.decompose(p, q, s);
-              target.decompose(tp, tq, ts);
-              current.compose(p.lerp(tp, weight), q.slerp(tq, weight), s.lerp(ts, weight)).toArray(pose, part * 16);
-            }
-          });
-          blend[0] = frame;
-          blend[1] = 1;
-        }
-      }
-      if (holding && !weaponProps.has(handProp!)) {
-        // A drinker raises the mug to the mouth every ~8 s. An idle phone stays
-        // at the natural wrist pose; a chest hold pulled the forearm/torso seam into a skin fan.
-        const bent = handProp === 'coffee',
-          still = speed < 0.06 && !down && !rising;
-        const cycle = (renderTick / 60 + e.id * 1.7) % 8,
-          sip = handProp === 'coffee' && still && cycle > 5.8 ? Math.sin(Math.PI * Math.min(1, (cycle - 5.8) / 2.2)) ** 2 : 0;
-        frame = this.poses.correct(e.id, frame, ...blend, pose => {
-          if (bent) this.gunAim.hold(pose, sip, cupSocket);
-          uprightHand(pose, this.bakedClip.parts.indexOf('handR'), this.hand);
-        });
-        blend[0] = frame;
-        blend[1] = 1;
-      }
-      const firing = this.props?.aiming.get(e.id);
-      let pistolAtSide = false;
-      if (holding && c.story?.clip !== 'swing' && ['pistol', 'rifle', 'shotgun', 'hunting-rifle'].includes(handProp!)) {
-        // Only the torso/arm matrices change; the walking legs retain their heading and gait.
-        const target = c.ally?.targetId ? this.world.entities.get(c.ally.targetId) : undefined;
-        if (target)
-          this.gunDirection
-            .set(
-              target.transform.x - e.transform.x,
-              target.transform.y - e.transform.y - (target.health.current <= 0 ? 1.1 : 0),
-              target.transform.z - e.transform.z,
-            )
-            .transformDirection(this.hand.copy(this.transform).invert());
-        else if (firing && firing.until >= this.world.tick)
-          this.gunDirection
-            .set(firing.direction.x, firing.direction.y ?? 0, firing.direction.z)
-            .transformDirection(this.hand.copy(this.transform).invert());
-        else this.gunDirection.set(1, 0, 0);
-        const hold = handProp === 'pistol' ? undefined : crowdGunHolds[c.ally?.weapon === 'hmg' ? 'hmg' : handProp!];
-        const aiming = c.story?.clip === 'shoot' || (!!firing && firing.until >= this.world.tick);
-        const age = firing ? this.world.tick - (firing.until - 24) : Infinity;
-        const recoil = hold && age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.025 : 0;
-        // Off duty: a soldier who is not engaged carries the rifle muzzle down.
-        const relaxed =
-          !aiming &&
-          c.ally?.role === 'soldier' &&
-          !c.ally.engaged &&
-          !c.ally.targetId &&
-          levelViewConfig(this.world.missions?.def.id).crowd.relaxedSoldiers;
-        // A carried pistol leaves the arm to the clip; only the drawn prop is turned below (see pistolCarry).
-        pistolAtSide = handProp === 'pistol' && !aiming && !target;
-        if (!pistolAtSide)
-          frame = this.poses.correct(e.id, frame, ...blend, pose =>
-            this.gunAim.apply(
-              pose,
-              this.gunDirection,
-              aiming
-                ? Math.atan2(this.gunDirection.y, Math.hypot(this.gunDirection.x, this.gunDirection.z))
-                : relaxed
-                  ? -0.62
-                  : hold
-                    ? -0.18
-                    : -0.75,
-              hold || aiming ? 0.995 - recoil : 0.8,
-              hold,
-            ),
-          );
-        blend[0] = frame;
-        blend[1] = 1;
-      }
-      this.accessories?.place(e, this.lod, this.poses, frame, blend, this.transform);
-      this.probe.add(e.id, clip, phase, this.transform, this.poses, frame, ...blend, this.mesh.geometry);
-      this.mesh.setMatrixAt(index, this.transform);
-      this.frame.setX(index, sourceFrame);
-      this.overlay.setW(index, frame);
-      if (holding) {
-        const part = this.bakedClip.parts.indexOf(isCrowdGun(handProp!) ? 'weaponSocketR' : 'handR');
-        this.poses.part(frame, ...blend, part, this.hand);
-        if (pistolAtSide) {
-          // Grip in the palm (a few cm past the wrist along the forearm), muzzle forward and down, whatever the hand bone's roll.
-          // Turning the hand bone instead swung wide bodies' hand-weighted sleeves (the pre-slim woman-a) into the torso.
-          this.hand.decompose(this.spoutPoint, this.carryRotation, this.carryScale);
-          this.poses.part(frame, ...blend, this.bakedClip.parts.indexOf('foreArmR'), this.carryFore);
-          this.carryDirection.setFromMatrixPosition(this.carryFore).sub(this.spoutPoint).normalize();
-          this.spoutPoint.addScaledVector(this.carryDirection, -0.035 * this.carryScale.y);
-          this.hand.compose(this.spoutPoint, pistolCarryRotation, this.carryScale);
-        }
-        this.hand.premultiply(this.transform);
-        // Gardener: while the pour runs the can tips its spout down towards the flowers (eased in over 0.33 s); the spout feeds the water stream.
-        const pour =
-          handProp === 'watering-can' && c.state === 'calm' && activity?.activity === 'water' && !!activity.facing && !!c.activityUntil
-            ? Math.min(1, Math.max(0, (this.world.tick - (c.activityStarted ?? 0) - 20) / 20))
-            : 0;
-        if (pour > 0) {
-          this.hand.multiply(this.tilt.makeRotationZ(-0.75 * pour));
-          this.props!.spouts.set(e.id, this.spoutPoint.set(0.36, -0.13, 0).applyMatrix4(this.hand).clone());
-        } else this.props!.spouts.delete(e.id);
-        this.props!.held(
-          handProp!,
-          this.hand,
-          e.id,
-          weaponProps.has(handProp!) ? undefined : this.gripTriangles,
-          handProp === 'coffee' ? this.coffeeReach : this.gripReach,
-          c.ally?.weapon === 'hmg',
-          authoredCane ? presented.y - 0.7 : undefined,
-        );
-      }
-      this.tintOf(e, index, blend[0] * 2 + blend[1]);
-      const glow = c.eyesGlow
-        ? e.infection
-          ? Math.min(1, (this.world.tick - (e.infection.endsTick - 78)) / 30)
-          : Math.min(1, Math.max(0, (c.veins - 0.12) / 0.65))
-        : 0;
-      this.overlay.setXYZ(
-        index,
-        c.veins,
-        Math.max(0, glow) + (e.infection ? 2 : 0),
-        holding && !weaponProps.has(handProp!) ? -1 : e.infection ? Math.min(1, Math.max(0, (e.infection.progress - 0.35) / 0.4)) : 0,
-      );
+      const pixels = this.drawPerson(e, index, alpha, low, shotId, renderTick);
+      if (pixels === undefined) continue;
       index++;
       shadowPixels = Math.max(shadowPixels, pixels);
     }
@@ -965,6 +394,809 @@ class CivilianBatch extends Group {
       data.addUpdateRange(0, index * data.stride);
       data.needsUpdate = true;
     }
+  }
+  /** One person of this batch's model: staging, the finished body, culling and LOD band, then the clip, pose, held prop and
+   * instance at `index`. Returns the projected pixels when an instance was written, else undefined. */
+  private drawPerson(
+    e: EntitySnapshot,
+    index: number,
+    alpha: number,
+    low: boolean,
+    shotId: number | undefined,
+    renderTick: number,
+  ): number | undefined {
+    if (index >= this.capacity && !e.corpse) return undefined;
+    // Match once before projection: the other nineteen model/LOD batches
+    // need no culling work for this person (or for ordinary infected).
+    const c = e.civilian;
+    const model = crowdModelOf(e);
+    if (model !== this.model) return undefined;
+    const personCues = this.personCues(e, c);
+    const conversationStart = this.conversationStart(e, c, personCues);
+    const conversationStep = this.conversationStep(e, personCues, conversationStart);
+    const workSpot = this.workSpot(e, c, personCues, conversationStep);
+    const { drawTransform } = workSpot;
+    // Permanently dead civilians use the same ground-body layer as settled infected. Keep their final fall pose,
+    // appearance and position; leaving them in the living batch lets them cover a passer-by's legs.
+    if (c?.state === 'finished' && !e.infected && e.health.current <= 0 && this.world.tick - c.entered >= 120) {
+      if (this.lod === this.corpseLod && !e.hidden && !this.corpses.has(e.id)) {
+        const pose = finishedPose(e);
+        this.transform.makeRotationY(pose.yaw).setPosition(pose.x, pose.y, pose.z);
+        this.tintOf(e, index, 1);
+        const source =
+          this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
+        if (this.surface) crowdSurfaceBindings.set(source, this.surface);
+        this.corpses.place(
+          e,
+          `${this.model}:death-side`,
+          source,
+          this.mesh.material as MeshLambertNodeMaterial,
+          this.bakedClip,
+          civilianClips.indexOf('death-side') * framesPerClip + framesPerClip - 1,
+          this.transform,
+          this.shirt,
+          [c.veins, 0, 0],
+          String(e.id),
+          [],
+          resolveCrowdAppearance(e),
+        );
+      }
+      return undefined;
+    }
+    // Settled corpses become static instances once, wherever the camera is; they are never culled or LOD-switched.
+    if (e.ashDeath) return undefined; // CrowdView owns the char, crumble and retained heap.
+    if (e.corpse) {
+      if (this.lod === this.corpseLod && !e.civilian && e.infected && keepsLook(e)) this.place(e, index, alpha);
+      return undefined;
+    }
+    // Conservative animated bounds retain limbs, falling bodies and interpolated motion.
+    if (shotId === undefined && !this.visibility.visible(drawTransform.x, drawTransform.y + 0.2, drawTransform.z, 1.8)) return undefined;
+    const pixels = this.visibility.pixels(drawTransform.x, drawTransform.y, drawTransform.z, e.civilian?.adult === false ? 1.3 : 1.8);
+    // Downed figures keep the same projected detail band as their living
+    // neighbours; halving their size estimate made close bodies look shredded.
+    if (
+      (shotId !== undefined && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)
+        ? 'lod1'
+        : this.visibility.band(
+            e.id,
+            !viewConfigOf(this.world).crowd.humanCorpseDetail && (e.health?.current ?? 1) <= 0 ? pixels * 0.55 : pixels,
+            this.model,
+          )) !== this.lod
+    )
+      return undefined;
+    if (!e.civilian && e.infected && keepsLook(e)) return this.place(e, index, alpha, low) ? pixels : undefined;
+    if (!c || c.pet || e.hidden || c.state === 'infected') return undefined;
+    const person = e as CivilianPerson;
+    const personActivity = this.personActivity(person, c, personCues, conversationStep, workSpot);
+    const personClip = this.personClip(person, c, personCues, conversationStep, workSpot, personActivity);
+    const personPhase = this.personPhase(person, c, alpha, renderTick, conversationStep, workSpot, personActivity, personClip);
+    const personTransform = this.personTransform(person, c, alpha, conversationStep, workSpot, personActivity, personClip, personPhase);
+    const personProp = this.personProp(person, c, low, personActivity, personClip, personTransform);
+    const personLocomotion = this.personLocomotion(
+      person,
+      renderTick,
+      personCues,
+      personActivity,
+      personClip,
+      personPhase,
+      personTransform,
+      personProp,
+    );
+    const personGesture = this.personGesture(person, c, renderTick, personCues, personActivity, personLocomotion, personProp);
+    const personHold = this.personHold(person, c, renderTick, personActivity, personGesture, personProp, personLocomotion);
+    this.personWrite(person, c, index, personActivity, personClip, personPhase, personTransform, personHold, personProp, personLocomotion);
+    return pixels;
+  }
+  /** Who speaks, joins a conversation or stands as the gate guard, and the closing pose. */
+  private personCues(e: EntitySnapshot, c: EntitySnapshot['civilian']) {
+    const closingPose = presentationOf(this.world).camera?.closingPose?.(this.world, e);
+    const lineSpeaker = !!c && speakingNpc(this.world, e.id);
+    const bubbleLine = !!c && bubbleSpeaker(this.world, e.id);
+    const holdsStoryClip = lineSpeaker && !!presentationOf(this.world).story?.holdsStoryClip?.(this.world, e);
+    const speaking = lineSpeaker && !holdsStoryClip && c?.state === 'calm';
+    const gateGuard = !!c && c.state === 'calm' && zooGateGuard(this.world, e.id);
+    const armoryBriefing = !!c && c.state === 'calm' && joiningArmoryBriefing(this.world, e.id);
+    const joining = !!c && c.state === 'calm' && (joiningHangarConversation(this.world, e.id) || gateGuard || armoryBriefing);
+    return { closingPose, lineSpeaker, bubbleLine, holdsStoryClip, speaking, gateGuard, armoryBriefing, joining };
+  }
+  /** A conversation keeps its own presented position: it ends on combat, flight, injury or hiding, and starts
+   * beside the courier (the zoo gate guard may start on a clear spot near her when he is off screen). */
+  private conversationStart(e: EntitySnapshot, c: EntitySnapshot['civilian'], personCues: PersonCues) {
+    const { speaking, gateGuard, armoryBriefing, joining } = personCues;
+    let conversation = this.conversationPositions.get(e.id);
+    // Combat, flight, injury or a hidden actor must follow the authoritative body immediately.
+    if (conversation && (!c || c.state !== 'calm' || e.hidden || e.health.current <= 0)) {
+      this.conversationPositions.delete(e.id);
+      conversation = undefined;
+    }
+    if ((speaking || joining) && !conversation) {
+      let start = e.transform;
+      // The sergeant's briefing walk starts at his real post and walks in; only the zoo gate guard may still start beside the courier.
+      if (gateGuard && !armoryBriefing && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)) {
+        const player = this.world.entities.get(1)!.transform,
+          dx = e.transform.x - player.x,
+          dz = e.transform.z - player.z;
+        const length = Math.hypot(dx, dz) || 1;
+        for (const angle of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI]) {
+          const cos = Math.cos(angle),
+            sin = Math.sin(angle);
+          const candidate = {
+            ...e.transform,
+            x: player.x + ((dx * cos - dz * sin) / length) * 3,
+            z: player.z + ((dx * sin + dz * cos) / length) * 3,
+          };
+          if (this.world.infected?.nav.clear(candidate.x, candidate.z, 0.35) === false) continue;
+          start = candidate;
+          break;
+        }
+      }
+      conversation = { x: start.x, z: start.z, tick: this.world.tick, distance: 0, speed: 0, yaw: e.transform.yaw };
+      this.conversationPositions.set(e.id, conversation);
+    }
+    return { conversation };
+  }
+  /** The conversation position walks toward its spot beside the courier (clear of the level's props), steering
+   * around solids without the simulation's path search; it ends once the line is over and the spot is reached. */
+  private conversationStep(e: EntitySnapshot, personCues: PersonCues, conversationStart: ConversationStart) {
+    const { speaking, joining } = personCues;
+    let { conversation } = conversationStart;
+    let conversationSpeed = conversation?.speed ?? 0,
+      conversationYaw = conversation?.yaw ?? e.transform.yaw;
+    if (conversation) {
+      const player = this.world.entities.get(1)!.transform;
+      let dx = e.transform.x - player.x,
+        dz = e.transform.z - player.z;
+      let length = Math.hypot(dx, dz);
+      if (length < 0.001) {
+        dx = Math.cos(e.transform.yaw);
+        dz = -Math.sin(e.transform.yaw);
+        length = 1;
+      }
+      const distance = Math.max(2.25, Math.min(3, length));
+      let goal = speaking || joining ? { x: player.x + (dx / length) * distance, z: player.z + (dz / length) * distance } : e.transform;
+      const clearOf = speaking || joining ? presentationOf(this.world).story?.clearOf?.(this.world, e.id) : undefined;
+      if (clearOf && length > 3) {
+        // Keep the handoff props from masking her when the courier stands beside the canister.
+        for (const angle of [0, 0.8, -0.8, 1.4, -1.4]) {
+          const cos = Math.cos(angle),
+            sin = Math.sin(angle);
+          const candidate = { x: player.x + ((dx * cos - dz * sin) / length) * 3, z: player.z + ((dx * sin + dz * cos) / length) * 3 };
+          if (clearOf.some(prop => Math.hypot(candidate.x - prop.x, candidate.z - prop.z) < 2.2)) continue;
+          if (this.world.infected?.nav.clear(candidate.x, candidate.z, 0.35) === false) continue;
+          goal = candidate;
+          break;
+        }
+      }
+      const gx = goal.x - conversation.x,
+        gz = goal.z - conversation.z,
+        remaining = Math.hypot(gx, gz);
+      const dt = Math.max(0, Math.min(1, (this.world.tick - conversation.tick) / 60));
+      const step = Math.min(remaining, dt * 1.5);
+      if (dt > 0) conversationSpeed = 0;
+      if (remaining > 0.001 && step > 0) {
+        const nav = this.world.infected?.nav;
+        const origin = { x: conversation.x, z: conversation.z };
+        // Steer around nearby solids without touching the simulation's path search state.
+        for (const angle of [0, 0.55, -0.55, 1.1, -1.1, 1.57, -1.57]) {
+          const cos = Math.cos(angle),
+            sin = Math.sin(angle);
+          const sx = ((gx * cos - gz * sin) / remaining) * step,
+            sz = ((gx * sin + gz * cos) / remaining) * step;
+          if (nav && !nav.visible(origin, { x: origin.x + sx, z: origin.z + sz }, 0.35)) continue;
+          conversation.x += sx;
+          conversation.z += sz;
+          conversation.distance += step;
+          conversationYaw = -Math.atan2(sz, sx);
+          conversationSpeed = 1.5;
+          break;
+        }
+      }
+      conversation.tick = this.world.tick;
+      conversation.speed = conversationSpeed;
+      conversation.yaw = conversationYaw;
+      if (!speaking && !joining && remaining < 0.02) {
+        this.conversationPositions.delete(e.id);
+        conversation = undefined;
+      }
+    }
+    return { conversation, conversationSpeed, conversationYaw };
+  }
+  /** The researcher and guards occasionally take a short, clear step to a nearby work spot and back; the drawn transform. */
+  private workSpot(e: EntitySnapshot, c: EntitySnapshot['civilian'], personCues: PersonCues, conversationStep: ConversationStep) {
+    const { closingPose } = personCues;
+    const { conversation } = conversationStep;
+    // The researcher and guards occasionally take a short, clear step to a nearby work spot and back.
+    const working = !conversation && c?.state === 'calm' && !!presentationOf(this.world).story?.workSpot?.(this.world, e.id);
+    const cycle = (((this.world.tick / 60 + idleOffset(e.id) * 4) % 18) + 18) % 18;
+    const excursion = cycle < 2 ? cycle * 0.5 : cycle < 8 ? 1 : cycle < 10 ? (10 - cycle) * 0.5 : 0;
+    const direction = e.id % 2 ? 1 : -1;
+    const workPoint = { x: e.transform.x + direction * excursion, z: e.transform.z };
+    const workClear =
+      !!working && (this.world.infected?.nav.visible(e.transform, { x: e.transform.x + direction, z: e.transform.z }, 0.35) ?? true);
+    const workSpeed = workClear && (cycle < 2 || (cycle >= 8 && cycle < 10)) ? 0.5 : 0;
+    const drawTransform =
+      closingPose ??
+      (conversation
+        ? { ...e.transform, x: conversation.x, z: conversation.z }
+        : workClear
+          ? {
+              ...e.transform,
+              ...workPoint,
+              yaw: workSpeed ? (cycle < 2 ? (direction > 0 ? 0 : Math.PI) : direction > 0 ? Math.PI : 0) : e.transform.yaw,
+            }
+          : e.transform);
+    return { cycle, excursion, workClear, workSpeed, drawTransform };
+  }
+  /** State flags, speed, the routine and story clips, talking and pointing. */
+  private personActivity(
+    e: CivilianPerson,
+    c: NonNullable<EntitySnapshot['civilian']>,
+    personCues: PersonCues,
+    conversationStep: ConversationStep,
+    workSpot: WorkSpot,
+  ) {
+    const { closingPose, bubbleLine, holdsStoryClip, speaking } = personCues;
+    const { conversation, conversationSpeed } = conversationStep;
+    const { workSpeed } = workSpot;
+    const down = c.state === 'down' || c.state === 'finished' || (this.world.tick < c.knockedUntil && !holdsStoryClip);
+    const rising = c.state === 'rising',
+      startle = c.state === 'alarmed' && !!c.panic;
+    const motion = e.motion ?? this.motion.sample(e.id, this.world.tick, e.transform.x, e.transform.z);
+    const speed = conversation ? conversationSpeed : workSpeed || (closingPose || (e.motion && !e.motion.moving) ? 0 : motion.speed);
+    const activity = c.schedule?.[c.scheduleStep ?? 0];
+    // A sitter that is not at its seat (moved off by a fight/flight) never keeps the sitting pose or the seat lift.
+    // Physics keeps the civilian at the clear approach point; the seated
+    // presentation moves onto the seat anchor below. Navigation can snap
+    // that approach over 1.2 m from the bench, so test the authored approach
+    // rather than rejecting a sitter that has reached its own destination.
+    const offSeat = !!activity?.seat && Math.hypot(e.transform.x - activity.target.x, e.transform.z - activity.target.z) > 0.75;
+    const performing = c.state === 'calm' && !!c.activityUntil && !offSeat;
+    const elapsed = (this.world.tick - (c.activityStarted ?? this.world.tick)) / 60;
+    const noticingSeated = c.state === 'alarmed' && !!activity?.seat && !!c.activityUntil && !offSeat;
+    const noticeElapsed = (this.world.tick - c.entered) / 60;
+    const routineClip: Clip =
+      activity?.activity === 'stand'
+        ? 'npc-stand-up'
+        : activity?.activity === 'sit'
+          ? elapsed < 0.6
+            ? 'npc-sit-down'
+            : 'npc-sit'
+          : activity?.activity === 'water'
+            ? 'npc-water'
+            : activity?.activity === 'chat'
+              ? 'npc-gesture'
+              : 'npc-look-around';
+    const annoyed = c.state === 'annoyed' && this.world.tick - c.entered < 24;
+    const walkClip: Clip =
+      activity?.prop === 'cane' ? 'npc-cane' : activity?.prop ? 'npc-carry' : e.id % 2 ? 'npc-walk' : 'npc-walk-relaxed';
+    // E19 story beats override the routine (render-only, set by the mission script).
+    const storyClip =
+      !down && !rising && c.story && (civilianClips as readonly string[]).includes(c.story.clip) ? (c.story.clip as Clip) : null;
+    // A bubble already points at the simulation actor. Keep scripted physical
+    // actions such as prying and banging, and animate only an idle speaker.
+    const bubbleTalking = (!storyClip || storyClip === 'idle') && bubbleLine;
+    const talking = !down && !rising && c.state === 'calm' && (speaking || bubbleTalking);
+    const pointing = talking ? presentationOf(this.world).story?.pointing?.(this.world) : undefined;
+    const conversationClip = talking ? (pointing !== undefined ? 'npc-gesture' : (talkClip(e.id, this.world.tick) as Clip)) : null;
+    return {
+      down,
+      rising,
+      startle,
+      motion,
+      speed,
+      activity,
+      performing,
+      elapsed,
+      noticingSeated,
+      noticeElapsed,
+      routineClip,
+      annoyed,
+      walkClip,
+      storyClip,
+      talking,
+      pointing,
+      conversationClip,
+    };
+  }
+  /** The clip: conversation, story beat, reactions, routine or gait; waiting idles and the closing pose. */
+  private personClip(
+    e: CivilianPerson,
+    c: NonNullable<EntitySnapshot['civilian']>,
+    personCues: PersonCues,
+    conversationStep: ConversationStep,
+    workSpot: WorkSpot,
+    personActivity: PersonActivity,
+  ) {
+    const { closingPose } = personCues;
+    const { conversation } = conversationStep;
+    const { workClear } = workSpot;
+    const {
+      down,
+      rising,
+      startle,
+      speed,
+      activity,
+      performing,
+      elapsed,
+      noticingSeated,
+      noticeElapsed,
+      routineClip,
+      annoyed,
+      walkClip,
+      storyClip,
+      talking,
+      conversationClip,
+    } = personActivity;
+    let clip: Clip =
+      conversationClip ??
+      (storyClip && (c.state === 'calm' || (c.state === 'grabbed' && storyClip === 'swing'))
+        ? storyClip
+        : annoyed
+          ? 'stagger-left'
+          : c.state === 'down'
+            ? 'infection-collapse'
+            : down
+              ? 'death-side'
+              : rising
+                ? 'infection-rise'
+                : c.state === 'bitten'
+                  ? 'infection-stagger'
+                  : c.state === 'grabbed'
+                    ? c.panic
+                      ? civGrabbed
+                      : 'hurt'
+                    : startle
+                      ? civStartle
+                      : c.state === 'alarmed'
+                        ? noticingSeated && noticeElapsed < 0.6
+                          ? 'npc-stand-up'
+                          : 'npc-look-around'
+                        : performing && activity?.activity !== 'walk'
+                          ? routineClip
+                          : speed > 2.5
+                            ? c.panic && c.state === 'flee'
+                              ? civFlee
+                              : 'run'
+                            : speed > 0.06
+                              ? walkClip
+                              : c.schedule
+                                ? 'npc-look-around'
+                                : 'idle');
+    if ((conversation || workClear) && speed > 0.06) clip = 'npc-walk-relaxed';
+    // Waiting civilians in the war/aftermath keep their hands close, with individual gestures.
+    if (
+      (!storyClip || hangarCastMember(this.world, e.id)) &&
+      !talking &&
+      !down &&
+      !rising &&
+      speed <= 0.06 &&
+      (c.state === 'hide' ||
+        c.state === 'flee' ||
+        (c.state === 'calm' && (!performing || activity?.activity === 'chat' || (activity?.activity === 'stand' && elapsed >= 0.6)))) &&
+      !c.ally &&
+      !activity?.prop &&
+      // Keyed by the time-of-day preset (a district sandbox in a level's look idles like that level).
+      (levelConfig(levelPackage(this.world.districts?.composition.timeOfDay ?? this.world.scenario)).crowd.waitingIdles ||
+        hangarCastMember(this.world, e.id))
+    )
+      clip = waitingIdle(e.id, e.appearance?.handProp, c.state === 'hide' || c.state === 'flee');
+    if (hangarCastMember(this.world, e.id) && !talking && !down && !rising && c.state === 'calm' && c.ally && speed <= 0.06)
+      clip = waitingIdle(e.id, 'rifle');
+    if (
+      e.passengerOf === undefined &&
+      !(performing && activity?.seat) &&
+      speed > 0.06 &&
+      !strides[clip] &&
+      !down &&
+      !rising &&
+      c.state !== 'grabbed' &&
+      c.state !== 'bitten'
+    )
+      clip = speed > 2.5 ? civFlee : walkClip;
+    if (closingPose) clip = 'idle';
+    return { clip: clip as Clip };
+  }
+  /** The clip phase (gait, reaction, routine or story frame). */
+  private personPhase(
+    e: CivilianPerson,
+    c: NonNullable<EntitySnapshot['civilian']>,
+    alpha: number,
+    renderTick: number,
+    conversationStep: ConversationStep,
+    workSpot: WorkSpot,
+    personActivity: PersonActivity,
+    personClip: PersonClip,
+  ) {
+    const { conversation } = conversationStep;
+    const { cycle, excursion, workClear } = workSpot;
+    const { down, rising, startle, motion, speed, elapsed, noticingSeated, noticeElapsed, annoyed, storyClip, talking } = personActivity;
+    const { clip } = personClip;
+    const duration = authoredClips.get(clip)!.duration,
+      gaitDistance = conversation
+        ? conversation.distance
+        : workClear
+          ? Math.floor((this.world.tick / 60 + idleOffset(e.id) * 4) / 18) * 2 +
+            (cycle < 2 ? excursion : cycle < 8 ? 1 : cycle < 10 ? 2 - excursion : 2)
+          : Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60);
+    const phase = strides[clip]
+      ? this.gait.sample(e.id, gaitDistance, clip, this.strideScale, speed)
+      : annoyed
+        ? Math.min(1, (this.world.tick - c.entered) / 24)
+        : clip === 'npc-sit-down' || clip === 'npc-stand-up'
+          ? Math.min(1, (noticingSeated ? noticeElapsed : elapsed) / 0.6)
+          : c.state === 'down' || c.state === 'bitten' || rising
+            ? Math.min(1, (this.world.tick - c.entered) / Math.max(1, c.until - c.entered))
+            : startle
+              ? Math.min(civStartle === 'hurt' ? 0.5 : 1, (this.world.tick - c.entered) / Math.max(1, c.until - c.entered))
+              : down
+                ? 1
+                : strides[clip]
+                  ? this.gait.sample(e.id, gaitDistance, clip, this.strideScale, motion.speed)
+                  : ((renderTick / 60 + idleOffset(e.id)) / duration) % 1;
+    const storyElapsed =
+      !talking && storyClip && clip === storyClip && !strides[clip]
+        ? (this.world.tick - c.story!.start) / 60 / authoredClips.get(clip)!.duration
+        : null;
+    const storyFrame =
+      storyElapsed === null
+        ? null
+        : loopingStory.has(clip)
+          ? (storyElapsed + idleOffset(e.id) / duration) % 1
+          : Math.min(0.999, storyElapsed);
+    return { duration, phase, storyFrame };
+  }
+  /** Facing (toward the courier while talking), the presented transform with convulsions and the seat blend; the
+   * atlas frame. */
+  private personTransform(
+    e: CivilianPerson,
+    c: NonNullable<EntitySnapshot['civilian']>,
+    alpha: number,
+    conversationStep: ConversationStep,
+    workSpot: WorkSpot,
+    personActivity: PersonActivity,
+    personClip: PersonClip,
+    personPhase: PersonPhase,
+  ) {
+    const { conversation, conversationSpeed, conversationYaw } = conversationStep;
+    const { drawTransform } = workSpot;
+    const { down, activity, performing, elapsed, noticingSeated, noticeElapsed, talking } = personActivity;
+    const { clip } = personClip;
+    const { phase, storyFrame } = personPhase;
+    const facingPlayer = this.world.entities.get(1)!.transform;
+    const targetYaw = -Math.atan2(facingPlayer.z - drawTransform.z, facingPlayer.x - drawTransform.x);
+    const facingCourier =
+      conversationSpeed > 0.06
+        ? { ...drawTransform, yaw: conversationYaw }
+        : talking
+          ? { ...drawTransform, yaw: targetYaw }
+          : drawTransform;
+    const presented = this.presentation.sample(
+      e.id,
+      facingCourier,
+      this.world.tick,
+      alpha,
+      talking || conversation ? Math.PI : c.ally?.targetId ? 14 : crowdTurnRate,
+    );
+    // Convulsions while on the ground: a seeded body shudder that grows with the infection.
+    this.transform.makeRotationY(
+      presented.yaw +
+        (down && c.state !== 'finished'
+          ? Math.sin(this.world.tick * 0.9 + e.id) * Math.max(c.veins, e.infection ? 0.4 : 0) * (e.infection ? 0.09 : 0.012)
+          : 0),
+    );
+    this.transform.setPosition(presented.x, presented.y - 0.7, presented.z);
+    if ((performing || noticingSeated) && activity?.seat) {
+      const seatBlend = noticingSeated
+        ? Math.max(0, 1 - noticeElapsed / 0.6)
+        : activity.activity === 'stand'
+          ? Math.max(0, 1 - elapsed / 0.6)
+          : Math.min(1, elapsed / 0.6);
+      this.transform.setPosition(
+        presented.x + (activity.seat.x - presented.x) * seatBlend,
+        presented.y - 0.7 + ((activity.seatLift ?? 0) + this.seatHipCorrection) * seatBlend,
+        presented.z + (activity.seat.z - presented.z) * seatBlend,
+      );
+    }
+    const frame = civilianClips.indexOf(clip) * framesPerClip + (storyFrame ?? phase) * (framesPerClip - 1);
+    return { targetYaw, presented, frame };
+  }
+  /** The held prop (story, routine, ally weapon, cane) and whether it is held or stowed; the baked-pose shortcut. */
+  private personProp(
+    e: CivilianPerson,
+    c: NonNullable<EntitySnapshot['civilian']>,
+    low: boolean,
+    personActivity: PersonActivity,
+    personClip: PersonClip,
+    personTransform: PersonTransform,
+  ) {
+    const { activity, performing, noticingSeated } = personActivity;
+    const { clip } = personClip;
+    const { presented, frame } = personTransform;
+    // Okafor's v2 body is cane-free; the shared held-prop path replaces the
+    // rigid cane baked into his original hand, with the same visible identity.
+    const authoredCane = this.model === 'npc.mr-okafor.aftermath' && !!this.bakedClip.binds;
+    const carried = e.appearance?.handProp ?? (authoredCane ? 'cane' : undefined);
+    const allyProp = c.ally?.weapon === 'hmg' ? 'rifle' : c.ally?.weapon;
+    const weaponFirst = viewConfigOf(this.world).crowd.alliesShowGuns && !!c.ally?.gun ? allyProp : undefined;
+    const handProp =
+      (c.story ? c.story.prop : activity?.prop) ??
+      weaponFirst ??
+      (carried ? (carried as CivilianProp) : c.ally?.role === 'officer' ? 'pistol' : c.ally?.gun ? 'rifle' : undefined);
+    // A gun is only held in an upright pose. Seated, lying (the 'rest' routine), cowering
+    // and downed bodies stow it: the aim layer squares the torso to the barrel and twisted a lying survivor around a vertical rifle.
+    const stowed =
+      !!handProp &&
+      isCrowdGun(handProp) &&
+      (/sit|death|die|collapse|rise|cower|hug|crawl|knockdown|flung|get-up/.test(clip) ||
+        (!!activity?.seat && (performing || noticingSeated)));
+    const holding =
+      !stowed &&
+      !!handProp &&
+      (c.state === 'calm' ||
+        (c.state === 'flee' && (!!c.ally?.gun || authoredCane)) ||
+        (c.state === 'grabbed' && (c.ally?.role === 'officer' || !!c.ally?.gun))) &&
+      !!this.props &&
+      !!(c.story || c.ally?.gun || c.ally?.role === 'officer' || authoredCane || e.appearance?.handProp !== null);
+    const sourceFrame = frame;
+    const player = this.world.entities.get(1)!.transform;
+    const baked =
+      low &&
+      !handProp &&
+      useBakedCivilianPose(
+        e,
+        true,
+        this.distant,
+        this.visibility.renderPixels(e.transform.x, e.transform.y, e.transform.z, e.civilian?.adult === false ? 1.3 : 1.8),
+        Math.hypot(presented.x - player.x, presented.z - player.z),
+        clip,
+      );
+    return { authoredCane, handProp, holding, sourceFrame, baked };
+  }
+  /** The near batch's footwork (stance plants or the baked clip further out) and the speaker's head turn. */
+  private personLocomotion(
+    e: CivilianPerson,
+    renderTick: number,
+    personCues: PersonCues,
+    personActivity: PersonActivity,
+    personClip: PersonClip,
+    personPhase: PersonPhase,
+    personTransform: PersonTransform,
+    personProp: PersonProp,
+  ) {
+    const { bubbleLine, holdsStoryClip } = personCues;
+    const { speed, talking, pointing } = personActivity;
+    const { clip } = personClip;
+    const { phase } = personPhase;
+    const { targetYaw, presented } = personTransform;
+    let { frame } = personTransform;
+    const { baked } = personProp;
+    const blend = this.poses.sample(e.id, clip, frame, renderTick / 60);
+    // The near batch is the pixel band: the courier's footwork there, stance plants or the baked clip further out.
+    {
+      const pose = this.locomotion.presentation;
+      pose.frame = frame;
+      pose.blend = blend;
+      pose.clip = clip;
+      pose.phase = phase;
+      pose.instance = this.transform;
+      pose.scale = this.strideScale;
+      pose.speed = speed;
+      pose.time = renderTick / 60;
+      pose.near = !this.distant;
+      const directionBlend = pointing ?? 0;
+      const gazeYaw = targetYaw + Math.atan2(Math.sin(-targetYaw), Math.cos(-targetYaw)) * directionBlend;
+      const headTurn = Math.atan2(Math.sin(gazeYaw - presented.yaw), Math.cos(gazeYaw - presented.yaw));
+      pose.layers =
+        (talking || bubbleLine || holdsStoryClip) && Math.abs(headTurn) > 0.01
+          ? { headYaw: Math.max(-0.5, Math.min(0.5, headTurn * 0.7)) }
+          : undefined;
+      pose.style = undefined;
+      pose.procedural = !baked;
+      pose.cadence = undefined;
+      pose.holdDistanceM = undefined;
+      frame = this.locomotion.present(e.id, this.poses, pose);
+    }
+    return { blend, frame };
+  }
+  /** A walking or seated speaker gestures with the arms over the current torso; legs and activity stay. */
+  private personGesture(
+    e: CivilianPerson,
+    c: NonNullable<EntitySnapshot['civilian']>,
+    renderTick: number,
+    personCues: PersonCues,
+    personActivity: PersonActivity,
+    personLocomotion: PersonLocomotion,
+    personProp: PersonProp,
+  ) {
+    const { lineSpeaker, bubbleLine } = personCues;
+    const { down, rising, speed, storyClip } = personActivity;
+    const { blend } = personLocomotion;
+    let { frame } = personLocomotion;
+    const { holding } = personProp;
+    const seatedBubble =
+      bubbleLine && !!storyClip && ['npc-cower', 'npc-sit', 'npc-look-around', 'npc-gesture', 'npc-give'].includes(storyClip);
+    if (((lineSpeaker && speed > 0.06) || seatedBubble) && !down && !rising && !holding && c.state !== 'grabbed' && c.state !== 'bitten') {
+      // Retain the legs and authored activity while applying an existing gesture relative to the current torso.
+      const gestureTime = renderTick / 60 + idleOffset(e.id),
+        weight = Math.sin((Math.PI * (gestureTime % 3)) / 3) ** 2;
+      const gestureDuration = authoredClips.get('npc-gesture')!.duration;
+      const gestureFrame =
+        civilianClips.indexOf('npc-gesture') * framesPerClip + ((gestureTime % gestureDuration) / gestureDuration) * (framesPerClip - 1);
+      const torso = this.bakedClip.parts.indexOf('torso');
+      if (torso >= 0 && weight > 0.01) {
+        frame = this.poses.correct(e.id, frame, ...blend, pose => {
+          const currentTorso = new Matrix4().fromArray(pose, torso * 16);
+          const gestureTorso = this.poses.part(gestureFrame, gestureFrame, 1, torso, new Matrix4()).invert();
+          for (const name of ['armL', 'foreArmL', 'handL', 'armR', 'foreArmR', 'handR']) {
+            const part = this.bakedClip.parts.indexOf(name);
+            if (part < 0) continue;
+            const current = new Matrix4().fromArray(pose, part * 16),
+              target = this.poses
+                .part(gestureFrame, gestureFrame, 1, part, new Matrix4())
+                .premultiply(gestureTorso)
+                .premultiply(currentTorso);
+            const p = new Vector3(),
+              q = new Quaternion(),
+              s = new Vector3(),
+              tp = new Vector3(),
+              tq = new Quaternion(),
+              ts = new Vector3();
+            current.decompose(p, q, s);
+            target.decompose(tp, tq, ts);
+            current.compose(p.lerp(tp, weight), q.slerp(tq, weight), s.lerp(ts, weight)).toArray(pose, part * 16);
+          }
+        });
+        blend[0] = frame;
+        blend[1] = 1;
+      }
+    }
+    return { frame };
+  }
+  /** Cup and phone holds, and the gun aim (target, firing, recoil, relaxed soldiers, the pistol at the side). */
+  private personHold(
+    e: CivilianPerson,
+    c: NonNullable<EntitySnapshot['civilian']>,
+    renderTick: number,
+    personActivity: PersonActivity,
+    personGesture: PersonGesture,
+    personProp: PersonProp,
+    personLocomotion: PersonLocomotion,
+  ) {
+    const { down, rising, speed } = personActivity;
+    let { frame } = personGesture;
+    const { handProp, holding } = personProp;
+    const { blend } = personLocomotion;
+    if (holding && !weaponProps.has(handProp!)) {
+      // A drinker raises the mug to the mouth every ~8 s. An idle phone stays
+      // at the natural wrist pose; a chest hold pulled the forearm/torso seam into a skin fan.
+      const bent = handProp === 'coffee',
+        still = speed < 0.06 && !down && !rising;
+      const cycle = (renderTick / 60 + e.id * 1.7) % 8,
+        sip = handProp === 'coffee' && still && cycle > 5.8 ? Math.sin(Math.PI * Math.min(1, (cycle - 5.8) / 2.2)) ** 2 : 0;
+      frame = this.poses.correct(e.id, frame, ...blend, pose => {
+        if (bent) this.gunAim.hold(pose, sip, cupSocket);
+        uprightHand(pose, this.bakedClip.parts.indexOf('handR'), this.hand);
+      });
+      blend[0] = frame;
+      blend[1] = 1;
+    }
+    const firing = this.props?.aiming.get(e.id);
+    let pistolAtSide = false;
+    if (holding && c.story?.clip !== 'swing' && ['pistol', 'rifle', 'shotgun', 'hunting-rifle'].includes(handProp!)) {
+      // Only the torso/arm matrices change; the walking legs retain their heading and gait.
+      const target = c.ally?.targetId ? this.world.entities.get(c.ally.targetId) : undefined;
+      if (target)
+        this.gunDirection
+          .set(
+            target.transform.x - e.transform.x,
+            target.transform.y - e.transform.y - (target.health.current <= 0 ? 1.1 : 0),
+            target.transform.z - e.transform.z,
+          )
+          .transformDirection(this.hand.copy(this.transform).invert());
+      else if (firing && firing.until >= this.world.tick)
+        this.gunDirection
+          .set(firing.direction.x, firing.direction.y ?? 0, firing.direction.z)
+          .transformDirection(this.hand.copy(this.transform).invert());
+      else this.gunDirection.set(1, 0, 0);
+      const hold = handProp === 'pistol' ? undefined : crowdGunHolds[c.ally?.weapon === 'hmg' ? 'hmg' : handProp!];
+      const aiming = c.story?.clip === 'shoot' || (!!firing && firing.until >= this.world.tick);
+      const age = firing ? this.world.tick - (firing.until - 24) : Infinity;
+      const recoil = hold && age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.025 : 0;
+      // Off duty: a soldier who is not engaged carries the rifle muzzle down.
+      const relaxed =
+        !aiming && c.ally?.role === 'soldier' && !c.ally.engaged && !c.ally.targetId && viewConfigOf(this.world).crowd.relaxedSoldiers;
+      // A carried pistol leaves the arm to the clip; only the drawn prop is turned below (see pistolCarry).
+      pistolAtSide = handProp === 'pistol' && !aiming && !target;
+      if (!pistolAtSide)
+        frame = this.poses.correct(e.id, frame, ...blend, pose =>
+          this.gunAim.apply(
+            pose,
+            this.gunDirection,
+            aiming
+              ? Math.atan2(this.gunDirection.y, Math.hypot(this.gunDirection.x, this.gunDirection.z))
+              : relaxed
+                ? -0.62
+                : hold
+                  ? -0.18
+                  : -0.75,
+            hold || aiming ? 0.995 - recoil : 0.8,
+            hold,
+          ),
+        );
+      blend[0] = frame;
+      blend[1] = 1;
+    }
+    return { frame, pistolAtSide };
+  }
+  /** Accessories, probe, the instance write, the held prop (grip, pour) and the vein/glow overlay. */
+  private personWrite(
+    e: CivilianPerson,
+    c: NonNullable<EntitySnapshot['civilian']>,
+    index: number,
+    personActivity: PersonActivity,
+    personClip: PersonClip,
+    personPhase: PersonPhase,
+    personTransform: PersonTransform,
+    personHold: PersonHold,
+    personProp: PersonProp,
+    personLocomotion: PersonLocomotion,
+  ) {
+    const { activity } = personActivity;
+    const { clip } = personClip;
+    const { phase } = personPhase;
+    const { presented } = personTransform;
+    const { frame, pistolAtSide } = personHold;
+    const { authoredCane, handProp, holding, sourceFrame } = personProp;
+    const { blend } = personLocomotion;
+    this.accessories?.place(e, this.lod, this.poses, frame, blend, this.transform);
+    this.probe.add(e.id, clip, phase, this.transform, this.poses, frame, ...blend, this.mesh.geometry);
+    this.mesh.setMatrixAt(index, this.transform);
+    this.frame.setX(index, sourceFrame);
+    this.overlay.setW(index, frame);
+    if (holding) {
+      const part = this.bakedClip.parts.indexOf(isCrowdGun(handProp!) ? 'weaponSocketR' : 'handR');
+      this.poses.part(frame, ...blend, part, this.hand);
+      if (pistolAtSide) {
+        // Grip in the palm (a few cm past the wrist along the forearm), muzzle forward and down, whatever the hand bone's roll.
+        // Turning the hand bone instead swung wide bodies' hand-weighted sleeves (the pre-slim woman-a) into the torso.
+        this.hand.decompose(this.spoutPoint, this.carryRotation, this.carryScale);
+        this.poses.part(frame, ...blend, this.bakedClip.parts.indexOf('foreArmR'), this.carryFore);
+        this.carryDirection.setFromMatrixPosition(this.carryFore).sub(this.spoutPoint).normalize();
+        this.spoutPoint.addScaledVector(this.carryDirection, -0.035 * this.carryScale.y);
+        this.hand.compose(this.spoutPoint, pistolCarryRotation, this.carryScale);
+      }
+      this.hand.premultiply(this.transform);
+      // Gardener: while the pour runs the can tips its spout down towards the flowers (eased in over 0.33 s); the spout feeds the water stream.
+      const pour =
+        handProp === 'watering-can' && c.state === 'calm' && activity?.activity === 'water' && !!activity.facing && !!c.activityUntil
+          ? Math.min(1, Math.max(0, (this.world.tick - (c.activityStarted ?? 0) - 20) / 20))
+          : 0;
+      if (pour > 0) {
+        this.hand.multiply(this.tilt.makeRotationZ(-0.75 * pour));
+        this.props!.spouts.set(e.id, this.spoutPoint.set(0.36, -0.13, 0).applyMatrix4(this.hand).clone());
+      } else this.props!.spouts.delete(e.id);
+      this.props!.held(
+        handProp!,
+        this.hand,
+        e.id,
+        weaponProps.has(handProp!) ? undefined : this.gripTriangles,
+        handProp === 'coffee' ? this.coffeeReach : this.gripReach,
+        c.ally?.weapon === 'hmg',
+        authoredCane ? presented.y - 0.7 : undefined,
+      );
+    }
+    this.tintOf(e, index, blend[0] * 2 + blend[1]);
+    const glow = c.eyesGlow
+      ? e.infection
+        ? Math.min(1, (this.world.tick - (e.infection.endsTick - 78)) / 30)
+        : Math.min(1, Math.max(0, (c.veins - 0.12) / 0.65))
+      : 0;
+    this.overlay.setXYZ(
+      index,
+      c.veins,
+      Math.max(0, glow) + (e.infection ? 2 : 0),
+      holding && !weaponProps.has(handProp!) ? -1 : e.infection ? Math.min(1, Math.max(0, (e.infection.progress - 0.35) / 0.4)) : 0,
+    );
   }
   private tintOf(e: EntitySnapshot, index: number, blend: number): void {
     if (e.appearance) this.shirt.set(e.appearance.tint);
@@ -1050,7 +1282,7 @@ class CivilianBatch extends Group {
       t = tick / 60 + e.id * 0.71,
       near = !this.distant || !!b.roar || (b.state !== 'dead' && !heavy && !strides[clip]);
     const moving = !!strides[clip] && motion.speed > 0.06;
-    const gait = e.archetype === 'infected.runner' ? levelViewConfig(this.world.scenario).crowd.runnerGait : undefined,
+    const gait = e.archetype === 'infected.runner' ? viewConfigOf(this.world).crowd.runnerGait : undefined,
       lurchScale = gait ? gait.lurchScale : 1;
     const { layers, style } = this.moves.sample(
       e,
@@ -1276,8 +1508,8 @@ export class CivilianCrowd extends Group {
     this.props = new RoutineProps(shading, this.epoch);
     this.add(this.props);
     this.shading = shading;
-    const crowd = levelViewConfig(world.scenario).crowd;
-    if (levelViewConfig(world.scenario).staticNpcMatrices) this.matrixAutoUpdate = false;
+    const crowd = viewConfigOf(world).crowd;
+    if (viewConfigOf(world).actors.staticNpcMatrices) this.matrixAutoUpdate = false;
     // Campaigns stage the visible cast below; isolated fixtures keep their full cast.
     const models = this.staged
       ? []
@@ -1403,7 +1635,7 @@ export class CivilianCrowd extends Group {
   private discover(): void {
     // Campaign people spawn at Begin. Their close tiers must be ready before
     // the card closes, including officers who first appear at mission start.
-    if (!this.staged && levelViewConfig(this.world.scenario).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
+    if (!this.staged && viewConfigOf(this.world).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
     // Start the rest only after Begin, while the peaceful route gives the worker
     // queue time to finish before any lab exits or firefighter encounter. This also
     // covers models not represented by an entity until a story beat creates them.
@@ -1414,14 +1646,14 @@ export class CivilianCrowd extends Group {
         this.streamX = player.x;
         this.streamZ = player.z;
       }
-      const models = new Set([...levelViewConfig(this.world.scenario).crowd.stagedModels, ...this.nearbyModels(64)]);
+      const models = new Set([...viewConfigOf(this.world).crowd.stagedModels, ...this.nearbyModels(64)]);
       for (const model of models) {
         this.loadModel(model);
         this.loadHero(model);
       }
       return;
     }
-    const crowd = levelViewConfig(this.world.scenario).crowd;
+    const crowd = viewConfigOf(this.world).crowd;
     for (const e of this.world.entities.iterate()) {
       const model = crowdModelOf(e);
       // Small, fixed cast includes the hidden survivors, lookout and wanderers.
@@ -1496,7 +1728,7 @@ export class CivilianCrowd extends Group {
       // A level freezes every cast member in the far corpse tier. Stage its complete
       // authored cast before the loading draw so streamed actors cannot first
       // create their frozen corpse material after play begins.
-      const crowd = levelViewConfig(this.world.scenario).crowd;
+      const crowd = viewConfigOf(this.world).crowd;
       for (const model of crowd.corpseTierModels) this.loadTier(model, 'lod2');
       for (const model of crowd.loadingModels) this.loadModel(model);
       // A level opens in combat, with the launcher only a few steps away. Its
@@ -1510,7 +1742,7 @@ export class CivilianCrowd extends Group {
         }
       await this.ready();
     }
-    if (!this.staged && levelViewConfig(this.world.scenario).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
+    if (!this.staged && viewConfigOf(this.world).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
     if (!this.staged)
       await Promise.all(
         this.batches.map(async b => {
@@ -1520,14 +1752,14 @@ export class CivilianCrowd extends Group {
       );
     // Fixed close cast uses the same loading barrier as level preparation
     // in discover(); no first-use LOD0 bake/index/simplification during the war.
-    if (!this.staged) for (const model of levelViewConfig(this.world.scenario).crowd.heroModels) this.loadHero(model);
+    if (!this.staged) for (const model of viewConfigOf(this.world).crowd.heroModels) this.loadHero(model);
     loadMeasure('view:civilian-crowd', started);
     this.update(1, this.staged ? camera : undefined);
   }
   update(alpha = 1, camera?: import('three').Camera, lodCamera = camera): void {
     // People retain their model through infection. EntityStore revisions
     // cover births, replacement and checkpoint restore; live poses still update.
-    const membershipChanged = !levelViewConfig(this.world.scenario).crowd.fixedCast || this.figureRevision !== this.world.entities.revision;
+    const membershipChanged = !viewConfigOf(this.world).crowd.fixedCast || this.figureRevision !== this.world.entities.revision;
     for (const [id, position] of this.conversationPositions)
       if (!this.world.entities.get(id) || position.tick > this.world.tick) this.conversationPositions.delete(id);
     const player = this.world.entities.get(1)?.transform;
@@ -1582,7 +1814,7 @@ export class CivilianCrowd extends Group {
     // shooter needs no extra skeleton/footwork solve just to place its flash.
     if (
       this.low &&
-      levelViewConfig(this.world.scenario).crowd.lowCrowdBudget &&
+      viewConfigOf(this.world).crowd.lowCrowdBudget &&
       !this.visibility.visible(entity.transform.x, entity.transform.y + 0.2, entity.transform.z, 1.8)
     )
       return null;
@@ -1616,3 +1848,17 @@ export class CivilianCrowd extends Group {
     this.clear();
   }
 }
+/** A drawn person: a civilian (not a pet, not hidden, not turned). */
+type CivilianPerson = EntitySnapshot & { civilian: NonNullable<EntitySnapshot['civilian']> };
+type PersonCues = ReturnType<CivilianBatch['personCues']>;
+type ConversationStart = ReturnType<CivilianBatch['conversationStart']>;
+type ConversationStep = ReturnType<CivilianBatch['conversationStep']>;
+type WorkSpot = ReturnType<CivilianBatch['workSpot']>;
+type PersonActivity = ReturnType<CivilianBatch['personActivity']>;
+type PersonClip = ReturnType<CivilianBatch['personClip']>;
+type PersonPhase = ReturnType<CivilianBatch['personPhase']>;
+type PersonTransform = ReturnType<CivilianBatch['personTransform']>;
+type PersonProp = ReturnType<CivilianBatch['personProp']>;
+type PersonLocomotion = ReturnType<CivilianBatch['personLocomotion']>;
+type PersonGesture = ReturnType<CivilianBatch['personGesture']>;
+type PersonHold = ReturnType<CivilianBatch['personHold']>;

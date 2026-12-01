@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { emptyInput } from '../../src/input/InputFrame';
 import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';
-import { zooExitGate, poseZooExitGate } from '../../src/render/district/zooExitGate';
+import { zooExitGate, poseZooExitGate } from '../../src/levels/L8/views/zooExitGate';
 import { k9VestModel } from '../../src/render/characters/K9Vest';
 import { survivorName } from '../../src/sim/missions/survivorName';
 import { loadLevel } from '../qa/invariants/world';

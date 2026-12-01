@@ -1,10 +1,14 @@
 /** The L7 night exit's accents (district art of D-FAIR in the L7 composition, drawn by src/render/NightAccents.ts). */
 import type { Accent, AccentSet } from '../../../render/NightAccents';
 import type { DistrictArt } from '../../../render/districtArt';
+import { removeLakeWall } from './lakeWall';
 
 /** D-FAIR in L7: storm lanterns at the rocket wreck and the road-life dressing, flares at the military wrecks. Another
  *  composition of the fairground (L4) has no night exit and keeps the default (no accents). */
 export const nightExitArt: DistrictArt = {
+  // The W6 fairground (L7) removed the inherited lake wall from its baked palette mesh.
+  bakedLayout: (scene, { world, district }) =>
+    world.composition.tier === 6 ? removeLakeWall(scene, district.layout, district.decay.removed) : [],
   accents(world, fair): AccentSet | null {
     if (world.composition.id !== 'L7') return null;
     const truck = fair.decay.placements.find(p => p.id === 'l7-rocket-wreck');

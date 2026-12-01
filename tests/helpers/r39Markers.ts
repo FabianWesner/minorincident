@@ -4,7 +4,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { emptyInput } from '../../src/input/InputFrame';
 import { inRect, l8Route, l8EncounterGates } from '../../src/levels/L8/data/bosses';
 import { l9Course } from '../../src/levels/L9/data';
-import { markerAnchor } from '../../src/sim/missions/markerAnchor';
+import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { readFixture } from '../../tools/qa/fixture-io';

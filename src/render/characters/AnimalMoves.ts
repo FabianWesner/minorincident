@@ -57,7 +57,7 @@ export const flamingoCruise = 2.4;
 export class AnimalMoves {
   constructor(
     private readonly epochs: EpochClock = fixedEpoch,
-    /** The flock boss's landing pad of an arena slot (LevelViewConfig.flockLanding); undefined = no landing descent. */
+    /** The flock boss's landing pad of an arena slot (LevelViewConfig.effects.bossLanding); undefined = no landing descent. */
     private readonly flockLanding: (slot: number) => { x: number; z: number } | undefined = () => undefined,
   ) {}
   private readonly pose: AnimalPose = {

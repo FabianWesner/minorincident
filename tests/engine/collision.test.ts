@@ -6,7 +6,7 @@ import { l4Dressing, levelFourLayouts } from '../../src/levels/L4/layout';
 import type { DistrictLayout } from '../../src/content/districts/types';
 import { placementColliders } from '../../src/content/districts/placementColliders';
 import { levelFourMission } from '../../src/levels/L4/mission';
-import { objectiveRingRadius } from '../../src/sim/missions/markerAnchor';
+import { objectiveRingRadius } from '../../src/presentation/markerAnchor';
 import { compositions } from '../../src/content/compositions';
 import { spawnSetPiece } from '../../src/sim/missions/kit/setPiece';
 import type { MissionDef } from '../../src/sim/missions/types';

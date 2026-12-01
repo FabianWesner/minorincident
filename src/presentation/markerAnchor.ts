@@ -1,5 +1,5 @@
-import type { Mission } from './Mission';
-import { missionPresentation, type MarkerPoint } from './levelPresentation';
+import type { Mission } from '../sim/missions/Mission';
+import { type MarkerPoint, presentationOf } from './levelPresentation';
 
 /** Outer edge of the objective torus, including its tube. Completion discs cover this whole area. */
 export const objectiveRingRadius = 0.65;
@@ -10,7 +10,7 @@ export const objectiveRingRadius = 0.65;
  * destination (LevelPresentation.markerAnchor); otherwise it is the anchor the mission marker names.
  */
 export function markerAnchor(mission: Mission | null | undefined): MarkerPoint | null {
-  const chosen = mission ? missionPresentation(mission)?.markerAnchor?.(mission) : undefined;
+  const chosen = mission ? presentationOf(mission?.world).objective?.marker?.(mission) : undefined;
   if (chosen !== undefined) return chosen;
   const marker = mission?.state.marker;
   if (!mission || !marker) return null;

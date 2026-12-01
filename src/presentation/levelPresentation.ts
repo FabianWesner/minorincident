@@ -1,22 +1,17 @@
 /**
- * LevelPresentation: what shared views (src/render, src/ui, src/audio) may ask about the loaded level. Each level
- * package implements it in src/levels/LN/presentation.ts; the views never read `state.lN`, `missions.lN`, the L7/L10
- * world services or a level id themselves. It is headless: every member reads sim state only, so unit tests can call it.
- *
- * The active presentations are those of `world.scenario` and of the loaded mission (`world.missions.def.id`); they are
- * the same level except in Scene Lab fixtures that load a scenario on another composition. Every member keeps the guard
- * its view site had (a scenario test or a mission-state test), so asking both is exact.
- *
- * `LevelViewConfig` holds the static render switches a level sets (warm-up, LOD caps, crowd and audio choices), keyed
- * by the id each view site used before (scenario, composition id or mission id).
+ * Level presentation contract: what shared views (src/render, src/ui, src/audio) may ask about the loaded level, grouped
+ * by concept (camera, courier, lighting, district, story, objective, HUD, story vehicle, effects, audio), plus the static
+ * switches of `LevelViewConfig` (loading, district, lighting, camera, courier, HUD, actors, effects, crowd, audio). Each
+ * level package implements it in src/levels/LN/presentation.ts; the views never read `state.lN`, `missions.lN`, the
+ * L7/L10 world services or a level id themselves. It is headless: every member reads sim state only, so unit tests can
+ * call it. Views resolve it through the world's one level binding, `world.level` (`presentationOf`, `viewConfigOf`).
  */
-import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot, GameEvent } from '../world/types';
-import type { Anchor } from './types';
-import type { Mission } from './Mission';
-import { levelPackage } from './levelRegistry';
-import type { LevelPackage } from './level';
-import type { LightAnchor } from '../../data/lights';
+import type { SimWorld } from '../sim/world/SimWorld';
+import type { EntitySnapshot, GameEvent } from '../sim/world/types';
+import type { Anchor } from '../sim/missions/types';
+import type { Mission } from '../sim/missions/Mission';
+import type { LevelPackage } from '../sim/missions/level';
+import type { LightAnchor } from '../data/lights';
 
 type Point = { x: number; z: number };
 
@@ -58,9 +53,9 @@ export interface CrowdViewConfig {
   /** Pre-baked skinned crowd deliveries are used for the level's batches. */
   readonly bakedDelivery: boolean;
   /** Zoo animals: LOD0 for both forms while loading and one shared zoo surface graph. */
-  readonly zooAnimals: boolean;
+  readonly animalCast: boolean;
   /** Police dogs wear the K9 vest (and use the dog rig). */
-  readonly k9Vest: boolean;
+  readonly dogVests: boolean;
   /** Textured human infected share one surface graph per layout. */
   readonly sharedHumanSurface: boolean;
   /** Alpha looks share their surface graph: on the intermediate band only, or on every LOD (the LOD2 batch then
@@ -157,31 +152,18 @@ export interface AudioViewConfig {
   /** The base alarm at the first turn. */
   readonly baseAlarm?: BaseAlarmTuning;
   /** The convoy bus radio. */
-  readonly busRadio?: RadioTuning;
+  readonly vehicleRadio?: RadioTuning;
 }
 
-/** View config members a level sets: plain switches plus partial crowd and audio blocks. */
-export type LevelViewSettings = Partial<Omit<LevelViewConfig, 'crowd' | 'audio'>> & {
-  readonly crowd?: Partial<CrowdViewConfig>;
-  readonly audio?: Partial<AudioViewConfig>;
-};
+/** View config a level sets: any part of each concept. */
+export type LevelViewSettings = { readonly [G in keyof LevelViewConfig]?: Partial<LevelViewConfig[G]> };
 
-/** Static render/UI/audio switches of a level. `defaultViewConfig` is the value of a world without a level. */
-export interface LevelViewConfig {
+/** Loading and warm-up: shader warm-up, paced and cooperative loading, route LOD preparation, prewarms. */
+export interface LoadingViewConfig {
   /** Full shader warm-up of the level's surface graph at load (keyed by scenario). */
   readonly fullShaderWarmUp: boolean;
   /** Full shader warm-up when the level's mission is loaded (keyed by mission). */
   readonly missionShaderWarmUp: boolean;
-  /** Grove instancing, spawn focus, prepared district views and route preparation of the outbreak-town districts. */
-  readonly groveInstancing: boolean;
-  /** Prepared decay variants of the district load with the level and swap on objective transitions. */
-  readonly decayVariants: boolean;
-  /** Cellar colour grade (PostFx flag and the cellar bounds). */
-  readonly cellarGrade: boolean;
-  /** Departure lighting rig and its own district resource key. */
-  readonly departureLighting: boolean;
-  /** The pre-render passes the departure flag (keeps the departure batches in the full warm-up). */
-  readonly departurePreRender: boolean;
   /** Paced asset loading on HIGH from the first playable frame. */
   readonly pacedLoadHigh: boolean;
   /** LOD cap of district views prepared on the route while loading. */
@@ -190,18 +172,14 @@ export interface LevelViewConfig {
   readonly streamingLod2Cap: boolean;
   /** Prepare the route LODs while loading on every tier (else only on LOW). */
   readonly routeLodPrepare: boolean;
-  /** Depth of field post effect (keyed by composition id). */
-  readonly dof: boolean;
-  /** The courier variant comes from the campaign survivor (hidden while the mission UI is hidden). */
-  readonly courierVariantFromSurvivor: boolean;
-  /** The courier wears a headlamp. */
-  readonly headlamp: boolean;
   /** The pre-render warms its own district only. */
   readonly soloPreRender: boolean;
+  /** The pre-render draws one solo corpse page per shared palette layout (the first already specialises the program). */
+  readonly sharedCorpseSolo: boolean;
   /** Prewarm medkit pickups. */
   readonly prewarmMedkits: boolean;
   /** Prewarm service gates and start the metro on main power at load. */
-  readonly prewarmServiceGates: boolean;
+  readonly prewarmGates: boolean;
   /** Prewarm the district destruction geometry. */
   readonly prewarmDestruction: boolean;
   /** Scripted vehicles prewarm their reveal graph even without a vehicle view. */
@@ -214,18 +192,73 @@ export interface LevelViewConfig {
   readonly cooperativeLoad: boolean;
   /** Tier swaps are admitted at once (no startup admission delay). */
   readonly skipPlayWarmup: boolean;
-  /** Radius around the courier whose living infected the reveal disc clears. */
-  readonly revealRadiusM: number;
+  /** Foreground compile lanes by backend; undefined = the default. */
+  readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
+  /** The cloud and fog branches compile at load (a scripted exterior fog outside the weather timeline; keyed by scenario). */
+  readonly scriptedCloudFog: boolean;
+  /** A pickup that appears with the opening encounter: its held and ground models load with the level. */
+  readonly openingPickup?: string;
+}
+
+/** District drawing: instancing, decay variants and references, shadows, boundaries, ground features. */
+export interface DistrictViewConfig {
+  /** Grove instancing, spawn focus, prepared district views and route preparation of the outbreak-town districts. */
+  readonly townInstancing: boolean;
+  /** Prepared decay variants of the district load with the level and swap on objective transitions. */
+  readonly decayVariants: boolean;
+  /** Every decay placement gets its own reference node (keyed by composition). */
+  readonly decayReferences: boolean;
+  /** LOW instanced batches cast no shadows (keyed by composition). */
+  readonly lowBatchShadowsOff: boolean;
+  /** Merged rail/fence slabs drop their low-tier shadow submission (keyed by composition). */
+  readonly mergedSlabShadows: boolean;
+  /** The slice boundaries draw as military concrete barricades on the terrace (keyed by composition). */
+  readonly concreteBoundaries: boolean;
+  /** Id prefix of the level's runtime frontage edits, drawn on top of the baked district markers (keyed by composition);
+   *  undefined = none. */
+  readonly runtimeFrontageEdits?: string;
+  /** Rail-crossing kits are widened to the crossing roads (keyed by scenario). */
+  readonly wideRailCrossings: boolean;
+  /** The corn field bends around movers (keyed by scenario). */
+  readonly cornField: boolean;
+  /** LOW uses a quarter-size ash/snow track mask (keyed by scenario). */
+  readonly smallSnowTracks: boolean;
+}
+
+/** Lighting and post: the lighting rig, the indoor grade, the light-field focus, depth of field. */
+export interface LightingViewConfig {
+  /** The skyline backdrop: far ground haze and sky meet in one colour for low shots (and its own district resource key). */
+  readonly skylineBackdrop: boolean;
+  /** Cellar colour grade (PostFx flag and the cellar bounds). */
+  readonly indoorGrade: boolean;
   /** The light field follows the ground height under the focus. */
   readonly groundFocus: boolean;
+  /** Depth of field post effect (keyed by composition id). */
+  readonly dof: boolean;
+}
+
+/** Camera: the courier reveal radius, the marker in story shots, full-frame cinematics. */
+export interface CameraViewConfig {
+  /** Radius around the courier whose living infected the reveal disc clears. */
+  readonly revealRadiusM: number;
   /** The objective marker stays in story shots and scales with the encounter framing. */
   readonly markerInStoryShots: boolean;
-  /** The metro reveal: solid silhouette cut and wide keep band. */
-  readonly metroSeeThrough: boolean;
-  /** The courier model carries the cure props (keyed by mission state id). */
-  readonly cureCourier?: boolean;
   /** Mission cinematics keep the full battlefield frame (keyed by mission). */
   readonly fullFrameCinematics: boolean;
+}
+
+/** The courier model: variant, headlamp, story prop. */
+export interface CourierViewConfig {
+  /** The courier variant comes from the campaign survivor (hidden while the mission UI is hidden). */
+  readonly variantFromSurvivor: boolean;
+  /** The courier wears a headlamp. */
+  readonly headlamp: boolean;
+  /** The courier model carries the cure props (keyed by mission state id). */
+  readonly storyPropModel?: boolean;
+}
+
+/** HUD, objective tracker, minimap, onboarding and retry texts. */
+export interface HudViewConfig {
   /** The progression panel stays hidden (keyed by mission). */
   readonly hidesProgressionPanel: boolean;
   /** Tracker and map hide while no objective is active (keyed by mission). */
@@ -246,14 +279,18 @@ export interface LevelViewConfig {
   readonly minimapDiscoveries: boolean;
   /** Follower bars draw as evacuees (keyed by scenario). */
   readonly followersAreEvacuees: boolean;
+  /** Player-facing labels of the level's retry checkpoints, by checkpoint id (a short phrase after "Retry from"). */
+  readonly checkpointNames: Readonly<Record<string, string>>;
+  /** Onboarding lesson range [first, last) shown in this level; undefined = none. */
+  readonly onboardingLessons?: readonly [number, number];
+  /** The guided first level: lessons complete from its steps and each prompt times out (keyed by mission). */
+  readonly guidedOnboarding: boolean;
+}
+
+/** NPC, passenger, escort and corpse staging. */
+export interface ActorViewConfig {
   /** Seated passengers re-pose every frame and speak their lines toward the driver seat (keyed by scenario). */
   readonly talkingPassengers: boolean;
-  /** Rail-crossing kits are widened to the crossing roads (keyed by scenario). */
-  readonly wideRailCrossings: boolean;
-  /** Corpse piles prefer free ground over stacking (keyed by scenario). */
-  readonly flatCorpsePiles: boolean;
-  /** The corn field bends around movers (keyed by scenario). */
-  readonly cornField: boolean;
   /** Interactable archetypes drawn by a level view of their own: the shared interaction view gives them no body (keyed by scenario). */
   readonly bodilessArchetypes: readonly string[];
   /** Entering the story vehicle starts with a walk to the door (keyed by mission state id). */
@@ -266,41 +303,20 @@ export interface LevelViewConfig {
   readonly adultEscortOnDemand: boolean;
   /** Melee weapon models stay as prototypes for the story props (keyed by scenario). */
   readonly meleePrototypes: boolean;
+  /** Companion figure fill at night (moon bounce) and its own material key; undefined = none. */
+  readonly companionFill?: number;
+  /** Corpse piles prefer free ground over stacking (keyed by scenario). */
+  readonly flatCorpsePiles: boolean;
+}
+
+/** Effects: melee splash, missile trails, the lab accident, smoke plumes, ground fog, flock landings. */
+export interface EffectsViewConfig {
   /** Infected melee splash uses the short 1 m reach (keyed by mission). */
   readonly closeMeleeVfx: boolean;
   /** Thrown bodies of Alpha missiles draw trails (keyed by scenario). */
   readonly livingMissileTrails: boolean;
-  /** Companion figure fill at night (moon bounce) and its own material key; undefined = none. */
-  readonly companionFill?: number;
-  /** A pickup that appears with the opening encounter: its held and ground models load with the level. */
-  readonly openingPickup?: string;
-  /** Onboarding lesson range [first, last) shown in this level; undefined = none. */
-  readonly onboardingLessons?: readonly [number, number];
-  /** The guided first level: lessons complete from its steps and each prompt times out (keyed by mission). */
-  readonly guidedOnboarding: boolean;
-  /** The cloud and fog branches compile at load (a scripted exterior fog outside the weather timeline; keyed by scenario). */
-  readonly scriptedCloudFog: boolean;
-  /** LOW uses a quarter-size ash/snow track mask (keyed by scenario). */
-  readonly smallSnowTracks: boolean;
-  /** The slice boundaries draw as military concrete barricades on the terrace (keyed by composition). */
-  readonly concreteBoundaries: boolean;
-  /** Player-facing labels of the level's retry checkpoints, by checkpoint id (a short phrase after "Retry from"). */
-  readonly checkpointNames: Readonly<Record<string, string>>;
-  /** Id prefix of the level's runtime frontage edits, drawn on top of the baked district markers (keyed by composition);
-   *  undefined = none. */
-  readonly runtimeFrontageEdits?: string;
-  /** Every decay placement gets its own reference node (keyed by composition). */
-  readonly decayReferences: boolean;
-  /** LOW instanced batches cast no shadows (keyed by composition). */
-  readonly lowBatchShadowsOff: boolean;
-  /** Merged rail/fence slabs drop their low-tier shadow submission (keyed by composition). */
-  readonly mergedSlabShadows: boolean;
-  /** Foreground compile lanes by backend; undefined = the default. */
-  readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
-  /** The flock boss's landing pad of an arena slot (the flight descends toward it; keyed by scenario or mission). */
-  readonly flockLanding?: (slot: number) => Point;
   /** Lab accident timing (flicker to blast and the blast shake, seconds); undefined = no lab accident effects. */
-  readonly labAccident?: {
+  readonly accident?: {
     readonly flickerS: number;
     readonly blastShakeS: number;
     /** The story events that drive the FX: light flicker, blast, smoke, infected exit. */
@@ -313,10 +329,30 @@ export interface LevelViewConfig {
   };
   /** Persistent smoke columns east of `fromX` (authored plumes chosen by their projected stems). */
   readonly smokePlumes?: { readonly fromX: number; readonly plumes: readonly SmokePlume[] };
-  /** Hand-built stage dressing: the paved cellar service yard and the metro stairwell courses (keyed by time-of-day preset). */
-  readonly stageDressing: { readonly cellarYard: boolean; readonly metroStairwell: boolean };
   /** Low ground-fog sources near the courier until the cure is released. */
   readonly groundFog: readonly (readonly [number, number])[];
+  /** The flock boss's landing pad of an arena slot (the flight descends toward it; keyed by scenario or mission). */
+  readonly bossLanding?: (slot: number) => Point;
+}
+
+/** Static render/UI/audio switches of a level, by concept. `defaultViewConfig` is the value of a world without a level. */
+export interface LevelViewConfig {
+  /** Loading and warm-up: shader warm-up, paced and cooperative loading, route LOD preparation, prewarms. */
+  readonly loading: LoadingViewConfig;
+  /** District drawing: instancing, decay variants and references, shadows, boundaries, ground features. */
+  readonly district: DistrictViewConfig;
+  /** Lighting and post: the lighting rig, the indoor grade, the light-field focus, depth of field. */
+  readonly lighting: LightingViewConfig;
+  /** Camera: the courier reveal radius, the marker in story shots, full-frame cinematics. */
+  readonly camera: CameraViewConfig;
+  /** The courier model: variant, headlamp, story prop. */
+  readonly courier: CourierViewConfig;
+  /** HUD, objective tracker, minimap, onboarding and retry texts. */
+  readonly hud: HudViewConfig;
+  /** NPC, passenger, escort and corpse staging. */
+  readonly actors: ActorViewConfig;
+  /** Effects: melee splash, missile trails, the lab accident, smoke plumes, ground fog, flock landings. */
+  readonly effects: EffectsViewConfig;
   /** Crowd choices (CrowdView, CivilianCrowd). */
   readonly crowd: CrowdViewConfig;
   /** Audio choices (AudioService). */
@@ -346,8 +382,8 @@ export const defaultCrowdConfig: CrowdViewConfig = {
   warmCorpsePages: false,
   yieldingBakes: false,
   bakedDelivery: false,
-  zooAnimals: false,
-  k9Vest: false,
+  animalCast: false,
+  dogVests: false,
   sharedHumanSurface: false,
   nightFillKey: false,
   humanCorpseDetail: false,
@@ -374,66 +410,80 @@ export const defaultAudioConfig: AudioViewConfig = {
 };
 
 export const defaultViewConfig: LevelViewConfig = {
-  fullShaderWarmUp: false,
-  missionShaderWarmUp: false,
-  groveInstancing: false,
-  decayVariants: false,
-  cellarGrade: false,
-  departureLighting: false,
-  departurePreRender: false,
-  pacedLoadHigh: false,
-  routeLodCap: Infinity,
-  streamingLod2Cap: false,
-  routeLodPrepare: false,
-  dof: false,
-  courierVariantFromSurvivor: false,
-  headlamp: false,
-  soloPreRender: false,
-  prewarmMedkits: false,
-  prewarmServiceGates: false,
-  prewarmDestruction: false,
-  revealPrewarm: false,
-  sharedCrowdRegistry: false,
-  crowdStreamAtLoad: false,
-  cooperativeLoad: false,
-  skipPlayWarmup: false,
-  revealRadiusM: 3.2,
-  groundFocus: false,
-  markerInStoryShots: false,
-  metroSeeThrough: false,
-  mergedSlabShadows: false,
-  lowBatchShadowsOff: false,
-  decayReferences: false,
-  checkpointNames: {},
-  concreteBoundaries: false,
-  smallSnowTracks: false,
-  scriptedCloudFog: false,
-  guidedOnboarding: false,
-  livingMissileTrails: false,
-  closeMeleeVfx: false,
-  meleePrototypes: false,
-  adultEscortOnDemand: false,
-  ambientDogsAnyCoat: false,
-  staticNpcMatrices: false,
-  walkToStoryVehicle: false,
-  cornField: false,
-  bodilessArchetypes: [],
-  flatCorpsePiles: false,
-  wideRailCrossings: false,
-  talkingPassengers: false,
-  followersAreEvacuees: false,
-  minimapDiscoveries: false,
-  consoleSteps: false,
-  trackerDeadline: false,
-  showsLastCompletedStep: false,
-  showsEmptyWeaponPanel: false,
-  hidesHomePin: false,
-  announcesStepText: false,
-  hidesTrackerWithoutObjective: false,
-  hidesProgressionPanel: false,
-  fullFrameCinematics: false,
-  groundFog: [],
-  stageDressing: { cellarYard: false, metroStairwell: false },
+  loading: {
+    fullShaderWarmUp: false,
+    missionShaderWarmUp: false,
+    pacedLoadHigh: false,
+    routeLodCap: Infinity,
+    streamingLod2Cap: false,
+    routeLodPrepare: false,
+    soloPreRender: false,
+    sharedCorpseSolo: false,
+    prewarmMedkits: false,
+    prewarmGates: false,
+    prewarmDestruction: false,
+    revealPrewarm: false,
+    sharedCrowdRegistry: false,
+    crowdStreamAtLoad: false,
+    cooperativeLoad: false,
+    skipPlayWarmup: false,
+    scriptedCloudFog: false,
+  },
+  district: {
+    townInstancing: false,
+    decayVariants: false,
+    decayReferences: false,
+    lowBatchShadowsOff: false,
+    mergedSlabShadows: false,
+    concreteBoundaries: false,
+    wideRailCrossings: false,
+    cornField: false,
+    smallSnowTracks: false,
+  },
+  lighting: {
+    skylineBackdrop: false,
+    indoorGrade: false,
+    groundFocus: false,
+    dof: false,
+  },
+  camera: {
+    revealRadiusM: 3.2,
+    markerInStoryShots: false,
+    fullFrameCinematics: false,
+  },
+  courier: {
+    variantFromSurvivor: false,
+    headlamp: false,
+  },
+  hud: {
+    hidesProgressionPanel: false,
+    hidesTrackerWithoutObjective: false,
+    announcesStepText: false,
+    hidesHomePin: false,
+    showsEmptyWeaponPanel: false,
+    showsLastCompletedStep: false,
+    trackerDeadline: false,
+    consoleSteps: false,
+    minimapDiscoveries: false,
+    followersAreEvacuees: false,
+    checkpointNames: {},
+    guidedOnboarding: false,
+  },
+  actors: {
+    talkingPassengers: false,
+    bodilessArchetypes: [],
+    walkToStoryVehicle: false,
+    staticNpcMatrices: false,
+    ambientDogsAnyCoat: false,
+    adultEscortOnDemand: false,
+    meleePrototypes: false,
+    flatCorpsePiles: false,
+  },
+  effects: {
+    closeMeleeVfx: false,
+    livingMissileTrails: false,
+    groundFog: [],
+  },
   crowd: defaultCrowdConfig,
   audio: defaultAudioConfig,
 };
@@ -516,74 +566,138 @@ export interface ShotPose {
 export type LevelLight = Pick<LightAnchor, 'type' | 'color' | 'intensity' | 'range' | 'angle' | 'flicker' | 'strobe'> &
   Partial<Pick<LightAnchor, 'shadow'>> & { position: [number, number, number]; direction: [number, number, number] };
 
-/** Every member is optional and takes the world; a level supplies only what it presents. */
-export interface LevelPresentation {
-  readonly view?: LevelViewSettings;
-
-  // ---- Camera and story framing (GameView) ----
+/** Camera and story framing (GameView). */
+export interface CameraPresentation {
   /** The courier rides as a passenger in a scripted vehicle (the camera widens like driving). */
   ridesAsPassenger?(world: SimWorld): boolean;
-  /** The courier sits in the scripted story vehicle (her seated copy keeps its foreground slice). */
-  seatedInStoryVehicle?(world: SimWorld): boolean;
   /** A shot that takes the camera (departure bus, zoo escape, crash). */
-  cameraPose?(world: SimWorld): ShotPose | null;
+  shot?(world: SimWorld): ShotPose | null;
   /** A story beat the camera eases onto while the story lock holds. */
   storyBeat?(world: SimWorld): { fx: number; fz: number } | null;
   /** An authored mission cinematic that keeps its angle but frames the courier wherever she stopped. */
   cinematicFollowsCourier?(world: SimWorld, cinematicId: string): boolean;
   /** Camera framing by position (scale and FOV), with an optional QA override of the wide framing. */
-  cameraFraming?(
+  framing?(
     world: SimWorld,
     wide?: { scale?: number; fovDeg?: number },
   ): ((x: number, z: number) => { scale: number; fovDeg: number }) | null;
-
-  // ---- District art and occlusion (GameView frame) ----
-  /** The courier is inside the cellar (indoor grade). */
-  cellar?(world: SimWorld): boolean;
-  /** The courier carries the cure canister. */
-  cureCanisterCarried?(world: SimWorld): boolean;
-  /** The released cure's dispersal is active (undefined = the level has no dispersal). */
-  cureDispersal?(world: SimWorld): boolean | undefined;
-  /** District set pieces driven by time since their trigger: billboard fall and hospital opening (0..1). */
-  cureSetPieces?(world: SimWorld): { billboard: number; hospital: number } | undefined;
-  /** The courier stands behind the closed fire-station shutter. */
-  courierBehindShutter?(world: SimWorld): boolean;
-  /** The courier climbs down from the story vehicle (x-ray her through its hull). */
-  scriptedDismount?(world: SimWorld, courier: EntitySnapshot | undefined): boolean;
-  /** Metro power circuits (undefined: a power change blacks the district out). */
-  metroPower?(world: SimWorld): { main: boolean; emergency: boolean } | undefined;
-  /** The metro: headlamp worn/on and the Northgate gate state. */
-  metro?(world: SimWorld): { flashlight: boolean; gateClosed: boolean } | undefined;
-  /** Distant backdrop haze 0..1. */
-  backdropHaze?(world: SimWorld): number;
-  /** Road dust 0..1 at the courier's position (undefined: no dust in this level). */
-  roadDust?(world: SimWorld, at: Point): number | undefined;
   /** Occlusion exceptions near the courier. */
   occlusion?(world: SimWorld, at: Point): LevelOcclusion | undefined;
   /** The arena whose canopy thins while the courier stands inside it. */
   canopyThinning?(world: SimWorld, at: Point): { x: number; z: number; radius: number } | undefined;
-  /** The army barrier boom (1 = open, 0 = closed). */
-  armyBoom?(world: SimWorld): number | undefined;
-  /** The market doors and the rescue cutaway of the market interior. */
-  marketDoors?(world: SimWorld): { open: boolean; rescueCutaway: boolean } | undefined;
-  /** The metro shutter progress 0..1. */
-  metroShutter?(world: SimWorld): number | undefined;
-  /** The zoo exit gate opening 0..1. */
-  zooExit?(world: SimWorld): number | undefined;
-  /** Story gloom target of the sunset grade (1 = none). */
-  gloom?(world: SimWorld): number | undefined;
-  /** The held rifle carries a lit torch. */
-  rifleTorch?(world: SimWorld): boolean;
-  /** Extra lights pushed into the light field (lighting preset given). */
-  lights?(world: SimWorld, preset: string): readonly LevelLight[];
   /** A level cinematic that hides the HUD, markers and bars. */
   cinematic?(world: SimWorld): boolean;
+  /** The courier's seat in the closing shot. */
+  closingSeat?(world: SimWorld): { x: number; z: number; y: number; yaw: number } | undefined;
+  /** A cast member's staged pose in the closing shot. */
+  closingPose?(world: SimWorld, e: EntitySnapshot): EntitySnapshot['transform'] | undefined;
+}
 
-  // ---- HUD (world-bound) ----
+/** The courier figure: seat, carried prop, enclosure, scripted dismount and crash, weapons, lights. */
+export interface CourierPresentation {
+  /** The courier sits in the scripted story vehicle (her seated copy keeps its foreground slice). */
+  seated?(world: SimWorld): boolean;
+  /** The courier carries the level's story prop in her hands (the courier model shows it). */
+  carriesStoryProp?(world: SimWorld): boolean;
+  /** The courier stands behind the closed fire-station shutter. */
+  enclosed?(world: SimWorld): boolean;
+  /** The courier climbs down from the story vehicle (x-ray her through its hull). */
+  dismounting?(world: SimWorld, courier: EntitySnapshot | undefined): boolean;
+  /** The courier's view is a scripted crash ending: weapons stowed; `downed`: she lies on the ground. */
+  crash?(world: SimWorld): { stowed: boolean; downed: boolean } | undefined;
+  /** Weapons issued by the story without a pickup (loaded and warmed at load). */
+  issuedWeapons?(world: SimWorld): readonly string[];
+  /** The held rifle carries a lit torch. */
+  weaponTorch?(world: SimWorld): boolean;
+  /** The courier wears a headlamp: whether it is on (undefined = no headlamp in this level). */
+  headlamp?(world: SimWorld): boolean | undefined;
+}
+
+/** Lighting and grade. */
+export interface LightingPresentation {
+  /** The courier is inside the cellar (indoor grade). */
+  indoor?(world: SimWorld): boolean;
+  /** Story gloom target of the sunset grade (1 = none). */
+  gloom?(world: SimWorld): number | undefined;
+  /** Extra lights pushed into the light field (lighting preset given). */
+  lights?(world: SimWorld, preset: string): readonly LevelLight[];
+  /** Distant backdrop haze 0..1. */
+  backdropHaze?(world: SimWorld): number;
+}
+
+/** District placements the level state poses (shared assets the shared district view animates). */
+export interface DistrictPresentation {
+  /** The army barrier boom (1 = open, 0 = closed). */
+  barrierBoom?(world: SimWorld): number | undefined;
+  /** The market doors and the rescue cutaway of the market interior. */
+  doors?(world: SimWorld): { open: boolean; rescueCutaway: boolean } | undefined;
+  /** The metro exit gate (int.metro-exit) is closed; undefined = the level leaves it alone. */
+  exitGateClosed?(world: SimWorld): boolean | undefined;
+}
+
+/** Story bubbles, captions and speaking actors (HUD, NPC and crowd views). */
+export interface StoryPresentation {
   /** The story bubble. */
-  say?(world: SimWorld): StoryBubble | null | undefined;
+  bubble?(world: SimWorld): StoryBubble | null | undefined;
   /** The story bubble already captions this speaker's bark. */
-  storyCaptionsBark?(world: SimWorld, speakerId: number): boolean;
+  captionsBark?(world: SimWorld, speakerId: number): boolean;
+  /** A subtitle's caption text (the bus driver's live line). */
+  caption?(world: SimWorld, id: string, text: string): string | undefined;
+  /** The actor speaks the current in-person subtitle line (called only while a subtitle runs). */
+  speaking?(world: SimWorld, id: number): boolean;
+  /** The gate guard staged while the opening briefing is visible. */
+  gateGuard?(world: SimWorld, id: number): boolean;
+  /** A member of a scripted cast that keeps its own staging. */
+  castMember?(world: SimWorld, id: number): boolean;
+  /** The actor walks over to join a scripted conversation. */
+  joiningConversation?(world: SimWorld, id: number): boolean;
+  /** A briefing officer walks up during the narrated opening before his line. */
+  approachingBriefing?(world: SimWorld, id: number): boolean;
+  /** The speaker of the current line keeps its authored story clip instead of the talk loop (CivilianCrowd). */
+  holdsStoryClip?(world: SimWorld, e: EntitySnapshot): boolean;
+  /** Talking speakers point (the `npc-gesture` clip) during this part of the current line and turn their gaze toward
+   *  world yaw 0 by the returned blend (0..1); undefined = no pointing. */
+  pointing?(world: SimWorld): number | undefined;
+  /** Props a speaker steps aside from (keeps 2.2 m clear of) while talking to the courier; undefined = none. */
+  clearOf?(world: SimWorld, id: number): readonly Point[] | undefined;
+  /** A calm cast member who takes short steps to a nearby work spot and back. */
+  workSpot?(world: SimWorld, id: number): boolean;
+}
+
+/** Objective guidance, markers and the retry/result cards (mission-bound members take the mission). */
+export interface ObjectivePresentation {
+  /** The objective line for the active step (fallback = the step text); undefined = the step text. */
+  text?(mission: Mission, fallback: string): string | undefined;
+  /** The courier rests at a staging point: the tracker shows no distance. */
+  resting?(mission: Mission): boolean;
+  /** The destination marker; undefined = the default (the anchor the mission marker names). */
+  marker?(mission: Mission): MarkerPoint | null | undefined;
+  /** The point the tracker measures its distance to; undefined = the marker. */
+  distanceAnchor?(mission: Mission, active: { anchor: string }): MarkerPoint | null | undefined;
+  /** The courier regroups with a straggler: the tracker shows no distance. */
+  regroupTarget?(mission: Mission): EntitySnapshot | undefined;
+  /** The world ring: its own anchor and the reached colour (undefined = the marker anchor). */
+  ring?(mission: Mission): { anchor: MarkerPoint | undefined; reached: boolean } | undefined;
+  /** The ring draws through walls (a destination inside a shell). */
+  ringThroughWalls?(mission: Mission, anchor: MarkerPoint): boolean;
+  /** The marker is done for the level (the ending runs). */
+  markerDone?(mission: Mission): boolean;
+  /** Failure line of the retry card. */
+  failureText?(mission: Mission, failure: string): string | undefined;
+  /** The result card. `campaignEnd`: the detail becomes the campaign summary and the button 'Credits' when no level follows. */
+  resultCard?(mission: Mission): { title: string; detail: string; button: string; campaignEnd?: boolean } | undefined;
+  /** A roadside checkpoint toast names the checkpoint. */
+  checkpointToast?(world: SimWorld, id: string): string | undefined;
+  /** Onboarding lessons the level completes from its own steps (pickup/interact/evade). */
+  completedLessons?(world: SimWorld): readonly string[];
+  /** The onboarding death card: where the courier returns to. */
+  respawnPlace?(world: SimWorld): string | undefined;
+  /** Skip the credits of the epilogue. */
+  skipCredits?(world: SimWorld): void;
+}
+
+/** HUD bars, cues, the minimap and interaction prompts. */
+export interface HudPresentation {
   /** A follower alarm. */
   alarm?(world: SimWorld): AlarmCue | null | undefined;
   /** The survivor line and cue pin; undefined: the level shows none of it (and leaves the panel). */
@@ -596,6 +710,12 @@ export interface LevelPresentation {
   survivorCard?(world: SimWorld, key: string): { readonly id: number; readonly status: string } | undefined;
   /** The boss whose own bar shows (once it can be hurt). */
   bossBar?(world: SimWorld): EntitySnapshot | null | undefined;
+  /** The pursuit boss whose weak spot marker shows. */
+  pursuitBoss?(world: SimWorld): EntitySnapshot | null | undefined;
+  /** Boss bars stay hidden (the boss cannot be hurt yet). */
+  bossBarsLocked?(world: SimWorld): boolean;
+  /** Allies that use the follower bars. */
+  allyBarIds?(world: SimWorld): readonly number[] | undefined;
   /** The escape vehicle whose armour shows before boarding. */
   escapeVehicle?(world: SimWorld): EntitySnapshot | undefined;
   /** The courier drives the story vehicle in a phase where E only climbs out of an open hatch. */
@@ -606,185 +726,104 @@ export interface LevelPresentation {
   threatPinsInArena?(world: SimWorld): boolean;
   /** Gate ids the minimap and prompts treat as roadblocks. */
   roadblockGates?(world: SimWorld): readonly number[];
-  /** A roadside checkpoint toast names the checkpoint. */
-  checkpointToast?(world: SimWorld, id: string): string | undefined;
+  /** A vehicle telegraphs a ram the HUD warns about. */
+  vehicleRamWarning?(world: SimWorld, vehicleId: number): boolean;
+  /** A service gate the courier closes: closed, where she stands to close it and its status line (asked while current). */
+  serviceGate?(world: SimWorld, id: number): { closed: boolean; stand: Point; progress: number; status(): string | undefined } | undefined;
+  /** The entity draws as a crate stack (convoy cargo). */
+  drawsAsCrates?(world: SimWorld, id: number): boolean;
+}
 
-  // ---- Speaking actors (NPC and crowd views) ----
-  /** The actor speaks the current in-person subtitle line (called only while a subtitle runs). */
-  speakingNpc?(world: SimWorld, id: number): boolean;
-  /** The gate guard staged while the opening briefing is visible. */
-  gateGuard?(world: SimWorld, id: number): boolean;
-  /** A member of a scripted cast that keeps its own staging. */
-  castMember?(world: SimWorld, id: number): boolean;
-  /** The actor walks over to join a scripted conversation. */
-  joiningConversation?(world: SimWorld, id: number): boolean;
-  /** A briefing officer walks up during the narrated opening before his line. */
-  approachingBriefing?(world: SimWorld, id: number): boolean;
-
-  // ---- Bars and the closing shot ----
-  /** The pursuit boss whose weak spot marker shows. */
-  pursuitBoss?(world: SimWorld): EntitySnapshot | null | undefined;
-  /** Boss bars stay hidden (the boss cannot be hurt yet). */
-  bossBarsLocked?(world: SimWorld): boolean;
-  /** Allies that use the follower bars. */
-  allyBarIds?(world: SimWorld): readonly number[] | undefined;
-  /** The courier's seat in the closing shot. */
-  closingSeat?(world: SimWorld): { x: number; z: number; y: number; yaw: number } | undefined;
-  /** A cast member's staged pose in the closing shot. */
-  closingPose?(world: SimWorld, e: EntitySnapshot): EntitySnapshot['transform'] | undefined;
-  /** The speaker of the current line keeps its authored story clip instead of the talk loop (CivilianCrowd). */
-  speakerHoldsStoryClip?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** Talking speakers point (the `npc-gesture` clip) during this part of the current line and turn their gaze toward
-   *  world yaw 0 by the returned blend (0..1); undefined = no pointing. */
-  speakerPointing?(world: SimWorld): number | undefined;
-
-  // ---- Story vehicles (VehicleView, EntityAssets) ----
+/** Story vehicles (VehicleView, EntityAssets). */
+export interface VehiclePresentation {
   /** The scripted story truck: its crew ride outside the vehicle roster; `seated`: the courier rides in it. */
   storyVehicle?(world: SimWorld): { id: number; crewIds: readonly number[]; seated: boolean } | undefined;
   /** The mission's escape vehicle (prewarmed with its passengers). */
-  missionVehicleId?(world: SimWorld): number | undefined;
+  escapeId?(world: SimWorld): number | undefined;
   /** The vehicle whose wreck variant is loaded before driving. */
-  crashVehicleId?(world: SimWorld): number | undefined;
+  crashId?(world: SimWorld): number | undefined;
   /** Whether the driver's door of this vehicle can be used (false while the escape is not ready). */
   driverDoorOpen?(world: SimWorld, carId: number): boolean;
   /** Story actors seated in a scripted coach (`prewarm`: everyone who may board); undefined: not a story coach. */
   coachRoster?(world: SimWorld, coachId: number, prewarm: boolean): readonly number[] | undefined;
   /** The scripted (non-drivable) vehicle the courier is seated in. */
-  scriptedSeatVehicle?(world: SimWorld): number | undefined;
+  seatVehicle?(world: SimWorld): number | undefined;
   /** Assets of set-piece vehicles that enter later (their models and reveal materials are prepared at load). */
-  futureVehicleAssets?(world: SimWorld): readonly string[];
+  futureAssets?(world: SimWorld): readonly string[];
+}
 
-  // ---- Effects, props and onboarding ----
+/** A spreading tide and the closing pull-out (corpses, mist). */
+export interface EffectsPresentation {
   /** The cure front is spreading over the level (corpses stay off the cured ground). */
-  cureSpreading?(world: SimWorld): boolean;
-  /** The courier's view is a scripted crash ending: weapons stowed; `downed`: she lies on the ground. */
-  scriptedCrash?(world: SimWorld): { stowed: boolean; downed: boolean } | undefined;
-  /** Weapons issued by the story without a pickup (loaded and warmed at load). */
-  issuedWeapons?(world: SimWorld): readonly string[];
-  /** A vehicle telegraphs a ram the HUD warns about. */
-  vehicleRamWarning?(world: SimWorld, vehicleId: number): boolean;
-  /** The onboarding death card: where the courier returns to. */
-  respawnPlace?(world: SimWorld): string | undefined;
-  /** Onboarding lessons the level completes from its own steps (pickup/interact/evade). */
-  completedLessons?(world: SimWorld): readonly string[];
-  /** Skip the credits of the epilogue. */
-  skipCredits?(world: SimWorld): void;
-
-  // ---- Objective guidance (mission-bound: looked up by the mission id) ----
-  /** The objective line for the active step (fallback = the step text); undefined = the step text. */
-  objectiveText?(mission: Mission, fallback: string): string | undefined;
-  /** The courier rests at a staging point: the tracker shows no distance. */
-  objectiveResting?(mission: Mission): boolean;
-  /** The destination marker; undefined = the default (the anchor the mission marker names). */
-  markerAnchor?(mission: Mission): MarkerPoint | null | undefined;
-  /** The point the tracker measures its distance to; undefined = the marker. */
-  distanceAnchor?(mission: Mission, active: { anchor: string }): MarkerPoint | null | undefined;
-  /** The courier regroups with a straggler: the tracker shows no distance. */
-  regroupTarget?(mission: Mission): EntitySnapshot | undefined;
-  /** The world ring: its own anchor and the reached colour (undefined = the marker anchor). */
-  ringAnchor?(mission: Mission): { anchor: MarkerPoint | undefined; reached: boolean } | undefined;
-  /** The ring draws through walls (a destination inside a shell). */
-  ringThroughWalls?(mission: Mission, anchor: MarkerPoint): boolean;
-  /** The marker is done for the level (the ending runs). */
-  markerDone?(mission: Mission): boolean;
-  /** Failure line of the retry card. */
-  failureText?(mission: Mission, failure: string): string | undefined;
-  /** The result card. `campaignEnd`: the detail becomes the campaign summary and the button 'Credits' when no level follows. */
-  resultCard?(mission: Mission): { title: string; detail: string; button: string; campaignEnd?: boolean } | undefined;
-  /** A subtitle's caption text (the bus driver's live line). */
-  caption?(world: SimWorld, id: string, text: string): string | undefined;
-
-  // ---- Interactions (InteractionView) ----
-  /** A service gate the courier closes: closed, where she stands to close it and its status line (asked while current). */
-  serviceGate?(world: SimWorld, id: number): { closed: boolean; stand: Point; progress: number; status(): string | undefined } | undefined;
-  /** The entity draws as a crate stack (convoy cargo). */
-  drawsAsCrates?(world: SimWorld, id: number): boolean;
-
-  // ---- Civilian staging (CivilianCrowd) ----
-  /** Props a speaker steps aside from (keeps 2.2 m clear of) while talking to the courier; undefined = none. */
-  speakerClearOf?(world: SimWorld, id: number): readonly Point[] | undefined;
-  /** A calm cast member who takes short steps to a nearby work spot and back. */
-  workSpotActor?(world: SimWorld, id: number): boolean;
-
-  // ---- Cure effects (Blasts) ----
+  tideSpreading?(world: SimWorld): boolean;
   /** The released cure has reached this point. */
-  cureReached?(world: SimWorld, at: Point): boolean;
+  tideReached?(world: SimWorld, at: Point): boolean;
   /** The epilogue pull-out 0..1 (the cure mist widens with it). */
-  epiloguePull?(world: SimWorld): number | undefined;
+  pullOut?(world: SimWorld): number | undefined;
+}
 
-  // ---- Audio (AudioService) ----
+/** Ambience and radios (AudioService). */
+export interface AudioPresentation {
   /** The convoy bus radio: playing, the courier seated in the bus, and the bus entity. */
-  busRadio?(world: SimWorld): { on: boolean; seated: boolean; busId: number | undefined } | undefined;
+  vehicleRadio?(world: SimWorld): { on: boolean; seated: boolean; busId: number | undefined } | undefined;
   /** The tick the cellar door was barred (the battle pulse counts from it). */
-  cellarBarredAt?(world: SimWorld): number | undefined;
+  siegeSince?(world: SimWorld): number | undefined;
   /** Underground: no ambient one-shots; `shelterRadio`: the shelter's radio murmurs. */
-  undergroundAudio?(world: SimWorld): { shelterRadio: boolean } | undefined;
+  underground?(world: SimWorld): { shelterRadio: boolean } | undefined;
   /** A calm ambience bed around the courier. */
   calmBed?(world: SimWorld): { cue: string; gain: number } | undefined;
 }
 
-const none: readonly LevelPresentation[] = [];
-let memo: { scenario: string | null; mission: string | undefined; list: readonly LevelPresentation[] } | null = null;
-
-/** The presentations of the loaded scenario and mission (deduplicated; empty without a level). */
-export function levelPresentations(world: SimWorld): readonly LevelPresentation[] {
-  const scenario = world.scenario,
-    mission = world.missions?.def?.id;
-  if (memo && memo.scenario === scenario && memo.mission === mission) return memo.list;
-  const a = levelPackage(scenario)?.presentation,
-    b = mission !== scenario ? levelPackage(mission)?.presentation : undefined;
-  const list = a && b && a !== b ? [a, b] : a ? [a] : b ? [b] : none;
-  memo = { scenario, mission, list };
-  return list;
+/** What shared views may ask about the loaded level, by concept. Every member is optional and takes the world (or the
+ * mission); a level supplies only what it presents. */
+export interface LevelPresentation {
+  /** Static switches (LevelViewConfig, merged over the defaults). */
+  readonly config?: LevelViewSettings;
+  readonly camera?: CameraPresentation;
+  readonly courier?: CourierPresentation;
+  readonly lighting?: LightingPresentation;
+  readonly district?: DistrictPresentation;
+  readonly story?: StoryPresentation;
+  readonly objective?: ObjectivePresentation;
+  readonly hud?: HudPresentation;
+  readonly vehicle?: VehiclePresentation;
+  readonly effects?: EffectsPresentation;
+  readonly audio?: AudioPresentation;
 }
 
-/** The first non-nullish answer of the active presentations, or undefined. */
-export function presented<T>(world: SimWorld, read: (p: LevelPresentation) => T | null | undefined): T | undefined {
-  for (const p of levelPresentations(world)) {
-    const value = read(p);
-    if (value !== undefined && value !== null) return value;
-  }
-  return undefined;
-}
+const none: LevelPresentation = {};
 
-/** Whether any active presentation answers true. */
-export function presentedAny(world: SimWorld, read: (p: LevelPresentation) => boolean | undefined): boolean {
-  for (const p of levelPresentations(world)) if (read(p)) return true;
-  return false;
-}
+/** Anything bound to a level: a SimWorld or a DistrictWorld (`level`), or a mission (`world.level`). */
+type LevelBound = { readonly level: LevelPackage | null } | null | undefined;
 
-/** Run a side effect on every active presentation. */
-export function eachPresentation(world: SimWorld, run: (p: LevelPresentation) => void): void {
-  for (const p of levelPresentations(world)) run(p);
-}
-
-/** The presentation of a mission's level (mission-bound members). */
-export function missionPresentation(mission: { def: { id: string } } | null | undefined): LevelPresentation | undefined {
-  return levelPackage(mission?.def?.id)?.presentation;
+/** The presentation of the world's level (`world.level`); an empty presentation without a level. */
+export function presentationOf(world: LevelBound): LevelPresentation {
+  return world?.level?.presentation ?? none;
 }
 
 const configs = new Map<LevelPackage, LevelViewConfig>();
-/** The view config of a level id (scenario, composition or mission id); the defaults for any other id. */
-export function levelViewConfig(id: string | null | undefined): LevelViewConfig {
-  const pkg = levelPackage(id);
+/** The view config of a level package, merged over the defaults; the defaults without a package. */
+export function levelConfig(pkg: LevelPackage | null | undefined): LevelViewConfig {
   if (!pkg) return defaultViewConfig;
   let config = configs.get(pkg);
   if (!config) {
-    const view = pkg.presentation?.view;
-    config = {
-      ...defaultViewConfig,
-      ...view,
-      crowd: { ...defaultCrowdConfig, ...view?.crowd },
-      audio: { ...defaultAudioConfig, ...view?.audio },
-    };
+    const set = pkg.presentation?.config;
+    config = Object.fromEntries(
+      Object.entries(defaultViewConfig).map(([group, defaults]) => [group, { ...defaults, ...set?.[group as keyof LevelViewConfig] }]),
+    ) as unknown as LevelViewConfig;
     configs.set(pkg, config);
   }
   return config;
 }
 
+/** The view config of the world's level (`world.level`). */
+export function viewConfigOf(world: LevelBound): LevelViewConfig {
+  return levelConfig(world?.level);
+}
+
 /** Resolves a checkpoint of a level into a short phrase suitable after "Retry from". */
-export function checkpointName(level: string, checkpoint: string | null): string {
-  return levelViewConfig(level).checkpointNames[checkpoint ?? 'start'] ?? 'the last checkpoint';
+export function checkpointName(level: LevelPackage | null | undefined, checkpoint: string | null): string {
+  return levelConfig(level).hud.checkpointNames[checkpoint ?? 'start'] ?? 'the last checkpoint';
 }
 
 export type { Anchor, EntitySnapshot, Mission, Point };

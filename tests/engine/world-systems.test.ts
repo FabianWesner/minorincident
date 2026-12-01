@@ -893,7 +893,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(farmOverlaps, 'vignette footprints must clear corn and farm structures').toEqual([]);
   expect(placementColliders(vignettes, []).every(c => c.aabb.physicsOnly)).toBe(true);
   const { cureVignetteDecals, cureWallMessages } = await import('../../src/levels/L10/vignettes');
-  const { CureVignetteDecals } = await import('../../src/render/district/CureVignetteDecals');
+  const { DistrictDecals } = await import('../../src/render/district/DistrictDecals');
   const { DataTexture } = await import('three/webgpu');
   const rows = cureVignetteDecals(vignettes),
     paint = rows.filter(r => !r.ground),
@@ -908,7 +908,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(serviceLane[0].polygon[2][0] - serviceLane[0].polygon[0][0]).toBeGreaterThan(128);
   const sample = casings[0],
     pair = casings.filter(r => r.scene === sample.scene);
-  const decals = new CureVignetteDecals(pair, new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1));
+  const decals = new DistrictDecals(pair, new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1));
   const focus = { x: sample.position[0], z: sample.position[2] };
   decals.update(focus, false);
   expect(decals.visibleIds()).toHaveLength(2);
@@ -918,7 +918,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(decals.visibleIds()).toHaveLength(0);
   decals.dispose();
   const roofRows = cureVignetteDecals(actualFarm).filter(row => row.roof);
-  const roofDecal = new CureVignetteDecals(roofRows, new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1));
+  const roofDecal = new DistrictDecals(roofRows, new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1));
   const roofFocus = { x: 944, z: -26 };
   roofDecal.update(roofFocus, false);
   expect(roofDecal.visibleIds()).toContain('l10-barn-help-roof');

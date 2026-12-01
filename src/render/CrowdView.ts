@@ -8,7 +8,7 @@ import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
 import { dogCoats, dogCoat } from '../data/dogAppearance';
 import { isMega } from '../data/megaPresentation';
 import { regularInfectedModels } from '../data/crowdAppearance';
-import { levelViewConfig, presented as levelPresented, type CrowdViewConfig } from '../sim/missions/levelPresentation';
+import { type CrowdViewConfig, viewConfigOf } from '../presentation/levelPresentation';
 import {
   resolveCrowdAppearance,
   crowdAppearanceColor,
@@ -219,7 +219,7 @@ export class CrowdView extends Group {
   private readonly moves = new InfectedMoves(this.epoch);
   private readonly alphaMoves = new AlphaMoves(this.epoch);
   private readonly silhouette = new Vector3();
-  private readonly animalMoves = new AnimalMoves(this.epoch, slot => levelPresented(this.world, p => p.view?.flockLanding?.(slot)));
+  private readonly animalMoves = new AnimalMoves(this.epoch, slot => viewConfigOf(this.world).effects.bossLanding?.(slot));
   /** Corpses persist until a level/checkpoint resets their sim IDs. */
   private get corpseTicks(): number {
     return Infinity;
@@ -273,7 +273,7 @@ export class CrowdView extends Group {
     this.add(this.staticCorpses);
     // Figures carry world-space instance matrices. These identity roots
     // must not force every permanent corpse page's world matrix each frame.
-    if (levelViewConfig(world.scenario).staticNpcMatrices) {
+    if (viewConfigOf(world).actors.staticNpcMatrices) {
       this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
       this.staticCorpses.matrixAutoUpdate = this.staticCorpses.matrixWorldAutoUpdate = false;
     }
@@ -300,7 +300,7 @@ export class CrowdView extends Group {
     this.add(this.shadows);
   }
   private get crowd(): CrowdViewConfig {
-    return levelViewConfig(this.world.scenario).crowd;
+    return viewConfigOf(this.world).crowd;
   }
   async init(view?: View): Promise<void> {
     const started = performance.now(),
@@ -383,7 +383,7 @@ export class CrowdView extends Group {
         this.add(mesh);
       }
     }
-    if (crowd.k9Vest) {
+    if (crowd.dogVests) {
       this.modelAliases.set('inf.dog-k9', this.modelAliases.get('infected.dog')!);
       this.k9Vest = new K9Vest();
       this.add(this.k9Vest);
@@ -406,7 +406,7 @@ export class CrowdView extends Group {
         // A zoo turn can put the infected body in the close band immediately.
         // Prepare both forms behind the loading card, including their LOD0 material.
         const zooHero =
-          !this.low && crowd.zooAnimals && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
+          !this.low && crowd.animalCast && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
         // perf-w6: Alpha bodies draw LOD0 (heroes, and their corpses on both tiers). The Alphas arrive during play
         // (the waves); the first death baked that batch synchronously (~200 ms at low/4x CPU). Bake it while loading there too.
         const alpha =
@@ -561,191 +561,69 @@ export class CrowdView extends Group {
     // work per level at 1x (bake + mergeVertices + marking), four times that on a throttled CPU; the scene gets clones.
     const textured = model.userData.assetTextureMode === 'baseColor';
     const infectedAtlas = textured && human && !healthy;
+    const look: BatchLook = {
+      def,
+      lod,
+      key,
+      role,
+      asset,
+      crowd,
+      atlas,
+      healthy,
+      human,
+      alpha,
+      regularAlpha,
+      capacity,
+      zooBoss,
+      textured,
+      infectedAtlas,
+      corpseLod,
+      model,
+    };
     // Texture ownership stays with this view's registry, never the CPU geometry cache.
     const preparedKey = cpuKey;
-    let baked: BakedBatch,
-      createdCorpse: BufferGeometry | null = null,
-      corpseClip: BakedBatch['clip'] | undefined;
-    if (prepared) {
-      if (preparedBatches.get(preparedKey) === prepared) {
-        preparedBatches.delete(preparedKey);
-        preparedBatches.set(preparedKey, prepared);
-      }
-      // The bake adds every clip part the model lacks as an empty joint at the origin; the locomotion rig expects them.
-      for (const name of prepared.clip.parts)
-        if (!model.getObjectByName(name)) {
-          const joint = model.clone(false);
-          joint.name = name;
-          joint.position.set(0, 0, 0);
-          model.add(joint);
-        }
-      model.updateMatrixWorld(true);
-      baked = { ...prepared, texture: atlas, geometry: cloneBatchGeometry(prepared.geometry), shirtColor: prepared.shirtColor?.clone() };
-      if (prepared.corpse && !this.corpseGeometry.has(key)) this.corpseGeometry.set(key, cloneBatchGeometry(prepared.corpse));
-      if (prepared.corpseClip && !this.corpseClips.has(key)) this.corpseClips.set(key, prepared.corpseClip);
-    } else {
-      // The finished geometry is cached below (preparedBatches), so the raw bake is not kept a second time.
-      const args = [
-        model,
-        this.registry.definition(asset).animatedNodes,
-        role === 'crawler',
-        alphaLooks['inf.alpha'].includes(asset) ? alphaCrowdClips : undefined,
-        undefined,
-        true,
-        textured,
-      ] as const;
-      const bakeStarted = performance.now();
-      const shipped = delivered ?? (await prebuilt);
-      baked = shipped
-        ? { ...shipped, texture: atlas }
-        : crowd.yieldingBakes
-          ? await bakeInfectedAsync(() => loadGate.wait(), ...args)
-          : bakeInfected(...args);
-      for (const name of baked.clip.parts)
-        if (!model.getObjectByName(name)) {
-          const joint = model.clone(false);
-          joint.name = name;
-          joint.position.set(0, 0, 0);
-          model.add(joint);
-        }
-      loadMeasure(`bake:${asset}:${lod}`, bakeStarted);
-      if (this.disposed) {
-        baked.geometry.dispose();
-        return;
-      }
-      // Alphas fall onto their faces (live and frozen share the clip).
-      repairDeathPoses(baked.clip, baked.geometry, { prone: alpha });
-      if (crowd.yieldingBakes) {
-        await loadGate.wait();
-        if (this.disposed) {
-          baked.geometry.dispose();
-          return;
-        }
-      }
-      // Weld identical vertices before instanced attributes are attached, retaining
-      // the authored indices through the bake: same triangles and vertex values.
-      if (!shipped) {
-        deinterleaveGeometry(baked.geometry);
-        const indexed = mergeCrowdVertices(baked.geometry);
-        baked.geometry.dispose();
-        baked.geometry = indexed;
-      }
-      if (crowd.yieldingBakes) {
-        await loadGate.wait();
-        if (this.disposed) {
-          baked.geometry.dispose();
-          return;
-        }
-      }
-      if (lod === corpseLod) {
-        if (atlas && human) {
-          // The authored textured tier already meets its budget. Keep its UV
-          // surface for both live actors and frozen permanent bodies.
-          const corpse = baked.geometry.clone();
-          packCrowdParts(corpse);
-          corpse.userData.crowdLod = lod;
-          corpse.userData.corpseSource = this.registry.definition(asset).lods?.lod2 ?? this.registry.definition(asset).glb;
-          this.corpseGeometry.set(key, corpse);
-          createdCorpse = corpse;
-        } else {
-          const intactSource = role === 'dog' || role === 'firefighter';
-          if (intactSource || alpha) {
-            // Dogs, industrial firefighters and Alphas retain their intact skinned LOD0.
-            const cachedBody = await loadSkinnedCrowdBake(asset, 'lod0');
-            const bodyModel = cachedBody ? undefined : ((await this.registry.loadAsset(asset, 'lod0', def.decay)) as Group);
-            if (this.disposed) {
-              baked.geometry.dispose();
-              return;
-            }
-            // LOD0 and LOD2 can finish in either order. Both must retain the same
-            // intact source, including when a distant victim settles before a hero draw.
-            const existing = alpha ? this.corpseGeometry.get(key) : undefined;
-            if (existing) {
-              createdCorpse = existing;
-              corpseClip = this.corpseClips.get(key);
-            } else {
-              const body =
-                cachedBody ??
-                bakeInfected(bodyModel!, this.registry.definition(asset).animatedNodes, false, undefined, undefined, true, textured);
-              repairDeathPoses(body.clip, body.geometry, { prone: alpha });
-              if (!cachedBody) deinterleaveGeometry(body.geometry);
-              const corpse = cachedBody ? body.geometry : mergeCrowdVertices(body.geometry);
-              if (!cachedBody) body.geometry.dispose();
-              if (this.disposed) {
-                corpse.dispose();
-                baked.geometry.dispose();
-                return;
-              }
-              corpse.userData.crowdLod = lod;
-              corpse.userData.corpseSource = this.registry.definition(asset).glb;
-              corpseClip = body.clip;
-              this.corpseClips.set(key, corpseClip);
-              packCrowdParts(corpse);
-              if (human) markCrowdAppearance(corpse);
-              this.corpseGeometry.set(key, corpse);
-              createdCorpse = corpse;
-            }
-          }
-          if (this.disposed) {
-            baked.geometry.dispose();
-            return;
-          }
-          if (!alpha && !intactSource) {
-            const corpse = baked.geometry.clone();
-            if (this.disposed) {
-              corpse.dispose();
-              baked.geometry.dispose();
-              return;
-            }
-            packCrowdParts(corpse);
-            if (human) markCrowdAppearance(corpse);
-            this.corpseGeometry.set(key, corpse);
-            createdCorpse = corpse;
-          }
-        }
-      }
-      if (alpha && lod === 'lod0') {
-        if (!this.corpseGeometry.has(key)) {
-          const corpse = baked.geometry.clone();
-          packCrowdParts(corpse);
-          if (human) markCrowdAppearance(corpse);
-          corpse.userData.corpseSource = this.registry.definition(asset).glb;
-          this.corpseGeometry.set(key, corpse);
-          this.corpseClips.set(key, baked.clip);
-        }
-        createdCorpse = this.corpseGeometry.get(key)!;
-        corpseClip = this.corpseClips.get(key);
-      }
-      if (crowd.yieldingBakes) {
-        await loadGate.wait();
-        if (this.disposed) {
-          baked.geometry.dispose();
-          return;
-        }
-      }
-      packCrowdParts(baked.geometry);
-      if (human) markCrowdAppearance(baked.geometry);
-      compactCrowdGeometry(baked.geometry);
-      if (createdCorpse) compactCrowdGeometry(createdCorpse);
-      if (preparedKey) {
-        preparedBatches.set(preparedKey, {
-          ...baked,
-          texture: undefined,
-          geometry: cloneBatchGeometry(baked.geometry),
-          shirtColor: baked.shirtColor?.clone(),
-          corpse: createdCorpse ? cloneBatchGeometry(createdCorpse) : null,
-          corpseClip,
-        });
-        if (preparedBatches.size > preparedBatchLimit) {
-          const oldest = preparedBatches.keys().next().value!;
-          const old = preparedBatches.get(oldest)!;
-          old.geometry.dispose();
-          old.corpse?.dispose();
-          preparedBatches.delete(oldest);
-        }
-      }
-    }
+    const baked = prepared ? this.reusePrepared(look, prepared, preparedKey) : await this.bakeBatch(look, preparedKey, delivered, prebuilt);
+    if (!baked) return;
     baked.geometry.userData.crowdLod = lod;
+    const { locomotion, probe } = this.batchLocomotion(model, baked, lod, asset);
+    if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin')) throw new Error(`${asset} is missing the v2 skinned crowd contract`);
+    this.accessories?.registerSkull(asset, baked.geometry);
+    const poses = new CrowdPosePalette(baked.clip, capacity, undefined, this.epoch),
+      texture = poses.texture;
+    const spec = this.batchSurface(look, baked, poses);
+    const { tint, state } = spec;
+    const { material, sharedSkin } = this.batchMaterial(look, spec, baked, poses);
+    const mesh = this.batchMesh(look, spec, baked, poses, material, sharedSkin);
+    Object.defineProperty(mesh, 'isInstancedMesh', { value: false, writable: true });
+    mesh.userData.staticInstanceAttributes = true;
+    mesh.userData.staticInstancePosition = material.positionNode;
+    mesh.onAfterRender = () => probe.draw();
+    this.batches.set(`${key}:${lod}`, {
+      animal: !!model.getObjectByName('legFL'),
+      locomotion,
+      probe,
+      poses,
+      lod,
+      role: key,
+      mesh,
+      state,
+      tint,
+      shirt: baked.shirtColor ?? new Color(1, 1, 1),
+      strideScale: baked.strideScale,
+      windup: def.windup,
+      asset,
+      texture,
+      count: 0,
+    });
+    // Encounter models can be demanded before the background stream starts.
+    // The owner skips these calls until the initial scene is prepared.
+    if (this.streaming || crowd.warmBeforeStreaming) await this.warmBatch?.(mesh);
+    if (this.disposed) return;
+    this.add(mesh);
+    await this.prepareCorpsePages(look, baked, mesh, material);
+  }
+  /** The batch's foot locomotion and its figure probe (animal soles for quadrupeds and the Mega). */
+  private batchLocomotion(model: Group, baked: BakedBatch, lod: CrowdLod, asset: string) {
     const locomotion = new CrowdLocomotion(model, baked.clip, this.footwork);
     const probe = new CrowdFigureProbe();
     probe.lod = lod;
@@ -757,11 +635,234 @@ export class CrowdView extends Group {
       alphaLooks['inf.mega-alpha'].includes(asset)
     )
       probe.animal(model);
-    if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin')) throw new Error(`${asset} is missing the v2 skinned crowd contract`);
-    this.accessories?.registerSkull(asset, baked.geometry);
-    const poses = new CrowdPosePalette(baked.clip, capacity, undefined, this.epoch),
-      texture = poses.texture;
-    const zooSurface = crowd.zooAnimals && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
+    return { locomotion, probe };
+  }
+  /** A prepared CPU batch from an earlier level: refresh its cache slot, add the clip joints and clone its geometry. */
+  private reusePrepared(look: BatchLook, prepared: PreparedBatch, preparedKey: string): BakedBatch {
+    const { key, atlas, model } = look;
+    if (preparedBatches.get(preparedKey) === prepared) {
+      preparedBatches.delete(preparedKey);
+      preparedBatches.set(preparedKey, prepared);
+    }
+    // The bake adds every clip part the model lacks as an empty joint at the origin; the locomotion rig expects them.
+    for (const name of prepared.clip.parts)
+      if (!model.getObjectByName(name)) {
+        const joint = model.clone(false);
+        joint.name = name;
+        joint.position.set(0, 0, 0);
+        model.add(joint);
+      }
+    model.updateMatrixWorld(true);
+    const baked = {
+      ...prepared,
+      texture: atlas,
+      geometry: cloneBatchGeometry(prepared.geometry),
+      shirtColor: prepared.shirtColor?.clone(),
+    };
+    if (prepared.corpse && !this.corpseGeometry.has(key)) this.corpseGeometry.set(key, cloneBatchGeometry(prepared.corpse));
+    if (prepared.corpseClip && !this.corpseClips.has(key)) this.corpseClips.set(key, prepared.corpseClip);
+    return baked;
+  }
+  /** Bake (or take the shipped bake of) the batch geometry: weld, corpse source, part packing and appearance marks.
+   * Null once the view is disposed. */
+  private async bakeBatch(
+    look: BatchLook,
+    preparedKey: string,
+    delivered: BakedBatch | undefined,
+    prebuilt: Promise<BakedBatch | undefined> | undefined,
+  ): Promise<BakedBatch | null> {
+    const { lod, key, role, asset, crowd, atlas, human, alpha, textured, corpseLod, model } = look;
+    // The finished geometry is cached below (preparedBatches), so the raw bake is not kept a second time.
+    const args = [
+      model,
+      this.registry.definition(asset).animatedNodes,
+      role === 'crawler',
+      alphaLooks['inf.alpha'].includes(asset) ? alphaCrowdClips : undefined,
+      undefined,
+      true,
+      textured,
+    ] as const;
+    const bakeStarted = performance.now();
+    const shipped = delivered ?? (await prebuilt);
+    const baked = shipped
+      ? { ...shipped, texture: atlas }
+      : crowd.yieldingBakes
+        ? await bakeInfectedAsync(() => loadGate.wait(), ...args)
+        : bakeInfected(...args);
+    for (const name of baked.clip.parts)
+      if (!model.getObjectByName(name)) {
+        const joint = model.clone(false);
+        joint.name = name;
+        joint.position.set(0, 0, 0);
+        model.add(joint);
+      }
+    loadMeasure(`bake:${asset}:${lod}`, bakeStarted);
+    if (this.disposed) {
+      baked.geometry.dispose();
+      return null;
+    }
+    // Alphas fall onto their faces (live and frozen share the clip).
+    repairDeathPoses(baked.clip, baked.geometry, { prone: alpha });
+    if (crowd.yieldingBakes) {
+      await loadGate.wait();
+      if (this.disposed) {
+        baked.geometry.dispose();
+        return null;
+      }
+    }
+    // Weld identical vertices before instanced attributes are attached, retaining
+    // the authored indices through the bake: same triangles and vertex values.
+    if (!shipped) {
+      deinterleaveGeometry(baked.geometry);
+      const indexed = mergeCrowdVertices(baked.geometry);
+      baked.geometry.dispose();
+      baked.geometry = indexed;
+    }
+    if (crowd.yieldingBakes) {
+      await loadGate.wait();
+      if (this.disposed) {
+        baked.geometry.dispose();
+        return null;
+      }
+    }
+    let createdCorpse: BufferGeometry | null = null,
+      corpseClip: BakedBatch['clip'] | undefined;
+    if (lod === corpseLod) {
+      const corpse = await this.bakeCorpse(look, baked);
+      if (!corpse) return null;
+      ({ createdCorpse, corpseClip } = corpse);
+    }
+    if (alpha && lod === 'lod0') {
+      if (!this.corpseGeometry.has(key)) {
+        const corpse = baked.geometry.clone();
+        packCrowdParts(corpse);
+        if (human) markCrowdAppearance(corpse);
+        corpse.userData.corpseSource = this.registry.definition(asset).glb;
+        this.corpseGeometry.set(key, corpse);
+        this.corpseClips.set(key, baked.clip);
+      }
+      createdCorpse = this.corpseGeometry.get(key)!;
+      corpseClip = this.corpseClips.get(key);
+    }
+    if (crowd.yieldingBakes) {
+      await loadGate.wait();
+      if (this.disposed) {
+        baked.geometry.dispose();
+        return null;
+      }
+    }
+    packCrowdParts(baked.geometry);
+    if (human) markCrowdAppearance(baked.geometry);
+    compactCrowdGeometry(baked.geometry);
+    if (createdCorpse) compactCrowdGeometry(createdCorpse);
+    if (preparedKey) this.cachePrepared(preparedKey, baked, createdCorpse, corpseClip);
+    return baked;
+  }
+  /** The permanent corpse source of the far tier: the textured body itself, the intact LOD0 of dogs, firefighters and
+   * Alphas, or a clone of the baked body. Null once the view is disposed. */
+  private async bakeCorpse(
+    look: BatchLook,
+    baked: BakedBatch,
+  ): Promise<{ createdCorpse: BufferGeometry | null; corpseClip: BakedBatch['clip'] | undefined } | null> {
+    let createdCorpse: BufferGeometry | null = null,
+      corpseClip: BakedBatch['clip'] | undefined;
+    const { def, lod, key, role, asset, atlas, human, alpha, textured } = look;
+    if (atlas && human) {
+      // The authored textured tier already meets its budget. Keep its UV
+      // surface for both live actors and frozen permanent bodies.
+      const corpse = baked.geometry.clone();
+      packCrowdParts(corpse);
+      corpse.userData.crowdLod = lod;
+      corpse.userData.corpseSource = this.registry.definition(asset).lods?.lod2 ?? this.registry.definition(asset).glb;
+      this.corpseGeometry.set(key, corpse);
+      createdCorpse = corpse;
+    } else {
+      const intactSource = role === 'dog' || role === 'firefighter';
+      if (intactSource || alpha) {
+        // Dogs, industrial firefighters and Alphas retain their intact skinned LOD0.
+        const cachedBody = await loadSkinnedCrowdBake(asset, 'lod0');
+        const bodyModel = cachedBody ? undefined : ((await this.registry.loadAsset(asset, 'lod0', def.decay)) as Group);
+        if (this.disposed) {
+          baked.geometry.dispose();
+          return null;
+        }
+        // LOD0 and LOD2 can finish in either order. Both must retain the same
+        // intact source, including when a distant victim settles before a hero draw.
+        const existing = alpha ? this.corpseGeometry.get(key) : undefined;
+        if (existing) {
+          createdCorpse = existing;
+          corpseClip = this.corpseClips.get(key);
+        } else {
+          const body =
+            cachedBody ??
+            bakeInfected(bodyModel!, this.registry.definition(asset).animatedNodes, false, undefined, undefined, true, textured);
+          repairDeathPoses(body.clip, body.geometry, { prone: alpha });
+          if (!cachedBody) deinterleaveGeometry(body.geometry);
+          const corpse = cachedBody ? body.geometry : mergeCrowdVertices(body.geometry);
+          if (!cachedBody) body.geometry.dispose();
+          if (this.disposed) {
+            corpse.dispose();
+            baked.geometry.dispose();
+            return null;
+          }
+          corpse.userData.crowdLod = lod;
+          corpse.userData.corpseSource = this.registry.definition(asset).glb;
+          corpseClip = body.clip;
+          this.corpseClips.set(key, corpseClip);
+          packCrowdParts(corpse);
+          if (human) markCrowdAppearance(corpse);
+          this.corpseGeometry.set(key, corpse);
+          createdCorpse = corpse;
+        }
+      }
+      if (this.disposed) {
+        baked.geometry.dispose();
+        return null;
+      }
+      if (!alpha && !intactSource) {
+        const corpse = baked.geometry.clone();
+        if (this.disposed) {
+          corpse.dispose();
+          baked.geometry.dispose();
+          return null;
+        }
+        packCrowdParts(corpse);
+        if (human) markCrowdAppearance(corpse);
+        this.corpseGeometry.set(key, corpse);
+        createdCorpse = corpse;
+      }
+    }
+    return { createdCorpse, corpseClip };
+  }
+  /** Keep the finished CPU batch (and its corpse) for the next level that loads the same model, LOD and tier. */
+  private cachePrepared(
+    preparedKey: string,
+    baked: BakedBatch,
+    createdCorpse: BufferGeometry | null,
+    corpseClip: BakedBatch['clip'] | undefined,
+  ): void {
+    preparedBatches.set(preparedKey, {
+      ...baked,
+      texture: undefined,
+      geometry: cloneBatchGeometry(baked.geometry),
+      shirtColor: baked.shirtColor?.clone(),
+      corpse: createdCorpse ? cloneBatchGeometry(createdCorpse) : null,
+      corpseClip,
+    });
+    if (preparedBatches.size > preparedBatchLimit) {
+      const oldest = preparedBatches.keys().next().value!;
+      const old = preparedBatches.get(oldest)!;
+      old.geometry.dispose();
+      old.corpse?.dispose();
+      preparedBatches.delete(oldest);
+    }
+  }
+  /** The batch's instance attributes (`_state`, `_variant`, the dog coat) and the inputs of its surface graph, with the
+   * key under which looks share that graph. */
+  private batchSurface(look: BatchLook, baked: BakedBatch, poses: CrowdPosePalette) {
+    const texture = poses.texture;
+    const { def, lod, asset, crowd, healthy, human, alpha, regularAlpha, capacity, infectedAtlas } = look;
+    const zooSurface = crowd.animalCast && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
     const sharedPose = baked.texture ? (zooSurface ? crowdTextureForDraw(poseTexture(texture), true) : poseTexture(texture)) : undefined;
     const instanceData = new InstancedInterleavedBuffer(new Float32Array(capacity * 8), 8, 1).setUsage(StreamDrawUsage);
     const tint = new InterleavedBufferAttribute(instanceData, 4, 4);
@@ -806,252 +907,323 @@ export class CrowdView extends Group {
       sharedSurface && baked.texture
         ? `${rigKey}:${zooSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}${crowd.nightFillKey ? `:${nightFill}` : ''}`
         : undefined;
+    return {
+      zooSurface,
+      sharedPose,
+      tint,
+      state,
+      feedbackState,
+      parts,
+      variant,
+      opacity,
+      inlineAccessories,
+      figureMask,
+      shadowReceiver,
+      dogPalette,
+      sharedAlpha,
+      everyLodAlpha,
+      materialKey,
+    };
+  }
+  /** The batch material: the shared graph of its key, or a new one (albedo, glow, shading, coverage, skinning). */
+  private batchMaterial(look: BatchLook, spec: BatchSurface, baked: BakedBatch, poses: CrowdPosePalette) {
+    const { materialKey, sharedPose } = spec;
     let sharedSkin = materialKey ? this.sharedSkinMaterials.get(materialKey) : undefined;
     let material = sharedSkin?.material,
       surfaceAtlas = sharedSkin?.atlas;
     if (!material) {
-      const paletteColor = textured
-        ? parts.y
-            .equal(-4)
-            .or(parts.y.equal(-5))
-            .or(parts.y.lessThanEqual(-10))
-            .select(crowdAppearanceColor(true), attribute('color', 'vec3'))
-        : dogPalette
-          ? variant.x.mod(2).greaterThan(0.5).select(attribute('_dogCream', 'vec3'), attribute('color', 'vec3'))
-          : human
-            ? crowdAppearanceColor(true)
-            : attribute('color', 'vec3');
-      const atlasUV = attribute('uv', 'vec2');
-      const sourceAtlas =
-        atlas && !infectedAtlas
-          ? zooSurface
-            ? crowdTextureForDraw(sampleTexture(atlas, atlasUV))
-            : sampleTexture(atlas, atlasUV)
-          : undefined;
-      const sourceColor = sourceAtlas
-        ? paletteColor.mul(
-            mix(vec3(1), sourceAtlas.rgb, parts.y.equal(-4).or(parts.y.equal(-5)).or(parts.y.lessThanEqual(-10)).select(0, 1)),
-          )
-        : paletteColor;
-      // Keep the infected eye swatch out of the lit albedo. A bounded red
-      // emitter avoids the pink centres from luminance-normalized swatches.
-      // Read channels off the vec4 sample, never off its .rgb view: Tint (Dawn/Metal) fails to
-      // lower a chained swizzle (`sample.xyz.x`) and the whole pipeline is dropped (hotfix-16).
-      const texelSample = infectedAtlas && baked.texture ? sampleTexture(baked.texture, uv()) : undefined;
-      surfaceAtlas = texelSample ?? sourceAtlas;
-      const region = texelSample ? crowdRegionOf(texelSample, uv()) : undefined;
-      const texel = texelSample ? crowdRegionTint(texelSample.rgb, region!, true) : undefined;
-      const capSurface = parts.w.greaterThanEqual(1024);
-      const painted = texel
-        ? mix(
-            sourceColor,
-            texel.pow(0.85).mul(mix(vec3(1), sourceColor, 0.08)),
-            parts.y.equal(-4).or(parts.y.equal(-5)).or(parts.y.lessThanEqual(-10)).select(0, parts.w.mod(128).lessThan(8).select(1, 0)),
-          )
-        : sourceColor;
-      const sick = vec3(luminance(painted)).mul(vec3(0.62, 0.75, 0.51));
-      const surface = asset.startsWith('npc.')
-        ? mix(
-            painted,
-            sick,
-            texelSample
-              ? parts.y
-                  .equal(-11)
-                  .select(
-                    1,
-                    crowdRegionSkin(region!, () => paintedSkinMask(texelSample)),
-                  )
-                  .mul(0.85)
-              : parts.y.equal(-1).select(0.85, 0),
-          )
-        : painted;
-      // The approved atlas has bright orange/red eye paint. Restrict the mask to the head,
-      // so the red tie and blood never emit. White teeth and pale skin fail the saturation gate.
-      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), surface);
-      const eyeDisc = parts.z.greaterThan(1.5);
-      const eyeRadius = uv().sub(0.5).mul(2).length();
-      const eye = texelSample
-        ? eyeDisc
-            .or(
-              texelSample.r
-                .greaterThan(0.5)
-                .and(texelSample.g.lessThan(texelSample.r.mul(0.65)))
-                .and(texelSample.b.lessThan(0.2))
-                .and(parts.z.greaterThan(0.5)),
-            )
-            .select(1, 0)
-        : healthy
-          ? parts.z.min(1).mul(feedbackState.z)
-          : parts.z.min(1);
-      const animal = asset.replace(/^inf\./, '').replace(/^infected\./, '');
-      // The baked colours retain their blue-grey/white identity under the game's
-      // cool key: trade some directional light for a small neutral cloth bounce.
-      const authoredBase = healthy
-        ? mix(albedo, vec3(0.26, 0.3, 0.22), feedbackState.z.mul(0.4))
-        : mix(infectedAtlas ? albedo.mul(0.65) : albedo, vec3(0), eye);
-      // The gorilla's authored atlas is green-grey. Restore a dark, warm-neutral fur read
-      // under zoo moonlight while retaining its local value changes and shadows.
-      // Keep red wound pixels saturated so exposed tissue reads at game zoom.
-      const base =
-        zooBoss && animal === 'gorilla'
-          ? mix(
-              authoredBase,
-              vec3(luminance(authoredBase)).mul(vec3(0.72, 0.68, 0.61)),
-              albedo.r
-                .greaterThan(albedo.g.mul(1.5))
-                .and(albedo.r.greaterThan(albedo.b.mul(1.5)))
-                .select(0, 0.88),
-            )
-          : authoredBase;
-      const emission = healthy
-        ? attribute('color', 'vec3')
-            .div(luminance(attribute('color', 'vec3')).max(0.25))
-            .mul(1.2)
-        : infectedAtlas
-          ? vec3(1, 0.04373, 0.02843)
-              .mul(eyeDisc.select(eyeRadius.smoothstep(1, 0.15).mul(3).add(3), 3))
-              .mul(regularAlpha ? 2 : 1)
-          : vec3(3, 0.25, 0.22).mul(zooBoss ? 2 : 1);
-      // Alpha eyes burn twice as bright as an ordinary infected's (night-readable 'this one is tough' cue).
-      // alpha-white: the hit flash brightens the figure's own colours (glow ~ albedo x strength, about x2 on a
-      // night-lit body at the 0.45 peak), easing off on pale swatches (bone, teeth) so they do not clip to white.
-      // A flat white add (0.45 on every channel, then bloom) turned the dark Alpha into a grey-white mass; any
-      // white constant still dominates its near-black albedo.
-      // Alphas have authored bruised skin and dark outfits. The ordinary crowd's
-      // additive atlas/figure fills washed those swatches pale lavender at night.
-      // Zoo animal bosses (tan lion/lioness, pink flamingo) read grey-blue at night: lift their own hue as a
-      // luminance-normalised fill so the coat colour survives the cool key at zoom 1.5.
-      // Keep a luminance-normalised coat hue; the material key preserves each species
-      // when its night fill and fur response differ.
-      const coatLum = luminance(albedo).max(0.2);
-      const animalHue = mix(vec3(luminance(albedo)), albedo, 1.5)
-        .max(0)
-        .div(coatLum);
-      // Keep species identity without washing out the coat's directional shading. Dark gorillas
-      // need no flat bounce; the zebra's white stripes already read under moonlight, while the
-      // tan cats retain a smaller hue-preserving lift for low quality's simpler lighting.
-      const animalFill = animal === 'lion' || animal === 'lioness' ? 0.1 : animal === 'zebra' ? 0.025 : animal === 'gorilla' ? 0.015 : 0.12;
-      const atlasFill = zooBoss
-        ? animalHue.mul(animalFill).mul(eye.oneMinus())
-        : /^healthy\.(lion|lioness|gorilla|elephant|zebra|flamingo|monkey)$/.test(def.id)
-          ? animalHue.mul(0.12)
-          : infectedAtlas
-            ? albedo.mul(regularAlpha ? 0.04 : 0.18).mul(eye.oneMinus())
-            : vec3(0);
-      // Flash 0..1 is the ordinary hit pulse; 1..2 marks an arena boss hit: a plain additive warm-white lift, since the
-      // base*(1-base) pulse above is nearly invisible on dark animal coats.
-      const flashValue = feedbackState.w.mod(2),
-        bossFlash = flashValue.sub(1).max(0);
-      const charred = variant.x.greaterThanEqual(1024);
-      const glow = emission
-        .mul(eye)
-        .add(atlasFill)
-        .add(
-          flashValue
-            .lessThan(1)
-            .select(flashValue, 0)
-            .mul(base.mul(base.oneMinus().mul(1.1)))
-            .add(vec3(0.6, 0.54, 0.48).mul(bossFlash))
-            .mul(figureMask ?? 1),
-        )
-        .mul(charred.select(0, 1));
-      const charredBase = charred.select(vec3(0.025, 0.023, 0.019), base);
-      material =
-        this.shading?.shaded(
-          charredBase,
-          glow,
-          undefined,
-          undefined,
-          undefined,
-          healthy ? undefined : eye.mul(charred.select(0, 1)),
-          figureMask,
-          shadowReceiver,
-          healthy ? undefined : float(1),
-        ) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
-      // E25 night readability: crowd silhouettes take the preset's moonlit rim.
-      livingStencil(material);
-      // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
-      // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
-      if (material instanceof PaletteMaterial) {
-        const nightHeavy = ['inf.brute', 'inf.butcher', 'inf.bloated', 'inf.screamer', 'inf.armored-football'].includes(asset);
-        material.animalNightRead.value = zooBoss ? 1 : 0;
-        material.figureRim.value = zooBoss ? 2 : regularAlpha ? 0.7 : 0.25;
-        material.figureFillNeutral.value = zooBoss || (human && !healthy && !regularAlpha) ? 1 : 0;
-        material.figureFill.value = zooBoss
-          ? 0.08
-          : regularAlpha || asset === 'inf.armored-football'
-            ? 0.25
-            : nightHeavy
-              ? 0.55
-              : human && !healthy
-                ? 0.25
-                : 1;
-      }
-      // The Alpha-sized Mega retains its silhouette at contact, like a regular Alpha.
-      // Instances cannot be sorted independently in the transparent render list.
-      // A shared 4x4 screen-door threshold keeps every surface of a corpse at
-      // a pixel together, unlike a 3D hash that exposes its deeper body parts.
-      // Living actors keep every pixel; discarded pixels never write depth.
-      const pixel = screenCoordinate.xy.floor();
-      const bayer2 = (p: typeof pixel) => p.x.mod(2).mul(2).add(p.y.mod(2).mul(3)).mod(4);
-      const threshold = bayer2(pixel)
-        .mul(4)
-        .add(bayer2(pixel.div(2).floor()))
-        .add(0.5)
-        .div(16);
-      // Fire deaths lose irregular model-space chunks as they sink. The
-      // ordinary fade keeps its stable screen-door coverage.
-      const cell = positionGeometry.mul(5).floor();
-      const crumbleThreshold = cell.x.mul(12.9898).add(cell.y.mul(78.233)).add(cell.z.mul(37.719)).sin().mul(43758.5453).fract();
-      const coverage = opacity.greaterThan(charred.select(crumbleThreshold, threshold));
-      const livingMask = inlineAccessories ? coverage.and(frontFacing.or(parts.w.mod(128).lessThan(8))) : coverage;
-      material.maskNode = livingMask;
-      if (baked.texture) {
-        const discMask = eyeDisc
-          .not()
-          .or(eyeRadius.lessThanEqual(1).and(healthy ? feedbackState.z.greaterThan(0.01) : float(1).greaterThan(0)));
-        material.userData.frozenSurfaceMask = discMask;
-        material.maskNode = livingMask.and(discMask);
-      }
-      material.depthTest = material.depthWrite = true;
-      material.side = baked.doubleSided ? DoubleSide : FrontSide;
-      const outgoing = variant.w.div(2).floor(),
-        weight = variant.w.mod(2);
-      // Bind rows depend on clip length/capacity, not shader structure. Zoo
-      // draws select their own row through the same object update as textures.
-      const bindRow = zooSurface
-        ? uniform(poses.bindRow).onObjectUpdate(
-            ({ object }) => crowdSurfaceBindings.get((object as Mesh).geometry)?.bindRow ?? poses.bindRow,
-          )
-        : poses.bindRow;
-      const matrix: TslNode<'mat4'> = skinnedCrowdMatrix(sharedPose ?? texture, parts.x, feedbackState.x, outgoing, weight, bindRow);
-      const column = (offset: number) => attribute(`_crowd${offset / 4}`, 'vec4');
-      const instance = mat4(column(0), column(4), column(8), column(12));
-      material.positionNode = instance.mul(matrix.mul(vec4(positionGeometry, 1))).xyz;
-      {
-        const cut = uint(feedbackState.z).bitOr(uint(feedbackState.y.greaterThan(0.5).select(4, 0)));
-        const triangle = varying(uint(attribute('_skin', 'vec4').w.floor()), 'crowdTriangleCut');
-        const capIndex = parts.w.round().sub(1024);
-        const capBit = uint(
-          capIndex
-            .equal(0)
-            .select(
-              16,
-              capIndex.equal(1).select(1, capIndex.equal(2).select(2, capIndex.equal(5).select(4, capIndex.equal(6).select(8, 0)))),
-            ),
-        );
-        const retained = capSurface.select(capBit.bitAnd(cut).notEqual(0), triangle.bitAnd(cut).equal(0));
-        material.maskNode = (material.maskNode as TslNode<'bool'>).and(retained).and(crowdHeadwearVisibility().greaterThan(0.5));
-      }
-      // Skinned bodies: the joint ids and weights vary inside a seam triangle. Evaluate the normal per vertex (a fragment-stage
-      // normalNode would interpolate packed joint ids into unrelated or out-of-range atlas rows: NaN normals, black bloom blocks).
-      const normal = instance.mul(matrix.mul(vec4(normalGeometry, 0))).xyz.transformDirection(cameraViewMatrix);
-      material.normalNode = skinnedWoundNormal(varying(normal, 'skinnedCrowdNormal'));
+      const color = this.surfaceColor(look, spec, baked);
+      surfaceAtlas = color.surfaceAtlas;
+      const glow = this.surfaceGlow(look, spec, color);
+      material = this.surfaceMaterial(look, spec, color, glow);
+      this.surfaceMask(material, spec, baked, glow, color, look.healthy);
+      this.surfaceSkinning(material, spec, poses, color);
       if (materialKey && sharedPose && surfaceAtlas) {
         sharedSkin = { material, pose: sharedPose, atlas: surfaceAtlas };
         this.sharedSkinMaterials.set(materialKey, sharedSkin);
       }
     }
+    return { material, sharedSkin };
+  }
+  /** The surface albedo: palette and atlas colours, the sick NPC skin, the eye mask and the gorilla's fur. */
+  private surfaceColor(look: BatchLook, spec: BatchSurface, baked: BakedBatch) {
+    const { asset, atlas, healthy, human, zooBoss, textured, infectedAtlas } = look;
+    const { zooSurface, feedbackState, parts, variant, dogPalette } = spec;
+    const paletteColor = textured
+      ? parts.y
+          .equal(-4)
+          .or(parts.y.equal(-5))
+          .or(parts.y.lessThanEqual(-10))
+          .select(crowdAppearanceColor(true), attribute('color', 'vec3'))
+      : dogPalette
+        ? variant.x.mod(2).greaterThan(0.5).select(attribute('_dogCream', 'vec3'), attribute('color', 'vec3'))
+        : human
+          ? crowdAppearanceColor(true)
+          : attribute('color', 'vec3');
+    const atlasUV = attribute('uv', 'vec2');
+    const sourceAtlas =
+      atlas && !infectedAtlas
+        ? zooSurface
+          ? crowdTextureForDraw(sampleTexture(atlas, atlasUV))
+          : sampleTexture(atlas, atlasUV)
+        : undefined;
+    const sourceColor = sourceAtlas
+      ? paletteColor.mul(mix(vec3(1), sourceAtlas.rgb, parts.y.equal(-4).or(parts.y.equal(-5)).or(parts.y.lessThanEqual(-10)).select(0, 1)))
+      : paletteColor;
+    // Keep the infected eye swatch out of the lit albedo. A bounded red
+    // emitter avoids the pink centres from luminance-normalized swatches.
+    // Read channels off the vec4 sample, never off its .rgb view: Tint (Dawn/Metal) fails to
+    // lower a chained swizzle (`sample.xyz.x`) and the whole pipeline is dropped (hotfix-16).
+    const texelSample = infectedAtlas && baked.texture ? sampleTexture(baked.texture, uv()) : undefined;
+    const surfaceAtlas = texelSample ?? sourceAtlas;
+    const region = texelSample ? crowdRegionOf(texelSample, uv()) : undefined;
+    const texel = texelSample ? crowdRegionTint(texelSample.rgb, region!, true) : undefined;
+    const capSurface = parts.w.greaterThanEqual(1024);
+    const painted = texel
+      ? mix(
+          sourceColor,
+          texel.pow(0.85).mul(mix(vec3(1), sourceColor, 0.08)),
+          parts.y.equal(-4).or(parts.y.equal(-5)).or(parts.y.lessThanEqual(-10)).select(0, parts.w.mod(128).lessThan(8).select(1, 0)),
+        )
+      : sourceColor;
+    const sick = vec3(luminance(painted)).mul(vec3(0.62, 0.75, 0.51));
+    const surface = asset.startsWith('npc.')
+      ? mix(
+          painted,
+          sick,
+          texelSample
+            ? parts.y
+                .equal(-11)
+                .select(
+                  1,
+                  crowdRegionSkin(region!, () => paintedSkinMask(texelSample)),
+                )
+                .mul(0.85)
+            : parts.y.equal(-1).select(0.85, 0),
+        )
+      : painted;
+    // The approved atlas has bright orange/red eye paint. Restrict the mask to the head,
+    // so the red tie and blood never emit. White teeth and pale skin fail the saturation gate.
+    const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), surface);
+    const eyeDisc = parts.z.greaterThan(1.5);
+    const eyeRadius = uv().sub(0.5).mul(2).length();
+    const eye = texelSample
+      ? eyeDisc
+          .or(
+            texelSample.r
+              .greaterThan(0.5)
+              .and(texelSample.g.lessThan(texelSample.r.mul(0.65)))
+              .and(texelSample.b.lessThan(0.2))
+              .and(parts.z.greaterThan(0.5)),
+          )
+          .select(1, 0)
+      : healthy
+        ? parts.z.min(1).mul(feedbackState.z)
+        : parts.z.min(1);
+    const animal = asset.replace(/^inf\./, '').replace(/^infected\./, '');
+    // The baked colours retain their blue-grey/white identity under the game's
+    // cool key: trade some directional light for a small neutral cloth bounce.
+    const authoredBase = healthy
+      ? mix(albedo, vec3(0.26, 0.3, 0.22), feedbackState.z.mul(0.4))
+      : mix(infectedAtlas ? albedo.mul(0.65) : albedo, vec3(0), eye);
+    // The gorilla's authored atlas is green-grey. Restore a dark, warm-neutral fur read
+    // under zoo moonlight while retaining its local value changes and shadows.
+    // Keep red wound pixels saturated so exposed tissue reads at game zoom.
+    const base =
+      zooBoss && animal === 'gorilla'
+        ? mix(
+            authoredBase,
+            vec3(luminance(authoredBase)).mul(vec3(0.72, 0.68, 0.61)),
+            albedo.r
+              .greaterThan(albedo.g.mul(1.5))
+              .and(albedo.r.greaterThan(albedo.b.mul(1.5)))
+              .select(0, 0.88),
+          )
+        : authoredBase;
+    return { albedo, base, eye, eyeDisc, eyeRadius, capSurface, animal, surfaceAtlas };
+  }
+  /** Emission: burning eyes, the hue-keeping night fill, the hit flash and the charred look. */
+  private surfaceGlow(look: BatchLook, spec: BatchSurface, { albedo, base, eye, eyeDisc, eyeRadius, animal }: SurfaceColor) {
+    const { def, healthy, regularAlpha, zooBoss, infectedAtlas } = look;
+    const { feedbackState, variant, figureMask } = spec;
+    const emission = healthy
+      ? attribute('color', 'vec3')
+          .div(luminance(attribute('color', 'vec3')).max(0.25))
+          .mul(1.2)
+      : infectedAtlas
+        ? vec3(1, 0.04373, 0.02843)
+            .mul(eyeDisc.select(eyeRadius.smoothstep(1, 0.15).mul(3).add(3), 3))
+            .mul(regularAlpha ? 2 : 1)
+        : vec3(3, 0.25, 0.22).mul(zooBoss ? 2 : 1);
+    // Alpha eyes burn twice as bright as an ordinary infected's (night-readable 'this one is tough' cue).
+    // alpha-white: the hit flash brightens the figure's own colours (glow ~ albedo x strength, about x2 on a
+    // night-lit body at the 0.45 peak), easing off on pale swatches (bone, teeth) so they do not clip to white.
+    // A flat white add (0.45 on every channel, then bloom) turned the dark Alpha into a grey-white mass; any
+    // white constant still dominates its near-black albedo.
+    // Alphas have authored bruised skin and dark outfits. The ordinary crowd's
+    // additive atlas/figure fills washed those swatches pale lavender at night.
+    // Zoo animal bosses (tan lion/lioness, pink flamingo) read grey-blue at night: lift their own hue as a
+    // luminance-normalised fill so the coat colour survives the cool key at zoom 1.5.
+    // Keep a luminance-normalised coat hue; the material key preserves each species
+    // when its night fill and fur response differ.
+    const coatLum = luminance(albedo).max(0.2);
+    const animalHue = mix(vec3(luminance(albedo)), albedo, 1.5)
+      .max(0)
+      .div(coatLum);
+    // Keep species identity without washing out the coat's directional shading. Dark gorillas
+    // need no flat bounce; the zebra's white stripes already read under moonlight, while the
+    // tan cats retain a smaller hue-preserving lift for low quality's simpler lighting.
+    const animalFill = animal === 'lion' || animal === 'lioness' ? 0.1 : animal === 'zebra' ? 0.025 : animal === 'gorilla' ? 0.015 : 0.12;
+    const atlasFill = zooBoss
+      ? animalHue.mul(animalFill).mul(eye.oneMinus())
+      : /^healthy\.(lion|lioness|gorilla|elephant|zebra|flamingo|monkey)$/.test(def.id)
+        ? animalHue.mul(0.12)
+        : infectedAtlas
+          ? albedo.mul(regularAlpha ? 0.04 : 0.18).mul(eye.oneMinus())
+          : vec3(0);
+    // Flash 0..1 is the ordinary hit pulse; 1..2 marks an arena boss hit: a plain additive warm-white lift, since the
+    // base*(1-base) pulse above is nearly invisible on dark animal coats.
+    const flashValue = feedbackState.w.mod(2),
+      bossFlash = flashValue.sub(1).max(0);
+    const charred = variant.x.greaterThanEqual(1024);
+    const glow = emission
+      .mul(eye)
+      .add(atlasFill)
+      .add(
+        flashValue
+          .lessThan(1)
+          .select(flashValue, 0)
+          .mul(base.mul(base.oneMinus().mul(1.1)))
+          .add(vec3(0.6, 0.54, 0.48).mul(bossFlash))
+          .mul(figureMask ?? 1),
+      )
+      .mul(charred.select(0, 1));
+    const charredBase = charred.select(vec3(0.025, 0.023, 0.019), base);
+    return { glow, charred, charredBase };
+  }
+  /** The lit material with its moonlit rim and the night-fill uniforms of heavy looks, Alphas and zoo bosses. */
+  private surfaceMaterial(look: BatchLook, spec: BatchSurface, { eye }: SurfaceColor, { glow, charred, charredBase }: SurfaceGlow) {
+    const { asset, healthy, human, regularAlpha, zooBoss } = look;
+    const { figureMask, shadowReceiver } = spec;
+    const material =
+      this.shading?.shaded(
+        charredBase,
+        glow,
+        undefined,
+        undefined,
+        undefined,
+        healthy ? undefined : eye.mul(charred.select(0, 1)),
+        figureMask,
+        shadowReceiver,
+        healthy ? undefined : float(1),
+      ) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
+    // E25 night readability: crowd silhouettes take the preset's moonlit rim.
+    livingStencil(material);
+    // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
+    // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
+    if (material instanceof PaletteMaterial) {
+      const nightHeavy = ['inf.brute', 'inf.butcher', 'inf.bloated', 'inf.screamer', 'inf.armored-football'].includes(asset);
+      material.animalNightRead.value = zooBoss ? 1 : 0;
+      material.figureRim.value = zooBoss ? 2 : regularAlpha ? 0.7 : 0.25;
+      material.figureFillNeutral.value = zooBoss || (human && !healthy && !regularAlpha) ? 1 : 0;
+      material.figureFill.value = zooBoss
+        ? 0.08
+        : regularAlpha || asset === 'inf.armored-football'
+          ? 0.25
+          : nightHeavy
+            ? 0.55
+            : human && !healthy
+              ? 0.25
+              : 1;
+    }
+    return material;
+  }
+  /** Coverage: the screen-door fade, the fire crumble, inline accessories, the eye discs and the face sides. */
+  private surfaceMask(
+    material: CrowdMaterial,
+    spec: BatchSurface,
+    baked: BakedBatch,
+    { charred }: SurfaceGlow,
+    { eyeDisc, eyeRadius }: SurfaceColor,
+    healthy: boolean,
+  ): void {
+    const { feedbackState, parts, opacity, inlineAccessories } = spec;
+    // The Alpha-sized Mega retains its silhouette at contact, like a regular Alpha.
+    // Instances cannot be sorted independently in the transparent render list.
+    // A shared 4x4 screen-door threshold keeps every surface of a corpse at
+    // a pixel together, unlike a 3D hash that exposes its deeper body parts.
+    // Living actors keep every pixel; discarded pixels never write depth.
+    const pixel = screenCoordinate.xy.floor();
+    const bayer2 = (p: typeof pixel) => p.x.mod(2).mul(2).add(p.y.mod(2).mul(3)).mod(4);
+    const threshold = bayer2(pixel)
+      .mul(4)
+      .add(bayer2(pixel.div(2).floor()))
+      .add(0.5)
+      .div(16);
+    // Fire deaths lose irregular model-space chunks as they sink. The
+    // ordinary fade keeps its stable screen-door coverage.
+    const cell = positionGeometry.mul(5).floor();
+    const crumbleThreshold = cell.x.mul(12.9898).add(cell.y.mul(78.233)).add(cell.z.mul(37.719)).sin().mul(43758.5453).fract();
+    const coverage = opacity.greaterThan(charred.select(crumbleThreshold, threshold));
+    const livingMask = inlineAccessories ? coverage.and(frontFacing.or(parts.w.mod(128).lessThan(8))) : coverage;
+    material.maskNode = livingMask;
+    if (baked.texture) {
+      const discMask = eyeDisc
+        .not()
+        .or(eyeRadius.lessThanEqual(1).and(healthy ? feedbackState.z.greaterThan(0.01) : float(1).greaterThan(0)));
+      material.userData.frozenSurfaceMask = discMask;
+      material.maskNode = livingMask.and(discMask);
+    }
+    material.depthTest = material.depthWrite = true;
+    material.side = baked.doubleSided ? DoubleSide : FrontSide;
+  }
+  /** GPU skinning from the pose atlas (bind row per zoo draw), limb and cap cuts, headwear and per-vertex normals. */
+  private surfaceSkinning(material: CrowdMaterial, spec: BatchSurface, poses: CrowdPosePalette, { capSurface }: SurfaceColor): void {
+    const texture = poses.texture;
+    const { zooSurface, sharedPose, feedbackState, parts, variant } = spec;
+    const outgoing = variant.w.div(2).floor(),
+      weight = variant.w.mod(2);
+    // Bind rows depend on clip length/capacity, not shader structure. Zoo
+    // draws select their own row through the same object update as textures.
+    const bindRow = zooSurface
+      ? uniform(poses.bindRow).onObjectUpdate(({ object }) => crowdSurfaceBindings.get((object as Mesh).geometry)?.bindRow ?? poses.bindRow)
+      : poses.bindRow;
+    const matrix: TslNode<'mat4'> = skinnedCrowdMatrix(sharedPose ?? texture, parts.x, feedbackState.x, outgoing, weight, bindRow);
+    const column = (offset: number) => attribute(`_crowd${offset / 4}`, 'vec4');
+    const instance = mat4(column(0), column(4), column(8), column(12));
+    material.positionNode = instance.mul(matrix.mul(vec4(positionGeometry, 1))).xyz;
+    {
+      const cut = uint(feedbackState.z).bitOr(uint(feedbackState.y.greaterThan(0.5).select(4, 0)));
+      const triangle = varying(uint(attribute('_skin', 'vec4').w.floor()), 'crowdTriangleCut');
+      const capIndex = parts.w.round().sub(1024);
+      const capBit = uint(
+        capIndex
+          .equal(0)
+          .select(
+            16,
+            capIndex.equal(1).select(1, capIndex.equal(2).select(2, capIndex.equal(5).select(4, capIndex.equal(6).select(8, 0)))),
+          ),
+      );
+      const retained = capSurface.select(capBit.bitAnd(cut).notEqual(0), triangle.bitAnd(cut).equal(0));
+      material.maskNode = (material.maskNode as TslNode<'bool'>).and(retained).and(crowdHeadwearVisibility().greaterThan(0.5));
+    }
+    // Skinned bodies: the joint ids and weights vary inside a seam triangle. Evaluate the normal per vertex (a fragment-stage
+    // normalNode would interpolate packed joint ids into unrelated or out-of-range atlas rows: NaN normals, black bloom blocks).
+    const normal = instance.mul(matrix.mul(vec4(normalGeometry, 0))).xyz.transformDirection(cameraViewMatrix);
+    material.normalNode = skinnedWoundNormal(varying(normal, 'skinnedCrowdNormal'));
+  }
+  /** The instanced mesh of the batch (or the reserved hero slot): atlas accounting, per-draw matrix and surface binding. */
+  private batchMesh(
+    look: BatchLook,
+    spec: BatchSurface,
+    baked: BakedBatch,
+    poses: CrowdPosePalette,
+    material: CrowdMaterial,
+    sharedSkin: SharedSkin | undefined,
+  ) {
+    const texture = poses.texture;
+    const { lod, key, role, human, alpha, capacity, corpseLod } = look;
+    const { sharedPose, inlineAccessories, sharedAlpha, everyLodAlpha } = spec;
     const slot = lod === 'lod0' ? this.heroSlots.get(key) : undefined;
     interleaveTexturedCrowd(baked.geometry);
     const mesh = slot ?? new InstancedMesh(baked.geometry, material, capacity);
@@ -1124,32 +1296,11 @@ export class CrowdView extends Group {
       // batch used to rebind the corpse to its own atlas as it loaded (the first zebra seen up close), so settled zebras sampled
       // stripes from the wrong atlas and read as a pile of scrambled triangles. Only the source LOD's batch binds it.
     }
-    Object.defineProperty(mesh, 'isInstancedMesh', { value: false, writable: true });
-    mesh.userData.staticInstanceAttributes = true;
-    mesh.userData.staticInstancePosition = material.positionNode;
-    mesh.onAfterRender = () => probe.draw();
-    this.batches.set(`${key}:${lod}`, {
-      animal: !!model.getObjectByName('legFL'),
-      locomotion,
-      probe,
-      poses,
-      lod,
-      role: key,
-      mesh,
-      state,
-      tint,
-      shirt: baked.shirtColor ?? new Color(1, 1, 1),
-      strideScale: baked.strideScale,
-      windup: def.windup,
-      asset,
-      texture,
-      count: 0,
-    });
-    // Encounter models can be demanded before the background stream starts.
-    // The owner skips these calls until the initial scene is prepared.
-    if (this.streaming || crowd.warmBeforeStreaming) await this.warmBatch?.(mesh);
-    if (this.disposed) return;
-    this.add(mesh);
+    return mesh;
+  }
+  /** Static corpse pages of the batch (far deaths, the Alpha body, near detail), warmed when the level asks. */
+  private async prepareCorpsePages(look: BatchLook, baked: BakedBatch, mesh: InstancedMesh, material: CrowdMaterial): Promise<void> {
+    const { lod, key, role, asset, crowd, human, alpha } = look;
     const corpsePages = new Set<InstancedMesh>();
     // Ordinary deaths use the retained far surface; Alphas keep the authored body. Warm in
     // every combat scene so the first settled blast victims cannot link it
@@ -1210,6 +1361,21 @@ export class CrowdView extends Group {
     await Promise.all(this.pending.values());
   }
   update(view?: View, alpha = 1): void {
+    this.beginFrame(view, alpha);
+    const player = this.world.entities.get(1)!;
+    const focus = view?.cameraTarget ?? player.transform;
+    if (view)
+      this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));
+    this.visibility.begin(view?.camera, typeof innerHeight === 'number' ? innerHeight : 900, view?.lodCamera);
+    const heroDrawBudget = this.selectHeroes(view, focus);
+    // Dense mixed crowds trade a few dog triangles for one fewer draw, retaining
+    // both authored coats and the exact higher-detail LOD1 surfaces/poses.
+    const shareDogs = this.sharedDogCoats && heroDrawBudget === 0 && this.rolePixels.has('inf.dog') && this.rolePixels.has('inf.dog.cream');
+    for (const e of this.figures) this.drawFigure(e, view, alpha, focus, this.heroIds, shareDogs);
+    this.finishFrame(view, player);
+  }
+  /** Frame start: stream the models the view needs, reset the batches and pools, refresh hit feedback. */
+  private beginFrame(view: View | undefined, alpha: number): void {
     const streamFocus = view?.cameraTarget ?? this.world.entities.get(1)?.transform;
     if (
       this.staged &&
@@ -1257,11 +1423,10 @@ export class CrowdView extends Group {
       if (!e?.combat || e.hidden || e.infected?.hidden) this.feedback.delete(id);
       else if (e.health.current > 0) feedback.mask = 0;
     }
-    const player = this.world.entities.get(1)!;
-    const focus = view?.cameraTarget ?? player.transform;
-    if (view)
-      this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));
-    this.visibility.begin(view?.camera, typeof innerHeight === 'number' ? innerHeight : 900, view?.lodCamera);
+  }
+  /** Close-detail selection: the nearest visible heroes (LOD0) within the draw budget, near bodies (LOD1) and one
+   * background tier per role; returns the hero draw budget left. */
+  private selectHeroes(view: View | undefined, focus: { x: number; z: number }): number {
     const heroes = this.heroIds;
     this.previousHeroes.clear();
     for (const id of heroes) this.previousHeroes.add(id);
@@ -1330,754 +1495,10 @@ export class CrowdView extends Group {
         heroes.add(e.id);
         heroRoles.add(e.role);
       }
-    // Dense mixed crowds trade a few dog triangles for one fewer draw, retaining
-    // both authored coats and the exact higher-detail LOD1 surfaces/poses.
-    const shareDogs = this.sharedDogCoats && heroDrawBudget === 0 && this.rolePixels.has('inf.dog') && this.rolePixels.has('inf.dog.cream');
-    for (const e of this.figures) {
-      if (e.id === 1 || (e.faction !== 'infected' && !e.civilian?.zooAnimal) || !e.combat) continue;
-      if (e.corpse && this.staticCorpses.has(e.id)) continue;
-      const distance = Math.hypot(e.transform.x - focus.x, e.transform.z - focus.z);
-      if (
-        e.hidden ||
-        e.infected?.hidden ||
-        (!view && distance > this.cullDistance && !e.corpse) ||
-        (e.infected?.state === 'dead' && this.world.tick - e.infected.deadAt > this.corpseTicks)
-      )
-        continue;
-      if (
-        e.health.current > 0 &&
-        this.nails.count < 350 &&
-        e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick)
-      ) {
-        const yaw = e.transform.yaw,
-          x = e.transform.x + Math.sin(yaw) * 0.18,
-          z = e.transform.z + Math.cos(yaw) * 0.18;
-        this.transform.makeRotationY(yaw);
-        this.transform.setPosition(x, (this.world.districts?.groundHeight(x, z) ?? 0) + 0.16, z);
-        this.nails.setMatrixAt(this.nails.count++, this.transform);
-      }
-      const ashAge = e.ashDeath ? this.world.tick - e.ashDeath.at : -1;
-      const ashProgress = ashAge >= 0 ? Math.max(0, Math.min(1, ashAge / 90)) : 0;
-      if (e.ashDeath && ashAge > 0) {
-        const heapPieces = Math.ceil(8 * ashProgress);
-        if (
-          this.ashHeaps.count + heapPieces > this.ashHeaps.instanceMatrix.count ||
-          this.ashBones.count + (ashProgress >= 0.45 ? 2 : 0) > this.ashBones.instanceMatrix.count
-        ) {
-          const grow = (
-            old: InstancedMesh<BufferGeometry, MeshLambertNodeMaterial>,
-          ): InstancedMesh<BufferGeometry, MeshLambertNodeMaterial> => {
-            const next = new InstancedMesh(old.geometry, old.material, old.instanceMatrix.count * 2);
-            next.frustumCulled = false;
-            next.count = old.count;
-            for (let i = 0; i < old.count; i++) {
-              old.getMatrixAt(i, this.transform);
-              next.setMatrixAt(i, this.transform);
-              if (old.instanceColor) {
-                old.getColorAt(i, this.ashSwatch);
-                next.setColorAt(i, this.ashSwatch);
-              }
-            }
-            this.remove(old);
-            old.dispose();
-            this.add(next);
-            return next;
-          };
-          this.ashHeaps = grow(this.ashHeaps);
-          this.ashBones = grow(this.ashBones);
-        }
-        // The death clips lie toward local -X from the feet. Put the ash at
-        // the body centre, using the same resting yaw as the corpse pose.
-        const { x, z } = ashPosition(e);
-        const ground = this.world.districts?.groundHeight(x, z) ?? 0;
-        const pieces = [
-          [-0.17, -0.06, 0.27, 0.055, 0.2, 0.2],
-          [0.16, 0.04, 0.25, 0.05, 0.19, 1.1],
-          [-0.02, 0.15, 0.22, 0.045, 0.18, 2.2],
-          [0.04, -0.15, 0.2, 0.04, 0.16, 0.7],
-          [-0.31, 0.12, 0.12, 0.025, 0.1, 0.4],
-          [0.28, -0.15, 0.11, 0.022, 0.09, 1.2],
-          [0.12, 0.24, 0.09, 0.02, 0.09, 0.8],
-          [-0.08, -0.26, 0.1, 0.02, 0.08, 2],
-        ] as const;
-        // Eight overlapping, irregular clumps settle in over the same 1.5 s
-        // that the charred body dissolves. Both stages share the existing two instanced draws.
-        for (const [pieceIndex, [dx, dz, sx, sy, sz, turn]] of pieces.slice(0, heapPieces).entries()) {
-          const settle = Math.min(1, Math.max(0, (ashProgress - pieceIndex * 0.06) / 0.55));
-          const emerge = Math.min(1, Math.max(0, ashProgress * 8 - pieceIndex));
-          this.transform.makeRotationY(e.transform.yaw + turn);
-          this.transform.scale(this.silhouette.set(sx * 2.5 * emerge, sy * emerge, sz * 1.8 * emerge));
-          this.transform.setPosition(
-            x + dx * (0.7 + 0.8 * settle),
-            ground + sy * 0.4 + (1 - settle) * (0.55 + sy),
-            z + dz * (0.5 + 0.5 * settle),
-          );
-          this.ashHeaps.setMatrixAt(this.ashHeaps.count, this.transform);
-          this.ashSwatch
-            .set(pieceIndex === 5 || pieceIndex === 7 ? '#201f1c' : pieceIndex >= 4 ? '#494741' : '#a09c94')
-            .lerp(this.charAsh, 1 - ashProgress);
-          this.ashHeaps.setColorAt(this.ashHeaps.count++, this.ashSwatch);
-        }
-        if (ashProgress >= 0.45)
-          for (const [offset, turn] of [
-            [-0.14, -0.3],
-            [0.14, 0.8],
-          ] as const) {
-            this.transform.makeRotationY(e.transform.yaw + turn);
-            this.transform.setPosition(x + offset, ground + 0.055 + (1 - ashProgress) * 0.06, z + offset * 0.35);
-            this.ashBones.setMatrixAt(this.ashBones.count++, this.transform);
-          }
-        if (ashAge >= 90) continue;
-      }
-      // A pedestrian who turned keeps its own body and clothes (NpcView's civilian crowd); only the contact shadow is drawn here.
-      if (!e.ashDeath && keepsLook(e) && e.appearance?.asset !== 'inf.common-worker') {
-        if (!e.corpse && this.shadows.count < 350) {
-          this.transform.makeTranslation(
-            e.transform.x,
-            (this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
-            e.transform.z,
-          );
-          this.shadows.setMatrixAt(this.shadows.count++, this.transform);
-        }
-        continue;
-      }
-      const availableLod = 'lod1';
-      const role =
-        this.modelKey(e.civilian?.zooAnimal ? `healthy.${e.civilian.zooAnimal}` : e.archetype) ?? this.modelKey('infected.runner')!;
-      const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
-      const key = this.alphaKey((variant && this.modelKey(variant)) || role, e);
-      const def = this.definitions.get(key)!;
-      const dimensions = this.registry.definition(def.asset).dimensions;
-      this.bounds.center.set(e.transform.x, e.transform.y - 0.7 + dimensions.y / 2, e.transform.z);
-      this.bounds.radius = Math.hypot(dimensions.x, dimensions.y, dimensions.z) / 2 + 0.75;
-      if (e.archetype === 'infected.crow' && e.infected)
-        for (let bird = 0; bird < 20; bird++) {
-          if (!e.infected.birdAlive[bird] && !((e.infected.birdDeadMask ?? 0) & (1 << bird))) continue;
-          const p = e.infected.birdPositions;
-          this.bounds.radius = Math.max(
-            this.bounds.radius,
-            Math.hypot(p[bird * 3] - this.bounds.center.x, p[bird * 3 + 1] - this.bounds.center.y, p[bird * 3 + 2] - this.bounds.center.z) +
-              0.5,
-          );
-        }
-      if (view && !e.corpse && !this.frustum.intersectsSphere(this.bounds)) continue;
-      let lod: 'lod0' | 'lod1' | 'lod2' = this.low
-        ? this.nearIds.has(e.id)
-          ? 'lod1'
-          : 'lod2'
-        : e.health.current <= 0
-          ? 'lod2'
-          : (this.world.infected?.active.length ?? 0) >= denseCrowdLod2
-            ? this.nearIds.has(e.id)
-              ? 'lod1'
-              : 'lod2'
-            : (this.roleLods.get(key) ?? 'lod2');
-      // Recoverable downed bodies are still animated, rather than frozen pages.
-      // Keep their close surface as detailed as the living figure beside them.
-      if (
-        this.crowd.humanCorpseDetail &&
-        e.health.current <= 0 &&
-        !e.corpse &&
-        crowdLod(
-          this.visibility.pixels(e.transform.x, e.transform.y, e.transform.z, Math.max(dimensions.y, crowdStandingLodHeight)),
-          this.footBands.get(e.id),
-        ) === 'lod1'
-      )
-        lod = 'lod1';
-      if (heroes.has(e.id) || (e.corpse && alphaLookAssets.includes(def.asset))) lod = 'lod0';
-      if (!this.batches.has(`${key}:${lod}`)) void this.requestBatch(def, lod);
-      // Quality changes/streaming may not have the requested tier yet. Keep the loaded figure.
-      let batch =
-        this.batches.get(`${key}:${lod}`) ??
-        this.batches.get(`${key}:${availableLod}`) ??
-        this.batches.get(`${key}:lod2`) ??
-        this.batches.get(`${key}:lod1`);
-      if (shareDogs && !e.corpse && lod !== 'lod0' && (!this.low || lod === 'lod1') && (key === 'inf.dog' || key === 'inf.dog.cream'))
-        batch = this.batches.get('inf.dog:lod1');
-      if (!batch) continue;
-      const b = e.infected ?? {
-        state: e.health.current <= 0 || e.civilian?.state === 'finished' ? 'dead' : e.combat.attacking ? 'attack' : 'idle',
-        until: 0,
-        deadAt: e.civilian?.entered ?? 0,
-        legLost: false,
-        special: '',
-        detached: false,
-        variant: '',
-        birdAlive: [],
-        birdPositions: [],
-        dx: 0,
-        dz: 0,
-      };
-      const specialAttack = e.infected?.specialAttack;
-      const physical =
-        specialAttack &&
-        (e.infected?.arenaBoss ||
-          (e.infected?.pursuit && specialAttack.move === 'alpha.grab-throw') ||
-          [
-            'alpha.charge',
-            'alpha.ground-slam',
-            'alpha.pounce',
-            'alpha.grab-human',
-            'alpha.shield-bash',
-            'lion.pounce',
-            'lion.flank',
-            'gorilla.pound',
-            'gorilla.roar',
-            'elephant.charge',
-            'elephant.swipe',
-            'zebra.stampede',
-          ].includes(specialAttack.move))
-          ? specialAttack
-          : undefined;
-      const feedback = this.feedback.get(e.id);
-      const renderTick = Math.max(0, this.world.tick + alpha - 1);
-      const tick = distance > 35 ? Math.floor(this.world.tick / 2) * 2 : this.world.tick;
-      const motion = e.motion ?? this.motion.sample(e.id, tick, e.transform.x, e.transform.z),
-        gaitDistance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60),
-        reaction = e.combat.reaction;
-      const age = reaction ? (this.world.tick - reaction.started) / 60 : Infinity;
-      const death =
-        e.archetype === 'infected.alpha' || e.archetype === 'infected.mega-alpha'
-          ? 'death-back'
-          : e.archetype === 'infected.crawler'
-            ? 'death-side'
-            : corpsePose(e.id);
-      // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
-      const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
-      const movingClip =
-        motion.speed > 2
-          ? mega
-            ? 'infected-sprint'
-            : tierGait(b as { speed?: number; tier?: string; human?: { tier: string } })
-          : motion.speed > 0.06
-            ? mega
-              ? 'infected-lurch'
-              : 'shamble'
-            : null;
-      let clip: (typeof alphaCrowdClips)[number] =
-        b.state === 'dead'
-          ? death
-          : b.legLost || e.archetype === 'infected.crawler'
-            ? 'crawl'
-            : b.state === 'attack' && motion.speed <= 0.06
-              ? this.world.tick < b.until
-                ? 'windup'
-                : 'swing'
-              : (movingClip ??
-                ((b.state as string) === 'search' || (b.state as string) === 'attracted' ? 'infected-search' : 'infected-idle'));
-      // Heavy reactions (deaths, finishers, kicks, blasts) knock down and get up, also while knocked back; light hits only flinch (InfectedMoves).
-      const heavy = !!reaction?.heavy && tick < reaction.until && b.state !== 'dead';
-      const stagger =
-        !batch.animal &&
-        !b.legLost &&
-        e.archetype !== 'infected.crawler' &&
-        e.archetype !== 'infected.alpha' &&
-        !mega &&
-        motion.speed <= 0.06
-          ? InfectedMoves.staggerClip(e, renderTick, e.transform.yaw)
-          : undefined;
-      if (stagger) clip = stagger;
-      if (heavy) clip = age < 0.48 ? (reaction!.index % 2 ? 'knockdown' : 'flung') : age < 0.7 ? 'knockdown' : 'get-up';
-      if (physical?.stage === 'telegraph') clip = 'windup';
-      else if ((physical?.move === 'alpha.ground-slam' || physical?.move === 'gorilla.pound') && physical.stage === 'recovery')
-        clip = 'swing';
-      else if (physical?.move === 'elephant.swipe' && physical.stage === 'recovery') clip = 'swing';
-      if (e.civilian?.zooAnimal)
-        clip =
-          e.civilian.state === 'finished'
-            ? death
-            : e.infection
-              ? 'idle'
-              : e.civilian.zooAnimal === 'monkey' && motion.speed > 1.3
-                ? 'run'
-                : motion.speed > 0.06
-                  ? 'walk'
-                  : 'idle';
-      const primateStory = e.civilian?.zooAnimal === 'monkey' && !e.infection && e.health.current > 0 ? e.civilian.story : null;
-      if (primateStory?.clip === 'swing' || primateStory?.clip === 'windup') clip = primateStory.clip;
-      if (e.infectionRise) clip = 'infection-rise';
-      if (b.special === 'dive') clip = 'run';
-      // E32 dog: authored gallop while it runs, authored gather / spring / snap during the pounce (telegraph = the gather).
-      const dogPounce = e.archetype === 'infected.dog' && b.state === 'attack' && !heavy && !e.infectionRise;
-      if (e.archetype === 'infected.dog' && b.state !== 'dead' && !heavy && !e.infectionRise) {
-        if (dogPounce) clip = 'dog-lunge-bite';
-        else if (motion.speed > 3) clip = 'dog-gallop';
-      }
-      if (e.infected?.specialAttack?.stage === 'telegraph') clip = 'windup';
-      if (specialAttack?.move === 'zebra.kick') clip = 'zebra-rear-kick';
-      if (specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'active') clip = 'zebra-stampede';
-      if (specialAttack?.move === 'flamingo.dive' && specialAttack.stage === 'active') clip = 'run';
-      // Species poses (lift/flight phase) are sampled once per figure and drive a few clip choices.
-      const species = !e.corpse ? animalSpecies(e) : undefined;
-      const animalPose = species
-        ? this.animalMoves.sample(
-            e,
-            renderTick,
-            motion.speed,
-            this.gait.sample(e.id, gaitDistance, 'corgi-trot', batch.strideScale, motion.speed),
-          )
-        : undefined;
-      const dogPhase = species === 'dog' && !heavy && !e.infectionRise ? this.animalMoves.dogPhase : -1;
-      if (dogPhase >= 0) clip = 'dog-lunge-bite';
-      const animalLift = species
-          ? Math.max(
-              0,
-              this.animalMoves.lift -
-                Math.max(0, e.transform.y - 0.7 - (this.world.districts?.pavingHeight(e.transform.x, e.transform.z) ?? 0)),
-            )
-          : 0,
-        flightPhase = species ? this.animalMoves.flightPhase : -1;
-      if (species === 'flamingo' && animalPose?.airborne && b.state !== 'dead') clip = 'run';
-      if (species === 'zebra' && !heavy && b.state !== 'dead') {
-        // Herd gallop (authored stampede loop) at speed and for the stampede's 1 s dust telegraph (pawing, weight back).
-        if ((specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'telegraph') || (!specialAttack && motion.speed > 4.5))
-          clip = 'zebra-stampede';
-      }
-      // Each humanoid Alpha type plays its own authored telegraph/strike/recovery, and the ordinary strike stays
-      // visible after the sim's strike tick (shipped atlases older than the move set keep the shared clips).
-      const alphaMove =
-        !heavy && !e.infectionRise && batch.poses.clip.frames >= alphaCrowdClips.length * framesPerClip
-          ? this.alphaMoves.sample(e, renderTick, batch.windup, motion.speed)
-          : undefined;
-      if (alphaMove) clip = alphaMove.clip;
-      if (
-        e.health.current > 0 &&
-        e.combat.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick) &&
-        motion.speed <= 0.06
-      )
-        clip = Math.floor(renderTick / 14) % 2 ? 'stagger-left' : 'stagger-right';
-      const heavyGait = mega && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
-      const megaRun = Math.max(0, Math.min(1, (motion.speed - 1.5) / 1.5));
-      const megaRate = 1.05 + (megaCycleRate - 1.05) * megaRun;
-      const duration = authoredClips.get(clip)?.duration ?? 1;
-      const dogWindupTicks = Math.ceil(batch.windup * 60),
-        dogBiteT = renderTick - (b.until - dogWindupTicks);
-      const phase = alphaMove
-        ? alphaMove.phase
-        : primateStory
-          ? Math.max(0, (renderTick - primateStory.start) / 96) % 1
-          : clip === 'dog-lunge-bite'
-            ? dogPhase >= 0
-              ? dogPhase
-              : Math.max(
-                  0,
-                  Math.min(
-                    1,
-                    dogBiteT < dogWindupTicks ? (0.4 * dogBiteT) / dogWindupTicks : 0.4 + (0.6 * (dogBiteT - dogWindupTicks)) / 24,
-                  ),
-                )
-            : clip === 'zebra-rear-kick' && specialAttack
-              ? Math.min(1, (renderTick - specialAttack.startTick) / (specialAttack.activeTick - specialAttack.startTick + 36))
-              : clip === 'zebra-stampede' && specialAttack
-                ? 0.5 + (((renderTick - specialAttack.activeTick) / 32) % 1) / 3
-                : e.infectionRise
-                  ? Math.min(1, (this.world.tick - e.infectionRise.started) / (e.infectionRise.until - e.infectionRise.started))
-                  : b.state === 'dead'
-                    ? (reaction?.groundDeath ? 1 : Math.min(1, (this.world.tick - b.deadAt) / 60 / duration)) -
-                      InfectedMoves.stir(e, renderTick, duration)
-                    : clip === 'windup'
-                      ? e.infected?.specialAttack
-                        ? Math.min(
-                            1,
-                            (renderTick - e.infected.specialAttack.startTick) /
-                              (e.infected.specialAttack.activeTick - e.infected.specialAttack.startTick),
-                          )
-                        : Math.max(0, Math.min(1, 1 - (b.until - this.world.tick) / (batch.windup * 60)))
-                      : reaction && clip === 'get-up'
-                        ? Math.min(1, (age - 0.7) / getUpSpan(reaction))
-                        : reaction && ['flung', 'knockdown', 'stagger-left', 'stagger-right'].includes(clip)
-                          ? Math.min(1, age / (reaction.heavy ? 0.48 : 0.3))
-                          : strides[clip]
-                            ? this.gait.sample(
-                                e.id,
-                                gaitDistance,
-                                batch.animal ? (clip === 'dog-gallop' ? 'corgi-gallop' : 'corgi-trot') : clip,
-                                batch.strideScale,
-                                motion.speed,
-                                heavyGait ? megaRate : undefined,
-                              )
-                            : ((renderTick / 60 + e.id * 0.137) / duration) % 1;
-      const zebraTell =
-        species === 'zebra' && clip === 'zebra-stampede' && specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'telegraph';
-      const animalPhase =
-        flightPhase >= 0 && clip === 'run'
-          ? flightPhase
-          : zebraTell
-            ? 0.5 *
-              Math.min(1, (renderTick - specialAttack!.startTick) / Math.max(1, specialAttack!.activeTick - specialAttack!.startTick)) *
-              (((renderTick / 9) | 0) % 2 ? 1 : 0.6)
-            : species === 'zebra' && clip === 'zebra-stampede' && !specialAttack
-              ? 0.5 + (this.gait.sample(e.id, gaitDistance, 'corgi-gallop', batch.strideScale, motion.speed) % 1) / 3
-              : -1;
-      let frame = alphaCrowdClips.indexOf(clip) * framesPerClip + (animalPhase >= 0 ? animalPhase : phase) * (framesPerClip - 1);
-      const tint = e.ashDeath
-        ? this.ashTint
-        : batch.animal
-          ? batch.role === 'inf.dog' && batch.lod === 'lod1'
-            ? this.dogCoatTints[Number(key === 'inf.dog.cream')]
-            : batch.shirt
-          : crowdShirt(e.id);
-      const presented = this.presentation.sample(e.id, e.transform, this.world.tick, alpha);
-      const resting =
-        (b.state === 'dead' || e.squashed) && !e.knockbackSlide
-          ? this.corpsePosition(e, b.deadAt, alphaLookAssets.includes(def.asset) ? deathReach.get(batch.poses.clip) : undefined)
-          : { ...e.transform, y: e.transform.y - 0.7 };
-      const settle = e.squashed
-        ? 1
-        : b.state === 'dead' && !e.knockbackSlide
-          ? reaction?.groundDeath
-            ? 1
-            : Math.max(0, Math.min(1, (this.world.tick - b.deadAt - 8) / 52))
-          : 0;
-      let x = presented.x + (resting.x - e.transform.x) * settle,
-        z = presented.z + (resting.z - e.transform.z) * settle;
-      // A clinging monkey hangs on the courier's flank (render-only pull from its contact spot onto her body).
-      const clingTo =
-        species === 'monkey' && animalPose?.airborne && !specialAttack
-          ? this.world.entities.get(e.infected?.heardTargetId || 1)
-          : undefined;
-      if (clingTo) {
-        const dx = clingTo.transform.x - x,
-          dz = clingTo.transform.z - z,
-          d = Math.hypot(dx, dz);
-        if (d > 0.45) {
-          x += (dx / d) * (d - 0.42);
-          z += (dz / d) * (d - 0.42);
-        }
-      }
-      const blend = batch.poses.sample(e.id, clip, frame, renderTick / 60);
-      const fade = ashProgress;
-      if (e.archetype === 'infected.crow') {
-        for (let bird = 0; bird < 20; bird++)
-          if ((e.infected?.birdDeadMask ?? 0) & (1 << bird)) {
-            const x = b.birdPositions[bird * 3],
-              z = b.birdPositions[bird * 3 + 2];
-            this.transform.makeTranslation(x, this.world.districts?.groundHeight(x, z) ?? 0, z);
-            this.staticCorpses.place(
-              e,
-              `${key}:bird`,
-              batch.mesh.geometry,
-              batch.mesh.material as MeshLambertNodeMaterial,
-              batch.poses.clip,
-              infectedClips.indexOf('death-back') * framesPerClip + framesPerClip - 1,
-              this.transform,
-              tint,
-              [0, 0, 0],
-              `${e.id}/${bird}`,
-            );
-          }
-        for (let bird = 0; bird < 20; bird++)
-          if (b.birdAlive[bird]) {
-            this.transform.makeTranslation(b.birdPositions[bird * 3], b.birdPositions[bird * 3 + 1], b.birdPositions[bird * 3 + 2]);
-            batch.mesh.setMatrixAt(batch.count, this.transform);
-            writeCrowdAppearance(
-              batch.tint,
-              batch.count,
-              e.id,
-              tint,
-              blend[0] * 2 + blend[1],
-              this.accessories?.slot(e),
-              this.accessories?.hidesHair(e, batch.lod),
-            );
-            batch.state.setXYZW(batch.count++, frame, 0, 0, this.flashStrength(e, feedback));
-            // Probe every submitted flock member, not the stationary leader.
-            batch.probe.add(e.id, clip, phase, this.transform, batch.poses, frame, 0, 1, batch.mesh.geometry);
-            const figure = batch.probe.figures.at(-1);
-            if (figure?.id === e.id) figure.instanceKey = `${e.id}/${bird}`;
-          }
-      } else {
-        this.transform.makeRotationY(
-          (b.state === 'dead' || e.squashed ? resting.yaw : presented.yaw) +
-            (e.civilian?.zooAnimal && e.infection ? Math.sin(renderTick * 0.5 + e.id) * 0.018 * e.infection.progress : 0),
-        );
-        this.transform.setPosition(
-          x,
-          (b.state === 'dead' || e.squashed
-            ? (presented.y - 0.7) * (1 - settle) + resting.y * settle
-            : Math.max(presented.y - 0.7, this.world.districts?.pavingHeight(x, z) ?? 0)) +
-            (!e.squashed && reaction?.heavy && age < 0.48 ? Math.max(0, 0.16 * (1 - Math.abs(age / 0.24 - 1))) : 0) +
-            animalLift,
-          z,
-        );
-        if (e.infected?.arenaBoss?.arena === 'monkey' && e.infected.arenaBoss.slot === 6) this.transform.scale(this.arenaScale);
-        // Type silhouette (Brute biggest, Thrower lanky, Screamer thin, Armoured bulky); presentation only.
-        const alphaShape =
-          e.infected?.alphaType && !e.infected.pursuit && b.state !== 'dead' ? alphaSilhouette[e.infected.alphaType] : undefined;
-        if (alphaShape) this.transform.scale(this.silhouette.set(alphaShape[0], alphaShape[1], alphaShape[0]));
-        // Cosmetic squash on every boss hit (<= 0.15 s), matrix only; sim pose, attacks and stagger are untouched.
-        if (e.infected?.arenaBoss && feedback && feedback.strength > 1) {
-          const k = Math.max(0, 1 - (this.world.tick - feedback.at) / 9);
-          if (k > 0) this.transform.scale(this.flinchScale.set(1 + 0.05 * k, 1 - 0.06 * k, 1 + 0.05 * k));
-        }
-        if (e.squashed) this.transform.scale(this.flinchScale.set(1.16, 0.08, 1.16));
-        if (b.state === 'dead') this.deadFeet.set(e.id, { id: e.id, x, y: this.transform.elements[13], z });
-        // Flying flamingos and leaping animals cast a contact shadow on the ground under them (reads height top-down).
-        if (animalLift > 0.3 && this.shadows.count < 350) {
-          const g = this.world.districts?.groundHeight(x, z) ?? 0;
-          this.shadowMatrix.makeTranslation(x, g + 0.02, z);
-          this.shadows.setMatrixAt(this.shadows.count++, this.shadowMatrix);
-          this.shadows.instanceMatrix.needsUpdate = true;
-        }
-        if (e.corpse && !e.ashDeath) {
-          // Start with the intact corpse source; ordinary limb severance is
-          // applied below, while the Mega keeps its complete creature outline.
-          const look = resolveCrowdAppearance(e),
-            source = this.corpseGeometry.get(key) ?? batch.mesh.geometry.userData.inlineBody ?? batch.mesh.geometry;
-          const frozenSource = !batch.animal
-            ? (this.accessories?.corpseSource(e, source, def.asset, batch.poses.clip.parts.indexOf('head')) ?? source)
-            : source;
-          const nearBatch =
-            regularInfectedModels.some(id => id === def.asset) ||
-            (this.crowd.humanCorpseDetail && !batch.animal && !alphaLookAssets.includes(def.asset))
-              ? this.batches.get(`${key}:lod1`)
-              : undefined;
-          const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
-          const near = nearBatch
-            ? {
-                source:
-                  this.accessories?.corpseSource(e, nearBatch.mesh.geometry, def.asset, nearBatch.poses.clip.parts.indexOf('head')) ??
-                  nearBatch.mesh.geometry,
-                material: nearBatch.mesh.material as MeshLambertNodeMaterial,
-                clip: nearBatch.poses.clip,
-                frame,
-              }
-            : undefined;
-          // Permanent corpses keep their body; only a gameplay leg loss (the crawler) stays on it, transient
-          // blast/gunshot dismemberment lives in the gib VFX. The Mega keeps its complete creature silhouette.
-          const mask = this.goreEnabled && b.legLost && !isMega(e) ? 4 : 0;
-          const hidden = crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
-          this.staticCorpses.place(
-            e,
-            `${key}:${death}:${mask}`,
-            frozenSource,
-            batch.mesh.material as MeshLambertNodeMaterial,
-            this.corpseClips.get(key) ?? batch.poses.clip,
-            frame,
-            this.transform,
-            tint,
-            [0, 0, 0],
-            String(e.id),
-            hidden,
-            !batch.animal ? look : undefined,
-            near,
-          );
-          this.k9Vest?.place(e, batch.poses, frame, [0, 1], this.transform);
-          continue;
-        }
-        if (e.ashDeath) {
-          this.transform.elements[13] -= 0.38 * ashProgress;
-          this.transform.scale(this.silhouette.set(1 - 0.18 * ashProgress, 1 - 0.72 * ashProgress, 1 - 0.18 * ashProgress));
-        }
-        // Close pixel band (hysteresis): the courier's footwork plus the zombie move set; further out stance plants only.
-        const band = crowdLod(this.visibility.pixels(e.transform.x, e.transform.y, e.transform.z, dimensions.y), this.footBands.get(e.id));
-        this.footBands.set(e.id, band);
-        const crawling = b.legLost || e.archetype === 'infected.crawler' || clip === 'crawl',
-          moving = !!strides[clip] && motion.speed > 0.06;
-        const gait = e.archetype === 'infected.runner' ? this.crowd.runnerGait : undefined,
-          lurchScale = gait ? gait.lurchScale : 1;
-        const { layers, style } = this.moves.sample(
-          e,
-          b.state,
-          b.until,
-          batch.windup,
-          renderTick,
-          presented.yaw,
-          motion.speed,
-          moving ? clip : undefined,
-          lurchScale,
-        );
-        if (species) {
-          // Animal clips own the spine and gait; humanoid attack/hunch layers would rotate a horizontal body upright.
-          layers.lean = layers.roll = layers.lunge = layers.lurch = 0;
-          layers.attack = undefined;
-        }
-        // The authored Alpha clip owns the whole body; the generic coil/lunge/arm-raise layers would fight it.
-        if (alphaMove) {
-          layers.lean = layers.lunge = layers.throwPose = 0;
-        }
-        // The Leaper runs low (its look cue: crouched); the clip owns it when it stands or pounces.
-        else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
-        if (heavyGait) {
-          // Refit the existing zombie clips to the broad Mega: long low steps,
-          // calm shoulders, and flat shoe plants about a steady crouched hip.
-          layers.bodyLean = ((28 + 4 * megaRun) * Math.PI) / 180;
-          layers.heavyGait = 1;
-          layers.lurch = moving ? 0.18 : 0;
-          layers.roll = Math.max(-0.2, Math.min(0.2, -this.presentation.turnRate(e.id) * 0.025));
-          style.drag = 0;
-          style.stance = Math.min(0.56 - 0.24 * megaRun, (0.8 * megaRate) / Math.max(1, motion.speed));
-          style.knee = 0.55 + 0.13 * megaRun;
-          style.stepRate = megaRate;
-          style.maxLift = 0.08 + 0.06 * megaRun;
-          style.pelvisHeight = 1.15;
-          style.footRoll = 0;
-        }
-        if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
-        // G-17: standing and walking infected never lean past the 42 degree acceptance limit (idle hunch read 45-52 degrees on the womanB/manB rigs); attacks and crawlers keep their authored reach.
-        if (!species && !heavy && !specialAttack && !alphaMove && !crawling && b.state !== 'dead' && b.state !== 'attack')
-          layers.maxBodyLean = Math.min(layers.maxBodyLean ?? Infinity, (40 * Math.PI) / 180);
-        // The baked hunch already reaches toward the victim. Keep the added pelvis/torso lunge
-        // inside the reserved contact space; distant windups retain their full coil and extension.
-        const target = this.world.entities.get(e.infected?.heardTargetId || e.infected?.human?.targetId || 1);
-        if (
-          target?.survivor &&
-          Math.hypot(x - target.transform.x, z - target.transform.z) < infectedContactDistance(e.combat!.radius) + 0.15
-        )
-          layers.lunge = Math.min(layers.lunge ?? 0, 0.04);
-        if (
-          !species &&
-          !heavy &&
-          !specialAttack &&
-          !alphaMove &&
-          b.state !== 'dead' &&
-          this.world.solids?.clear(e.transform, e.combat!.radius + 0.6, e.id) === false
-        ) {
-          // Keep the baked attack hunch over its planted feet at a hull, wall or body.
-          // Combat reach is unchanged; only the added forward body throw yields.
-          layers.lunge = Math.min(layers.lunge ?? 0, 0);
-          layers.lean = -0.25;
-          layers.lurch = 0;
-        }
-        layers.animal = animalPose;
-        if (species && e.infected?.arenaBoss && feedback && feedback.strength > 1) {
-          // Boss hit: a short recoil away from the courier on every hit (the matrix squash above stays).
-          const k = Math.max(0, 1 - (this.world.tick - feedback.at) / 12);
-          if (k > 0 && !layers.flinch) {
-            layers.flinch = k;
-            layers.hitX = -1;
-            layers.hitZ = 0;
-          }
-        }
-        const layered = (
-          crawling
-            ? layers.attack !== undefined || !!layers.flinch
-            : layers.animal ||
-              layers.maxBodyLean ||
-              layers.lean ||
-              layers.lunge ||
-              layers.attack !== undefined ||
-              layers.flinch ||
-              layers.lurch ||
-              layers.chestBeat ||
-              layers.trunkSwipe ||
-              layers.throwPose ||
-              layers.shieldBreak ||
-              layers.heavyGait
-        )
-          ? layers
-          : undefined;
-        // Match the low gait budget to its sixteen closest detailed bodies.
-        // Contact-range actors and action poses keep the full leg solve; other
-        // moving runners retain the existing procedural ground-contact solver.
-        const detailedFeet =
-          this.low && this.crowd.lowCrowdBudget && moving && distance > 3 && canHoldCrowdPose(e, this.world.tick)
-            ? this.nearIds.has(e.id)
-            : band === 'lod1' || distance <= 12 || !moving || !!specialAttack || !!e.infected?.roar;
-        const distantHold =
-          this.low &&
-          this.crowd.lowCrowdBudget &&
-          moving &&
-          distance > 3 &&
-          !this.nearIds.has(e.id) &&
-          canHoldCrowdPose(e, this.world.tick);
-        {
-          const pose = batch.locomotion.presentation;
-          pose.frame = frame;
-          pose.blend = blend;
-          pose.clip = clip;
-          // Idle leaper crouches share the flight atlas but retain standing sole anchors.
-          pose.contactClip =
-            clip === 'alpha-pounce' && !specialAttack && !heavy && e.infected?.alphaType === 'leaper' && motion.speed <= 0.06
-              ? 'idle'
-              : undefined;
-          pose.phase = phase;
-          pose.contactPhase =
-            species === 'zebra' && clip === 'zebra-stampede'
-              ? this.gait.sample(e.id, gaitDistance, 'corgi-gallop', batch.strideScale, motion.speed)
-              : undefined;
-          pose.instance = this.transform;
-          pose.scale = batch.strideScale;
-          pose.speed = motion.speed;
-          pose.travel = e.motion?.velocity;
-          pose.time = renderTick / 60;
-          pose.near = detailedFeet;
-          pose.layers = layered;
-          pose.style = style;
-          pose.procedural = true;
-          pose.cadence = this.low && canHoldCrowdPose(e, this.world.tick) ? 2 : 1;
-          pose.holdDistanceM = distantHold ? 0.08 : 0.05;
-          frame = batch.locomotion.present(e.id, batch.poses, pose);
-        }
-        this.k9Vest?.place(e, batch.poses, frame, blend, this.transform);
-        if (!batch.animal && !batch.mesh.geometry.userData.inlineAccessories)
-          this.accessories?.place(
-            e,
-            batch.lod as 'lod0' | 'lod1' | 'lod2',
-            batch.poses,
-            frame,
-            blend,
-            this.transform,
-            !!((feedback?.mask ?? 0) & 16),
-          );
-        batch.probe.add(
-          e.id,
-          clip,
-          phase,
-          this.transform,
-          batch.poses,
-          frame,
-          ...blend,
-          batch.mesh.geometry,
-          (feedback?.mask ?? 0) | (b.legLost ? 4 : 0),
-        );
-        const figure = batch.probe.figures.at(-1);
-        if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.zooAnimal)
-          figure.appearance = renderedCrowdLook(
-            e.id,
-            this.definitions.get(key)!.asset,
-            batch.mesh.geometry,
-            tint,
-            this.accessories?.drawnSlot(e, batch.lod as 'lod0' | 'lod1' | 'lod2') ?? null,
-          );
-        batch.mesh.setMatrixAt(batch.count, this.transform);
-        writeCrowdAppearance(
-          batch.tint,
-          batch.count,
-          e.id,
-          tint,
-          blend[0] * 2 + blend[1],
-          this.accessories?.slot(e),
-          this.accessories?.hidesHair(e, batch.lod),
-          !!e.ashDeath,
-        );
-        batch.state.setXYZW(
-          batch.count++,
-          frame,
-          Number(b.detached && this.goreEnabled),
-          e.civilian?.zooAnimal ? (e.infection?.progress ?? 0) : (feedback?.mask ?? 0),
-          this.flashStrength(e, feedback) + Math.round(fade * 255) * 2,
-        );
-        for (let limb = 0; limb < 5; limb++)
-          if ((feedback?.mask ?? 0) & (1 << limb)) {
-            if (batch.mesh.geometry.userData.crowdAtlas) this.texturedCaps++;
-            else {
-              const p = this.limbPosition(e.id, limb)!;
-              this.transform.makeRotationY(e.transform.yaw);
-              this.transform.setPosition(p.x, p.y + (limb === 4 ? -0.17 : 0.18), p.z);
-              this.caps.setMatrixAt(this.caps.count++, this.transform);
-            }
-          }
-      }
-      if (e.archetype !== 'infected.crow') {
-        this.transform.makeTranslation(
-          e.transform.x,
-          (this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
-          e.transform.z,
-        );
-        this.shadows.setMatrixAt(this.shadows.count++, this.transform);
-      }
-      // Attack ground warnings belong to Vfx: one pooled decal per attack.
-    }
+    return heroDrawBudget;
+  }
+  /** Frame end: static corpse detail and culling, instance counts and buffer update ranges. */
+  private finishFrame(view: View | undefined, player: EntitySnapshot): void {
     this.staticCorpses.updateDetail(player.transform, !this.low || this.crowd.humanCorpseDetail);
     if (view) this.staticCorpses.cull(this.frustum);
     for (const batch of this.batches.values()) {
@@ -2116,6 +1537,861 @@ export class CrowdView extends Group {
       this.shadows.instanceMatrix.addUpdateRange(0, this.shadows.count * 16);
       this.shadows.instanceMatrix.needsUpdate = true;
     }
+  }
+  /** One infected (or zoo animal) figure of the frame: pin, ash, kept look, then its batch, clip, pose and instance. */
+  private drawFigure(
+    e: EntitySnapshot,
+    view: View | undefined,
+    alpha: number,
+    focus: { x: number; z: number },
+    heroes: ReadonlySet<number>,
+    shareDogs: boolean,
+  ): void {
+    if (e.id === 1 || (e.faction !== 'infected' && !e.civilian?.zooAnimal) || !e.combat) return;
+    if (e.corpse && this.staticCorpses.has(e.id)) return;
+    const distance = Math.hypot(e.transform.x - focus.x, e.transform.z - focus.z);
+    if (
+      e.hidden ||
+      e.infected?.hidden ||
+      (!view && distance > this.cullDistance && !e.corpse) ||
+      (e.infected?.state === 'dead' && this.world.tick - e.infected.deadAt > this.corpseTicks)
+    )
+      return;
+    const figure = e as CrowdFigure;
+    this.drawPin(e);
+    const ashProgress = this.drawAsh(e);
+    if (ashProgress === null || this.drawKeptLook(e)) return;
+    const pick = this.figureBatch(figure, view, heroes, shareDogs);
+    if (!pick) return;
+    const state = this.figureState(figure, pick, alpha, distance);
+    const clip = this.figureClip(figure, pick, state);
+    const animal = this.animalClip(figure, pick, state, clip.clip, clip.heavy);
+    const phase = this.figurePhase(figure, pick, state, clip, animal);
+    const place = this.figurePlace(figure, pick, state, animal, phase, alpha);
+    if (e.archetype === 'infected.crow') this.drawFlock(figure, pick, state, animal, phase, place);
+    else if (!this.drawBody(figure, distance, ashProgress, pick, state, clip, animal, phase, place)) return;
+    if (e.archetype !== 'infected.crow') {
+      this.transform.makeTranslation(
+        e.transform.x,
+        (this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
+        e.transform.z,
+      );
+      this.shadows.setMatrixAt(this.shadows.count++, this.transform);
+    }
+  }
+  /** A nailed (pinned) infected shows the nail in its chest. */
+  private drawPin(e: EntitySnapshot): void {
+    if (
+      e.health.current > 0 &&
+      this.nails.count < 350 &&
+      e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick)
+    ) {
+      const yaw = e.transform.yaw,
+        x = e.transform.x + Math.sin(yaw) * 0.18,
+        z = e.transform.z + Math.cos(yaw) * 0.18;
+      this.transform.makeRotationY(yaw);
+      this.transform.setPosition(x, (this.world.districts?.groundHeight(x, z) ?? 0) + 0.16, z);
+      this.nails.setMatrixAt(this.nails.count++, this.transform);
+    }
+  }
+  /** The ash heap of a burned body (eight clumps settling, two bones); returns the ash progress, null once the body is gone. */
+  private drawAsh(e: EntitySnapshot): number | null {
+    const ashAge = e.ashDeath ? this.world.tick - e.ashDeath.at : -1;
+    const ashProgress = ashAge >= 0 ? Math.max(0, Math.min(1, ashAge / 90)) : 0;
+    if (e.ashDeath && ashAge > 0) {
+      const heapPieces = Math.ceil(8 * ashProgress);
+      if (
+        this.ashHeaps.count + heapPieces > this.ashHeaps.instanceMatrix.count ||
+        this.ashBones.count + (ashProgress >= 0.45 ? 2 : 0) > this.ashBones.instanceMatrix.count
+      ) {
+        this.growAshPools();
+      }
+      // The death clips lie toward local -X from the feet. Put the ash at
+      // the body centre, using the same resting yaw as the corpse pose.
+      const { x, z } = ashPosition(e);
+      const ground = this.world.districts?.groundHeight(x, z) ?? 0;
+      const pieces = [
+        [-0.17, -0.06, 0.27, 0.055, 0.2, 0.2],
+        [0.16, 0.04, 0.25, 0.05, 0.19, 1.1],
+        [-0.02, 0.15, 0.22, 0.045, 0.18, 2.2],
+        [0.04, -0.15, 0.2, 0.04, 0.16, 0.7],
+        [-0.31, 0.12, 0.12, 0.025, 0.1, 0.4],
+        [0.28, -0.15, 0.11, 0.022, 0.09, 1.2],
+        [0.12, 0.24, 0.09, 0.02, 0.09, 0.8],
+        [-0.08, -0.26, 0.1, 0.02, 0.08, 2],
+      ] as const;
+      // Eight overlapping, irregular clumps settle in over the same 1.5 s
+      // that the charred body dissolves. Both stages share the existing two instanced draws.
+      for (const [pieceIndex, [dx, dz, sx, sy, sz, turn]] of pieces.slice(0, heapPieces).entries()) {
+        const settle = Math.min(1, Math.max(0, (ashProgress - pieceIndex * 0.06) / 0.55));
+        const emerge = Math.min(1, Math.max(0, ashProgress * 8 - pieceIndex));
+        this.transform.makeRotationY(e.transform.yaw + turn);
+        this.transform.scale(this.silhouette.set(sx * 2.5 * emerge, sy * emerge, sz * 1.8 * emerge));
+        this.transform.setPosition(
+          x + dx * (0.7 + 0.8 * settle),
+          ground + sy * 0.4 + (1 - settle) * (0.55 + sy),
+          z + dz * (0.5 + 0.5 * settle),
+        );
+        this.ashHeaps.setMatrixAt(this.ashHeaps.count, this.transform);
+        this.ashSwatch
+          .set(pieceIndex === 5 || pieceIndex === 7 ? '#201f1c' : pieceIndex >= 4 ? '#494741' : '#a09c94')
+          .lerp(this.charAsh, 1 - ashProgress);
+        this.ashHeaps.setColorAt(this.ashHeaps.count++, this.ashSwatch);
+      }
+      if (ashProgress >= 0.45)
+        for (const [offset, turn] of [
+          [-0.14, -0.3],
+          [0.14, 0.8],
+        ] as const) {
+          this.transform.makeRotationY(e.transform.yaw + turn);
+          this.transform.setPosition(x + offset, ground + 0.055 + (1 - ashProgress) * 0.06, z + offset * 0.35);
+          this.ashBones.setMatrixAt(this.ashBones.count++, this.transform);
+        }
+      if (ashAge >= 90) return null;
+    }
+    return ashProgress;
+  }
+  /** The ash pools double when a frame needs more pieces than they hold. */
+  private growAshPools(): void {
+    const grow = (old: InstancedMesh<BufferGeometry, MeshLambertNodeMaterial>): InstancedMesh<BufferGeometry, MeshLambertNodeMaterial> => {
+      const next = new InstancedMesh(old.geometry, old.material, old.instanceMatrix.count * 2);
+      next.frustumCulled = false;
+      next.count = old.count;
+      for (let i = 0; i < old.count; i++) {
+        old.getMatrixAt(i, this.transform);
+        next.setMatrixAt(i, this.transform);
+        if (old.instanceColor) {
+          old.getColorAt(i, this.ashSwatch);
+          next.setColorAt(i, this.ashSwatch);
+        }
+      }
+      this.remove(old);
+      old.dispose();
+      this.add(next);
+      return next;
+    };
+    this.ashHeaps = grow(this.ashHeaps);
+    this.ashBones = grow(this.ashBones);
+  }
+  /** A pedestrian who turned keeps its own body and clothes (NpcView's civilian crowd); only the contact shadow is drawn here. */
+  private drawKeptLook(e: EntitySnapshot): boolean {
+    if (!e.ashDeath && keepsLook(e) && e.appearance?.asset !== 'inf.common-worker') {
+      if (!e.corpse && this.shadows.count < 350) {
+        this.transform.makeTranslation(
+          e.transform.x,
+          (this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
+          e.transform.z,
+        );
+        this.shadows.setMatrixAt(this.shadows.count++, this.transform);
+      }
+      return true;
+    }
+    return false;
+  }
+  /** The figure's model, LOD and loaded batch (undefined: culled or not loaded yet). */
+  private figureBatch(e: CrowdFigure, view: View | undefined, heroes: ReadonlySet<number>, shareDogs: boolean) {
+    const availableLod = 'lod1';
+    const role =
+      this.modelKey(e.civilian?.zooAnimal ? `healthy.${e.civilian.zooAnimal}` : e.archetype) ?? this.modelKey('infected.runner')!;
+    const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
+    const key = this.alphaKey((variant && this.modelKey(variant)) || role, e);
+    const def = this.definitions.get(key)!;
+    const dimensions = this.registry.definition(def.asset).dimensions;
+    this.bounds.center.set(e.transform.x, e.transform.y - 0.7 + dimensions.y / 2, e.transform.z);
+    this.bounds.radius = Math.hypot(dimensions.x, dimensions.y, dimensions.z) / 2 + 0.75;
+    if (e.archetype === 'infected.crow' && e.infected)
+      for (let bird = 0; bird < 20; bird++) {
+        if (!e.infected.birdAlive[bird] && !((e.infected.birdDeadMask ?? 0) & (1 << bird))) continue;
+        const p = e.infected.birdPositions;
+        this.bounds.radius = Math.max(
+          this.bounds.radius,
+          Math.hypot(p[bird * 3] - this.bounds.center.x, p[bird * 3 + 1] - this.bounds.center.y, p[bird * 3 + 2] - this.bounds.center.z) +
+            0.5,
+        );
+      }
+    if (view && !e.corpse && !this.frustum.intersectsSphere(this.bounds)) return undefined;
+    let lod: 'lod0' | 'lod1' | 'lod2' = this.low
+      ? this.nearIds.has(e.id)
+        ? 'lod1'
+        : 'lod2'
+      : e.health.current <= 0
+        ? 'lod2'
+        : (this.world.infected?.active.length ?? 0) >= denseCrowdLod2
+          ? this.nearIds.has(e.id)
+            ? 'lod1'
+            : 'lod2'
+          : (this.roleLods.get(key) ?? 'lod2');
+    // Recoverable downed bodies are still animated, rather than frozen pages.
+    // Keep their close surface as detailed as the living figure beside them.
+    if (
+      this.crowd.humanCorpseDetail &&
+      e.health.current <= 0 &&
+      !e.corpse &&
+      crowdLod(
+        this.visibility.pixels(e.transform.x, e.transform.y, e.transform.z, Math.max(dimensions.y, crowdStandingLodHeight)),
+        this.footBands.get(e.id),
+      ) === 'lod1'
+    )
+      lod = 'lod1';
+    if (heroes.has(e.id) || (e.corpse && alphaLookAssets.includes(def.asset))) lod = 'lod0';
+    if (!this.batches.has(`${key}:${lod}`)) void this.requestBatch(def, lod);
+    // Quality changes/streaming may not have the requested tier yet. Keep the loaded figure.
+    let batch =
+      this.batches.get(`${key}:${lod}`) ??
+      this.batches.get(`${key}:${availableLod}`) ??
+      this.batches.get(`${key}:lod2`) ??
+      this.batches.get(`${key}:lod1`);
+    if (shareDogs && !e.corpse && lod !== 'lod0' && (!this.low || lod === 'lod1') && (key === 'inf.dog' || key === 'inf.dog.cream'))
+      batch = this.batches.get('inf.dog:lod1');
+    if (!batch) return undefined;
+    return { key, def, dimensions, batch };
+  }
+  /** The figure's sim state for this frame: body, special attack, feedback, ticks, motion, reaction and death pose. */
+  private figureState(e: CrowdFigure, { def }: FigurePick, alpha: number, distance: number) {
+    const b = e.infected ?? {
+      state: e.health.current <= 0 || e.civilian?.state === 'finished' ? 'dead' : e.combat.attacking ? 'attack' : 'idle',
+      until: 0,
+      deadAt: e.civilian?.entered ?? 0,
+      legLost: false,
+      special: '',
+      detached: false,
+      variant: '',
+      birdAlive: [],
+      birdPositions: [],
+      dx: 0,
+      dz: 0,
+    };
+    const specialAttack = e.infected?.specialAttack;
+    const physical =
+      specialAttack &&
+      (e.infected?.arenaBoss ||
+        (e.infected?.pursuit && specialAttack.move === 'alpha.grab-throw') ||
+        [
+          'alpha.charge',
+          'alpha.ground-slam',
+          'alpha.pounce',
+          'alpha.grab-human',
+          'alpha.shield-bash',
+          'lion.pounce',
+          'lion.flank',
+          'gorilla.pound',
+          'gorilla.roar',
+          'elephant.charge',
+          'elephant.swipe',
+          'zebra.stampede',
+        ].includes(specialAttack.move))
+        ? specialAttack
+        : undefined;
+    const feedback = this.feedback.get(e.id);
+    const renderTick = Math.max(0, this.world.tick + alpha - 1);
+    const tick = distance > 35 ? Math.floor(this.world.tick / 2) * 2 : this.world.tick;
+    const motion = e.motion ?? this.motion.sample(e.id, tick, e.transform.x, e.transform.z),
+      gaitDistance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60),
+      reaction = e.combat.reaction;
+    const age = reaction ? (this.world.tick - reaction.started) / 60 : Infinity;
+    const death =
+      e.archetype === 'infected.alpha' || e.archetype === 'infected.mega-alpha'
+        ? 'death-back'
+        : e.archetype === 'infected.crawler'
+          ? 'death-side'
+          : corpsePose(e.id);
+    // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
+    const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
+    return { b, specialAttack, physical, feedback, renderTick, tick, motion, gaitDistance, reaction, age, death, mega };
+  }
+  /** The clip from the body state, reactions, special attacks, zoo animals and the dog pounce. */
+  private figureClip(e: CrowdFigure, { batch }: FigurePick, s: FigureState) {
+    const { b, specialAttack, physical, renderTick, tick, motion, reaction, age, death, mega } = s;
+    const movingClip =
+      motion.speed > 2
+        ? mega
+          ? 'infected-sprint'
+          : tierGait(b as { speed?: number; tier?: string; human?: { tier: string } })
+        : motion.speed > 0.06
+          ? mega
+            ? 'infected-lurch'
+            : 'shamble'
+          : null;
+    let clip: (typeof alphaCrowdClips)[number] =
+      b.state === 'dead'
+        ? death
+        : b.legLost || e.archetype === 'infected.crawler'
+          ? 'crawl'
+          : b.state === 'attack' && motion.speed <= 0.06
+            ? this.world.tick < b.until
+              ? 'windup'
+              : 'swing'
+            : (movingClip ??
+              ((b.state as string) === 'search' || (b.state as string) === 'attracted' ? 'infected-search' : 'infected-idle'));
+    // Heavy reactions (deaths, finishers, kicks, blasts) knock down and get up, also while knocked back; light hits only flinch (InfectedMoves).
+    const heavy = !!reaction?.heavy && tick < reaction.until && b.state !== 'dead';
+    const stagger =
+      !batch.animal && !b.legLost && e.archetype !== 'infected.crawler' && e.archetype !== 'infected.alpha' && !mega && motion.speed <= 0.06
+        ? InfectedMoves.staggerClip(e, renderTick, e.transform.yaw)
+        : undefined;
+    if (stagger) clip = stagger;
+    if (heavy) clip = age < 0.48 ? (reaction!.index % 2 ? 'knockdown' : 'flung') : age < 0.7 ? 'knockdown' : 'get-up';
+    if (physical?.stage === 'telegraph') clip = 'windup';
+    else if ((physical?.move === 'alpha.ground-slam' || physical?.move === 'gorilla.pound') && physical.stage === 'recovery')
+      clip = 'swing';
+    else if (physical?.move === 'elephant.swipe' && physical.stage === 'recovery') clip = 'swing';
+    if (e.civilian?.zooAnimal)
+      clip =
+        e.civilian.state === 'finished'
+          ? death
+          : e.infection
+            ? 'idle'
+            : e.civilian.zooAnimal === 'monkey' && motion.speed > 1.3
+              ? 'run'
+              : motion.speed > 0.06
+                ? 'walk'
+                : 'idle';
+    const primateStory = e.civilian?.zooAnimal === 'monkey' && !e.infection && e.health.current > 0 ? e.civilian.story : null;
+    if (primateStory?.clip === 'swing' || primateStory?.clip === 'windup') clip = primateStory.clip;
+    if (e.infectionRise) clip = 'infection-rise';
+    if (b.special === 'dive') clip = 'run';
+    // E32 dog: authored gallop while it runs, authored gather / spring / snap during the pounce (telegraph = the gather).
+    const dogPounce = e.archetype === 'infected.dog' && b.state === 'attack' && !heavy && !e.infectionRise;
+    if (e.archetype === 'infected.dog' && b.state !== 'dead' && !heavy && !e.infectionRise) {
+      if (dogPounce) clip = 'dog-lunge-bite';
+      else if (motion.speed > 3) clip = 'dog-gallop';
+    }
+    if (e.infected?.specialAttack?.stage === 'telegraph') clip = 'windup';
+    if (specialAttack?.move === 'zebra.kick') clip = 'zebra-rear-kick';
+    if (specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'active') clip = 'zebra-stampede';
+    if (specialAttack?.move === 'flamingo.dive' && specialAttack.stage === 'active') clip = 'run';
+    return { clip: clip as CrowdClip, heavy, primateStory };
+  }
+  /** Species poses (lift/flight phase), the Alpha move set and the Mega gait refine the clip. */
+  private animalClip(e: CrowdFigure, { batch }: FigurePick, s: FigureState, baseClip: FigureClip['clip'], heavy: boolean) {
+    const { b, specialAttack, renderTick, motion, gaitDistance, mega } = s;
+    let clip: CrowdClip = baseClip;
+    // Species poses (lift/flight phase) are sampled once per figure and drive a few clip choices.
+    const species = !e.corpse ? animalSpecies(e) : undefined;
+    const animalPose = species
+      ? this.animalMoves.sample(
+          e,
+          renderTick,
+          motion.speed,
+          this.gait.sample(e.id, gaitDistance, 'corgi-trot', batch.strideScale, motion.speed),
+        )
+      : undefined;
+    const dogPhase = species === 'dog' && !heavy && !e.infectionRise ? this.animalMoves.dogPhase : -1;
+    if (dogPhase >= 0) clip = 'dog-lunge-bite';
+    const animalLift = species
+        ? Math.max(
+            0,
+            this.animalMoves.lift -
+              Math.max(0, e.transform.y - 0.7 - (this.world.districts?.pavingHeight(e.transform.x, e.transform.z) ?? 0)),
+          )
+        : 0,
+      flightPhase = species ? this.animalMoves.flightPhase : -1;
+    if (species === 'flamingo' && animalPose?.airborne && b.state !== 'dead') clip = 'run';
+    if (species === 'zebra' && !heavy && b.state !== 'dead') {
+      // Herd gallop (authored stampede loop) at speed and for the stampede's 1 s dust telegraph (pawing, weight back).
+      if ((specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'telegraph') || (!specialAttack && motion.speed > 4.5))
+        clip = 'zebra-stampede';
+    }
+    // Each humanoid Alpha type plays its own authored telegraph/strike/recovery, and the ordinary strike stays
+    // visible after the sim's strike tick (shipped atlases older than the move set keep the shared clips).
+    const alphaMove =
+      !heavy && !e.infectionRise && batch.poses.clip.frames >= alphaCrowdClips.length * framesPerClip
+        ? this.alphaMoves.sample(e, renderTick, batch.windup, motion.speed)
+        : undefined;
+    if (alphaMove) clip = alphaMove.clip;
+    if (
+      e.health.current > 0 &&
+      e.combat.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick) &&
+      motion.speed <= 0.06
+    )
+      clip = Math.floor(renderTick / 14) % 2 ? 'stagger-left' : 'stagger-right';
+    const heavyGait = mega && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
+    const megaRun = Math.max(0, Math.min(1, (motion.speed - 1.5) / 1.5));
+    const megaRate = 1.05 + (megaCycleRate - 1.05) * megaRun;
+    return { clip: clip as CrowdClip, species, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait, megaRun, megaRate };
+  }
+  /** The clip phase and the atlas frame. */
+  private figurePhase(e: CrowdFigure, { batch }: FigurePick, s: FigureState, { primateStory }: FigureClip, a: AnimalClip) {
+    const { b, specialAttack, renderTick, motion, gaitDistance, reaction, age } = s;
+    const { clip, species, dogPhase, flightPhase, alphaMove, heavyGait, megaRate } = a;
+    const duration = authoredClips.get(clip)?.duration ?? 1;
+    const dogWindupTicks = Math.ceil(batch.windup * 60),
+      dogBiteT = renderTick - (b.until - dogWindupTicks);
+    const phase = alphaMove
+      ? alphaMove.phase
+      : primateStory
+        ? Math.max(0, (renderTick - primateStory.start) / 96) % 1
+        : clip === 'dog-lunge-bite'
+          ? dogPhase >= 0
+            ? dogPhase
+            : Math.max(
+                0,
+                Math.min(1, dogBiteT < dogWindupTicks ? (0.4 * dogBiteT) / dogWindupTicks : 0.4 + (0.6 * (dogBiteT - dogWindupTicks)) / 24),
+              )
+          : clip === 'zebra-rear-kick' && specialAttack
+            ? Math.min(1, (renderTick - specialAttack.startTick) / (specialAttack.activeTick - specialAttack.startTick + 36))
+            : clip === 'zebra-stampede' && specialAttack
+              ? 0.5 + (((renderTick - specialAttack.activeTick) / 32) % 1) / 3
+              : e.infectionRise
+                ? Math.min(1, (this.world.tick - e.infectionRise.started) / (e.infectionRise.until - e.infectionRise.started))
+                : b.state === 'dead'
+                  ? (reaction?.groundDeath ? 1 : Math.min(1, (this.world.tick - b.deadAt) / 60 / duration)) -
+                    InfectedMoves.stir(e, renderTick, duration)
+                  : clip === 'windup'
+                    ? e.infected?.specialAttack
+                      ? Math.min(
+                          1,
+                          (renderTick - e.infected.specialAttack.startTick) /
+                            (e.infected.specialAttack.activeTick - e.infected.specialAttack.startTick),
+                        )
+                      : Math.max(0, Math.min(1, 1 - (b.until - this.world.tick) / (batch.windup * 60)))
+                    : reaction && clip === 'get-up'
+                      ? Math.min(1, (age - 0.7) / getUpSpan(reaction))
+                      : reaction && ['flung', 'knockdown', 'stagger-left', 'stagger-right'].includes(clip)
+                        ? Math.min(1, age / (reaction.heavy ? 0.48 : 0.3))
+                        : strides[clip]
+                          ? this.gait.sample(
+                              e.id,
+                              gaitDistance,
+                              batch.animal ? (clip === 'dog-gallop' ? 'corgi-gallop' : 'corgi-trot') : clip,
+                              batch.strideScale,
+                              motion.speed,
+                              heavyGait ? megaRate : undefined,
+                            )
+                          : ((renderTick / 60 + e.id * 0.137) / duration) % 1;
+    const zebraTell =
+      species === 'zebra' && clip === 'zebra-stampede' && specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'telegraph';
+    const animalPhase =
+      flightPhase >= 0 && clip === 'run'
+        ? flightPhase
+        : zebraTell
+          ? 0.5 *
+            Math.min(1, (renderTick - specialAttack!.startTick) / Math.max(1, specialAttack!.activeTick - specialAttack!.startTick)) *
+            (((renderTick / 9) | 0) % 2 ? 1 : 0.6)
+          : species === 'zebra' && clip === 'zebra-stampede' && !specialAttack
+            ? 0.5 + (this.gait.sample(e.id, gaitDistance, 'corgi-gallop', batch.strideScale, motion.speed) % 1) / 3
+            : -1;
+    const frame = alphaCrowdClips.indexOf(clip) * framesPerClip + (animalPhase >= 0 ? animalPhase : phase) * (framesPerClip - 1);
+    return { phase, frame };
+  }
+  /** Tint, presented and resting transform, the clinging monkey's pull and the pose blend. */
+  private figurePlace(
+    e: CrowdFigure,
+    { key, def, batch }: FigurePick,
+    { b, specialAttack, reaction, renderTick }: FigureState,
+    { clip, species, animalPose }: AnimalClip,
+    { frame }: FigurePhase,
+    alpha: number,
+  ) {
+    const tint = e.ashDeath
+      ? this.ashTint
+      : batch.animal
+        ? batch.role === 'inf.dog' && batch.lod === 'lod1'
+          ? this.dogCoatTints[Number(key === 'inf.dog.cream')]
+          : batch.shirt
+        : crowdShirt(e.id);
+    const presented = this.presentation.sample(e.id, e.transform, this.world.tick, alpha);
+    const resting =
+      (b.state === 'dead' || e.squashed) && !e.knockbackSlide
+        ? this.corpsePosition(e, b.deadAt, alphaLookAssets.includes(def.asset) ? deathReach.get(batch.poses.clip) : undefined)
+        : { ...e.transform, y: e.transform.y - 0.7 };
+    const settle = e.squashed
+      ? 1
+      : b.state === 'dead' && !e.knockbackSlide
+        ? reaction?.groundDeath
+          ? 1
+          : Math.max(0, Math.min(1, (this.world.tick - b.deadAt - 8) / 52))
+        : 0;
+    let x = presented.x + (resting.x - e.transform.x) * settle,
+      z = presented.z + (resting.z - e.transform.z) * settle;
+    // A clinging monkey hangs on the courier's flank (render-only pull from its contact spot onto her body).
+    const clingTo =
+      species === 'monkey' && animalPose?.airborne && !specialAttack ? this.world.entities.get(e.infected?.heardTargetId || 1) : undefined;
+    if (clingTo) {
+      const dx = clingTo.transform.x - x,
+        dz = clingTo.transform.z - z,
+        d = Math.hypot(dx, dz);
+      if (d > 0.45) {
+        x += (dx / d) * (d - 0.42);
+        z += (dz / d) * (d - 0.42);
+      }
+    }
+    const blend = batch.poses.sample(e.id, clip, frame, renderTick / 60);
+    return { tint, presented, resting, settle, x, z, blend };
+  }
+  /** The crow flock: dead birds freeze as static corpses, living birds draw from the flock batch. */
+  private drawFlock(
+    e: CrowdFigure,
+    { key, batch }: FigurePick,
+    { b, feedback }: FigureState,
+    { clip }: AnimalClip,
+    { phase, frame }: FigurePhase,
+    { tint, blend }: FigurePlace,
+  ): void {
+    for (let bird = 0; bird < 20; bird++)
+      if ((e.infected?.birdDeadMask ?? 0) & (1 << bird)) {
+        const x = b.birdPositions[bird * 3],
+          z = b.birdPositions[bird * 3 + 2];
+        this.transform.makeTranslation(x, this.world.districts?.groundHeight(x, z) ?? 0, z);
+        this.staticCorpses.place(
+          e,
+          `${key}:bird`,
+          batch.mesh.geometry,
+          batch.mesh.material as MeshLambertNodeMaterial,
+          batch.poses.clip,
+          infectedClips.indexOf('death-back') * framesPerClip + framesPerClip - 1,
+          this.transform,
+          tint,
+          [0, 0, 0],
+          `${e.id}/${bird}`,
+        );
+      }
+    for (let bird = 0; bird < 20; bird++)
+      if (b.birdAlive[bird]) {
+        this.transform.makeTranslation(b.birdPositions[bird * 3], b.birdPositions[bird * 3 + 1], b.birdPositions[bird * 3 + 2]);
+        batch.mesh.setMatrixAt(batch.count, this.transform);
+        writeCrowdAppearance(
+          batch.tint,
+          batch.count,
+          e.id,
+          tint,
+          blend[0] * 2 + blend[1],
+          this.accessories?.slot(e),
+          this.accessories?.hidesHair(e, batch.lod),
+        );
+        batch.state.setXYZW(batch.count++, frame, 0, 0, this.flashStrength(e, feedback));
+        // Probe every submitted flock member, not the stationary leader.
+        batch.probe.add(e.id, clip, phase, this.transform, batch.poses, frame, 0, 1, batch.mesh.geometry);
+        const figure = batch.probe.figures.at(-1);
+        if (figure?.id === e.id) figure.instanceKey = `${e.id}/${bird}`;
+      }
+  }
+  /** A body figure: its transform, then a frozen corpse page or the posed living instance. False = frozen (no contact shadow). */
+  private drawBody(
+    e: CrowdFigure,
+    distance: number,
+    ashProgress: number,
+    pick: FigurePick,
+    s: FigureState,
+    c: FigureClip,
+    a: AnimalClip,
+    p: FigurePhase,
+    place: FigurePlace,
+  ): boolean {
+    const { b, feedback, reaction, age } = s;
+    const { renderTick } = s;
+    const { animalLift } = a;
+    const { presented, resting, settle, x, z } = place;
+    this.transform.makeRotationY(
+      (b.state === 'dead' || e.squashed ? resting.yaw : presented.yaw) +
+        (e.civilian?.zooAnimal && e.infection ? Math.sin(renderTick * 0.5 + e.id) * 0.018 * e.infection.progress : 0),
+    );
+    this.transform.setPosition(
+      x,
+      (b.state === 'dead' || e.squashed
+        ? (presented.y - 0.7) * (1 - settle) + resting.y * settle
+        : Math.max(presented.y - 0.7, this.world.districts?.pavingHeight(x, z) ?? 0)) +
+        (!e.squashed && reaction?.heavy && age < 0.48 ? Math.max(0, 0.16 * (1 - Math.abs(age / 0.24 - 1))) : 0) +
+        animalLift,
+      z,
+    );
+    if (e.infected?.arenaBoss?.arena === 'monkey' && e.infected.arenaBoss.slot === 6) this.transform.scale(this.arenaScale);
+    // Type silhouette (Brute biggest, Thrower lanky, Screamer thin, Armoured bulky); presentation only.
+    const alphaShape =
+      e.infected?.alphaType && !e.infected.pursuit && b.state !== 'dead' ? alphaSilhouette[e.infected.alphaType] : undefined;
+    if (alphaShape) this.transform.scale(this.silhouette.set(alphaShape[0], alphaShape[1], alphaShape[0]));
+    // Cosmetic squash on every boss hit (<= 0.15 s), matrix only; sim pose, attacks and stagger are untouched.
+    if (e.infected?.arenaBoss && feedback && feedback.strength > 1) {
+      const k = Math.max(0, 1 - (this.world.tick - feedback.at) / 9);
+      if (k > 0) this.transform.scale(this.flinchScale.set(1 + 0.05 * k, 1 - 0.06 * k, 1 + 0.05 * k));
+    }
+    if (e.squashed) this.transform.scale(this.flinchScale.set(1.16, 0.08, 1.16));
+    if (b.state === 'dead') this.deadFeet.set(e.id, { id: e.id, x, y: this.transform.elements[13], z });
+    // Flying flamingos and leaping animals cast a contact shadow on the ground under them (reads height top-down).
+    if (animalLift > 0.3 && this.shadows.count < 350) {
+      const g = this.world.districts?.groundHeight(x, z) ?? 0;
+      this.shadowMatrix.makeTranslation(x, g + 0.02, z);
+      this.shadows.setMatrixAt(this.shadows.count++, this.shadowMatrix);
+      this.shadows.instanceMatrix.needsUpdate = true;
+    }
+    if (e.corpse && !e.ashDeath) {
+      this.freezeCorpse(e, pick, s, place);
+      return false;
+    }
+    if (e.ashDeath) {
+      this.transform.elements[13] -= 0.38 * ashProgress;
+      this.transform.scale(this.silhouette.set(1 - 0.18 * ashProgress, 1 - 0.72 * ashProgress, 1 - 0.18 * ashProgress));
+    }
+    const posed = this.figureLayers(e, pick, s, c, a, place);
+    this.submitFigure(e, distance, ashProgress, pick, s, c, a, p, place, posed);
+    return true;
+  }
+  /** A permanent corpse freezes into a static corpse page (with its near-detail source and the crawler's lost legs). */
+  private freezeCorpse(e: CrowdFigure, { key, def, batch }: FigurePick, { b, death }: FigureState, { tint }: FigurePlace): void {
+    // Start with the intact corpse source; ordinary limb severance is
+    // applied below, while the Mega keeps its complete creature outline.
+    const look = resolveCrowdAppearance(e),
+      source = this.corpseGeometry.get(key) ?? batch.mesh.geometry.userData.inlineBody ?? batch.mesh.geometry;
+    const frozenSource = !batch.animal
+      ? (this.accessories?.corpseSource(e, source, def.asset, batch.poses.clip.parts.indexOf('head')) ?? source)
+      : source;
+    const nearBatch =
+      regularInfectedModels.some(id => id === def.asset) ||
+      (this.crowd.humanCorpseDetail && !batch.animal && !alphaLookAssets.includes(def.asset))
+        ? this.batches.get(`${key}:lod1`)
+        : undefined;
+    const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
+    const near = nearBatch
+      ? {
+          source:
+            this.accessories?.corpseSource(e, nearBatch.mesh.geometry, def.asset, nearBatch.poses.clip.parts.indexOf('head')) ??
+            nearBatch.mesh.geometry,
+          material: nearBatch.mesh.material as MeshLambertNodeMaterial,
+          clip: nearBatch.poses.clip,
+          frame,
+        }
+      : undefined;
+    // Permanent corpses keep their body; only a gameplay leg loss (the crawler) stays on it, transient
+    // blast/gunshot dismemberment lives in the gib VFX. The Mega keeps its complete creature silhouette.
+    const mask = this.goreEnabled && b.legLost && !isMega(e) ? 4 : 0;
+    const hidden = crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
+    this.staticCorpses.place(
+      e,
+      `${key}:${death}:${mask}`,
+      frozenSource,
+      batch.mesh.material as MeshLambertNodeMaterial,
+      this.corpseClips.get(key) ?? batch.poses.clip,
+      frame,
+      this.transform,
+      tint,
+      [0, 0, 0],
+      String(e.id),
+      hidden,
+      !batch.animal ? look : undefined,
+      near,
+    );
+    this.k9Vest?.place(e, batch.poses, frame, [0, 1], this.transform);
+  }
+  /** The move-set layers and foot style: animal and Alpha clips own the body, the Mega's heavy gait, lean limits and contact space. */
+  private figureLayers(
+    e: CrowdFigure,
+    { batch, dimensions }: FigurePick,
+    { b, specialAttack, feedback, renderTick, motion }: FigureState,
+    { heavy }: FigureClip,
+    { clip, species, animalPose, alphaMove, heavyGait, megaRun, megaRate }: AnimalClip,
+    { presented, x, z }: FigurePlace,
+  ) {
+    // Close pixel band (hysteresis): the courier's footwork plus the zombie move set; further out stance plants only.
+    const band = crowdLod(this.visibility.pixels(e.transform.x, e.transform.y, e.transform.z, dimensions.y), this.footBands.get(e.id));
+    this.footBands.set(e.id, band);
+    const crawling = b.legLost || e.archetype === 'infected.crawler' || clip === 'crawl',
+      moving = !!strides[clip] && motion.speed > 0.06;
+    const gait = e.archetype === 'infected.runner' ? this.crowd.runnerGait : undefined,
+      lurchScale = gait ? gait.lurchScale : 1;
+    const { layers, style } = this.moves.sample(
+      e,
+      b.state,
+      b.until,
+      batch.windup,
+      renderTick,
+      presented.yaw,
+      motion.speed,
+      moving ? clip : undefined,
+      lurchScale,
+    );
+    if (species) {
+      // Animal clips own the spine and gait; humanoid attack/hunch layers would rotate a horizontal body upright.
+      layers.lean = layers.roll = layers.lunge = layers.lurch = 0;
+      layers.attack = undefined;
+    }
+    // The authored Alpha clip owns the whole body; the generic coil/lunge/arm-raise layers would fight it.
+    if (alphaMove) {
+      layers.lean = layers.lunge = layers.throwPose = 0;
+    }
+    // The Leaper runs low (its look cue: crouched); the clip owns it when it stands or pounces.
+    else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
+    if (heavyGait) {
+      // Refit the existing zombie clips to the broad Mega: long low steps,
+      // calm shoulders, and flat shoe plants about a steady crouched hip.
+      layers.bodyLean = ((28 + 4 * megaRun) * Math.PI) / 180;
+      layers.heavyGait = 1;
+      layers.lurch = moving ? 0.18 : 0;
+      layers.roll = Math.max(-0.2, Math.min(0.2, -this.presentation.turnRate(e.id) * 0.025));
+      style.drag = 0;
+      style.stance = Math.min(0.56 - 0.24 * megaRun, (0.8 * megaRate) / Math.max(1, motion.speed));
+      style.knee = 0.55 + 0.13 * megaRun;
+      style.stepRate = megaRate;
+      style.maxLift = 0.08 + 0.06 * megaRun;
+      style.pelvisHeight = 1.15;
+      style.footRoll = 0;
+    }
+    if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
+    // G-17: standing and walking infected never lean past the 42 degree acceptance limit (idle hunch read 45-52 degrees on the womanB/manB rigs); attacks and crawlers keep their authored reach.
+    if (!species && !heavy && !specialAttack && !alphaMove && !crawling && b.state !== 'dead' && b.state !== 'attack')
+      layers.maxBodyLean = Math.min(layers.maxBodyLean ?? Infinity, (40 * Math.PI) / 180);
+    // The baked hunch already reaches toward the victim. Keep the added pelvis/torso lunge
+    // inside the reserved contact space; distant windups retain their full coil and extension.
+    const target = this.world.entities.get(e.infected?.heardTargetId || e.infected?.human?.targetId || 1);
+    if (target?.survivor && Math.hypot(x - target.transform.x, z - target.transform.z) < infectedContactDistance(e.combat!.radius) + 0.15)
+      layers.lunge = Math.min(layers.lunge ?? 0, 0.04);
+    if (
+      !species &&
+      !heavy &&
+      !specialAttack &&
+      !alphaMove &&
+      b.state !== 'dead' &&
+      this.world.solids?.clear(e.transform, e.combat!.radius + 0.6, e.id) === false
+    ) {
+      // Keep the baked attack hunch over its planted feet at a hull, wall or body.
+      // Combat reach is unchanged; only the added forward body throw yields.
+      layers.lunge = Math.min(layers.lunge ?? 0, 0);
+      layers.lean = -0.25;
+      layers.lurch = 0;
+    }
+    layers.animal = animalPose;
+    if (species && e.infected?.arenaBoss && feedback && feedback.strength > 1) {
+      // Boss hit: a short recoil away from the courier on every hit (the matrix squash above stays).
+      const k = Math.max(0, 1 - (this.world.tick - feedback.at) / 12);
+      if (k > 0 && !layers.flinch) {
+        layers.flinch = k;
+        layers.hitX = -1;
+        layers.hitZ = 0;
+      }
+    }
+    const layered = (
+      crawling
+        ? layers.attack !== undefined || !!layers.flinch
+        : layers.animal ||
+          layers.maxBodyLean ||
+          layers.lean ||
+          layers.lunge ||
+          layers.attack !== undefined ||
+          layers.flinch ||
+          layers.lurch ||
+          layers.chestBeat ||
+          layers.trunkSwipe ||
+          layers.throwPose ||
+          layers.shieldBreak ||
+          layers.heavyGait
+    )
+      ? layers
+      : undefined;
+    return { band, moving, layered, style };
+  }
+  /** Locomotion (feet), K9 vest, accessories, probe and the instance write, plus the limb caps. */
+  private submitFigure(
+    e: CrowdFigure,
+    distance: number,
+    fade: number,
+    { key, batch }: FigurePick,
+    { b, specialAttack, feedback, renderTick, motion, gaitDistance }: FigureState,
+    { heavy }: FigureClip,
+    { clip, species }: AnimalClip,
+    { phase, frame: atlasFrame }: FigurePhase,
+    { tint, blend }: FigurePlace,
+    { band, moving, layered, style }: FigureLayers,
+  ): void {
+    let frame = atlasFrame;
+    // Match the low gait budget to its sixteen closest detailed bodies.
+    // Contact-range actors and action poses keep the full leg solve; other
+    // moving runners retain the existing procedural ground-contact solver.
+    const detailedFeet =
+      this.low && this.crowd.lowCrowdBudget && moving && distance > 3 && canHoldCrowdPose(e, this.world.tick)
+        ? this.nearIds.has(e.id)
+        : band === 'lod1' || distance <= 12 || !moving || !!specialAttack || !!e.infected?.roar;
+    const distantHold =
+      this.low && this.crowd.lowCrowdBudget && moving && distance > 3 && !this.nearIds.has(e.id) && canHoldCrowdPose(e, this.world.tick);
+    {
+      const pose = batch.locomotion.presentation;
+      pose.frame = frame;
+      pose.blend = blend;
+      pose.clip = clip;
+      // Idle leaper crouches share the flight atlas but retain standing sole anchors.
+      pose.contactClip =
+        clip === 'alpha-pounce' && !specialAttack && !heavy && e.infected?.alphaType === 'leaper' && motion.speed <= 0.06
+          ? 'idle'
+          : undefined;
+      pose.phase = phase;
+      pose.contactPhase =
+        species === 'zebra' && clip === 'zebra-stampede'
+          ? this.gait.sample(e.id, gaitDistance, 'corgi-gallop', batch.strideScale, motion.speed)
+          : undefined;
+      pose.instance = this.transform;
+      pose.scale = batch.strideScale;
+      pose.speed = motion.speed;
+      pose.travel = e.motion?.velocity;
+      pose.time = renderTick / 60;
+      pose.near = detailedFeet;
+      pose.layers = layered;
+      pose.style = style;
+      pose.procedural = true;
+      pose.cadence = this.low && canHoldCrowdPose(e, this.world.tick) ? 2 : 1;
+      pose.holdDistanceM = distantHold ? 0.08 : 0.05;
+      frame = batch.locomotion.present(e.id, batch.poses, pose);
+    }
+    this.k9Vest?.place(e, batch.poses, frame, blend, this.transform);
+    if (!batch.animal && !batch.mesh.geometry.userData.inlineAccessories)
+      this.accessories?.place(
+        e,
+        batch.lod as 'lod0' | 'lod1' | 'lod2',
+        batch.poses,
+        frame,
+        blend,
+        this.transform,
+        !!((feedback?.mask ?? 0) & 16),
+      );
+    batch.probe.add(
+      e.id,
+      clip,
+      phase,
+      this.transform,
+      batch.poses,
+      frame,
+      ...blend,
+      batch.mesh.geometry,
+      (feedback?.mask ?? 0) | (b.legLost ? 4 : 0),
+    );
+    const figure = batch.probe.figures.at(-1);
+    if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.zooAnimal)
+      figure.appearance = renderedCrowdLook(
+        e.id,
+        this.definitions.get(key)!.asset,
+        batch.mesh.geometry,
+        tint,
+        this.accessories?.drawnSlot(e, batch.lod as 'lod0' | 'lod1' | 'lod2') ?? null,
+      );
+    batch.mesh.setMatrixAt(batch.count, this.transform);
+    writeCrowdAppearance(
+      batch.tint,
+      batch.count,
+      e.id,
+      tint,
+      blend[0] * 2 + blend[1],
+      this.accessories?.slot(e),
+      this.accessories?.hidesHair(e, batch.lod),
+      !!e.ashDeath,
+    );
+    batch.state.setXYZW(
+      batch.count++,
+      frame,
+      Number(b.detached && this.goreEnabled),
+      e.civilian?.zooAnimal ? (e.infection?.progress ?? 0) : (feedback?.mask ?? 0),
+      this.flashStrength(e, feedback) + Math.round(fade * 255) * 2,
+    );
+    this.drawLimbCaps(e, batch, feedback?.mask ?? 0);
+  }
+  /** Severed-limb caps: textured bodies count them (the atlas draws them), the others get a cap instance per limb. */
+  private drawLimbCaps(e: CrowdFigure, batch: FigurePick['batch'], mask: number): void {
+    for (let limb = 0; limb < 5; limb++)
+      if (mask & (1 << limb)) {
+        if (batch.mesh.geometry.userData.crowdAtlas) this.texturedCaps++;
+        else {
+          const p = this.limbPosition(e.id, limb)!;
+          this.transform.makeRotationY(e.transform.yaw);
+          this.transform.setPosition(p.x, p.y + (limb === 4 ? -0.17 : 0.18), p.z);
+          this.caps.setMatrixAt(this.caps.count++, this.transform);
+        }
+      }
   }
   /** Scene Lab probe: frozen corpses as drawn (feet position). */
   private readonly deadFeet = new EntityCache<{ id: number; x: number; y: number; z: number }>(this.epoch);
@@ -2274,3 +2550,40 @@ export class CrowdView extends Group {
     if (!this.sharedRegistry) void this.registry.dispose();
   }
 }
+
+/** One clip of the crowd atlas. */
+type CrowdClip = (typeof alphaCrowdClips)[number];
+/** A drawn figure: every figure the crowd poses fights (has a combat component). */
+type CrowdFigure = EntitySnapshot & { combat: NonNullable<EntitySnapshot['combat']> };
+type FigurePick = NonNullable<ReturnType<CrowdView['figureBatch']>>;
+type FigureState = ReturnType<CrowdView['figureState']>;
+type FigureClip = ReturnType<CrowdView['figureClip']>;
+type AnimalClip = ReturnType<CrowdView['animalClip']>;
+type FigurePhase = ReturnType<CrowdView['figurePhase']>;
+type FigurePlace = ReturnType<CrowdView['figurePlace']>;
+type FigureLayers = ReturnType<CrowdView['figureLayers']>;
+/** What every unit of one crowd batch load shares: the model, its role and look flags. */
+interface BatchLook {
+  readonly def: { id: string; asset: string; windup: number; decay?: string };
+  readonly lod: CrowdLod;
+  readonly key: string;
+  readonly role: string;
+  readonly asset: string;
+  readonly crowd: CrowdViewConfig;
+  readonly atlas: ReturnType<typeof crowdTexture>;
+  readonly healthy: boolean;
+  readonly human: boolean;
+  readonly alpha: boolean;
+  readonly regularAlpha: boolean;
+  readonly capacity: number;
+  readonly zooBoss: boolean;
+  readonly textured: boolean;
+  readonly infectedAtlas: boolean;
+  readonly corpseLod: CrowdLod;
+  readonly model: Group;
+}
+type BatchSurface = ReturnType<CrowdView['batchSurface']>;
+type SurfaceColor = ReturnType<CrowdView['surfaceColor']>;
+type SurfaceGlow = ReturnType<CrowdView['surfaceGlow']>;
+type CrowdMaterial = MeshLambertNodeMaterial;
+type SharedSkin = ReturnType<CrowdView['batchMaterial']>['sharedSkin'];

@@ -1,7 +1,7 @@
 import { interactionPromptPosition, type PromptRect } from './promptPosition';
 import { survivorName } from '../sim/missions/survivorName';
-import { objectiveView } from '../sim/missions/objectiveView';
-import { missionPresentation, presented, presentedAny } from '../sim/missions/levelPresentation';
+import { objectiveView } from '../presentation/objectiveView';
+import { presentationOf } from '../presentation/levelPresentation';
 import { devicePrompt } from './devicePrompt';
 import { survivorRoster } from '../data/survivorRoster';
 import { isMega } from '../data/megaPresentation';
@@ -35,7 +35,7 @@ import {
 } from './hud/levelReads';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
-import type { ObjectiveView } from '../sim/missions/objectiveView';
+import type { ObjectiveView } from '../presentation/objectiveView';
 import type { ObjectiveDef } from '../sim/missions/types';
 import type { Level } from '../sim/progression/Campaign';
 import { viewProbes } from '../render/viewProbes';
@@ -419,7 +419,7 @@ export class Hud {
   }
   private readonly event = (event: GameEvent): void => {
     const checkpointLine =
-      event.type === 'checkpoint.set' ? presented(this.game.world, p => p.checkpointToast?.(this.game.world, event.id)) : undefined;
+      event.type === 'checkpoint.set' ? presentationOf(this.game.world).objective?.checkpointToast?.(this.game.world, event.id) : undefined;
     if (checkpointLine) {
       text(this.checkpointToast, checkpointLine);
       this.checkpointToastUntil = event.tick + 240;
@@ -452,7 +452,7 @@ export class Hud {
     }
     if (event.type === 'civilian.bark' || event.type === 'ally.callout') {
       // The story bubble already captions this bark.
-      if (presentedAny(this.game.world, p => p.storyCaptionsBark?.(this.game.world, event.id))) return;
+      if (!!presentationOf(this.game.world).story?.captionsBark?.(this.game.world, event.id)) return;
       if (this.civilianBark.textContent !== event.text) this.civilianBark.textContent = event.text;
       const p = this.game.view.project(event.position.x, 1.8, event.position.z);
       this.civilianBark.style.left = `${(p[0] + 1) * 50}%`;
@@ -1137,7 +1137,7 @@ export class Hud {
   }
   /** The Mega's own bar once it can be hurt (cure installed) and while it lives. */
   private updateBossBar(world: SimWorld): void {
-    const mega = presented(world, p => p.bossBar?.(world));
+    const mega = presentationOf(world).hud?.bossBar?.(world) ?? undefined;
     const show =
       !!mega &&
       mega.health.current > 0 &&
@@ -1160,7 +1160,7 @@ export class Hud {
   private updateSurvivors(mission: Mission | null | undefined, px: number, pz: number): void {
     this.followerRadar.update(this.game.world.entities, px, pz);
     for (const card of this.survivorCards) {
-      const r = presented(this.game.world, p => p.survivorCard?.(this.game.world, card.def.key));
+      const r = presentationOf(this.game.world).hud?.survivorCard?.(this.game.world, card.def.key);
       const e = r && this.game.world.entities.get(r.id);
       const alive = !!e && !e.hidden && !e.infection && e.health.current > 0 && (r?.status === 'following' || r?.status === 'sheltered');
       setHidden(card.root, !alive);
@@ -1174,7 +1174,7 @@ export class Hud {
     }
     const world = this.game.world;
     this.updateSurvivorCue(mission, px, pz);
-    const panel = presented(world, p => p.survivorPanel?.(world, { x: px, z: pz }));
+    const panel = presentationOf(world).hud?.survivorPanel?.(world, { x: px, z: pz });
     if (panel?.kind === 'wait') {
       const target = panel.target;
       setHidden(this.survivorText, true);
@@ -1242,9 +1242,9 @@ export class Hud {
   private updateSurvivorCue(mission: Mission | null | undefined, px: number, pz: number): void {
     const tick = this.game.world.tick;
     const world = this.game.world;
-    const warning = presented(world, p => p.alarm?.(world));
-    const regroup = mission ? missionPresentation(mission)?.regroupTarget?.(mission) : undefined;
-    const ping = presented(world, p => p.pingCue?.(world));
+    const warning = presentationOf(world).hud?.alarm?.(world) ?? undefined;
+    const regroup = mission ? presentationOf(mission?.world).objective?.regroupTarget?.(mission) : undefined;
+    const ping = presentationOf(world).hud?.pingCue?.(world);
     const alarm = warning && tick < warning.until ? warning : undefined;
     const source = alarm && 'id' in alarm ? this.game.world.entities.get(alarm.id) : undefined;
     const cue = regroup
@@ -1310,7 +1310,7 @@ export class Hud {
     const opacity = regroup ? 1 : alarm ? Math.min(1, remaining * 6) : Math.min(1, (1 - remaining) * 6, remaining * 6);
     text(this.survivorCueLine, cue.text);
     setHidden(this.survivorCue, false);
-    const found = presented(world, p => p.survivorsFound?.(world));
+    const found = presentationOf(world).hud?.survivorsFound?.(world);
     const signature = `${cue.key}:${cue.until}:${innerWidth}:${innerHeight}:${found}:${this.tracker.textContent}`;
     if (signature !== this.cueLayoutSignature) {
       this.cueLayoutSignature = signature;
@@ -1354,7 +1354,7 @@ export class Hud {
   /** Story bubble from the mission state: fades in over 10 ticks, out over 15 after its reading time. */
   private updateStory(): void {
     const world = this.game.world,
-      say = presented(world, p => p.say?.(world)),
+      say = presentationOf(world).story?.bubble?.(world) ?? undefined,
       tick = world.tick;
     const opacity = say ? Math.min(1, (tick - say.at) / 10, 1 - (tick - say.until) / 15) : 0;
     setHidden(this.storyBubble, !say || opacity <= 0);

@@ -6,7 +6,7 @@ import { combatArchetypes, ttkBands } from '../../src/data/balance';
 import { BoxGeometry, Box3, Group, Mesh, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { HealthBars } from '../../src/render/HealthBars';
 import { pickBodies } from '../../src/render/characters/PickBodies';
-import { removeL7LakeWall } from '../../src/render/district/l7LakeWall';
+import { removeLakeWall } from '../../src/levels/L7/views/lakeWall';
 import fair from '../../public/assets/layouts/D-FAIR.layout.json';
 import type { DistrictLayout } from '../../src/content/districts/types';
 import { goalReach } from '../../src/sim/world/TrapRescue';
@@ -23,7 +23,7 @@ function checkWallGeometry() {
   wall.position.set(0, 0.45, 56.9);
   neighbour.position.set(0, 0.45, -60);
   root.add(wall, neighbour);
-  const owned = removeL7LakeWall(root, fair as unknown as DistrictLayout, ['dressing:lake-wall:426']);
+  const owned = removeLakeWall(root, fair as unknown as DistrictLayout, ['dressing:lake-wall:426']);
   expect(owned).toHaveLength(1);
   expect(wall.geometry.index!.count).toBe(0);
   expect(neighbour.geometry.index!.count).toBe(36);

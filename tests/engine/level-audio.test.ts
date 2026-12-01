@@ -2,7 +2,8 @@ import { expect, test, vi } from 'vitest';
 import '../../src/levels/audio';
 import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues';
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
-import { levelViewConfig } from '../../src/sim/missions/levelPresentation';
+import { levelConfig } from '../../src/presentation/levelPresentation';
+import { levelPackage } from '../../src/sim/missions/levelRegistry';
 import { levelMusic, storyBeat } from '../../src/audio/levelAudio';
 import type { MissionState } from '../../src/sim/missions/types';
 import type { GameEvent } from '../../src/sim/world/types';
@@ -14,7 +15,7 @@ test('level packages register their own banks, event cues and reactions (src/lev
   expect(eventCues['l2.alarm']).toBe('l1.bell');
   expect(eventCues['l6.bang']).toBe('door.wood');
   expect(levelMusic('L10')?.pursuit?.heartbeat).toBe('l10.heartbeat');
-  expect(levelViewConfig('L10').checkpointNames['cure-complex']).toBe('the dispersal complex');
+  expect(levelConfig(levelPackage('L10')).hud.checkpointNames['cure-complex']).toBe('the dispersal complex');
 
   const arcEvent = vi.fn(),
     play = vi.fn(),

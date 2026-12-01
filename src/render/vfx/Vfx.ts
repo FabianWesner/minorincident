@@ -1,4 +1,4 @@
-import { levelViewConfig, presentedAny } from '../../sim/missions/levelPresentation';
+import { presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { readableTelegraphs, type TelegraphThreat } from './telegraphPriority';
 import { megaAlpha } from '../../data/megaAlpha';
@@ -1089,7 +1089,7 @@ export class Vfx extends Group {
             (kind === 'bloated' || kind === 'splash'
               ? 3
               : source
-                ? Math.max(levelViewConfig(this.world.missions?.def.id).closeMeleeVfx ? 1 : 2, infectedDef(source.archetype).range)
+                ? Math.max(viewConfigOf(this.world).effects.closeMeleeVfx ? 1 : 2, infectedDef(source.archetype).range)
                 : 2));
     const angle = area
       ? Math.atan2(area.dz, area.dx)
@@ -1542,7 +1542,7 @@ export class Vfx extends Group {
       if (a && this.enabled && this.animalCues) this.animalCue(e, a);
       const flight = a?.projectile;
       if (
-        levelViewConfig(this.world.scenario).livingMissileTrails &&
+        viewConfigOf(this.world).effects.livingMissileTrails &&
         a?.stage === 'active' &&
         (a.move === 'alpha.living-missile' || a.move === 'alpha.grab-throw') &&
         flight &&
@@ -1590,7 +1590,7 @@ export class Vfx extends Group {
       if (tell.sourceId !== undefined) {
         const source = this.world.entities.get(tell.sourceId),
           brain = source?.infected;
-        const vehicleWarning = !!source?.vehicle && presentedAny(this.world, p => p.vehicleRamWarning?.(this.world, source.id));
+        const vehicleWarning = !!source?.vehicle && !!presentationOf(this.world).hud?.vehicleRamWarning?.(this.world, source.id);
         const pending =
           vehicleWarning ||
           (brain &&

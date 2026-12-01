@@ -12,7 +12,7 @@ import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import { actorRadius } from '../../../src/sim/world/SolidRegistry';
 import { Status } from '../../../src/sim/combat/Status';
-import { markerAnchor } from '../../../src/sim/missions/markerAnchor';
+import { markerAnchor } from '../../../src/presentation/markerAnchor';
 import { observeAttackStarts } from '../threat/attackStarts';
 import { phases, threatSteps, type Phase } from '../threat/phases';
 import { WaveObserver } from '../threat/waves';

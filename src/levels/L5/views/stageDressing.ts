@@ -1,11 +1,22 @@
 import { BoxGeometry, Group, Mesh, type BufferGeometry, type Material } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { DistrictLayout } from '../../content/districts/types';
-import type { PaletteToken } from '../../data/palette';
-import type { Materials } from '../Materials';
+import type { DistrictLayout } from '../../../content/districts/types';
+import type { PaletteToken } from '../../../data/palette';
+import type { Materials } from '../../../render/Materials';
+import type { DistrictArt } from '../../../render/districtArt';
+
+/** D-FAIR stage dressing of the cellar (L4 ends at it, L5 plays in it) and the L5 metro stairwell, by the composition's
+ * time-of-day preset (the fairground sandbox keeps L4's). */
+export const fairStageArt: DistrictArt = {
+  dressing(root, { world, district, materials, ownedMaterials }) {
+    const preset = world.composition.timeOfDay;
+    const dressing = { cellarYard: preset === 'L4' || preset === 'L5', metroStairwell: preset === 'L5' };
+    return fairhavenDressing(root, district.layout, dressing, materials, ownedMaterials);
+  },
+};
 
 /** Small rendered details on the sealed cellar stage and Metro shaft. No support/collision changes. */
-export function fairhavenDressing(
+function fairhavenDressing(
   root: Group,
   layout: DistrictLayout,
   dressing: { readonly cellarYard: boolean; readonly metroStairwell: boolean },

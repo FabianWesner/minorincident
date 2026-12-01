@@ -33,7 +33,7 @@ import { isDoor } from '../sim/interact/Interactables';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import './interaction.css';
-import { levelViewConfig, presented, presentedAny } from '../sim/missions/levelPresentation';
+import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { EntityCache } from './EntityCache';
 import { worldFlag } from '../sim/missions/worldFlags';
 const assetIds: Record<string, string> = {
@@ -308,7 +308,7 @@ export class InteractionView extends Group {
   }
   private assetId(e: EntitySnapshot): string | undefined {
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
-    if (presentedAny(this.world, p => p.drawsAsCrates?.(this.world, e.id))) return 'prop.crates';
+    if (!!presentationOf(this.world).hud?.drawsAsCrates?.(this.world, e.id)) return 'prop.crates';
     if (pickup?.kind === 'throwable' && pickup.item === 'weapon.molotov') return 'thr.molotov';
     return e.archetype === 'pickup.headlamp'
       ? 'acc.headlamp'
@@ -483,7 +483,7 @@ export class InteractionView extends Group {
     }
     if (e.interactable?.kind === 'switch' && this.world.missions?.state.actors['arena-gate-switch'] === e.id)
       return this.arenaSwitchObject();
-    if (e.archetype && levelViewConfig(this.world.scenario).bodilessArchetypes.includes(e.archetype)) return new Group();
+    if (e.archetype && viewConfigOf(this.world).actors.bodilessArchetypes.includes(e.archetype)) return new Group();
     if (e.barricade) {
       const object = this.barricadeObject(e);
       if (e.barricade.slot.sandbag) {
@@ -665,7 +665,7 @@ export class InteractionView extends Group {
     if (sw) sw.material = spent ? this.lampDark : on ? this.lampArmed : this.lampRed;
   }
   private serviceGate(id: number) {
-    return presented(this.world, p => p.serviceGate?.(this.world, id));
+    return presentationOf(this.world).hud?.serviceGate?.(this.world, id);
   }
   update(camera: Camera): void {
     this.updateSwitchLamp();

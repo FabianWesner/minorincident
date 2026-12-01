@@ -4,7 +4,7 @@
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio } from '../../../audio/levelAudio';
-import { presented } from '../../../sim/missions/levelPresentation';
+import { viewConfigOf } from '../../../presentation/levelPresentation';
 
 /** Signs of life: each survivor's sound is an existing cue (knock, clang, radio, a soft voice, a flashlight click). */
 const signOfLife: Record<string, { cue: string; gain: number; rate: number }> = {
@@ -43,7 +43,7 @@ export const levelFiveAudio: LevelAudio = {
       position: event.position,
       gain: sound.gain,
       rate: sound.rate,
-      distanceCutoffM: presented(host.world, p => p.view?.audio?.signOfLifeRangeM),
+      distanceCutoffM: viewConfigOf(host.world).audio.signOfLifeRangeM,
       dry: true,
     });
     host.caption(event.text, event.position, 4);

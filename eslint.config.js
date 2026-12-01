@@ -257,7 +257,15 @@ export default tseslint.config(
   },
   {
     // Ratchet (warnings may only go down; tools/qa/lint-baseline.json): no level logic in shared folders.
-    files: ['src/sim/**/*.ts', 'src/core/**/*.ts', 'src/physics/**/*.ts', 'src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
+    files: [
+      'src/sim/**/*.ts',
+      'src/core/**/*.ts',
+      'src/physics/**/*.ts',
+      'src/render/**/*.ts',
+      'src/ui/**/*.ts',
+      'src/audio/**/*.ts',
+      'src/presentation/**/*.ts',
+    ],
     // The contract itself names the level ids.
     ignores: ['src/sim/missions/level.ts'],
     rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
@@ -283,6 +291,7 @@ export default tseslint.config(
       'src/render/**/*.ts',
       'src/ui/**/*.ts',
       'src/audio/**/*.ts',
+      'src/presentation/**/*.ts',
       'src/data/**/*.ts',
       'src/*.ts',
       'src/assets/**/*.ts',

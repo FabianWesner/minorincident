@@ -68,7 +68,7 @@ export function zooExitGate(root: Object3D): { leaves: Group[]; geometry: Buffer
   return { leaves, geometry: owned };
 }
 
-export function poseZooExitGate(leaves: readonly Group[], openness: number): void {
+export function poseZooExitGate(leaves: readonly Object3D[], openness: number): void {
   leaves.forEach((leaf, index) => {
     if (leaf.userData.zooExitOpen === openness) return;
     leaf.userData.zooExitOpen = openness;

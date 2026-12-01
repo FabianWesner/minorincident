@@ -12,11 +12,12 @@ import { RenderProbes } from '../render/RenderProbes';
 import type { Renderer } from '../render/Renderer';
 import type { RendererQa, ViewQa } from '../render/ViewQa';
 import { debugFlagEnabled } from '../ui/debugFlag';
+import { holdsReviewCamera, labScene, qaSpot } from './qaSpots';
 
 export function createViewQa(params: URLSearchParams): ViewQa {
   const testMode = params.get('test') === '1';
   const dpr = params.get('dpr');
-  const l10Camera = params.get('l10cam')?.split(',').map(Number);
+  const wideFraming = params.get('l10cam')?.split(',').map(Number);
   return {
     testMode,
     dpr: dpr === null ? null : Number(dpr),
@@ -25,7 +26,7 @@ export function createViewQa(params: URLSearchParams): ViewQa {
     idPass: params.get('idpass') === '1',
     doorsFrozen: params.get('doors') === '0',
     skinnedCourier: params.get('skin') === '1' || !params.has('skin'),
-    l10Camera,
+    wideFraming,
     renderer: createRendererQa(params),
     ui: {
       fullUi: !testMode || params.get('ui') === '1',
@@ -35,6 +36,9 @@ export function createViewQa(params: URLSearchParams): ViewQa {
     probes: targets => new RenderProbes(targets),
     lookdev: (materials, occlusion, characters) => new Lookdev(materials, occlusion, characters),
     photoSpot: name => photoSpots[name as keyof typeof photoSpots],
+    labScene,
+    holdsReviewCamera,
+    fixtureSpot: qaSpot,
     wireframe: physics => new PhysicsWireframe(physics),
   };
 }

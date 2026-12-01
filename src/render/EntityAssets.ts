@@ -1,4 +1,4 @@
-import { levelViewConfig, presented } from '../sim/missions/levelPresentation';
+import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { PaletteMaterial } from './PaletteMaterial';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { modelLod } from './lodPolicy';
@@ -187,7 +187,7 @@ export class EntityAssets extends Group {
       }
     // A level introduces these set pieces during the war. Retain their source
     // geometry and exact reveal materials before their simulation actors exist.
-    for (const asset of presented(this.world, p => p.futureVehicleAssets?.(this.world)) ?? []) {
+    for (const asset of presentationOf(this.world).vehicle?.futureAssets?.(this.world) ?? []) {
       const copies = new Map<PaletteMaterial, PaletteMaterial>();
       this.preparedVehicleCopies.set(asset, copies);
       for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
@@ -287,7 +287,7 @@ export class EntityAssets extends Group {
       }
       const load = this.actorModel(id, lod)
         .then(model => {
-          if (entity.archetype === 'kit.rail-crossing' && levelViewConfig(this.world.scenario).wideRailCrossings) {
+          if (entity.archetype === 'kit.rail-crossing' && viewConfigOf(this.world).district.wideRailCrossings) {
             for (const geometry of widenRailCrossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
           }
           const current = this.world.entities.get(entity.id);
@@ -353,7 +353,7 @@ export class EntityAssets extends Group {
   }
   /** Scripted coaches carry story rosters rather than Vehicles passenger records. */
   private busRoster(id: number, prewarm = false): readonly number[] {
-    return presented(this.world, p => p.coachRoster?.(this.world, id, prewarm)) ?? [];
+    return presentationOf(this.world).vehicle?.coachRoster?.(this.world, id, prewarm) ?? [];
   }
   private async readyPassengers(): Promise<void> {
     if (!this.shading) return;
@@ -395,7 +395,7 @@ export class EntityAssets extends Group {
         seat.position.set(x, 1.64, z);
         if (seat.parent !== record.model) record.model.add(seat);
         if (copy.parent !== record.model) record.model.add(copy);
-        const talking = levelViewConfig(this.world.scenario).talkingPassengers;
+        const talking = viewConfigOf(this.world).actors.talkingPassengers;
         if (changed || talking) copy.pose(seat, undefined, 0.85);
         if (talking) copy.speak(speakingNpc(this.world, actorId) ? this.world.tick / 60 : undefined);
         copy.visible = true;
@@ -560,7 +560,7 @@ export class EntityAssets extends Group {
   private playerVehicle(): number | undefined {
     const passengerOf = this.world.entities.get(1)?.passengerOf;
     if (passengerOf !== undefined && this.records.has(passengerOf)) return passengerOf;
-    return presented(this.world, p => p.scriptedSeatVehicle?.(this.world));
+    return presentationOf(this.world).vehicle?.seatVehicle?.(this.world);
   }
   probeVisibility(courier: boolean, environment: boolean): void {
     const ridden = this.playerVehicle();

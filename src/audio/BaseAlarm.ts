@@ -1,5 +1,5 @@
 import type { AudioCue } from '../data/audioCues';
-import type { BaseAlarmTuning } from '../sim/missions/levelPresentation';
+import type { BaseAlarmTuning } from '../presentation/levelPresentation';
 import type { GameEvent } from '../sim/world/types';
 import type { AudioGraph, GraphVoice } from './AudioGraph';
 import { klaxon } from './synthesis';
