@@ -48,7 +48,7 @@ function installWorld(world: SimWorld): void {
   const at = d?.layout.anchors['dispersal-origin'];
   if (d && at) world.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));
   services.encounters = new LevelTenEncounters(world);
-  world.events.on('sim.tick', () => services.encounters?.update(), TickSlot.l10Encounters);
+  world.events.on('sim.tick', () => services.encounters?.update(), TickSlot.encounterDirector);
 }
 
 /** What a death retry keeps from the failed attempt (never on a save resume). */

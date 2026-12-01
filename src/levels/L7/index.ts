@@ -25,7 +25,7 @@ function installWorld(world: SimWorld, carried?: readonly EntitySnapshot[]): voi
   const services = l7Services(world);
   installL7Dressing(world);
   services.encounters = new LevelSevenEncounters(world, carried);
-  world.events.on('sim.tick', () => services.encounters?.reserveSlots(), TickSlot.l7Reservations);
+  world.events.on('sim.tick', () => services.encounters?.reserveSlots(), TickSlot.encounterSlots);
   world.events.on('sim.tick', () => services.encounters?.update(), SimPhase.missions);
   services.departure = new LevelSevenDeparture(world);
   services.departure.install();
