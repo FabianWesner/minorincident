@@ -12,7 +12,6 @@ export class DistrictNavigation {
   readonly districts: { definition: NavDistrict; grid: NavGrid }[];
   private readonly parents: Int32Array;
   private readonly queue: Int32Array;
-  private readonly waypoint = { x: 0, z: 0 };
   constructor(
     definition: ScenarioDefinition,
     readonly fallback: NavGrid,
@@ -36,10 +35,16 @@ export class DistrictNavigation {
   grid(position: { x: number; z: number }): NavGrid {
     return this.districts[this.district(position)]?.grid ?? this.fallback;
   }
-  target(position: { x: number; z: number }, goal: { x: number; z: number }): { x: number; z: number } {
+  /** The point to steer to now for `goal`: the goal itself within a district, else the link to the next district on the
+   * way (the body's own position when no link leads there). Written into the caller's `out`, never a shared scratch. */
+  target<T extends { x: number; z: number }>(position: { x: number; z: number }, goal: { x: number; z: number }, out: T): T {
     const from = this.district(position),
       to = this.district(goal);
-    if (from < 0 || to < 0 || from === to) return goal;
+    if (from < 0 || to < 0 || from === to) {
+      out.x = goal.x;
+      out.z = goal.z;
+      return out;
+    }
     this.parents.fill(-1);
     this.parents[from] = from;
     this.queue[0] = from;
@@ -55,13 +60,17 @@ export class DistrictNavigation {
         }
       }
     }
-    if (this.parents[to] < 0) return position;
+    if (this.parents[to] < 0) {
+      out.x = position.x;
+      out.z = position.z;
+      return out;
+    }
     let next = to;
     while (this.parents[next] !== from) next = this.parents[next];
     const link = this.districts[from].definition.links.find(link => link.to === this.districts[next].definition.id)!;
-    this.waypoint.x = link.x;
-    this.waypoint.z = link.z;
-    return this.waypoint;
+    out.x = link.x;
+    out.z = link.z;
+    return out;
   }
   flow(goal: { x: number; z: number }, budget: number): void {
     if (!this.districts.length) {
@@ -70,7 +79,7 @@ export class DistrictNavigation {
     }
     const share = Math.max(1, Math.floor(budget / this.districts.length));
     for (const { definition, grid } of this.districts) {
-      const target = this.target(definition.center, goal);
+      const target = this.target(definition.center, goal, { x: 0, z: 0 });
       grid.flow(target.x, target.z, share);
     }
   }

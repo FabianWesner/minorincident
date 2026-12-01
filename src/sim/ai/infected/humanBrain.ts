@@ -23,7 +23,7 @@ import { windup, lungeStartRange, lungeRangeM, resolve, clearLastAttacker, lastA
 import { place, type BodiesContext } from './bodies';
 import { attractedHuman, searchHuman, wanderHuman, look, goTo, type HumanSearchContext } from './humanSearch';
 import { startBite, updateBite, endBite, type BitesContext } from './bites';
-import { steerHuman, seek, ringPoint, type RoutingContext } from '../../steering/route';
+import { steerHuman, seek, type RoutingContext } from '../../steering/route';
 import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
@@ -356,8 +356,7 @@ function takeRingSlot(sys: HumanBrainContext, e: EntitySnapshot, brain: HumanBra
   const slot = goldenAngle(keyed(e)) % (Math.PI * 2),
     bearing = dAtan2(e.transform.z - target.position.z, e.transform.x - target.position.x);
   const a = bearing + Math.max(-1.6, Math.min(1.6, dAtan2(dSin(slot - bearing), dCos(slot - bearing))));
-  ringPoint.x = target.position.x + dCos(a) * ring;
-  ringPoint.z = target.position.z + dSin(a) * ring;
+  const ringPoint = { x: target.position.x + dCos(a) * ring, z: target.position.z + dSin(a) * ring };
   if (ring > 1.4 && Math.abs(distance - ring) < 0.5) {
     e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
     return true;

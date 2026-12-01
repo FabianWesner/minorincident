@@ -10,6 +10,7 @@ import type { Point } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 import { actorRadius } from '../world/SolidRegistry';
 import { avoidFieldFire } from '../npc/avoidFieldFire';
+import { retryAt, tryEscape } from './Unstick';
 
 /** Coarse look-ahead offsets (path nodes) for budgeted NPC steering. */
 const lookAhead = [40, 30, 22, 15, 10, 6, 3, 1, 0];
@@ -230,34 +231,15 @@ export function moveNpc(
       : -1;
   if (routeFollower && cell < 0) {
     // Rounded bodies can enter an alley narrower than the baked crowd grid. Walk out; never teleport.
-    const last = npcs.escapes.get(e.id),
+    const memory = (e.steering ??= {}),
+      last = memory.escape,
       tick = npcs.world.tick;
     const fresh = !last || tick < last.tick || tick - last.tick >= 30 || dHypot(last.x - e.transform.x, last.z - e.transform.z) >= 0.1;
-    const escape = fresh ? nav.escapeCell(e.transform, footprint, 8, null) : last.cell;
-    let step = fresh ? undefined : last.step;
-    if (fresh && escape < 0 && followers.sweptEscapeStep) {
-      // A narrow corner can hide every crowd-grid cell despite having a clear
-      // body-sized path around it. Take one swept step to reveal that path.
-      for (const [x, z] of [
-        [0.5, 0],
-        [-0.5, 0],
-        [0, 0.5],
-        [0, -0.5],
-      ]) {
-        const at = { x: e.transform.x + x, z: e.transform.z + z };
-        if (
-          !nav.visible(e.transform, at, footprint) ||
-          npcs.world.solids.sweep(e, { x: x * 2, z: z * 2 }, 0.5, footprint, false, false) < 0.499 ||
-          nav.escapeCell(at, footprint, 8, null) < 0
-        )
-          continue;
-        if (!step || dHypot(at.x - target.x, at.z - target.z) < dHypot(step.x - target.x, step.z - target.z)) step = at;
-      }
-    }
-    if (fresh) npcs.escapes.set(e.id, { x: e.transform.x, z: e.transform.z, tick, cell: escape, step });
-    if (escape < 0 && !step) return false;
-    npcs.waypoint.x = step?.x ?? nav.x(escape);
-    npcs.waypoint.z = step?.z ?? nav.z(escape);
+    const out = fresh ? tryEscape(npcs.world, e, nav, 'no-cell', { radius: footprint, sweptToward: target }) : last.to;
+    if (fresh) memory.escape = { x: e.transform.x, z: e.transform.z, tick, to: out };
+    if (!out) return false;
+    npcs.waypoint.x = out.x;
+    npcs.waypoint.z = out.z;
   } else if (flowNext >= 0 && flowNext !== cell) {
     // Reuse the shared reverse field rather than starving a long per-officer A* search.
     // The routed speed cap (4 × waypoint distance) held a far corgi on the adjacent half-metre cell to ~2 m/s,
@@ -281,34 +263,41 @@ export function moveNpc(
     npcs.waypoint.z = target.z;
   } else {
     // Quiet streets do not build a crowd flow field; followers still need their own route.
-    const failed = npcs.unreachable.get(e.id),
+    const failed = e.steering?.failed,
       tick = npcs.world.tick;
-    if (failed && tick < failed.until && Math.abs(failed.x - target.x) + Math.abs(failed.z - target.z) < 0.25) return false;
+    const sameGoal = !!failed && Math.abs(failed.x - target.x) + Math.abs(failed.z - target.z) < 0.25;
+    // The one failed-route back-off (`Unstick.retryAt`): no new search for the same goal before `until`.
+    const backingOff = !!failed && sameGoal && tick < failed.until;
     // Reserve the full body around posts when the actual goal has that room.
     // A goal beside a bench/wall needs the narrow approach, rather than a
     // wider nearest-cell goal on the other side. A follower keeps its shared field's clearance.
     const wide = footprint + 0.4;
     const routeRadius = e.companion && !routeFollower && nav.clear(target.x, target.z, wide, true) ? wide : footprint;
-    if (
-      !steerRoute(nav, e.transform, target, path, routeRadius, npcs.waypoint, budget) &&
-      (routeRadius === footprint || !steerRoute(nav, e.transform, target, path, footprint, npcs.waypoint, budget))
-    ) {
+    const routed =
+      !backingOff &&
+      (steerRoute(nav, e.transform, target, path, routeRadius, npcs.waypoint, budget) ||
+        (routeRadius !== footprint && steerRoute(nav, e.transform, target, path, footprint, npcs.waypoint, budget)));
+    if (!routed) {
       // A corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
       // cut off from the street (the wreck's baked box closes the lane the courier and dog physically fit through).
       // Every route search from that pocket fails, so it stood there for the rest of the level and the army boom waited
       // for it forever. After 2 s without any route, body-swept movement toward the courier's own trail slides it back
       // out and the grid takes over again; brief transient failures keep the established stand-and-retry.
       const pocket = !!e.companion && !e.companion.arenaWait;
-      if (pocket && !(npcs.routeless.get(e.id)! <= tick)) npcs.routeless.set(e.id, tick); // first failure, or a restored earlier tick
-      const trail = pocket && tick - npcs.routeless.get(e.id)! >= 120 ? npcs.companion.trailPoint(e) : null;
+      const memory = (e.steering ??= {});
+      if (pocket && !(memory.routelessSince! <= tick)) memory.routelessSince = tick; // first failure, or a restored earlier tick
+      const trail = pocket && tick - memory.routelessSince! >= 120 ? npcs.companion.trailPoint(e) : null;
       if (!trail) {
-        npcs.unreachable.set(e.id, { x: target.x, z: target.z, until: tick + 60 });
+        // An immediate (unqueued) route solve backs off at the cap at once: formation slots move every tick, so a goal
+        // rarely fails twice in the same place, and a soldier sent to a post behind a closed barricade would rerun a
+        // 1600-expansion search every quarter second.
+        if (!backingOff) memory.failed = { x: target.x, z: target.z, until: retryAt(e, tick, 2) };
         return false;
       }
       npcs.waypoint.x = trail.x;
       npcs.waypoint.z = trail.z;
-    } else npcs.routeless.delete(e.id);
-    if (failed) npcs.unreachable.delete(e.id);
+    } else if (e.steering) delete e.steering.routelessSince;
+    if (failed && !backingOff) delete e.steering!.failed;
   }
   dx = npcs.waypoint.x - e.transform.x;
   dz = npcs.waypoint.z - e.transform.z;

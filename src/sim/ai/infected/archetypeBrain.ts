@@ -31,7 +31,7 @@ import {
 } from './melee';
 import { place, type BodiesContext } from './bodies';
 import { startSpecial, tryZooSpecial, type SpecialsContext } from './specials';
-import { seek, waypoint, type RoutingContext } from '../../steering/route';
+import { seek, type RoutingContext } from '../../steering/route';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
@@ -272,9 +272,7 @@ export function chase(
     return;
   }
   if (b.special === 'pounce' && b.pack && combatHeightReachable(e, player) && (!packReady || distance > 4)) {
-    waypoint.x = player.transform.x + dCos(packAngle) * 3;
-    waypoint.z = player.transform.z + dSin(packAngle) * 3;
-    seek(sys, e, waypoint);
+    seek(sys, e, { x: player.transform.x + dCos(packAngle) * 3, z: player.transform.z + dSin(packAngle) * 3 });
   } else seek(sys, e, player.transform);
   place(sys, e);
 }

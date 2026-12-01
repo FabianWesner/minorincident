@@ -669,9 +669,9 @@ class ThreatLedger {
       const { authored, entrance } = this.probe.authoredRoute?.(w, e) ?? { authored: [] };
       const routed = entrance ? { ...e, transform: { ...e.transform, x: entrance.ox, z: entrance.oz } } : e;
       const at = authored.at(-1) ?? routed.transform;
-      const goal = e.infected?.pursuit ? player.transform : native.target(at, player.transform);
+      const goal = e.infected?.pursuit ? player.transform : native.target(at, player.transform, { x: 0, z: 0 });
       const source = e.infected?.pursuit && w.megaPursuit ? w.megaPursuit.grid : native.grid(at);
-      const disconnected = goal === at && Math.hypot(at.x - player.transform.x, at.z - player.transform.z) > 2.5;
+      const disconnected = goal.x === at.x && goal.z === at.z && Math.hypot(at.x - player.transform.x, at.z - player.transform.z) > 2.5;
       const routable = (!e.pendingAdmission || !!entrance || authored.length > 0) && !disconnected;
       const legalBarrierPath = (stretch: number) =>
         !!this.probe.barrierDistance &&

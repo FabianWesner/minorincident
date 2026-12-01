@@ -9,6 +9,9 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dist } from '../../core/maths';
 import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';
+import { goldenAngle } from '../../core/agent';
+import { keyed } from '../world/AgentKeys';
+import { tryEscape } from '../steering/Unstick';
 import { worldFlag } from '../missions/worldFlags';
 import { steerRoute } from '../steering/steer';
 import { findClear } from '../steering/findClear';
@@ -919,8 +922,7 @@ export class MegaPursuit {
     this.coarsePath.goal = -1;
     if (s.level === 1) {
       // Walk out of a pocket narrower than the baked clearance (fence gap, porch alley), else simply re-plan.
-      const cell = nav.escapeCell(t, this.radius, 6, null, 1.5);
-      if (cell >= 0) s.goal = { x: nav.x(cell), z: nav.z(cell) };
+      s.goal = tryEscape(this.world, e, nav, 'no-progress', { radius: this.radius });
     } else if (s.level === 2) {
       // Authored alternate: avoid the link it is on for a while and take the next-best route.
       if (st.mode === 'coarse' && st.passed && st.route.length) {
@@ -953,8 +955,7 @@ export class MegaPursuit {
       st.routeAt = -Infinity;
       this.refresh();
       if (!this.nodes.size) {
-        const cell = nav.escapeCell(t, this.radius, 8, null, 3);
-        if (cell >= 0) s.goal = { x: nav.x(cell), z: nav.z(cell) };
+        s.goal = tryEscape(this.world, e, nav, 'no-route', { radius: this.radius });
       }
     }
   }
@@ -1068,8 +1069,9 @@ export class MegaPursuit {
     }
     if (!spot) {
       const d = dist(e.transform, player),
-        dx = trail ? -1 : d > 0.1 ? (e.transform.x - player.x) / d : dCos(e.id),
-        dz = trail ? 0 : d > 0.1 ? (e.transform.z - player.z) / d : dSin(e.id);
+        away = goldenAngle(keyed(e)),
+        dx = trail ? -1 : d > 0.1 ? (e.transform.x - player.x) / d : dCos(away),
+        dz = trail ? 0 : d > 0.1 ? (e.transform.z - player.z) / d : dSin(away);
       for (let m = gap; m <= gap * 2 && !spot; m += 2) {
         const at = { x: player.x + dx * m, z: player.z + dz * m };
         spot = this.resident(at.x, at.z) ? this.clearNear(at, 4) : at;

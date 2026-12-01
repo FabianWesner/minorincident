@@ -1,141 +1,78 @@
 /**
- * Unstick service (wave 3 lane B, P1 scaffold): the one place that knows how an actor gets out of a spot it cannot
- * route from. P1 is behaviour-neutral, so today's routines stay where they run and keep their own order and
- * conditions; this module names them as strategies per stuck reason, in the order each actor kind tries them, and holds
- * the policy/reason types the steering flip (F4, `tryEscape`/`relocateClear`) wires every caller to.
- * Level packages keep only *when* to recover (L8 unjamBoarding/unjamEscort, L7 Departure recover, L8 boss-arena
- * recover, L5 teleport, VehicleBody.clearStuck/recoverFlip); they become callers of this service in F4.
+ * Unstick service: the one place that decides where an actor walks to get out of a spot it cannot route from (a nav
+ * pocket narrower than the baked clearance, a fence gap, a route search that exhausted its component, no progress).
+ * `tryEscape` is the one pocket escape every steering driver calls (infected brains, followers/companion/allies through
+ * `moveNpc`, the Mega Alpha's escalation): the stuck reason picks the search window, the caller's policy names the body's
+ * reach radius, the failed search (outside of which the exit must lie) and, for a swept half-metre step when no grid
+ * cell is in sight, the point the step should lead toward. It never teleports; relocation stays with the callers that
+ * own a scripted placement (checkpoint, cutscene, companion respawn).
+ * `retryAt` is the one failed-route back-off: 15 ticks plus the agent's own phase (so a crowd that failed together does
+ * not retry together), doubling per repeated failure of the same goal up to 60 ticks.
  */
+import { phaseOf } from '../../core/agent';
+import { dHypot } from '../../core/deterministicMath';
+import type { NavGrid, PathSearch } from '../ai/NavGrid';
+import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { keyed } from '../world/AgentKeys';
 
 type Point = { x: number; z: number };
 
-export type StuckReason = 'no-cell' | 'no-route' | 'no-progress' | 'wide-pocket' | 'contact-held' | 'corpse';
+/**
+ * Why the actor is stuck. `no-cell`: no visible grid cell to start a route from. `no-route`: the route search failed
+ * (the exit must lie outside its explored pocket). `no-progress`: the stuck detector fired (the exit must lie at least
+ * 1.5 m away, else the body walks back into the same spot). `no-goal`: a wanderer sees no open goal (it stands in a
+ * slot narrower than the nav clearance): it walks at least 2.5 m out, so the next goal pick starts in the open.
+ */
+export type StuckReason = 'no-cell' | 'no-route' | 'no-progress' | 'no-goal';
 
-/** What Unstick may do for one actor (F4). */
+/** What Unstick may do for one actor. */
 export interface UnstickPolicy {
-  /** escapeCell walk (never teleports). */
-  walkOut?: boolean;
-  sweptStep?: boolean;
-  /** Swept local path round a large corpse (`steering/corpseDetour.ts`). */
-  corpseDetour?: boolean;
-  /** Companion: courier trail. */
-  trail?: (e: EntitySnapshot) => Point | null;
-  /** Last resort, SolidRegistry.relocate. */
-  relocate?: { maxM: number; offscreenOnly: boolean; writer: string };
+  /** Reach radius for the straight walk out (bodies pressed against gap posts use a fraction of their radius). */
+  radius: number;
+  /** The failed route search (`no-route`): only cells it never reached count as an exit. */
+  explored?: PathSearch | null;
+  /** When no cell is in sight, take one swept half-metre step, choosing the direction that ends nearest this point. */
+  sweptToward?: Point;
 }
 
-export type ActorKind = 'human-infected' | 'archetype-infected' | 'follower' | 'companion' | 'player';
+const windows: Record<StuckReason, { range: number; minRange: number }> = {
+  'no-cell': { range: 8, minRange: 0 },
+  'no-route': { range: 8, minRange: 0 },
+  'no-progress': { range: 6, minRange: 1.5 },
+  'no-goal': { range: 8, minRange: 2.5 },
+};
 
-export interface UnstickStrategy {
-  /** Today's routine (file:function). */
-  readonly routine: string;
-  readonly reason: StuckReason;
-  readonly actors: readonly ActorKind[];
-  /** Trigger condition as implemented today. */
-  readonly when: string;
-  /** Moves the body without walking (relocation). */
-  readonly relocates: boolean;
+const sweptSteps = [
+  [0.5, 0],
+  [-0.5, 0],
+  [0, 0.5],
+  [0, -0.5],
+] as const;
+
+/** Where to walk to get out, or null when there is no way out from here (the caller stands and retries later). */
+export function tryEscape(world: SimWorld, e: EntitySnapshot, nav: NavGrid, reason: StuckReason, p: UnstickPolicy): Point | null {
+  const w = windows[reason],
+    cell = nav.escapeCell(e.transform, p.radius, w.range, reason === 'no-route' ? (p.explored ?? null) : null, w.minRange);
+  if (cell >= 0) return { x: nav.x(cell), z: nav.z(cell) };
+  if (!p.sweptToward) return null;
+  // A narrow corner can hide every grid cell although a clear body-sized path leads round it: one swept step reveals it.
+  const to = p.sweptToward;
+  let step: Point | null = null;
+  for (const [x, z] of sweptSteps) {
+    const at = { x: e.transform.x + x, z: e.transform.z + z };
+    if (
+      !nav.visible(e.transform, at, p.radius) ||
+      world.solids.sweep(e, { x: x * 2, z: z * 2 }, 0.5, p.radius, false, false) < 0.499 ||
+      nav.escapeCell(at, p.radius, w.range, null) < 0
+    )
+      continue;
+    if (!step || dHypot(at.x - to.x, at.z - to.z) < dHypot(step.x - to.x, step.z - to.z)) step = at;
+  }
+  return step;
 }
 
-/** Today's 14 routines, in the order each actor kind tries them within a tick. */
-export const unstickStrategies: readonly UnstickStrategy[] = [
-  {
-    routine: 'steering/route.ts:walkOutOfPocket',
-    reason: 'no-cell',
-    actors: ['human-infected'],
-    when: 'brain.escapeUntil > tick (set by noRoute)',
-    relocates: false,
-  },
-  {
-    routine: 'steering/route.ts:watchStuck',
-    reason: 'no-progress',
-    actors: ['human-infected'],
-    when: '45/90-tick windows, < 0.35 m progress, 2 strikes',
-    relocates: false,
-  },
-  {
-    routine: 'steering/route.ts:noRoute',
-    reason: 'no-route',
-    actors: ['human-infected'],
-    when: 'route search failed: back-off 30 + id%15 ticks, escapeCell (radius*0.6, range 6/8)',
-    relocates: false,
-  },
-  {
-    routine: 'steering/route.ts:giveUp',
-    reason: 'no-progress',
-    actors: ['human-infected'],
-    when: 'chase without progress: switch to search (brain part stays in humanBrain in F4)',
-    relocates: false,
-  },
-  {
-    routine: 'steering/route.ts:watchWideStuck',
-    reason: 'wide-pocket',
-    actors: ['archetype-infected'],
-    when: 'wide body within 10 m of the courier not closing in 4 s: admission grid for 10 s',
-    relocates: false,
-  },
-  {
-    routine: 'steering/route.ts:seekWaypoint (rules.pocketEscape)',
-    reason: 'no-cell',
-    actors: ['archetype-infected'],
-    when: 'no start cell on the grid and rules.pocketEscape',
-    relocates: false,
-  },
-  {
-    routine: 'ai/NavGrid.ts:escapeCell',
-    reason: 'no-cell',
-    actors: ['human-infected', 'archetype-infected', 'follower', 'companion'],
-    when: 'primitive: nearest visible walkable cell (stays the primitive)',
-    relocates: false,
-  },
-  {
-    routine: 'npc/Npcs.ts:move (escape cache + swept step)',
-    reason: 'no-cell',
-    actors: ['follower', 'companion'],
-    when: 'route follower with no cell; cache refreshed after 30 ticks or 0.1 m; swept step if followers.sweptEscapeStep',
-    relocates: false,
-  },
-  {
-    routine: 'npc/Npcs.ts:move (trail walk)',
-    reason: 'no-route',
-    actors: ['companion'],
-    when: 'every route search failing for 120 ticks (routeless): walk the courier trail',
-    relocates: false,
-  },
-  {
-    routine: 'npc/Npcs.ts:planYield / letPass',
-    reason: 'contact-held',
-    actors: ['companion'],
-    when: 'contactRejected >= companionYieldTicks: side step 1.5/1/2 m, else let the held body pass',
-    relocates: false,
-  },
-  {
-    routine: 'npc/Companion.ts:rejoin',
-    reason: 'no-progress',
-    actors: ['companion'],
-    when: 'far from the courier without closing (rejoinProgress)',
-    relocates: true,
-  },
-  {
-    routine: 'npc/Companion.ts:respawnNear / clearRestingSpot',
-    reason: 'no-cell',
-    actors: ['companion'],
-    when: 'courier unhidden after a respawn, or resting spot inside a solid (rules.clearRestingSpot)',
-    relocates: true,
-  },
-  {
-    routine: 'world/TrapRescue.ts:relocate',
-    reason: 'no-route',
-    actors: ['player'],
-    when: 'player outside the objective reach set for the stuck window',
-    relocates: true,
-  },
-  {
-    routine: 'missions/kit/placement.ts:relocatePlayer / snapToClear',
-    reason: 'no-cell',
-    actors: ['player', 'follower'],
-    when: 'scripted placement (checkpoint, cutscene) onto the nearest clear point',
-    relocates: true,
-  },
-];
+/** The one failed-route back-off: the tick from which the actor may search again after its `strikes`-th failure in a row. */
+export function retryAt(e: EntitySnapshot, tick: number, strikes = 0): number {
+  return tick + Math.min(60, (15 + phaseOf(keyed(e), 15)) * (strikes <= 0 ? 1 : strikes === 1 ? 2 : 4));
+}

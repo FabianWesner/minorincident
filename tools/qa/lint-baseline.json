@@ -1,6 +1,6 @@
 {
   "level/no-level-identity": 13,
-  "max-lines-per-function": 315,
+  "max-lines-per-function": 314,
   "max-lines-per-function@src/audio": 2,
   "max-lines-per-function@src/render": 53
 }

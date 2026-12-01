@@ -1,6 +1,6 @@
 /**
- * Grid choice for steering: which NavGrid an actor routes on. Today's per-kind rules side by side (P1); the steering
- * flip (F4) folds them into one `navFor(world, e, purpose)` chosen by body radius.
+ * Grid choice for steering: which NavGrid an actor routes on (wide archetype bodies on `wideNav`, followers on the
+ * level's follower grid, everything else on the district grid).
  */
 import type { NavGrid } from '../ai/NavGrid';
 import type { SimWorld } from '../world/SimWorld';

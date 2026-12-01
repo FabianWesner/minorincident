@@ -226,3 +226,33 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   eslint rule `testSeams/no-test-internals` rejects importing it anywhere but tests/.
 - Prettier now covers tools/qa/accept, tools/qa/threat and tools/sim-runner. Still over 100 lines after the expansion:
   checkpointProbe and runL3 (ratchet 333 -> 330 overall).
+
+## Wave 3 F4 outcome (lane B, steering + Unstick, 2026-12-01)
+- Bug fixed (own commit): routing scratch aliasing. `seek`/`steerHuman` copy the goal on entry, the scratch points are
+  module-private, pack/ring slots are fresh points, `DistrictNavigation.target(position, goal, out)` writes into the
+  caller's `out` (tools/qa/accept/observer.ts compares by value now).
+- One pocket escape: `Unstick.tryEscape(world, e, nav, reason, policy)` (src/sim/steering/Unstick.ts) replaces every
+  direct `escapeCell` walk-out (watchStuck, noRoute, archetype pocket, humanSearch wander walk-out, moveNpc escape cache
+  and swept step, Mega Alpha escalation levels 1/2). Reasons pick the window: no-cell / no-route 8 m, no-progress 6 m at
+  >= 1.5 m, no-goal 8 m at >= 2.5 m (the wander walk-out kept its window: routing it through no-progress took L7 retry
+  from 2 deaths / 169 s to 8 deaths / 506 s). The 14-entry descriptive strategy table is deleted.
+- One failed-route back-off: `Unstick.retryAt(e, tick, strikes)` = 15 + phaseOf(agent, 15), doubled per strike, cap 60.
+  Human routes (15 / 30 + 2·phase), archetype routes (every failed request backs off now, not only army approaches),
+  moveNpc immediate solves start at the cap (a 15-tick start raised L4 A* mean 2962 -> 3892, p95 10002 -> 24048).
+- Flags read as true (fields stay for F8): `infected.pocketEscape`, `followers.sweptEscapeStep`,
+  `followers.corpsePathSearch` (the quarter-circle arc detour is deleted; one bounded swept A* search), and
+  `infected.yieldsFailedRoutes` (now unread). Guards: L8 corgi/door rows and tests/engine/npcs.test.ts (swept step,
+  trail walk), L7-05/L7-10 and L5 follower rows (corpse detour), tests/engine/l4-contact.test.ts outside-wire (cached
+  route before the pocket escape).
+- moveNpc route memory (escape cache, failed-route back-off, companion routeless run) is `EntitySnapshot.steering`
+  (src/sim/steering/memory.ts, rebased by npcEntityTicks, hashed, checkpointed) instead of the Npcs id maps (design bug 3
+  for Npcs). Pool reuse clears `wideStuck`, `wideFallbackUntil`, `steering` (design bug 2).
+- `NavGrid.steer` facade deleted; playtest tooling calls `window.__SS__.steering.route` (testApi). MegaPursuit keepGap and
+  Respawn threat push fall back to `goldenAngle(agent)` instead of `dCos(e.id)`.
+- Not done (open for a follow-up): one RouteState / one `steer()` driver for steerHuman, seek, moveNpc and the Mega drive
+  (they share steerRoute, Unstick and the back-off, but keep their own loops); one stall detector (watchStuck,
+  watchWideStuck, MegaPursuit.monitor keep their windows); `navFor` by body radius; the level unjam/recover routines
+  (L8 unjamBoarding/unjamEscort, L7 Departure recover, L8 arena recover, L5 teleport, VehicleBody) and the ring searches
+  in level packages; Npcs.move facade (F5 removes its callers).
+- Pre-existing on F3 too (checked on 2b7f1b34): tests/engine/l4-contact.test.ts "outside-wire routing" (a stalled
+  perimeter Alpha, different actor), L1-06 and L1-08 (bounded-path share 80 %) FAIL in qa:accept.

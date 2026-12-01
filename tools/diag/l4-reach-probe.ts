@@ -21,7 +21,7 @@ for (const e of w.infected!.active) {
   const d = Math.hypot(e.transform.x - p.x, e.transform.z - p.z);
   if (d > 30) continue;
   const at = e.transform,
-    goal = nav.target(at, p),
+    goal = nav.target(at, p, { x: 0, z: 0 }),
     src = nav.grid(at);
   const bounded = probe.query(src, e, p, 2.5),
     len = probe.distance(src, e, p);
@@ -39,7 +39,7 @@ for (const e of w.infected!.active) {
     'pending',
     !!e.pendingAdmission,
     'disconnected',
-    goal === at,
+    goal.x === at.x && goal.z === at.z,
     'state',
     e.infected!.state,
     'approach',

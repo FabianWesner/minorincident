@@ -126,7 +126,8 @@ K (40):
 - `levels/L2/LevelTwoRescue.ts:788` and the `hash(id * k)` block `:1234`, `:1236`, `:1237`, `:1239`, `:1245`, `:1247`, `:1254`
 
 B (3): `sim/ai/infected/routing.ts:295` (side), `sim/ai/MegaPursuit.ts:1088-1089` (`dCos(e.id)` fallback push),
-`sim/missions/Respawn.ts:61-62` (`dCos(e.id)` fallback push).
+`sim/missions/Respawn.ts:61-62` (`dCos(e.id)` fallback push). F4: both pushes use `goldenAngle(agent)` (the side
+site switched in F1).
 
 C (10): `sim/followers/survivor.ts:62` (`id * 11` clip phase), `Allies.ts:263` (`id * 17` clip phase),
 `sim/locomotion/AgentMotion.ts:250` (`motion.distance: e.id * 0.137`), `sim/outbreak/groupNature.ts:80`, `:81`, `:88`,

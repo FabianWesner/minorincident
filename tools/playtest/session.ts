@@ -2209,7 +2209,16 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               const a = window.__SS__!,
                 w = (window.__SCENE__ as unknown as { game: Game }).game.world;
               const out = { ...goal };
-              w.infected!.nav.forPlayer(0.45).steer(p, goal, { path: [], goal: -1, pathIndex: 0 }, 0.45, out, Infinity, true);
+              window.__SS__!.steering.route(
+                w.infected!.nav.forPlayer(0.45),
+                p,
+                goal,
+                { path: [], goal: -1, pathIndex: 0 },
+                0.45,
+                out,
+                Infinity,
+                true,
+              );
               return [a.input.project(p, 'player'), a.input.project(out, 'player')];
             },
             { p: e.player, goal: kit },
@@ -2350,7 +2359,16 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                 w = (window.__SCENE__ as unknown as { game: Game }).game.world;
               const out = { ...goal },
                 radius = w.entities.get(1)!.combat?.radius ?? 0.3;
-              w.infected!.nav.forPlayer(radius).steer(p, goal, { path: [], goal: -1, pathIndex: 0 }, radius, out, Infinity, true);
+              window.__SS__!.steering.route(
+                w.infected!.nav.forPlayer(radius),
+                p,
+                goal,
+                { path: [], goal: -1, pathIndex: 0 },
+                radius,
+                out,
+                Infinity,
+                true,
+              );
               // Project a nearby point along the route: a far point behind the
               // camera can reverse its apparent screen bearing.
               const scale = Math.min(1, 3 / (Math.hypot(out.x - p.x, out.z - p.z) || 1));
@@ -2500,7 +2518,18 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             w = (window.__SCENE__ as unknown as { game: Game }).game.world;
           const out = { ...goal },
             radius = w.entities.get(1)!.combat?.radius ?? 0.3;
-          if (!w.infected!.nav.forPlayer(radius).steer(p, goal, { path: [], goal: -1, pathIndex: 0 }, radius, out, Infinity, true))
+          if (
+            !window.__SS__!.steering.route(
+              w.infected!.nav.forPlayer(radius),
+              p,
+              goal,
+              { path: [], goal: -1, pathIndex: 0 },
+              radius,
+              out,
+              Infinity,
+              true,
+            )
+          )
             return null;
           const length = Math.hypot(out.x - p.x, out.z - p.z) || 1;
           return [
@@ -4125,9 +4154,16 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                   const a = window.__SS__!,
                     out = { ...goal };
                   if (approach)
-                    (window.__SCENE__ as unknown as { game: Game }).game.world
-                      .infected!.nav.forPlayer(0.45)
-                      .steer(p, goal, { path: [], goal: -1, pathIndex: 0 }, 0.45, out, 20000, true);
+                    a.steering.route(
+                      (window.__SCENE__ as unknown as { game: Game }).game.world.infected!.nav.forPlayer(0.45),
+                      p,
+                      goal,
+                      { path: [], goal: -1, pathIndex: 0 },
+                      0.45,
+                      out,
+                      20000,
+                      true,
+                    );
                   return [a.input.project(p, 'player'), a.input.project(out, 'player')];
                 },
                 { p: e.player, goal, approach: l10ConsoleWalk === 0 },
@@ -4406,7 +4442,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               w = (window.__SCENE__ as unknown as { game: Game }).game.world;
             const out = { x: goal.x, z: goal.z };
             // The same player navigation used by routed movement locates the street around parked cars.
-            w.infected?.nav.steer(p, goal, { path: [], goal: -1, pathIndex: 0 }, 0.45, out, Infinity, true);
+            if (w.infected)
+              window.__SS__!.steering.route(w.infected.nav, p, goal, { path: [], goal: -1, pathIndex: 0 }, 0.45, out, Infinity, true);
             // A distant point behind the close camera reverses its projection.
             // Preserve the route bearing using a nearby point, as nav-follow does.
             const scale = Math.min(1, 4 / (Math.hypot(out.x - p.x, out.z - p.z) || 1));
@@ -4647,7 +4684,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               nav = w.infected.nav.forPlayer(radius);
             const out = { x: 0, z: 0 },
               route = { path: [] as number[], goal: -1, pathIndex: 0 };
-            if (!nav.steer(p, goal, route, radius, out, Infinity, true)) return null;
+            if (!window.__SS__!.steering.route(nav, p, goal, route, radius, out, Infinity, true)) return null;
             const a = window.__SS__!,
               from = a.input.project(p, 'player'),
               d = Math.hypot(out.x - p.x, out.z - p.z) || 1;

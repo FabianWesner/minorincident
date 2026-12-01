@@ -108,9 +108,9 @@ export interface LevelRules {
     readonly escortCombat: boolean;
     /** Followers keep a swept detour leg round a corpse until reached (recomputing an arc every tick orbits the body). */
     readonly corpseDetour: boolean;
-    /** A door approach blocked by a fallen large body searches a bounded local path with the actual solid sweep. */
+    /** Unused since F4 (the corpse detour always searches); deleted with the bug-fix flags in F8. */
     readonly corpsePathSearch: boolean;
-    /** A body without a crowd-grid cell may take one swept half-metre step to find one. */
+    /** Unused since F4 (the swept escape step is unconditional); deleted with the bug-fix flags in F8. */
     readonly sweptEscapeStep: boolean;
   };
   /** Allies following the courier as a squad (`followers.routeFollowers: 'companion-and-squad'`). */
@@ -262,7 +262,7 @@ export interface LevelRules {
     readonly contactBiteOnMove: boolean;
     /** Infected chasing a standing courier take ring slots round her. */
     readonly courierRingSlots: boolean;
-    /** A body without a visible cell walks out to the nearest open cell before it routes. */
+    /** Unused since F4 (the pocket escape is unconditional); deleted with the bug-fix flags in F8. */
     readonly pocketEscape: boolean;
     /** Every failed route request backs off. */
     readonly yieldsFailedRoutes: boolean;
