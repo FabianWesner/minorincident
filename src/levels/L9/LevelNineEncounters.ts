@@ -1,5 +1,5 @@
-import { l9Groups, l9Encounters, l9SetPieceTuning } from '../../data/l9';
-import type { SimWorld } from '../world/SimWorld';
+import { l9Groups, l9Encounters, l9SetPieceTuning } from './data';
+import type { SimWorld } from '../../sim/world/SimWorld';
 
 export interface L9EncounterState {
   spawned: string[];

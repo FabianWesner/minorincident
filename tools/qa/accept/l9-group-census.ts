@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { loadLevel } from '../../sim-runner/levels';
 import { LevelNineBot } from '../../../src/debug/bot/LevelNineBot';
-import { l9Groups } from '../../../src/data/l9';
+import { l9Groups } from '../../../src/levels/L9/data';
 import type { Point } from '../../../src/levels/districts/types';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';

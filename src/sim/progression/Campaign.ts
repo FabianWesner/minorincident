@@ -52,7 +52,7 @@ export interface CampaignSave {
   shelterEntry?: { x: number; z: number; yaw: number };
   /** L8/E31: the same unarmed APC and its complete living roster, retained across handover/save. */
   /** L9 authored crash resume payload; the S7 handover clears this after committing L10. */
-  l9Crash?: ReturnType<import('../missions/LevelNineCrash').LevelNineCrash['save']>;
+  l9Crash?: ReturnType<import('../../levels/L9/LevelNineCrash').LevelNineCrash['save']>;
   /** Committed crash transaction: history only; never usable equipment or L10 followers. */
   crossingHandover?: {
     applied: true;

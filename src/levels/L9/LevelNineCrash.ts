@@ -1,11 +1,11 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
-import { stopEngine } from '../vehicles/ConvoySound';
+import { stopEngine } from '../../sim/vehicles/ConvoySound';
 import { survivor } from '../../data/survivor';
-import type { Transform } from '../world/types';
-import type { Mission } from './Mission';
+import type { Transform } from '../../sim/world/types';
+import type { Mission } from '../../sim/missions/Mission';
 import { emptyEncounters, updateEncounters, type L9EncounterState } from './LevelNineEncounters';
 import { LevelNineDriving, type L9DrivingState } from './LevelNineDriving';
-import { l9Course } from '../../data/l9';
+import { l9Course } from './data';
 import { dialogue } from '../../data/dialogue';
 
 export interface L9CrashState {

@@ -1,10 +1,10 @@
-import { crossing } from '../../levels/L9/district';
-import { l9Course, l9SetPieces, l9SetPieceTuning as tune } from '../../data/l9';
-import type { Point } from '../../levels/districts/types';
-import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot } from '../world/types';
+import { crossing } from './district';
+import { l9Course, l9SetPieces, l9SetPieceTuning as tune } from './data';
+import type { Point } from '../districts/types';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { EntitySnapshot } from '../../sim/world/types';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
-import { resetResponse } from '../locomotion/MotionResponse';
+import { resetResponse } from '../../sim/locomotion/MotionResponse';
 
 /**
  * r32-l9fun (PO 2026-11-10 "some real fight action not just dumb zombies"): authored L9 set pieces on top of the

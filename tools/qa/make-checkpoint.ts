@@ -142,7 +142,7 @@ if (what.has('qa')) {
           const l9 = world.missions?.l9, live = world.progression?.campaign, drv = l9?.state.driving;
           if (!l9 || !live || !drv || live.crossingHandover || l9.state.phase !== 'driving') return;
           const snap = (): CampaignSave => { const s = structuredClone(live) as CampaignSave; s.l9Crash = l9.save(); return s; };
-          // railX is 380 (src/data/l9.ts): record once ~60 m before the stall so QA sees the approach, not the stall itself.
+          // railX is 380 (src/levels/L9/data.ts): record once ~60 m before the stall so QA sees the approach, not the stall itself.
           if (drv.stallAt === null && !last && (world.entities.get(l9.state.carId)?.transform.x ?? 0) >= 320) last = { save: snap(), tick: world.tick };
           if (drv.stallAt !== null && last && !done.has('rail')) {
             done.add('rail');

@@ -1,5 +1,5 @@
-import { crossing } from '../levels/L9/district';
-import type { Point } from '../levels/districts/types';
+import { crossing } from './district';
+import type { Point } from '../districts/types';
 
 /**
  * L9 encounters. Mixed infected enter around the authored risk anchors and follow the APC's engine (`layouts/D-CROSSING/routes.json`),

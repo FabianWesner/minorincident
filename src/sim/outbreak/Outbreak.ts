@@ -4,7 +4,7 @@ import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels }
 import { isCorgi, storyProtected } from '../npc/storyProtection';
 import { SimPhase } from '../../core/EventBus';
 import { Rng } from '../../core/Rng';
-import { l9Course } from '../../data/l9';
+import { l9Course } from '../../levels/L9/data';
 import { campaignTuning } from '../../data/campaignTuning';
 import { civilianRoles, l1Pedestrians } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';

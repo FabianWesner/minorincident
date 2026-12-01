@@ -5,7 +5,7 @@
 import type { LevelController, LevelPackage, SnapshotSeam } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { defaultLevelRules } from '../../sim/missions/levelRules';
-import { LevelNineCrash } from '../../sim/missions/LevelNineCrash';
+import { LevelNineCrash } from './LevelNineCrash';
 import { levelNineMission } from './mission';
 import './compat';
 

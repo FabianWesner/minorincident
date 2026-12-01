@@ -354,7 +354,7 @@ export interface GameStateSnapshot {
   collision?: ReturnType<import('./SolidRegistry').SolidRegistry['snapshot']>;
   chunks?: import('./ChunkResidency').ChunkSnapshot;
   chunkResidency?: ReturnType<import('./ChunkResidency').ChunkResidency['stats']>;
-  l9?: import('../missions/LevelNineCrash').L9CrashState;
+  l9?: import('../../levels/L9/LevelNineCrash').L9CrashState;
   l8?: import('../../levels/L8/LevelEightZoo').L8ZooState;
   l7?: import('../../levels/L7/LevelSevenEncounters').L7EncounterState;
   l7Departure?: import('../../levels/L7/LevelSevenDeparture').L7DepartureState;

@@ -1,5 +1,5 @@
 /** Compatibility accessor `mission.l9` (see ../missionCompat.ts). */
-import type { LevelNineCrash } from '../../sim/missions/LevelNineCrash';
+import type { LevelNineCrash } from './LevelNineCrash';
 import { defineMissionCompat } from '../missionCompat';
 
 declare module '../../sim/missions/Mission' {

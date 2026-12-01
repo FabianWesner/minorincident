@@ -6,7 +6,7 @@ import { preset } from '../../src/sim/progression/Campaign';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { provenance } from './accept/probe';
 import { stateHash } from '../../src/sim/world/stateHash';
-import { l9Course } from '../../src/data/l9';
+import { l9Course } from '../../src/levels/L9/data';
 
 const arg = (name: string, fallback: string) => { const i = process.argv.indexOf(name); return i < 0 ? fallback : process.argv[i + 1]; };
 const route = arg('--route', 'road'), tier = arg('--tier', 'low'), zero = process.argv.includes('--zero'), risky = process.argv.includes('--risky');

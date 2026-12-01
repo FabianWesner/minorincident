@@ -15,8 +15,8 @@ import { markerAnchor } from '../../src/sim/missions/markerAnchor';
 import type { PropSnapshot } from '../../src/sim/interact/PropSystem';
 import { decodeSave, validateSave } from '../../src/sim/progression/Save';
 import { readFixture } from '../../tools/qa/fixture-io';
-import { l9Course } from '../../src/data/l9';
-import { emptySetPieces, type L9ScriptedAlpha } from '../../src/sim/missions/LevelNineSetPieces';
+import { l9Course } from '../../src/levels/L9/data';
+import { emptySetPieces, type L9ScriptedAlpha } from '../../src/levels/L9/LevelNineSetPieces';
 
 async function car(id = 'vehicle.sedan') {
   const physics = new Physics();

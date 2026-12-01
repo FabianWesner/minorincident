@@ -2,7 +2,7 @@
 // drive at full throttle from 25 m before the ramp and report the airtime, where the hull lands, and how long it then sits below 1.5 m/s
 // within 6 s of touching down (the r35-vqa 'nose-first in the landing block, 0.1 m/s for 3 s' defect).
 // Usage: node --import tsx/esm tools/qa/r36-l9-landing-probe.ts [--ramp overpass] [--speeds 7,9.5,12,15]
-import { l9Course } from '../../src/data/l9';
+import { l9Course } from '../../src/levels/L9/data';
 import { emptyInput } from '../../src/input/InputFrame';
 import { preset } from '../../src/sim/progression/Campaign';
 import { loadLevel } from '../sim-runner/levels';

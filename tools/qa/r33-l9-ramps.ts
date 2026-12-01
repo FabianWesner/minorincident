@@ -1,7 +1,7 @@
 import { launchBrowser } from '../browser-pool/client';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Game } from '../../src/Game';
-import { l9Course } from '../../src/data/l9';
+import { l9Course } from '../../src/levels/L9/data';
 
 /** r33-l9polish: L9 ramp dressing and bay captures at night, one browser per call.
  *   E2E_PORT=4923 E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/qa/r33-l9-ramps.ts <origin> <webgpu|webgl> <low|high> <outDir> [zooms=1,1.5]

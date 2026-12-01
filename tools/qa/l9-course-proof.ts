@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { l9Course } from '../../src/data/l9';
+import { l9Course } from '../../src/levels/L9/data';
 import { emptyInput } from '../../src/input/InputFrame';
 import { preset } from '../../src/sim/progression/Campaign';
 import { loadLevel } from '../sim-runner/levels';

@@ -5,7 +5,7 @@ import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicNodeMateria
 import { float, luminance, vec3 } from 'three/tsl';
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import { crossing } from '../levels/L9/district';
-import { l9Course } from '../data/l9';
+import { l9Course } from '../levels/L9/data';
 import { l6Camps } from '../levels/decor';
 import { cure } from '../levels/L10/district';
 import { cureEncounters } from '../levels/L10/encounters';

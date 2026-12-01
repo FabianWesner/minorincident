@@ -2,7 +2,7 @@
 // Usage: node --import tsx/esm tools/qa/diag/l9ramps.ts
 import { loadLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
-import { l9Course } from '../../../src/data/l9';
+import { l9Course } from '../../../src/levels/L9/data';
 
 const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
 try {

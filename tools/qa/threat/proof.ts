@@ -21,7 +21,7 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import { renderReport } from './report';
 import { focusedCriteria } from './criteria';
 import type { LevelReceipt } from '../threat-audit';
-import { l9Groups, l9Encounters } from '../../../src/data/l9';
+import { l9Groups, l9Encounters } from '../../../src/levels/L9/data';
 import { crossing } from '../../../src/levels/L9/district';
 import { provenance } from '../accept/probe';
 

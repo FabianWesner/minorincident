@@ -1,17 +1,17 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
-import { l9Course as cfg, l9SetPieceTuning } from '../../data/l9';
+import { l9Course as cfg, l9SetPieceTuning } from './data';
 import { survivorRoster } from '../../data/survivorRoster';
-import { spawnSetPiece } from './kit/setPiece';
-import { allyState, updateAlly } from '../outbreak/Allies';
-import { emitEngine, stopEngine } from '../vehicles/ConvoySound';
-import type { Mission } from './Mission';
-import type { EntitySnapshot } from '../world/types';
-import type { DriveIntent, VehicleBody } from '../vehicles/VehicleBody';
+import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
+import { allyState, updateAlly } from '../../sim/outbreak/Allies';
+import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
+import type { Mission } from '../../sim/missions/Mission';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { DriveIntent, VehicleBody } from '../../sim/vehicles/VehicleBody';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
-import { Outbreak } from '../outbreak/Outbreak';
-import { clearThreat } from './Respawn';
+import { Outbreak } from '../../sim/outbreak/Outbreak';
+import { clearThreat } from '../../sim/missions/Respawn';
 import { LevelNineSetPieces, emptySetPieces, type L9SetPieceState } from './LevelNineSetPieces';
-import { crossing } from '../../levels/L9/district';
+import { crossing } from './district';
 import { dist } from '../../core/maths';
 
 export interface L9DrivingState {

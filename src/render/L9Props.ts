@@ -16,7 +16,7 @@ import {
 } from 'three/webgpu';
 import { AssetRegistry } from '../assets/registry';
 import { catalog } from '../data/actions/catalog';
-import { l9Course as cfg } from '../data/l9';
+import { l9Course as cfg } from '../levels/L9/data';
 import type { Materials } from './Materials';
 import type { SimWorld } from '../sim/world/SimWorld';
 
