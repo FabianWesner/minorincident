@@ -2,6 +2,7 @@
  * Level 4 "The Safe City Falls" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L4 controller (LevelFourWar).
  */
+import { warmL4Alarm } from './l4AlarmWarmup';
 import { l4Dressing } from './layout';
 import { level4Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
@@ -58,6 +59,8 @@ export const levelFour: LevelPackage = {
   hooks: level4Hooks,
   mission: resolve => levelFourMission(resolve),
   createController: (mission: Mission) => (mission.def.l4 ? new L4Controller(new LevelFourWar(mission), mission) : null),
+  /** The alarm runs once per page in a scratch world behind the loading card (JIT warm-up, see l4AlarmWarmup.ts). */
+  shell: { warmup: warmL4Alarm },
   campaign: {
     rackSize: 3,
     unlocks: ['weapon.army-mg', 'weapon.rocket-launcher', 'weapon.pipe-bomb'],

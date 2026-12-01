@@ -17,7 +17,8 @@ import { installL7Dressing } from './dressing';
 import { levelSevenMission } from './mission';
 import { L7Services, l7Services } from './services';
 import { levelSevenPresentation } from './presentation';
-import { l7EncountersOf } from './services';
+import { l7DepartureOf, l7EncountersOf } from './services';
+import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { levelSevenDialogue } from './dialogue';
 
 /** Encounters first (reserveSlots before the AI, update in the mission phase), then the departure, each with its tick listener. */
@@ -82,6 +83,16 @@ export const levelSeven: LevelPackage = {
   mission: resolve => levelSevenMission(resolve),
   installWorld: (world, carry) => installWorld(world, carry.carriedSurvivors),
   createController: (mission: Mission) => new L7Controller(mission),
+  shell: {
+    /** The bus departure shot ends the level: once it is done (and the mission shows its result), the game hands over. */
+    takeHandOver(world) {
+      const departure = l7DepartureOf(world);
+      if (departure?.state.phase !== 'done' || (world.missions && world.missions.state.phase !== 'result') || departure.handedOver)
+        return false;
+      departure.handedOver = true;
+      return true;
+    },
+  },
   campaign: {
     rackSize: 4,
     preset: level7Preset,
@@ -90,5 +101,7 @@ export const levelSeven: LevelPackage = {
     /** L8 receives the exact acquired arsenal (E29-AC13 / E30-AC03); the rocket launcher stays in the racks. */
     exactRacks: true,
     onLoaded: world => l7EncountersOf(world)!.prepare(),
+    /** A death retry keeps the arsenal the courier holds now in the save. */
+    autosave: { checkpointRestored: adoptLiveArsenal },
   },
 };

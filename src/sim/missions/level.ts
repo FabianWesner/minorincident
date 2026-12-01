@@ -341,7 +341,22 @@ export interface LevelCampaign {
   readonly rackResetGrant?: string;
   /** Commits the level's completion to the save itself (a scripted hand-over); true = the shared completion is skipped. */
   completed?(save: CampaignSave, world: SimWorld): boolean;
-  /** Codec of the save's mid-level resume record (`cureResume`): migrate a raw record, validate a checkpoint. */
+  /** The mission begins during the load without a briefing: 'world' once the cast is prepared (before the assets load),
+   *  'view' once the view has loaded. Without it the briefing's Start begins it (or `onLoaded`). */
+  readonly autoBegin?: 'world' | 'view';
+  /** Saves while the level plays, besides its completion. */
+  readonly autosave?: {
+    /** A checkpoint is reached (the save refreshes its resume point, see `liveSave`). */
+    readonly checkpointSet?: boolean;
+    /** A checkpoint is restored after a death: true saves; a function first refreshes the save from the live world's campaign
+     *  (and nothing is saved without one). */
+    readonly checkpointRestored?: true | ((save: CampaignSave, live: CampaignSave) => void);
+    /** A story signal of the level (`mission.signal`). */
+    signal?(name: string): boolean;
+  };
+  /** Codec of the save's mid-level resume record (`cureResume`): migrate a raw record, validate a checkpoint. A level with a
+   *  codec keeps that record live: it always plays with a campaign (a direct start takes its preset), the load restores the
+   *  record (and its camera zoom), a restart drops it, and the campaign is saved as soon as the level is loaded. */
   readonly resume?: { migrate(raw: unknown): unknown; valid(checkpoint: unknown): checkpoint is MissionCheckpoint };
   /** Records the level's completion in the save before the shared bookkeeping (its aftermath, a doorway, the people handed over). */
   recordCompletion?(save: CampaignSave, result: MissionResult, world: SimWorld): void;

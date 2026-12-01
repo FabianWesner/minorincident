@@ -25,6 +25,24 @@ const noLevelLogic = [
   },
 ];
 
+// The composition roots (src/main.ts, src/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
+// never reach into a package (src/levels/LN).
+const IMPORTS = /^(ImportDeclaration|TSImportType)/;
+const noLevelLogicInRoots = [
+  ...noLevelLogic.filter(r => !IMPORTS.test(r.selector)),
+  {
+    selector: 'ImportDeclaration[source.value=/((^|\\/)levels\\/L([1-9]|10)\\/)|((^|\\/)data\\/l\\d)/]',
+    message: 'A composition root imports only the level registries (src/levels/install, views, audio), never a package internal.',
+  },
+  {
+    selector: 'TSImportType[argument.literal.value=/(^|\\/)levels\\/L([1-9]|10)\\//]',
+    message: 'Type import of a level module in a composition root: use the shared contract (src/sim/missions/level.ts).',
+  },
+];
+// District content (src/content) is keyed by level (compositions, anchors): it may name level ids, but never imports level
+// code or reads level state.
+const noLevelCodeInContent = noLevelLogic.filter(r => !r.selector.startsWith('Literal'));
+
 // Level-prefixed ids ('l6.service-gate', 'L10-night', `l4.klaxon`) in shared code are level identity the selectors above
 // cannot see. Its own rule id gives it its own ratchet count (tools/qa/lint-baseline.json).
 const LEVEL_ID = /^l(?:[1-9]|10)[.-]/i;
@@ -164,6 +182,19 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
   },
   {
+    // Ratchet (at 0): the composition roots and the shared asset/telemetry code are level-agnostic too.
+    files: ['src/assets/**/*.ts', 'src/telemetry/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
+  },
+  {
+    files: ['src/*.ts'],
+    rules: { 'no-restricted-syntax': ['warn', ...noLevelLogicInRoots] },
+  },
+  {
+    files: ['src/content/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['warn', ...noLevelCodeInContent] },
+  },
+  {
     files: [
       'src/sim/**/*.ts',
       'src/core/**/*.ts',
@@ -172,6 +203,9 @@ export default tseslint.config(
       'src/ui/**/*.ts',
       'src/audio/**/*.ts',
       'src/data/**/*.ts',
+      'src/*.ts',
+      'src/assets/**/*.ts',
+      'src/telemetry/**/*.ts',
     ],
     ignores: ['src/sim/missions/level.ts'],
     plugins: { level: levelIds },

@@ -75,9 +75,15 @@ export const levelNine: LevelPackage = {
   hooks: level9Hooks,
   mission: resolve => levelNineMission(resolve),
   createController: (mission: Mission) => (mission.def.l9 ? new L9Controller(new LevelNineCrash(mission), mission) : null),
+  /** The APC repair is an interact action outside the shared interactables. */
+  shell: { touchInteract: world => l9Of(world.missions)?.driving.canRepair() === true },
   campaign: {
     rackSize: 4,
     preset: level9Preset,
+    /** The crossing starts on the road once the view is ready (no briefing). */
+    autoBegin: 'view',
+    /** Every crash beat refreshes the live crash record. */
+    autosave: { signal: name => name.startsWith('l9.') },
     /** The L8 transport (APC + occupants) is restored only after the crossing's props and lamps exist. */
     reservedIds: campaign =>
       campaign?.transport ? [campaign.transport.vehicle.id, ...campaign.transport.occupants.map(e => e.id)] : undefined,

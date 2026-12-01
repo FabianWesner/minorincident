@@ -54,6 +54,8 @@ export const levelTwo: LevelPackage = {
   hooks: level2Hooks,
   mission: resolve => levelTwoMission(resolve),
   createController: (mission: Mission) => (mission.def.l2 ? new L2Controller(new LevelTwoRescue(mission), mission) : null),
+  /** L3's assets start warming during the truck ride, ten seconds into play. */
+  shell: { prefetchNextEarly: world => world.missions?.state.phase === 'playing' && world.tick >= 300 },
   campaign: {
     rackSize: 2,
     unlocks: ['weapon.molotov'],

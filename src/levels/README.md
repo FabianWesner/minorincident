@@ -5,7 +5,8 @@
 views and district art; imported by Game.ts) and `audio.ts` (every package's audio part; imported by views.ts and the audio
 build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); what two levels share
 lives in shared code or is asked of every package through a hook (e.g. `heldByLaterSetPiece` in src/sim/district/continuity.ts). Shared infrastructure lives elsewhere: district content in
-`src/content/districts` and `src/content/compositions.ts`, district mechanics (loader, continuity, lawn fire, barrier joints,
+`src/content/districts` (with the crossing route geometry `crossing.ts` and the cure finale lanes `cureFinale.ts`),
+`src/content/compositions.ts` and its photo spots `src/content/photoSpots.ts` (content never imports a level), district mechanics (loader, continuity, lawn fire, barrier joints,
 ground cover, placement clearance, destructible stock) in `src/sim/district`, the campaign graph helper in
 `src/sim/missions/campaignMission.ts`. Campaign-wide data several levels share lives in `src/data`.
 
@@ -19,6 +20,8 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 | The mission lifecycle, checkpoints, its own vehicles and interactions | `index.ts` (`LNController`) | `LevelController` |
 | The story input lock and the population policy (level cap, strict, downedExcluded) as functions of level state | `index.ts` (`LNController.worldFlags`) | `LevelWorldFlags` (`src/sim/missions/worldFlags.ts`), applied by Mission after begin/restore/resume and by the level where its state changes them; slot reservations go through `world.infected.population` (`PopulationBudget`) |
 | Campaign policy (rack size, unlocks, preset, carry-in, reserved ids, save normalization, what a completion records, rack hand-over, the level's own save records and validation, resume codec and live resume record) | `index.ts` (`campaign`, `preset.ts`) | `LevelCampaign` (src/sim/progression never imports a level) |
+| Saves while it plays (checkpoint reached/restored, story signals) and whether the mission begins during the load (no briefing) | `index.ts` (`campaign.autosave`, `campaign.autoBegin`) | `LevelCampaign` |
+| Its name, what the composition root does around its load and play (screen fade of a scripted cut, hand-over to the next level, warm-up behind the loading card, heavy load prepared during the previous level, early prefetch of the next level, touch interact) and the assets the menus prefetch | `index.ts` (`title`, `shell`, `prefetch`) | `LevelPackage`, `LevelShell` / `LevelPrefetch` (`src/sim/missions/levelShell.ts`); src/Game.ts never names a level |
 | What a shared view may ask (captions, camera, markers, view switches) | `presentation.ts` | `LevelPresentation` (`src/sim/missions/levelPresentation.ts`) |
 | Level render pieces, night accents, aprons, decals, searchlights, decal shelters | `views/` | `LevelViews` (`src/render/levelView.ts`), `DistrictArt` (`src/render/districtArt.ts`) |
 | Its own sound banks, the cue of each of its events, reactions to its events and lines | `views/audio.ts` | `LevelAudio` (`src/audio/levelAudio.ts`), installed by `src/levels/audio.ts` |

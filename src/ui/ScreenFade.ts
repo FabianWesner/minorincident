@@ -1,5 +1,6 @@
-/** Short black fade while the sim moves a stranded group back onto the route (TrapRescue.fading), and the cellar exit dip (slower fade in). Presentation only. */
-export class RescueFade {
+/** The one full-screen black fade: the strand rescue (TrapRescue.fading) and a level's scripted cut (LevelShell.fade, with its
+ * own durations). Presentation only. */
+export class ScreenFade {
   private readonly root = document.createElement('div');
   private on = false;
   constructor(parent: HTMLElement = document.body) {

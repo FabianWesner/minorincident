@@ -4,6 +4,7 @@
  * controller (LevelTenFinale), including what a death retry keeps.
  */
 import { cureRackCapacity } from '../../data/campaignArsenal';
+import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { level10Preset } from './preset';
 import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -194,6 +195,12 @@ export const levelTen: LevelPackage = {
     /** The hangar armory's flamethrower grant replaces the racks with the hangar issue. */
     rackResetGrant: 'weapon.flamethrower',
     resume: { migrate: migrateCureResume, valid: validCureCheckpoint },
+    autoBegin: 'world',
+    autosave: {
+      checkpointSet: true,
+      checkpointRestored: true,
+      signal: name => name === 'cure-released' || name.startsWith('epilogue-'),
+    },
     resumable: save => !!save.cureResume,
     /** A finished run keeps no resume point; otherwise every checkpointed save refreshes it with the live arsenal. */
     liveSave(save, world, live) {
@@ -202,8 +209,7 @@ export const levelTen: LevelPackage = {
       else if (save.unlockedLevel === 10 && save.crossingHandover && world.missions?.state.checkpoint) {
         const progress = world.progression?.campaign;
         if (progress) {
-          save.ownedActions = [...progress.ownedActions];
-          save.racks = structuredClone(progress.racks);
+          adoptLiveArsenal(save, progress);
           save.world = structuredClone(progress.world);
         }
         save.cureResume = { ...world.missions.saveResume(live.atCheckpoint), cameraZoom: live.cameraZoom() };

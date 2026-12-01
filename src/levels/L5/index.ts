@@ -12,6 +12,8 @@ import { LevelFiveAftermath } from './LevelFiveAftermath';
 import { levelFiveMission } from './mission';
 import { levelFivePresentation } from './presentation';
 import { levelFiveDialogue } from './dialogue';
+import { l5Of } from './access';
+import { l5 } from './data';
 
 export class L5Controller implements LevelController {
   readonly id = 'L5';
@@ -57,6 +59,10 @@ export const levelFive: LevelPackage = {
   hooks: level5Hooks,
   mission: resolve => levelFiveMission(resolve),
   createController: (mission: Mission) => (mission.def.l5 ? new L5Controller(new LevelFiveAftermath(mission), mission) : null),
+  shell: {
+    /** The cellar exit dips to black (slow fade out) and clears on the street (slow fade in). */
+    fade: world => ({ dark: l5Of(world.missions)?.fading ?? false, outS: l5.emerge.fadeOutS, inS: l5.emerge.fadeInS }),
+  },
   campaign: {
     rackSize: 3,
     preset: level5Preset,

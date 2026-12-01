@@ -66,7 +66,7 @@ export class ReplayRun {
     const zoom =
       typeof meta.cameraZoom === 'number' && Number.isFinite(meta.cameraZoom) && meta.cameraZoom > 0
         ? meta.cameraZoom
-        : game.world.scenario === 'L10'
+        : game.world.level?.campaign.resume
           ? (game.campaign?.cureResume?.cameraZoom ?? 1)
           : 1;
     game.view.view.zoom(Math.log(zoom / game.view.view.getState().targetZoom), true);
