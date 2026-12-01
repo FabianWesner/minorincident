@@ -1,4 +1,4 @@
-import { l5 } from '../../data/l5';
+import { l5 } from '../../levels/L5/data';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 

@@ -8,7 +8,7 @@ import { action, catalog } from '../../src/data/actions/catalog';
 import { l2WeaponPickup } from '../../src/levels/L2/data';
 import { l3WeaponPickup } from '../../src/levels/L3/data';
 import { l4 } from '../../src/levels/L4/data';
-import { l5WeaponPickup } from '../../src/data/l5';
+import { l5WeaponPickup } from '../../src/levels/L5/data';
 import { l7Rocket } from '../../src/data/l7';
 import { transactArsenal } from '../../src/sim/progression/arsenal';
 import { emptyInput } from '../../src/input/InputFrame';

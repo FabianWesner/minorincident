@@ -1,6 +1,6 @@
 // L5 start census around the first survivors (Mia first): node --import tsx/esm tools/qa/l5-rescue-start.ts <seed>
 import { loadL5, runL5 } from '../sim-runner/l5Bots';
-import { l5Survivors } from '../../src/data/l5';
+import { l5Survivors } from '../../src/levels/L5/data';
 
 const seed = Number(process.argv[2] ?? 1);
 const { world, mission } = await loadL5(seed);

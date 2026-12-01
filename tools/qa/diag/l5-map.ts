@@ -1,7 +1,7 @@
 /** Orchestrator diagnostic: top-down PNG of L5 walkable nav around the survivors (ring = green, hide = red). */
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { l5Survivors } from '../../../src/data/l5';
+import { l5Survivors } from '../../../src/levels/L5/data';
 import { loadLevel } from '../../sim-runner/levels';
 const world = await loadLevel('L5', 1);
 const nav = world.districts!.nav;

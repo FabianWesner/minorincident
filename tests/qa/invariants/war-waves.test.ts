@@ -3,7 +3,7 @@ import { loadLevel } from './world';
 import { l4, l4Edges, l4Emergence, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/levels/L4/data';
 import { followFrustum } from '../../../tools/sim-runner/l3Bots';
 import { loadLevel as loadTieredLevel } from './world';
-import { l5, l5Wanderers } from '../../../src/data/l5';
+import { l5, l5Wanderers } from '../../../src/levels/L5/data';
 
 // The 793be6bd3 AI monkeypatch predates the PO's L6 pressure and L9 redesigns; it is no longer a production baseline.
 // Exact authored wave counts remain below and in waves.test.ts. Keep the accepted L5 population contract here.

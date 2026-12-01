@@ -9,7 +9,7 @@ import type { NavGrid } from '../../../src/sim/ai/NavGrid';
 import { phases, threatSteps, type Phase } from './phases';
 import { WaveObserver } from './waves';
 import { l3 } from '../../../src/levels/L3/data';
-import { l5 } from '../../../src/data/l5';
+import { l5 } from '../../../src/levels/L5/data';
 import { infectedDef } from '../../../src/data/infected';
 import { apcDurability } from '../../../src/data/vehicles';
 import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../src/data/l8Bosses';

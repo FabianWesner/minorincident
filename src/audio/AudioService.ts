@@ -16,7 +16,7 @@ import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic, scoredLevels } from './StreamedMusic';
 import { l5MusicReady, storyMusic } from '../data/musicBeats';
 import { isMusicThreat } from './MusicThreat';
-import { l5 } from '../data/l5';
+import { l5 } from '../levels/L5/data';
 import { L1ArcDirector } from './L1Arc';
 import { BaseAlarm } from './BaseAlarm';
 import { BusRadio } from './BusRadio';

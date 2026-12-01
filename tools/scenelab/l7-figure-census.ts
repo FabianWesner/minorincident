@@ -7,7 +7,7 @@ import { followFrustum } from '../sim-runner/l3Bots';
 import { regularInfectedModels } from '../../src/data/crowdAppearance';
 import { alphaLook, alphaLooks } from '../../src/data/alphaLooks';
 import { infectedDef } from '../../src/data/infected';
-import { l5Survivors } from '../../src/data/l5';
+import { l5Survivors } from '../../src/levels/L5/data';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { AssetDef } from '../../src/assets/types';
 

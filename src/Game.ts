@@ -13,7 +13,7 @@ import { LevelFiveBot } from './debug/bot/LevelFiveBot';
 import type { LevelTwoBot } from './debug/bot/LevelTwoBot';
 import { LevelTransition, transitionPaint } from './ui/LevelTransition';
 import { RescueFade } from './ui/RescueFade';
-import { l5 } from './data/l5';
+import { l5 } from './levels/L5/data';
 import { GameUI } from './ui/GameUI';
 import { debugFlagEnabled } from './ui/debugFlag';
 import { CampaignUI } from './ui/CampaignUI';

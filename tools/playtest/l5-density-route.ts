@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { launchProfile } from '../browser-pool/client';
 import { dodgeWalkKeys, markerWalkKeys } from './input';
 import type { Game } from '../../src/Game';
-import type { L5State } from '../../src/sim/missions/types';
+import type { L5State } from '../../src/levels/L5/state';
 
 type Completion = { state: L5State; tick: number; hp: number; gateOpen: boolean; deaths: number; health: Record<number, number>; builds: Record<string, number>; events: unknown[] };
 

@@ -1,7 +1,7 @@
 import { deterministicAtan2 } from '../../core/deterministicMath';
 import { actorRadius, courierFollower, solidLargeCorpse } from '../world/SolidRegistry';
 import { civicAllies } from '../../data/allyRoster';
-import { l5 } from '../../data/l5';
+import { l5 } from '../../levels/L5/data';
 import { l7Departure } from '../../data/l7';
 import { FIXED_DT } from '../../core/Clock';
 import { SimPhase, TickSlot } from '../../core/SimPhase';

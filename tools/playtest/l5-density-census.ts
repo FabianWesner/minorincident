@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { loadLevel } from '../../tests/qa/invariants/world';
-import { l5, l5Wanderers } from '../../src/data/l5';
+import { l5, l5Wanderers } from '../../src/levels/L5/data';
 
 const receipt = [];
 for (const tier of ['high', 'low'] as const) {

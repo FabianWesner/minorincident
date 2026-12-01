@@ -1,5 +1,5 @@
 /** Compatibility accessor `mission.l5` (see ../missionCompat.ts). */
-import type { LevelFiveAftermath } from '../../sim/missions/LevelFiveAftermath';
+import type { LevelFiveAftermath } from './LevelFiveAftermath';
 import { defineMissionCompat } from '../missionCompat';
 
 declare module '../../sim/missions/Mission' {

@@ -1,15 +1,15 @@
 import { action } from '../../data/actions/catalog';
 import { dialogue } from '../../data/dialogue';
-import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, l5Wanderers, l5WeaponPickup } from '../../data/l5';
-import { l5Dressing } from '../../levels/L5/layout';
-import { Outbreak } from '../outbreak/Outbreak';
-import type { Mission } from './Mission';
-import { emitBlocker, snapToClear } from './missionHelpers';
-import type { L5State } from './types';
-import type { EntitySnapshot } from '../world/types';
-import type { Point } from '../npc/types';
+import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, l5Wanderers, l5WeaponPickup } from './data';
+import { l5Dressing } from './layout';
+import { Outbreak } from '../../sim/outbreak/Outbreak';
+import type { Mission } from '../../sim/missions/Mission';
+import { emitBlocker, snapToClear } from '../../sim/missions/missionHelpers';
+import type { L5State } from './state';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
-import { emitGunfire, spawnCorpse, spawnMedkits } from './kit/props';
+import { emitGunfire, spawnCorpse, spawnMedkits } from '../../sim/missions/kit/props';
 
 const NEVER = Number.MAX_SAFE_INTEGER;
 const fresh = (): L5State => ({

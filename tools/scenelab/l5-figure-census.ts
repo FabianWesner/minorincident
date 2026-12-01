@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { loadL5, runL5 } from '../sim-runner/l5Bots';
 import { infectedDef } from '../../src/data/infected';
 import { alphaLook, alphaLooks } from '../../src/data/alphaLooks';
-import { l5Survivors } from '../../src/data/l5';
+import { l5Survivors } from '../../src/levels/L5/data';
 import { l5Dressing } from '../../src/levels/L5/layout';
 import type { AssetDef } from '../../src/assets/types';
 import type { EntitySnapshot } from '../../src/sim/world/types';
@@ -47,5 +47,5 @@ const authored = [...new Set([...l5Survivors.map(s => s.model), 'npc.marcus.afte
 const rows = authored.map(id => ({ id, inheritedV2: baseline.find(a => a.id === id)?.crowdSkin === true || id.startsWith('char.courier-'), high: runs[0].counts[id] ?? null, low: runs[1].counts[id] ?? null }));
 const scope = rows.filter(r => !r.inheritedV2).map(r => r.id);
 if (scope.length > 12) throw Error('Rank old figures by exposure before building more than 12');
-writeFileSync(`${out}/census.json`, JSON.stringify({ baselineRevision, revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), source: 'Production L5 complete bot, seed 1, sampled every 0.5 s; world population exposure, not camera visibility', sources: ['src/data/l5.ts', 'src/levels/L5/layout.ts', 'src/sim/missions/LevelFiveAftermath.ts', 'src/render/CrowdView.ts'], scope, carryover: rows.filter(r => r.inheritedV2).map(r => r.id), deferred: [], rows, runs }, null, 2) + '\n');
+writeFileSync(`${out}/census.json`, JSON.stringify({ baselineRevision, revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), source: 'Production L5 complete bot, seed 1, sampled every 0.5 s; world population exposure, not camera visibility', sources: ['src/levels/L5/data.ts', 'src/levels/L5/layout.ts', 'src/levels/L5/LevelFiveAftermath.ts', 'src/render/CrowdView.ts'], scope, carryover: rows.filter(r => r.inheritedV2).map(r => r.id), deferred: [], rows, runs }, null, 2) + '\n');
 console.log(JSON.stringify({ scope, runs: runs.map(r => ({ tier: r.tier, outcome: r.report.outcome, seconds: r.report.simSeconds })) }));

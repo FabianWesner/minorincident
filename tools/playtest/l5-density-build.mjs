@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 
 const variant = process.argv[2];
 if (!['prod', 'candidate'].includes(variant)) throw new Error('Expected prod or candidate');
-const paths = ['src/data/l5.ts', 'src/sim/missions/LevelFiveAftermath.ts', 'src/render/GameView.ts'];
+const paths = ['src/levels/L5/data.ts', 'src/levels/L5/LevelFiveAftermath.ts', 'src/render/GameView.ts'];
 const saved = paths.map(path => readFileSync(path));
 try {
   if (variant === 'prod') for (const path of paths) writeFileSync(path, execFileSync('git', ['show', `32fff428b:${path}`]));

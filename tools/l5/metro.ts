@@ -1,5 +1,5 @@
 // Metro debug: all five found, the group placed round the courier at the Metro foot. npx tsx tools/l5/metro.ts
-import { l5Survivors } from '../../src/data/l5';
+import { l5Survivors } from '../../src/levels/L5/data';
 import { loadL5 } from '../sim-runner/l5Bots';
 
 const l = await loadL5(4); const w = l.world, m = l.mission, s = m.state.l5!;

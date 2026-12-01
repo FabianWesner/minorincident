@@ -4,8 +4,8 @@
  * layout, no soldiers or civilian crowds, scattered infected, five hidden survivors and the Metro as the destination.
  * Times in seconds, speeds in m/s. Every number is read by the L5 controller, the survivor follower, bots and tests.
  */
-import { l4PhotoSpots } from '../levels/L4/data';
-import { survivorRoster } from './survivorRoster';
+import { l4PhotoSpots } from '../L4/data';
+import { survivorRoster } from '../../data/survivorRoster';
 
 type P = readonly [number, number];
 
@@ -81,7 +81,7 @@ export const l5SearchRunner = { at: [-37, 24] as P, delayS: 38 };
 export const l5Loadout = { left: ['weapon.fire-axe', 'weapon.bat'], right: ['weapon.army-mg', 'weapon.handgun', 'weapon.kick'] } as const;
 
 /** The campaign survivor roster (src/data/survivorRoster.ts) under its L5 names. */
-export type { RosterSurvivor as L5Survivor, SurvivorCover as L5Cover } from './survivorRoster';
+export type { RosterSurvivor as L5Survivor, SurvivorCover as L5Cover } from '../../data/survivorRoster';
 export const l5Survivors = survivorRoster;
 
 /** Named world points authored into the L5 layout copy (the cellar anchors come from the layout's own cellar placement). */

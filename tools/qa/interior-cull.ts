@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { l5Survivors } from '../../src/data/l5';
+import { l5Survivors } from '../../src/levels/L5/data';
 import { SceneSession, stopServer } from '../scenelab/session';
 
 /** Native A/B of identical loaded levels/cameras; run through quiet-run after a QA build. */

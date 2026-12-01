@@ -1,7 +1,7 @@
 // L5 first-survivor rescue pressure: node --import tsx/esm tools/qa/l5-rescue-measure.ts <profile c|n> <seed> [escortSeconds=90] [maxSeconds=420]
 // Window: from the first survivor found until escortSeconds later (or that survivor sheltered). Counts are live, visible infected.
 import { loadL5, runL5 } from '../sim-runner/l5Bots';
-import { l5Survivors } from '../../src/data/l5';
+import { l5Survivors } from '../../src/levels/L5/data';
 import type { L5Profile } from '../../src/debug/bot/LevelFiveBot';
 
 const profile = ({ c: 'complete', n: 'newbie' }[process.argv[2] ?? 'c'] ?? process.argv[2]) as L5Profile;

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { l5, l5Survivors, l5Wanderers } from '../../src/data/l5';
+import { l5, l5Survivors, l5Wanderers } from '../../src/levels/L5/data';
 import { preset } from '../../src/sim/progression/Campaign';
 import { snapToClear } from '../../src/sim/missions/missionHelpers';
 import { stateHash } from '../../src/sim/world/stateHash';

@@ -9,7 +9,7 @@ import type { AudioGraph, GraphVoice, PlayOptions } from './AudioGraph';
 import { surfaceAt, zoneAt, dbGain } from './acoustics';
 import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
-import { l5 } from '../data/l5';
+import { l5 } from '../levels/L5/data';
 import { humanInfected } from '../data/infected';
 import type { L1ArcDirector } from './L1Arc';
 import type { BaseAlarm } from './BaseAlarm';

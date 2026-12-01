@@ -11,7 +11,7 @@ import { followFrustum } from '../sim-runner/l3Bots';
 import { l4CollapseGroups } from '../../src/levels/L4/data';
 import { l4AlphaEmergence } from '../../src/levels/L4/layout';
 import { l7Encounters } from '../../src/data/l7';
-import { l5Wanderers } from '../../src/data/l5';
+import { l5Wanderers } from '../../src/levels/L5/data';
 import { l6Entries, l6Doors } from '../../src/data/l6';
 import { l3 } from '../../src/levels/L3/data';
 import type { L3StreetChoice } from '../../src/debug/bot/LevelThreeBot';

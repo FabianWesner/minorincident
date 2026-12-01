@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
-import { l5 } from '../../src/data/l5';
+import { l5 } from '../../src/levels/L5/data';
 
 const stage = process.argv[2] ?? 'before';
 const source = process.env.Q215_TRACE ?? 'docs/reports/small-27/diagnostics/l5-before-2.jsonl.gz';

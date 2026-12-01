@@ -9,7 +9,7 @@ import {
 } from './districts/types';
 import { l3PhotoSpots } from './L3/data';
 import { l4PhotoSpots } from './L4/data';
-import { l5PhotoSpots } from '../data/l5';
+import { l5PhotoSpots } from './L5/data';
 /** Neighbouring district slabs touch at boundaries; all connected roads are available from load. */
 export const districtOrigins: Record<DistrictId, [number, number]> = Object.fromEntries([
   ...districtIds.map((id, i) => [id, [(i % 2) * 56, Math.floor(i / 2) * 56]]),
