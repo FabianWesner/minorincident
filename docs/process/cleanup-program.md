@@ -58,6 +58,7 @@ forbidden in shared folders; `max-lines-per-function`; Prettier formatting.
 - Native vehicle motion `l4-tank` LOW: hull-ground foot slide 18.3 cm (actors 358/219) → wave 3/4 steering + foot contact.
 - qa:threat: L4-07 first attack 10.33 s (LOW standing courier), L8 SLOW_FOLLOWER 356/392 → follower controller (wave 4 M) / tier unification.
 - L7-05 reach (bounded path 83 %): `step/corridor` minimum bounded-path reachable share 83.3 % < 90 % (passive policy). Surfaced on 2026-12-01 when the threat view adopted the bounded-path measurement (orchestrator decision); not a refactor regression.
+- `tests/qa/invariants/morning-high.test.ts` (L6/high/32 no seat, same cause as the contract test) and `vehicle-scenes.test.ts` ("L10/start-100: vehicle hull must be available") fail on b2c3f1e9 too → fix in the wave-3/4 re-baseline.
 - `tests/qa/invariants/waves.test.ts` nightly "authored wave census" high+low (L6 breach-1, L7 cohorts, L8 south/east gate, L10 dispersal) fails on b2c3f1e9 too → P3 acceptance re-baseline (re-derive census after the wave-3 flips).
 
 ## Wave 3 L (steering core): routing scratch aliasing (found by lane U, recorded by lane T2)
