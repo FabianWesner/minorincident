@@ -334,8 +334,10 @@ export class MissionUI {
   }
   private campaignSummary(): string {
     const result = this.world.missions?.state.result,
+      level = this.world.missions?.def.id,
       previous = this.world.progression?.campaign?.results ?? {};
-    const results = { ...previous, ...(result ? { L6: result } : {}) },
+    // The live result belongs to the level being finished (the last one), not to a fixed key.
+    const results = { ...previous, ...(result && level ? { [level]: result } : {}) },
       all = Object.values(results);
     // A survivor carried through several level handovers is one campaign rescue, not a new person per level.
     const identityResults = all.filter(r => r.survivors),
