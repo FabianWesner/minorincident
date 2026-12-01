@@ -31,6 +31,7 @@ export type PoolContext = Pick<
   | 'humanPerception'
   | 'humanSpawns'
   | 'nav'
+  | 'paths'
   | 'perches'
   | 'pool'
   | 'population'
@@ -342,6 +343,7 @@ export function release(sys: PoolContext, entity: EntitySnapshot): void {
   const index = sys.active.indexOf(entity);
   if (index < 0) return;
   sys.active.splice(index, 1);
+  if (entity.agent) sys.paths.cancel(entity.agent.key);
   sys.world.entities.delete(entity.id);
   sys.world.spatial.delete(entity.id);
   sys.pool.push(entity);

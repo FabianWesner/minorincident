@@ -1,17 +1,17 @@
 /**
  * Infected steering (wave 3 lane B, P1 move from `ai/infected/routing.ts`): the human brain's `steerHuman`, the
- * archetype brain's `seek`, the shared per-tick A* budget, failed-route back-off, stuck detection and give-up. Kept
- * side by side with `steerRoute` (steer.ts) and the NPC/Mega drivers until the steering flip (F4) merges them into one
- * core with a serializable RouteState.
- * Context (`RoutingContext`): active, hooks, infectedNav, navigation, routeBudget, rules, wideNav, world; plus
- * what awareness.ts needs.
+ * archetype brain's `seek`, route requests on the fair path queue (`PathQueue`, one open request per agent, read on a
+ * later tick), failed-route back-off, stuck detection and give-up. Kept side by side with `steerRoute` (steer.ts) and the
+ * NPC/Mega drivers until the steering flip (F4) merges them into one core with a serializable RouteState.
+ * Context (`RoutingContext`): hooks, infectedNav, navigation, paths, rules, wideNav, world; plus what awareness.ts needs.
  */
 import { agentRng, keyed } from '../world/AgentKeys';
 import { onBeat, phaseOf, sideOf } from '../../core/agent';
 import { moveAgent } from '../locomotion/AgentMotion';
 import { planSearch, type HumanBrain } from '../ai/Search';
 import type { EntitySnapshot } from '../world/types';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid, PathSearch } from '../ai/NavGrid';
+import type { PathLane, PathRequest } from './PathQueue';
 import { courierStill, startSearch, type AwarenessContext } from '../ai/infected/awareness';
 import { heightRouteWaypoint } from '../ai/infected/routing';
 import { ticks } from '../../core/maths';
@@ -19,10 +19,7 @@ import type { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { dHypot } from '../../core/deterministicMath';
 import { seekNav } from './grids';
 
-export type RoutingContext = Pick<
-  InfectedSystem,
-  'active' | 'hooks' | 'infectedNav' | 'navigation' | 'routeBudget' | 'rules' | 'wideNav' | 'world'
-> &
+export type RoutingContext = Pick<InfectedSystem, 'hooks' | 'infectedNav' | 'navigation' | 'paths' | 'rules' | 'wideNav' | 'world'> &
   AwarenessContext;
 
 /**
@@ -34,19 +31,29 @@ export const waypoint = { x: 0, z: 0 };
 export const ringPoint = { x: 0, z: 0 };
 
 /**
- * The per-tick A* allowance, owned by this module and reset by the facade at the start of each tick: `cells` and
- * `routes` are shared by every non-wide search (at most four new human routes per tick); wide-body searches spend
- * their own `wideCells` so they neither starve nor are starved by the shared allowance.
+ * The body's finished route request, taken off the queue (undefined while one is open or none exists). A request
+ * on another grid than the body now stands on is dropped.
  */
-export class RouteBudget {
-  cells = 0;
-  wideCells = 0;
-  routes = 0;
-  startTick(cells: number): void {
-    this.cells = cells;
-    this.wideCells = 12000;
-    this.routes = 0;
-  }
+function finishedRoute(sys: RoutingContext, e: EntitySnapshot, nav: NavGrid): PathRequest | undefined {
+  const owner = keyed(e).key,
+    open = sys.paths.get(owner, sys.world.tick);
+  if (open && open.nav !== nav) sys.paths.cancel(owner);
+  return open && open.nav === nav ? sys.paths.take(owner, sys.world.tick) : undefined;
+}
+/** True while the body has a request on the queue. */
+function routeOpen(sys: RoutingContext, e: EntitySnapshot): boolean {
+  return !!sys.paths.get(keyed(e).key, sys.world.tick);
+}
+function requestRoute(sys: RoutingContext, e: EntitySnapshot, lane: PathLane, nav: NavGrid, from: number, to: number, goal = to): void {
+  sys.paths.request(keyed(e).key, lane, nav, from, to, sys.world.tick, goal);
+}
+/** Adopt a finished request's route (empty when it failed) as the body's path. */
+function adoptRoute(e: EntitySnapshot, request: PathRequest): void {
+  const b = e.infected!;
+  b.path.length = 0;
+  for (const cell of request.path) b.path.push(cell);
+  b.pathIndex = 0;
+  b.goal = request.goal;
 }
 
 /** The human brain's move toward `goal`: pocket escape, straight line when visible, else a budgeted A* route. */
@@ -82,7 +89,7 @@ export function steerHuman(
   if (!brain.direct) {
     const from = nav.nearestCell(e.transform.x, e.transform.z);
     let next = -1;
-    if (survivor && sys.active.length > 20) next = nav.flowWaypoint(from, e.transform, radius);
+    if (survivor && courierGoal(sys, goal)) next = nav.flowWaypoint(from, e.transform, radius);
     else {
       if (routeHuman(sys, e, brain, nav, target, survivor)) return;
       next = followHumanPath(sys, e, nav);
@@ -124,7 +131,16 @@ function walkOutOfPocket(sys: RoutingContext, e: EntitySnapshot, brain: HumanBra
   return false;
 }
 
-/** Requests a new route when the cached one is stale and a route slot is free. True when the body started a pocket escape. */
+/** The shared flow field leads to the courier: only a goal at her side may follow it. */
+function courierGoal(sys: RoutingContext, goal: { x: number; z: number }): boolean {
+  const courier = sys.world.entities.get(1)!.transform;
+  return dHypot(goal.x - courier.x, goal.z - courier.z) < 3;
+}
+
+/**
+ * Adopts a finished route request, and requests a new route when the cached one is stale (one open request per body;
+ * a changed goal waits until it finishes). True when the body started a pocket escape.
+ */
 function routeHuman(
   sys: RoutingContext,
   e: EntitySnapshot,
@@ -136,26 +152,33 @@ function routeHuman(
   const b = e.infected!,
     tick = sys.world.tick,
     radius = e.combat!.radius;
+  const strict = sys.rules.strictHumanRoutes;
+  const done = finishedRoute(sys, e, nav);
+  if (done) {
+    adoptRoute(e, done);
+    // A body beside a railing may have to step back to its starting
+    // cell before rounding the first corner. A* omits that cell.
+    if (done.status === 'found' && strict) b.path.unshift(done.from);
+    if (done.status !== 'found' || b.path.length < 2) brain.routeAt = tick + 15;
+    if (done.status === 'failed') {
+      noRoute(sys, e, brain, nav, survivor, false, done.search);
+      if ((brain.escapeUntil ?? 0) > tick) return true;
+    }
+  }
   const to = nav.nearestCell(target.x, target.z);
   const stale = b.pathIndex >= b.path.length || (b.goal !== to && onBeat(keyed(e), tick, 15));
-  if (!(stale && sys.routeBudget.cells > 0 && sys.routeBudget.routes < 4 && tick >= (brain.routeAt ?? 0))) return false;
-  sys.routeBudget.routes++;
-  const strict = sys.rules.strictHumanRoutes;
-  const start = nav.startCell(e.transform, strict ? radius : radius * 0.6),
-    found = start >= 0 && nav.path(start, to, b.path, sys.routeBudget.cells);
-  sys.routeBudget.cells -= start >= 0 ? nav.expansions : 0;
+  if (!(stale && tick >= (brain.routeAt ?? 0)) || routeOpen(sys, e)) return false;
+  const start = nav.startCell(e.transform, strict ? radius : radius * 0.6);
+  if (start >= 0) {
+    requestRoute(sys, e, 'crowd', nav, start, to);
+    return false;
+  }
+  b.path.length = 0;
   b.pathIndex = 0;
   b.goal = to;
-  // A body beside a railing may have to step back to its starting
-  // cell before rounding the first corner. A* omits that cell.
-  if (found && strict) b.path.unshift(start);
-  // Unfinished/empty requests wait before retrying so later agents get a route slot.
-  if (!found || b.path.length < 2) brain.routeAt = tick + 15;
-  if (!found && (start < 0 || !nav.pending(start, to))) {
-    noRoute(sys, e, brain, nav, survivor, start < 0);
-    if ((brain.escapeUntil ?? 0) > tick) return true;
-  }
-  return false;
+  brain.routeAt = tick + 15;
+  noRoute(sys, e, brain, nav, survivor, true, null);
+  return (brain.escapeUntil ?? 0) > tick;
 }
 
 /** Advances past reached path cells (and visible shortcuts two cells ahead); returns the next cell or -1. */
@@ -242,7 +265,7 @@ export function watchStuck(sys: RoutingContext, e: EntitySnapshot, brain: HumanB
   // A starved route can leave every successive search probe behind the same fence.
   // First walk to a clear nearby point, using the existing pocket escape, before trying the next goal.
   const nav = sys.navigation.grid(e.transform),
-    cell = nav.escapeCell(e.transform, e.combat!.radius, 6, false, 1.5);
+    cell = nav.escapeCell(e.transform, e.combat!.radius, 6, null, 1.5);
   if (cell >= 0) {
     brain.escapeX = nav.x(cell);
     brain.escapeZ = nav.z(cell);
@@ -250,16 +273,24 @@ export function watchStuck(sys: RoutingContext, e: EntitySnapshot, brain: HumanB
   }
 }
 /**
- * The current goal has no route (A* exhausted its component): back off new route requests for ~0.5 s so the shared
- * per-tick budget serves the others, then walk out of a nav pocket if the body stands in one, or give the goal up
+ * The current goal has no route (A* exhausted its component, `explored`; or no start cell, `slot`): back off new route
+ * requests for ~0.5 s, then walk out of a nav pocket if the body stands in one, or give the goal up
  * (wander/search/attracted pick another; a chase keeps steering straight at the human and `watchStuck` decides).
  */
-export function noRoute(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain, nav: NavGrid, survivor: boolean, slot: boolean): void {
+export function noRoute(
+  sys: RoutingContext,
+  e: EntitySnapshot,
+  brain: HumanBrain,
+  nav: NavGrid,
+  survivor: boolean,
+  slot: boolean,
+  explored: PathSearch | null,
+): void {
   const tick = sys.world.tick;
   brain.routeAt = tick + 30 + phaseOf(keyed(e), 15);
-  if (slot || nav.searchSize < 400) {
+  if (slot || (explored?.size ?? 0) < 400) {
     // A body pressed against the gap posts still walks out (60 % radius for the reach test).
-    const cell = nav.escapeCell(e.transform, e.combat!.radius * 0.6, slot ? 8 : 6, !slot);
+    const cell = nav.escapeCell(e.transform, e.combat!.radius * 0.6, slot ? 8 : 6, slot ? null : explored);
     if (cell >= 0) {
       brain.escapeX = nav.x(cell);
       brain.escapeZ = nav.z(cell);
@@ -306,8 +337,8 @@ export function giveUp(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain
   }
 }
 /** A wide body whose goal cell is walled off from it (the goal sits in the barrier clearance strip, the nearest wide cell can lie behind
- * the wall): route to the wide-walkable cell nearest the goal that the body can actually reach. */
-export function reachableWideGoal(nav: NavGrid, from: number, x: number, z: number, out: number[], budget: number): boolean {
+ * the wall): the wide-walkable cell nearest the goal that the body can actually reach, or -1. */
+export function reachableWideCell(nav: NavGrid, from: number, x: number, z: number): number {
   const flood = nav.reachableFrom(from);
   let best = -1,
     bestD = Infinity;
@@ -321,15 +352,15 @@ export function reachableWideGoal(nav: NavGrid, from: number, x: number, z: numb
         best = c;
       }
     }
-  return best >= 0 && nav.path(from, best, out, budget);
+  return best;
 }
-/** The archetype brain's move toward `target`: straight when visible, else flow field, private stall search or budgeted A*. */
+/** The archetype brain's move toward `target`: straight when visible, else flow field or a queued A* route. */
 export function seek(sys: RoutingContext, e: EntitySnapshot, target: { x: number; y?: number; z: number }, specialSpeed?: number): void {
   const grid = sys.navigation.district(e.transform),
     b = e.infected!;
   const rules = sys.rules;
   const armyApproach = !!b.armyApproach || (rules.authoredApproach && !!b.breachApproach);
-  // Failed route requests back off (army approaches, roadblock levels) so they do not spend the shared budget every tick.
+  // Failed route requests back off (army approaches, roadblock levels) so they do not queue a new search every tick.
   const yieldsFailedRoute = armyApproach || rules.yieldsFailedRoutes;
   if (b.pathGrid !== grid) {
     b.pathGrid = grid;
@@ -338,11 +369,12 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, target: { x: number
   }
   const nav = seekNav(sys, e),
     heightGoal = sys.world.districts ? heightRouteWaypoint(sys.world.districts, e, target) : undefined;
+  const goal = target;
   target = sys.navigation.target(e.transform, heightGoal ?? target);
   let x = target.x,
     z = target.z;
   watchWideStuck(sys, e, nav, target);
-  const useFlow = seekUsesFlow(sys, e, nav, !!heightGoal, target);
+  const useFlow = seekUsesFlow(sys, e, nav, !!heightGoal, target, goal);
   if (!nav.visible(e.transform, target, e.combat!.radius)) {
     const next = seekWaypoint(sys, e, nav, target, useFlow, armyApproach, yieldsFailedRoute);
     if (next === undefined) return;
@@ -385,6 +417,7 @@ function seekUsesFlow(
   nav: NavGrid,
   heightGoal: boolean,
   target: { x: number; z: number },
+  goal: { x: number; z: number },
 ): boolean {
   const b = e.infected!;
   // A scripted waypoint away from the courier routes on its own.
@@ -392,13 +425,15 @@ function seekUsesFlow(
   // The shared flow field is only built on the admission grid; a wide body on `wideNav` would read an empty field and stand still, so it searches.
   const courier = sys.world.entities.get(1)!.transform;
   const sharedGoal = !b.scripted || (courierApproach && dHypot(target.x - courier.x, target.z - courier.z) < 2);
+  // The field leads to the courier: only a goal at her side (her body or a pack slot) may follow it.
+  const atCourier = dHypot(goal.x - courier.x, goal.z - courier.z) < 3;
   return (
     nav !== sys.wideNav &&
     !heightGoal &&
-    sys.active.length > 20 &&
     !b.roar &&
     !b.specialAttack &&
     sharedGoal &&
+    atCourier &&
     !b.investigate &&
     (courierApproach || (b.heardTargetId ?? 1) <= 1)
   );
@@ -432,7 +467,7 @@ function seekWaypoint(
   let next = from;
   if (from < 0 && sys.rules.pocketEscape) {
     // A body with no visible cell (a nav pocket) walks out to the nearest open cell, then routes normally.
-    const out = nav.escapeCell(e.transform, e.combat!.radius * 0.6, 6, false);
+    const out = nav.escapeCell(e.transform, e.combat!.radius * 0.6, 6, null);
     if (out < 0) return undefined;
     next = out;
   } else if (useFlow) next = nav.flowWaypoint(from, e.transform, e.combat!.radius);
@@ -452,26 +487,24 @@ function seekRoute(
   yieldsFailedRoute: boolean,
 ): number | undefined {
   const b = e.infected!,
-    wide = nav === sys.wideNav;
-  searchOnStall(sys, e, nav, from, to, target);
-  if (
-    (b.goal !== to || b.pathIndex >= b.path.length) &&
-    (wide ? sys.routeBudget.wideCells > 0 : sys.routeBudget.cells > 0) &&
-    (!yieldsFailedRoute || sys.world.tick >= (b.pathRetryAt ?? 0))
-  ) {
-    let found = nav.path(from, to, b.path, wide ? sys.routeBudget.wideCells : sys.routeBudget.cells);
-    if (wide) sys.routeBudget.wideCells -= nav.expansions;
-    else sys.routeBudget.cells -= nav.expansions;
-    if (!found && wide) {
-      found = reachableWideGoal(nav, from, target.x, target.z, b.path, Math.max(sys.routeBudget.wideCells, 0));
-      sys.routeBudget.wideCells -= nav.expansions;
+    wide = nav === sys.wideNav,
+    tick = sys.world.tick;
+  const done = finishedRoute(sys, e, nav);
+  if (done?.status === 'found') {
+    adoptRoute(e, done);
+    delete b.pathRetryAt;
+  } else if (done) {
+    // A wide body whose goal is walled off routes to the reachable wide cell nearest the goal instead.
+    const stand = wide && done.to === done.goal ? reachableWideCell(nav, done.from, target.x, target.z) : -1;
+    if (stand >= 0) requestRoute(sys, e, 'wide', nav, done.from, stand, done.goal);
+    else {
+      adoptRoute(e, done);
+      // A distant failed request must not queue a new search every tick, just as pedestrian searches back off.
+      if (yieldsFailedRoute) b.pathRetryAt = tick + 15;
     }
-    b.pathIndex = 0;
-    b.goal = to;
-    // A distant failed request must yield the shared search budget to
-    // later native archetypes, just as pedestrian searches already do.
-    if (!found && yieldsFailedRoute) b.pathRetryAt = sys.world.tick + 15;
   }
+  if ((b.goal !== to || b.pathIndex >= b.path.length) && !routeOpen(sys, e) && (!yieldsFailedRoute || tick >= (b.pathRetryAt ?? 0)))
+    requestRoute(sys, e, wide ? 'wide' : 'crowd', nav, from, to);
   if (b.pathIndex >= b.path.length) return undefined;
   while (b.pathIndex + 1 < b.path.length) {
     const candidate = b.path[b.pathIndex + 1];
@@ -483,33 +516,6 @@ function seekRoute(
   const next = b.path[b.pathIndex];
   if (dHypot(nav.x(next) - e.transform.x, nav.z(next) - e.transform.z) < 0.15) return b.path[++b.pathIndex] ?? to;
   return next;
-}
-
-/**
- * A body whose target is not in straight sight and that has not moved 0.3 m in 2 s gets one private route search (it
- * stood behind a crate block for minutes while earlier bodies spent the shared budget each tick).
- */
-function searchOnStall(
-  sys: RoutingContext,
-  e: EntitySnapshot,
-  nav: NavGrid,
-  from: number,
-  to: number,
-  target: { x: number; z: number },
-): void {
-  const b = e.infected!,
-    stall = b.seekStall,
-    tick = sys.world.tick;
-  if (!stall || dHypot(e.transform.x - stall.x, e.transform.z - stall.z) > 0.3)
-    b.seekStall = { x: e.transform.x, z: e.transform.z, at: tick };
-  else if (tick - stall.at >= 120 && from >= 0 && to >= 0) {
-    b.seekStall = { x: e.transform.x, z: e.transform.z, at: tick };
-    if (nav.path(from, to, b.path, 4000) || (nav === sys.wideNav && reachableWideGoal(nav, from, target.x, target.z, b.path, 4000))) {
-      b.pathIndex = 0;
-      b.goal = to;
-      delete b.pathRetryAt;
-    }
-  }
 }
 
 /** Moves toward (x, z) at the brain's (or the special move's) speed, stopping at attack clearance from a direct target. */

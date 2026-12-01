@@ -921,7 +921,7 @@ export class MegaPursuit {
     this.coarsePath.goal = -1;
     if (s.level === 1) {
       // Walk out of a pocket narrower than the baked clearance (fence gap, porch alley), else simply re-plan.
-      const cell = nav.escapeCell(t, this.radius, 6, false, 1.5);
+      const cell = nav.escapeCell(t, this.radius, 6, null, 1.5);
       if (cell >= 0) s.goal = { x: nav.x(cell), z: nav.z(cell) };
     } else if (s.level === 2) {
       // Authored alternate: avoid the link it is on for a while and take the next-best route.
@@ -955,7 +955,7 @@ export class MegaPursuit {
       st.routeAt = -Infinity;
       this.refresh();
       if (!this.nodes.size) {
-        const cell = nav.escapeCell(t, this.radius, 8, true, 3);
+        const cell = nav.escapeCell(t, this.radius, 8, null, 3);
         if (cell >= 0) s.goal = { x: nav.x(cell), z: nav.z(cell) };
       }
     }

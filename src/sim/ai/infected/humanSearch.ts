@@ -184,7 +184,7 @@ export function wanderHuman(sys: HumanSearchContext, e: EntitySnapshot, brain: H
   if (!brain.hasGoal) {
     if (!(flow ? panicGoal(sys, e, brain) : wanderGoal(brain, rng, sys.infectedNav, e.transform, sys.panicFlow.crowdAt))) {
       // No open goal in view (standing in a slot narrower than the nav clearance): first walk out to the nearest open cell.
-      const cell = sys.infectedNav.escapeCell(e.transform, e.combat!.radius * 0.6, 8, false, 2.5);
+      const cell = sys.infectedNav.escapeCell(e.transform, e.combat!.radius * 0.6, 8, null, 2.5);
       if (cell < 0) {
         brain.pauseUntil = tick + 30;
         return;

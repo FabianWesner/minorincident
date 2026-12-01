@@ -643,11 +643,9 @@ export async function proveThreatAudit(): Promise<void> {
     to = nav.nearestCell(5, 0);
   nav.path(from, to, [], 1);
   const expansions = nav.expansions,
-    pending = nav.pending(from, to),
     blocked = nav.blocked.slice();
   assert.equal(probe.query(nav, entity, goal), false, 'broken doorway fixture must have no native route');
   assert.equal(nav.expansions, expansions);
-  assert.equal(nav.pending(from, to), pending);
   assert.deepEqual(nav.blocked, blocked);
   nav.setBlocker(42, { x: 0, z: 0, y: 1, halfX: 1, halfY: 1, halfZ: 10 }, false);
   assert(probe.query(nav, entity, goal), 'live blocker revision must invalidate the independent snapshot');

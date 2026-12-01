@@ -1,6 +1,6 @@
 // Navigation core: one NavGrid (collider-baked, dynamic blockers, budgeted A*) moves every infected, ally and pet in all levels.
 import { afterEach, expect, test } from 'vitest';
-import { NavGrid } from '../../src/sim/ai/NavGrid';
+import { NavGrid, PathSearch } from '../../src/sim/ai/NavGrid';
 import { bakeWalkGrid, WalkGrid } from '../../src/sim/world/WalkGrid';
 import { goalReach, stepUpM } from '../../src/sim/world/TrapRescue';
 import type { DistrictLayout, Placement } from '../../src/content/districts/types';
@@ -264,10 +264,11 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   }
 
   const nav = new NavGrid({ width: 44, depth: 12 }, [{ x: 0, z: 0, y: 1, halfX: 0.5, halfZ: 4.5, halfY: 1 }]),
-    result: number[] = [];
+    result: number[] = [],
+    resumed = new PathSearch();
   let complete = false;
   for (let tick = 0; tick < 500 && !complete; tick++) {
-    complete = nav.path(nav.cell(-18, 0), nav.cell(18, 0), result, 10);
+    complete = nav.search(resumed, nav.cell(-18, 0), nav.cell(18, 0), 10, result) === 'found';
     expect(nav.expansions).toBeLessThanOrEqual(10);
   }
   expect(complete).toBe(true);
@@ -293,13 +294,13 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   const from = grid.cell(-40, -40),
     goal = grid.cell(40, 40),
     path: number[] = [];
-  expect(grid.path(from, goal, path, 1)).toBe(false);
-  expect(grid.pending(from, goal)).toBe(true);
+  const search = new PathSearch();
+  expect(grid.search(search, from, goal, 1, path)).toBe('partial');
   const reachable = grid.reachableFrom(goal);
   expect(reachable[from]).toBe(1);
   expect(reachable[grid.cell(0, 0)]).toBe(0);
-  expect(grid.pending(from, goal)).toBe(true);
-  expect(grid.path(from, goal, path, Infinity)).toBe(true);
+  expect(search.state, 'the flood does not disturb a parked search').toBe('partial');
+  expect(grid.search(search, from, goal, Infinity, path)).toBe('found');
 
   // Recorded Grove porch/market poses are physically clear but disconnected
   // by the civilian bake. Infected keep their full .35 m body radius.
@@ -479,17 +480,19 @@ function checkInterleavedPaths(): void {
     const from = nav.cell(-8, 0),
       to = nav.cell(8, 0),
       path: number[] = [],
-      other: number[] = [];
-    expect(nav.path(from, to, path, 8)).toBe(false);
-    nav.path(to, from, other, 8);
+      other: number[] = [],
+      mine = new PathSearch(),
+      theirs = new PathSearch();
+    expect(nav.search(mine, from, to, 8, path)).toBe('partial');
+    nav.search(theirs, to, from, 8, other);
     nav.setBlocker(1, { x: 0, y: 1, z: 0, halfX: 0.5, halfY: 1, halfZ: 10 }, true);
-    expect(nav.path(from, to, path, Infinity), 'a saved frontier must not cross a new wall').toBe(false);
+    expect(nav.search(mine, from, to, Infinity, path), 'a saved frontier must not cross a new wall').toBe('failed');
     expect(path).toEqual([]);
     nav.setBlocker(1, { x: 0, y: 1, z: 0, halfX: 0.5, halfY: 1, halfZ: 10 }, false);
-    expect(nav.path(from, to, path, 8)).toBe(false);
-    nav.path(to, from, other, 8);
+    expect(nav.search(mine, from, to, 8, path)).toBe('partial');
+    nav.search(theirs, to, from, 8, other);
     const changed = nav.cell(-8, 3);
-    expect(nav.path(from, changed, path, Infinity)).toBe(true);
+    expect(nav.search(mine, from, changed, Infinity, path)).toBe('found');
     expect(path.at(-1)).toBe(changed);
     expect(path.length).toBe(6);
   }
@@ -503,27 +506,30 @@ function checkInterleavedPaths(): void {
       to = nav.nearestCell(8, 8);
     const expected: number[] = [],
       route: number[] = [],
-      competing: number[] = [];
+      competing: number[] = [],
+      mine = new PathSearch(),
+      theirs = new PathSearch();
     const found = nav.path(from, to, expected, Infinity);
     let completed = false;
     for (let retry = 0; retry < nav.blocked.length && !completed; retry++) {
-      completed = nav.path(from, to, route, 8);
+      const state = nav.search(mine, from, to, 8, route);
+      completed = state === 'found';
       expect(nav.expansions).toBeLessThanOrEqual(8);
-      if (!completed && !nav.pending(from, to)) break;
-      nav.path(to, from, competing, 8);
+      if (state === 'failed') break;
+      nav.search(theirs, to, from, 8, competing);
     }
     expect(completed, `layout ${pattern}`).toBe(found);
     if (completed) expect(route, `layout ${pattern}`).toEqual(expected);
   }
   const nav = new NavGrid({ width: 40, depth: 40 }, [], 0.1);
   const requests = [
-    { from: nav.cell(-18, -18), to: nav.cell(18, 18), path: [] as number[], done: false },
-    { from: nav.cell(18, -18), to: nav.cell(-18, 18), path: [] as number[], done: false },
+    { from: nav.cell(-18, -18), to: nav.cell(18, 18), path: [] as number[], done: false, search: new PathSearch() },
+    { from: nav.cell(18, -18), to: nav.cell(-18, 18), path: [] as number[], done: false, search: new PathSearch() },
   ];
   for (let retry = 0; retry < 100 && requests.some(request => !request.done); retry++) {
     for (const request of requests) {
       if (request.done) continue;
-      request.done = nav.path(request.from, request.to, request.path, 8);
+      request.done = nav.search(request.search, request.from, request.to, 8, request.path) === 'found';
       expect(nav.expansions).toBeLessThanOrEqual(8);
     }
   }

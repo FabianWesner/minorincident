@@ -62,7 +62,7 @@ test('native routing clears thin doorways and yields failed shared searches', as
     const seek = ai;
     for (let tick = 0; tick < 900; tick++) {
       world.tick++;
-      seek.routeBudget.cells = 2000;
+      seek.paths.serve(world.tick);
       seek.seek(e, { x: -1.1, z: -8 });
     }
     expect(e.transform.z).toBeLessThan(-4);
@@ -103,8 +103,7 @@ async function railingRouteKeepsItsStartingStep(): Promise<void> {
     const brain = e.infected!.human!;
     for (let tick = 0; tick < 120; tick++) {
       world.tick++;
-      ai.routeBudget.cells = 2000;
-      ai.routeBudget.routes = 0;
+      ai.paths.serve(world.tick);
       steerHuman(ai, e, brain, { x: 28.280864715576172, z: 32.09096145629883 }, 5.3);
       expect(nav.clear(e.transform.x, e.transform.z, e.combat!.radius), 'the full body clears the railing').toBe(true);
     }
@@ -126,22 +125,26 @@ async function failedNativeRouteYieldsBudget(): Promise<void> {
     first.infected!.armyApproach = second.infected!.armyApproach = true;
     const nav = ai.navigation.grid(first.transform);
     vi.spyOn(nav, 'visible').mockReturnValue(false);
-    const path = vi.spyOn(nav, 'path').mockImplementation((_from, _to, result, budget) => {
-      result.length = 0;
-      nav.expansions = budget;
-      return false;
+    const search = vi.spyOn(nav, 'search').mockImplementation((s, _from, _to, budget, out) => {
+      out.length = 0;
+      nav.expansions = Math.min(budget, 2000);
+      return (s.state = 'failed');
     });
     const seek = ai;
     const targetA = { x: -6, z: -8 },
       targetB = { x: 6, z: 8 };
-    seek.routeBudget.cells = 2000;
+    // Tick 1: the first body queues its route; the queue fails it.
     seek.seek(first, targetA);
     world.tick++;
-    seek.routeBudget.cells = 2000;
+    seek.paths.serve(world.tick);
+    // Tick 2: the first body takes the failure and backs off; the second queues its own route.
     seek.seek(first, targetA);
     seek.seek(second, targetB);
-    expect(path).toHaveBeenCalledTimes(2);
-    expect(path.mock.calls[1][1]).toBe(nav.nearestCell(targetB.x, targetB.z, second.combat!.radius));
+    world.tick++;
+    seek.paths.serve(world.tick);
+    seek.seek(first, targetA);
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(search.mock.calls[1][2]).toBe(nav.nearestCell(targetB.x, targetB.z, second.combat!.radius));
   } finally {
     world.dispose();
   }
@@ -161,7 +164,7 @@ test('a scripted Alpha reaches its charge staging gate without a crowd push', as
     const seek = ai;
     for (let tick = 0; tick < 600; tick++) {
       world.tick++;
-      seek.routeBudget.cells = 2000;
+      seek.paths.serve(world.tick);
       seek.seek(alpha, target);
     }
     expect(Math.hypot(alpha.transform.x - target.x, alpha.transform.z - target.z)).toBeLessThan(1.2);

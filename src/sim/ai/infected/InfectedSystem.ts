@@ -37,7 +37,8 @@ import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
 import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
 import { startSpecial, updateSpecial, playerPinned, struggleLion, playerSpeedScale } from './specials';
 import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
-import { seek, RouteBudget } from '../../steering/route';
+import { seek } from '../../steering/route';
+import { PathQueue } from '../../steering/PathQueue';
 import { restoreSpecialTimers } from './restore';
 import { worldFlag } from '../../missions/worldFlags';
 export { type InfectedSpawn } from './pool';
@@ -72,8 +73,9 @@ export class InfectedSystem {
   /** Runner/sprinter spawns so far (the level's sprinter cadence, `rules.sprinterEvery`). */
   humanSpawns = 0;
   // ---- Module-owned state (each object is declared, read and written by the named module)
-  /** routing.ts: the per-tick A* allowance, reset at the start of `update()`. */
-  readonly routeBudget = new RouteBudget();
+  /** steering/route.ts: the fair A* request queue (crowd lane `rules.routeBudget` cells per tick, wide bodies 12000),
+   * served at the start of `update()`; brains read their finished routes on a later tick. */
+  readonly paths = new PathQueue({ crowd: 0, wide: 12000 });
   /** humanBrain.ts: the per-tier speed jitter sequences. */
   readonly speedTiers = new SpeedTiers();
   /** humanSearch.ts: the panic flow toward populated blocks after the accident exits. */
@@ -102,6 +104,7 @@ export class InfectedSystem {
     );
     this.grids = new NavSet(nav, new DistrictNavigation(definition, nav));
     const rules = this.rules;
+    this.paths.budget.crowd = rules.routeBudget;
     if (rules.infectedOnlyWalls) this.excludeInfected(rules.infectedOnlyWalls);
     if (rules.concealedPathCost !== null) this.concealedPathCost(rules.concealedPathCost);
     this.population = new PopulationBudget(this);
@@ -273,7 +276,8 @@ export class InfectedSystem {
     if (worldFlag(this.world, 'infectionCleared') && this.rules.clearedInfectionCures && this.world.rules.infected.clearedInfectionCures)
       for (const e of this.active) this.world.combat?.damage.cure(e);
     const courier = this.world.entities.get(1)!;
-    this.routeBudget.startTick(this.rules.routeBudget);
+    this.paths.budget.crowd = this.rules.routeBudget;
+    this.paths.serve(this.world.tick);
     this.director.update();
     this.approachParty.length = 0;
     if (!this.world.inspectionGhost)
@@ -284,7 +288,7 @@ export class InfectedSystem {
     this.hooks.infected?.beforeTick?.(this.world);
     this.barricades.length = 0;
     for (const e of this.world.entities.iterate()) if (e.kind === 'barricade' && e.health.current > 0) this.barricades.push(e);
-    if (this.active.length > 20) this.navigation.flow(courier.transform, 1500);
+    this.navigation.flow(courier.transform, 1500);
     this.crowd.length = 0;
     for (const e of this.active) this.tickOne(e, courier);
     settleBodies(this);

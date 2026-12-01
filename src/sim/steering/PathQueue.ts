@@ -1,10 +1,10 @@
 /**
- * Fair path-request queue: every route owns one `PathRequest` with its own A* frontier (`PathSearch`), and the queue
- * serves the open requests once per tick, oldest first (`queuedAt`, then the owner's agent key), in `slice`-cell
- * round-robin slices until the lane's cell budget is spent. A request only waits for requests that arrived before it,
- * so adding or removing an agent elsewhere does not reorder anyone's route. Neutral scaffold (wave 3 K P1): nothing
- * in the simulation uses it yet; the F2 flip replaces `RouteBudget`, the shared interrupted-search map in
- * `NavGrid.path` and the pocket cache with it (docs/process/core-systems-design.md §3.4).
+ * Fair path-request queue for the infected routes: every agent owns at most one `PathRequest` with its own A* frontier
+ * (`PathSearch`), and the queue serves the open requests once per tick strictly by waiting time (`queuedAt`, then the
+ * owner's agent key): the oldest request expands until it finishes or the lane's cell budget is spent, then the next.
+ * A request only waits for requests that arrived before it, so an agent elsewhere that asks later never delays anyone's
+ * route (a round-robin share would). Results are read by the owner on a later tick (`take`). Requests whose owner
+ * stopped asking are dropped after `idleTicks`.
  */
 import { PathSearch, type NavGrid } from '../ai/NavGrid';
 
@@ -15,72 +15,101 @@ export interface PathRequest {
   /** Agent key of the requester (not the entity id). */
   readonly owner: number;
   readonly lane: PathLane;
+  readonly nav: NavGrid;
   readonly from: number;
   readonly to: number;
-  /** Tick the request was first made (the aging key). */
+  /** The goal cell the owner routes for (`to` unless the search targets a stand-in cell, e.g. a wide body's nearest reachable cell). */
+  readonly goal: number;
+  /** Tick the request was made (the aging key). */
   readonly queuedAt: number;
+  /** Last tick the owner asked for it. */
+  touched: number;
   status: PathStatus;
   readonly path: number[];
   readonly search: PathSearch;
 }
 
+/** Cells expanded per tick per lane. */
 export interface PathBudget {
   crowd: number;
   wide: number;
-  /** Cells one request may expand before the next request gets a turn. */
-  slice: number;
 }
 
+/** A request nobody asked for in this many ticks (dead, released, script-held owner) is dropped. */
+const idleTicks = 60;
 const byAge = (a: PathRequest, b: PathRequest) => a.queuedAt - b.queuedAt || a.owner - b.owner;
 
 export class PathQueue {
+  private readonly byOwner = new Map<number, PathRequest>();
   private readonly open: PathRequest[] = [];
-  constructor(
-    private readonly grids: { crowd: NavGrid; wide: NavGrid | null },
-    private readonly budget: PathBudget,
-  ) {}
-  /** The route's request for (lane, from, to); keeps an existing matching request, replaces any other. */
-  request(route: { request?: PathRequest }, owner: number, lane: PathLane, from: number, to: number, tick: number): PathRequest {
-    const current = route.request;
-    if (current && current.lane === lane && current.from === from && current.to === to && current.owner === owner) return current;
-    this.cancel(route);
-    const request: PathRequest = { owner, lane, from, to, queuedAt: tick, status: 'queued', path: [], search: new PathSearch() };
-    route.request = request;
+  constructor(readonly budget: PathBudget) {}
+  /** Queue a search for `owner`, replacing any request it had. */
+  request(owner: number, lane: PathLane, nav: NavGrid, from: number, to: number, tick: number, goal = to): PathRequest {
+    this.cancel(owner);
+    const request: PathRequest = {
+      owner,
+      lane,
+      nav,
+      from,
+      to,
+      goal,
+      queuedAt: tick,
+      touched: tick,
+      status: 'queued',
+      path: [],
+      search: new PathSearch(),
+    };
+    this.byOwner.set(owner, request);
     this.open.push(request);
     return request;
   }
-  cancel(route: { request?: PathRequest }): void {
-    const request = route.request;
+  /** The owner's request (open or finished, not yet taken); marks it as still wanted. */
+  get(owner: number, tick: number): PathRequest | undefined {
+    const request = this.byOwner.get(owner);
+    if (request) request.touched = tick;
+    return request;
+  }
+  /** Removes and returns the owner's finished request; undefined while it is still open (or there is none). */
+  take(owner: number, tick: number): PathRequest | undefined {
+    const request = this.get(owner, tick);
+    if (!request || request.status === 'queued' || request.status === 'searching') return undefined;
+    this.byOwner.delete(owner);
+    return request;
+  }
+  cancel(owner: number): void {
+    const request = this.byOwner.get(owner);
     if (!request) return;
+    this.byOwner.delete(owner);
     const i = this.open.indexOf(request);
     if (i >= 0) this.open.splice(i, 1);
-    route.request = undefined;
+  }
+  /** Drops every request (checkpoint restore). */
+  clear(): void {
+    this.byOwner.clear();
+    this.open.length = 0;
   }
   /** Open (queued or searching) requests in serving order. */
   pending(): readonly PathRequest[] {
     return this.open.sort(byAge);
   }
-  /** Spend this tick's cell budget per lane on the open requests, oldest first, round-robin in slices. */
-  serve(): void {
+  /** Spend this tick's cell budget per lane on the open requests, oldest first. */
+  serve(tick: number): void {
+    for (const [owner, request] of this.byOwner) if (tick - request.touched > idleTicks) this.cancel(owner);
     this.open.sort(byAge);
     this.serveLane('crowd', this.budget.crowd);
-    if (this.grids.wide) this.serveLane('wide', this.budget.wide);
+    this.serveLane('wide', this.budget.wide);
     for (let i = this.open.length - 1; i >= 0; i--)
       if (this.open[i].status === 'found' || this.open[i].status === 'failed') this.open.splice(i, 1);
   }
   private serveLane(lane: PathLane, cells: number): void {
-    const nav = lane === 'wide' ? this.grids.wide! : this.grids.crowd;
     let left = cells;
-    for (let served = true; left > 0 && served; ) {
-      served = false;
-      for (const request of this.open) {
-        if (left <= 0) break;
-        if (request.lane !== lane || request.status === 'found' || request.status === 'failed') continue;
-        const state = nav.search(request.search, request.from, request.to, Math.min(this.budget.slice, left), request.path);
-        left -= Math.max(1, nav.expansions);
-        request.status = state === 'partial' ? 'searching' : state;
-        served = true;
-      }
+    for (const request of this.open) {
+      if (left <= 0) break;
+      if (request.lane !== lane) continue;
+      const nav = request.nav,
+        state = nav.search(request.search, request.from, request.to, left, request.path);
+      left -= Math.max(1, nav.expansions);
+      request.status = state === 'partial' ? 'searching' : state;
     }
   }
 }

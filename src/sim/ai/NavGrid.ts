@@ -2,13 +2,15 @@ import type { ScenarioDefinition } from '../district/loader';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { steerRoute } from '../steering/steer';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
-/** A parked budgeted A* frontier: the open heap plus parent/cost/state of every cell it touched, valid for one grid
- * revision. `path` keeps one per reused output array; `search` lets a caller own it (the PathQueue request). */
+/** One caller-owned budgeted A* search (a PathQueue request, a follower route): the open heap plus parent/cost/state
+ * of every cell it touched, valid for one grid revision. After a failed search `cells` is the explored start pocket
+ * (`escapeCell` reads it) and `size` the cells it expanded. */
 export class PathSearch {
   from = -1;
   to = -1;
   revision = -1;
   size = 0;
+  state: 'idle' | 'partial' | 'found' | 'failed' = 'idle';
   readonly heap: number[] = [];
   readonly cells: number[] = [];
   readonly parents: number[] = [];
@@ -119,13 +121,9 @@ export class NavGrid {
   private readonly heap: number[] = [];
   private readonly buckets = new Map<number, Map<number, Wall[]>>();
   private readonly routeBuckets = new Map<number, Map<number, Wall[]>>();
-  private readonly interruptedPaths = new WeakMap<number[], PathSearch>();
-  private readonly interruptedPathPool: PathSearch[] = [];
-  private searchResult: number[] | null = null;
   private readonly searchCells: number[] = [];
-  private searchFrom = -1;
-  private searchTo = -1;
-  private searching = false;
+  /** The unfinished search whose frontier still lives in the workspace (parked into it only when another use evicts it). */
+  private resident: PathSearch | null = null;
   private head = 0;
   private tail = 0;
   readonly blockers = new Map<number, Wall>();
@@ -475,7 +473,6 @@ export class NavGrid {
     }
     this.bake();
     this.target = -1;
-    this.searching = false;
     this.head = this.tail = 0;
     this.nearestMemo.length = 0;
   }
@@ -503,7 +500,6 @@ export class NavGrid {
         this.blockers.set(id, wall);
         this.indexBlocker(id, wall, wall);
         this.target = -1;
-        this.searching = false;
         this.invalidateNearest(wall);
         return;
       }
@@ -520,7 +516,6 @@ export class NavGrid {
     if (previousBounds) this.updateBlockerCells(previousBounds);
     this.updateBlockerCells(wall);
     this.target = -1;
-    this.searching = false;
     if (previousBounds) this.invalidateNearest(previousBounds);
     this.invalidateNearest(wall);
   }
@@ -1075,12 +1070,8 @@ export class NavGrid {
     }
     return true;
   }
-  /** Cells the current (or last finished) A* search expanded in total, across resumed calls. */
+  /** Cells the last `path`/`search` call's search expanded in total (across the slices of a resumed search). */
   searchSize = 0;
-  /** True while a budget-limited A* between these cells is still in progress (call `path` again to resume it). */
-  pending(from: number, to: number): boolean {
-    return this.searching && this.searchFrom === from && this.searchTo === to;
-  }
   /**
    * Every walkable cell connected to `from` (4-neighbour, like `path`), as a 0/1 mask over the grid. A full flood with its own
    * buffers (never the shared A* or flow workspace), for one-off questions such as "which candidate spots can reach the
@@ -1129,12 +1120,18 @@ export class NavGrid {
     return best;
   }
   /**
-   * After a failed `path` search: the nearest walkable cell within `range` metres that the search never reached (outside the
-   * start's pocket) and that the body (`radius`) can walk to in a straight line, or -1. A fence gap or porch alley narrower
-   * than the baked clearance leaves a few isolated cells; this is the way out of them. `outsideSearch` false: any walkable cell
-   * at least `minRange` away.
+   * The nearest walkable cell within `range` metres (at least `minRange` away) that the body (`radius`) can walk to in a
+   * straight line, or -1. With `explored` (the caller's own failed search): only cells that search never reached, i.e.
+   * outside the start's pocket. A fence gap or porch alley narrower than the baked clearance leaves a few isolated cells;
+   * this is the way out of them.
    */
-  escapeCell(position: { x: number; z: number }, radius: number, range = 6, outsideSearch = true, minRange = 0): number {
+  escapeCell(position: { x: number; z: number }, radius: number, range = 6, explored: PathSearch | null = null, minRange = 0): number {
+    const outsideSearch = !!explored;
+    if (explored) {
+      this.evict();
+      this.stampVisits();
+      for (const cell of explored.cells) this.pathSeen[cell] = this.pathStamp;
+    }
     // E18: offsets nearest-first, stopping once no remaining cell can beat the best one; the line-of-sight test is the cost
     // (a follower off the crowd grid ran ~1000 of them per tick). Same answer as the full square scan.
     const n = Math.ceil(range / this.cellSize),
@@ -1172,74 +1169,32 @@ export class NavGrid {
     return offsets;
   }
   private searchRevision = -1;
-  private failRevision = -1;
-  private failSize = 0;
-  private failStamp = 0;
-  private failSeen: Uint32Array | null = null;
-  /** A large search that closed its whole start pocket without the goal (an unreachable run target retried every second). */
-  private rememberPocket(): void {
-    if (this.searchSize < 2000 || this.searchRevision !== this.revision) return;
-    (this.failSeen ??= new Uint32Array(this.pathSeen.length)).set(this.pathSeen);
-    this.failRevision = this.revision;
-    this.failSize = this.searchSize;
-    this.failStamp = this.pathStamp;
-  }
-  /** Budgeted A*; caller retries later if the tick budget is exhausted. Writes into a reused path array. */
+  /** One-shot budgeted A* (no state kept between calls): writes the route into `result`, false when not found within `budget`. */
   path(from: number, to: number, result: number[], budget: number): boolean {
     result.length = 0;
     this.expansions = 0;
     if (from < 0 || to < 0 || this.blocked[from] || this.blocked[to]) return false;
-    // Each reused output array owns its unfinished request. Other callers may use
-    // the shared workspace between retries without discarding this request's frontier.
-    if (this.searchResult !== result) {
-      if (this.searchResult && this.searching && this.searchRevision === this.revision) {
-        // Multiple infected can switch this shared A* workspace every tick.
-        // Reuse each route's snapshot buffers instead of allocating five arrays
-        // for every switch during the roadblock cohort.
-        const saved = this.interruptedPaths.get(this.searchResult) ?? this.interruptedPathPool.pop() ?? new PathSearch();
-        this.interruptedPaths.set(this.searchResult, saved);
-        this.park(saved);
-      }
-      this.searching = false;
-      const saved = this.interruptedPaths.get(result);
-      this.interruptedPaths.delete(result);
-      if (saved && saved.from === from && saved.to === to && saved.revision === this.revision) this.rehydrate(saved);
-      if (saved) this.interruptedPathPool.push(saved);
-      this.searchResult = result;
+    this.begin(from);
+    return this.expand(from, to, result, budget) === 'found';
+  }
+  /** Before another use of the workspace: park the resident search frontier into its owner. */
+  private evict(): void {
+    const resident = this.resident;
+    if (!resident) return;
+    this.resident = null;
+    this.park(resident, resident.from, resident.to);
+  }
+  private stampVisits(): void {
+    this.pathStamp = (this.pathStamp + 1) >>> 0;
+    if (!this.pathStamp) {
+      this.pathSeen.fill(0);
+      this.pathStamp = 1;
     }
-    const resuming = this.searching && this.searchRevision === this.revision && this.searchFrom === from && this.searchTo === to,
-      fail = this.failSeen;
-    if (
-      !resuming &&
-      fail &&
-      this.failRevision === this.revision &&
-      this.failSize < budget &&
-      fail[from] === this.failStamp &&
-      fail[to] !== this.failStamp
-    ) {
-      // perf-w5d: the grid is unchanged and the start lies in the pocket the last exhaustive search
-      // closed without the goal. A fresh search would expand exactly that pocket again and fail; leave
-      // the same visible state (visited cells for escapeCell, sizes) without repeating it.
-      this.searchFrom = from;
-      this.searchTo = to;
-      this.searching = false;
-      this.heap.length = 0;
-      this.pathSeen.set(fail);
-      this.pathStamp = this.failStamp;
-      this.searchSize = this.expansions = this.failSize;
-      return false;
-    }
-    if (!resuming) this.begin(from, to);
-    const state = this.expand(from, to, result, budget);
-    if (state === 'failed') this.rememberPocket();
-    return state === 'found';
   }
 
   /** Start a fresh workspace search at `from`. */
-  private begin(from: number, to: number): void {
-    this.searchFrom = from;
-    this.searchTo = to;
-    this.searching = true;
+  private begin(from: number): void {
+    this.evict();
     this.searchSize = 0;
     this.searchRevision = this.revision;
     this.searchCells.length = 0;
@@ -1247,20 +1202,16 @@ export class NavGrid {
     this.heap.length = 0;
     this.push(from, 0);
     // As with reachPath, stamp visited cells instead of clearing the entire district for each agent.
-    this.pathStamp = (this.pathStamp + 1) >>> 0;
-    if (!this.pathStamp) {
-      this.pathSeen.fill(0);
-      this.pathStamp = 1;
-    }
+    this.stampVisits();
     this.pathSeen[from] = this.pathStamp;
     this.cost[from] = 0;
     this.parent[from] = -1;
     this.open[from] = 1;
   }
   /** Copy the live workspace frontier into `saved`. */
-  private park(saved: PathSearch): void {
-    saved.from = this.searchFrom;
-    saved.to = this.searchTo;
+  private park(saved: PathSearch, from: number, to: number): void {
+    saved.from = from;
+    saved.to = to;
     saved.revision = this.searchRevision;
     saved.size = this.searchSize;
     saved.heap.length = 0;
@@ -1278,15 +1229,10 @@ export class NavGrid {
   }
   /** Load a parked frontier back into the workspace under a fresh visit stamp. */
   private rehydrate(saved: PathSearch): void {
-    this.searchFrom = saved.from;
-    this.searchTo = saved.to;
+    this.evict();
     this.searchRevision = saved.revision;
     this.searchSize = saved.size;
-    this.pathStamp = (this.pathStamp + 1) >>> 0;
-    if (!this.pathStamp) {
-      this.pathSeen.fill(0);
-      this.pathStamp = 1;
-    }
+    this.stampVisits();
     this.heap.length = 0;
     for (const value of saved.heap) this.heap.push(value);
     this.searchCells.length = 0;
@@ -1298,7 +1244,6 @@ export class NavGrid {
       this.cost[cell] = saved.costs[i];
       this.open[cell] = saved.states[i];
     }
-    this.searching = true;
   }
   /** Run the started workspace A* for up to `budget` expansions (`expansions` counts this call). */
   private expand(from: number, to: number, result: number[], budget: number): 'found' | 'failed' | 'partial' {
@@ -1313,15 +1258,11 @@ export class NavGrid {
           break;
         }
       }
-      if (best < 0) {
-        this.searching = false;
-        return 'failed';
-      }
+      if (best < 0) return 'failed';
       this.expansions++;
       this.searchSize++;
       this.open[best] = 2;
       if (best === to) {
-        this.searching = false;
         for (let cell = to; cell !== from; cell = this.parent[cell]) result.push(cell);
         result.reverse();
         return 'found';
@@ -1350,31 +1291,37 @@ export class NavGrid {
     return 'partial';
   }
   /**
-   * Budgeted A* whose frontier is owned by the caller (one `PathSearch` per path request): resumes `s` when it holds
-   * an unfinished search for the same (from, to) on this grid revision, else starts fresh; parks the frontier again
-   * when the budget runs out. Shares the workspace with `path` without disturbing a parked `path` request. Not used by
-   * the simulation yet (PathQueue scaffold, wave 3 K).
+   * Budgeted A* whose frontier is owned by the caller (one `PathSearch` per path request): resumes `s` when it holds an
+   * unfinished search for the same (from, to) on this grid revision, else starts fresh; parks the frontier in `s` when
+   * the budget runs out, and keeps the explored cells of a failed search there (for `escapeCell`).
    */
   search(s: PathSearch, from: number, to: number, budget: number, out: number[]): 'found' | 'failed' | 'partial' {
     out.length = 0;
     this.expansions = 0;
-    if (from < 0 || to < 0 || this.blocked[from] || this.blocked[to]) return 'failed';
-    if (this.searchResult && this.searching && this.searchRevision === this.revision) {
-      const saved = this.interruptedPaths.get(this.searchResult) ?? this.interruptedPathPool.pop() ?? new PathSearch();
-      this.interruptedPaths.set(this.searchResult, saved);
-      this.park(saved);
+    const resident = this.resident === s;
+    if (resident) this.resident = null;
+    if (from < 0 || to < 0 || this.blocked[from] || this.blocked[to]) {
+      s.from = from;
+      s.to = to;
+      s.revision = this.revision;
+      s.size = 0;
+      s.heap.length = s.cells.length = s.parents.length = s.costs.length = s.states.length = 0;
+      return (s.state = 'failed');
     }
-    this.searchResult = null;
-    this.searching = false;
-    if (s.from === from && s.to === to && s.revision === this.revision && s.heap.length) this.rehydrate(s);
-    else this.begin(from, to);
+    const resumes = s.state === 'partial' && s.from === from && s.to === to && s.revision === this.revision;
+    // A resident frontier is still live in the workspace: resume it in place.
+    if (!(resident && resumes)) {
+      if (resumes) this.rehydrate(s);
+      else this.begin(from);
+    }
     const state = this.expand(from, to, out, budget);
-    if (state === 'partial') this.park(s);
-    else {
-      s.from = s.to = s.revision = -1;
-      s.heap.length = 0;
-    }
-    this.searching = false;
-    return state;
+    s.from = from;
+    s.to = to;
+    s.revision = this.searchRevision;
+    s.size = this.searchSize;
+    if (state === 'found') s.heap.length = s.cells.length = s.parents.length = s.costs.length = s.states.length = 0;
+    else if (state === 'failed') this.park(s, from, to);
+    else this.resident = s;
+    return (s.state = state);
   }
 }

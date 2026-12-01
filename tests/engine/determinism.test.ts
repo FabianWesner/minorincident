@@ -226,3 +226,57 @@ test('locality: an unrelated early entity does not change infected decisions (L8
   expect(shifted.late, 'infected samples with a shifted id').toBeGreaterThan(0);
   expect(shifted.samples).toEqual(base.samples);
 }, 240_000);
+
+// Wave 3 F2 goal: routing is local. A far agent beyond every contact range keeps asking the shared path queue for
+// routes (here a bare request owner, so population caps and perception stay out of the comparison); with aging,
+// per-request search state and no global-count thresholds, the routes and decisions of every infected stay identical.
+test('locality: route requests of a far agent do not change infected decisions (L8, 1800 ticks)', async () => {
+  const farOwner = 0x7e000001;
+  const run = async (extra: boolean) => {
+    const world = await loadLevel('L8', 1),
+      samples: string[] = [];
+    let routes = 0;
+    try {
+      const ai = world.infected!,
+        courier = world.entities.get(1)!.transform,
+        nav = ai.navigation.grid(courier);
+      // Two walkable cells at least 90 m from the courier, 24 m apart and connected.
+      let from = -1,
+        to = -1;
+      for (let cell = 0; cell < nav.blocked.length && to < 0; cell += 7) {
+        if (nav.blocked[cell] || Math.hypot(nav.x(cell) - courier.x, nav.z(cell) - courier.z) < 90) continue;
+        const goal = nav.nearestCell(nav.x(cell) + 12, nav.z(cell) - 20);
+        if (goal >= 0 && Math.hypot(nav.x(goal) - courier.x, nav.z(goal) - courier.z) >= 90 && nav.path(cell, goal, [], 20000)) {
+          from = cell;
+          to = goal;
+        }
+      }
+      expect(to, 'a far connected route').toBeGreaterThanOrEqual(0);
+      for (let tick = 0; tick < 1800; tick++) {
+        world.applyInput(scripted(tick), 'keyboard');
+        if (extra) {
+          // A new route (alternating direction) whenever the last one finished.
+          const done = ai.paths.take(farOwner, world.tick),
+            open = ai.paths.get(farOwner, world.tick);
+          if (done?.status === 'found') routes++;
+          if (!open) ai.paths.request(farOwner, 'crowd', nav, routes % 2 ? to : from, routes % 2 ? from : to, world.tick);
+        }
+        world.update();
+        if (tick % 60 !== 59) continue;
+        const infected = world.entities
+          .values()
+          .filter(e => e.infected && e.agent)
+          .map(e => [e.agent!.key, Math.round(e.transform.x * 1e3), Math.round(e.transform.z * 1e3), e.infected!.state, e.health.current])
+          .sort((p, q) => (p[0] as number) - (q[0] as number));
+        samples.push(fnv1a(JSON.stringify(infected)).toString(16));
+      }
+      return { samples, routes };
+    } finally {
+      world.dispose();
+    }
+  };
+  const base = await run(false),
+    loaded = await run(true);
+  expect(loaded.routes, 'the far agent kept routing').toBeGreaterThan(100);
+  expect(loaded.samples).toEqual(base.samples);
+}, 240_000);

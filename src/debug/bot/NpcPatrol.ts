@@ -2,11 +2,13 @@ import { resolvePosition } from '../../content/districts/validate';
 import { emptyInput } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
+import { PathSearch } from '../../sim/ai/NavGrid';
 /** E08 movement/combat slice of the complete policy: follow objective anchors on the loaded map.
  * Uses player input, collision and actual combat; it never teleports or completes objectives by cheat. */
 export class NpcPatrol {
   readonly frame = emptyInput();
   private readonly path: number[] = [];
+  private readonly search = new PathSearch();
   private index = 0;
   private goal = -1;
   private waypoint = 0;
@@ -42,7 +44,8 @@ export class NpcPatrol {
       const goal = nav.cell(target.x, target.z);
       if (!nav.visible(player.transform, target, 0.35)) {
         if (goal !== this.goal || this.index >= this.path.length) {
-          if (!nav.path(nav.cell(player.transform.x, player.transform.z), goal, this.path, 600)) return this.frame;
+          if (nav.search(this.search, nav.cell(player.transform.x, player.transform.z), goal, 600, this.path) !== 'found')
+            return this.frame;
           this.goal = goal;
           this.index = 0;
         }

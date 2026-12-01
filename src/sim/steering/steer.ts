@@ -4,7 +4,7 @@
  * this module decides where an actor walks next.
  */
 import { dHypot } from '../../core/deterministicMath';
-import type { NavGrid } from '../ai/NavGrid';
+import { PathSearch, type NavGrid } from '../ai/NavGrid';
 import type { Npcs } from '../npc/Npcs';
 import type { Point } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
@@ -13,6 +13,14 @@ import { avoidFieldFire } from '../npc/avoidFieldFire';
 
 /** Coarse look-ahead offsets (path nodes) for budgeted NPC steering. */
 const lookAhead = [40, 30, 22, 15, 10, 6, 3, 1, 0];
+
+/** Each route's own A* frontier: a budgeted search longer than one call resumes on the next (same start, goal, grid). */
+const routeSearches = new WeakMap<object, PathSearch>();
+function routeSearch(nav: NavGrid, route: { path: number[] }, from: number, to: number, budget: number): boolean {
+  let search = routeSearches.get(route);
+  if (!search) routeSearches.set(route, (search = new PathSearch()));
+  return nav.search(search, from, to, budget, route.path) === 'found';
+}
 
 /** Shared string-pulled route: skip all visible waypoints, so actors do not zig-zag on the grid. */
 /** `nearest`: when the target is unreachable (a click into a fenced yard), route to the reachable cell closest to it. */
@@ -65,7 +73,7 @@ export function steerRoute(
           }
         }
     }
-    if (!(nearest ? nav.reachPath(from, target, route.path, budget) : nav.path(from, to, route.path, budget))) return false;
+    if (!(nearest ? nav.reachPath(from, target, route.path, budget) : routeSearch(nav, route, from, to, budget))) return false;
     // Align with that visible start before rounding the first corner.
     if (from >= 0) route.path.unshift(from);
     route.goal = to;
@@ -225,7 +233,7 @@ export function moveNpc(
     const last = npcs.escapes.get(e.id),
       tick = npcs.world.tick;
     const fresh = !last || tick < last.tick || tick - last.tick >= 30 || dHypot(last.x - e.transform.x, last.z - e.transform.z) >= 0.1;
-    const escape = fresh ? nav.escapeCell(e.transform, footprint, 8, false) : last.cell;
+    const escape = fresh ? nav.escapeCell(e.transform, footprint, 8, null) : last.cell;
     let step = fresh ? undefined : last.step;
     if (fresh && escape < 0 && followers.sweptEscapeStep) {
       // A narrow corner can hide every crowd-grid cell despite having a clear
@@ -240,7 +248,7 @@ export function moveNpc(
         if (
           !nav.visible(e.transform, at, footprint) ||
           npcs.world.solids.sweep(e, { x: x * 2, z: z * 2 }, 0.5, footprint, false, false) < 0.499 ||
-          nav.escapeCell(at, footprint, 8, false) < 0
+          nav.escapeCell(at, footprint, 8, null) < 0
         )
           continue;
         if (!step || dHypot(at.x - target.x, at.z - target.z) < dHypot(step.x - target.x, step.z - target.z)) step = at;

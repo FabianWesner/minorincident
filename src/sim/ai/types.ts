@@ -171,7 +171,6 @@ export interface InfectedState {
   path: number[];
   pathIndex: number;
   pathRetryAt?: number;
-  /** Stall marker for the private route search in seek(). */ seekStall?: { x: number; z: number; at: number };
   /** Last committed charge step: a crowd that undoes it ends the charge. */ chargeStep?: {
     x: number;
     z: number;
@@ -305,7 +304,6 @@ export const infectedTimerTicks = tickFields<InfectedState>({
   deadAt: 'manual',
   wideStuck: { obj: { at: 'skip' } },
   wideFallbackUntil: 'skip',
-  seekStall: { obj: { at: 'skip' } },
   chargeStep: { obj: { tick: 'skip' } },
   vault: { obj: { started: 'skip', pausedAt: 'skip' } },
   pathRetryAt: 'skip',

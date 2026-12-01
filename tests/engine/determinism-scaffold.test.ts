@@ -1,5 +1,5 @@
-// Wave 3 K P1 scaffolding (docs/process/core-systems-design.md §3): per-entity RNG streams, agent identity, and the
-// per-request A* state behind the future fair PathQueue. Nothing here is used by the simulation yet.
+// Wave 3 K (docs/process/core-systems-design.md §3): per-entity RNG streams, agent identity, and the per-request A*
+// state behind the fair PathQueue the infected routes use (F2).
 import { describe, expect, it } from 'vitest';
 import { Rng, draw, entityStream, seedOf } from '../../src/core/Rng';
 import { goldenAngle, onBeat, personal, personalHash, phaseOf, sideOf, type AgentIdentity } from '../../src/core/agent';
@@ -72,7 +72,7 @@ describe('agent identity', () => {
 
 describe('per-request A* state', () => {
   const route = (nav: NavGrid) => [nav.cell(-6, 0), nav.cell(6, 0)] as const;
-  it('search() finds the same path as path(), in one call or in slices', () => {
+  it('search() finds the same path as path(), in one call or in slices interleaved with other searches', () => {
     const nav = grid(),
       [from, to] = route(nav);
     const expected: number[] = [];
@@ -84,9 +84,11 @@ describe('per-request A* state', () => {
       sliced: number[] = [];
     let state = nav.search(s, from, to, 7, sliced),
       calls = 1;
+    const other = new PathSearch();
     while (state === 'partial') {
-      // Another caller uses the shared workspace between slices.
-      nav.path(nav.cell(-8, 8), nav.cell(-8, -8), [], 30);
+      // Other callers use the shared workspace between slices (one-shot path, another resumable search).
+      if (calls % 2) nav.path(nav.cell(-8, 8), nav.cell(-8, -8), [], 30);
+      else nav.search(other, nav.cell(8, 8), nav.cell(8, -8), 5, []);
       state = nav.search(s, from, to, 7, sliced);
       calls++;
     }
@@ -94,17 +96,35 @@ describe('per-request A* state', () => {
     expect(calls).toBeGreaterThan(3);
     expect(sliced).toEqual(expected);
   });
-  it('search() leaves a parked path() request intact', () => {
+  it('path() keeps no state between calls: a budget too small for the route never finds it', () => {
     const nav = grid(),
       [from, to] = route(nav);
-    const expected: number[] = [];
-    nav.path(from, to, expected, Infinity);
-    const result: number[] = [];
-    let found = nav.path(from, to, result, 5);
-    nav.search(new PathSearch(), nav.cell(8, 8), nav.cell(8, -8), Infinity, []);
-    for (let i = 0; !found && i < 500; i++) found = nav.path(from, to, result, 5);
-    expect(found).toBe(true);
-    expect(result).toEqual(expected);
+    let found = false;
+    for (let i = 0; !found && i < 50; i++) found = nav.path(from, to, [], 5);
+    expect(found).toBe(false);
+  });
+  it('a failed search keeps its explored pocket; escapeCell reads only that set', () => {
+    // A closed 3 x 3 m box beside open ground: the search from inside fails, and the escape cell lies outside the box.
+    const nav = new NavGrid(
+      { width: 20, depth: 20 },
+      [
+        { x: 0, y: 1, z: -2, halfX: 2, halfY: 1, halfZ: 0.25 },
+        { x: 0, y: 1, z: 2, halfX: 2, halfY: 1, halfZ: 0.25 },
+        { x: -2, y: 1, z: 0, halfX: 0.25, halfY: 1, halfZ: 2 },
+        { x: 2, y: 1, z: 0, halfX: 0.25, halfY: 1, halfZ: 2 },
+      ],
+      0.3,
+      { x: 0, z: 0 },
+    );
+    const s = new PathSearch();
+    expect(nav.search(s, nav.cell(0, 0), nav.cell(6, 6), Infinity, [])).toBe('failed');
+    expect(s.cells.length).toBeGreaterThan(4);
+    expect(s.size).toBe(s.cells.length);
+    // Another search in between does not change what the failed request explored.
+    nav.path(nav.cell(6, -6), nav.cell(-6, -6), [], Infinity);
+    const outside = nav.escapeCell({ x: 0, z: 0 }, 0, 6, s);
+    expect(s.cells).not.toContain(outside);
+    expect(nav.escapeCell({ x: 0, z: 0 }, 0, 6, null), 'without an explored set the nearest cell inside the box').not.toBe(outside);
   });
   it('a blocked goal fails without a search', () => {
     const nav = grid();
@@ -115,39 +135,58 @@ describe('per-request A* state', () => {
 describe('PathQueue', () => {
   it('serves oldest first and only spends the lane budget', () => {
     const nav = grid(),
-      queue = new PathQueue({ crowd: nav, wide: null }, { crowd: 40, wide: 0, slice: 10 });
-    const a = {},
-      b = {},
-      c = {};
-    queue.request(b, 9, 'crowd', nav.cell(-6, 2), nav.cell(6, 2), 3);
-    queue.request(a, 2, 'crowd', nav.cell(-6, 0), nav.cell(6, 0), 3);
-    queue.request(c, 1, 'crowd', nav.cell(-6, -2), nav.cell(6, -2), 5);
+      queue = new PathQueue({ crowd: 40, wide: 0 });
+    queue.request(9, 'crowd', nav, nav.cell(-6, 2), nav.cell(6, 2), 3);
+    queue.request(2, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 3);
+    queue.request(1, 'crowd', nav, nav.cell(-6, -2), nav.cell(6, -2), 5);
     expect(queue.pending().map(r => r.owner)).toEqual([2, 9, 1]);
-    queue.serve();
-    expect(queue.pending().every(r => r.status === 'searching')).toBe(true);
-    let ticks = 1;
-    while (queue.pending().length && ticks < 200) {
-      queue.serve();
-      ticks++;
+    queue.serve(5);
+    expect(queue.pending().map(r => r.status)).toEqual(['searching', 'queued', 'queued']);
+    let tick = 6;
+    while (queue.pending().length && tick < 200) {
+      for (const owner of [1, 2, 9]) queue.get(owner, tick);
+      queue.serve(tick++);
     }
     expect(queue.pending().length).toBe(0);
     const expected: number[] = [];
     nav.path(nav.cell(-6, 0), nav.cell(6, 0), expected, Infinity);
-    const request = (a as { request?: { status: string; path: number[] } }).request!;
+    const request = queue.take(2, tick)!;
     expect(request.status).toBe('found');
     expect(request.path).toEqual(expected);
+    expect(queue.take(2, tick)).toBeUndefined();
   });
-  it('request() is idempotent for the same goal and replaces a changed one', () => {
+  it('a newer request never delays an older one', () => {
     const nav = grid(),
-      queue = new PathQueue({ crowd: nav, wide: null }, { crowd: 10, wide: 0, slice: 5 });
-    const route: { request?: ReturnType<PathQueue['request']> } = {};
-    const first = queue.request(route, 1, 'crowd', nav.cell(-6, 0), nav.cell(6, 0), 1);
-    expect(queue.request(route, 1, 'crowd', nav.cell(-6, 0), nav.cell(6, 0), 4)).toBe(first);
-    const second = queue.request(route, 1, 'crowd', nav.cell(-6, 0), nav.cell(6, 4), 4);
+      alone = new PathQueue({ crowd: 30, wide: 0 }),
+      crowded = new PathQueue({ crowd: 30, wide: 0 });
+    alone.request(4, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 1);
+    crowded.request(4, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 1);
+    crowded.request(3, 'crowd', nav, nav.cell(-6, 2), nav.cell(6, 2), 2);
+    const doneAt = (queue: PathQueue) => {
+      for (let tick = 2; tick < 200; tick++) {
+        queue.get(3, tick);
+        if (queue.get(4, tick)!.status === 'found') return tick;
+        queue.serve(tick);
+      }
+      return -1;
+    };
+    expect(doneAt(crowded)).toBe(doneAt(alone));
+  });
+  it('request() replaces the owner request; cancel, clear and idle owners drop it', () => {
+    const nav = grid(),
+      queue = new PathQueue({ crowd: 10, wide: 0 });
+    const first = queue.request(1, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 1);
+    const second = queue.request(1, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 4), 4);
     expect(second).not.toBe(first);
     expect(queue.pending()).toEqual([second]);
-    queue.cancel(route);
-    expect(route.request).toBeUndefined();
+    queue.cancel(1);
+    expect(queue.get(1, 4)).toBeUndefined();
+    expect(queue.pending().length).toBe(0);
+    queue.request(2, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 10);
+    queue.serve(71);
+    expect(queue.get(2, 71), 'nobody asked for 61 ticks').toBeUndefined();
+    queue.request(3, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 10);
+    queue.clear();
     expect(queue.pending().length).toBe(0);
   });
 });
