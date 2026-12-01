@@ -4,7 +4,7 @@
   "seed": 1,
   "ground": "asphalt",
   "size": 40,
-  "time": "L1",
+  "time": "morning",
   "actors": [
     {
       "id": "courier",

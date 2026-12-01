@@ -3,7 +3,7 @@
   "seed": 37,
   "ground": "asphalt",
   "size": 64,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "note": "One Alpha executes charge, ground slam, grab/throw of a retained corpse, then roar. The corpse is placed within 2 m before slam recovery ends, and the throw cue follows that real recovery boundary; no cooldown/state reset. Courier takes all three real hits before god protection resumes at f350. Inspect locked arrows/rings, knockdown, airborne original-id body, regular convergence and health bar.",
   "actors": [

@@ -103,7 +103,7 @@ also accepts `--channel chromium` (unified headless) and `--cdp` with `--mode wa
   "seed": 1,
   "ground": "sidewalk",            // grass | asphalt | sidewalk | district (baked ground of layout.district)
   "size": 20,                       // square slab edge in metres (synthetic scenes)
-  "time": "L1",                     // L1 (game morning), L2, L3, L4/golden, L5, L6, night
+  "time": "morning",                // morning (default), midday, smoky-afternoon, clear-afternoon, golden, sunset, city-night, night, subway, moonlit-crossing, zoo-night, night-run (former names L1-L6 still resolve)
   "props": [{ "id": "bench", "asset": "prop.bench", "at": [0, 0], "yaw": 90, "scale": 0.95 }],
   "actors": [
     { "id": "sitter", "kind": "pedestrian", "at": [2.5, -3],
@@ -124,7 +124,7 @@ a yaw-0 actor faces +X.
 
 - **`props`** take any manifest id (`src/assets/manifest.json`): `bld.*`, `prop.*`, `veh.*` (static) or `house.*` kit pieces. They are placed with the same record the Blender layout exporter writes, so collision, navigation, light groups and crowns match a shipped district.
 - **`layout`** copies placements from a shipped district: `{ "district": "D-GROVE", "bbox": [[x0, z0], [x1, z1]], "assets": ["prop.flower-bed*", "prop.picket-fence"], "ids": [...], "recenter": true }`.
-  - `level: "L2"` applies the shipped L2 dressing and road-clearance rules before cropping. `level: "L4"` / `"L5"` pick the D-FAIR copy (the clean army city / its devastated W5 twin; use `tier: 5`, `time: "L5"`). Scene Lab powers every placement, so the L5 power-out is only visible in the game, not here.
+  - `level: "L2"` applies the shipped L2 dressing and road-clearance rules before cropping. `level: "L4"` / `"L5"` pick the D-FAIR copy (the clean army city / its devastated W5 twin; use `tier: 5`, `time: "sunset"`). Scene Lab powers every placement, so the L5 power-out is only visible in the game, not here.
   - `assets` accepts a trailing `*` as a prefix match.
   - `recenter` moves the crop so its centre is at the origin.
   - `ground: "district"` keeps that district's baked roads and paving, and its surface and lawn polygons (so the bicycle's pavement rule and kerb heights work).

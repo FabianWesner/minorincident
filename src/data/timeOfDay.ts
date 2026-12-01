@@ -67,7 +67,8 @@ const golden: TimeOfDayPreset = {
   practical: 0.25,
 };
 const presets = {
-  L1: {
+  // The suburban morning (E19 L1, the default Scene Lab light; the look file authors its sun, fog and sky).
+  morning: {
     authoredLook: true,
     sun: worldLook.sun,
     intensity: worldLook.sunIntensity,
@@ -96,7 +97,8 @@ const presets = {
     },
     ambient: { leaf: 100, dust: 100, bird: 3, glow: 1.4 },
   },
-  L2: {
+  // E20 high noon: overhead sun, short shadows, clear sky.
+  midday: {
     sun: '#fff9ec',
     intensity: 1.3,
     polar: 0.35,
@@ -125,8 +127,8 @@ const presets = {
     },
     ambient: { leaf: 16, dust: 60, bird: 3, glow: 1.3 },
   },
-  // E21 late afternoon: lower, warmer sun (polar 1.08 rad, hue ~37 deg), long shadows (~5x L2's), harsher light, smoke-warm haze.
-  L3: {
+  // E21 late afternoon: lower, warmer sun (polar 1.08 rad, hue ~37 deg), long shadows (~5x midday's), harsher light, smoke-warm haze.
+  'smoky-afternoon': {
     sun: '#ffd7a3',
     intensity: 1.32,
     polar: 1.08,
@@ -158,8 +160,8 @@ const presets = {
     },
     ambient: { leaf: 40, dust: 40, bird: 0, glow: 1.1, rise: true },
   },
-  // E22 clean late afternoon (a city the outbreak has not reached): clear air (fog far = L3 + 25 m), saturated warm-neutral sun, polar 1.2 rad (between L3 and the L5 sunset).
-  L4: {
+  // E22 clean late afternoon (a city the outbreak has not reached): clear air (fog far = smoky-afternoon + 25 m), saturated warm-neutral sun, polar 1.2 rad (between smoky-afternoon and sunset).
+  'clear-afternoon': {
     sun: '#ffe0ae',
     intensity: 1.3,
     polar: 1.2,
@@ -189,8 +191,8 @@ const presets = {
     ambient: { leaf: 10, dust: 40, bird: 3, glow: 1.3 },
   },
   golden,
-  // E23 sunset (PO: dark red, orange, increasingly gloomy): the sun sits on the horizon (polar 1.48 rad, hue ~19 deg) at 0.65x L4 (the low sun leaves roofs and ground in core shadow, so the shadow tint is bright: dusky rose beneath the ash, never black) and the level fades it further (gloom ramp); red-to-violet sky, long shadows, fires carry the image.
-  L5: {
+  // E23 sunset (PO: dark red, orange, increasingly gloomy): the sun sits on the horizon (polar 1.48 rad, hue ~19 deg) at 0.65x clear-afternoon (the low sun leaves roofs and ground in core shadow, so the shadow tint is bright: dusky rose beneath the ash, never black) and the level fades it further (gloom ramp); red-to-violet sky, long shadows, fires carry the image.
+  sunset: {
     sunUp: true,
     stableShadows: true,
     storyGloom: true,
@@ -227,7 +229,7 @@ const presets = {
   },
   subway: {
     underground: true,
-    prewarmEnvironment: 'L6',
+    prewarmEnvironment: 'city-night',
     stableShadows: true,
     nightThreat: true,
     sun: '#9fb4ff',
@@ -259,8 +261,8 @@ const presets = {
     },
     ambient: { leaf: 0, dust: 30, bird: 0, glow: 1.5 },
   },
-  // Shared Northgate air keeps the L6 exit -> L7 handover continuous; W6 fires/ash supply the ruined-city contrast.
-  L6: {
+  // Northgate night: the shared air keeps the L6 exit -> L7 handover continuous; W6 fires/ash supply the ruined-city contrast.
+  'city-night': {
     stableShadows: true,
     nightThreat: true,
     cityNight: true,
@@ -461,3 +463,16 @@ const presets = {
 } satisfies Record<string, TimeOfDayPreset>;
 export type TimeOfDay = keyof typeof presets;
 export const timeOfDay: Record<TimeOfDay, TimeOfDayPreset> = presets;
+/** Names the moods had until 2026-12 (the first level that used each); saves and Scene Lab specs may still carry them. */
+const formerNames: ReadonlyMap<string, TimeOfDay> = new Map([
+  ['L1', 'morning'],
+  ['L2', 'midday'],
+  ['L3', 'smoky-afternoon'],
+  ['L4', 'clear-afternoon'],
+  ['L5', 'sunset'],
+  ['L6', 'city-night'],
+]);
+/** A stored preset name under its current name (former names map to their mood; anything else is returned as is). */
+export function currentTimeOfDay<T>(name: T): T | TimeOfDay {
+  return (typeof name === 'string' && formerNames.get(name)) || name;
+}

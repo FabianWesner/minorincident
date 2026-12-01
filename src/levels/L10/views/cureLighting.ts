@@ -14,10 +14,10 @@ export function cureRoadDust(lighting: Lighting, amount: number): void {
   const t = Math.max(0, Math.min(1, amount)),
     night = timeOfDay['night-run'],
     dust = timeOfDay.golden,
-    warm = timeOfDay.L3;
+    warm = timeOfDay['smoky-afternoon'];
   const nightLook = night.look!,
     warmLook = warm.look!;
-  lighting.look.nodes.dust.value.set(nightLook.dust!).lerp(tint.set(timeOfDay.L5.look!.dust!), t);
+  lighting.look.nodes.dust.value.set(nightLook.dust!).lerp(tint.set(timeOfDay.sunset.look!.dust!), t);
   lighting.color.value.set(night.sun).lerp(tint.set(dust.sun), t * 0.55);
   lighting.sun.color.copy(lighting.color.value);
   lighting.intensity.value = night.intensity + (dust.intensity - night.intensity) * t * 0.35;

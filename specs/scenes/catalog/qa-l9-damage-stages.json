@@ -4,7 +4,7 @@
  "seed": 31,
  "ground": "asphalt",
  "size": 50,
- "time": "L6",
+ "time": "city-night",
  "dof": false,
  "vehicles": [
   {

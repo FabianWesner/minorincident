@@ -1,5 +1,5 @@
 {
-  "name": "qa-alpha-roar", "seed": 37, "ground": "asphalt", "size": 64, "time": "L4", "dof": false,
+  "name": "qa-alpha-roar", "seed": 37, "ground": "asphalt", "size": 64, "time": "clear-afternoon", "dof": false,
   "note": "Game camera: 18m roar ring stays through windup, then regular humans converge toward Alpha's fixed origin. Lion and outside regular control must remain unbuffed. Expiry f370 and second activation f970 use independent sim ticks; check ring readability, facing versus travel, feet and invisible activity.",
   "actors": [
     { "id": "courier", "kind": "courier", "at": [20, 0] },

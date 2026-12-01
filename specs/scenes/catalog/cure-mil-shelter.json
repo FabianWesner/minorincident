@@ -3,7 +3,7 @@
  "note": "L10 R4 vehicle shelter (bld.cure-motor-shelter) with a reused military truck parked in one bay and two fence panels (prop.cure-mil-fence) at the real game camera. Run with --matrix. Look for: roof with yellow fascia, posts on the ground, back wall, wheel stops, the truck fitting under the roof, fence mesh with razor coil, sunk or floating parts, flicker, missing parts at the low tier (LOD2).",
  "seed": 10,
  "ground": "asphalt",
- "time": "L1",
+ "time": "morning",
  "size": 70,
  "dof": false,
  "props": [

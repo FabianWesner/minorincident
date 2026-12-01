@@ -2,7 +2,7 @@
   "name": "l5-po-cellar-return",
   "note": "PO #18/#17b: shared relocated Harbor Street cellar exit, facing outward; Mia uses another Harbor apartment.",
   "ground": "district",
-  "time": "L5",
+  "time": "sunset",
   "tier": 5,
   "size": 220,
   "layout": {

@@ -13,7 +13,7 @@
   "name": "collision-placement-l1-start",
   "l1Placement": "start",
   "ground": "district",
-  "time": "L1",
+  "time": "morning",
   "layout": {
     "level": "L1",
     "district": "D-GROVE"

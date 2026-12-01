@@ -4,6 +4,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity } from './types';
 import { sitHipHeight } from './seats';
 import { dHypot, dAtan2, dSin, dCos, dAcos, dHypot3 } from '../../core/deterministicMath';
+import { walkNpc } from './walk';
 
 /**
  * A seated civilian whose state leaves calm/alarmed (flee, hide, grabbed, bitten...) is no longer on the seat: drop the seat from the
@@ -188,7 +189,7 @@ export function updateRoutine(world: SimWorld, e: EntitySnapshot): void {
     c.lastTravelProgress ??= tick;
     const beforeX = e.transform.x,
       beforeZ = e.transform.z;
-    world.npcs!.move(e, activity.target, frailLook(c.model) ? pedestrianLooks.frail.routineMs : 1.25, c, 0.08);
+    walkNpc(world, e, activity.target, frailLook(c.model) ? pedestrianLooks.frail.routineMs : 1.25, c, 0.08);
     if (dHypot(e.transform.x - beforeX, e.transform.z - beforeZ) > 0.0001) c.lastTravelProgress = tick;
     if (dHypot(e.transform.x - activity.target.x, e.transform.z - activity.target.z) < 0.16) {
       c.activityStarted = tick;

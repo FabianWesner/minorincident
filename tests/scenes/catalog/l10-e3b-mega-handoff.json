@@ -2,7 +2,7 @@
   "name": "l10-e3b-mega-handoff",
   "note": "Cruise remains continuous across the coarse/detailed residency edge, including the first second after handoff. Game camera and warning ring.",
   "ground": "asphalt",
-  "time": "L4",
+  "time": "clear-afternoon",
   "size": 160,
   "dof": false,
   "actors": [

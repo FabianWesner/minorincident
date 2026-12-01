@@ -3,7 +3,7 @@
   "note": "PO #5 exact sidewalk/lamp location; green lawn must never draw over the paving. World-anchored ambient leaves during camera travel.",
   "seed": 1,
   "ground": "district",
-  "time": "L1",
+  "time": "morning",
   "dof": false,
   "layout": {
     "level": "L1",

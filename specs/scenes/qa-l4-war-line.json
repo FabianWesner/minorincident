@@ -2,7 +2,7 @@
  "name": "qa-l4-war-line",
  "note": "E22 beat 4: the plaza line. Soldiers with rifles behind the sandbags, an HMG crew at the nest, armed civilians (pistol, hunting rifle, bat) and the courier hold the north run against sixteen infected charging from the street; muzzle flashes and tracers read in one frame.",
  "ground": "district",
- "time": "L4",
+ "time": "clear-afternoon",
  "tier": 3,
  "layout": {
   "district": "D-FAIR",

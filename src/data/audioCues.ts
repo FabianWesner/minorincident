@@ -395,23 +395,9 @@ for (const [i, id] of [...new Set(ambienceTiers.flatMap(t => [...t.oneShots]))].
     160 + i * 70,
     { gain: id === 'dog' ? 0.2 : 0.35, caption: id === 'alarm' ? 'Car alarm' : id === 'scream' ? 'Distant scream' : undefined },
   );
-export const musicLevels = { L1: 120, L2: 120, L3: 128, L4: 96, L5: 120, L6: 120 } as const;
 /** The score key of worlds without their own score: they play the first level's banks and recordings. */
 export const defaultScoreLevel = 'L1';
-/** Levels whose layered stems (`music-<level>` bank) exist. L7-L9 play only their streamed score (no stems exist for them). */
-export const stemLevels: ReadonlySet<string> = new Set(Object.keys(musicLevels));
-/** Stem bank a level plays. L10 uses its streamed dark score and synthesized heartbeat. */
-export const stemBank = (level: string): string | null => (stemLevels.has(level) ? `music-${level}` : null);
 export const musicLayers = ['base', 'pulse', 'drive', 'peak'] as const;
-for (const [level, bpm] of Object.entries(musicLevels))
-  for (const [i, layer] of musicLayers.entries())
-    cue(`music.${level}.${layer}`, 'music', 'music', 960 / bpm, 130 + i * 90, {
-      category: `music-${level}`,
-      loop: true,
-      gain: 0.35,
-      rateSpread: 0,
-      antiSpam: 0,
-    });
 for (const id of ['objective', 'weapon', 'elite', 'low-hp', 'twist', 'complete', 'dawn'])
   cue(`stinger.${id}`, 'music', 'music', id === 'dawn' ? 4 : 1, 200, { gain: 0.5, rateSpread: 0, antiSpam: 0 });
 for (const kind of ['jukebox', 'ice-cream', 'car-radio', 'school-bell', 'pa', 'megaphone']) {
@@ -608,6 +594,17 @@ export function registerEventCues(cues: Readonly<Record<string, string>>): void 
 export const audioCategories = [...offsets.keys()];
 /** A cue as `registerCues` takes it: id, bus, shape, duration, frequency, options (the shared `cue` parameters). */
 export type CueSpec = Parameters<typeof cue>;
+/** The layered stem loops of a level's `music-<level>` bank at its tempo (`LevelMusic.stems`). */
+export function stemCues(level: string, bpm: number): CueSpec[] {
+  return musicLayers.map((layer, i) => [
+    `music.${level}.${layer}`,
+    'music',
+    'music',
+    960 / bpm,
+    130 + i * 90,
+    { category: `music-${level}`, loop: true, gain: 0.35, rateSpread: 0, antiSpam: 0 },
+  ]);
+}
 /** A level package's own sprite banks (src/levels/LN/views/audio.ts); a cue already registered is kept. */
 export function registerCues(cues: readonly CueSpec[]): void {
   for (const spec of cues) {

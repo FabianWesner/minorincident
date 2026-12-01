@@ -3,7 +3,7 @@
   "seed": 1,
   "ground": "asphalt",
   "size": 20,
-  "time": "L5",
+  "time": "sunset",
   "actors": [
     {
       "id": "courier",

@@ -16,6 +16,7 @@ import { formationBack, formationSlot } from '../../src/sim/followers/formations
 import { updateAlly } from '../../src/sim/outbreak/Allies';
 import { idleEligible, idleLookYaw, looseSlotOffset, startDelayTicks, swayOffset } from '../../src/sim/outbreak/groupNature';
 import { l9Of } from '../../src/levels/L9/access';
+import { npcStep } from '../../src/sim/npc/walk';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -213,7 +214,7 @@ test('corgi: L10 hidden catch-up never routes across a railing', async () => {
     vi.spyOn(w.infected!.nav, 'clear').mockReturnValue(true);
     const path = vi.spyOn(w.infected!.nav, 'path').mockReturnValue(true);
     vi.spyOn(w.infected!.director, 'offscreen').mockReturnValue(true);
-    vi.spyOn(w.npcs!, 'move').mockReturnValue(false);
+    vi.spyOn(w.followers, 'move').mockReturnValue(false);
     const relocate = vi.spyOn(w.solids, 'relocate').mockReturnValue(true);
     for (let tick = 1; tick <= 370; tick++) {
       w.tick = tick;
@@ -416,15 +417,15 @@ test('followers: loose persistent formation, personal start beat, gaze toward ne
       w.tick += 600;
       w.npcs!.restore(600);
     }
-    w.npcs!.move(follower, goal, 3, c, 0);
+    w.followers.move(follower, goal, 3, c, 0);
     w.tick++;
     expect(Math.hypot(follower.transform.x - start.x, follower.transform.z - start.z)).toBe(0);
   }
-  w.npcs!.move(follower, goal, 3, c, 0);
+  w.followers.move(follower, goal, 3, c, 0);
   w.tick++;
   expect(follower.transform.x).toBeLessThan(start.x);
   for (let i = 0; i < 20; i++) {
-    w.npcs!.move(follower, goal, 3, c, 0);
+    w.followers.move(follower, goal, 3, c, 0);
     w.tick++;
   }
   expect(follower.transform.x).toBeLessThan(start.x - 0.05);
@@ -432,7 +433,7 @@ test('followers: loose persistent formation, personal start beat, gaze toward ne
   c.survivor!.restAt = w.tick - 60;
   delete c.survivor!.stirAt;
   const beforeL7 = follower.transform.x;
-  w.npcs!.move(follower, { x: beforeL7 - 4, z: follower.transform.z }, 3, c, 0);
+  w.followers.move(follower, { x: beforeL7 - 4, z: follower.transform.z }, 3, c, 0);
   expect(follower.transform.x).toBeLessThan(beforeL7); // no personal start delay in the gated level
   w.scenario = 'L6';
   // Standing, it looks toward a nearby infected before anything else.
@@ -472,7 +473,7 @@ test('followers: distinct temperaments track the same evacuation intent; the sub
     w.tick++;
     for (const e of group) {
       e.civilian!.survivor!.briskAt = w.tick;
-      w.npcs!.moveStep(e, 0.05, 0);
+      npcStep(w, e, 0.05, 0);
     }
     expect(group[0].locomotion!.vx).toBeCloseTo(group[1].locomotion!.vx, 10);
     urgent.push(group[0].locomotion!.vx);
@@ -483,7 +484,7 @@ test('followers: distinct temperaments track the same evacuation intent; the sub
   }
   for (let i = 0; i < 12; i++) {
     w.tick++;
-    for (const e of group) w.npcs!.moveStep(e, 0.05, 0);
+    for (const e of group) npcStep(w, e, 0.05, 0);
   }
   expect(group[0].locomotion!.vx).toBeCloseTo(group[1].locomotion!.vx, 10);
   expect(group[0].locomotion!.vx).toBeCloseTo(urgent[11], 10);
@@ -492,7 +493,7 @@ test('followers: distinct temperaments track the same evacuation intent; the sub
   for (const e of group) delete e.locomotion;
   for (let i = 0; i < 12; i++) {
     w.tick++;
-    for (const e of group) w.npcs!.moveStep(e, 0.05, 0);
+    for (const e of group) npcStep(w, e, 0.05, 0);
   }
   expect(group[0].locomotion!.vx).toBeCloseTo(group[1].locomotion!.vx, 10);
   expect(group[0].locomotion!.vx).toBeLessThan(urgent[11]);
@@ -500,11 +501,12 @@ test('followers: distinct temperaments track the same evacuation intent; the sub
   w.scenario = 'L5';
   group[0].civilian!.survivor!.briskAt = w.tick;
   Object.assign(w.entities.get(1)!.survivor!.velocity, { x: 3, z: 0 });
-  const move = vi.spyOn(w.npcs!, 'moveStep').mockImplementation(() => {}),
-    at = group[0].transform;
-  w.npcs!.move(group[0], { x: at.x + 2, z: at.z }, 3, group[0].civilian!, 0);
-  expect(move).toHaveBeenCalled();
-  expect(move.mock.calls[0][2]).toBeCloseTo(0, 10);
+  const move = vi.spyOn(w.solids, 'wrote'),
+    at = group[0].transform,
+    z = at.z;
+  w.followers.move(group[0], { x: at.x + 2, z: at.z }, 3, group[0].civilian!, 0);
+  expect(move).toHaveBeenCalledWith(group[0], 'npc.move');
+  expect(at.z).toBeCloseTo(z, 10);
   move.mockRestore();
 }, 60_000);
 
@@ -521,7 +523,7 @@ test('followers: combat pace within 10 m of a visible live infected, catch-up pa
   const enemy = w.entities.get(w.infected!.spawn('infected.runner', { x: 5, z: 0 }))!;
   const visible = vi.spyOn(w.infected!.nav, 'visible').mockReturnValue(true);
   const clear = vi.spyOn(w.infected!.nav, 'clear').mockReturnValue(true);
-  const movement = vi.spyOn(w.npcs!, 'move').mockReturnValue(true);
+  const movement = vi.spyOn(w.followers, 'move').mockReturnValue(true);
   Object.assign(enemy.transform, { x: p.transform.x + 9, z: p.transform.z });
   expect(followerInCombat(w, follower)).toBe(true);
   updateSurvivor(w, follower);
@@ -553,7 +555,7 @@ test("followers: catch up along the courier's route, then walk in the slot with 
   c.survivor = { key: 'formation', mode: 'follow', leader: 1, slot: 0, cover: false, foundAt: 0, waitAt: 9999 };
   const clear = vi.spyOn(w.infected!.nav, 'clear').mockReturnValue(true),
     visible = vi.spyOn(w.infected!.nav, 'visible').mockReturnValue(true);
-  const movement = vi.spyOn(w.npcs!, 'move').mockReturnValue(true);
+  const movement = vi.spyOn(w.followers, 'move').mockReturnValue(true);
   // Far behind: close along the courier's route at the amended 1.05x cap
   // (1.2x past 4.3 m behind, L5-08 2026-11-29) before sliding sideways into the column (aim is half a second ahead).
   for (let slot = 0; slot < 5; slot++) {
@@ -640,12 +642,12 @@ test('followers: opposing routes through the same corgi contact resolve with rea
     return e;
   });
   vi.spyOn(w.npcs!.civilians, 'update').mockImplementation(() => {
-    for (const [slot, e] of group.entries()) w.npcs!.move(e, { x: 20 + [0, -0.8, 0.8][slot], z: 46 }, 3.8, e.civilian!, 0.1);
+    for (const [slot, e] of group.entries()) w.followers.move(e, { x: 20 + [0, -0.8, 0.8][slot], z: 46 }, 3.8, e.civilian!, 0.1);
   });
   const companionUpdate = w.npcs!.companion.update.bind(w.npcs!.companion);
   vi.spyOn(w.npcs!.companion, 'update').mockImplementation(() => {
     if ((dog.companion!.contactRejected ?? 0) >= 30 || dog.companion!.contactYield) companionUpdate();
-    else w.npcs!.move(dog, { x: 20, z: 36 }, 4.5, dog.companion!, 2);
+    else w.followers.move(dog, { x: 20, z: 36 }, 4.5, dog.companion!, 2);
   });
   let rejected = 0,
     yielded = false;
@@ -807,18 +809,19 @@ test("corgi: failed routing in L1 waits 2 s, then follows the courier's recorded
     dog.transform.z = start.z;
     w.spatial.set(dog.id, start.x, start.z);
     const trail = w.npcs!.companion.trailPoint(dog);
-    const move = vi.spyOn(w.npcs!, 'moveStep'),
+    const wrote = vi.spyOn(w.solids, 'wrote'),
+      steps = () => wrote.mock.calls.filter(([e, writer]) => e === dog && writer === 'npc.move').length,
       path = { path: [] as number[], goal: -1, pathIndex: 0 };
     const failedAt = w.tick + 1;
     for (let elapsed = 0; elapsed < 120; elapsed++) {
       w.tick = failedAt + elapsed;
-      expect(w.npcs!.move(dog, { x: 1000, z: 1000 }, 3, path, 0.1)).toBe(false);
+      expect(w.followers.move(dog, { x: 1000, z: 1000 }, 3, path, 0.1)).toBe(false);
     }
-    expect(move).not.toHaveBeenCalled();
+    expect(steps()).toBe(0);
     expect(trail).not.toBeNull();
     w.tick = failedAt + 120;
-    expect(w.npcs!.move(dog, { x: 1000, z: 1000 }, 3, path, 0.1)).toBe(true);
-    expect(move).toHaveBeenCalledOnce();
+    expect(w.followers.move(dog, { x: 1000, z: 1000 }, 3, path, 0.1)).toBe(true);
+    expect(steps()).toBe(1);
     expect(dog.transform.x).toBeGreaterThan(start.x);
   } finally {
     w.dispose();
@@ -837,7 +840,7 @@ test('corgi: six seconds of failed progress recover off-screen, then real visibl
     Object.assign(w.infected!.director.camera, { halfWidth: gap > 6 ? 6 : 2, halfDepth: gap > 6 ? 6 : 2 });
     Object.assign(dog.transform, { x: p.transform.x + gap, z: p.transform.z });
     w.spatial.set(dog.id, dog.transform.x, dog.transform.z);
-    const move = vi.spyOn(w.npcs!, 'move').mockReturnValue(false),
+    const move = vi.spyOn(w.followers, 'move').mockReturnValue(false),
       start = w.tick;
     for (let tick = 1; tick <= 360; tick++) {
       // Slow catch-up still has a six-second limit outside the 35 m leash.
@@ -872,7 +875,7 @@ test('corgi: six seconds of failed progress recover off-screen, then real visibl
     expect(dog.companion!.rejoining).toBeUndefined();
   }
   // A visible dog cannot vanish, and scripted transport keeps ownership of its pose.
-  const move = vi.spyOn(w.npcs!, 'move').mockReturnValue(false);
+  const move = vi.spyOn(w.followers, 'move').mockReturnValue(false);
   Object.assign(dog.transform, { x: p.transform.x + 40, z: p.transform.z });
   Object.assign(w.infected!.director.camera, { halfWidth: 50, halfDepth: 50 });
   for (let i = 0; i < 400; i++) {

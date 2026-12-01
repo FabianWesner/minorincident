@@ -3,7 +3,7 @@
  "note": "Dead/knocked-down dogs next to an alive dog and a downed infected: must read as a dog lying down (head, legs, ears attached).",
  "seed": 22,
  "ground": "asphalt",
- "time": "L4",
+ "time": "clear-afternoon",
  "size": 60,
  "dof": false,
  "actors": [

@@ -316,7 +316,7 @@ export class LevelTenEncounters {
       }
       const { x, z } = gate.transform;
       const halfZ = roadblockHalfZ;
-      this.world.interactables!.block(id, { x, y: 0.7, z, halfX: 0.2, halfY: 1.2, halfZ });
+      this.world.interactables!.block(id, { x, y: 0.7, z, halfX: 0.2, halfY: 1.2, halfZ }, { faceReach: true });
       if (gate.interactable.open) this.world.interactables!.unblock(id);
     }
     if (retainedAssault) {
@@ -862,7 +862,7 @@ export class LevelTenEncounters {
         // Roadblocks are encounter barriers, not early-use switches. Keep E
         // available to dismount the rider until the safe-admitted cohort is cleared.
         w.entities.get(gateId)!.interactable!.enabled = false;
-        w.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: gateZ, halfX: 0.2, halfY: 1.2, halfZ });
+        w.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: gateZ, halfX: 0.2, halfY: 1.2, halfZ }, { faceReach: true });
         gates[group.id] = gateId;
       }
       const gate = gateId === undefined ? undefined : w.entities.get(gateId);

@@ -5,7 +5,7 @@ import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
-import { audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, stemBank, defaultScoreLevel } from '../data/audioCues';
+import { audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, defaultScoreLevel } from '../data/audioCues';
 import { AudioGraph, type GraphVoice, type PlayOptions } from './AudioGraph';
 import { AudioRegistry } from './AudioRegistry';
 import { fromDistricts, surfaceAt, zoneAt, dbGain } from './acoustics';
@@ -13,7 +13,7 @@ import { MusicDirector, type MusicIntensity, type MusicTransition } from './Musi
 import { HordeClusters, type HordePoint } from './HordeClusters';
 import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic } from './StreamedMusic';
-import { levelMusic, storyBeat, type LevelMusic } from './levelAudio';
+import { levelMusic, stemBank, storyBeat, type LevelMusic } from './levelAudio';
 import { isMusicThreat } from './MusicThreat';
 import type { SoundArc } from './soundArc';
 import type { LevelViewRegistry } from '../render/levelView';

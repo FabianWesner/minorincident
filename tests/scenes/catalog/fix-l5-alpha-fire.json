@@ -3,7 +3,7 @@
  "note": "PO #29 / Opus QA 13c2: the live L5 Alpha under sustained fire from the courier's MG and two allied rifles at zoom 0.5 (check low and high tier): it keeps its dark, textured look instead of a pale blown-out faceted mass.",
  "seed": 5,
  "ground": "district",
- "time": "L5",
+ "time": "sunset",
  "tier": 5,
  "layout": {
   "level": "L5",

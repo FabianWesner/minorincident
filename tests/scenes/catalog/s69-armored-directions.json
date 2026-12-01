@@ -4,7 +4,7 @@
   "seed": 69,
   "ground": "sidewalk",
   "size": 40,
-  "time": "L1",
+  "time": "morning",
   "dof": false,
   "actors": [
     { "id": "courier", "kind": "courier", "at": [0, 0], "god": true },

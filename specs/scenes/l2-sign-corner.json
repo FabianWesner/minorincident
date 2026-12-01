@@ -1,7 +1,7 @@
 {
   "name": "l2-sign-corner",
   "ground": "district",
-  "time": "L2",
+  "time": "midday",
   "tier": 1,
   "layout": { "district": "D-GROVE", "level": "L2", "bbox": [[-70, 24], [-48, 42]], "assets": ["prop.street-sign", "prop.trash-bags", "prop.trash-bin", "prop.carpet", "prop.pallet", "prop.wheelbarrow", "prop.hose-reel", "prop.laundry-line", "prop.fire-hydrant", "prop.privacy-fence", "prop.broken-chair", "prop.crates", "prop.recycling-bin"] },
   "camera": { "mode": "game", "target": [-59, 33.3], "zoom": 3 },

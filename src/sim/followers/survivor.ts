@@ -1,6 +1,5 @@
 import { dAtan2, dAngleDelta, dHypot } from '../../core/deterministicMath';
 import { survivorFollow } from '../../data/survivorRoster';
-import { corpseDetour } from '../steering/corpseDetour';
 import { formationBack, formationSlot } from './formations';
 import { idleEligible, looseSlotOffset, swayOffset } from '../outbreak/groupNature';
 import type { SimWorld } from '../world/SimWorld';
@@ -44,7 +43,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   if (ingress) {
     s.cover = false;
     if (c.story?.clip === 'npc-cower' || c.story?.clip === 'shoot' || c.story?.clip === 'swing') c.story = null;
-    if (dist(me, ingress) > 0.15) world.npcs!.move(e, ingress, f.runMs, c, 0.1);
+    if (dist(me, ingress) > 0.15) world.followers.move(e, ingress, f.runMs, c, 0.1);
     world.spatial.set(e.id, me.x, me.z);
     return true;
   }
@@ -76,7 +75,6 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     slot = Math.max(0, s.slot);
   const behind = speed > 0.2 ? -((me.x - p.x) * v.x + (me.z - p.z) * v.z) / speed : 0;
   const inCombat = followerInCombat(world, e);
-  if (inCombat) delete s.corpseRoute;
   const stop = formationBack(slot);
   // Outside combat a follower behind its slot closes at 1.05x. Waiting
   // until it is past the 5 m band edge let the column hover on that edge at the
@@ -142,20 +140,17 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
       const lead = { x: target.x + pace.x * 0.5, z: target.z + pace.z * 0.5 };
       // A short clear stride can still lead into a frontage pocket while the
       // courier is around its corner. Keep the global slot route until it is visible.
-      let goal =
+      const goal =
         nav.visible(me, target, 0.35) && nav.visible(me, aim, 0.35)
           ? aim
           : nav.clear(lead.x, lead.z, 0.35) && nav.visible(target, lead, 0.35)
             ? lead
             : target;
-      // Large corpses are physical bodies but are absent from the route grid.
-      // Reuse swept local detour before the calm stride enters one.
-      goal = aroundCorpse(world, e, goal);
       // Track her already smooth pace without the crowd response lag: a
       // critically damped 6/s response trails a starting courier by 1-1.5 m,
       // which a 1.05x catch-up then needs seconds to win back.
       s.briskAt = tick;
-      if (step > 0.3 && world.npcs!.move(e, goal, step, c, 0)) {
+      if (step > 0.3 && world.followers.move(e, goal, step, c, 0)) {
         world.spatial.set(e.id, me.x, me.z);
         return true;
       }
@@ -191,8 +186,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     // The shared resolved-motion limiter applies the outside-combat catch-up
     // cap. Keep navigation's requested speed at the authored run pace so the
     // extra catch-up speed does not distort path steering or threat reachability.
-    const routed = inCombat ? goal : aroundCorpse(world, e, goal);
-    world.npcs!.move(e, routed, speedMs, c, routed === p ? reach : 0);
+    world.followers.move(e, goal, speedMs, c, goal === p ? reach : 0);
   } else if (s.restAt === undefined || tick - s.restAt < 20 || !idleEligible(e)) {
     // Settled followers look around on their own (groupNature.idleLookYaw); until then face the courier.
     const yaw = -dAtan2(p.z - me.z, p.x - me.x),
@@ -201,13 +195,4 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   }
   world.spatial.set(e.id, me.x, me.z);
   return true;
-}
-
-/** Keep the swept legs until reached; recomputing an arc every tick can orbit the body. */
-function aroundCorpse(world: SimWorld, e: EntitySnapshot, goal: Point): Point {
-  if (!world.rules.followers.corpseDetour) return goal;
-  const s = e.civilian!.survivor!;
-  while (s.corpseRoute?.length && dist(e.transform, s.corpseRoute[0]) < 0.15) s.corpseRoute.shift();
-  if (!s.corpseRoute?.length) s.corpseRoute = corpseDetour(world, e, goal);
-  return s.corpseRoute?.[0] ?? goal;
 }

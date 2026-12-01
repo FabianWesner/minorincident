@@ -31,7 +31,7 @@ export const compositions: Record<string, LevelComposition> = Object.fromEntries
       id: `L${i + 1}`,
       tier: i as LevelComposition['tier'],
       // E25 level moods (specs/06 §2): morning, midday, afternoon (below), golden hour, dusk, night.
-      timeOfDay: (['L1', 'L2', 'L1', 'L4', 'L5', 'L6'] as const)[i],
+      timeOfDay: (['morning', 'midday', 'morning', 'clear-afternoon', 'sunset', 'city-night'] as const)[i],
       districts: districts.map(id => ({ id, origin: districtOrigins[id] })),
     },
   ]),
@@ -41,14 +41,14 @@ for (const id of districtIds)
   compositions[id] = {
     id,
     tier: 0,
-    timeOfDay: 'L1',
+    timeOfDay: 'morning',
     districts: [{ id, origin: [0, 0] }],
   };
 /** D-GROVE alone, centred on the origin. `L1` is the campaign level id (NPC/combat install keys on it), `D-GROVE` the isolated probe. */
 compositions[groveDistrictId] = {
   id: groveDistrictId,
   tier: 0,
-  timeOfDay: 'L1',
+  timeOfDay: 'morning',
   districts: [{ id: groveDistrictId, origin: [0, 0] }],
 };
 compositions.L1 = { ...compositions[groveDistrictId], id: 'L1' };
@@ -56,7 +56,7 @@ compositions.L1 = { ...compositions[groveDistrictId], id: 'L1' };
 compositions.L2 = {
   id: 'L2',
   tier: 1,
-  timeOfDay: 'L2',
+  timeOfDay: 'midday',
   districts: [
     {
       id: groveDistrictId,
@@ -82,7 +82,7 @@ compositions.L2 = {
 compositions.L3 = {
   id: 'L3',
   tier: 2,
-  timeOfDay: 'L3',
+  timeOfDay: 'smoky-afternoon',
   districts: [
     {
       id: corridorDistrictId,
@@ -100,14 +100,14 @@ compositions.L3 = {
 compositions[corridorDistrictId] = {
   id: corridorDistrictId,
   tier: 2,
-  timeOfDay: 'L3',
+  timeOfDay: 'smoky-afternoon',
   districts: [{ id: corridorDistrictId, origin: [0, 0] }],
 };
 /** L4 "The Safe City Falls" (E22): Fairhaven downtown, clean and alive (W0), golden afternoon; the war damage is live (E27 blasts, fires), never authored. */
 compositions.L4 = {
   id: 'L4',
   tier: 0,
-  timeOfDay: 'L4',
+  timeOfDay: 'clear-afternoon',
   districts: [
     {
       id: fairDistrictId,
@@ -126,7 +126,7 @@ compositions.L4 = {
 compositions.L5 = {
   id: 'L5',
   tier: 5,
-  timeOfDay: 'L5',
+  timeOfDay: 'sunset',
   districts: [
     {
       id: fairDistrictId,
@@ -141,14 +141,19 @@ compositions.L5 = {
     },
   ],
 };
-compositions[fairDistrictId] = { id: fairDistrictId, tier: 3, timeOfDay: 'L4', districts: [{ id: fairDistrictId, origin: [0, 0] }] };
+compositions[fairDistrictId] = {
+  id: fairDistrictId,
+  tier: 3,
+  timeOfDay: 'clear-afternoon',
+  districts: [{ id: fairDistrictId, origin: [0, 0] }],
+};
 /** E25 `night-street` / perf: the town (W0, all blocks powered) at night. */
 compositions['night-street'] = { ...compositions[groveDistrictId], id: 'night-street', timeOfDay: 'night' };
 /** The retired M1 map (diner, hardware store, gas forecourt): kept only for its geometry/physics regression suites. */
 compositions['L1-M1'] = {
   id: 'L1',
   tier: 0,
-  timeOfDay: 'L1',
+  timeOfDay: 'morning',
   districts: ['D-RES', 'D-MAIN', 'D-SHOP'].map(id => ({ id: id as DistrictId, origin: districtOrigins[id as DistrictId] })),
 };
 
@@ -177,7 +182,7 @@ compositions['D-SUBWAY'] = { ...compositions.L6, id: 'D-SUBWAY' };
 compositions.L7 = {
   id: 'L7',
   tier: 6,
-  timeOfDay: 'L6',
+  timeOfDay: 'city-night',
   districts: [{ id: fairDistrictId, origin: [0, 0], overrides: { spawns: [{ anchor: 'l7-night-exit' }] } }],
 };
 
@@ -199,4 +204,4 @@ compositions['D-CURE'] = { id: 'D-CURE', tier: 0, timeOfDay: 'night-run', distri
 compositions.L10 = { ...compositions['D-CURE'], id: 'L10' };
 
 /** Lighting preset of a single-district sandbox composition (`D-*`) by world tier W0..W6. */
-export const sandboxTimeOfDay = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L6'] as const;
+export const sandboxTimeOfDay = ['morning', 'midday', 'smoky-afternoon', 'clear-afternoon', 'sunset', 'city-night', 'city-night'] as const;

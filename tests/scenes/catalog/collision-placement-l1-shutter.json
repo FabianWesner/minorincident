@@ -13,7 +13,7 @@
   "name": "collision-placement-l1-shutter",
   "l1Placement": "shutter",
   "ground": "district",
-  "time": "L1",
+  "time": "morning",
   "layout": {
     "level": "L1",
     "district": "D-GROVE"

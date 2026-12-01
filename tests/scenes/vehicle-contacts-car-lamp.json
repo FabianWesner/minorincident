@@ -3,7 +3,7 @@
   "seed": 1,
   "ground": "asphalt",
   "size": 60,
-  "time": "L2",
+  "time": "midday",
   "props": [
     {
       "id": "lamp",

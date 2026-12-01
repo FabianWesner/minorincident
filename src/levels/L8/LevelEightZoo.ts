@@ -720,7 +720,7 @@ export class LevelEightZoo {
       return;
     }
     const target = guideRoute[s.guideLeg];
-    w.npcs!.move(keeper, target, gap < 6 ? 5.2 : 5, c, 0.3, 16000);
+    w.followers.move(keeper, target, gap < 6 ? 5.2 : 5, c, 0.3, 16000);
     for (const remark of guideRemarks) {
       if ((s.guideAnimalLines ?? 0) & remark.bit || distance(player.transform, remark.at) > remark.radius) continue;
       s.guideAnimalLines = (s.guideAnimalLines ?? 0) | remark.bit;
@@ -996,7 +996,7 @@ export class LevelEightZoo {
     ) {
       // Hale's retreat remains physical while he fires. Repeated rifle windups
       // must not pin him hundreds of metres behind the final door staging.
-      if (!this.approachBoardingSpot(hale, this.door(), 6)) w.npcs!.move(hale, this.door(), 6, hale.civilian, 0.2, 48000);
+      if (!this.approachBoardingSpot(hale, this.door(), 6)) w.followers.move(hale, this.door(), 6, hale.civilian, 0.2, 48000);
     }
     if (!this.breached) this.guide();
     else this.trySeal();
@@ -1423,7 +1423,7 @@ export class LevelEightZoo {
         ally.post = at;
         ally.run = at;
         ally.hold = true;
-        if (distance(guard.transform, at) > 0.5) this.w.npcs!.move(guard, at, 6, guard.civilian!, 0.3, 2400);
+        if (distance(guard.transform, at) > 0.5) this.w.followers.move(guard, at, 6, guard.civilian!, 0.3, 2400);
         continue;
       }
       if (ally.arenaWait) {
@@ -1443,7 +1443,7 @@ export class LevelEightZoo {
         ally.hold = true;
       }
       if (ally.run && distance(guard.transform, ally.run) > 2 && distance(guard.transform, ally.run) < 20)
-        this.w.npcs!.move(guard, ally.run, 6, guard.civilian!, 0.3, 2400);
+        this.w.followers.move(guard, ally.run, 6, guard.civilian!, 0.3, 2400);
     }
   }
   /** L8 no longer owns a Mega Alpha reveal; L9 is its first appearance. */
@@ -1553,7 +1553,7 @@ export class LevelEightZoo {
     } else {
       const target = this.boardingTarget(e, door);
       this.unjamBoarding(e, target);
-      if (!this.approachBoardingSpot(e, target, 8)) w.npcs!.move(e, target, 8, e.companion!, 0.2, 2400);
+      if (!this.approachBoardingSpot(e, target, 8)) w.followers.move(e, target, 8, e.companion!, 0.2, 2400);
     }
     return true;
   }
@@ -1889,7 +1889,7 @@ export class LevelEightZoo {
       const separated = this.breached && (boarding ? distance(e.transform, door) > 10 : gap > 10);
       if (separated) this.unjamEscort(e, target);
       if (!boarding || !this.approachBoardingSpot(e, target, speed))
-        w.npcs!.move(e, target, speed, c, boarding ? 0.2 : 0, separated ? 16000 : 2400, separated ? this.followerNav() : undefined);
+        w.followers.move(e, target, speed, c, boarding ? 0.2 : 0, separated ? 16000 : 2400, separated ? this.followerNav() : undefined);
     }
     if (c.ally && !boarding) {
       c.ally.run = null;

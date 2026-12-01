@@ -2,7 +2,7 @@
  "name": "qa-l5-pair-metro-entrance-l5",
  "note": "E23 recognition (AC18): the Metro entrance hours later (W5): the same buildings, burned and shot up, the power out, sunset.",
  "ground": "district",
- "time": "L5",
+ "time": "sunset",
  "tier": 5,
  "clipping": {
   "ignoreFoliage": true

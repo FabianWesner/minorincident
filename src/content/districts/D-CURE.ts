@@ -92,4 +92,9 @@ export const gameplay: DistrictGameplay = {
     ['l10-military-research-seam', 'r4-r5-seam'],
   ].map(([name, target]) => ({ name, target: anchor(target), offset: [20, 24, 20] })),
   decay: [],
+  // The flood towers of the western regions light their yards as warm work lamps, not as white floods.
+  retuneLight: (placement, light) =>
+    placement.position[0] < 747 && placement.fieldLight === 'flood' && placement.assetId === 'prop.light-tower' && light.type === 'spot'
+      ? { ...light, color: 'light_window_warm', intensity: 3.2, range: 14 }
+      : light,
 };

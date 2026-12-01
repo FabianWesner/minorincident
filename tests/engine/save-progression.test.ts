@@ -586,6 +586,9 @@ async function checkCheckpointRacks() {
         fresh.interactables!.walls.some(w => w.entityId === openGate),
         'opened roadblock leaves a gap',
       ).toBe(false);
+      Object.assign(fresh.entities.get(1)!.transform, { x: 3011, z: 135 });
+      fresh.interactables!.update(emptyInput());
+      expect(fresh.interactables!.activeId, 'a cold-resumed roadblock is reached along its face, 40 m from its centre').toBe(closedGate);
     } finally {
       fresh.dispose();
     }
@@ -1113,7 +1116,7 @@ test('L10 roadblocks open when the admitted cohort is down on both tiers; death-
         const gateId = world.interactables!.spawn('gate', { x: group.at[0], z: 95 }, { halfX: 0.2, halfZ: 50, radius: 2 });
         const gate = world.entities.get(gateId)!;
         gate.archetype = 'device.l10-roadblock';
-        world.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: 95, halfX: 0.2, halfY: 1.2, halfZ: 50 });
+        world.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: 95, halfX: 0.2, halfY: 1.2, halfZ: 50 }, { faceReach: true });
         (encounters.state.roadblockGates ??= {})[groupId] = gateId;
         (encounters.state.roadblockMountedApproach ??= {})[groupId] = true;
         (encounters.state.roadblockDismounted ??= {})[groupId] = true;
@@ -1248,4 +1251,18 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
     shotRefreshAt: 120,
     breachApproach: 'north-side',
   });
+});
+
+test('save migration: a saved mission lighting preset under its former level name loads under its mood name', () => {
+  const raw = {
+    version: 2,
+    cureResume: {
+      current: { state: { timeOfDay: 'L6' }, entities: [] },
+      checkpoint: { state: { timeOfDay: 'night-run' }, entities: [] },
+    },
+  };
+  const resume = (migrate(raw) as { cureResume: Record<'current' | 'checkpoint', { state: { timeOfDay: string } }> }).cureResume;
+  expect(resume.current.state.timeOfDay).toBe('city-night');
+  expect(resume.checkpoint.state.timeOfDay, 'a current name is kept').toBe('night-run');
+  expect(raw.cureResume.current.state.timeOfDay, 'the raw save is not mutated').toBe('L6');
 });

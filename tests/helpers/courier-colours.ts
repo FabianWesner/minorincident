@@ -76,7 +76,7 @@ export function colourFailures(night: ColourStats, day: ColourStats): string[] {
 }
 
 /** Night frame, courier ID mask and a daylight frame of the same pose/camera (preset swapped, then restored). */
-export async function courierFrames(page: Page, dayPreset = 'L2') {
+export async function courierFrames(page: Page, dayPreset = 'midday') {
   const canvas = page.locator('canvas').first();
   await page.evaluate(() => window.__SS__!.screenshotReady());
   const image = PNG.sync.read(await canvas.screenshot());

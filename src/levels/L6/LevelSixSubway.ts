@@ -897,7 +897,7 @@ export class LevelSixSubway {
       // Stay visible after crossing Northgate: walk clear of the mouth into
       // the night street, then remain with the rescued group for the end shot.
       const slot = e.civilian!.survivor!.slot;
-      this.w.npcs!.move(e, { x: 270 + Math.floor(slot / 6) * 1.2, z: 12 + (slot % 6) * 1.2 }, l6.follow.speed, e.civilian!, 0.4, 1600);
+      this.w.followers.move(e, { x: 270 + Math.floor(slot / 6) * 1.2, z: 12 + (slot % 6) * 1.2 }, l6.follow.speed, e.civilian!, 0.4, 1600);
       this.w.spatial.delete(e.id);
       return true;
     }
@@ -985,13 +985,13 @@ export class LevelSixSubway {
       catchupSpeed = gapToSlot > 1 ? Math.min(5.2, l6.follow.speed + (gapToSlot - 1) * 0.4) : l6.follow.speed;
     if (
       (around || dist(e.transform, goal) > reach + 0.15) &&
-      !this.w.npcs!.move(e, around ?? goal, catchupSpeed, e.civilian!, around ? 0.05 : reach, 1600, nav) &&
+      !this.w.followers.move(e, around ?? goal, catchupSpeed, e.civilian!, around ? 0.05 : reach, 1600, nav) &&
       !around &&
       (returning || side > l6.tunnel.width / 2)
     )
       // A side room's long route can exceed the steering budget. Collected walkers
       // return to the nearby track; the unfetched group keeps its authored mouth approach.
-      this.w.npcs!.move(
+      this.w.followers.move(
         e,
         { x: returning ? Math.max(l6.tunnel.start, Math.min(e.transform.x, l6.tunnel.end)) : l6.tunnel.start, z: l6.tunnel.z },
         catchupSpeed,
@@ -1368,7 +1368,7 @@ export class LevelSixSubway {
     if (s.phase === 'exit' && p.x >= 263) {
       if (!s.exitAt) {
         s.exitAt = t;
-        this.mission.state.timeOfDay = 'L6';
+        this.mission.state.timeOfDay = 'city-night';
         w.events.emit({ type: 'l6.exit', tick: t });
       }
       const streetClear = s.survivors.filter(r => r.status === 'out').every(r => w.entities.get(r.id)!.transform.x >= 266);
@@ -1402,7 +1402,7 @@ export class LevelSixSubway {
     if (id === 'exit') {
       this.s.phase = 'done';
       this.s.gateAt = this.w.tick;
-      this.mission.state.timeOfDay = 'L6';
+      this.mission.state.timeOfDay = 'city-night';
     }
   }
   advance(): boolean {

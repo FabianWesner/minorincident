@@ -2,7 +2,7 @@
   "name": "l3-highway-melee-escape",
   "note": "A live-damage axe strike on the elevated highway: the courier and infected share the deck. Review the axe contact, grounded retained body, hit reaction and move away. The deck must not block the swing from a fictitious ground-height origin. The height regression also proves the deck and vertical cover still block strikes between floors.",
   "ground": "district",
-  "time": "L3",
+  "time": "smoky-afternoon",
   "tier": 2,
   "layout": {
     "level": "L3",

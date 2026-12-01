@@ -420,7 +420,7 @@ async function roadblockFaceInteraction(): Promise<void> {
     const devices = world.interactables!,
       player = world.entities.get(1)!;
     const gate = devices.spawn('gate', { x: 0, z: 0 }, { halfX: 0.2, halfZ: 40, radius: 2 });
-    world.entities.get(gate)!.archetype = 'device.l10-roadblock';
+    devices.block(gate, { x: 0, y: 0.7, z: 0, halfX: 0.2, halfY: 1.2, halfZ: 40 }, { faceReach: true });
     Object.assign(player.transform, { x: 1, z: 20 });
     devices.update({ ...emptyInput(), interact: true });
     expect(world.entities.get(gate)!.interactable!.open).toBe(true);

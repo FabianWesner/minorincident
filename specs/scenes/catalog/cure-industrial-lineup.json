@@ -3,7 +3,7 @@
  "note": "L10 R3 industrial area kit (kit.cure-industrial) turntable: warehouse (dock side facing +x), service building, container stack and drum stack, one full turn in 6 s. Look for: low broad massing (no tower), five dock doors with canopy and bollards, clerestory band, roof vents and condensers sitting on the roof plane, container corrugation and the rotated top box, drums on pallets, feet on the ground, no flat panels, no flicker, LOD silhouettes that match LOD0.",
  "seed": 10,
  "ground": "asphalt",
- "time": "L1",
+ "time": "morning",
  "size": 120,
  "dof": false,
  "props": [

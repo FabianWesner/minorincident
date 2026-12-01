@@ -511,7 +511,7 @@ export class LevelTwoRescue {
         if (c.velocity) c.velocity.x = c.velocity.z = 0;
         this.world.spatial.delete(e.id);
       }
-    } else this.world.npcs!.move(e, target, 4.4, c, 0.3, 2400);
+    } else this.world.followers.move(e, target, 4.4, c, 0.3, 2400);
     return true;
   }
   private takeAxe(): void {

@@ -10,7 +10,7 @@ import type { DistrictArt } from '../../../render/districtArt';
 export const fairStageArt: DistrictArt = {
   dressing(root, { world, district, materials, ownedMaterials }) {
     const preset = world.composition.timeOfDay;
-    const dressing = { cellarYard: preset === 'L4' || preset === 'L5', metroStairwell: preset === 'L5' };
+    const dressing = { cellarYard: preset === 'clear-afternoon' || preset === 'sunset', metroStairwell: preset === 'sunset' };
     return fairhavenDressing(root, district.layout, dressing, materials, ownedMaterials);
   },
 };

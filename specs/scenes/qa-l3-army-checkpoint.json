@@ -2,7 +2,7 @@
  "name": "qa-l3-army-checkpoint",
  "note": "E21 finale: soldiers behind T-walls and sandbag nests cover the last 20 m; buses, truck and APC; the courier runs through the lane with infected behind",
  "ground": "district",
- "time": "L3",
+ "time": "smoky-afternoon",
  "tier": 2,
  "layout": {
   "district": "D-CORRIDOR",

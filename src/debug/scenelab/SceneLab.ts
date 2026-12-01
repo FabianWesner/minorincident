@@ -414,7 +414,7 @@ export class SceneLab {
     }
     this.game.clock.pause();
     this.emergence = spec.emerge ? this.emergenceFor(spec.emerge) : null;
-    this.game.view.settings({ cameraShake: false, cheapDof: spec.dof ?? true, timeOfDay: spec.time ?? 'L1' });
+    this.game.view.settings({ cameraShake: false, cheapDof: spec.dof ?? true, timeOfDay: spec.time ?? 'morning' });
     this.camera = spec.camera ?? { mode: 'game', target: built.center };
     this.applyCamera();
     if (this.boom) this.game.view.labProbes().districts?.updateArmyBoom(spec.armyBoom?.closed ? 0 : 1);

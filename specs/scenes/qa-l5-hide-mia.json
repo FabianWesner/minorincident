@@ -2,7 +2,7 @@
  "name": "qa-l5-hide-mia",
  "note": "E23 beat 3: the apartment stairwell above Harbor Street (a radio crackles; a chalk sign by the door). The courier stands at the ring; the survivor steps out in the aftermath skin; the cue prop (flashlight, radio, chalk sign) is visible.",
  "ground": "district",
- "time": "L5",
+ "time": "sunset",
  "tier": 5,
  "clipping": {
   "ignoreFoliage": true

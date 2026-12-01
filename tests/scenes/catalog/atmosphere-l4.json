@@ -2,7 +2,7 @@
   "name": "atmosphere-l4",
   "note": "Atmosphere profile L4: game follow camera; review courier red/teal, corgi, infected eyes, ground and lamp edge visibility on both tiers/backends at every player zoom. No timing claim from shared-host samples.",
   "seed": 25,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "ground": "asphalt",
   "size": 42,

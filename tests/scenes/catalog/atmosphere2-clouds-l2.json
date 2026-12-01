@@ -2,7 +2,7 @@
   "name": "atmosphere2-clouds-l2",
   "note": "Atmosphere 2: L2 midday drifting cloud shadows (soft shadow-tinted patches moving ~2 m/s), grade and camera-relative haze at the game camera. Review: courier/corgi/infected stay readable inside a cloud patch; no stipple; patches move between sheet frames.",
   "seed": 25,
-  "time": "L2",
+  "time": "midday",
   "dof": false,
   "ground": "grass",
   "size": 60,

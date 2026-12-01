@@ -3,7 +3,7 @@
   "note": "Game-camera body continuity and red eyes: all seven ordinary infected models, motion across every LOD at high/low and zoom .5/1/1.5. Review intact torso/limbs and camera-facing red eyes. The compact isometric grid keeps all seven full bodies in frame at the closest zoom.",
   "ground": "asphalt",
   "size": 40,
-  "time": "L1",
+  "time": "morning",
   "dof": false,
   "actors": [
     {

@@ -2,7 +2,7 @@
   "name": "survivors-ai-l5-pickup",
   "ground": "district",
   "size": 220,
-  "time": "L5",
+  "time": "sunset",
   "tier": 5,
   "camera": {
     "mode": "follow",

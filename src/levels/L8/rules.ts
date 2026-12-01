@@ -6,11 +6,8 @@ export const level8Rules = levelRules({
   world: { reservesCarriedIds: true, safeCompanionCast: 'carried' },
   perception: { shotAwareness: { rangeM: 30, los: false } },
   followers: {
-    tracking: 'always',
+    tracking: { companion: 'own', brisk: 'shared', calm: 'shared' },
     routeFollowers: 'companion-and-followers',
-    companionFlowWaypoint: true,
-    sweptEscapeStep: true,
-    corpsePathSearch: true,
   },
   companion: { leadMovingS: 0.8, minPaceMs: 4.8, farRouteBudget: 16000, clearRestingSpot: true },
   outbreak: { animalActivities: { climbWaypoint: 2, climbFacing: primateClimbTree } },

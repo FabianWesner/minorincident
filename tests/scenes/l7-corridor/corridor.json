@@ -3,7 +3,7 @@
  "note": "Final corridor in the game camera: courier walks east to west past the burned convoy, craters and fires to the bus boarding anchor; inspect lane width, wreck grounding, facing, bus at the dead end.",
  "seed": 29,
  "tier": 6,
- "time": "L6",
+ "time": "city-night",
  "ground": "district",
  "dof": false,
  "layout": {

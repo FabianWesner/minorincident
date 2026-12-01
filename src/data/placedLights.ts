@@ -56,13 +56,7 @@ export function placedLights(world: import('../sim/world/DistrictWorld').Distric
       for (const authored of anchorsFor(placement.assetId)) {
         const anchor = placement.lightAnchor
           ? { ...authored, ...placement.lightAnchor }
-          : district.id === 'D-CURE' &&
-              placement.position[0] < 747 &&
-              placement.fieldLight === 'flood' &&
-              placement.assetId === 'prop.light-tower' &&
-              authored.type === 'spot'
-            ? { ...authored, color: 'light_window_warm' as const, intensity: 3.2, range: 14 }
-            : authored;
+          : (district.gameplay.retuneLight?.(placement, authored) ?? authored);
         lights.push({
           id: placedLightId(district.id, district.origin, placement.id, anchor.name),
           placementId: placement.id,

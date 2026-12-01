@@ -5,7 +5,7 @@
  * (AudioEventMapper, AudioService, StreamedMusic) never names a level: it asks the package of the scored level, or every
  * installed package, and each one answers only for its own event types and line ids.
  */
-import { registerCues, registerEventCues, type CueSpec } from '../data/audioCues';
+import { registerCues, registerEventCues, stemCues, type CueSpec } from '../data/audioCues';
 import type { MissionState } from '../sim/missions/types';
 import type { GameEvent } from '../sim/world/types';
 import type { SimWorld } from '../sim/world/SimWorld';
@@ -45,6 +45,8 @@ export interface LevelMusic {
   readonly pursuit?: { readonly heartbeat?: string; sanctuary?(world: SimWorld): boolean };
   /** The cure hymn plays over the spreading cure. */
   readonly cureHymn?: boolean;
+  /** Layered stems at this tempo (the `music-<level>` bank, `stemCues`); a level without them plays only its streamed score. */
+  readonly stems?: { readonly bpm: number };
 }
 
 export interface LevelAudio {
@@ -65,8 +67,9 @@ let installed: Readonly<Record<string, LevelAudio>> = {};
 /** Registers every package's banks and event cues (keyed by level id); called once per process by src/levels/audio.ts. */
 export function installLevelAudio(byLevel: Readonly<Record<string, LevelAudio>>): void {
   installed = byLevel;
-  for (const audio of Object.values(byLevel)) {
+  for (const [level, audio] of Object.entries(byLevel)) {
     if (audio.cues) registerCues(audio.cues);
+    if (audio.music?.stems) registerCues(stemCues(level, audio.music.stems.bpm));
     if (audio.eventCues) registerEventCues(audio.eventCues);
   }
 }
@@ -79,6 +82,11 @@ export function levelAudios(): readonly LevelAudio[] {
 /** The score of a level (undefined: the level has none of its own, or no package audio is installed). */
 export function levelMusic(level: string | null | undefined): LevelMusic | undefined {
   return level && Object.hasOwn(installed, level) ? installed[level].music : undefined;
+}
+
+/** The stem bank a level plays (null: no stems; such a level plays only its streamed score). */
+export function stemBank(level: string): string | null {
+  return levelMusic(level)?.stems ? `music-${level}` : null;
 }
 
 const noBeat: MusicBeat = { beat: 'safe', minimum: 0 };

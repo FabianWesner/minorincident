@@ -13,6 +13,7 @@ import { followSeat, leaveSeat, updateRoutine } from './MorningRoutines';
 import type { Civilian, CivilianActivity, CivilianState, Point, ZooSpecies } from './types';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { worldFlag } from '../missions/worldFlags';
+import { walkNpc } from './walk';
 const mobileStates = new Set<CivilianState>(['calm', 'alarmed', 'flee', 'hide']);
 const grabStates = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
 const immobileStates = new Set<CivilianState>(['grabbed', 'down', 'rising']);
@@ -295,7 +296,7 @@ export class Civilians {
       if (!c.adult) continue;
       if (e.combat && e.combat.staggerUntil > tick && c.knockedUntil <= tick) continue;
       if (c.vehicleYield && c.vehicleYield.until > tick && ['calm', 'hide', 'alarmed', 'flee'].includes(c.state)) {
-        this.world.npcs!.move(e, c.vehicleYield.target, 2.8, c, 0.15);
+        this.world.followers.move(e, c.vehicleYield.target, 2.8, c, 0.15);
         continue;
       }
       if (c.vehicleYield && c.vehicleYield.until <= tick) delete c.vehicleYield;
@@ -437,7 +438,8 @@ export class Civilians {
       }
       const speed = c.state === 'bitten' ? 0.6 : c.outbreak ? 2.8 : npcs.fleeSpeed;
       const targetCell = ai.nav.nearestCell(e.transform.x + (dx / distance) * 5, e.transform.z + (dz / distance) * 5);
-      const moved = targetCell >= 0 && this.world.npcs!.move(e, { x: ai.nav.x(targetCell), z: ai.nav.z(targetCell) }, speed, c, 0.2);
+      const moved =
+        targetCell >= 0 && walkNpc(this.world, e, { x: ai.nav.x(targetCell), z: ai.nav.z(targetCell) }, speed, c, 0.2) !== 'no-route';
       // Ambient people cornered against a fence (flee cell beyond it, no route) hide instead of re-planning every tick.
       if (c.state === 'flee' && (distance > 25 || (!moved && !c.outbreak))) this.state(e, 'hide');
     } else if (c.state === 'calm' && c.schedule) {
@@ -455,7 +457,7 @@ export class Civilians {
         if (cell >= 0) target = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
       }
       const speed = dogWalker ? Math.max(npcs.routineSpeed, dogWalker.walkSpeed + 0.4) : c.routine === 'jog' ? 2.5 : npcs.routineSpeed;
-      if (target) this.world.npcs!.move(e, target, speed, c, dogWalker ? 0.25 : c.owner ? 1 : 0.15);
+      if (target) walkNpc(this.world, e, target, speed, c, dogWalker ? 0.25 : c.owner ? 1 : 0.15);
       if (!c.owner && target && dHypot(e.transform.x - target.x, e.transform.z - target.z) < 0.2) {
         c.waypoint = (c.waypoint + 1) % c.waypoints.length;
         c.pauseUntil = tick + this.duration(e, c.routine === 'chat' || c.routine === 'bus-stop' ? [120, 240] : [45, 120]);

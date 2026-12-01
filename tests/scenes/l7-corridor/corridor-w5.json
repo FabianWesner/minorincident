@@ -3,7 +3,7 @@
  "note": "Same game camera at W5 (before): the intact Lakeshore promenade and drive, no corridor dressing, no bus.",
  "seed": 29,
  "tier": 5,
- "time": "L6",
+ "time": "city-night",
  "ground": "district",
  "dof": false,
  "layout": {

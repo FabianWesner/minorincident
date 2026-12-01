@@ -3,7 +3,7 @@
  "note": "Overview pose of the corridor and bus from the south-east at W6 night.",
  "seed": 29,
  "tier": 6,
- "time": "L6",
+ "time": "city-night",
  "ground": "district",
  "dof": false,
  "layout": {

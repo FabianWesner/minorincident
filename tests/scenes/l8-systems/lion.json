@@ -3,7 +3,7 @@
   "seed": 30,
   "ground": "sidewalk",
   "size": 28,
-  "time": "L1",
+  "time": "morning",
   "actors": [
     {
       "id": "animal",

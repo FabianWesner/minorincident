@@ -2,7 +2,7 @@
   "name": "l4-finale-egress",
   "note": "PO #17: the original escape lane stays clear; one small side-street pair can notice the departing courier from beyond its edge. There is room to continue south or retreat toward the fallen line.",
   "ground": "district",
-  "time": "L4",
+  "time": "clear-afternoon",
   "tier": 3,
   "layout": {
     "level": "L4",

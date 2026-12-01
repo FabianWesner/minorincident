@@ -1,7 +1,7 @@
 {
   "name": "s183-flame-fight",
   "note": "Flamethrower firing at a group: inspect the moving stream, embers and target impact.",
-  "ground": "asphalt", "size": 30, "time": "L1", "weather": "clear",
+  "ground": "asphalt", "size": 30, "time": "morning", "weather": "clear",
   "actors": [
     { "id": "courier", "kind": "courier", "at": [0, 0], "look": { "model": "female" }, "loadout": ["weapon.flamethrower", "weapon.fire-axe"] },
     { "id": "target", "kind": "infected", "at": [5.2, 0], "state": "idle" },

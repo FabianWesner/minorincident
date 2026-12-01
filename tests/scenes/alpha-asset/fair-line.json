@@ -3,7 +3,7 @@
   "note": "A-D1 fixture at existing l4-plaza, photo-l4-war-line, l4-hmg-2 anchors. Asset approach/clipping only; no scripted deletion or claim of Alpha destruction behavior. Real E26 300 HP slot overlays the existing south-run sandbag at x=-27.36, z=17.8; systems lanes supply damage behavior. Worker override uses the existing infected.runner crowd key, whose asset is inf.common-worker. Both human rigs start on the 0.05 m plaza paving; the inherited Separation grounding later uses the sim ground (0), recorded in the review.",
   "seed": 7,
   "ground": "district",
-  "time": "L4",
+  "time": "clear-afternoon",
   "tier": 3,
   "layout": {
     "district": "D-FAIR",

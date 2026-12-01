@@ -28,6 +28,7 @@ import { requireClearPoint } from '../../sim/missions/kit/placement';
 import { dist } from '../../core/maths';
 import { l8Of } from './access';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
+import { walkNpc } from '../../sim/npc/walk';
 
 export interface L8ArenaState {
   id: L8BossId;
@@ -610,7 +611,7 @@ export class L8BossArenas {
       this.w.npcs!.civilians.outbreak!.grab(target, e);
       return true;
     }
-    this.w.npcs!.move(e, target.transform, 4.8, b, 0.8, 48000);
+    walkNpc(this.w, e, target.transform, 4.8, b, 0.8, 48000, undefined, { routed: true });
     return true;
   }
   /** Intent runs in the normal infected phase; static sweeps and Damage remain authoritative. */
@@ -1907,14 +1908,8 @@ export class L8BossArenas {
     this.walk(e, dist(e.transform, def.centre) > def.radius ? def.centre : target, speed);
   }
   private walk(e: EntitySnapshot, at: { x: number; z: number }, speed: number): void {
-    this.w.npcs!.move(
-      e,
-      at,
-      speed,
-      e.infected!,
-      0.2,
-      ['elephant', 'gorilla'].includes(e.infected!.arenaBoss!.arena) && e.infected!.arenaBoss!.engaged ? 48000 : 1600,
-    );
+    const budget = ['elephant', 'gorilla'].includes(e.infected!.arenaBoss!.arena) && e.infected!.arenaBoss!.engaged ? 48000 : 1600;
+    walkNpc(this.w, e, at, speed, e.infected!, 0.2, budget, undefined, { routed: true });
   }
   private announce(text: string): void {
     this.mission.state.subtitle = { id: 'L8.arena', text, until: this.w.tick + 300 };

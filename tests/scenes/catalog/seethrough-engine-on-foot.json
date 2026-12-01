@@ -3,7 +3,7 @@
  "note": "vqa-3 P1 (L2 doors): the courier on foot behind a parked fire engine. The hull is never cut (no hard-edged disc, cut pixels inside her disc 0); she reads through the foreground slice and gold contour instead (courier visible share). A sedan beside her stays whole.",
  "ground": "asphalt",
  "size": 60,
- "time": "L2",
+ "time": "midday",
  "dof": false,
  "actors": [{ "id": "courier", "kind": "courier", "at": [0, 0], "state": "idle" }],
  "vehicles": [

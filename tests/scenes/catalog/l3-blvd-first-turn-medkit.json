@@ -2,7 +2,7 @@
   "name": "l3-blvd-first-turn-medkit",
   "note": "The existing first Boulevard-turn recovery pack is on the actual cross-street walking line. Inspect the red pack, walk-over collection, grounded turn and visibility at both game-camera zooms; production pickup amounts are checked by L3-follow.",
   "ground": "district",
-  "time": "L3",
+  "time": "smoky-afternoon",
   "tier": 2,
   "layout": {
     "level": "L3",

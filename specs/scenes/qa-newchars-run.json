@@ -2,7 +2,7 @@
   "name": "qa-newchars-run",
   "ground": "sidewalk",
   "size": 30,
-  "time": "L1",
+  "time": "morning",
   "actors": [
     {
       "id": "p0",

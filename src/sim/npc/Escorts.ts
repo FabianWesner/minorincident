@@ -6,6 +6,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';
 import { combatHeightReachable } from '../combat/height';
 import { dHypot } from '../../core/deterministicMath';
+import { npcStep } from './walk';
 /** Hero followers share E07 pathing. Only these entities use the 20s downed/revive lifecycle. */
 export class Escorts {
   private readonly target = { x: 0, z: 0 };
@@ -101,12 +102,12 @@ export class Escorts {
         // Cover is the nearest collision-safe point on a wall's far side, reachable by the shared grid.
         if (!c.cover) this.findCover(e, c, threat);
         c.state = 'cover';
-        if (c.cover) this.world.npcs!.move(e, c.cover, 5, c, 0.2);
+        if (c.cover) this.world.followers.move(e, c.cover, 5, c, 0.2);
         else {
           const dx = e.transform.x - threat.transform.x,
             dz = e.transform.z - threat.transform.z,
             d = dHypot(dx, dz) || 1;
-          this.world.npcs!.moveStep(e, (dx / d) * 0.06, (dz / d) * 0.06);
+          npcStep(this.world, e, (dx / d) * 0.06, (dz / d) * 0.06);
         }
         // Children are knocked down, never infected/bitten or recorded as infected attack targets.
         if (
@@ -134,7 +135,7 @@ export class Escorts {
       } else {
         c.cover = null;
         c.state = c.order;
-        if (c.order === 'follow' && (!stopped || distance > 5)) this.world.npcs!.move(e, player.transform, 5.5, c, 2.5);
+        if (c.order === 'follow' && (!stopped || distance > 5)) this.world.followers.move(e, player.transform, 5.5, c, 2.5);
       }
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
     }

@@ -303,5 +303,65 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
 - A* expansions (all searches, 240 s complete bot, HIGH): L4 40.4 M (70 k slices, p95 3000) → 17.1 M (43 k, p95 500);
   L8 20.7 M → 27.2 M (immediate NPC solves 12.8 M → 18.5 M: the ally/arena/follower solves in a different fight).
 
+## Wave 3 F5 outcome (lane C, one follower walk, 2026-12-01)
+- One follower walk: `world.followers.move(e, target, speed, route, stop, budget, nav)` (src/sim/followers/Followers.ts)
+  replaces the `Npcs.move` facade for every follower caller (Allies, Companion, Escorts, defence, survivors, Pickups,
+  L1/L2/L6/L7/L8/L9 followers). Goal selection runs in one place, `followerGoal` (src/sim/followers/goal.ts): corpse
+  approach, companion contact yield, squad catch-up headroom, resting reaction delay, walking sway, field-fire detour;
+  `followerRoute` picks the route policy (corner routing, far flow field, post clearance, companion trail). Civilians,
+  morning routines, outbreak flight and the L8 arena animals walk through `walkNpc`/`npcStep` (src/sim/npc/walk.ts, the
+  steering call and the body motor). Deleted from Npcs: move, followerGoal, planYield, reacting, sway, navigationFor,
+  moveStep. Neutral step: fingerprint 60/60 identical.
+- Tracking modes as data: `followers.tracking` is `{ companion, brisk, calm }` of `TrackingResponse`
+  ('own' | 'shared' | 'brisk' | 'temperament' | 'leader-moving') instead of the policy enum (L5/L6/L7/L8 rules), 24/24
+  identical. Deleted unread rules `followers.companionFlowWaypoint`, `corpsePathSearch`, `sweptEscapeStep`.
+- Behaviour change: one corpse approach for every following survivor (was L5-only `followers.corpseDetour`, deleted, and
+  the L7 Encounters `approaches` map with its 30-still-tick trigger, deleted). The detour route ends with the goal it was
+  planned for and is replanned once the slot moved 1.5 m (without that, stale legs held the L6 column: L6 complete
+  missed 240 s). `rules.followers.flowBeyondM` (30 m, was a literal) is the far-flow distance.
+- Tried and reverted: folding the L7 far-follower 8 m probe / 7-cell flowNext walk / pocket walk onto
+  `Followers.move` (flow field first + Unstick). It made L7 complete faster (160 s) but failed the guard
+  tests/helpers/l7Uat.ts checkCorpseCatchup (a packed follower beyond a corpse-closed alley stays 22 m away after 15 s,
+  < 18 m required). The L7 probe stays in LevelSevenEncounters (open, see below).
+- Not done (open for F6): the level follower goal code still lives in level packages and computes its own slots/pace
+  (L6 `follower` column + catch-up ramp, L7 `formationGoal` trail + yieldToCourier + stepAwayFromBiter + far probe,
+  L8 `follower`), Companion's follow band/lead/shoulder, Allies regroup and the survivor formation in followers/survivor.ts;
+  `FollowPlan`/`Formation` types are still unused; no LevelFollowerHooks.plan yet. Paired fields
+  `followers.missionSpeedClamp` and `squad.routesSquad` no longer exist (merged earlier).
+- Measured (complete bot, HIGH, seed 1, long budget; F4b → F5): L1 115 s / 0 (same); L2 155 s / 0; L3 294 s / 4 (same);
+  L4 319 s / 6 (same); L5 244 s / 0 → 239 s / 0; L6 210 s / 0; L7 301 s / 3 → 222 s / 2; L8 385 s / 0 (same); L9 178 s / 0;
+  L10 1192 s / 2 (same). 240 s fingerprint budget: L5 complete and L7 complete end `complete` again (F4b: tick-budget);
+  L7 retry ends at tick-budget (F4b: complete); L3/L4/L8/L10 unchanged (tick-budget).
+- Baseline re-recorded on the Mac (tiers equal on all cases; L7 cases from the final code, other levels unchanged by the
+  L7 revert).
+
 ## Lane AD + AD2 outcome (N10, 2026-12-01)
 Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/vehicle/move data via infectedTraits/actionTraits/vehicleTraits); lint rule catalogIds/no-id-branch ratchet 2. Open: Interactables 'device.l10-roadblock' reach (→ block() option set by L10, F7 lane), route.ts 'infected.alpha' breach (closed by F4b: `infectedTraits(...)?.alpha`, ratchet 1), Damage substring/prefix id matches, Barricades.dps gorilla factor (latent, only runner calls it).
+
+## Lane X3 outcome (review round 2 N7/N9 leftovers, 2026-12-01)
+`level/no-level-identity` 13 → 0 and `catalogIds/no-id-branch` 1 → 0; both rules are errors now (baseline entries removed).
+- Music: the stem tempos (`data/audioCues.musicLevels`) are `LevelMusic.stems.bpm` in each L1–L6 `views/audio.ts`;
+  `installLevelAudio` registers the stem cues (`stemCues(level, bpm)`, bank `music-LN`); `stemBank` lives in
+  src/audio/levelAudio.ts and MusicDirector reads the tempo from the level's score (default 120). `stemLevels` deleted.
+- Lighting presets L1–L6 are named after their mood: morning, midday, smoky-afternoon, clear-afternoon, sunset,
+  city-night (src/data/timeOfDay.ts). Former names resolve through `currentTimeOfDay` (Save.migrate for saved mission
+  states in a resume record, Scene Lab spec `time`, `Lighting.set` for test probes). 531 Scene Lab specs under specs/,
+  tests/ and tools/ rewritten; docs/reports specs keep the old names (they still resolve).
+- D-CURE flood-tower retune: `DistrictGameplay.retuneLight` in src/content/districts/D-CURE.ts (Scene Lab sandboxes of the
+  district keep it), read by src/data/placedLights.ts.
+- L10 roadblock reach along its face: `Interactables.block(id, wall, { faceReach: true })`, set by the L10 package on spawn
+  and on restore (checkpoint and cold resume; save-progression asserts the reach after a cold resume).
+- Already gone before X3: duplicate level titles (GameUI and LevelTransition both read `LevelPackage.title`), the
+  'defend.convoy' branch and Traffic.convoy.
+- Fingerprint: the rename changes `mission.timeOfDay` in L6 complete (set at the subway exit), so base.json is re-recorded;
+  compare with the name mapped back: 60/60 identical, strict full (4 local groups). Re-recorded on the Mac: 58/60 cases
+  identical to the old base, only the last row (tick 12000) of L6 high/low complete differs.
+- Left (not counted by the rule): AudioService loads the `'music-L6'` bank by name for a Mega-pursuit sandbox; `defaultScoreLevel = 'L1'`.
+
+## P3 re-measure list (collected 2026-12-02)
+- Complete bot: L3 4 deaths / tick-budget (since F4b), L7 retry tick-budget at 240 s (since F5).
+- L5 G-13 follower pace (survivor 12 seeds 2/3: 0.94/0.905; survivor 28 already failed) and L5-05 bounded reach 1/3 seeds.
+- L2-13 panic propagation (controlled fixture: runners 26 and 28 have no reacting neighbours) — fresh FAIL on F5 (outbreak flight/activity now walkNpc).
+- L1-06/L1-08 bounded-path share 80 % (since wave 1/2), L4-07 first attack (11.5 s after F4b).
+- L4 outside-wire: real stall of a crawler between a solid large corpse and the convoy bus (lane VR diagnosis) → lane ST.
+- vehicle-contact ram fixture: fixed by VR (drive start frame 40; jitter fix 450611eb changed runner speeds).

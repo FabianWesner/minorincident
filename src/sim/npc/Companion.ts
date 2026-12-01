@@ -241,7 +241,7 @@ export class Companion {
       nearest = distance;
     }
     if (!best) return false;
-    w.npcs!.move(e, best, 3, e.companion!, 0.1);
+    w.followers.move(e, best, 3, e.companion!, 0.1);
     return true;
   }
   /** Where the courier actually walked (0.5 m spacing, last ~400 m). Only read when grid routing fails. */
@@ -313,7 +313,7 @@ export class Companion {
     if (!this.safe && c.state !== 'hide' && this.world.tick >= c.hurtAt) this.contactHurt(e, c);
     if (c.state === 'hide') {
       // Hiding follows at the player's heels without collision; recovery uses sim time.
-      this.world.npcs!.move(e, player.transform, 9, c, 1.5);
+      this.world.followers.move(e, player.transform, 9, c, 1.5);
       if (this.world.tick >= c.until) {
         // Hidden travel has no collision history. Recovery starts a new
         // contact transaction at the current pose, never at the pre-hide one.
@@ -327,7 +327,7 @@ export class Companion {
     // rejected route crosses its body; ordinary follow hysteresis may supply no move at all.
     const rules = this.world.rules.companion;
     if (rules.contactYield && ((c.contactRejected ?? 0) >= companionYieldTicks(this.world) || c.contactYield)) {
-      this.world.npcs!.move(e, player.transform, 4.5, c, 2);
+      this.world.followers.move(e, player.transform, 4.5, c, 2);
       if (c.contactYield) {
         c.following = true;
         return;
@@ -379,7 +379,15 @@ export class Companion {
       // the level when its own route search failed (seed 1 low: parked at (15, -1.3), 22 m from the courier at the pond gate).
       // Cause: the 0.65 m infected bake closes the pond-side doors the 0.35 m dog walks through (no route at all from there).
       // Far from the spot it routes on the survivors' 0.4 m follower grid, like separated followers.
-      this.world.npcs!.move(e, arenaWait, 6, c, 0.3, 16000, away > 10 ? this.world.hooks.companion?.lookoutNav?.(this.world) : undefined);
+      this.world.followers.move(
+        e,
+        arenaWait,
+        6,
+        c,
+        0.3,
+        16000,
+        away > 10 ? this.world.hooks.companion?.lookoutNav?.(this.world) : undefined,
+      );
     } else {
       if (c.velocity) c.velocity.x = c.velocity.z = 0;
       // A quiet lookout: hold at the fence and keep its attention on the
@@ -438,7 +446,7 @@ export class Companion {
     }
     c.state = pickup ? 'fetch' : 'follow';
     if (pickup) {
-      this.world.npcs!.move(e, pickup.transform, 9, c, 0.15);
+      this.world.followers.move(e, pickup.transform, 9, c, 0.15);
       if (dHypot(e.transform.x - pickup.transform.x, e.transform.z - pickup.transform.z) < 0.4) {
         Object.assign(pickup.transform, { x: player.transform.x, z: player.transform.z });
         this.world.spatial.set(pickup.id, pickup.transform.x, pickup.transform.z);
@@ -582,9 +590,9 @@ export class Companion {
       );
       if (calm && distance < 4 && (this.world.tick + e.id * 37) % 200 < 40) {
         if (c.velocity) c.velocity.x = c.velocity.z = 0;
-      } else this.world.npcs!.move(e, escort, playerSpeed * 1.2, c, 0, budget);
+      } else this.world.followers.move(e, escort, playerSpeed * 1.2, c, 0, budget);
     } else
-      this.world.npcs!.move(
+      this.world.followers.move(
         e,
         riding ? this.riderSide(player.transform) : this.target,
         riding

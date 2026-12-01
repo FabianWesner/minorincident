@@ -168,6 +168,8 @@ export interface DistrictGameplay {
     fires: { position: PositionRef; radius: number; damagePerSecond: number }[];
     powerOut: string[];
   }[];
+  /** The district's retune of an authored light anchor of a placement without its own `lightAnchor` (src/data/placedLights.ts). */
+  retuneLight?(placement: Placement, anchor: import('../../data/lights').LightAnchor): import('../../data/lights').LightAnchor;
 }
 /** Composition owns world placement/tier/light and gameplay overrides; missions remain in E12. */
 export interface LevelComposition {

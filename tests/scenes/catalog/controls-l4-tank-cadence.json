@@ -2,7 +2,7 @@
   "name": "controls-l4-tank-cadence",
   "note": "Production L4 war after the immediate pickup alarm. The tank has reached its post and aims during cooldown before the first scheduled shell; cadence and ally safety are asserted in the sim regression.",
   "l4Convoy": "tank",
-  "time": "L4",
+  "time": "clear-afternoon",
   "ground": "district",
   "layout": {
     "level": "L4",

@@ -2,7 +2,7 @@
  "name": "qa-l4-plaza-safe",
  "note": "E22 beat 2: the clean Reception Plaza before the turn: town hall, church, apartment blocks and low shops intact and lit, the army reception kit with its queue, the quartermaster table and a courier walking in; soldiers on posts behind the sandbag line, people chatting. Nothing damaged.",
  "ground": "district",
- "time": "L4",
+ "time": "clear-afternoon",
  "tier": 3,
  "layout": { "district": "D-FAIR", "bbox": [[-58, -38], [14, 44]] },
  "clipping": { "ignoreFoliage": true },

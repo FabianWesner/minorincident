@@ -20,7 +20,7 @@ import {
 } from 'three/webgpu';
 import { renderGroup, uniform, mix, vec2, viewportUV, Fn, If, texture, reference, float, pmremTexture } from 'three/tsl';
 import { cameraFraming } from '../data/cameraFraming';
-import { timeOfDay, type TimeOfDay } from '../data/timeOfDay';
+import { currentTimeOfDay, timeOfDay, type TimeOfDay } from '../data/timeOfDay';
 import type { View } from './View';
 import { worldLook } from '../data/worldLook';
 import { LookUniforms } from './LookUniforms';
@@ -284,7 +284,9 @@ export class Lighting {
     }
     this.sun.shadow.needsUpdate = true;
   }
-  set(name: TimeOfDay): void {
+  set(preset: TimeOfDay): void {
+    // Test probes and Scene Lab steps may still pass a former preset name.
+    const name = currentTimeOfDay(preset);
     if (!(name in timeOfDay)) throw new Error(`Unknown time-of-day preset: ${name}`);
     this.promoted = this.shadowLight = null;
     this.shadowFade = 1;

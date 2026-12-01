@@ -3,7 +3,7 @@
   "note": "Actual L2 ride from the restored south-west station through Elm Street and Juniper to Grove Market; contact and driving checks retained.",
   "seed": 1,
   "ground": "district",
-  "time": "L2",
+  "time": "midday",
   "layout": {
     "district": "D-GROVE",
     "level": "L2",

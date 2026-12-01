@@ -2,7 +2,7 @@
   "name": "inf-chase-l2",
   "note": "L2 dressing of D-GROVE (wrecks, debris, street clutter) around the house row where L2 infected froze in fence gaps: two runners chase the courier along the street. Look for: they keep after her past the clutter and never freeze or wander off while she is near.",
   "ground": "district",
-  "time": "L2",
+  "time": "midday",
   "tier": 1,
   "layout": { "district": "D-GROVE", "level": "L2", "bbox": [[-58, -16], [10, 16]] },
   "actors": [

@@ -3,7 +3,7 @@
  "note": "L10 R5 research campus kit (kit.cure-research) turntable: main laboratory, annex, isolation tent, generator and quarantine fence panels, one full turn in 6 s. Look for: low flat-roofed labs (no tower), glazed entry with canopy, ribbon windows, roof plant standing on the roof plane, annex airlock with hazard chevrons and sign, scrubber tank, tent with yellow eave band and guy ropes, generator louvres, fence sheeting and sign, feet on the ground, no flicker, LOD silhouettes that match LOD0.",
  "seed": 10,
  "ground": "asphalt",
- "time": "L1",
+ "time": "morning",
  "size": 140,
  "dof": false,
  "props": [

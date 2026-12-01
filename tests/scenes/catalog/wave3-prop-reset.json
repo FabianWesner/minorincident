@@ -3,7 +3,7 @@
   "note": "E26-AC07 production dumpster, pallet and trash bags now explicitly reset to their authored homes. This game-camera material/grounding companion has no geometry changes; the below-minus-five home reset for all 33 definitions is proved in T-E26-07.",
   "ground": "sidewalk",
   "size": 24,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "props": [
     { "id": "dumpster", "asset": "prop.dumpster", "at": [-4, 0] },

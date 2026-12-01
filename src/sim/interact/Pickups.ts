@@ -89,7 +89,7 @@ export class Pickups {
         survivor.health.current = Math.min(survivor.health.max, survivor.health.current + (p.amount ?? survivor.health.max * 0.5));
         (p.healedIds ??= []).push(survivor.id);
         delete p.reservedFor;
-      } else this.world.npcs!.move(survivor, pack.transform, 3.8, survivor.civilian!, p.radius * 0.75);
+      } else this.world.followers.move(survivor, pack.transform, 3.8, survivor.civilian!, p.radius * 0.75);
       this.world.spatial.set(survivor.id, survivor.transform.x, survivor.transform.z);
       return true;
     }

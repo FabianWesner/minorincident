@@ -2,7 +2,7 @@
   "name": "l4-infected-get-up",
   "seed": 1,
   "ground": "asphalt",
-  "time": "L4",
+  "time": "clear-afternoon",
   "size": 32,
   "dof": false,
   "note": "PO 10-14 recovery regression: three regular infected take real lethal melee hits, lie down for their authored 10\u201320 seconds, then stand, reacquire and attack. Bodies are recoverable, never converted into static corpses for spawn pressure.",

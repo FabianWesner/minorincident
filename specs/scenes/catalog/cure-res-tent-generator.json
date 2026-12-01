@@ -3,7 +3,7 @@
  "note": "L10 R5 isolation tent (prop.cure-iso-tent) with the emergency generator (prop.cure-generator), a reused light tower trailer and a reused evac tent (prop.tent) at the real game camera. Run with --matrix. Look for: tent airlock door, yellow eave band, clear panels, guy ropes and stakes, generator louvres, panel and exhaust, feet on the ground, sunk or floating parts, flicker, missing parts at the low tier (LOD2).",
  "seed": 10,
  "ground": "asphalt",
- "time": "L1",
+ "time": "morning",
  "size": 70,
  "dof": false,
  "props": [
