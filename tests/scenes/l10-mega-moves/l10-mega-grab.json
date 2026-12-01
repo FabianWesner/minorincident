@@ -4,7 +4,7 @@
   "seed": 10,
   "ground": "asphalt",
   "size": 50,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "megaAlpha": {
     "id": "mega",

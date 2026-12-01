@@ -2,7 +2,7 @@
   "name": "l4-finale-lakeshore",
   "note": "PO #17: existing stragglers travel on foot from Plaza Way through the Lakeshore junction toward the side-street beat. The courier can pass on either sidewalk and continue along the open road.",
   "ground": "district",
-  "time": "L4",
+  "time": "clear-afternoon",
   "tier": 3,
   "layout": {
     "level": "L4",

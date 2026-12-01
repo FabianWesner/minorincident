@@ -4,7 +4,7 @@
   "seed": 4,
   "ground": "asphalt",
   "size": 35,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "actors": [
     { "id": "courier", "kind": "courier", "at": [0, 0], "loadout": [["weapon.bat", "weapon.fists"], ["weapon.army-mg", "weapon.handgun"]], "look": { "gearTier": 2, "model": "female" } },

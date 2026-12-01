@@ -3,7 +3,7 @@
   "note": "Driven APC beside two sedans, plus a low sedan toward the camera whose roof is below the camera-to-APC rays. All three must stay opaque at every tier/zoom.",
   "ground": "asphalt",
   "size": 60,
-  "time": "L3",
+  "time": "smoky-afternoon",
   "dof": false,
   "vehicles": [
     {

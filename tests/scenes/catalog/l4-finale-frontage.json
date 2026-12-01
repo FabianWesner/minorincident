@@ -2,7 +2,7 @@
   "name": "l4-finale-frontage",
   "note": "PO #17b: game camera walks past the existing apartment moved into the former hardware lot, keeping both shopfronts, the apartment footprint and the Lakeshore sidewalk clear.",
   "ground": "district",
-  "time": "L4",
+  "time": "clear-afternoon",
   "tier": 3,
   "layout": {
     "level": "L4",

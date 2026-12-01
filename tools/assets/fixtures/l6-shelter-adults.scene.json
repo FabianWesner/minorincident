@@ -3,7 +3,7 @@
   "seed": 6,
   "ground": "sidewalk",
   "size": 24,
-  "time": "L2",
+  "time": "midday",
   "props": [
     {
       "id": "adult-0",

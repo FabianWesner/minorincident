@@ -305,3 +305,23 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
 
 ## Lane AD + AD2 outcome (N10, 2026-12-01)
 Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/vehicle/move data via infectedTraits/actionTraits/vehicleTraits); lint rule catalogIds/no-id-branch ratchet 2. Open: Interactables 'device.l10-roadblock' reach (→ block() option set by L10, F7 lane), route.ts 'infected.alpha' breach (closed by F4b: `infectedTraits(...)?.alpha`, ratchet 1), Damage substring/prefix id matches, Barricades.dps gorilla factor (latent, only runner calls it).
+
+## Lane X3 outcome (review round 2 N7/N9 leftovers, 2026-12-01)
+`level/no-level-identity` 13 → 0 and `catalogIds/no-id-branch` 1 → 0; both rules are errors now (baseline entries removed).
+- Music: the stem tempos (`data/audioCues.musicLevels`) are `LevelMusic.stems.bpm` in each L1–L6 `views/audio.ts`;
+  `installLevelAudio` registers the stem cues (`stemCues(level, bpm)`, bank `music-LN`); `stemBank` lives in
+  src/audio/levelAudio.ts and MusicDirector reads the tempo from the level's score (default 120). `stemLevels` deleted.
+- Lighting presets L1–L6 are named after their mood: morning, midday, smoky-afternoon, clear-afternoon, sunset,
+  city-night (src/data/timeOfDay.ts). Former names resolve through `currentTimeOfDay` (Save.migrate for saved mission
+  states in a resume record, Scene Lab spec `time`, `Lighting.set` for test probes). 531 Scene Lab specs under specs/,
+  tests/ and tools/ rewritten; docs/reports specs keep the old names (they still resolve).
+- D-CURE flood-tower retune: `DistrictGameplay.retuneLight` in src/content/districts/D-CURE.ts (Scene Lab sandboxes of the
+  district keep it), read by src/data/placedLights.ts.
+- L10 roadblock reach along its face: `Interactables.block(id, wall, { faceReach: true })`, set by the L10 package on spawn
+  and on restore (checkpoint and cold resume; save-progression asserts the reach after a cold resume).
+- Already gone before X3: duplicate level titles (GameUI and LevelTransition both read `LevelPackage.title`), the
+  'defend.convoy' branch and Traffic.convoy.
+- Fingerprint: the rename changes `mission.timeOfDay` in L6 complete (set at the subway exit), so base.json is re-recorded;
+  compare with the name mapped back: 60/60 identical, strict full (4 local groups). Re-recorded on the Mac: 58/60 cases
+  identical to the old base, only the last row (tick 12000) of L6 high/low complete differs.
+- Left (not counted by the rule): AudioService loads the `'music-L6'` bank by name for a Mega-pursuit sandbox; `defaultScoreLevel = 'L1'`.

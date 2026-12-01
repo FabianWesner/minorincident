@@ -2153,7 +2153,7 @@ test('materials: palette program keys match Three through weather and node chang
     lighting.setHeroLight(headlamp, focus, 0);
     expect(lighting.spot.target.position.x).toBe(focus.x + 6);
     expect(lighting.spot.shadow.intensity).toBe(0);
-    lighting.set('L6');
+    lighting.set('city-night');
     lighting.setHeroLight(moving, focus, 0);
     expect(lighting.spot.shadow.intensity).toBe(1);
     const field = new LightField();

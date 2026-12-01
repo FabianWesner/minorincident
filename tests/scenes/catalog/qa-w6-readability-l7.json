@@ -2,7 +2,7 @@
   "name": "qa-w6-readability-l7",
   "note": "Game camera courier colour/face and corgi outside practical pools. Review red hair, teal/yellow outfit and face at every zoom/tier/backend; tests/visual/l7-night.spec.ts gates contrast >=3 and clipped courier pixels <=3%.",
   "seed": 1,
-  "time": "L6",
+  "time": "city-night",
   "dof": false,
   "actors": [
     {

@@ -2,7 +2,7 @@
  "name": "l2-grid-r1c1",
  "note": "L2 layout sweep cell r1 c1: shipped L2 dressing and placement rules, static mesh clipping gate.",
  "ground": "district",
- "time": "L2",
+ "time": "midday",
  "tier": 1,
  "layout": {
   "level": "L2",

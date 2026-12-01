@@ -4,7 +4,7 @@
   "seed": 1,
   "ground": "asphalt",
   "size": 30,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "actors": [
     {

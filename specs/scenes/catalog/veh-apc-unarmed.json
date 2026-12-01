@@ -4,7 +4,7 @@
  "seed": 8,
  "ground": "asphalt",
  "size": 40,
- "time": "L4",
+ "time": "clear-afternoon",
  "props": [
   { "id": "apc-unarmed", "asset": "veh.military-apc", "decay": "unarmed", "at": [-4.2, 0], "yaw": 0 },
   { "id": "apc-armed", "asset": "veh.military-apc", "at": [4.2, 0], "yaw": 0 }

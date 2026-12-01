@@ -187,7 +187,7 @@ try {
                 seed: 1,
                 ground: 'asphalt',
                 size: 100,
-                time: item === 'canopy-l8' ? 'zoo-night' : item === 'mailbox-l1' ? 'L1' : 'L4',
+                time: item === 'canopy-l8' ? 'zoo-night' : item === 'mailbox-l1' ? 'morning' : 'clear-afternoon',
                 actors: [{ id: 'courier', kind: 'courier', at: [35, 30], look: { model: 'female' } }],
                 camera: { mode: 'game', target: 'courier', zoom: 0.5 },
                 expect: { consoleErrors: 0, courierVisibleShareMin: 0.85 },

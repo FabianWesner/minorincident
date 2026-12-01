@@ -1,7 +1,7 @@
 {
   "name": "l5-po-metro-ingress",
   "note": "L5 ending regression: all five humans pass the standing corgi on the Metro stairs; production survivor-5 checkpoint and ingress controller.",
-  "ground": "district", "time": "L5", "tier": 5, "size": 220,
+  "ground": "district", "time": "sunset", "tier": 5, "size": 220,
   "layout": { "level": "L5", "district": "D-FAIR" },
   "l5Aftermath": { "found": ["rosa", "sam", "mia", "okafor", "dale"], "metroIngress": true },
   "actors": [

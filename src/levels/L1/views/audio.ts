@@ -50,6 +50,7 @@ export const levelOneAudio: LevelAudio = {
   // The calm morning streams Jazz Brunch; the shared rock recording plays through combat only here.
   music: {
     streams: { calm: 'calm-L1', tension: 'tension-L1', combat: 'combat' },
+    stems: { bpm: 120 },
     beat: mission => {
       const beat = mission.steps.firestation?.status === 'completed' ? 'safe' : (mission.l1?.phase ?? 'safe');
       return { beat, minimum: beats[beat] ?? 0 };

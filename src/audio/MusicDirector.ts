@@ -1,4 +1,5 @@
-import { musicLevels, type musicLayers } from '../data/audioCues';
+import type { musicLayers } from '../data/audioCues';
+import { levelMusic } from './levelAudio';
 type Layer = (typeof musicLayers)[number];
 export type MusicState = 'calm' | 'tension' | 'combat' | 'aftermath';
 export interface MusicIntensity {
@@ -40,7 +41,7 @@ export class MusicDirector {
     readonly level: string,
     readonly epoch = 0,
   ) {
-    this.bar = 240 / (musicLevels[level as keyof typeof musicLevels] ?? 120);
+    this.bar = 240 / (levelMusic(level)?.stems?.bpm ?? 120);
   }
   update(time: number, input: MusicIntensity): void {
     if (input.danger !== undefined || input.minimum !== undefined) {

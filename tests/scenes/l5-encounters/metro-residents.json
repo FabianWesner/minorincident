@@ -2,7 +2,7 @@
   "name": "l5-metro-residents",
   "note": "L5-E1 real metro stair supports, 24 station residents, five followers crossing the shutter; game camera. Inspect foot height, facing, crowd overlap and visible shutter closure.",
   "ground": "district",
-  "time": "L5",
+  "time": "sunset",
   "tier": 5,
   "layout": {
     "level": "L5",

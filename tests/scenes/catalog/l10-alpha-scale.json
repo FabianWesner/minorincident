@@ -3,7 +3,7 @@
   "note": "Live regular Alpha and the one MegaPursuit actor use the existing Alpha brain, world-space bars and the same nominal body height (PO10-15). Distinguish the armoured/scarred Mega by silhouette/materials and its visibly larger health bar. No second combat system. Compare high/low at game camera zooms1 and0.5.",
   "seed": 32,
   "ground": "asphalt",
-  "time": "L4",
+  "time": "clear-afternoon",
   "size": 64,
   "dof": false,
   "actors": [

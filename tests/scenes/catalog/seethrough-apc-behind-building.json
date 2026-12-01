@@ -3,7 +3,7 @@
   "note": "Positive control: building between camera and the driven APC must reveal the hull; adjacent sedans retain their solid bodies.",
   "ground": "asphalt",
   "size": 60,
-  "time": "L3",
+  "time": "smoky-afternoon",
   "dof": false,
   "vehicles": [
     {

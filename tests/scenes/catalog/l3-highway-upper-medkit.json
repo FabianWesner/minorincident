@@ -2,7 +2,7 @@
   "name": "l3-highway-upper-medkit",
   "note": "The existing upper-deck pack lies on the narrow walking line at the start of the deck. Production walk-over test verifies +40 HP.",
   "ground": "district",
-  "time": "L3",
+  "time": "smoky-afternoon",
   "tier": 2,
   "layout": {
     "level": "L3",

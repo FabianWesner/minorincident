@@ -3,7 +3,7 @@
  "note": "L10 R2 residential fringe kit (kit.cure-residential) turntable: duplex, security post and garden walls beside the existing house-a and hedge, one full turn in 6 s. Look for: low two-storey massing (no tower), brick walls with a real roof overhang and brick gable infill, readable windows, porch canopies, the security canopy with booth and beacons, the walls' pillars and rails, feet on the ground, no flat panels, no flicker on roof edges, LOD swaps that change the silhouette.",
  "seed": 10,
  "ground": "asphalt",
- "time": "L1",
+ "time": "morning",
  "size": 90,
  "dof": false,
  "props": [

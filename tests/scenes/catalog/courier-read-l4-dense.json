@@ -2,7 +2,7 @@
   "name": "courier-read-l4-dense",
   "seed": 1,
   "infectedCap": 160,
-  "time": "L4",
+  "time": "clear-afternoon",
   "ground": "district",
   "hud": true,
   "layout": {

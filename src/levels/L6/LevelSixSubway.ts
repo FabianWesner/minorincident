@@ -1276,7 +1276,7 @@ export class LevelSixSubway {
     if (s.phase === 'exit' && p.x >= 263) {
       if (!s.exitAt) {
         s.exitAt = t;
-        this.mission.state.timeOfDay = 'L6';
+        this.mission.state.timeOfDay = 'city-night';
         w.events.emit({ type: 'l6.exit', tick: t });
       }
       const streetClear = s.survivors.filter(r => r.status === 'out').every(r => w.entities.get(r.id)!.transform.x >= 266);
@@ -1310,7 +1310,7 @@ export class LevelSixSubway {
     if (id === 'exit') {
       this.s.phase = 'done';
       this.s.gateAt = this.w.tick;
-      this.mission.state.timeOfDay = 'L6';
+      this.mission.state.timeOfDay = 'city-night';
     }
   }
   advance(): boolean {

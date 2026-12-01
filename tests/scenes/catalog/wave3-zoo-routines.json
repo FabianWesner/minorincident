@@ -4,7 +4,7 @@
   "seed": 8,
   "ground": "sidewalk",
   "size": 24,
-  "time": "L4",
+  "time": "clear-afternoon",
   "actors": [
     {
       "id": "visitor-a",

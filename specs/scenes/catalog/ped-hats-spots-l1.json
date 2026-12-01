@@ -2,7 +2,7 @@
  "name": "ped-hats-spots-l1",
  "note": "PO P1-108 L1 spot (-63.05, 5.27): spectacled civilians in sun/bucket hats at game zoom 1; round brims, eyes and frames visible under the hat.",
  "ground": "district",
- "time": "L1",
+ "time": "morning",
  "layout": { "district": "D-GROVE", "bbox": [[-78, -8], [-48, 18]] },
  "actors": [
   { "id": "a", "kind": "pedestrian", "at": [-63.05, 5.27], "yaw": 200, "look": { "model": "npc.civilian-woman-b", "accessories": ["acc.hat-sun-hat"] }, "state": "idle" },

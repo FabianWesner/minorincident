@@ -2,7 +2,7 @@
  "name": "qa-l5-pair-kessler-lane-l4",
  "note": "E23 recognition (AC18): Kessler Lane in L4 (clean, intact), the pair camera pair-kessler-lane; compare with qa-l5-pair-kessler-lane-l5.",
  "ground": "district",
- "time": "L4",
+ "time": "clear-afternoon",
  "tier": 0,
  "layout": {
   "level": "L4",

@@ -2,7 +2,7 @@
  "name": "qa-l5-emergence",
  "note": "E23 beat 1: the courier steps out of Kessler's cellar door onto Kessler Lane hours later, at sunset: the burned hardware store, the wrecked cars, rubble, broken glass, fires and smoke; no soldiers, no crowd. Silent, red and orange, power out.",
  "ground": "district",
- "time": "L5",
+ "time": "sunset",
  "tier": 5,
  "layout": { "level": "L5", "district": "D-FAIR", "bbox": [[20, 0], [86, 56]] },
  "clipping": { "ignoreFoliage": true },

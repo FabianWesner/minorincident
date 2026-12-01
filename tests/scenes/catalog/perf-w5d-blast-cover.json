@@ -3,7 +3,7 @@
   "seed": 7,
   "ground": "asphalt",
   "size": 40,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "camera": { "mode": "game", "target": [0, 0], "zoom": 1 },
   "frames": 120,

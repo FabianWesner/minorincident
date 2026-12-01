@@ -3,7 +3,7 @@
  "note": "PO #41 (small-fixes-w8) with the merge-batch13d fix: the first reception tent stands against the west pallet run so the 0.7 m dead-end alley down to the light tower is closed. Game camera at close zoom on the corner; the tent must read as sitting against the pallets, with no courier-wide slot between them.",
  "seed": 1,
  "ground": "district",
- "time": "L4",
+ "time": "clear-afternoon",
  "layout": {
   "level": "L4",
   "district": "D-FAIR",

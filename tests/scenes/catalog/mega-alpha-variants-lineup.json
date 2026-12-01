@@ -3,7 +3,7 @@
   "note": "PO #23 (10-19): the Mega Alpha looks (shipped dark-red Mega, cold-blue ashen Mega with side horns, burnt-orange ember Mega with jaw tusks) beside a regular Alpha and the courier, static rest pose, game camera. Same height and footprint as the Alpha (PO 10-15); look for different palette and head hardware, glowing eyes, no floating spikes. Run with --matrix to see high/low at zoom 1 and 0.5.",
   "seed": 10,
   "ground": "asphalt",
-  "time": "L4",
+  "time": "clear-afternoon",
   "size": 60,
   "dof": false,
   "props": [

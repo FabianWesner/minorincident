@@ -340,8 +340,8 @@ export default tseslint.config(
     ],
     ignores: ['src/sim/missions/level.ts'],
     plugins: { level: levelIds },
-    // Ratchet (tools/qa/lint-baseline.json).
-    rules: { 'level/no-level-id-literal': 'warn', 'level/no-level-identity': 'warn', 'level/no-mission-state-literal': 'warn' },
+    // Ratchet (tools/qa/lint-baseline.json); no-level-identity reached 0 and is an error.
+    rules: { 'level/no-level-id-literal': 'warn', 'level/no-level-identity': 'error', 'level/no-mission-state-literal': 'warn' },
   },
   {
     // Ratchet (tools/qa/lint-baseline.json): package-to-package imports.
@@ -360,10 +360,10 @@ export default tseslint.config(
     },
   },
   {
-    // Ratchet (tools/qa/lint-baseline.json): no behaviour branches on catalog ids in the simulation.
+    // No behaviour branches on catalog ids in the simulation (reached 0 from the ratchet; an error now).
     files: ['src/sim/**/*.ts'],
     plugins: { catalogIds },
-    rules: { 'catalogIds/no-id-branch': 'warn' },
+    rules: { 'catalogIds/no-id-branch': 'error' },
   },
   {
     // Everything that feeds the simulation (and the bots that drive the fingerprint) is platform-identical.

@@ -3,7 +3,7 @@
  "note": "L10 R5 quarantine annex (bld.cure-lab-annex) airlock side and the isolation tent (prop.cure-iso-tent) at the real game camera. Run with --matrix. Look for: airlock vestibule with yellow roof, chevron band over the double door, biohazard sign, scrubber tank and stacks behind, tent airlock door, eave band and guy ropes, sunk or floating parts, flicker, missing parts at the low tier (LOD2).",
  "seed": 10,
  "ground": "asphalt",
- "time": "L1",
+ "time": "morning",
  "size": 70,
  "dof": false,
  "props": [

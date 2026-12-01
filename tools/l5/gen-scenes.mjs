@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 
 const out = (name, spec) => writeFileSync(`specs/scenes/${name}.json`, JSON.stringify({ name, ...spec }, null, 1) + '\n');
-const L5 = { ground: 'district', time: 'L5', tier: 5, clipping: { ignoreFoliage: true } };
+const L5 = { ground: 'district', time: 'sunset', tier: 5, clipping: { ignoreFoliage: true } };
 const crop = (level, [x, z], r) => ({
   level,
   district: 'D-FAIR',
@@ -24,7 +24,7 @@ for (const [key, p] of Object.entries(pairs)) {
   out(`qa-l5-pair-${key}-l4`, {
     note: `E23 recognition (AC18): ${p.note} in L4 (clean, intact), the pair camera pair-${key}; compare with qa-l5-pair-${key}-l5.`,
     ground: 'district',
-    time: 'L4',
+    time: 'clear-afternoon',
     tier: 0,
     layout: crop('L4', p.at, p.r),
     clipping: { ignoreFoliage: true },

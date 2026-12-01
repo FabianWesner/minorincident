@@ -26,7 +26,7 @@ try {
   await session.open();
   await session.load({
     ground: 'district',
-    time: 'L2',
+    time: 'midday',
     tier: 1,
     layout: {
       district: 'D-GROVE',

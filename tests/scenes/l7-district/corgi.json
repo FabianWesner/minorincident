@@ -3,7 +3,7 @@
   "note": "L7 shared rigid-part batching: courier and corgi move west on the elevated apron; review preserved colour/pivots, foot support, facing, clipping and readable shadows.",
   "seed": 29,
   "tier": 6,
-  "time": "L6",
+  "time": "city-night",
   "ground": "district",
   "dof": false,
   "layout": {

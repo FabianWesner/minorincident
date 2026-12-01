@@ -3,7 +3,7 @@
   "note": "PO #32: a heavy hit leaves tiny brief droplets and long-lived supported ground splats, with no vertical red capsules.",
   "seed": 1,
   "ground": "asphalt",
-  "time": "L5",
+  "time": "sunset",
   "dof": false,
   "size": 35,
   "actors": [

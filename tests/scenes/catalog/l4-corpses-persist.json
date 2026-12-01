@@ -2,7 +2,7 @@
   "name": "l4-corpses-persist",
   "seed": 1,
   "ground": "asphalt",
-  "time": "L4",
+  "time": "clear-afternoon",
   "size": 32,
   "dof": false,
   "note": "PO 10-14: ten permanent corpses stay drawn through two minutes; world persistence is separately asserted throughout the production L4 war. No time or count-based corpse deletion.",

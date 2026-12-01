@@ -4,7 +4,7 @@
  "seed": 8,
  "ground": "sidewalk",
  "size": 24,
- "time": "L4",
+ "time": "clear-afternoon",
  "actors": [
   { "id": "visitor-a", "kind": "pedestrian", "at": [-5, 0], "yaw": 0, "look": { "model": "npc.civilian-man-a", "tint": "#3178ac", "accessories": [], "handProp": "coffee" }, "state": "idle" },
   { "id": "visitor-b", "kind": "pedestrian", "at": [-5, 2], "yaw": 0, "look": { "model": "npc.civilian-woman-b", "tint": "#e5d9b9", "accessories": ["glasses"], "handProp": "phone" }, "state": "idle" },

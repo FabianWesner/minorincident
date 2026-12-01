@@ -3,7 +3,7 @@
   "note": "Authored plaza pair camera, production collision-safe horde positions and persistent W6 fires; inspect before/after rocket impulse, foot support and smoke readability.",
   "seed": 29,
   "tier": 6,
-  "time": "L6",
+  "time": "city-night",
   "ground": "district",
   "dof": false,
   "infectedCap": 200,

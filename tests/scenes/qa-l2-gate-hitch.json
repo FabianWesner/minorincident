@@ -1,7 +1,7 @@
 {
   "name": "qa-l2-gate-hitch",
   "seed": 2,
-  "time": "L2",
+  "time": "midday",
   "ground": "asphalt",
   "size": 36,
   "props": [

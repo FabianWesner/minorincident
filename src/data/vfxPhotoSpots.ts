@@ -14,4 +14,4 @@ export const vfxPhotoSpots: readonly string[] = [
   'splash',
   'bloated',
 ];
-export const vfxLitSpots: readonly TimeOfDay[] = ['L4', 'L6'];
+export const vfxLitSpots: readonly TimeOfDay[] = ['clear-afternoon', 'city-night'];

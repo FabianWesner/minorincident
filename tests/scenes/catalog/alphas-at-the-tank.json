@@ -2,7 +2,7 @@
   "name": "alphas-at-the-tank",
   "seed": 1,
   "ground": "asphalt",
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "size": 48,
   "note": "PO 10-14 tank stall regression: five production Alphas round the parked hull, close on humans, telegraph and attack across frames. Compare both tiers and game-camera zooms 0.5/1/1.5; no mesh/material overrides.",

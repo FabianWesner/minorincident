@@ -2,7 +2,7 @@
  "name": "qa-l5-group",
  "note": "E23 beat 3-4 (photo spot l5-group-of-five): the courier leads the five survivors east along Harbor Street at sunset, seen from the west down the street; they follow in their slots (behind, alternating sides, 2-5 m) and keep to the pace; all drawn, no clipping, no skating.",
  "ground": "district",
- "time": "L5",
+ "time": "sunset",
  "tier": 5,
  "clipping": {
   "ignoreFoliage": true

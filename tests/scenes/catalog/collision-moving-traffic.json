@@ -4,7 +4,7 @@
   "seed": 1,
   "ground": "asphalt",
   "size": 80,
-  "time": "L4",
+  "time": "clear-afternoon",
   "vehicles": [
     {
       "id": "traffic",

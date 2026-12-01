@@ -3,7 +3,7 @@
   "tier": 0,
   "ground": "asphalt",
   "size": 24,
-  "time": "L1",
+  "time": "morning",
   "props": [
     {
       "id": "bench",

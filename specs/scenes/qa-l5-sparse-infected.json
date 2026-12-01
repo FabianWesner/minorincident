@@ -2,7 +2,7 @@
  "name": "qa-l5-sparse-infected",
  "note": "E23 section 5.2: a few infected loiter in the ruined plaza (ones and twos) around the burned convoy column; the courier approaches with the machine gun. Silent, wide.",
  "ground": "district",
- "time": "L5",
+ "time": "sunset",
  "tier": 5,
  "clipping": {
   "ignoreFoliage": true

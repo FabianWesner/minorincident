@@ -3,7 +3,7 @@
  "note": "L10 R4 guard post (bld.cure-guard-post) at the real game camera with reused T-walls (prop.jersey-barrier), a military truck and the motor shelter. Run with --matrix. Look for: sandbag rows and the open door lane, gun slits, camo net on poles, mast, shelter roof with yellow fascia, truck parked under it, sunk or floating parts, flicker, missing parts at the low tier (LOD2).",
  "seed": 10,
  "ground": "asphalt",
- "time": "L1",
+ "time": "morning",
  "size": 70,
  "dof": false,
  "props": [

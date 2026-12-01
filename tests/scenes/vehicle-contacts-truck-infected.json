@@ -2,7 +2,7 @@
   "name": "vehicle-contacts-truck-infected",
   "seed": 1,
   "ground": "district",
-  "time": "L2",
+  "time": "midday",
   "layout": {
     "district": "D-GROVE",
     "level": "L2",

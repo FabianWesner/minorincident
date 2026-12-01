@@ -1,7 +1,7 @@
 {
   "name": "l3-blvd-returning",
   "note": "Forced Boulevard turn at the production game camera: retained downed infected get up again, leaving the walking lane readable at both tiers and zooms. Production pacing is exercised by the unchanged L3 real-input playthrough.",
-  "ground": "district", "time": "L3", "tier": 2,
+  "ground": "district", "time": "smoky-afternoon", "tier": 2,
   "layout": { "level": "L3", "district": "D-CORRIDOR", "bbox": [[-35, -42], [42, -10]] },
   "clipping": { "ignoreFoliage": true },
   "actors": [
