@@ -42,6 +42,56 @@ const levelIds = {
         };
       },
     },
+    // A mission-state or checkpoint name ('cure-released', `found-${id}`, checkpoint === 'cure-disperse-ready') in shared code
+    // is a level's story steering a shared system: the level answers a world flag instead (src/sim/missions/worldFlags.ts).
+    'no-mission-state-literal': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const NON_STATE = new Set([
+          'get',
+          'set',
+          'has',
+          'delete',
+          'size',
+          'values',
+          'keys',
+          'entries',
+          'length',
+          'push',
+          'includes',
+          'map',
+        ]);
+        const MISSION = /^(missions?|state|def|m|s)$/;
+        const nameOf = node =>
+          node.type === 'Identifier' ? node.name : node.type === 'MemberExpression' && !node.computed ? node.property.name : null;
+        const literal = node => (node.type === 'Literal' && typeof node.value === 'string') || node.type === 'TemplateLiteral';
+        const report = node =>
+          context.report({
+            node,
+            message: 'Mission-state name in shared code: read a world flag (src/sim/missions/worldFlags.ts) or level data.',
+          });
+        return {
+          MemberExpression: node => {
+            if (nameOf(node.object) !== 'states') return;
+            if (
+              node.computed
+                ? literal(node.property)
+                : MISSION.test(nameOf(node.object.object ?? {}) ?? '') && !NON_STATE.has(node.property.name)
+            )
+              report(node);
+          },
+          BinaryExpression: node => {
+            if (!['===', '!==', '==', '!='].includes(node.operator)) return;
+            const [a, b] = [node.left, node.right].map(n => (n.type === 'ChainExpression' ? n.expression : n));
+            if (
+              (nameOf(a) === 'checkpoint' && a.type === 'MemberExpression' && literal(b)) ||
+              (nameOf(b) === 'checkpoint' && b.type === 'MemberExpression' && literal(a))
+            )
+              report(node);
+          },
+        };
+      },
+    },
     // A level package never imports another one: what two levels share (a town, its geometry, a continuity rule) lives in
     // shared code (src/content, src/sim/district) or is asked through a hook of every package.
     'no-cross-package-import': {
@@ -175,7 +225,8 @@ export default tseslint.config(
     ],
     ignores: ['src/sim/missions/level.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-level-id-literal': 'warn' },
+    // Ratchet (tools/qa/lint-baseline.json).
+    rules: { 'level/no-level-id-literal': 'warn', 'level/no-mission-state-literal': 'warn' },
   },
   {
     // Ratchet (tools/qa/lint-baseline.json): package-to-package imports.
