@@ -49,7 +49,7 @@ export interface LevelPackage {
   readonly id: LevelId;
   /** Per-level values that shared systems read through `world.rules` (the loaded level's, else the defaults). */
   readonly rules: LevelRules;
-  /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (L10 resolves D-CURE itself). */
+  /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (resolves D-CURE itself). */
   mission(resolve: (district: DistrictId, anchor: string) => Anchor, districts: DistrictWorld | null): MissionDef;
   /** World services that live without or before the Mission. Runs at its fixed point in loadComposition, puts its services into
    *  `world.levelServices` before constructing them (they find each other there) and registers its own sim.tick listeners in
@@ -297,11 +297,11 @@ export type ActorPoint =
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
-  /** loadComposition arguments from the campaign save (L2 aftermath, L7/L8 carried survivors, L8 companion). */
+  /** loadComposition arguments from the campaign save (aftermath, carried survivors, companion). */
   carryIn?(campaign: CampaignSave | null | undefined): LevelCarryIn;
-  /** Called after the campaign is applied and before the mission graph loads (L7 prepares its encounters; begin() prepares again). */
+  /** Called after the campaign is applied and before the mission graph loads (prepares its encounters; begin() prepares again). */
   onLoaded?(world: SimWorld): void;
-  /** Starts with an empty rack (L1). */
+  /** Starts with an empty rack. */
   readonly startsUnarmed?: boolean;
   /** Entity ids the level keeps free while it spawns its own cast (a carried transport restored later). */
   reservedIds?(campaign: CampaignSave | undefined): number[] | undefined;

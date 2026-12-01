@@ -45,7 +45,7 @@ interface OutbreakOptions {
   /** Named positions for anchor-only accident events (`l1.blast` at `lab-door`, ...). */
   anchors?: Record<string, Vec2>;
   tier?: 'high' | 'low';
-  /** A refuge a person cannot get to (L4: the solid military perimeter between them) is skipped when choosing where to flee. */
+  /** A refuge a person cannot get to (the solid military perimeter between them) is skipped when choosing where to flee. */
   reachable?: (from: Vec2, refuge: Refuge) => boolean;
 }
 export interface PedestrianOptions {
@@ -71,7 +71,7 @@ export interface PedestrianOptions {
 const TURNED_ALLY_HP: Readonly<Record<string, number>> = { soldier: 1.5, officer: 1.25 };
 
 /**
- * L1 v2 pedestrians and systemic outbreak (specs/epic-19 sections 5.1, 5.7, 5.9). Replaces the E08 civilian lifecycle
+ * Pedestrians and systemic outbreak (specs/epic-19 sections 5.1, 5.7, 5.9). Replaces the E08 civilian lifecycle
  * when installed (`world.npcs.civilians.outbreak`): routines, notice (sight cone + hearing), startle, flight to
  * refuges, 1.0 s grab with rescue window, bite, and the 3 s transformation that turns the SAME entity into an
  * infected with the same asset, tint and accessories. Lane C's infected AI chases and reaches humans; this class
@@ -136,7 +136,7 @@ export class Outbreak {
         if (event.type === 'outbreak.bite' && !this.emitting) this.externalBite(event);
       }),
     );
-    // Lane C's L1 brain grabs on contact and owns the 1.0 s hold and the rescue; the victim only mirrors it here.
+    // Lane C's brain grabs on contact and owns the 1.0 s hold and the rescue; the victim only mirrors it here.
     this.offs.push(
       world.events.on('civilian.grabbed', event => {
         if (event.type === 'civilian.grabbed' && !this.emitting && this.aiBites()) this.grabbedBy(event.targetId, event.sourceId);
@@ -149,7 +149,7 @@ export class Outbreak {
       }),
     );
   }
-  /** True when lane C's L1 infected brain is active (D-GROVE): it grabs, holds, rescues and emits `outbreak.bite`. */
+  /** True when lane C's infected brain is active (D-GROVE): it grabs, holds, rescues and emits `outbreak.bite`. */
   aiBites(): boolean {
     return !!this.world.infected?.humanPerception;
   }
@@ -186,7 +186,7 @@ export class Outbreak {
   private range([min, max]: readonly [number, number]): number {
     return min + this.rng.next() * (max - min);
   }
-  /** A scream or blast; pedestrians within 12 m notice it (infected never hear in L1). */
+  /** A scream or blast; pedestrians within 12 m notice it (infected never hear). */
   hear(position: Vec2): void {
     this.heard.push({ x: position.x, z: position.z, tick: this.world.tick });
   }
@@ -212,7 +212,7 @@ export class Outbreak {
     return leastCrowdedModel(models, counts, Math.floor(this.rng.next() * 0x100000000));
   }
 
-  /** One L1 pedestrian with a seeded look, speeds and a calm routine. Returns the entity id.
+  /** One pedestrian with a seeded look, speeds and a calm routine. Returns the entity id.
    * `admit = false` hands placement to the alarm caller in this same synchronous transaction. */
   spawnPedestrian(position: Point, options: PedestrianOptions = {}, admit = true): number {
     const civilians = this.world.npcs!.civilians;
@@ -285,7 +285,7 @@ export class Outbreak {
     return tint;
   }
   /**
-   * Every L1 infected is somebody: lab exits, house residents (and a pooled record reused under a new id) get a
+   * Every infected is somebody: lab exits, house residents (and a pooled record reused under a new id) get a
    * pedestrian look (random civilian model, free tint) so they render with the turned treatment, never the old runner.
    * Runs in the AI phase and again at cleanup, so spawns from later phases are dressed before the frame renders.
    */
@@ -626,7 +626,7 @@ export class Outbreak {
   /**
    * PO 2026-10-13 ("queued civilians standing frozen in a line during the fight"): a gunfight within `gunfireM` startles a calm,
    * unarmed person like a seen infected (they drop what they carry and flee from what is being shot at). Scripted people (story
-   * beats, the L2 haven waiters, survivors) keep their beats.
+   * beats, the haven waiters, survivors) keep their beats.
    */
   private hearGunfire(e: EntitySnapshot): void {
     const c = e.civilian!;
@@ -646,7 +646,7 @@ export class Outbreak {
     c.l1!.noticed = this.world.tick;
     this.dropProp(e);
     // Hide nearby rather than run for the map edge: a few metres away from what is being shot at, then crouch there. They stay in
-    // the fight's world (still biteable), which keeps the war's victims around the player (L4 balance).
+    // the fight's world (still biteable), which keeps the war's victims around the player (balance).
     const dx = e.transform.x - shot.tx,
       dz = e.transform.z - shot.tz,
       d = Math.hypot(dx, dz) || 1,
@@ -668,7 +668,7 @@ export class Outbreak {
     return this.world.combat?.query.visible(a, b, ignoreId) ?? true;
   }
 
-  /** Public for scripted beats: a calm pedestrian panics now and flees from `threat` (L2 rescued people after the burst out). */
+  /** Public for scripted beats: a calm pedestrian panics now and flees from `threat` (rescued people after the burst out). */
   panic(e: EntitySnapshot, threat: Vec2): void {
     const c = e.civilian;
     if (!c?.l1 || c.state !== 'calm' || e.infection) return;
@@ -1038,21 +1038,21 @@ export class Outbreak {
     if (!this.aiBites() && this.world.tick % 2 === e.id % 2) this.contact(e);
   }
   /** PO 2026-11-29 ("attacked -> they become zombies themselves"): a body may rise when the director has a free slot.
-   * Announced/authored arrivals keep their `reserved` slots (L2 route crowd, L4 cohorts, L6 breaches, L1 garage house);
-   * a turn waits behind them (transform). L1's house reservation only binds once the house is picked, and L2's two
+   * Announced/authored arrivals keep their `reserved` slots (route crowd, cohorts, breaches, a garage house);
+   * a turn waits behind them (transform). A house reservation only binds once the house is picked, and two
    * firefighters may use every slot during the rescue window, as before. */
   private riseSlot(victim: EntitySnapshot, check = false): boolean {
     const ai = this.world.infected!;
     const reserved = this.world.hooks.infected?.turnReserve?.(this.world, victim, ai.director.reserved) ?? ai.director.reserved;
     if (!ai.pool.length) return false;
-    // Other transformations already own their future slot (living + reserved + pending turns stay within the cap, L4-04).
+    // Other transformations already own their future slot (living + reserved + pending turns stay within the cap).
     let count = ai.director.count;
     for (const e of this.world.entities.iterate()) if (e !== victim && ownsTurnSlot(e)) count++;
     const limit = ai.director.cap - reserved;
     if (count < limit) return true;
     if (check) return false;
     if (count - 1 < limit && this.yieldDownedSlot()) return true;
-    // L1 streets: swap with an idle street infected far off-screen (the count stays where it is).
+    // Streets: swap with an idle street infected far off-screen (the count stays where it is).
     return count <= limit && this.retireForTurn();
   }
   /** Strict levels keep a slot for every downed infected until it gets up, so a full cap rarely frees one. A turned
@@ -1082,14 +1082,14 @@ export class Outbreak {
     pick.infected!.recoverAt = -1;
     return true;
   }
-  /** A free slot for an authored arrival at a full cap: a downed body stays down, else (L1) an idle off-screen street infected retires. */
+  /** A free slot for an authored arrival at a full cap: a downed body stays down, else an idle off-screen street infected retires. */
   makeRoom(): boolean {
     return this.yieldDownedSlot() || this.retireForTurn();
   }
   private retireForTurn(): boolean {
     const ai = this.world.infected!;
     let pick: EntitySnapshot | undefined;
-    // L1 streets: a street infected far off-screen and not hunting anyone gives way to the human turning in view (L4/L6 retire their
+    // Streets: a street infected far off-screen and not hunting anyone gives way to the human turning in view (wave levels retire their
     // distant fillers for authored cohorts the same way). The living count and the cap stay unchanged.
     if (!this.world.rules.outbreak.retiresFarInfected) return false;
     const player = this.world.entities.get(1)?.transform;
@@ -1159,7 +1159,7 @@ export class Outbreak {
     else this.kill(e);
   }
   /**
-   * PO 2026-11-29: a fatal hit by an infected (Alpha melee, special knockdowns, the L3 officer's last hit) turns the
+   * PO 2026-11-29: a fatal hit by an infected (Alpha melee, special knockdowns, the officer's last hit) turns the
    * human like a bite instead of leaving a dead body. Returns true when the victim is (now) turning; the caller then
    * must not finish it. Health stays at 1 during the 3 s so damage and rescue code do not treat it as dead.
    */
@@ -1334,7 +1334,7 @@ export class Outbreak {
       e.health.current = e.health.max;
     }
     Object.assign(e.transform, at);
-    // Lane C's L1 brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
+    // Lane C's brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
     if (!c.zooAnimal && !e.infected!.human)
       e.infected!.speed = campaignTuning.speedTiers[inf.tier].baseMs * (1 + (this.rng.next() * 2 - 1) * campaignTuning.speedTiers.jitter);
     delete e.civilian;

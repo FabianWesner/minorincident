@@ -60,7 +60,7 @@ export type MissionEvent =
   | { tick: number; type: 'l5.found'; key: string; id: number; count: number }
   | { tick: number; type: 'l5.lost'; key: string; id: number; cause: 'dead' | 'turned' }
   | { tick: number; type: 'l5.wait'; id: number }
-  /** L7 group warning remains audible and has a viewport-edge caption, even when its speaker is far behind. */
+  /** Group warning remains audible and has a viewport-edge caption, even when its speaker is far behind. */
   | { tick: number; type: 'l7.follower-alarm'; id: number; kind: 'wait' | 'attack' | 'lost'; position: { x: number; z: number } }
   | {
       tick: number;

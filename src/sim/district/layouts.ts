@@ -13,8 +13,8 @@ export async function loadLayouts(
   const composition = compositions[level];
   if (!composition) throw new Error(`Unknown composition: ${level}`);
   if (tier !== undefined && !isWorldTier(tier)) throw new RangeError('Tier must be W0…W6');
-  // Keep only layouts resident in this level; a visited L6 must not pin every
-  // district document after returning to L1. Shared districts remain cached.
+  // Keep only layouts resident in this level; a visited must not pin every
+  // district document after returning. Shared districts remain cached.
   for (const id of cache.keys()) if (!composition.districts.some(district => district.id === id)) cache.delete(id);
   const layouts = await Promise.all(
     composition.districts.map(({ id }) => {

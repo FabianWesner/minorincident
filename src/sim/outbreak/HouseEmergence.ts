@@ -9,7 +9,7 @@ import type { EntitySnapshot } from '../world/types';
 export const SCRIPTED_WALKER_NOTICE_M = 9;
 
 /**
- * Residents coming out of a house's front door (L1 beat 9, PO rule 2026-10-07: "10 ... come out of the house ... No
+ * Residents coming out of a house's front door (beat 9, PO rule 2026-10-07: "10 ... come out of the house ... No
  * random spawns"; PO P1 10-08: "a zombie spawning out of nowhere"). Each resident is placed inside the house behind
  * the door, the door swings open (SimWorld.openDoor; DistrictView draws the authored leaf open) and stays open, and the
  * resident stumbles out over the threshold, across the porch and down its steps to the path, where the normal infected
@@ -41,7 +41,7 @@ interface HouseDoor {
   oz: number;
 }
 export interface HouseEmergence extends HouseDoor {
-  /** L4 tent aisles must finish the authored walk before ordinary AI takes over. */
+  /** Tent aisles must finish the authored walk before ordinary AI takes over. */
   strictRoute?: boolean;
   /** Long service approaches hand off only after the last authored leg. */
   finishRoute?: boolean;
@@ -77,7 +77,7 @@ const emergeInsideM = 0.9;
 /**
  * Every door infected can come out of in a district layout (world metres; `origin` is the district origin): any placement
  * whose asset has `emerge` door data in src/data/buildingDoors.ts (today `bld.house-a` and `bld.clinic-annex`). `assets`
- * narrows the kinds (L1 beat 9 uses houses only).
+ * narrows the kinds (beat 9 uses houses only).
  */
 export function layoutHouseDoors(
   layout: DistrictLayout,
@@ -289,7 +289,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
       before = house.strictRoute ? { ...e.transform } : undefined,
       beforeLeg = w.leg;
     const route = w.route ?? house.route;
-    // PO 2026-11-20 (L10 stair horde): "while they walk they don't react on my presence ... So I can just walk by".
+    // PO 2026-11-20 (stair horde): "while they walk they don't react on my presence ... So I can just walk by".
     // A scripted walker already outside its door hands over to the AI once the courier comes close or it is hurt.
     if (w.leg >= 0 && !house.strictRoute && !e.pendingAdmission) {
       const courier = world.entities.get(1)?.transform;
@@ -322,7 +322,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
       else if (s >= end - 1e-6) w.leg = 0;
     } else if (w.leg < route.length) {
       // A scripted service route is baked on the bare layout. A body that props, fallen fence panels or another walker pin
-      // for 1.5 s hands over to the AI, whose nav routes around the obstacle (L8: a flamingo-pen panel knocked onto the north
+      // for 1.5 s hands over to the AI, whose nav routes around the obstacle (a flamingo-pen panel knocked onto the north
       // service route held the zebra carrier at (-11, -27) for the whole fight).
       const [tx, tz] = route[w.leg];
       if (house.finishRoute) {

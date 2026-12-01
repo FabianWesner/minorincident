@@ -36,7 +36,7 @@ export interface LevelRules {
   readonly world: {
     /** Reserve the ids of survivors carried in from the previous level. */
     readonly reservesCarriedIds: boolean;
-    /** Keep the L1 aftermath (props, toys) passed in by the campaign. */
+    /** Keep the aftermath (props, toys) passed in by the campaign. */
     readonly keepsAftermath: boolean;
     /** The courier's ground support stays active while her locomotion is disabled. */
     readonly playerSupportWhenDisabled: boolean;
@@ -138,7 +138,7 @@ export interface LevelRules {
   };
   /** Body contact and crowd separation (CharacterSeparation). */
   readonly contact: {
-    /** Bodies emerging from cover are fixed in separation and keep their spacing (L4 refuge rises). */
+    /** Bodies emerging from cover are fixed in separation and keep their spacing (refuge rises). */
     readonly emergingSolid: boolean;
     /** Followers walking in a column behind the moving courier never shove each other backwards. */
     readonly column: boolean;
