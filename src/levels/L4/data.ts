@@ -148,16 +148,16 @@ export const l4 = {
     welcomeAtS: 1.5,
     issueS: 0.6,
   },
-  /** E06 section 5.3 campaign gun: 14 per round, 10 rounds/s, 2° spread, 26 m, pierce 1, no ammunition. */
-  machineGun: { id: 'weapon.army-mg', damage: 14, fireRate: 10, spreadDeg: 2, rangeM: 26, pierce: 1 },
+  /** E06 section 5.3 campaign gun the army issues (its stats: 'weapon.army-mg' in src/data/actions/catalog.ts). */
+  machineGun: { id: 'weapon.army-mg' },
   /** Beat 4: the outbreak follows the convoy. From turn + `fromS` infected come from the street edges, escalating. */
   war: {
     fromS: 0,
     waveEveryS: 11,
     /** G-22: the first three arrivals through each later breach (south, north) are fast runners that press the courier across the camp;
-     * allies engage them only within `selfDefenceM` (contact) until their first windup or `untilS` after admission. Their damage
+     * allies engage them only within `spearheadSelfDefenceM` (src/data/allyCombat.ts, contact) until their first windup or `untilS` after admission. Their damage
      * resistance, counts and caps are unchanged. The first (west) breach opens beside the courier and keeps its ordinary cohort. */
-    spearhead: { untilS: 20, selfDefenceM: 1.5, archetypes: ['infected.runner', 'infected.sprinter'] as readonly string[] },
+    spearhead: { untilS: 20, archetypes: ['infected.runner', 'infected.sprinter'] as readonly string[] },
     /** Infected per wave per street edge, the first waves small; `waveScale` multiplies them (PO 2026-10-12 design: outside infected x3-5, peak alive capped by `caps`). */
     /** PO 2026-11-30 (-33 %): waveScale 2.5 -> 1.67. The opening wave keeps its 8 per edge (9 x 1.67): it is the cohort that reaches a
      * courier who stands still in the camp within 10 s (L4-07, G-22); at 6 per edge that took 18-26 s. */

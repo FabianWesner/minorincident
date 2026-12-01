@@ -1,5 +1,4 @@
 import { noiseForAction } from '../noise';
-import { l4 } from '../../levels/L4/data';
 import { actions as fixtures } from './fixtures';
 import { validateAction, type ActionDef } from './schema';
 
@@ -217,15 +216,15 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         status: { kind: 'burning', duration: 4, maxStacks: 1, dps: 35, slow: 0 },
       },
       fixtures['weapon.machine-gun'],
-      // E22 §5.3 the army's issue machine gun (the L4-L6 main weapon): 14 per round, 10 rounds per second, 4 degrees of spread, 26 m, pierce 1
+      // E22 §5.3 the army's issue machine gun (the L4-L6 main weapon): 14 per round, 10 rounds per second, 2 degrees of spread, 26 m, pierce 1
       // (a round passes through one infected and hits the next). No ammunition system (00 §6.1): no magazine, reload or overheat.
       // Its own id: 'weapon.machine-gun' stays the E06 magazine-and-reload reference (fixtures, balance rows, tests).
       {
-        ...gun('army-mg', l4.machineGun.damage, l4.machineGun.rangeM, l4.machineGun.fireRate, 0, 0, l4.machineGun.spreadDeg, 0),
+        ...gun('army-mg', 14, 26, 10, 0, 0, 2, 0),
         viewAssetId: 'wpn.machine-gun',
         iconId: 'icon.army-mg',
-        maxTargets: l4.machineGun.pierce + 1,
-        projectile: { speed: 95, gravity: 0, pierce: l4.machineGun.pierce },
+        maxTargets: 2,
+        projectile: { speed: 95, gravity: 0, pierce: 1 },
         upgradeHooks: ['damage', 'spread'],
       },
       {

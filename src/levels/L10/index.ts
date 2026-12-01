@@ -14,7 +14,7 @@ import { level10Hooks } from './hooks';
 import { LevelTenFinale } from './LevelTenFinale';
 import { LevelTenEncounters } from './LevelTenEncounters';
 import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
-import { finaleGunPlacement } from '../../data/minigun';
+import { finaleGunPlacement } from './data/finale';
 import { dialogue } from '../../data/dialogue';
 import { TickSlot } from '../../core/SimPhase';
 import { curePursuitRoute } from './district';

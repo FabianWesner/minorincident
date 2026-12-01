@@ -1,8 +1,35 @@
-import { policeTactics } from '../levels/L3/data';
-import { l4 } from '../levels/L4/data';
+/** Allies fire on a fresh breach spearhead (`InfectedState.spearheadUntil`) only in this close self-defence range (m) until its
+ *  first windup. */
+export const spearheadSelfDefenceM = 1.5;
 
-/** Allies fire on a fresh breach spearhead only in this close self-defence range (m) until its first windup. */
-export const spearheadSelfDefenceM = l4.war.spearhead.selfDefenceM;
+/**
+ * Police tactics for engaged officers (the bridge police, the escort squad). PO 2026-10-09 (verbatim): "When they start to fight, they need to
+ * move like real policemen would do, not standing still". Short steps while facing the threat, a baton strike at arm's length.
+ */
+const policeTactics = {
+  /** Immediate self-defence; longer-range acquisition still uses player camera framing. */
+  defendM: 10,
+  /** Backstep when an infected is closer than this; step length, step speed, step duration cap and the pause between steps. */
+  backstepM: 3.2,
+  stepM: 1.4,
+  stepMs: 2.4,
+  stepS: 0.8,
+  stepEveryS: 1.6,
+  /** Never further than this from the post (squad members follow the player instead). */
+  leashM: 3,
+  /** A teammate or the courier closer than this to the line of fire gets a sidestep; neighbours closer than spreadM spread out. */
+  clearM: 0.6,
+  spreadM: 1.5,
+  /** A routine lateral reposition after this many shots. */
+  repositionShots: 4,
+  /** Baton: reach, damage, cycle, windup. */
+  batonReachM: 1.5,
+  batonDamage: 8,
+  batonS: 1,
+  batonWindupS: 0.3,
+  /** The two-handed aim is held this long after the last shot. */
+  aimHoldS: 2.5,
+} as const;
 
 /**
  * ally-combat-feel (PO 2026-10-13: "Everyone is just standing around and shooting, this doesn'T look like a fight scene."):

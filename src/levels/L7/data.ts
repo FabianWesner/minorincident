@@ -1,8 +1,9 @@
 import { l7DepartureLane } from './corridor';
+import { l7ExitRocket } from '../../data/campaignArsenal';
 
 /** L7-S2 hook: the district lane resolves its shared Northgate exit, then applies this offset. */
 export const l7Rocket = {
-  action: 'weapon.rocket-launcher',
+  action: l7ExitRocket,
   asset: 'wpn.rocket-launcher',
   icon: 'icon.rocket-launcher',
   vehicle: 'veh.military-truck',

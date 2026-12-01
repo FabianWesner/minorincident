@@ -9,6 +9,9 @@ export const l7DefaultArsenal = {
   RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'],
 };
 
+/** The rocket launcher L7 hands out at the exit (part of the L7 arrival arsenal). */
+export const l7ExitRocket = 'weapon.rocket-launcher';
+
 /** L10 rack capacity: leaves room for carried actions and checkpoint compatibility. */
 export const cureRackCapacity = 32;
 

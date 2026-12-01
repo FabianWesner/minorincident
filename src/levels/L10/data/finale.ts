@@ -1,3 +1,4 @@
+import type { GunPlacement } from '../../../data/minigun';
 /**
  * E32 §5.7 / L10-A7: finale assembly anchors of the R7 dispersal complex, authored for the L10-D4 district lane.
  * Local frame in metres, ground plane [x, z] like every layout and scene spec; the console is the origin and the whole hold
@@ -119,3 +120,9 @@ export const finale = {
     },
   ] as FinaleLane[],
 };
+
+/** The finale gun in world metres: `origin` is the console's world position (D4 maps the local frame with one offset). */
+export function finaleGunPlacement(origin: { x: number; z: number } = { x: 0, z: 0 }): GunPlacement {
+  const { at, deckHeight, yaw } = finale.gun;
+  return { x: origin.x + at[0], z: origin.z + at[1], y: deckHeight, yaw };
+}

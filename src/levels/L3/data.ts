@@ -365,32 +365,3 @@ export const l3SmokePlumes = [
     ).flat(),
   ),
 ];
-
-/**
- * Police tactics for engaged officers (L2 bridge, L3 squad). PO 2026-10-09 (verbatim): "When they start to fight, they need to
- * move like real policemen would do, not standing still". Short steps while facing the threat, a baton strike at arm's length.
- */
-export const policeTactics = {
-  /** Immediate self-defence; longer-range acquisition still uses player camera framing. */
-  defendM: 10,
-  /** Backstep when an infected is closer than this; step length, step speed, step duration cap and the pause between steps. */
-  backstepM: 3.2,
-  stepM: 1.4,
-  stepMs: 2.4,
-  stepS: 0.8,
-  stepEveryS: 1.6,
-  /** Never further than this from the post (squad members follow the player instead). */
-  leashM: 3,
-  /** A teammate or the courier closer than this to the line of fire gets a sidestep; neighbours closer than spreadM spread out. */
-  clearM: 0.6,
-  spreadM: 1.5,
-  /** A routine lateral reposition after this many shots. */
-  repositionShots: 4,
-  /** Baton: reach, damage, cycle, windup. */
-  batonReachM: 1.5,
-  batonDamage: 8,
-  batonS: 1,
-  batonWindupS: 0.3,
-  /** The two-handed aim is held this long after the last shot. */
-  aimHoldS: 2.5,
-} as const;
