@@ -496,7 +496,7 @@ export class LevelSixSubway {
       this.s.distantRecycled = (this.s.distantRecycled ?? 0) + 1;
     }
   }
-  private spawn(n: number, doors: number[], wave: number): number {
+  spawn(n: number, doors: number[], wave: number): number {
     const w = this.w,
       ai = w.infected!,
       o = w.npcs!.civilians.outbreak!;

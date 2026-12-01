@@ -1,8 +1,8 @@
 import { loadLevel, type LevelReport } from '../../sim-runner/levels';
 import { runL3 } from '../../sim-runner/l3Bots';
 import { preset } from '../../../src/sim/progression/Campaign';
-import { ThreatObserver } from './observer';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import { SimObserver, type AcceptanceObservation, type ThreatObservation } from '../accept/observer';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import type { ArmySeed } from './l3ArmyLine';
 import { l3SurvivalSeeds, type L3SurvivalSeed } from './l3SurvivalSeeds';
@@ -12,8 +12,10 @@ import { installKitingPolicy, finishKitingReceipt, type KitingReceipt } from './
 export interface L3SharedSeed {
   seed: number;
   run: LevelReport;
-  observation: ReturnType<ThreatObserver['finish']> | null;
-  definitions: ThreatObserver['definitions'];
+  observation: ThreatObservation | null;
+  /** Seed 1 with `acceptance`: the acceptance observation of the same run. */
+  acceptance?: AcceptanceObservation | null;
+  definitions: SimObserver['definitions'];
   quality: string;
   nativeStateHash: string;
   kiting: KitingReceipt;
@@ -78,22 +80,21 @@ export async function l3SharedSeeds(
   tier: 'low' | 'high',
   seedOneCampaign: ReturnType<typeof preset>,
   seeds: readonly number[] = [1, 2, 3],
-  seedOne?: { begin(world: SimWorld): void; end(world: SimWorld): void },
+  acceptance = false,
 ): Promise<L3SharedSeed[]> {
   const rows: L3SharedSeed[] = [];
   for (const seed of seeds) {
     const campaign = seed === 1 ? seedOneCampaign : preset('L3-default');
     campaign.seed = seed;
     campaign.settings.quality = tier;
-    let observer: ThreatObserver | undefined;
+    let observer: SimObserver | undefined;
     let armyObserver: L3ArmyObservation | undefined;
     const kiting: KitingReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
     const world = await loadLevel('L3', seed, campaign, 0, {
       quality: tier,
       beforeBegin: value => {
         if (seed === 1) {
-          observer = new ThreatObserver(value, 'L3');
-          seedOne?.begin(value);
+          observer = new SimObserver(value, 'L3', { acceptance });
         } else armyObserver = new L3ArmyObservation(value);
       },
     });
@@ -110,8 +111,8 @@ export async function l3SharedSeeds(
           return false;
         },
       });
-      if (seed === 1) seedOne?.end(world);
-      const observation = observer?.finish() ?? null,
+      const observed = acceptance ? (observer?.finishAcceptance() ?? null) : undefined;
+      const observation = observer?.finishThreat() ?? null,
         hash = stateHash(world.getState());
       if (seed === 1) await runKitingRoute(tier, seed, kiting);
       const levelReport = toLevelReport(report, world, seed);
@@ -139,6 +140,7 @@ export async function l3SharedSeeds(
         seed,
         run: levelReport,
         observation,
+        ...(observed !== undefined ? { acceptance: observed } : {}),
         definitions,
         quality,
         nativeStateHash: hash,

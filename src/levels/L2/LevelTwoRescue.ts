@@ -605,7 +605,7 @@ export class LevelTwoRescue {
         world.spatial.delete(e.id);
       }
   }
-  private arrive(): void {
+  arrive(): void {
     const { world } = this.mission,
       tick = world.tick,
       s = this.s;
@@ -641,7 +641,7 @@ export class LevelTwoRescue {
     s.companionExit = side(-1.6, -2.2);
     if (!this.mission.state.states.arrived) this.mission.setState('arrived', true);
   }
-  private crewExit(): void {
+  crewExit(): void {
     const { world } = this.mission,
       tick = world.tick,
       s = this.s,
@@ -685,7 +685,7 @@ export class LevelTwoRescue {
       e.civilian!.pauseUntil = 0;
     }
   }
-  private openDoors(): void {
+  openDoors(): void {
     const { world } = this.mission,
       tick = world.tick,
       s = this.s;
@@ -732,7 +732,7 @@ export class LevelTwoRescue {
     this.reserveArrivals();
     this.emergePending(true);
   }
-  private emergeAmbush(tick: number): void {
+  emergeAmbush(tick: number): void {
     const s = this.s;
     for (const a of s.ambush)
       if (!a.id && tick >= a.at) {
@@ -802,7 +802,7 @@ export class LevelTwoRescue {
     return id;
   }
   /** Escape population and the bridge cluster: planned at the alarm, each member emerges once its door is out of view. */
-  private spawnEscape(): void {
+  spawnEscape(): void {
     this.retireDistantAmbush(true);
     // The rescue fight needs room for bite-derived infections. Queue the
     // street singles on break-away, before the courier reaches their corners,
@@ -848,7 +848,7 @@ export class LevelTwoRescue {
     this.reserveArrivals();
     this.emergePending(true);
   }
-  private emergePending(all = false): void {
+  emergePending(all = false): void {
     const { world } = this.mission,
       s = this.s,
       ai = world.infected!,

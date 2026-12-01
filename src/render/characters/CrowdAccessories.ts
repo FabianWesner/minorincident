@@ -106,7 +106,7 @@ export class CrowdAccessories extends Group {
     return look;
   }
   private readonly corpseSources = new Map<string, BufferGeometry>();
-  private readonly fits = new Map<string, Matrix4>();
+  readonly fits = new Map<string, Matrix4>();
   private readonly accessoryFits = new Map<string, Matrix4>();
   /** Models with a measured bare skull; covered faces retain their authored fit. */
   private readonly measuredModels = new Set<string>();

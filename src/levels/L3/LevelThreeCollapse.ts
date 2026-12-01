@@ -389,7 +389,7 @@ export class LevelThreeCollapse {
     this.world.events.emit({ type: 'l3.handgun', tick: this.world.tick });
     this.mission.radio('L3.handgun');
   }
-  private startAttack(): void {
+  startAttack(): void {
     const { world } = this.mission,
       s = this.s,
       tick = world.tick;
@@ -444,7 +444,7 @@ export class LevelThreeCollapse {
     const sign = dir === 'blvd' ? -1 : 1;
     return [122, 124, 126].flatMap(x => [13, 15, 17].map(z => ({ x: -x, z: sign * z })));
   }
-  private emergeWaves(): void {
+  emergeWaves(): void {
     const { world } = this.mission,
       s = this.s,
       tick = world.tick,
@@ -518,16 +518,7 @@ export class LevelThreeCollapse {
       : ai.population.cap;
   }
   /** An infected comes out of a door: a pedestrian turned in place (same pipeline as L1/L2). Returns the id or 0 at the cap. */
-  private emerge(
-    at: Point,
-    home?: Point,
-    running = false,
-    police = false,
-    s1 = false,
-    pressure = false,
-    cover = false,
-    announced = false,
-  ): number {
+  emerge(at: Point, home?: Point, running = false, police = false, s1 = false, pressure = false, cover = false, announced = false): number {
     const { world } = this.mission,
       ai = world.infected!,
       o = this.outbreak();
@@ -585,7 +576,7 @@ export class LevelThreeCollapse {
     const y = l3.map.yard;
     return p.x > y.x0 && p.x < y.x1 && p.z > y.z0 && p.z < y.z1;
   }
-  private checkFallback(): void {
+  checkFallback(): void {
     const { world } = this.mission,
       s = this.s,
       tick = world.tick;
@@ -604,7 +595,7 @@ export class LevelThreeCollapse {
             : '';
     if (cause) this.fallback(cause);
   }
-  private fallback(cause: 'time' | 'turned' | 'inside'): void {
+  fallback(cause: 'time' | 'turned' | 'inside'): void {
     const { world } = this.mission,
       s = this.s,
       tick = world.tick,
@@ -749,7 +740,7 @@ export class LevelThreeCollapse {
    * Section 4 beat 6: "side streets spill infected". A shot near a cross-link mouth in segments 2-3 brings a group out of the
    * buildings along that link (out of view, never closer than 18 m) that runs at the shot position (an event position).
    */
-  private spill(at: Point): void {
+  spill(at: Point): void {
     const { world } = this.mission,
       s = this.s,
       ai = world.infected!,
@@ -921,7 +912,7 @@ export class LevelThreeCollapse {
     }
   }
   private readonly closedDoors = new Set<string>();
-  private emergePending(all = false): void {
+  emergePending(all = false): void {
     const { world } = this.mission,
       s = this.s,
       ai = world.infected!,

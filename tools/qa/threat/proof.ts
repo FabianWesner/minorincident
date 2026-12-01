@@ -3,7 +3,7 @@ import { ControlIntent } from '../../../src/sim/entities/ControlIntent';
 import { emptyInput, type InputFrame } from '../../../src/input/InputFrame';
 import { observeAttackStarts } from './attackStarts';
 import { loadLevel } from '../../sim-runner/levels';
-import { ThreatObserver } from './observer';
+import { SimObserver } from '../accept/observer';
 import assert from 'node:assert/strict';
 import { NavGrid } from '../../../src/sim/ai/NavGrid';
 import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
@@ -14,14 +14,13 @@ import {
   phaseFlags,
   isVehicleHullAttacker,
   isWithinChaserDetectionRange,
-  followerCoverageFlags,
   followerWaitFlags,
   observeBlocked,
-  isConfinedInClosedL8Pen,
-  isSealedInL8Enclosure,
   SpawnIdentities,
   type BlockedWindow,
-} from './observer';
+} from '../accept/census';
+import { followerCoverageFlags } from '../acceptance/levels/registry';
+import { isConfinedInClosedL8Pen, isSealedInL8Enclosure } from '../acceptance/levels/L8';
 import { WaveObserver, l6EntryFlags, l6HatchReopenFlags, waveFlags } from './waves';
 import { EventBus } from '../../../src/core/EventBus';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
@@ -322,9 +321,9 @@ export async function proveThreatAudit(): Promise<void> {
       follower.transform.x = player.transform.x - 12;
       follower.civilian!.state = 'calm';
       follower.motion = { velocity: { x: 4.4, z: 0 }, speed: 4.4, moving: true, distance: 0 };
-      const observer = new ThreatObserver(world, 'L7');
+      const observer = new SimObserver(world, 'L7', { acceptance: false });
       for (let i = 0; i < 60; i++) world.update();
-      const first = observer.finish();
+      const first = observer.finishThreat();
       assert(
         first.phases.every(p => p.followerSpeeds.length === 0),
         'stale requested velocity is not walking',
@@ -332,7 +331,11 @@ export async function proveThreatAudit(): Promise<void> {
       assert.equal(first.followerWait.stationaryFarTicks, 60, 'physically stationary waiting is measured');
       world.storyLock = { scripted: null, skip: false };
       for (let i = 0; i < 60; i++) world.update();
-      assert.equal(observer.finish().followerWait.escortTicks, first.followerWait.escortTicks, 'cinematics are outside the escort clock');
+      assert.equal(
+        observer.finishThreat().followerWait.escortTicks,
+        first.followerWait.escortTicks,
+        'cinematics are outside the escort clock',
+      );
     } finally {
       world.dispose();
     }

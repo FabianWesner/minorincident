@@ -90,14 +90,14 @@ export class VehicleView extends Group {
   private readonly registry: AssetRegistry;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** The active record per car id (always one of the car's `variants`; the car state releases it). */
-  private readonly records = new EntityCache<Record>(this.epoch);
+  readonly records = new EntityCache<Record>(this.epoch);
   /** Everything else a car id holds; a restore epoch releases every car's state, `dropCar` one car's. */
-  private readonly cars = new EntityCache<CarState>(this.epoch, state => this.releaseCar(state));
+  readonly cars = new EntityCache<CarState>(this.epoch, state => this.releaseCar(state));
   /** Immutable wheel-local samples are identical for copies of the same shell. */
   private readonly tyreContacts = new Map<string, Vector3[]>();
   /** Seated copies of the courier, crews and passengers. They live as long as this view (it is rebuilt per level), so
    * their epoch is constant: a checkpoint restore keeps them, and a changed look reloads by asset. */
-  private readonly occupants = new OccupantStore(
+  readonly occupants = new OccupantStore(
     () => 0,
     (actorId, asset) => VehicleOccupant.load(this.registry, actorId, asset, this.materials, this.low),
   );

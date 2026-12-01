@@ -13,16 +13,25 @@ import { SimWorld } from '../../src/sim/world/SimWorld';
  * (positions, objective anchors) and write only InputFrame patches: no cheats, no teleports.
  */
 export async function loadL1(seed: number): Promise<{ world: SimWorld; mission: Mission }> {
-  const world = new SimWorld(); await world.init();
+  const world = new SimWorld();
+  await world.init();
   const composition = compositions.L1;
-  world.loadComposition(composition, composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))), seed);
-  const mission = world.loadMission(resolveCampaignMission('L1', world.districts!)); mission.begin();
+  world.loadComposition(
+    composition,
+    composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
+    seed,
+  );
+  const mission = world.loadMission(resolveCampaignMission('L1', world.districts!));
+  mission.begin();
   return { world, mission };
 }
 
 export function runL1(...args: Parameters<typeof l1Frames>): L1Report {
   const frames = l1Frames(...args);
   let next = frames.next();
-  while (!next.done) { args[0].update(); next = frames.next(); }
+  while (!next.done) {
+    args[0].update();
+    next = frames.next();
+  }
   return next.value;
 }

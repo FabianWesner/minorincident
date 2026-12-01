@@ -16,28 +16,81 @@ import type { BrowserReceipt } from './browser-chain';
 // runSession uses the headless launchProfile adapter. L10 reserves a browser
 // per bounded Resume slice; shorter routes use shared functional admission.
 
-const options = JSON.parse(process.argv[2]) as { level: RunnerLevel; tier: Tier; origin: string; out: string; path: string; sourceHash: string; browserHash: string; backend: 'webgl2' | 'webgpu'; zoom: .5 | 1.5; batchIndex?: number; resumeFrom?: string };
-const receipt: BrowserReceipt = { version: 1, level: options.level, tier: options.tier, sourceHash: options.sourceHash, fixtureHash: options.browserHash, browserHash: options.browserHash, checks: [], errors: [], run: [], issues: [], frameTiming: false, backend: options.backend, zoom: options.zoom };
+const options = JSON.parse(process.argv[2]) as {
+  level: RunnerLevel;
+  tier: Tier;
+  origin: string;
+  out: string;
+  path: string;
+  sourceHash: string;
+  browserHash: string;
+  backend: 'webgl2' | 'webgpu';
+  zoom: 0.5 | 1.5;
+  batchIndex?: number;
+  resumeFrom?: string;
+};
+const receipt: BrowserReceipt = {
+  version: 1,
+  level: options.level,
+  tier: options.tier,
+  sourceHash: options.sourceHash,
+  fixtureHash: options.browserHash,
+  browserHash: options.browserHash,
+  checks: [],
+  errors: [],
+  run: [],
+  issues: [],
+  frameTiming: false,
+  backend: options.backend,
+  zoom: options.zoom,
+};
 const hashSave = (save: CampaignSave) => createHash('sha256').update(JSON.stringify(save)).digest('hex');
 try {
   const profile = join(options.out, 'profile');
   let start: CampaignSave | null = null;
   if (options.resumeFrom) {
     start = JSON.parse(gunzipSync(readFileSync(options.resumeFrom)).toString()) as CampaignSave;
-    assert(options.level === 'L10' && options.batchIndex && options.batchIndex > 1 && validateSave(start) && start.cureResume, 'Resume requires the previous actual production save');
+    assert(
+      options.level === 'L10' && options.batchIndex && options.batchIndex > 1 && validateSave(start) && start.cureResume,
+      'Resume requires the previous actual production save',
+    );
     mkdirSync(profile, { recursive: true });
-    writeFileSync(join(profile, 'pool-storage.json'), JSON.stringify({ cookies: [], origins: [{ origin: options.origin, localStorage: [{ name: SAVE_KEY, value: encodeSave(start) }] }] }));
+    writeFileSync(
+      join(profile, 'pool-storage.json'),
+      JSON.stringify({ cookies: [], origins: [{ origin: options.origin, localStorage: [{ name: SAVE_KEY, value: encodeSave(start) }] }] }),
+    );
   }
   const batching = options.level === 'L10' && options.batchIndex !== undefined;
-  const result = await runSession({ origin: options.origin, out: options.out, levels: [options.level], quality: options.tier, zoom: options.zoom, heroine: 'female', entry: start ? 'continue' : options.level === 'L1' ? 'new' : 'debug', profile, levelMinutes: batching || ['L4', 'L5', 'L7'].includes(options.level) ? 9 : 6,
-    sampleSeconds: batching ? 480 : undefined, saveOnYield: batching, stopAfterLevel: true, tag: 'accept', noSkip: true,
+  const result = await runSession({
+    origin: options.origin,
+    out: options.out,
+    levels: [options.level],
+    quality: options.tier,
+    zoom: options.zoom,
+    heroine: 'female',
+    entry: start ? 'continue' : options.level === 'L1' ? 'new' : 'debug',
+    profile,
+    levelMinutes: batching || ['L4', 'L5', 'L7'].includes(options.level) ? 9 : 6,
+    sampleSeconds: batching ? 480 : undefined,
+    saveOnYield: batching,
+    stopAfterLevel: true,
+    tag: 'accept',
+    noSkip: true,
     // The default destination bearing cuts across the outskirts and can strand
     // the APC. Follow the existing authored road using physical WASD instead.
-    l9Route: options.level === 'L9' ? 'road' : undefined });
-  receipt.run = result.runs; receipt.issues = result.issues;
-  const run = result.runs.find(run => run.level === options.level), errors = result.issues.filter(issue => issue.kind === 'console-error' || issue.kind === 'page-error');
+    l9Route: options.level === 'L9' ? 'road' : undefined,
+  });
+  receipt.run = result.runs;
+  receipt.issues = result.issues;
+  const run = result.runs.find(run => run.level === options.level),
+    errors = result.issues.filter(issue => issue.kind === 'console-error' || issue.kind === 'page-error');
   if (batching) {
-    const completion = JSON.parse(readFileSync(join(options.out, 'accept-completion.json'), 'utf8')) as { campaign: CampaignSave; backend: string; quality: string; camera: { zoom: number } };
+    const completion = JSON.parse(readFileSync(join(options.out, 'accept-completion.json'), 'utf8')) as {
+      campaign: CampaignSave;
+      backend: string;
+      quality: string;
+      camera: { zoom: number };
+    };
     assert.equal(completion.backend, options.backend === 'webgl2' ? 'webgl' : 'webgpu');
     assert.equal(completion.quality, options.tier);
     // A completed physical finale reports 1.5000000000000002 for requested
@@ -51,12 +104,38 @@ try {
       assert(save.cureResume, 'Settings must capture a live Resume snapshot');
       writeFileSync(savePath, gzipSync(JSON.stringify(save)));
     }
-    receipt.batch = { index: options.batchIndex!, yielded: result.yielded, startSaveHash: start ? hashSave(start) : null,
-      endSaveHash: savePath ? hashSave(save) : null, startSeconds: start?.cureResume?.current.state.stats.time ?? null,
-      endSeconds: save.cureResume?.current.state.stats.time ?? null, savePath };
-    receipt.observations = { runtime: { backend: completion.backend, quality: completion.quality, zoom: completion.camera.zoom }, productionResume: true };
+    receipt.batch = {
+      index: options.batchIndex!,
+      yielded: result.yielded,
+      startSaveHash: start ? hashSave(start) : null,
+      endSaveHash: savePath ? hashSave(save) : null,
+      startSeconds: start?.cureResume?.current.state.stats.time ?? null,
+      endSeconds: save.cureResume?.current.state.stats.time ?? null,
+      savePath,
+    };
+    receipt.observations = {
+      runtime: { backend: completion.backend, quality: completion.quality, zoom: completion.camera.zoom },
+      productionResume: true,
+    };
   }
-  receipt.checks.push({ id: 'G-25', clause: 'physical WASD/mouse full-level browser console', tier: options.tier, policy: `real-input-${options.backend}`, status: errors.length ? 'FAIL' : run?.finished && !run.skipped.length ? 'PASS' : 'NOT CHECKED', value: { backend: options.backend, zoom: options.zoom, completed: run?.finished ?? false, skipped: run?.skipped ?? [], consoleErrors: errors, immortal: true, frameTiming: false }, target: 'complete ordinary-input route; zero console/page errors; no objective skips', receipt: options.path });
+  receipt.checks.push({
+    id: 'G-25',
+    clause: 'physical WASD/mouse full-level browser console',
+    tier: options.tier,
+    policy: `real-input-${options.backend}`,
+    status: errors.length ? 'FAIL' : run?.finished && !run.skipped.length ? 'PASS' : 'NOT CHECKED',
+    value: {
+      backend: options.backend,
+      zoom: options.zoom,
+      completed: run?.finished ?? false,
+      skipped: run?.skipped ?? [],
+      consoleErrors: errors,
+      immortal: true,
+      frameTiming: false,
+    },
+    target: 'complete ordinary-input route; zero console/page errors; no objective skips',
+    receipt: options.path,
+  });
 } catch (error) {
   receipt.errors.push(String(error));
   const issues = join(options.out, 'issues-accept.json');

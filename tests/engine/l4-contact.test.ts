@@ -37,7 +37,6 @@ import { loadL4, runL4 } from '../../tools/sim-runner/l4Bots';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
 import type { EntitySnapshot } from '../../src/sim/world/types';
-import type { Refuge } from '../../src/sim/outbreak/Outbreak';
 import { obbHitsAabb } from '../qa/invariants/oracles';
 import { l4Of } from '../../src/levels/L4/access';
 import { l3Of } from '../../src/levels/L3/access';
@@ -78,11 +77,6 @@ async function checkMortalCellarEscape(): Promise<void> {
     world.dispose();
   }
 }
-
-type RefugeInternals = {
-  refugeSpot: (person: EntitySnapshot, door: Refuge) => { x: number; z: number } | null;
-  flee: (person: EntitySnapshot) => void;
-};
 
 function checkCompactFollowerOverlap(): void {
   const followers = Array.from({ length: 6 }, (_, i) => ({
@@ -224,11 +218,7 @@ async function scriptedPartyEngagement() {
           expect(retreating.baton, 'a straggler outside the follow band can shove a contact attacker while the courier runs').toBe(true);
           expect(retreating.strikeTarget).toBe(targetId);
           expect(retreating.strikeAt).toBeGreaterThan(w.tick);
-          const retreat = l3Of(m)! as unknown as {
-            spill(at: { x: number; z: number }): void;
-            emergePending(all?: boolean): void;
-            emerge(): number;
-          };
+          const retreat = l3Of(m)!;
           const saved = { phase: s.phase, pending: s.pending, spillIds: s.spillIds, spills: s.spills, courier: { ...courier.transform } };
           const hidden = vi.spyOn(w.infected!.director, 'offscreen').mockReturnValue(true);
           const admission = vi.spyOn(retreat, 'emerge').mockReturnValue(targetId);
@@ -280,7 +270,7 @@ async function scriptedPartyEngagement() {
         const brain = w.entities.get(biter)!.infected!.human!;
         brain.search.completeApproach = true;
         expect(brain.focusId).toBe(courier.id);
-        (l3Of(m)! as unknown as { fallback(cause: 'time'): void }).fallback('time');
+        l3Of(m)!.fallback('time');
         expect(brain.focusId, 'fallback releases the scripted courier preference').toBeUndefined();
         expect(brain.focusUntil).toBeUndefined();
         expect(brain.focusBiasM).toBeUndefined();
@@ -700,7 +690,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
       expect(cast(head), 'the drawn head is clear above that obstruction').toBeNull();
       bars.update(camera, 1280, 720);
       expect(bars.count, 'a real lamp covering the torso must not erase a visible head bar').toBe(1);
-      const enemyLayers = (bars as unknown as { enemyMeshes: { count: number }[] }).enemyMeshes;
+      const enemyLayers = bars.enemyMeshes;
       expect(enemyLayers[3].count, 'an untouched riot has no damage chip').toBe(0);
       // L6's production hatch front keeps the existing armored 600 HP while
       // carrying the real riot shield. A 14-damage MG round chips just 2.52.
@@ -739,7 +729,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
           knockback: 0,
           stagger: 0,
         });
-        const chips = (armorBars as unknown as { chips: Map<number, { from: number; last: number }> }).chips;
+        const chips = armorBars.chips;
         expect(chips.get(armored.id)!.from).toBe(1);
         expect(chips.get(armored.id)!.last).toBeLessThan(1);
       } finally {
@@ -1025,7 +1015,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       const state = mission.state.l4!,
         savedIds = state.alphaIds,
         savedJobs = state.director.alphaJobs;
-      const controller = (l4Of(mission)! as unknown as { director: { alphaJobs(): void } }).director;
+      const controller = l4Of(mission)!.director;
       const orders = vi.spyOn(ai, 'startSpecial'),
         pressure = vi.spyOn(ai, 'press');
       try {
@@ -1220,10 +1210,9 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       person.transform.z = door.z;
       person.civilian!.panic!.target = null;
     });
-    const assigned: { x: number; z: number }[] = [],
-      refugeInternals = refugeOutbreak as unknown as RefugeInternals;
+    const assigned: { x: number; z: number }[] = [];
     for (const person of people.slice(0, 9)) {
-      const spot = refugeInternals.refugeSpot(person, door);
+      const spot = refugeOutbreak.refugeSpot(person, door);
       if (spot) {
         expect(
           assigned.every(other => Math.hypot(other.x - spot.x, other.z - spot.z) >= 0.85),
@@ -1241,7 +1230,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     last.civilian!.panic!.target = null;
     last.civilian!.panic!.refuge = null;
     last.civilian!.panic!.repickAt = 0;
-    refugeInternals.flee(last);
+    refugeOutbreak.flee(last);
     expect(last.civilian!.panic!.target, 'a full refuge must route elsewhere instead of overlapping a settled person').not.toEqual(
       assigned[0],
     );
@@ -1312,7 +1301,7 @@ async function checkOutsideWireRouting(): Promise<void> {
     crawler.infected!.breachApproach = 'outside';
     state.phase = 'collapse';
     // The real phase transition can retire the visual/physics fence registry.
-    (l4Of(mission) as unknown as { fence: number[] }).fence.length = 0;
+    l4Of(mission)!.fence.length = 0;
     for (let tick = 0; tick < 30; tick++) world.update();
     expect(crawler.infected!.breachApproach, 'collapse still advances an arrived exterior breach leg').not.toBe('outside');
     ai.release(crawler);

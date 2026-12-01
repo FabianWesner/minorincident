@@ -163,7 +163,7 @@ export class LevelFourWar {
   private readonly stations = l4ConvoyStations(this.route.length);
   private readonly clearance: L4ConvoyClearance;
   private readonly spectacle: L4Spectacle;
-  private readonly director: L4Collapse;
+  readonly director: L4Collapse;
   private readonly infected: InfectedSystem;
   private readonly combat: Combat;
   constructor(private readonly mission: Mission) {
@@ -819,7 +819,7 @@ export class LevelFourWar {
     }
   }
   /** The bus stops: everybody out (the courier at the plaza end at once, evacuees at the doors), the loudspeaker welcome follows. */
-  private arrive(): void {
+  arrive(): void {
     const { world } = this.mission,
       tick = world.tick,
       s = this.s;
@@ -901,7 +901,7 @@ export class LevelFourWar {
   }
 
   // ---------------------------------------------------------------------------------------------------------- the perimeter (PO 10-13)
-  private fence: number[] = [];
+  fence: number[] = [];
   private fenceWorld: object | null = null;
   /**
    * The military wall (PO 10-13 solid perimeter; PO 10-23 "make them destructable, so Zombies or alphas can tear them down"): every
@@ -1269,7 +1269,7 @@ export class LevelFourWar {
       this.world.events.emit({ type: 'world.blocker.changed', tick: this.world.tick, id: NAV_GATE + k, blocked, wall });
   }
   /** "Fall back!": the soldiers open the gate (the barriers go) and the courier may leave. */
-  private openGate(): void {
+  openGate(): void {
     this.perimeter(false);
     this.gateNav(false);
     for (const id of this.s.gateIds) {
@@ -1373,7 +1373,7 @@ export class LevelFourWar {
         e!.appearance!.handProp = entry.weapon;
     }
   }
-  private turn(): void {
+  turn(): void {
     const { world } = this.mission,
       s = this.s,
       tick = world.tick;
@@ -1877,7 +1877,7 @@ export class LevelFourWar {
     }
   }
   /** Waves from the street edges: pending counts per edge, released out of view (never in the camera, never close to the courier). */
-  private waves(): void {
+  waves(): void {
     const { world } = this.mission,
       s = this.s,
       tick = world.tick;
@@ -2295,14 +2295,14 @@ export class LevelFourWar {
     return p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1;
   }
   /** The line breaks when the collapse director has taken all three lines (`beats`), at the latest `defenseS` after the turn. */
-  private checkLineBreak(): void {
+  checkLineBreak(): void {
     const { world } = this.mission,
       s = this.s;
     this.engageAll();
     this.director.update();
     if (s.phase === 'war' && world.tick - s.warAt >= ticks(l4.lineBreak.defenseS)) this.lineBreak('time');
   }
-  private lineBreak(cause: 'time' | 'beats' | 'forced'): void {
+  lineBreak(cause: 'time' | 'beats' | 'forced'): void {
     const { world } = this.mission,
       s = this.s,
       tick = world.tick;

@@ -679,7 +679,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   } as unknown as import('../../src/sim/world/SimWorld').SimWorld;
   const strayEncounters = new LevelTenEncounters(strayWorld);
   strayEncounters.state.spawned = { 'farmhouse-defense:3:0': 7, 'farmhouse-defense:4:0': 8 };
-  (strayEncounters as unknown as { releaseLostStragglers(): void }).releaseLostStragglers();
+  strayEncounters.releaseLostStragglers();
   expect(released, 'only the hunter 140 m behind her is lost').toEqual([7]);
   expect(strayEncounters.state.spawned['farmhouse-defense:3:0']).toBe(-1);
   expect(dispersalBeats.map(g => g.setPiece)).toEqual([
@@ -1016,9 +1016,8 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   chase.enableInfected();
   const infected = chase.infected!,
     walker = chase.entities.get(infected.spawn('infected.runner', { x: px + 10, z: pz }, { state: 'chase' }))!;
-  const seek = infected as unknown as { seek(e: typeof walker, goal: { x: number; y: number; z: number }): void };
   for (let tick = 0; tick < 2400; tick++) {
-    seek.seek(walker, { x: px, y: 3.78, z: pz });
+    infected.seek(walker, { x: px, y: 3.78, z: pz });
     walker.transform.y = 0.7 + bare.supportBelow(walker.transform.x, walker.transform.z, walker.transform.y - 0.7);
     chase.tick++;
   }
