@@ -76,6 +76,7 @@ export const levelSeven: LevelPackage = {
   dialogue: levelSevenDialogue,
   presentation: levelSevenPresentation,
   id: 'L7',
+  title: 'The Ruined City',
   rules: level7Rules,
   hooks: level7Hooks,
   mission: resolve => levelSevenMission(resolve),

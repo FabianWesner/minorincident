@@ -2,6 +2,7 @@
  * Level 4 "The Safe City Falls" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L4 controller (LevelFourWar).
  */
+import { l4Dressing } from './layout';
 import { level4Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -51,6 +52,8 @@ export const levelFour: LevelPackage = {
   dialogue: levelFourDialogue,
   presentation: levelFourPresentation,
   id: 'L4',
+  title: 'The Safe City Falls',
+  prefetch: () => ({ assets: l4Dressing }),
   rules: level4Rules,
   hooks: level4Hooks,
   mission: resolve => levelFourMission(resolve),

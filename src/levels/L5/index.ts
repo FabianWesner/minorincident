@@ -2,6 +2,7 @@
  * Level 5 "Aftermath" package: mission graph, layout preparation, campaign policy and the Mission adapter around the
  * L5 controller (LevelFiveAftermath).
  */
+import { l5Dressing, l5ShellAssets } from './layout';
 import { level5Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -47,6 +48,11 @@ export const levelFive: LevelPackage = {
   dialogue: levelFiveDialogue,
   presentation: levelFivePresentation,
   id: 'L5',
+  title: 'Aftermath',
+  prefetch: () => ({
+    assets: [...l5Dressing, { assetId: 'decay.collapsed-facade' }, { assetId: 'decay.broken-glass' }],
+    placementDecay: Object.fromEntries(l5ShellAssets.map(id => [id, 'w5'])),
+  }),
   rules: level5Rules,
   hooks: level5Hooks,
   mission: resolve => levelFiveMission(resolve),

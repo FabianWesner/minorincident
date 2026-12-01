@@ -3,6 +3,7 @@
  * level only through these types and the registry (levelRegistry.ts); it never imports level code. One level is active
  * per world, so a hook's call order across levels never matters, only its position inside the engine.
  */
+import type { LevelPrefetch, LevelShell } from './levelShell';
 import type { SimWorld } from '../world/SimWorld';
 import type { Mission } from './Mission';
 import type { EntitySnapshot } from '../world/types';
@@ -48,6 +49,8 @@ export interface LevelCarryIn {
 /** Everything the engine knows about one level. Registered once per process by src/levels/install.ts. */
 export interface LevelPackage {
   readonly id: LevelId;
+  /** The level's name on the level list and the loading card ("The Failed Rescue"). */
+  readonly title: string;
   /** Per-level values that shared systems read through `world.rules` (the loaded level's, else the defaults). */
   readonly rules: LevelRules;
   /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (resolves D-CURE itself). */
@@ -66,6 +69,10 @@ export interface LevelPackage {
   readonly hooks?: LevelSimHooks;
   /** The level's subtitle lines by line id (`'LN.name'`), copied into the shared table (src/data/dialogue.ts) at registration. */
   readonly dialogue?: Readonly<Record<string, string>>;
+  /** What the composition root does around this level's load and play (levelShell.ts). */
+  readonly shell?: LevelShell;
+  /** Assets the menus prefetch for this level beyond its layout placements (levelShell.ts). */
+  prefetch?(): LevelPrefetch;
 }
 
 /** A level's record of a follower defending itself (shared follower self-defence, src/sim/npc/defence.ts). */

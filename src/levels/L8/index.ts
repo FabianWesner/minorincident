@@ -93,6 +93,7 @@ export const levelEight: LevelPackage = {
   dialogue: levelEightDialogue,
   presentation: levelEightPresentation,
   id: 'L8',
+  title: 'The Zoo',
   rules: level8Rules,
   hooks: level8Hooks,
   mission: resolve => levelEightMission(resolve),

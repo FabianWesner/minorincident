@@ -70,6 +70,7 @@ export const levelNine: LevelPackage = {
   dialogue: levelNineDialogue,
   presentation: levelNinePresentation,
   id: 'L9',
+  title: 'The Crossing',
   rules: level9Rules,
   hooks: level9Hooks,
   mission: resolve => levelNineMission(resolve),

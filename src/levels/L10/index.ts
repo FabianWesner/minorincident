@@ -176,6 +176,7 @@ export const levelTen: LevelPackage = {
   dialogue: levelTenDialogue,
   presentation: levelTenPresentation,
   id: 'L10',
+  title: 'The Cure',
   rules: level10Rules,
   hooks: level10Hooks,
   mission: (resolve, districts) =>

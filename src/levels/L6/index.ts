@@ -51,6 +51,7 @@ export const levelSix: LevelPackage = {
   dialogue: levelSixDialogue,
   presentation: levelSixPresentation,
   id: 'L6',
+  title: 'The Subway',
   rules: level6Rules,
   hooks: level6Hooks,
   mission: resolve => levelSixMission(resolve),
