@@ -1,12 +1,12 @@
 /** Level 10 values for the shared systems (src/sim/missions/levelRules.ts lists every field and its default). */
 import { levelRules } from '../../sim/missions/levelRules';
 import { finale } from './data/finale';
+import { megaProfiles } from '../../data/megaAlpha';
 
 export const level10Rules = levelRules({
   director: { rocketZoomFrame: true },
   world: { noAmbientCast: true, safeCompanionCast: 'unarmed' },
   companion: { rejoinNeedsSight: true },
-  combat: { megaArmour: true, mountedGunShield: true, megaAlwaysStaggers: true, megaStaggerFloorTicks: 30 },
   respawn: {
     retryMercy: {
       checkpoints: ['l10-quarantine-gate', 'l10-convoy-7', 'cure-complex', 'cure-disperse-ready'],
@@ -16,7 +16,11 @@ export const level10Rules = levelRules({
     },
     megaKillPersistsAcrossRetry: false,
   },
-  mega: { finalePursuit: true, arenaLeashM: finale.leashRadius },
+  mega: {
+    profile: megaProfiles.armouredTrail,
+    arena: { anchor: 'cure-console', radiusM: finale.leashRadius },
+    reducedGap: { state: 'cure-installed', gapM: 300 },
+  },
   infected: {
     concealedPathCost: 1 / 0.85,
     concealedSightM: 3,

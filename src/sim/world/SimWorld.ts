@@ -11,6 +11,7 @@ import type { L1Aftermath } from '../district/continuity';
 import { ControlIntent } from '../entities/ControlIntent';
 import { installCampaignNpcs, rebuildNpcNavigation } from '../npc/install';
 import { Npcs } from '../npc/Npcs';
+import { npcTable } from '../../data/npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
 import { levelPackage } from '../missions/levelRegistry';
@@ -357,7 +358,7 @@ export class SimWorld implements Lifecycle {
       this.npcs = new Npcs(this);
       this.events.on('sim.tick', () => this.npcs?.update(), SimPhase.ai);
       if (definition.npcs) {
-        this.npcs.configure(definition.npcs.level ?? 1, definition.npcs.tier, definition.npcs.ambient);
+        this.npcs.configure(npcTable(definition.npcs.level ?? 1), definition.npcs.tier, definition.npcs.ambient);
         if (definition.npcs.companion) this.npcs.companion.spawn();
       }
     }

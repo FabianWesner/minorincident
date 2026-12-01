@@ -563,9 +563,10 @@ export class PropSystem {
    * The authored home is outside this strip; returning a displaced prop there also repairs old checkpoints. */
   private clearGarageExit(item: PushProp): void {
     const districts = this.world.districts;
-    if (!districts || !rulesOf(districts.level).props.clearsGarageExit) return;
+    const anchor = districts && rulesOf(districts.level).props.clearExitAnchor;
+    if (!districts || !anchor) return;
     const district = districts.districts[0],
-      door = district.layout.anchors['garage-door']?.position;
+      door = district.layout.anchors[anchor]?.position;
     if (!door) return;
     const x = door[0] + district.origin[0],
       z = door[2] + district.origin[1] - 2;

@@ -9,16 +9,15 @@ import type { EntitySnapshot } from '../world/types';
 import { angleDelta, faceMotion, motionLimits, motionResponse, resetResponse, respond } from './MotionResponse';
 import { idleEligible, idleLookYaw, responseScale } from '../outbreak/groupNature';
 import { Status } from '../combat/Status';
-import { followerInCombat, l5CatchUp } from '../outbreak/Survivors';
+import { followerInCombat, escortCatchUp } from '../outbreak/Survivors';
 import { isLiveInfected } from '../../core/liveInfected';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */
 /** Calm followers track the courier's own (already limited) pace closely. */
 const followerTracking = { acceleration: 12, jerk: 300, omega: 20 } as const;
-// Keep the calm party responsive without overshooting its moving slots.
-// L5: the courier turns at 36 m/s²; a 12 m/s² follower lost up to
-// 3 m of its slot in every street corner, which a 1.05x catch-up cannot win back.
-const l5FollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } as const;
+// Brisk followers keep up with a courier who turns at 36 m/s²: a 12 m/s² follower loses
+// up to 3 m of its slot in every street corner, which a 1.05x catch-up cannot win back.
+const briskFollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } as const;
 /** Mission catch-up/boarding keeps its authored response. Ordinary following retains
  * individual temperament; it must not dilute an urgent controller's steering limits. */
 export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<typeof respond>[3] {
@@ -26,7 +25,7 @@ export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<type
     rules = world.rules.followers,
     policy = rules.tracking;
   if (policy === 'companion-only') return e.companion ? followerTracking : undefined;
-  if (policy === 'brisk-boost' && (e.companion || s?.briskAt === world.tick)) return l5FollowerTracking;
+  if (policy === 'brisk-boost' && (e.companion || s?.briskAt === world.tick)) return briskFollowerTracking;
   if (s?.mode !== 'follow' || policy === 'brisk-boost') return undefined;
   // The subway convoy keeps its authored column ramp and injury pacing, but
   // while the courier walks the column's own corrections (escalator lane, dash
@@ -205,7 +204,7 @@ export function installAgentMotion(world: SimWorld): void {
           if (!p) continue;
           // Follow speed includes crowd separation: a chain of people pushing one
           // another must not run faster than the courier-facing movement contract.
-          const clamp = world.rules.followers.missionSpeedClamp ?? world.rules.followers.speedClamp;
+          const clamp = world.rules.followers.speedClamp;
           if (clamp && p.following && e.civilian?.survivor?.mode === 'follow' && !forced(e, world.tick, world)) {
             const dx = e.transform.x - p.x,
               dz = e.transform.z - p.z,
@@ -234,7 +233,7 @@ export function installAgentMotion(world: SimWorld): void {
               maxSpeed =
                 clamp.catchUp === 'courier-pace'
                   ? Math.max(clamp.ms, perceived * 1.05)
-                  : perceived * l5CatchUp(Math.hypot(p.x - player.transform.x, p.z - player.transform.z));
+                  : perceived * escortCatchUp(Math.hypot(p.x - player.transform.x, p.z - player.transform.z));
             const limit = maxSpeed * FIXED_DT;
             if (distance > limit) {
               const at = { x: p.x, z: p.z };

@@ -4,7 +4,7 @@ import { dogModel } from '../../data/dogAppearance';
 import { storyProtected } from './storyProtection';
 import { Rng } from '../../core/Rng';
 import { infectedDef } from '../../data/infected';
-import { civilianRoles, npcs } from '../../data/npcs';
+import { civilianRoles, npcs, npcTable, type NpcTable } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { followSeat, leaveSeat, updateRoutine } from './MorningRoutines';
@@ -15,7 +15,7 @@ const immobileStates = new Set<CivilianState>(['grabbed', 'down', 'rising']);
 /** Adult/pet outbreak lifecycle. Children never enter the targeting or infection loop. */
 export class Civilians {
   readonly rng: Rng;
-  level = 1;
+  table: NpcTable = npcTable(1);
   turns = 0;
   private readonly held = new Set<number>();
   /** L1 v2 panic/infection layer; when set it owns every pedestrian it spawned (see src/sim/outbreak/Outbreak.ts). */
@@ -192,7 +192,7 @@ export class Civilians {
       source.health.current <= 0 ||
       source.infectionRise ||
       !mobileStates.has(c.state) ||
-      this.turns >= npcs.turnChainLimit[this.level - 1]
+      this.turns >= this.table.turnChainLimit
     )
       return false;
     if (this.holds(attackerId)) return false;
@@ -341,7 +341,7 @@ export class Civilians {
           tick >= c.until &&
           ai.pool.length > 0 &&
           ai.director.count + this.risingCount() < ai.director.cap &&
-          this.turns + this.risingCount(true) < npcs.turnChainLimit[this.level - 1]
+          this.turns + this.risingCount(true) < this.table.turnChainLimit
         ) {
           this.state(e, 'rising', npcs.risingTicks);
           if (c.outbreak) {

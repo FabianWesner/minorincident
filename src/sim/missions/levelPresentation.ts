@@ -256,8 +256,6 @@ export interface LevelViewConfig {
   readonly flatCorpsePiles: boolean;
   /** The corn field bends around movers (keyed by scenario). */
   readonly cornField: boolean;
-  /** The mounted gun carries its shield plate (keyed by scenario). */
-  readonly mountedGunShield: boolean;
   /** Entering the story vehicle starts with a walk to the door (keyed by mission state id). */
   readonly walkToStoryVehicle: boolean;
   /** NPC group matrices are updated by hand (keyed by scenario). */
@@ -408,7 +406,6 @@ export const defaultViewConfig: LevelViewConfig = {
   ambientDogsAnyCoat: false,
   staticNpcMatrices: false,
   walkToStoryVehicle: false,
-  mountedGunShield: false,
   cornField: false,
   flatCorpsePiles: false,
   wideRailCrossings: false,
