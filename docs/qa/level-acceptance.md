@@ -391,6 +391,7 @@ Feel: "open-country drive: read the road, choose a route, shake off boarders, an
 
 ## How to use
 
+0. **Numbers live in one place.** The checkers read every floor, ceiling and threat window in this file from `tools/qa/acceptance/targets.ts`; `npx tsx tools/qa/acceptance/check-doc.ts` fails when a row here and its target record disagree, so change both together. Opening arsenals (G-16) come from `src/data/levelStartWeapons.ts`, the run-out (G-20) from `runOutRule`.
 1. `qa:threat` (S) fills a per-level/per-phase table of spawned / alive / reachable % / attacks per min / first attack; compare every row with the targets above. A miss = FAIL, regardless of PROD.
 2. Luna (L) plays each level from screenshots; every "lost > 60 s", "where do I go?" or "this looks like a wall/route" goes against L*-route rows and G-08 / G-23.
 3. Opus (O) reviews the frames against the rows marked O plus G-27's three questions.
