@@ -21,10 +21,11 @@ import { windup, lungeStartRange, lungeRangeM, resolve, clearLastAttacker, lastA
 import { place, type BodiesContext } from './bodies';
 import { attractedHuman, searchHuman, wanderHuman, look, goTo, type HumanSearchContext } from './humanSearch';
 import { startBite, updateBite, endBite, type BitesContext } from './bites';
-import { steerHuman, seek, ringPoint, type RoutingContext } from './routing';
+import { steerHuman, seek, ringPoint, type RoutingContext } from '../../steering/route';
 import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
+import { gameplayTier } from '../SpawnDirector';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
@@ -281,7 +282,7 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   // The level may also resolve contact reached during this move on the high tier (separation runs afterwards).
   if (
     sys.rules.contactBiteOnMove &&
-    sys.director.tier === 'high' &&
+    gameplayTier(sys.world) === 'high' &&
     dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= contact &&
     victimEntity &&
     combatHeightReachable(e, victimEntity) &&
@@ -327,7 +328,7 @@ function chaseCourier(
   // A level may have a short retreat lunge. Resolve reaching it during this
   // move before crowd separation can push the runner outside it again.
   if (
-    sys.hooks.infected?.retreatLunge?.(sys.world, sys.director.tier) &&
+    sys.hooks.infected?.retreatLunge?.(sys.world, gameplayTier(sys.world)) &&
     sys.world.tick >= b.cooldown &&
     dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
     (sys.humanPerception!.lineOfSight(e.transform, target.position) ||

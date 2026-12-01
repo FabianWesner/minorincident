@@ -20,6 +20,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import { respawnRule } from '../../sim/missions/Respawn';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { dHypot, dSin, dCos } from '../../core/deterministicMath';
+import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 /** A slot whose member died on a discarded retry timeline: consumed for the run, never re-spawned. Never a valid entity id. */
 const RETIRED_SLOT = -1;
@@ -383,7 +384,7 @@ export class LevelTenEncounters {
     let ordinary = this.ordinaryAlive();
     const room = () => ai.pool.length > 0 && ai.population.room() > 1 && ordinary < curePressureBudget;
     if (!room() || !chunks.resident(at.x, at.z)) return;
-    for (const offset of ai.director.tier === 'low' ? [-7, -5, -3, -1, 1, 3, 5, 7] : [-11, -9, -7, -5, -3, -1, 1, 3, 5, 7, 9, 11]) {
+    for (const offset of gameplayTier(ai.world) === 'low' ? [-7, -5, -3, -1, 1, 3, 5, 7] : [-11, -9, -7, -5, -3, -1, 1, 3, 5, 7, 9, 11]) {
       if (!room()) break;
       const point = cureEncounterSpot(
         ai.nav,
@@ -465,8 +466,9 @@ export class LevelTenEncounters {
     // Service arrivals consume their director occupant slot, but do not reserve
     // a second slot as though they were members of the authored station cohort.
     const owedAssault = assaultGroup
-      ? cureEncounterSlots(assaultGroup, ai.director.tier).filter(slot => this.state.spawned[`${slot.key}:${waveIndex}`] === undefined)
-          .length
+      ? cureEncounterSlots(assaultGroup, gameplayTier(ai.world)).filter(
+          slot => this.state.spawned[`${slot.key}:${waveIndex}`] === undefined,
+        ).length
       : 0;
     const wantedReservation =
       mission.state.states['cure-installed'] && !mission.state.states['cure-released'] ? livingAssault + owedAssault : 0;
@@ -610,7 +612,7 @@ export class LevelTenEncounters {
     const player = w.entities.get(1)!;
     const current =
       cure.regions.find(r => player.transform.x >= r.envelope[0][0] && player.transform.x <= r.envelope[1][0]) ?? cure.regions.at(-1)!;
-    const low = ai.director.tier === 'low',
+    const low = gameplayTier(ai.world) === 'low',
       depth = cure.threatDepth.find(r => r.region === current.id)!;
     const cap = assaultActive
       ? low
@@ -655,7 +657,7 @@ export class LevelTenEncounters {
           gate = gateId === undefined ? undefined : w.entities.get(gateId);
         if (!gate?.interactable || gate.interactable.open || !this.state.roadblockDismounted?.[group.id]) continue;
         if (dHypot(gate.transform.x - player.transform.x, gate.transform.z - player.transform.z) > 40) continue;
-        for (const slot of cureEncounterSlots(group, ai.director.tier)) {
+        for (const slot of cureEncounterSlots(group, gameplayTier(ai.world))) {
           const id = this.state.spawned[`${slot.key}:0`],
             e = id === undefined || id === RETIRED_SLOT ? undefined : w.entities.get(id);
           if (
@@ -824,7 +826,7 @@ export class LevelTenEncounters {
         !assaultActive &&
         (this.state.assaultWave ?? 0) === 0 &&
         this.state.nextAssaultAt === prechargeAssaultDelay &&
-        cureEncounterSlots(group, ai.director.tier).every(slot => this.state.spawned[`${slot.key}:0`] !== undefined) &&
+        cureEncounterSlots(group, gameplayTier(ai.world)).every(slot => this.state.spawned[`${slot.key}:0`] !== undefined) &&
         !Object.entries(this.state.spawned).some(
           ([key, id]) => key.startsWith('dispersal-assault:') && (w.entities.get(id)?.health.current ?? 0) > 0,
         )
@@ -845,7 +847,7 @@ export class LevelTenEncounters {
       if (assault && clock < (this.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) continue;
       if (assault && clock - ((this.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) >= 300) continue;
       const wave = assault ? (this.state.assaultWave ?? 0) : 0;
-      let slots = cureEncounterSlots(group, ai.director.tier);
+      let slots = cureEncounterSlots(group, gameplayTier(ai.world));
       if (assault && wave > 0) {
         const dogSlots = Math.min(3, wave);
         const extraDogs = Array.from({ length: dogSlots }, (_, i) => {
@@ -941,7 +943,7 @@ export class LevelTenEncounters {
         if (
           assault &&
           !mission.state.states['charge-active'] &&
-          ai.active.filter(e => !e.infected?.pursuit && e.health.current > 0).length >= (ai.director.tier === 'low' ? 14 : 22)
+          ai.active.filter(e => !e.infected?.pursuit && e.health.current > 0).length >= (gameplayTier(ai.world) === 'low' ? 14 : 22)
         )
           continue;
         if (
@@ -971,7 +973,7 @@ export class LevelTenEncounters {
           slot.archetype === 'infected.alpha' &&
           ai.active.filter(
             e => e.archetype === slot.archetype && !e.infected?.pursuit && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0),
-          ).length >= cureAlphaCap(group.region, ai.director.tier)
+          ).length >= cureAlphaCap(group.region, gameplayTier(ai.world))
         )
           continue;
         // A roadblock member admitted past its own shut barrier can never reach her, and the gate opens only once it is down
@@ -1007,7 +1009,7 @@ export class LevelTenEncounters {
           player.transform.x - group.at[0] > 60
         )
           continue;
-        for (const slot of cureEncounterSlots(group, ai.director.tier)) {
+        for (const slot of cureEncounterSlots(group, gameplayTier(ai.world))) {
           const id = this.state.spawned[`${slot.key}:0`];
           const e = id === undefined || id === RETIRED_SLOT ? undefined : w.entities.get(id);
           if (!e || e.health.current <= 0 || e.infected!.pursuit) continue;
@@ -1054,15 +1056,14 @@ export class LevelTenEncounters {
     for (const group of curePaceEncounters) {
       const gateId = this.state.roadblockGates?.[group.id];
       if (gateId === undefined || this.world.entities.get(gateId)?.interactable?.open) continue;
-      if (cureEncounterSlots(group, this.world.infected!.director.tier).some(slot => this.state.spawned[`${slot.key}:0`] === id))
-        return true;
+      if (cureEncounterSlots(group, gameplayTier(this.world)).some(slot => this.state.spawned[`${slot.key}:0`] === id)) return true;
     }
     return false;
   }
   /** Open once the admitted cohort is down; recovering bodies remain in play. */
   private updateRoadblockClearance(): void {
     const w = this.world,
-      tier = w.infected!.director.tier;
+      tier = gameplayTier(w);
     for (const group of curePaceEncounters) {
       const id = this.state.roadblockGates?.[group.id];
       const gate = id === undefined ? undefined : w.entities.get(id);
@@ -1093,7 +1094,7 @@ export class LevelTenEncounters {
   }
   private encounterFor(key: string): CureEncounter | undefined {
     return [...cureEncounters, ...curePaceEncounters].find(
-      group => !group.assault && cureEncounterSlots(group, this.world.infected!.director.tier).some(slot => `${slot.key}:0` === key),
+      group => !group.assault && cureEncounterSlots(group, gameplayTier(this.world)).some(slot => `${slot.key}:0` === key),
     );
   }
   /** Called by the respawn right after its threat clear (Respawn.respawnAtCheckpoint). */
@@ -1123,7 +1124,7 @@ export class LevelTenEncounters {
         ai.active.filter(e => e.archetype === member.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= 2;
       const alphas =
         member.archetype === 'infected.alpha' &&
-        cureRegularAlphaCount(cureAlphaPopulation(w), member.region) >= cureAlphaCap(member.region, ai.director.tier);
+        cureRegularAlphaCount(cureAlphaPopulation(w), member.region) >= cureAlphaCap(member.region, gameplayTier(ai.world));
       if (!room || dogs || alphas) continue;
       const hold = this.retryHold && w.tick < this.retryHold.until ? this.retryHold : null;
       const fair = (x: number, z: number) =>
@@ -1132,7 +1133,7 @@ export class LevelTenEncounters {
         ai.director.safe(member.archetype, { x, z }) &&
         (!hold || dHypot(x - hold.x, z - hold.z) >= hold.radius);
       const group = [...cureEncounters, ...curePaceEncounters].find(g => g.id === member.group);
-      const slot = group ? cureEncounterSlots(group, ai.director.tier).find(s => `${s.key}:0` === key) : undefined;
+      const slot = group ? cureEncounterSlots(group, gameplayTier(ai.world)).find(s => `${s.key}:0` === key) : undefined;
       const lane = (this.state.laneOffsets ?? {})[member.group] ?? 0;
       const at =
         !member.engaged && fair(member.x, member.z)

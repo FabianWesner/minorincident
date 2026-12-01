@@ -1,6 +1,6 @@
 import { dAtan2, dAngleDelta, dHypot } from '../../core/deterministicMath';
 import { survivorFollow } from '../../data/survivorRoster';
-import { corpseDetour } from '../missions/missionHelpers';
+import { corpseDetour } from '../steering/corpseDetour';
 import { formationBack, formationSlot } from './formations';
 import { idleEligible, looseSlotOffset, swayOffset } from '../outbreak/groupNature';
 import type { SimWorld } from '../world/SimWorld';

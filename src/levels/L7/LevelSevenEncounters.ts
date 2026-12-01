@@ -7,7 +7,8 @@ import { l7Encounters, l7Rocket } from './data';
 import { policeAllies } from '../../data/allyRoster';
 import { level7Rules } from './rules';
 import { infectedHumanBite } from '../../data/infected';
-import { corpseDetour, requireClearPoint, snapToClear } from '../../sim/missions/missionHelpers';
+import { requireClearPoint, snapToClear } from '../../sim/missions/missionHelpers';
+import { corpseDetour } from '../../sim/steering/corpseDetour';
 import { formationSlot, leaderHeading } from '../../sim/followers/formations';
 import { NavGrid } from '../../sim/ai/NavGrid';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
@@ -15,6 +16,8 @@ import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
+import { steerRoute } from '../../sim/steering/steer';
+import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 export interface L7EncounterState {
   started: boolean;
@@ -185,7 +188,7 @@ export class LevelSevenEncounters {
     // boarding approach, with four more covering HIGH's heavier corridor.
     // These remain normal, mortal
     // allies using the shared L3 rifle stats and can be grabbed or killed.
-    for (let slot = 0; slot < (director.tier === 'high' ? 16 : 12); slot++) {
+    for (let slot = 0; slot < (gameplayTier(w) === 'high' ? 16 : 12); slot++) {
       const at = this.clearPoint(
         slot < 8
           ? { x: leader.x + 3 + (slot % 4 >> 1) * 2, z: leader.z + (slot % 2 ? 4 : -4) + (slot >= 4 ? 3.5 : 0) }
@@ -308,8 +311,7 @@ export class LevelSevenEncounters {
             x: centre.x + spread,
             z:
               centre.z +
-              (lane === 2 ? -1 : 1) *
-                (group === l7Encounters.firstStreetGroup + 3 && this.world.infected!.director.tier === 'low' ? 8 : 15),
+              (lane === 2 ? -1 : 1) * (group === l7Encounters.firstStreetGroup + 3 && gameplayTier(this.world) === 'low' ? 8 : 15),
           };
       } else {
         const row = Math.floor(i / 10);
@@ -364,7 +366,7 @@ export class LevelSevenEncounters {
   private advanceEncounters(): void {
     if (!this.state.started) return;
     const p = this.world.entities.get(1)!.transform,
-      low = this.world.infected!.director.tier === 'low';
+      low = gameplayTier(this.world) === 'low';
     const requested = (this.state.requestedGroups ??= [l7Encounters.firstStreetGroup]);
     // LOW has fewer concurrent slots: queue the middle street early enough
     // for its approach ranks to enter before the column reaches it.
@@ -446,11 +448,11 @@ export class LevelSevenEncounters {
       }
     const finals = s.finalReady ? [] : s.arrivals.filter(a => a.group === l7Encounters.finalGroup);
     s.finalReady ||=
-      finals.filter(a => !a.alpha).length >= (ai.director.tier === 'low' ? 60 : 120) && finals.filter(a => a.alpha).length >= 2;
+      finals.filter(a => !a.alpha).length >= (gameplayTier(ai.world) === 'low' ? 60 : 120) && finals.filter(a => a.alpha).length >= 2;
     const p = w.entities.get(1)!.transform;
     // Opening residents can otherwise occupy director slots after the column
     // has left them far behind, delaying the later authored approaches.
-    if (p.x < (ai.director.tier === 'low' ? 125 : 80) && w.tick % 10 === 0 && ai.director.queue.length) {
+    if (p.x < (gameplayTier(ai.world) === 'low' ? 125 : 80) && w.tick % 10 === 0 && ai.director.queue.length) {
       for (const e of ai.active)
         if (
           e.infected!.pack === l7Encounters.firstStreetGroup &&
@@ -640,8 +642,8 @@ export class LevelSevenEncounters {
               x: e.transform.x + ((target.x - e.transform.x) * 8) / length,
               z: e.transform.z + ((target.z - e.transform.z) * 8) / length,
             };
-            const budget = w.infected!.director.tier === 'low' ? 200 : 400;
-            if (!nav.steer(e.transform, local, c, 0.35, this.waypoint, budget)) {
+            const budget = gameplayTier(w) === 'low' ? 200 : 400;
+            if (!steerRoute(nav, e.transform, local, c, 0.35, this.waypoint, budget)) {
               this.escapePocket(e);
               return true;
             }
@@ -671,7 +673,7 @@ export class LevelSevenEncounters {
       // Injury remains visible in the carried story state; it must not turn
       // one evacuee into a straggler the player has to babysit.
       // Every slot has the same catch-up speed through street corners.
-      const budget = d > l7FollowerRangeM ? (w.infected!.director.tier === 'low' ? 200 : 400) : 1600;
+      const budget = d > l7FollowerRangeM ? (gameplayTier(w) === 'low' ? 200 : 400) : 1600;
       w.npcs!.move(e, destination, this.followerSpeedMs(), c, 0, budget, nav);
     }
     w.spatial.set(e.id, e.transform.x, e.transform.z);

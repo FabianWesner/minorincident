@@ -5,6 +5,7 @@ import type { InstancedGroup } from '../../src/render/InstancedGroup';
 import { l8Of } from '../../src/levels/L8/access';
 import { l9Of } from '../../src/levels/L9/access';
 import { l7DepartureOf } from '../../src/levels/L7/services';
+import { steerRoute } from '../../src/sim/steering/steer';
 
 export type Finding = 'depot-clerk' | 'lab-handover' | 'hats-glasses' | 'sitters-benches' | 'l3-gaps' | 'l4-tank';
 export interface TourStop {
@@ -242,7 +243,7 @@ export async function prepareStop({
           frame.move = { x: 0, z: 0 };
           return frame;
         }
-        const ok = g.world.infected!.nav.forPlayer(0.35).steer(p, target, route, 0.35, waypoint, Infinity, true);
+        const ok = steerRoute(g.world.infected!.nav.forPlayer(0.35), p, target, route, 0.35, waypoint, Infinity, true);
         if (!ok) throw new Error(`No connected walk route from ${p.x},${p.z} to ${target.x},${target.z}`);
         const dx = waypoint.x - p.x,
           dz = waypoint.z - p.z,

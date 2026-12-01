@@ -36,7 +36,7 @@ import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
 import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
 import { startSpecial, updateSpecial, playerPinned, struggleLion, playerSpeedScale } from './specials';
 import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
-import { seek, RouteBudget } from './routing';
+import { seek, RouteBudget } from '../../steering/route';
 import { restoreSpecialTimers } from './restore';
 import { worldFlag } from '../../missions/worldFlags';
 export { type InfectedSpawn } from './pool';

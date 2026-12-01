@@ -15,6 +15,7 @@ import { INFECTED_TOUGHNESS, infectedDef, humanSpeedTier } from '../../../data/i
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypeFor, alphaTypes } from '../../../data/alphaTypes';
 import type { InfectedSpawn, InfectedState } from '../types';
+import { gameplayTier } from '../SpawnDirector';
 export type { InfectedSpawn } from '../types';
 import { initHumanBrain, type HumanBrainContext } from './humanBrain';
 import { perceive, type AwarenessContext } from './awareness';
@@ -191,7 +192,8 @@ export function spawn(
   // No spawn may stand in for, or be drawn as, the player's corgi.
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');
   infectedDef(id); // throws on an unknown archetype before any other check
-  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset) sys.hooks.admitSpawn?.(sys.world, id, opts, sys.director.tier, 'make');
+  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset)
+    sys.hooks.admitSpawn?.(sys.world, id, opts, gameplayTier(sys.world), 'make');
   const perch = perchFor(sys, id, position, opts.perched);
   if (perch) position = perch;
   checkSpawnSlot(sys, id, position, opts);

@@ -16,10 +16,11 @@ import { roarTelegraph, type ArchetypeBrainContext } from './archetypeBrain';
 import { place, type BodiesContext } from './bodies';
 import { rush, press, type HumanSearchContext } from './humanSearch';
 import { cancelSpecial, type SpecialLifecycleContext } from './specialLifecycle';
-import { seek, type RoutingContext } from './routing';
+import { seek, type RoutingContext } from '../../steering/route';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2 } from '../../../core/deterministicMath';
+import { gameplayTier } from '../SpawnDirector';
 
 export type ReactionsContext = Pick<
   InfectedSystem,
@@ -109,7 +110,7 @@ export function hearNoise(
       if (
         sys.rules.authoredApproach &&
         b.breachApproach &&
-        (sys.director.tier === 'low' || b.breachApproach !== 'outside') &&
+        (gameplayTier(sys.world) === 'low' || b.breachApproach !== 'outside') &&
         (b.pressureTarget?.id ?? b.human?.focusId ?? b.flankTarget ?? 1) === source.id
       )
         continue;

@@ -13,12 +13,14 @@ import type { L2State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
-import { ringSearch, ticks } from '../../core/maths';
+import { ticks } from '../../core/maths';
 import { spawnCorpse } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { dCos, dSin, dHypot, dAtan2 } from '../../core/deterministicMath';
+import { findClear } from '../../sim/steering/findClear';
+import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
@@ -145,7 +147,7 @@ export class LevelTwoRescue {
           }
         : {}),
       population: {
-        levelCap: this.world.infected?.director.tier === 'low' ? l2.escape.caps.low * 2 : l2.escape.caps.high,
+        levelCap: gameplayTier(this.world) === 'low' ? l2.escape.caps.low * 2 : l2.escape.caps.high,
         strict: true,
       },
     };
@@ -206,7 +208,7 @@ export class LevelTwoRescue {
       });
     });
     this.spawnCorpses();
-    this.s.trappedIds = this.spawnTrapped(tier === 'low' ? l2.rescue.trapped.low : l2.rescue.trapped.high);
+    this.s.trappedIds = this.spawnTrapped(gameplayTier(world) === 'low' ? l2.rescue.trapped.low : l2.rescue.trapped.high);
     for (const id of ['door-front', 'door-loading']) this.wall(id, true);
     this.mission.radio('L2.briefing');
   }
@@ -580,7 +582,7 @@ export class LevelTwoRescue {
   private offRoute(p: Point): Point {
     if (!this.nearRoute(p)) return p;
     const nav = this.world.infected!.nav;
-    return ringSearch(p, { from: 1, to: 14, step: 1 }, q => !this.nearRoute(q) && nav.clear(q.x, q.z, 0.4)) ?? p;
+    return findClear(p, { from: 1, to: 14, step: 1 }, q => !this.nearRoute(q) && nav.clear(q.x, q.z, 0.4)) ?? p;
   }
   /** Continuous, right-lane curved motion shared with the isolated Scene Lab QA. */
   private ride(): void {
@@ -724,7 +726,7 @@ export class LevelTwoRescue {
   }
   private spawnRoute(): void {
     const s = this.s,
-      scale = (this.world.infected!.director.tier === 'low' ? l2.escape.lowScale : 1) * (1 - this.relief());
+      scale = (gameplayTier(this.world) === 'low' ? l2.escape.lowScale : 1) * (1 - this.relief());
     // These corners must be populated before the walk: waiting for the radio can put the first one in view.
     for (const [i, [x, z, size]] of l2.escape.scattered.entries()) {
       for (let n = 0; n < Math.ceil(size * scale); n++) s.pending.push({ id: 0, door: `l2-route-edge-${i + 1}`, at: 0, home: { x, z } });
@@ -817,7 +819,7 @@ export class LevelTwoRescue {
         .filter(({ a }) => dHypot(a.x - forecourt.x, a.z - forecourt.z) >= 42 && dHypot(a.x - market.x, a.z - market.z) >= 42)
         .sort((p, q) => dHypot(p.a.x - home.x, p.a.z - home.z) - dHypot(q.a.x - home.x, q.a.z - home.z));
     // Death-loop relief: a courier who keeps dying on the break-away meets a thinner street population.
-    const scale = (this.world.infected!.director.tier === 'low' ? l2.escape.lowScale : 1) * (1 - this.relief());
+    const scale = (gameplayTier(this.world) === 'low' ? l2.escape.lowScale : 1) * (1 - this.relief());
     // Prepare the unchanged bridge quota after the current street encounter.
     const cluster: Pending[] = [];
     const [cx, cz] = l2.cluster.home,
@@ -834,7 +836,7 @@ export class LevelTwoRescue {
       // Low-tier formations need four actual admissions, including the two
       // outlying homes that otherwise became singletons. Their queue still
       // shares the unchanged cap with the rescue and bridge populations.
-      const formation = this.world.infected!.director.tier === 'low' ? Math.max(4, size) : size;
+      const formation = gameplayTier(this.world) === 'low' ? Math.max(4, size) : size;
       const count = formation >= 4 ? Math.ceil(formation * (1 - this.relief())) : Math.ceil(size * scale);
       for (let i = 0; i < count; i++) s.pending.push({ id: 0, door: list[i % list.length].d, at: 0, home });
     }

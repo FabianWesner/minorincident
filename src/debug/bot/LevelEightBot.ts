@@ -4,7 +4,7 @@ import { strikeAt } from './helpers';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
-import { corpseDetour } from '../../sim/missions/missionHelpers';
+import { corpseDetour } from '../../sim/steering/corpseDetour';
 import { l8Of } from '../../levels/L8/access';
 import { dHypot } from '../../core/deterministicMath';
 /** Shared seeded policy: explore, hold the group together, fight only threats on the route, board the APC. */

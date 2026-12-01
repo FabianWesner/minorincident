@@ -25,6 +25,7 @@ import { requireClearPoint } from '../../sim/missions/missionHelpers';
 import { dist } from '../../core/maths';
 import { l8Of } from './access';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
+import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 export interface L8ArenaState {
   id: L8BossId;
@@ -1426,7 +1427,7 @@ export class L8BossArenas {
       for (const o of w.infected!.active)
         if (o.health.current > 0 && !o.infected!.arenaBoss && !o.hidden && dist(o.transform, e.transform) <= 30)
           w.infected!.pursueTarget(o.id, 1);
-      for (let n = 0; n < (w.infected!.director.tier === 'low' ? 1 : 2); n++) l8Of(this.mission)!.arenaCarrier(1);
+      for (let n = 0; n < (gameplayTier(w) === 'low' ? 1 : 2); n++) l8Of(this.mission)!.arenaCarrier(1);
       this.announce('The elephant trumpets — the infected are coming!');
       this.recover(e, 90);
       return;

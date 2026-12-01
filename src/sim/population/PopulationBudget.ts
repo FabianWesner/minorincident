@@ -9,6 +9,7 @@
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dHypot } from '../../core/deterministicMath';
+import { gameplayTier } from '../ai/SpawnDirector';
 
 /** A transformation that still owns its future slot. A body waiting at the cap (holdUntil) does not: announced/authored
  * arrivals outrank it, and it rises only into a slot nobody else is owed. */
@@ -40,7 +41,9 @@ export class PopulationBudget {
   constructor(private readonly host: PopulationHost) {}
 
   get cap(): number {
-    return this.host.director.tier === 'low' ? (this.host.world.rules.director.lowTierCap ?? Math.floor(this.levelCap / 2)) : this.levelCap;
+    return gameplayTier(this.host.world) === 'low'
+      ? (this.host.world.rules.director.lowTierCap ?? Math.floor(this.levelCap / 2))
+      : this.levelCap;
   }
   /** Weighted living infected (a crow flock counts a quarter per bird); strict levels also count recoverable downed bodies. */
   get living(): number {
@@ -113,7 +116,7 @@ export class PopulationBudget {
     if (this.living + this.pendingTurns >= this.cap) return false;
     // Leave one low-tier character slot uncommitted so another same-tick admission cannot overlap a rising body at the ceiling.
     const caps = this.host.world.rules.director.characterCaps;
-    const cap = (caps ? caps[this.host.director.tier === 'low' ? 'low' : 'high'] : Infinity) - (this.downedExcluded ? 1 : 0);
+    const cap = (caps ? caps[gameplayTier(this.host.world) === 'low' ? 'low' : 'high'] : Infinity) - (this.downedExcluded ? 1 : 0);
     let characters = 0;
     for (const e of this.host.world.entities.iterate())
       if (
