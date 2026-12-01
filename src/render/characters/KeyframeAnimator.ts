@@ -170,20 +170,7 @@ export class KeyframeAnimator {
     this.lastTime = time;
     if (dt === 0 && this.evaluations > 0) return;
     this.state = pose.animation;
-    // The view parent follows the collision-resolved, interpolated sim position.
-    const position = this.rig.root.parent ? this.rig.root.getWorldPosition(this.worldPosition) : undefined;
-    let traveled: number | undefined;
-    this.travel.x = pose.velocity.x;
-    this.travel.z = pose.velocity.z;
-    if (position) {
-      if (this.lastPosition && dt > 0) {
-        this.travel.x = (position.x - this.lastPosition.x) / dt;
-        this.travel.z = (position.z - this.lastPosition.z) / dt;
-      }
-      if (this.lastPosition && dt > 0) traveled = Math.hypot(position.x - this.lastPosition.x, position.z - this.lastPosition.z);
-      this.lastPosition = { x: position.x, z: position.z };
-    }
-    const speed = traveled !== undefined && dt > 0 ? (traveled > 3 ? 0 : traveled / dt) : Math.hypot(pose.velocity.x, pose.velocity.z);
+    const speed = this.measureSpeed(pose, dt);
     let name = speed > 2.5 ? 'run' : speed > (this.moving ? 0.06 : 0.16) ? 'walk' : 'idle';
     const moving = name !== 'idle';
     if (moving !== this.moving) {
@@ -197,42 +184,13 @@ export class KeyframeAnimator {
     const combat = pose.attack;
     // Bat roundhouse (00 §6.2): the forehand held at full extension while the body turns a full circle (GameView spin).
     const roundhouse = combat?.style === 'roundhouse' && ['swing', 'kick', 'shoot', 'throw'].includes(pose.animation);
-    let strike: string | undefined;
-    if (['swing', 'kick', 'shoot', 'throw'].includes(pose.animation)) {
-      const weapon = combat?.actionId.replace('weapon.', '') ?? 'swing';
-      const combo = combat?.combo ?? 0,
-        unarmed = `unarmed-${meleeChains['weapon.fists'][combo] ?? 'jab'}`;
-      strike = roundhouse
-        ? this.actions.has(`${weapon}-1`)
-          ? `${weapon}-1`
-          : 'bat-1'
-        : weapon === 'fists'
-          ? this.actions.has(unarmed)
-            ? unarmed
-            : `fists-${(combo % 3) + 1}`
-          : pose.animation === 'kick'
-            ? combo === 1
-              ? 'spin-kick'
-              : 'kick'
-            : ['bat', 'crowbar', 'machete'].includes(weapon)
-              ? `${weapon}-${combo + 1}`
-              : pose.animation;
-    }
+    const strike = this.strikeClip(pose, combat, roundhouse);
     const upper = strike && moving && !roundhouse && pose.animation !== 'kick' && !/kick|knee/.test(strike);
     if (strike && !upper) name = strike;
     else if (!strike && !['idle', 'walk', 'run'].includes(pose.animation)) name = pose.animation;
     // E19 courier: seated pedalling while riding (mount/dismount play as actions).
     else if (ride) name = 'ride';
-    if (this.skin) {
-      if (!!ride !== this.riding) {
-        this.riding = !!ride;
-        this.rideChangedAt = time;
-      }
-      const progress = smooth(0, 0.4, time - this.rideChangedAt);
-      this.rideWeight = this.riding ? progress : this.rideChangedAt < 0 ? 0 : 1 - progress;
-      if (this.rideChangedAt >= 0 && time - this.rideChangedAt < 0.4 && !strike && pose.animation !== 'die' && pose.animation !== 'hurt')
-        name = this.riding ? 'mount' : 'dismount';
-    }
+    if (this.skin && this.updateRide(ride, time, strike, pose)) name = this.riding ? 'mount' : 'dismount';
     // Locomotion is a speed blend-space (idle / walk / run weighted by a
     // smoothed ground speed, all on one stride-matched phase), never discrete clip restarts; start/stop/turn
     // pops are gone. Other actions fade over it.
@@ -245,6 +203,71 @@ export class KeyframeAnimator {
           ? 0.055
           : 0.2;
     this.locoSpeed += (speed - this.locoSpeed) * (1 - Math.exp(-dt / 0.1));
+    this.switchBaseAction(pose, name, loco, fade, strike, upper, proneGetUp);
+    this.locoWeight = Math.max(0, Math.min(1, this.locoWeight + ((loco ? 1 : -1) * dt) / (loco ? 0.2 : fade)));
+    const { groundStride, groundRun } = this.blendLocomotion(speed, dt, loco);
+    if (name === 'ride' && this.base && ride) {
+      // Pedalling follows the bike's crank; no stride accumulation while seated.
+      this.base.time = ((((ride.pedal / (Math.PI * 2)) % 1) + 1) % 1) * this.base.getClip().duration;
+      this.base.setEffectiveTimeScale(0);
+    }
+    if (upper && strike && this.attackTick !== pose.animationTick) {
+      this.overlay?.fadeOut(0.12);
+      this.overlay = this.play(`${strike}:upper`, false).fadeIn(0.05);
+    } else if (!upper && this.overlay) {
+      this.overlay.fadeOut(0.12);
+      this.overlay = undefined;
+    }
+    this.warpStrike(strike, upper, combat, roundhouse, tick, alpha);
+    this.attackTick = strike ? pose.animationTick : -1;
+    // Restore every mixer input before sampling: Three skips unchanged bindings,
+    // while our contacts, carry and bicycle layers modify those same nodes.
+    for (const p of this.sampledPose) {
+      p.node.position.copy(p.position);
+      p.node.quaternion.copy(p.rotation);
+    }
+    if (this.base && (name === 'knockdown' || name === 'get-up') && pose.knockdown)
+      this.knockdownPhase(this.base, name, pose.knockdown, tick, alpha);
+    this.mixer.update(dt);
+    this.guardFinitePose();
+    for (const p of this.sampledPose) {
+      p.position.copy(p.node.position);
+      p.rotation.copy(p.node.quaternion);
+    }
+    if (this.skin && !['die', 'knockdown', 'get-up', 'get-up-prone'].includes(name)) this.keepTorsoForward();
+    const plantedAction = !ride && (name === 'hurt' || (!!strike && !/kick|knee|spinning/.test(strike)));
+    if (this.skin && this.lunge > 0 && !upper) {
+      const scale = (this.rig.hip.parent ?? this.rig.root).getWorldScale(this.scaleScratch).y || 1;
+      this.rig.hip.position.x += (0.09 / scale) * this.lunge * this.lunge * (3 - 2 * this.lunge);
+    }
+    if (this.ground) this.updateContacts(this.ground, loco || plantedAction, ride, groundStride, groundRun, speed, dt, strafe);
+    // Parcel carry: arms hold the box over any lower-body motion, eased in/out over 150 ms.
+    const holding = !!pose.carrying && !strike && name !== 'hand-over' && name !== 'ride';
+    this.carryWeight = Math.max(0, Math.min(1, this.carryWeight + ((holding ? 1 : -1) * dt) / 0.15));
+    if (this.carryWeight > 0) for (const [node, target] of this.carryPose) node.quaternion.slerp(target, this.carryWeight);
+    if (!this.skin && this.lunge > 0 && !upper) {
+      const scale = (this.rig.hip.parent ?? this.rig.root).getWorldScale(this.scaleScratch).y || 1;
+      const offset = (0.14 / scale) * this.lunge * this.lunge * (3 - 2 * this.lunge);
+      this.rig.hip.position.x += offset;
+    }
+    if (proneGetUp) this.ground?.groundProneRise();
+    else if (!ride && strike && /kick|knee|spinning/.test(strike)) this.ground?.groundPose();
+    for (const node of Object.values(this.rig)) node.quaternion.normalize();
+    if (this.skin && (pose.scriptedClip === 'crawl' || proneGetUp)) settleGroundPose(this.model);
+    else if (pose.animation === 'die' || pose.animation === 'knockdown') settleGroundPose(this.rig.root);
+    if (!this.bones) this.swingBackpack(dt);
+    this.evaluations++;
+  }
+  /** Non-locomotion clips restart on a new action/strike/hurt; locomotion hands over to the blend space. */
+  private switchBaseAction(
+    pose: SurvivorState,
+    name: string,
+    loco: boolean,
+    fade: number,
+    strike: string | undefined,
+    upper: boolean | string | undefined,
+    proneGetUp: boolean,
+  ): void {
     if (
       !loco &&
       (this.mode !== name ||
@@ -267,55 +290,105 @@ export class KeyframeAnimator {
       this.base = undefined;
       this.mode = 'loco';
     }
-    this.locoWeight = Math.max(0, Math.min(1, this.locoWeight + ((loco ? 1 : -1) * dt) / (loco ? 0.2 : fade)));
+  }
+  /** Ground speed of the drawn figure (world travel of the view parent, else the sim velocity); also records twin-stick travel. */
+  private measureSpeed(pose: SurvivorState, dt: number): number {
+    // The view parent follows the collision-resolved, interpolated sim position.
+    const position = this.rig.root.parent ? this.rig.root.getWorldPosition(this.worldPosition) : undefined;
+    let traveled: number | undefined;
+    this.travel.x = pose.velocity.x;
+    this.travel.z = pose.velocity.z;
+    if (position) {
+      if (this.lastPosition && dt > 0) {
+        this.travel.x = (position.x - this.lastPosition.x) / dt;
+        this.travel.z = (position.z - this.lastPosition.z) / dt;
+      }
+      if (this.lastPosition && dt > 0) traveled = Math.hypot(position.x - this.lastPosition.x, position.z - this.lastPosition.z);
+      this.lastPosition = { x: position.x, z: position.z };
+    }
+    return traveled !== undefined && dt > 0 ? (traveled > 3 ? 0 : traveled / dt) : Math.hypot(pose.velocity.x, pose.velocity.z);
+  }
+  /** The strike clip for an attack animation (unarmed chain, kicks, weapon combos, the roundhouse). */
+  private strikeClip(pose: SurvivorState, combat: SurvivorState['attack'], roundhouse: boolean): string | undefined {
+    let strike: string | undefined;
+    if (['swing', 'kick', 'shoot', 'throw'].includes(pose.animation)) {
+      const weapon = combat?.actionId.replace('weapon.', '') ?? 'swing';
+      const combo = combat?.combo ?? 0,
+        unarmed = `unarmed-${meleeChains['weapon.fists'][combo] ?? 'jab'}`;
+      strike = roundhouse
+        ? this.actions.has(`${weapon}-1`)
+          ? `${weapon}-1`
+          : 'bat-1'
+        : weapon === 'fists'
+          ? this.actions.has(unarmed)
+            ? unarmed
+            : `fists-${(combo % 3) + 1}`
+          : pose.animation === 'kick'
+            ? combo === 1
+              ? 'spin-kick'
+              : 'kick'
+            : ['bat', 'crowbar', 'machete'].includes(weapon)
+              ? `${weapon}-${combo + 1}`
+              : pose.animation;
+    }
+    return strike;
+  }
+  /** Bike mount/dismount blend; true while the transition clip should play. */
+  private updateRide(ride: RidePose | undefined, time: number, strike: string | undefined, pose: SurvivorState): boolean {
+    if (!!ride !== this.riding) {
+      this.riding = !!ride;
+      this.rideChangedAt = time;
+    }
+    const progress = smooth(0, 0.4, time - this.rideChangedAt);
+    this.rideWeight = this.riding ? progress : this.rideChangedAt < 0 ? 0 : 1 - progress;
+    return this.rideChangedAt >= 0 && time - this.rideChangedAt < 0.4 && !strike && pose.animation !== 'die' && pose.animation !== 'hurt';
+  }
+  /** Locomotion blend space: idle/walk/run weights on one stride-matched phase. */
+  private blendLocomotion(speed: number, dt: number, loco: boolean): { groundStride: number; groundRun: number } {
     let groundStride = 0,
       groundRun = 0;
-    {
-      const s = this.locoSpeed,
-        move = smooth(0.04, 0.55, s),
-        run = smooth(1.9, 3.3, s);
-      // PO 27 (walk micro-vibration): stride-matching the short chibi legs gave 9 steps/s walking and up to 15 steps/s
-      // running, which reads as the figure vibrating. Cadence is capped (rigid walk/run 2.0/2.7, fitted skin 2.9/2.9 cycles/s);
-      // above that the stride lengthens instead (small slide at the game camera beats a buzzing gait).
-      const stride = Math.max(
-        (this.strides.walk + (this.strides.run - this.strides.walk) * run) * strideScale(this.rig.root),
-        s / (this.skin ? 2.9 : 2 + 0.7 * run),
-      );
-      groundStride = stride;
-      groundRun = run;
-      if (s > 0.01) this.phase = (this.phase + ((this.skin ? speed : s) * dt) / stride) % 1;
-      const weights: [string, number][] = [
-        ['idle', 1 - move],
-        ['walk', move * (1 - run)],
-        ['run', move * run],
-      ];
-      for (const [clip, w] of weights) {
-        const action = this.actions.get(clip)!;
-        if (!action.isRunning()) action.reset().setLoop(LoopRepeat, Infinity).play();
-        action.enabled = true;
-        action.stopFading();
-        if (clip !== 'idle') {
-          action.time = this.phase * action.getClip().duration;
-          action.setEffectiveTimeScale(0);
-        } else action.setEffectiveTimeScale(1);
-        action.setEffectiveWeight(w * this.locoWeight);
-      }
-      if (loco) this.clip = weights.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    const s = this.locoSpeed,
+      move = smooth(0.04, 0.55, s),
+      run = smooth(1.9, 3.3, s);
+    // PO 27 (walk micro-vibration): stride-matching the short chibi legs gave 9 steps/s walking and up to 15 steps/s
+    // running, which reads as the figure vibrating. Cadence is capped (rigid walk/run 2.0/2.7, fitted skin 2.9/2.9 cycles/s);
+    // above that the stride lengthens instead (small slide at the game camera beats a buzzing gait).
+    const stride = Math.max(
+      (this.strides.walk + (this.strides.run - this.strides.walk) * run) * strideScale(this.rig.root),
+      s / (this.skin ? 2.9 : 2 + 0.7 * run),
+    );
+    groundStride = stride;
+    groundRun = run;
+    if (s > 0.01) this.phase = (this.phase + ((this.skin ? speed : s) * dt) / stride) % 1;
+    const weights: [string, number][] = [
+      ['idle', 1 - move],
+      ['walk', move * (1 - run)],
+      ['run', move * run],
+    ];
+    for (const [clip, w] of weights) {
+      const action = this.actions.get(clip)!;
+      if (!action.isRunning()) action.reset().setLoop(LoopRepeat, Infinity).play();
+      action.enabled = true;
+      action.stopFading();
+      if (clip !== 'idle') {
+        action.time = this.phase * action.getClip().duration;
+        action.setEffectiveTimeScale(0);
+      } else action.setEffectiveTimeScale(1);
+      action.setEffectiveWeight(w * this.locoWeight);
     }
-    if (name === 'ride' && this.base && ride) {
-      // Pedalling follows the bike's crank; no stride accumulation while seated.
-      this.base.time = ((((ride.pedal / (Math.PI * 2)) % 1) + 1) % 1) * this.base.getClip().duration;
-      this.base.setEffectiveTimeScale(0);
-    }
-    if (upper && strike && this.attackTick !== pose.animationTick) {
-      this.overlay?.fadeOut(0.12);
-      this.overlay = this.play(`${strike}:upper`, false).fadeIn(0.05);
-    } else if (!upper && this.overlay) {
-      this.overlay.fadeOut(0.12);
-      this.overlay = undefined;
-    }
-    // Authored contact sits at 20 % of every strike clip: warp anticipation onto the
-    // sim windup and follow-through onto recovery, so the hit lands on the damage tick.
+    if (loco) this.clip = weights.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    return { groundStride, groundRun };
+  }
+  // Authored contact sits at 20 % of every strike clip: warp anticipation onto the
+  // sim windup and follow-through onto recovery, so the hit lands on the damage tick.
+  private warpStrike(
+    strike: string | undefined,
+    upper: boolean | string | undefined,
+    combat: SurvivorState['attack'],
+    roundhouse: boolean,
+    tick: number,
+    alpha: number,
+  ): void {
     const struck = strike && combat ? (upper ? this.overlay : this.base) : undefined;
     if (struck && combat) {
       // Render time trails the sim by one tick (alpha interpolation); land contact on the frame that
@@ -345,75 +418,46 @@ export class KeyframeAnimator {
       this.lunge = 0;
       if (this.ground) this.ground.pivot = false;
     }
-    this.attackTick = strike ? pose.animationTick : -1;
-    // Restore every mixer input before sampling: Three skips unchanged bindings,
-    // while our contacts, carry and bicycle layers modify those same nodes.
-    for (const p of this.sampledPose) {
-      p.node.position.copy(p.position);
-      p.node.quaternion.copy(p.rotation);
-    }
-    if (this.base && (name === 'knockdown' || name === 'get-up') && pose.knockdown) {
-      const span = pose.knockdown.until - pose.knockdown.started,
-        split = Math.max(1, span - 24);
-      const phase =
-        name === 'knockdown'
-          ? (tick + alpha - pose.knockdown.started) / (pose.knockdown.pinned ? Math.min(split, 24) : split)
-          : (tick + alpha - pose.knockdown.started - split) / Math.max(1, span - split);
-      this.base.time = Math.max(0, Math.min(1, phase)) * this.base.getClip().duration;
-      this.base.setEffectiveTimeScale(0);
-    }
-    this.mixer.update(dt);
-    this.guardFinitePose();
-    for (const p of this.sampledPose) {
-      p.position.copy(p.node.position);
-      p.rotation.copy(p.node.quaternion);
-    }
-    if (this.skin && !['die', 'knockdown', 'get-up', 'get-up-prone'].includes(name)) this.keepTorsoForward();
-    const plantedAction = !ride && (name === 'hurt' || (!!strike && !/kick|knee|spinning/.test(strike)));
-    if (this.skin && this.lunge > 0 && !upper) {
-      const scale = (this.rig.hip.parent ?? this.rig.root).getWorldScale(this.scaleScratch).y || 1;
-      this.rig.hip.position.x += (0.09 / scale) * this.lunge * this.lunge * (3 - 2 * this.lunge);
-    }
-    if (this.ground) {
-      const grounded = (loco || plantedAction) && !ride;
-      this.contactWeight = Math.max(0, Math.min(1, this.contactWeight + ((grounded ? 1 : -1) * dt) / 0.1));
-      if (grounded)
-        this.ground.update(
-          this.phase,
-          groundStride,
-          groundRun,
-          this.contactWeight,
-          speed,
-          dt,
-          undefined,
-          false,
-          strafe ? this.travel : undefined,
-        );
-      else this.ground.reset();
-    }
-    // Parcel carry: arms hold the box over any lower-body motion, eased in/out over 150 ms.
-    const holding = !!pose.carrying && !strike && name !== 'hand-over' && name !== 'ride';
-    this.carryWeight = Math.max(0, Math.min(1, this.carryWeight + ((holding ? 1 : -1) * dt) / 0.15));
-    if (this.carryWeight > 0) for (const [node, target] of this.carryPose) node.quaternion.slerp(target, this.carryWeight);
-    if (!this.skin && this.lunge > 0 && !upper) {
-      const scale = (this.rig.hip.parent ?? this.rig.root).getWorldScale(this.scaleScratch).y || 1;
-      const offset = (0.14 / scale) * this.lunge * this.lunge * (3 - 2 * this.lunge);
-      this.rig.hip.position.x += offset;
-    }
-    if (proneGetUp) this.ground?.groundProneRise();
-    else if (!ride && strike && /kick|knee|spinning/.test(strike)) this.ground?.groundPose();
-    for (const node of Object.values(this.rig)) node.quaternion.normalize();
-    if (this.skin && (pose.scriptedClip === 'crawl' || proneGetUp)) settleGroundPose(this.model);
-    else if (pose.animation === 'die' || pose.animation === 'knockdown') settleGroundPose(this.rig.root);
-    // Skeleton v2 swings the bag with a 2-DOF pendulum after the ride contacts (CourierLiving).
-    if (!this.bones) {
-      const target = this.rig.torso.rotation.z * -0.3;
-      const springDt = Math.min(0.03, dt);
-      this.secondaryVelocity += ((target - this.secondary) * 90 - this.secondaryVelocity * 15) * springDt;
-      this.secondary += this.secondaryVelocity * springDt;
-      if (this.backpack) this.backpack.rotation.z = this.backpackRest + this.secondary;
-    }
-    this.evaluations++;
+  }
+  private knockdownPhase(
+    base: AnimationAction,
+    name: string,
+    knockdown: NonNullable<SurvivorState['knockdown']>,
+    tick: number,
+    alpha: number,
+  ): void {
+    const span = knockdown.until - knockdown.started,
+      split = Math.max(1, span - 24);
+    const phase =
+      name === 'knockdown'
+        ? (tick + alpha - knockdown.started) / (knockdown.pinned ? Math.min(split, 24) : split)
+        : (tick + alpha - knockdown.started - split) / Math.max(1, span - split);
+    base.time = Math.max(0, Math.min(1, phase)) * base.getClip().duration;
+    base.setEffectiveTimeScale(0);
+  }
+  private updateContacts(
+    ground: CourierGroundContacts,
+    contact: boolean,
+    ride: RidePose | undefined,
+    groundStride: number,
+    groundRun: number,
+    speed: number,
+    dt: number,
+    strafe: boolean,
+  ): void {
+    const grounded = contact && !ride;
+    this.contactWeight = Math.max(0, Math.min(1, this.contactWeight + ((grounded ? 1 : -1) * dt) / 0.1));
+    if (grounded)
+      ground.update(this.phase, groundStride, groundRun, this.contactWeight, speed, dt, undefined, false, strafe ? this.travel : undefined);
+    else ground.reset();
+  }
+  // Skeleton v2 swings the bag with a 2-DOF pendulum after the ride contacts (CourierLiving).
+  private swingBackpack(dt: number): void {
+    const target = this.rig.torso.rotation.z * -0.3;
+    const springDt = Math.min(0.03, dt);
+    this.secondaryVelocity += ((target - this.secondary) * 90 - this.secondaryVelocity * 15) * springDt;
+    this.secondary += this.secondaryVelocity * springDt;
+    if (this.backpack) this.backpack.rotation.z = this.backpackRest + this.secondary;
   }
   /** A forward support line also survives action fades and hit recoil. Source
    * twist and roll remain; only backward pitch is softly limited. Use the
