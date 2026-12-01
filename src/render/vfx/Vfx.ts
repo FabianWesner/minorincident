@@ -114,8 +114,6 @@ export const bossHitFlashSeconds = 0.18,
 export const hitFlashPeak = 0.45,
   hitFlashRepeat = 0.25,
   hitFlashStreak = hitFlashRest * 3;
-/** Event-driven view. All randomness, time, masks and bodies belong here, outside simulation.
- * Infrastructure presets deliberately leave E27's seven-beat choreography to E27. */
 /** The tell's colour/shape family for a telegraph event. */
 function telegraphKind(event: TelegraphEvent, source: EntitySnapshot | undefined): TelegraphKind {
   return source?.infected?.pursuit && 'move' in event && event.move === 'alpha.grab-throw'
@@ -162,6 +160,8 @@ function tellPosition(event: TelegraphEvent, source: EntitySnapshot | undefined,
         : (area ?? source?.transform));
   return position;
 }
+/** Event-driven view. All randomness, time, masks and bodies belong here, outside simulation.
+ * Infrastructure presets deliberately leave E27's seven-beat choreography to E27. */
 export class Vfx extends Group {
   /** Restore epoch for the per-id caches below (EntityCache). */
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
