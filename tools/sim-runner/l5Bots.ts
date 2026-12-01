@@ -63,7 +63,7 @@ export function runL5(world: SimWorld, mission: Mission, profile: L5Profile, opt
   for (const e of world.infected!.active) maxGroup = Math.max(maxGroup, world.infected!.active.filter(o => dist(o.transform, e.transform) <= 6).length);
   for (let tick = 0; tick < maxTicks && !bot.finished; tick++) {
     if (opts.stopWhen?.(mission)) break;
-    maxConcurrent = Math.max(maxConcurrent, world.infected!.director.count); audit.directorQueueMax = Math.max(audit.directorQueueMax, world.infected!.director.queue.length);
+    maxConcurrent = Math.max(maxConcurrent, world.infected!.population.living); audit.directorQueueMax = Math.max(audit.directorQueueMax, world.infected!.director.queue.length);
     followFrustum(world); world.applyInput(bot.sample(), 'keyboard'); world.update(); opts.each?.(tick);
     const s = mission.state.l5!, player = world.entities.get(1)!;
     const live = s.survivors.filter(r => r.status === 'following').map(r => world.entities.get(r.id)).filter(Boolean) as NonNullable<ReturnType<typeof world.entities.get>>[];

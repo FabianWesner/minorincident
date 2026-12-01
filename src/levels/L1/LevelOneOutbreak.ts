@@ -102,9 +102,9 @@ export class LevelOneOutbreak {
     world.combat?.clearLoadout();
     // Caps 60 (high) / 30 (low): the director halves levelCap on the low tier.
     if (ai) {
-      ai.director.levelCap = campaignTuning.director.capHigh;
-      ai.director.reserved = 0;
-      ai.director.strict = false;
+      ai.population.levelCap = campaignTuning.director.capHigh;
+      ai.population.release('L1.house');
+      ai.population.strict = false;
     }
     if (!ai || !npcs) return;
     // Lane D: pedestrians, panic, bites and transformations (after setQuality, so the tier is already known).
@@ -616,11 +616,11 @@ export class LevelOneOutbreak {
     // A stationary forecourt/perimeter observer does not start the authored street population.
     if (!this.l1.streetGroups && (Math.hypot(p.x - bat.x, p.z - bat.z) > 70 || Math.hypot(p.x - lab.x, p.z - lab.z) < 12)) return;
     const groups = (this.l1.streetGroups ??= l1v2.street.groups.map(([x, z]) => ({ x, z, ids: [] })));
-    ai.director.strict = true;
-    ai.director.reserved = this.l1.house?.house === '' ? 0 : Math.max(0, l1v2.house.count - (this.l1.house?.ids.length ?? 0));
+    ai.population.strict = true;
+    ai.population.reserve('L1.house', this.l1.house?.house === '' ? 0 : Math.max(0, l1v2.house.count - (this.l1.house?.ids.length ?? 0)));
     for (const group of groups) {
       if (group.ids.length >= l1v2.street.size) continue;
-      if (ai.director.count + this.pendingTurns() >= ai.director.cap - ai.director.reserved || !ai.pool.length) return;
+      if (ai.population.living + this.pendingTurns() >= ai.population.cap - ai.population.reserved || !ai.pool.length) return;
       const cell = ai.nav.nearestCell(group.x + (group.ids.length - 1) * 1.5, group.z, 0.45);
       if (cell < 0) continue;
       const at = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
@@ -685,10 +685,14 @@ export class LevelOneOutbreak {
     if (house.ids.length >= h.count || tick < house.next || !ai.pool.length) return;
     // The residents outrank bodies turning or waiting to rise (they wait, Outbreak.transform); at a full cap (turns may have used the
     // reservation before the house was picked) a downed or idle off-screen street infected makes room. Cap unchanged.
-    if (ai.director.count >= ai.director.cap && !(ai.director.count - 1 < ai.director.cap && outbreak?.makeRoom())) return;
+    if (
+      ai.population.living >= ai.population.cap &&
+      !(ai.population.living - 1 < ai.population.cap && !!outbreak && ai.population.makeRoom())
+    )
+      return;
     const rng = new Rng(world.seed, `l1-house-${house.ids.length}`);
     emergeResident(world, house, tick);
-    ai.director.reserved = Math.max(0, h.count - house.ids.length);
+    ai.population.reserve('L1.house', Math.max(0, h.count - house.ids.length));
     house.next = tick + Math.round((h.staggerS[0] + rng.next() * (h.staggerS[1] - h.staggerS[0])) * TICKS);
   }
 

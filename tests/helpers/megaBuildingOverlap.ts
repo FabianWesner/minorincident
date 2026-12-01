@@ -96,10 +96,10 @@ export async function checkDeferredIntroduction(): Promise<void> {
     const wall = { x: 0, z: 0, y: 1, halfX: 10, halfZ: 10, halfY: 1 };
     world.solids.setBarrier('spawn-test', wall);
     world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id: 123456, blocked: true, wall });
-    const reserved = world.infected!.director.reserved;
+    const reserved = world.infected!.population.reserved;
     expect(pursuit.introduce()).toBe(0);
     expect(pursuit.entity()).toBeNull();
-    expect(world.infected!.director.reserved).toBe(reserved);
+    expect(world.infected!.population.reserved).toBe(reserved);
     world.solids.setBarrier('spawn-test', null);
     world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id: 123456, blocked: false, wall });
     for (let i = 0; i < 61; i++) world.update();

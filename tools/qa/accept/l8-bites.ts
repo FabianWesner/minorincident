@@ -102,7 +102,7 @@ for (const tier of ['low', 'high'] as const) {
       hits,
       turns: [...turns.values()],
       peak,
-      cap: world.infected!.director.cap,
+      cap: world.infected!.population.cap,
     });
     console.log(tier, hits, turns);
   } finally {

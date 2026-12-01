@@ -464,7 +464,7 @@ export class SceneLab {
     // Simulation ownership follows the authored actor/vehicle, independently of the shot camera.
     const focus = spec.actors?.find(a => a.kind === 'courier')?.at ?? spec.vehicles?.[0]?.at;
     if (focus) world.chunks?.update(focus);
-    if (spec.infectedCap !== undefined) world.requireInfected().director.levelCap = spec.infectedCap;
+    if (spec.infectedCap !== undefined) world.requireInfected().population.levelCap = spec.infectedCap;
     // An L2 layout scene plays with the L2 infected toughness (the mission sets it in LevelTwoRescue; scenes have no mission).
     // Hand-overs move in the missions phase, like the L1 story beats, so AgentMotion publishes their walking speed.
     world.events.on('sim.tick', () => this.driveHandovers(), SimPhase.missions);

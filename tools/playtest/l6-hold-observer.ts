@@ -75,10 +75,10 @@ export function installL6HoldObserver(): void {
       c.spawn = (n, doors, wave) => {
         const state = w.missions!.state.l6!,
           start = state.spawnLog.length;
-        const cap = w.infected!.director.count >= w.infected!.director.cap;
+        const cap = w.infected!.population.living >= w.infected!.population.cap;
         const reserved =
           wave <= 3 &&
-          w.infected!.director.count >= w.infected!.director.cap - (state.entries ?? []).reduce((sum, e) => sum + e.remaining, 0);
+          w.infected!.population.living >= w.infected!.population.cap - (state.entries ?? []).reduce((sum, e) => sum + e.remaining, 0);
         const result = spawn(n, doors, wave);
         if (wave <= 2) for (const row of state.spawnLog.slice(start)) arrivals.add(row.id);
         attempts.push({

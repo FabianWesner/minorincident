@@ -122,8 +122,8 @@ export class LevelFiveAftermath {
     const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges, tier });
     world.npcs.civilians.outbreak = outbreak;
     // Scattered fixed starts, no waves or emergence; compensate for SpawnDirector's low-tier half-cap so both tiers cap at 150.
-    world.infected.director.levelCap = tier === 'low' ? l5.infected.cap.low * 2 : l5.infected.cap.high;
-    world.infected.director.strict = true;
+    world.infected.population.levelCap = tier === 'low' ? l5.infected.cap.low * 2 : l5.infected.cap.high;
+    world.infected.population.strict = true;
     world.npcs.setAmbient(0);
     // Retain the L4 arsenal; the optional basement shotgun adds a slot.
     const combat = world.combat;
@@ -273,7 +273,7 @@ export class LevelFiveAftermath {
     let left = (this.low ? l5.infected.start.low : l5.infected.start.high) - 1;
     for (const g of l5Wanderers)
       for (let k = 0; k < g.n && left > 0; k++) {
-        if (ai.director.count >= ai.director.cap || !ai.pool.length) return;
+        if (ai.population.living >= ai.population.cap || !ai.pool.length) return;
         const alpha = !!g.alpha;
         const point = this.low && g.lowAt ? g.lowAt : g.at;
         const source = { x: point[0] + k * 2.5, z: point[1] + k * 1.5 };
@@ -484,7 +484,7 @@ export class LevelFiveAftermath {
         points.push(p);
       }
     for (const p of points.sort((a, b) => dist(a, at) - dist(b, at)).slice(0, cfg.count)) {
-      if (ai.director.count + 1 > ai.director.cap || !ai.pool.length) break;
+      if (ai.population.living + 1 > ai.population.cap || !ai.pool.length) break;
       const id = ai.spawn('infected.runner', this.snap(p, 0.45)),
         e = this.entity(id);
       if (!e?.infected) continue;
@@ -787,7 +787,7 @@ export class LevelFiveAftermath {
       this.cues();
       this.checkAccounted();
       this.metro();
-      s.infectedMax = Math.max(s.infectedMax, world.infected.director.count);
+      s.infectedMax = Math.max(s.infectedMax, world.infected.population.living);
       if (s.shutterAt && tick >= s.shutterAt + 120 && this.mission.state.gates['l5-metro-shutter']) {
         this.mission.setGate('l5-metro-shutter', false);
         this.shutterNavigation(true);

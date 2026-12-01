@@ -111,7 +111,7 @@ export function installNpcSystems(world: SimWorld): void {
   world.combat = new Combat(world, definition);
   world.infected = new InfectedSystem(world, definition, world.chunks ? null : contains && masks.length === 1 ? masks[0] : mask);
   world.npcs = new Npcs(world);
-  if (world.chunks) world.infected.director.strict = true;
+  if (world.chunks) world.infected.population.strict = true;
   world.events.on('sim.tick', () => world.infected?.update(), SimPhase.ai);
   world.events.on('sim.tick', () => world.npcs?.update(), SimPhase.ai);
 }

@@ -35,7 +35,7 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
   // Every prescribed route retains its six/eight-member groups on both
   // tiers. The generic 15/7 town cap silently discarded later resident groups.
   const authored = l9Groups.reduce((n, g) => n + g.runners + g.alphas, 0);
-  ai.director.levelCap = authored * 2;
+  ai.population.levelCap = authored * 2;
   for (const ids of Object.values(state.ids)) for (const id of ids) pursueCrossingVehicle(w, id);
   for (const g of l9Groups) {
     if (!chunks.resident(g.at[0], g.at[1])) continue;
@@ -61,7 +61,7 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
           if (
             Math.hypot(px - car.transform.x, pz - car.transform.z) < 105 ||
             !ai.director.safe(archetype, at) ||
-            ai.director.count + 1 > ai.director.cap
+            ai.population.living + 1 > ai.population.cap
           )
             continue;
           const id = ai.spawn(archetype, at, { state: 'chase', yaw: Math.atan2(car.transform.z - pz, car.transform.x - px) });
@@ -121,7 +121,7 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
   // steer around either side. Reuse the same safe offscreen admission/cap.
   const patrolTypes = ['infected.runner', 'infected.sprinter', 'infected.dog', 'infected.screamer', 'infected.brute', 'infected.runner'];
   const patrolSize = patrolTypes.length;
-  if (w.tick < patrol.nextAt || ai.director.count + patrolSize > ai.director.cap || ai.pool.length < patrolSize) return;
+  if (w.tick < patrol.nextAt || ai.population.living + patrolSize > ai.population.cap || ai.pool.length < patrolSize) return;
   const player = w.entities.get(1)!,
     active = w.vehicles?.active;
   const car = active == null ? undefined : w.entities.get(active);

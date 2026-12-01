@@ -1179,7 +1179,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
     const ambient = ai.spawn('infected.runner', { x: x + 4, z }, { state: 'chase' });
     w.missions!.state.states['cure-installed'] = true;
     l10EncountersOf(w)!.state.spawned['dispersal-assault:service:test'] = assault;
-    ai.director.reserved = ai.director.cap - 1;
+    ai.population.reserve('test', ai.population.cap - 1);
     w.chunks!.update();
     expect(w.entities.get(assault), 'the reserved assault member stays simulated').toBeDefined();
     expect(w.entities.get(ambient), 'excess ambient pressure yields its slot').toBeUndefined();
@@ -1425,8 +1425,8 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
   for (const level of Array.from({ length: 10 }, (_, i) => `L${i + 1}`)) {
     const w = await arena(1);
     w.scenario = level;
-    w.infected!.director.strict = true;
-    w.infected!.director.levelCap = 60;
+    w.infected!.population.strict = true;
+    w.infected!.population.levelCap = 60;
     const bodies = Array.from({ length: 13 }, (_, i) => spawn(w, 'runner', -12 + i * 2, 8));
     const rocketVictim = spawn(w, 'runner', 15, 8);
     w.combat!.damage.apply({
@@ -1465,7 +1465,7 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
       expect(body.infected!.recoverAt - w.tick, `${level}/${actionId}`).toBeGreaterThanOrEqual(lowS * 60);
       expect(body.infected!.recoverAt - w.tick, `${level}/${actionId}`).toBeLessThanOrEqual(highS * 60);
     }
-    expect(w.infected!.director.count, level).toBe(13);
+    expect(w.infected!.population.living, level).toBe(13);
     step(w, highS * 60 + 2);
     for (const body of bodies) {
       expect(body.health.current, `${level}/${body.id}`).toBe(body.health.max);

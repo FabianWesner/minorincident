@@ -49,7 +49,7 @@ export async function finaleFixtures(tier: Tier, add: Add): Promise<void> {
   const arena = new SimWorld(); await arena.init();
   try {
     arena.loadScenario('civ-street', 1); arena.infected!.director.setTier(tier);
-    arena.infected!.director.levelCap = 200; // Isolated eight-species processor fixture, not sanctuary population tuning.
+    arena.infected!.population.levelCap = 200; // Isolated eight-species processor fixture, not sanctuary population tuning.
     const healthy = [...arena.entities.iterate()].filter(e => !e.infected && (e.id === 1 || e.civilian || e.companion)).map(e => ({ id: e.id, hp: e.health.current }));
     const roles = ['runner', 'dog', 'alpha', 'lion', 'gorilla', 'elephant', 'zebra', 'flamingo'];
     const enemies = roles.map((role, index) => {

@@ -244,8 +244,8 @@ export class ChunkResidency {
     const batches = new Map<string, SleepingEntity[]>();
     const ai = this.world.infected,
       excess = new Set<number>();
-    if (ai && ai.director.count > ai.director.cap - ai.director.reserved - ai.director.pendingTurns) {
-      let count = ai.director.count;
+    if (ai && ai.population.room() < 0) {
+      let count = ai.population.living;
       const player = this.world.entities.get(1)!.transform;
       // Door walkers have a live scripted route keyed by entity ID. Sleeping one
       // during emergence makes its controller lose the route before it wakes.
@@ -259,7 +259,7 @@ export class ChunkResidency {
           b.id - a.id,
       );
       for (const e of candidates) {
-        if (count <= ai.director.cap - ai.director.reserved - ai.director.pendingTurns) break;
+        if (count <= ai.population.cap - ai.population.reserved - ai.population.pendingTurns) break;
         excess.add(e.id);
         count -= e.archetype === 'infected.crow' ? e.infected!.birds * 0.25 : 1;
       }
@@ -295,16 +295,12 @@ export class ChunkResidency {
       ai = w.infected;
     for (const id of this.loaded) {
       const saved = this.inactive.get(id);
-      if (!saved || (this.waiting.has(id) && ai && ai.director.count >= ai.director.cap)) continue;
+      if (!saved || (this.waiting.has(id) && ai && ai.population.living >= ai.population.cap)) continue;
       const waiting: SleepingEntity[] = [];
       for (const record of JSON.parse(saved) as SleepingEntity[]) {
         const e = record.entity;
         const weight = e.archetype === 'infected.crow' ? (e.infected?.birds ?? 0) * 0.25 : 1;
-        if (
-          e.infected &&
-          !e.corpse &&
-          (!ai || ai.director.count + weight > ai.director.cap - ai.director.reserved - ai.director.pendingTurns || !ai.pool.length)
-        ) {
+        if (e.infected && !e.corpse && (!ai || ai.population.room() < weight || !ai.pool.length)) {
           waiting.push(record);
           continue;
         }

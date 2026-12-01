@@ -22,6 +22,7 @@ import type { LevelSimHooks } from '../../missions/level';
 import { AlphaSupportMoves } from '../AlphaSupportMoves';
 import { PropThrows } from '../PropThrows';
 import { SpawnDirector } from '../SpawnDirector';
+import { PopulationBudget } from '../../population/PopulationBudget';
 import { NavGrid } from '../NavGrid';
 import { NavSet } from '../../world/NavSet';
 import type { InfectedState } from '../types';
@@ -49,6 +50,8 @@ export class InfectedSystem {
   readonly props: PropThrows;
   readonly alphaSupport: AlphaSupportMoves;
   readonly director: SpawnDirector;
+  /** The population cap arithmetic: living count, named reservations, turn slots, room (src/sim/population). */
+  readonly population: PopulationBudget;
   /** Vision and hearing model of every infected (../Perception.ts). */
   readonly hearing: Perception;
   /** The archetype brain's random stream (the human brain draws from `humanRng`). */
@@ -103,8 +106,9 @@ export class InfectedSystem {
     const rules = this.rules;
     if (rules.infectedOnlyWalls) this.excludeInfected(rules.infectedOnlyWalls);
     if (rules.concealedPathCost !== null) this.concealedPathCost(rules.concealedPathCost);
+    this.population = new PopulationBudget(this);
     this.director = new SpawnDirector(this);
-    if (rules.strictDirector) this.director.strict = true;
+    if (rules.strictDirector) this.population.strict = true;
     this.props = new PropThrows(world);
     this.alphaSupport = new AlphaSupportMoves(this);
     for (let i = 0; i < 350; i++) {
@@ -462,8 +466,8 @@ export class InfectedSystem {
         })),
       rng: this.rng.snapshot(),
       pool: { ...this.counters, available: this.pool.length },
-      cap: this.director.cap,
-      count: this.director.count,
+      cap: this.population.cap,
+      count: this.population.living,
       queued: this.director.queue.map(q => ({
         archetype: q.archetype,
         position: q.position,

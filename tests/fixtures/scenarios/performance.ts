@@ -88,7 +88,7 @@ export function installPerformanceLevel(world: SimWorld, tier: QualityTier, name
       ground: { width: max[0] - min[0], depth: max[1] - min[1], center: { x: (min[0] + max[0]) / 2, z: (min[1] + max[1]) / 2 } },
       walls,
     });
-  world.infected.director.levelCap = 200;
+  world.infected.population.levelCap = 200;
   world.infected.director.tier = name === 'perf-l1-foliage-200' ? 'high' : tier;
   if (!alreadyUpdating) world.events.on('sim.tick', () => world.infected!.update(), SimPhase.ai);
   world.combat!.damage.god = true;
@@ -125,18 +125,18 @@ export function installPerformanceLevel(world: SimWorld, tier: QualityTier, name
         Math.hypot(a.x - player.transform.x, a.z - player.transform.z) - Math.hypot(b.x - player.transform.x, b.z - player.transform.z),
     );
     for (const point of points)
-      if (world.infected.director.count < target && world.infected.nav.clear(point.x, point.z, 0.4))
+      if (world.infected.population.living < target && world.infected.nav.clear(point.x, point.z, 0.4))
         world.infected.spawn('infected.runner', point, { state: 'chase' });
-    if (world.infected.director.count !== target) throw new Error('Foliage combat stress scene lacks crowd positions');
+    if (world.infected.population.living !== target) throw new Error('Foliage combat stress scene lacks crowd positions');
     return;
   }
   // Authored colliders constrain placement; a grid scan yields reproducible legal positions.
-  for (let z = -24; z < 24 && world.infected.director.count < target; z += 1.2)
-    for (let x = -24; x < 24 && world.infected.director.count < target; x += 1.2) {
+  for (let z = -24; z < 24 && world.infected.population.living < target; z += 1.2)
+    for (let x = -24; x < 24 && world.infected.population.living < target; x += 1.2) {
       const p = { x: x + origin[0], z: z + origin[1] };
       if (world.infected.nav.clear(p.x, p.z, 0.4)) world.infected.spawn('infected.runner', p, { state: 'chase' });
     }
-  if (world.infected.director.count !== target) throw new Error('Perf district lacks legal crowd positions');
+  if (world.infected.population.living !== target) throw new Error('Perf district lacks legal crowd positions');
 }
 
 /** 60 idle runners around the survivor at the lamp-dense focus; god mode keeps the measurement stable. */
@@ -159,12 +159,12 @@ function installNightStreet(world: SimWorld): void {
   world.previousPlayer = { ...player.transform };
   world.spatial.set(1, at.x, at.z);
   world.physics.playerBody!.setTranslation(player.transform, true);
-  for (let z = -10; z < 12 && world.infected.director.count < 60; z += 1.3)
-    for (let x = -12; x < 12 && world.infected.director.count < 60; x += 1.3) {
+  for (let z = -10; z < 12 && world.infected.population.living < 60; z += 1.3)
+    for (let x = -12; x < 12 && world.infected.population.living < 60; x += 1.3) {
       const p = { x: at.x + x, z: at.z + z };
       if (Math.hypot(x, z) > 3 && nav.clear(p.x, p.z, 0.4)) world.infected.spawn('infected.runner', p, { state: 'idle' });
     }
-  if (world.infected.director.count !== 60) throw new Error('Night street lacks crowd positions');
+  if (world.infected.population.living !== 60) throw new Error('Night street lacks crowd positions');
 }
 
 /** E30 worst-cap zoo load: same-id healthy animal conversion, four Alphas, regular humans and the intact safe crowd. */
@@ -193,13 +193,13 @@ function installZooOutbreak(world: SimWorld, tier: QualityTier): void {
   points.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
   let placed = 0;
   for (const { x, z } of points) {
-    if (ai.director.count >= ai.director.cap) break;
+    if (ai.population.living >= ai.population.cap) break;
     const archetype = placed < 4 ? 'infected.alpha' : placed < 9 ? species[placed - 4] : 'infected.runner';
     if (!ai.nav.clear(x, z, archetype === 'infected.elephant' ? 1.3 : 0.9)) continue;
     ai.spawn(archetype, { x, z }, { state: 'idle' });
     placed++;
   }
-  if (ai.director.count !== ai.director.cap) throw new Error('Zoo stress fixture lacks mixed crowd positions');
+  if (ai.population.living !== ai.population.cap) throw new Error('Zoo stress fixture lacks mixed crowd positions');
 }
 registerScenarioSetup(['perf-horde-200', 'perf-horde-100'], world => {
   world.infected!.director.tier = world.scenario === 'perf-horde-100' ? 'low' : 'high';

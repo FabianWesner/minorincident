@@ -113,7 +113,7 @@ export class LevelNineSetPieces {
   private spawn(archetype: string, at: { x: number; z: number }, opts: { alphaType?: 'leaper' | 'thrower'; minM?: number } = {}): number {
     const ai = this.w.infected!,
       p = this.car.entity.transform;
-    if (ai.director.count + 1 > ai.director.cap || !ai.pool.length) return 0;
+    if (ai.population.living + 1 > ai.population.cap || !ai.pool.length) return 0;
     for (let d = 0; d <= 4; d += 0.5)
       for (let i = 0; i < (d ? 12 : 1); i++) {
         const x = at.x + Math.cos((i * Math.PI) / 6) * d,

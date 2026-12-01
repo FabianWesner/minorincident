@@ -150,9 +150,9 @@ export function setupL3Rendezvous(world: SimWorld, spec: SceneSpec): void {
     for (const e of world.entities.iterate()) if (e.companion) api.teleport(e.id, { x: l3.map.zoneX + 3, z: 2 });
     api.teleport('player', { x: l3Anchors['l3-zone'][0], z: 0 });
     const ai = world.infected!,
-      cap = ai.director.cap;
-    for (let x = l3.finale.barrierX - 0.8; x > l3.finale.barrierX - 30 && ai.director.count < cap; x -= 0.8) {
-      for (let z = -9; z <= 9 && ai.director.count < cap; z += 0.8) {
+      cap = ai.population.cap;
+    for (let x = l3.finale.barrierX - 0.8; x > l3.finale.barrierX - 30 && ai.population.living < cap; x -= 0.8) {
+      for (let z = -9; z <= 9 && ai.population.living < cap; z += 0.8) {
         if (!ai.infectedNav.clear(x, z, 0.35)) continue;
         const id = ai.spawn('infected.runner', { x, z });
         ai.rush(id, { x: l3.finale.barrierX + 2, z: 0 }, world.tick + 121 * 60);

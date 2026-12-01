@@ -227,7 +227,7 @@ export class AcceptanceObserver {
     const peak = this.phasePeaks[phase] ??= { alive: 0, characters: 0 };
     peak.alive = Math.max(peak.alive, alive.length); peak.characters = Math.max(peak.characters, alive.length + civilians + 1);
     if (w.scenario === 'L4' && s.l4?.phase === 'war') {
-      const scale = this.l4Scale, director = w.infected!.director;
+      const scale = this.l4Scale, population = w.infected!.population;
       const humans = [...w.entities.iterate()].filter(e => e.health.current > 0 && !e.corpse && e.civilian && !e.civilian.pet && !e.civilian.zooAnimal && !e.infected && !e.infection);
       if (!scale.turn && w.tick === s.l4.turnAt) {
         const soldiers = humans.filter(e => s.l4!.soldierIds.includes(e.id)).map(e => e.id);
@@ -237,8 +237,8 @@ export class AcceptanceObserver {
       }
       scale.ticks++;
       scale.firstTick ??= w.tick; scale.lastTick = w.tick;
-      const slots = { tick: w.tick, living: alive.length, livingIds: alive.map(e => e.id), reserved: director.reserved, pendingTurns: director.pendingTurns,
-        total: alive.length + director.reserved + director.pendingTurns };
+      const slots = { tick: w.tick, living: alive.length, livingIds: alive.map(e => e.id), reserved: population.reserved, pendingTurns: population.pendingTurns,
+        total: alive.length + population.reserved + population.pendingTurns };
       if (!scale.peakSlots || slots.total > scale.peakSlots.total) scale.peakSlots = slots;
       const ids = [...w.entities.iterate()].filter(e => e.health.current > 0 && !e.corpse &&
         (e.id === 1 || e.infected || e.companion || e.civilian && !e.civilian.pet && !e.civilian.zooAnimal)).map(e => e.id);

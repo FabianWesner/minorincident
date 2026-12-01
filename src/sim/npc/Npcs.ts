@@ -337,7 +337,7 @@ export class Npcs {
   configure(level: number, tier: 'high' | 'low' = 'high', count = Math.round(npcs.density[level - 1] * (tier === 'low' ? 0.6 : 1))): void {
     if (!Number.isInteger(level) || level < 1 || level > 6) throw new RangeError('Invalid NPC level');
     this.civilians.level = level;
-    this.world.infected!.director.levelCap = npcs.caps[level - 1];
+    this.world.infected!.population.levelCap = npcs.caps[level - 1];
     this.world.infected!.director.tier = tier;
     this.ambientTarget = count;
     this.populate(Math.floor(count));

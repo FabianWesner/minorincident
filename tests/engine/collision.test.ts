@@ -131,7 +131,7 @@ test('an unsafe spawn keeps its identity and director slot, then admits once the
   const id = w.infected!.spawn('infected.alpha', { x: 12, z: 0 }, { state: 'idle' }),
     e = w.entities.get(id)!;
   expect(e.pendingAdmission).toBeDefined();
-  expect(w.infected!.director.count).toBe(1);
+  expect(w.infected!.population.living).toBe(1);
   tick(w, 3);
   expect(w.entities.get(id)).toBe(e);
   for (const s of w.entities.iterate()) if (s.kind === 'setpiece') s.hidden = true;
@@ -139,7 +139,7 @@ test('an unsafe spawn keeps its identity and director slot, then admits once the
   tick(w, 30);
   expect(e.pendingAdmission).toBeUndefined();
   expect(e.hidden).not.toBe(true);
-  expect(w.infected!.director.count).toBe(1);
+  expect(w.infected!.population.living).toBe(1);
   // Leaving the actor mask invalidates its old reservation. A body recovering
   // inside congestion must queue locally, never return to its pre-down position.
   const r = await arena(),

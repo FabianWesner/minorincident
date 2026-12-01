@@ -54,7 +54,7 @@ export function runL4(world: SimWorld, mission: Mission, profile: L4Profile, opt
   ];
   for (let tick = 0; tick < maxTicks && !bot.finished; tick++) {
     if (opts.stopWhen?.(mission)) break;
-    maxConcurrent = Math.max(maxConcurrent, world.infected!.director.count);
+    maxConcurrent = Math.max(maxConcurrent, world.infected!.population.living);
     let humans = 0; for (const e of world.entities.iterate()) if (e.civilian && !e.infection && e.health.current > 0 && !e.hidden) humans++;
     maxCharacters = Math.max(maxCharacters, humans + world.infected!.active.filter(e => e.health.current > 0).length);
     followFrustum(world, opts.zoom ?? 1); world.applyInput(bot.sample(), 'keyboard'); world.update();

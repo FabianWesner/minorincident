@@ -55,7 +55,7 @@ function population(world: SimWorld): string {
       else humans++;
     }
   const ai = world.infected!;
-  return `player (${f1(player.transform.x)},${f1(player.transform.z)}) hp=${player.health.current.toFixed(0)} infected=${ai.director.count}/${ai.active.length} humans=${humans} hidden=${hidden} corpses=${corpses}`;
+  return `player (${f1(player.transform.x)},${f1(player.transform.z)}) hp=${player.health.current.toFixed(0)} infected=${ai.population.living}/${ai.active.length} humans=${humans} hidden=${hidden} corpses=${corpses}`;
 }
 
 async function probe(): Promise<void> {
