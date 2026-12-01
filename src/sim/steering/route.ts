@@ -1,8 +1,8 @@
 /**
  * Infected steering (wave 3 lane B, P1 move from `ai/infected/routing.ts`): the human brain's `steerHuman`, the
  * archetype brain's `seek`, route requests on the fair path queue (`PathQueue`, one open request per agent, read on a
- * later tick), failed-route back-off, stuck detection and give-up. Kept side by side with `steerRoute` (steer.ts) and the
- * NPC/Mega drivers until the steering flip (F4) merges them into one core with a serializable RouteState.
+ * later tick), stuck detection and give-up. Pocket escapes and the failed-route back-off are the shared ones in
+ * `Unstick.ts`; NPCs and the Mega Alpha steer with `steerRoute`/`moveNpc` (steer.ts).
  * Context (`RoutingContext`): hooks, infectedNav, navigation, paths, rules, wideNav, world; plus what awareness.ts needs.
  */
 import { agentRng, keyed } from '../world/AgentKeys';
