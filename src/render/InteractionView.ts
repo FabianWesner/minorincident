@@ -677,37 +677,7 @@ export class InteractionView extends Group {
     for (const e of this.world.entities.iterate()) {
       this.ensure(e);
       const object = this.objects.get(e.id);
-      if (object) {
-        const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
-        object.position.set(e.transform.x, this.serviceGateArchetype(e) ? e.transform.y : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
-        object.rotation.y = e.transform.yaw;
-        if (this.serviceGateArchetype(e)) {
-          const leaf = object.getObjectByName('gate');
-          if (leaf) leaf.rotation.y = e.barricade?.intact ? 0 : -Math.PI / 2;
-        }
-        object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;
-        if (e.hazard?.kind === 'toxic') object.visible &&= this.world.tick < e.hazard.activeUntil;
-        if (e.interactable?.open && !this.world.toys?.gateIds.includes(e.id)) object.rotation.y += Math.PI / 2;
-        this.animateToy(e, object);
-        if (e.barricade && !this.serviceGateArchetype(e)) {
-          const b = e.barricade,
-            s = b.slot;
-          object.rotation.y = -Math.atan2(s.b.z - s.a.z, s.b.x - s.a.x);
-          const ghost = object.getObjectByName('slot-ghost'),
-            brace = object.getObjectByName('slot-brace'),
-            crack = object.getObjectByName('slot-crack');
-          if (ghost)
-            ghost.visible =
-              !b.intact &&
-              this.world.barricades!.playerBuildable(e) &&
-              !!player &&
-              Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) <= 8;
-          if (brace) brace.visible = b.intact;
-          if (crack) crack.visible = b.intact && e.health.current < e.health.max * 0.7;
-          const age = this.world.tick - b.hitTick;
-          if (b.intact && age < 12) object.position.x += Math.sin(age * 2) * 0.045 * (1 - age / 12);
-        }
-      }
+      if (object) this.placeObject(e, object, player);
       const gateState = this.serviceGateArchetype(e) ? this.serviceGate(e.id) : undefined;
       if (
         player &&
@@ -749,117 +719,158 @@ export class InteractionView extends Group {
       this.ring.scale.setScalar(c.radius);
       this.fillGeometry.setDrawRange(0, Math.round(c.progress * 64) * 6);
     }
-    if (selected && inRange) {
-      const c = selected.interactable!;
-      // Leave the survivor's head/torso clear when they stand just behind the device.
-      this.projection.set(selected.transform.x, 2.8, selected.transform.z).project(camera);
-      const b = selected.barricade;
-      const service = this.serviceGateArchetype(selected);
-      const label = service ? 'Block the tunnel' : b && !b.intact ? `${c.label} · ${Math.round(b.coverage * 100)}% coverage` : c.label;
-      const gate = this.serviceGate(selected.id);
-      const currentGate = !!gate && l6GateIsCurrent(this.world.missions, selected.id);
-      const purpose = service
-        ? gate?.closed
-          ? (b?.props.length ?? 0) >= 2
-            ? 'Tunnel blocked · keep moving'
-            : 'Push glowing crates onto the line · E to brace'
-          : currentGate
-            ? gate.status()
-            : null
-        : !b
-          ? null
-          : b.intact
-            ? 'Repair the barricade: stand here to reinforce it'
-            : b.slot.boardUp
-              ? 'Seal this opening: stand here to board it up'
-              : c.enabled
-                ? 'Barricade the gap: press E / middle-click to brace the crates'
-                : 'Barricade the gap: push crates onto the yellow line · 80% needed';
-
-      const arenaSwitch =
-        this.world.missions?.state.actors['arena-gate-switch'] === selected.id
-          ? 'Press E: electrify the gate, then lure the Mega through it (one use)'
-          : null;
-      const caption = devicePrompt(
-        (service ? purpose : c.hint) ||
-          arenaSwitch ||
-          purpose ||
-          (c.completed && isDoor(c.kind)
-            ? `E / middle-click to ${c.open ? 'close' : 'open'}`
-            : nearest <= c.radius ** 2
-              ? c.instant
-                ? 'Stand here · E / middle-click'
-                : 'Stand here to interact'
-              : 'Move into the ring'),
-        document.body.classList.contains('touch-ui'),
-      );
-      if (this.label.textContent !== label) this.label.textContent = label;
-      if (this.caption.textContent !== caption) this.caption.textContent = caption;
-      this.panel.dataset.entityId = String(selected.id);
-      this.panel.dataset.hint = c.hint;
-      this.coverage.hidden = service || !selected.barricade || selected.barricade.intact;
-      this.meter.hidden = false;
-      if (!this.coverage.hidden) {
-        const coverage = selected.barricade!.coverage;
-        this.coverage.setAttribute('aria-valuenow', String(Math.round(coverage * 100)));
-        this.coverageFill.style.transform = `scaleX(${coverage})`;
-      }
-      const progress = service ? (gate?.closed ? Math.min(1, (b?.props.length ?? 0) / 2) : (gate?.progress ?? 0)) : c.progress;
-      this.meter.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
-      this.meterFill.style.transform = `scaleX(${progress})`;
-      // Content and visibility determine the final size (coverage, repair and gate
-      // captions wrap differently). Clamp the translated panel, not its anchor.
-      const viewport = window.visualViewport;
-      this.panel.style.maxWidth = `${(viewport?.width ?? innerWidth) - 16}px`;
-      this.panel.style.maxHeight = `${(viewport?.height ?? innerHeight) - 16}px`;
-      const { width, height } = this.panel.getBoundingClientRect();
-      const left = viewport?.offsetLeft ?? 0,
-        top = viewport?.offsetTop ?? 0;
-      const right = left + (viewport?.width ?? innerWidth),
-        bottom = top + (viewport?.height ?? innerHeight);
-      const x = ((this.projection.x + 1) * innerWidth) / 2,
-        y = ((1 - this.projection.y) * innerHeight) / 2;
-      let position = {
-        x: Math.max(left + 8, Math.min(right - 8 - width, x - width / 2)),
-        y: Math.max(top + 8, Math.min(bottom - 8 - height, y - height)),
-      };
-      // Desktop too: near the top-left the projected prompt landed on the vitals card (s125 car alarm).
-      {
-        const obstacles: PromptRect[] = [
-          ...document.querySelectorAll<HTMLElement>(
-            '.hud-tracker,.hud-survivor-vitals,.hud-vitals,.hud-map,.hud-weather,.hud-weapon-rack,.mission-subtitle,.story-bubble,.onboarding,[data-touch-action],[data-testid="pause-button"],[data-testid="home-button"]',
-          ),
-        ].flatMap(obstacle => {
-          const style = getComputedStyle(obstacle),
-            rect = obstacle.getBoundingClientRect();
-          return obstacle.hidden || style.visibility === 'hidden' || style.opacity === '0' || !rect.width || !rect.height ? [] : [rect];
-        });
-        // Keep the courier clear too: moving below the HUD must not put a panel over her face.
-        // Use the same body clearance as GameView's world reveal, including the portrait scale.
-        const player = this.world.entities.get(1);
-        if (player && !player.hidden) {
-          const p = player.transform,
-            scale = innerWidth < innerHeight ? 1.25 : 1,
-            half = 0.55 * scale;
-          const body = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-          for (const dx of [-half, half])
-            for (const dz of [-half, half])
-              for (const dy of [0, 1.9 * scale]) {
-                this.projection.set(p.x + dx, p.y - 0.7 + dy, p.z + dz).project(camera);
-                const px = ((this.projection.x + 1) * innerWidth) / 2,
-                  py = ((1 - this.projection.y) * innerHeight) / 2;
-                body.left = Math.min(body.left, px);
-                body.right = Math.max(body.right, px);
-                body.top = Math.min(body.top, py);
-                body.bottom = Math.max(body.bottom, py);
-              }
-          obstacles.push(body);
-        }
-        position = interactionPromptPosition(position, { width, height }, { left, top, right, bottom }, obstacles);
-      }
-      this.panel.style.left = `${position.x + width / 2}px`;
-      this.panel.style.top = `${position.y + height}px`;
+    if (selected && inRange) this.showPrompt(selected, camera, nearest);
+    this.updateDebris();
+  }
+  /** Pose a device/pickup/barricade object from its entity (gate leaf, open doors, barricade slot dressing and hit shake). */
+  private placeObject(e: EntitySnapshot, object: Object3D, player: EntitySnapshot | undefined): void {
+    const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
+    object.position.set(e.transform.x, this.serviceGateArchetype(e) ? e.transform.y : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
+    object.rotation.y = e.transform.yaw;
+    if (this.serviceGateArchetype(e)) {
+      const leaf = object.getObjectByName('gate');
+      if (leaf) leaf.rotation.y = e.barricade?.intact ? 0 : -Math.PI / 2;
     }
+    object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;
+    if (e.hazard?.kind === 'toxic') object.visible &&= this.world.tick < e.hazard.activeUntil;
+    if (e.interactable?.open && !this.world.toys?.gateIds.includes(e.id)) object.rotation.y += Math.PI / 2;
+    this.animateToy(e, object);
+    if (e.barricade && !this.serviceGateArchetype(e)) {
+      const b = e.barricade,
+        s = b.slot;
+      object.rotation.y = -Math.atan2(s.b.z - s.a.z, s.b.x - s.a.x);
+      const ghost = object.getObjectByName('slot-ghost'),
+        brace = object.getObjectByName('slot-brace'),
+        crack = object.getObjectByName('slot-crack');
+      if (ghost)
+        ghost.visible =
+          !b.intact &&
+          this.world.barricades!.playerBuildable(e) &&
+          !!player &&
+          Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) <= 8;
+      if (brace) brace.visible = b.intact;
+      if (crack) crack.visible = b.intact && e.health.current < e.health.max * 0.7;
+      const age = this.world.tick - b.hitTick;
+      if (b.intact && age < 12) object.position.x += Math.sin(age * 2) * 0.045 * (1 - age / 12);
+    }
+  }
+  /** Label, caption, coverage and progress meters of the selected interaction; then the panel placement. */
+  private showPrompt(selected: EntitySnapshot, camera: Camera, nearest: number): void {
+    const c = selected.interactable!;
+    // Leave the survivor's head/torso clear when they stand just behind the device.
+    this.projection.set(selected.transform.x, 2.8, selected.transform.z).project(camera);
+    const b = selected.barricade;
+    const service = this.serviceGateArchetype(selected);
+    const label = service ? 'Block the tunnel' : b && !b.intact ? `${c.label} · ${Math.round(b.coverage * 100)}% coverage` : c.label;
+    const gate = this.serviceGate(selected.id);
+    const currentGate = !!gate && l6GateIsCurrent(this.world.missions, selected.id);
+    const purpose = service
+      ? gate?.closed
+        ? (b?.props.length ?? 0) >= 2
+          ? 'Tunnel blocked · keep moving'
+          : 'Push glowing crates onto the line · E to brace'
+        : currentGate
+          ? gate.status()
+          : null
+      : !b
+        ? null
+        : b.intact
+          ? 'Repair the barricade: stand here to reinforce it'
+          : b.slot.boardUp
+            ? 'Seal this opening: stand here to board it up'
+            : c.enabled
+              ? 'Barricade the gap: press E / middle-click to brace the crates'
+              : 'Barricade the gap: push crates onto the yellow line · 80% needed';
+
+    const arenaSwitch =
+      this.world.missions?.state.actors['arena-gate-switch'] === selected.id
+        ? 'Press E: electrify the gate, then lure the Mega through it (one use)'
+        : null;
+    const caption = devicePrompt(
+      (service ? purpose : c.hint) ||
+        arenaSwitch ||
+        purpose ||
+        (c.completed && isDoor(c.kind)
+          ? `E / middle-click to ${c.open ? 'close' : 'open'}`
+          : nearest <= c.radius ** 2
+            ? c.instant
+              ? 'Stand here · E / middle-click'
+              : 'Stand here to interact'
+            : 'Move into the ring'),
+      document.body.classList.contains('touch-ui'),
+    );
+    if (this.label.textContent !== label) this.label.textContent = label;
+    if (this.caption.textContent !== caption) this.caption.textContent = caption;
+    this.panel.dataset.entityId = String(selected.id);
+    this.panel.dataset.hint = c.hint;
+    this.coverage.hidden = service || !selected.barricade || selected.barricade.intact;
+    this.meter.hidden = false;
+    if (!this.coverage.hidden) {
+      const coverage = selected.barricade!.coverage;
+      this.coverage.setAttribute('aria-valuenow', String(Math.round(coverage * 100)));
+      this.coverageFill.style.transform = `scaleX(${coverage})`;
+    }
+    const progress = service ? (gate?.closed ? Math.min(1, (b?.props.length ?? 0) / 2) : (gate?.progress ?? 0)) : c.progress;
+    this.meter.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+    this.meterFill.style.transform = `scaleX(${progress})`;
+    this.placePrompt(camera);
+  }
+  /** Content and visibility determine the final size (coverage, repair and gate
+   * captions wrap differently). Clamp the translated panel, not its anchor. */
+  private placePrompt(camera: Camera): void {
+    const viewport = window.visualViewport;
+    this.panel.style.maxWidth = `${(viewport?.width ?? innerWidth) - 16}px`;
+    this.panel.style.maxHeight = `${(viewport?.height ?? innerHeight) - 16}px`;
+    const { width, height } = this.panel.getBoundingClientRect();
+    const left = viewport?.offsetLeft ?? 0,
+      top = viewport?.offsetTop ?? 0;
+    const right = left + (viewport?.width ?? innerWidth),
+      bottom = top + (viewport?.height ?? innerHeight);
+    const x = ((this.projection.x + 1) * innerWidth) / 2,
+      y = ((1 - this.projection.y) * innerHeight) / 2;
+    let position = {
+      x: Math.max(left + 8, Math.min(right - 8 - width, x - width / 2)),
+      y: Math.max(top + 8, Math.min(bottom - 8 - height, y - height)),
+    };
+    // Desktop too: near the top-left the projected prompt landed on the vitals card (s125 car alarm).
+    {
+      const obstacles: PromptRect[] = [
+        ...document.querySelectorAll<HTMLElement>(
+          '.hud-tracker,.hud-survivor-vitals,.hud-vitals,.hud-map,.hud-weather,.hud-weapon-rack,.mission-subtitle,.story-bubble,.onboarding,[data-touch-action],[data-testid="pause-button"],[data-testid="home-button"]',
+        ),
+      ].flatMap(obstacle => {
+        const style = getComputedStyle(obstacle),
+          rect = obstacle.getBoundingClientRect();
+        return obstacle.hidden || style.visibility === 'hidden' || style.opacity === '0' || !rect.width || !rect.height ? [] : [rect];
+      });
+      // Keep the courier clear too: moving below the HUD must not put a panel over her face.
+      // Use the same body clearance as GameView's world reveal, including the portrait scale.
+      const player = this.world.entities.get(1);
+      if (player && !player.hidden) {
+        const p = player.transform,
+          scale = innerWidth < innerHeight ? 1.25 : 1,
+          half = 0.55 * scale;
+        const body = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+        for (const dx of [-half, half])
+          for (const dz of [-half, half])
+            for (const dy of [0, 1.9 * scale]) {
+              this.projection.set(p.x + dx, p.y - 0.7 + dy, p.z + dz).project(camera);
+              const px = ((this.projection.x + 1) * innerWidth) / 2,
+                py = ((1 - this.projection.y) * innerHeight) / 2;
+              body.left = Math.min(body.left, px);
+              body.right = Math.max(body.right, px);
+              body.top = Math.min(body.top, py);
+              body.bottom = Math.max(body.bottom, py);
+            }
+        obstacles.push(body);
+      }
+      position = interactionPromptPosition(position, { width, height }, { left, top, right, bottom }, obstacles);
+    }
+    this.panel.style.left = `${position.x + width / 2}px`;
+    this.panel.style.top = `${position.y + height}px`;
+  }
+  /** Destruction debris pieces follow their physics bodies. */
+  private updateDebris(): void {
     const pieces = this.world.hazards?.debris.pieces ?? [];
     for (let i = 0; i < pieces.length; i++) {
       if (!this.debrisMeshes[i]) {
