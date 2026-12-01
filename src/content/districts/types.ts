@@ -142,6 +142,10 @@ export type PositionRef = { anchor: string } | { x: number; z: number };
 export const anchor = (name: string): PositionRef => ({ anchor: name });
 export interface DistrictGameplay {
   id: DistrictId;
+  /** The corgi is safe here: it cannot be hurt, has no courage bar and warns instead of fighting (spec 5.8). */
+  companionSafe?: boolean;
+  /** The town of the living morning population and its refuge doors (src/sim/outbreak/Population.ts). */
+  morningTown?: boolean;
   playerStart: PositionRef;
   spawns: PositionRef[];
   spawnVolumes: { center: PositionRef; radius: number }[];

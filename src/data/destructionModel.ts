@@ -24,6 +24,9 @@ export interface DestructionPart {
   material: DestructionMaterial;
   hp: number;
   bounds: Aabb;
+  /** The header above an opening: it closes the opening in the 2D route grid only below 1.35 m (a standing capsule
+   * passes under it); its physics and height-aware cover stay intact. */
+  lintel?: boolean;
 }
 export const destructionClasses: Record<
   DestructionClass,
@@ -68,7 +71,8 @@ export function destructionParts(p: Pick<Placement, 'assetId' | 'destruction'>):
     def = destructionClasses[policy.class],
     d = worldAssets[p.assetId]?.dimensions;
   if (!d) throw new Error(`Missing destruction bounds: ${p.assetId}`);
-  const entries = (semantic as Record<string, { name: string; role: string; min: number[]; max: number[] }[]>)[p.assetId] ?? [];
+  const entries =
+    (semantic as Record<string, { name: string; role: string; min: number[]; max: number[]; lintel?: boolean }[]>)[p.assetId] ?? [];
   const parts: DestructionPart[] = entries
     .slice()
     .sort((a, b) => (a.role === 'glass' ? 0 : a.role === 'door' ? 1 : 2) - (b.role === 'glass' ? 0 : b.role === 'door' ? 1 : 2))
@@ -78,6 +82,7 @@ export function destructionParts(p: Pick<Placement, 'assetId' | 'destruction'>):
       material: e.role === 'glass' ? 'glass' : def.material,
       hp: e.role === 'glass' ? 6 : e.role === 'door' ? (policy.class === 'vehicle' ? 45 : 35) : def.hp,
       bounds: { min: e.min.map(v => v - 0.035) as Aabb['min'], max: e.max.map(v => v + 0.035) as Aabb['max'] },
+      ...(e.lintel ? { lintel: true } : {}),
     }));
   if (policy.class === 'vehicle' && !parts.length) {
     // Optimized vehicle GLBs retain empty seat/door anchors; these shared zones bound the cabin and panels.

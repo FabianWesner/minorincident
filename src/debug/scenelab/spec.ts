@@ -1,5 +1,6 @@
 import { infectedDefinitions } from '../../data/infected';
 import { isWorldTier } from '../../content/districts/types';
+import { districtGameplay } from '../../content/districts';
 import { vehicleDecayFallback } from '../../assets/vehicleDecay';
 import { districtDecor } from '../../sim/district/decor';
 import type { TimeOfDay } from '../../data/timeOfDay';
@@ -816,8 +817,12 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
     layout.anchors[name].position[0] += shift[0];
     layout.anchors[name].position[2] += shift[1];
   }
+  const own = districtGameplay[district];
   const gameplay: DistrictGameplay = {
     id: district,
+    // The district's standing traits (the corgi's safety, the morning town) hold in its isolated scenes too.
+    ...(own?.companionSafe ? { companionSafe: true } : {}),
+    ...(own?.morningTown ? { morningTown: true } : {}),
     playerStart: { x: playerStart[0], z: playerStart[1] },
     spawns: [],
     spawnVolumes: [],

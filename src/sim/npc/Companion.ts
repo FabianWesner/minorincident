@@ -54,11 +54,11 @@ export class Companion {
     this.world.solids.admit(e, 'companion.spawn');
     return e.id;
   }
-  /** (D-GROVE): the corgi cannot be hurt, has no courage bar, and warns instead of fighting (spec 5.8). */
-  /** Tests and scenarios without a D-GROVE district can force the behaviour. */
+  /** In a district with `companionSafe` the corgi cannot be hurt, has no courage bar, and warns instead of fighting
+   * (spec 5.8). Tests and scenarios without such a district can force the behaviour. */
   forceSafe: boolean | null = null;
   get safe(): boolean {
-    return this.forceSafe ?? this.world.districts?.districts.some(d => d.id === 'D-GROVE' || d.id === 'D-CORRIDOR') === true;
+    return this.forceSafe ?? this.world.districts?.districts.some(d => d.gameplay.companionSafe) === true;
   }
   hit(e: EntitySnapshot, amount: number): void {
     if (this.safe) return;

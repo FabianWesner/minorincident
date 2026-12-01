@@ -3,7 +3,7 @@ import { Matrix4, Vector3, Box3 } from 'three';
 import { assetIO } from './io';
 /** Small semantic bounds for the sim; geometry stays in the existing GLBs. */
 const io = await assetIO();
-const output: Record<string, { name: string; min: number[]; max: number[]; role: string }[]> = {};
+const output: Record<string, { name: string; min: number[]; max: number[]; role: string; lintel?: boolean }[]> = {};
 for (const id of ['bld.house-a', 'veh.sedan-blue', 'veh.sedan-green']) {
   const doc = await io.read(`public/assets/models/${id}.glb`);
   output[id] = [];
@@ -69,6 +69,7 @@ for (const [id, house] of [
       role: 'structure',
       min: [-opening / 2, 2.2, (side * d) / 2 - 0.1],
       max: [opening / 2, eave, (side * d) / 2 + 0.1],
+      lintel: true,
     });
   }
   if (house)
