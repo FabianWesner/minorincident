@@ -25,15 +25,15 @@ The pool reserves legacy slots 0–3 before launching Chrome. Unmigrated tools s
 
 Controls (per command/process; no global configuration):
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `BROWSER_POOL_PORT` | `4329` | Daemon HTTP/WebSocket port; allowed 4321–4329 |
-| `BROWSER_POOL_URL` | `http://127.0.0.1:4329` | Client discovery address |
-| `BROWSER_POOL_BACKEND` | Mac `gpu`, elsewhere `swiftshader` | Client backend |
-| `BROWSER_POOL_SHARED_LIMIT` | `4` | Maximum active contexts across backends, 1–6; SwiftShader capped at two |
-| `BROWSER_POOL_IDLE_MS` | `60000` | Context/live action idle timeout |
-| `BROWSER_POOL_BROWSER_IDLE_MS` | `60000` | Chrome idle release timeout |
-| `BROWSER_POOL_WAIT_MS` | `1800000` | Maximum time queued for context admission; command runtime is capped at 10 minutes |
+| Variable                       | Default                            | Purpose                                                                            |
+| ------------------------------ | ---------------------------------- | ---------------------------------------------------------------------------------- |
+| `BROWSER_POOL_PORT`            | `4329`                             | Daemon HTTP/WebSocket port; allowed 4321–4329                                      |
+| `BROWSER_POOL_URL`             | `http://127.0.0.1:4329`            | Client discovery address                                                           |
+| `BROWSER_POOL_BACKEND`         | Mac `gpu`, elsewhere `swiftshader` | Client backend                                                                     |
+| `BROWSER_POOL_SHARED_LIMIT`    | `4`                                | Maximum active contexts across backends, 1–6; SwiftShader capped at two            |
+| `BROWSER_POOL_IDLE_MS`         | `60000`                            | Context/live action idle timeout                                                   |
+| `BROWSER_POOL_BROWSER_IDLE_MS` | `60000`                            | Chrome idle release timeout                                                        |
+| `BROWSER_POOL_WAIT_MS`         | `1800000`                          | Maximum time queued for context admission; command runtime is capped at 10 minutes |
 
 Every ten seconds, WindowServer CPU is computed from CPU-time deltas. Above 60%, shared admission drops by one context; three consecutive samples below 30% restore one, up to the configured limit. A missing/restarted WindowServer sample reduces admission to one. Existing active work reaches its next safe point. GPU startup also uses the existing ten-second guard with a one-GPU-browser cap. Status and structured lifecycle/host telemetry are available at `/status` and daemon stdout.
 

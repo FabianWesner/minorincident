@@ -110,7 +110,7 @@ test('handling: deterministic scripted drives, speed-dependent steering for ever
   }
 });
 
-test('enter, drive and exit: door dwell, input ownership (no attacks while driving), capsule-safe exit on the free side; bike stand-to-mount needs an approach', async () => {
+test('enter, drive and exit: door dwell, input ownership (no attacks while driving), capsule-safe exit on the free side', async () => {
   const world = new SimWorld();
   await world.init();
   world.loadScenario('drive-course');
@@ -162,28 +162,54 @@ test('enter, drive and exit: door dwell, input ownership (no attacks while drivi
   } finally {
     world.dispose();
   }
-  await screenRelativeSteering();
+}, 400_000);
+
+test("car controls are vehicle-relative: A steers to the vehicle's own left in every heading", screenRelativeSteering, 120_000);
+
+test('vehicles shove props deterministically', async () => {
   const shoved = await vehicleShovesProps();
   expect(await vehicleShovesProps(), 'vehicle-to-prop simulation repeats exactly').toEqual(shoved);
-  await bikeMountIntent();
-  await motorbikeRide();
-  await motorbikeRackReplacedWhileRiding();
-  await roadblockFaceInteraction();
-  await zooParkedBoarding();
-  await zooCheckpointHandoff();
-  await apcBoarders();
-  await l9BusVsParkedApc();
-  await l9BusTelegraphAndWreck();
-  await l9FloorApcThroughPile();
-  await l9CompanionsBoardDiagonalApc();
-  await vehicleRunOver();
-  await l9ThrowerUsesRoadObstacle();
-  await l9CheckpointLanes();
-  await l9BayAndHatch();
-  await l9HatchCheckpointAndEvacuation();
-  await l9InterruptedBoarding();
-  await l9CrowdedEvacuationFixtures();
-}, 400_000);
+}, 120_000);
+
+test('bike: standing beside it never mounts; walking up and stopping, or E, does', bikeMountIntent, 120_000);
+
+test('motorbike: mount, ride and dismount with the courier loadout and the dog', motorbikeRide, 120_000);
+
+test('motorbike: a death after a checkpoint restored a smaller rack keeps the selection valid', motorbikeRackReplacedWhileRiding, 120_000);
+
+test('roadblock devices: the face interaction opens them', roadblockFaceInteraction, 120_000);
+
+test('L8 zoo: the evacuation objective stays at the real doorway while the vehicle is struck', zooParkedBoarding, 120_000);
+
+test('L8 zoo: the checkpoint handoff of the evacuation vehicle completes natively', zooCheckpointHandoff, 120_000);
+
+test('APC: boarders threaten an exposed hatch occupant; the closed cab protects the driver', apcBoarders, 120_000);
+
+test('L9: the pursuing bus stops short of the braked APC during the evacuation hold', l9BusVsParkedApc, 120_000);
+
+test('L9: the bus commits to its telegraphed lane; overshoots damage and finally stop it', l9BusTelegraphAndWreck, 120_000);
+
+test('L9: APC ram rule (ordinary infected free, heavies cost a little) and breakout from a fence pack', l9FloorApcThroughPile, 120_000);
+
+test('L9: corgi and Sam board a diagonally parked APC from several approach sides', l9CompanionsBoardDiagonalApc, 120_000);
+
+test('vehicles run over infected', vehicleRunOver, 120_000);
+
+test('L9: leaper pounces and thrower debris become ordinary smashable road obstacles', l9ThrowerUsesRoadObstacle, 120_000);
+
+test('L9: bridge checkpoint restarts leave a clear lane ahead of the APC', l9CheckpointLanes, 120_000);
+
+test('L9: the bridge-gate wall and bay start the evacuation; rail-stall hatch boarders are spaced', l9BayAndHatch, 120_000);
+
+test(
+  'L9: vehicle ownership, hatch pose and evacuation objective survive death, F toggles and resume',
+  l9HatchCheckpointAndEvacuation,
+  120_000,
+);
+
+test('L9: an evacuee pushed out during boarding retries instead of stalling the objective', l9InterruptedBoarding, 120_000);
+
+test('L9: crowded evacuation saves finish through the timed fallback', l9CrowdedEvacuationFixtures, 120_000);
 
 // A pushed evacuee can leave the truck during the boarding animation.
 // The arrival dwell must be abandoned so native navigation can retry instead

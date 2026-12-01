@@ -32,7 +32,7 @@
    - `.env`: Cloudflare token, secret. Keep it private.
 4. Restore the Claude memory with `claude-memory.tgz`: extract it to `~/.claude/projects/<new-project-path-slug>/memory/`. The path slug changes with the folder location.
 5. Run `npm ci`, then `npx playwright install chromium`. Blender must be at `/Applications/Blender.app`. Codex CLI is needed for Sol/Luna (codex-scheduler skill in `~/.claude/skills/codex-scheduler`).
-6. Check: `npm run typecheck && npm run test:unit && npm run build`.
+6. Check: `npm run typecheck && npm test && npm run build`.
 
 ## Lanes (branch `lane/<slug>`; worktrees under `.claude/worktrees/` are not needed, recreate them)
 | Lane | Owner model | State | Next |

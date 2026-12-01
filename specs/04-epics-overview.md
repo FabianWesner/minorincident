@@ -66,7 +66,7 @@ Every `epic-NN-*.md` follows this structure:
 An epic is done only when **all** of these hold:
 
 1. Every acceptance criterion has at least one automated test with the matching ID tag (`@E05-AC03`) and it passes.
-2. `npm run typecheck`, `npm run lint`, and `npm run test:unit` are green with no new warnings.
+2. `npm run typecheck`, `npm run lint`, and `npm test` are green with no new warnings.
 3. `npm run verify -- E<NN>` is green (runs every test tagged with that epic plus the smoke suite).
 4. The smoke suite (`npm run test:smoke`) is still green. No regressions in earlier epics' tagged tests.
 5. No new console errors in e2e runs.

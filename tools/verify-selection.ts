@@ -8,11 +8,13 @@ export function selectionFor(target: string): { epics: string[]; pattern: string
     if (!(target in status)) throw new Error(`Unknown epic: ${target}`);
     epics = [target];
   } else if (/^M[0-4]$/.test(target)) {
-    epics = readFileSync('specs/04-epics-overview.md', 'utf8').split('\n').flatMap((line) => {
-      const columns = line.split('|').map((column) => column.trim());
-      const id = columns[1]?.match(/\[(E\d{2})\]/)?.[1];
-      return id && columns[3]?.includes(target) ? [id] : [];
-    });
+    epics = readFileSync('specs/04-epics-overview.md', 'utf8')
+      .split('\n')
+      .flatMap(line => {
+        const columns = line.split('|').map(column => column.trim());
+        const id = columns[1]?.match(/\[(E\d{2})\]/)?.[1];
+        return id && columns[3]?.includes(target) ? [id] : [];
+      });
     if (!epics.length) throw new Error(`No epics for milestone: ${target}`);
   } else throw new Error('Usage: npm run verify -- E<NN> or M<N>');
   return { epics, pattern: `@(?:${epics.join('|')})(?:-AC\\d+)?(?=\\s|$)|@smoke(?=\\s|$)` };

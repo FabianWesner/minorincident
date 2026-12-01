@@ -24,50 +24,81 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
   const found = (id: string) => [snapshotPath(level, id), snapshotPath(level, id).replace(/gz$/, 'br')].find(existsSync);
   const missing = ids.filter(id => !found(id));
   if (missing.length) {
-    const want = new Set(missing), done = new Set<string>(), pending = new Map<string, number>();
+    const want = new Set(missing),
+      done = new Set<string>(),
+      pending = new Map<string, number>();
     const presetName = `${level}-default` as ProgressionPreset;
     const store = (world: SimWorld, id: string, setAt: number) => {
       done.add(id);
-      const campaign = world.progression?.campaign ? structuredClone(world.progression.campaign) as CampaignSave : preset(presetName);
-      const resume = world.missions!.saveResume(world.tick === setAt), description = `${level} checkpoint ${id} set at tick ${setAt}, stored at tick ${world.tick} (native complete bot, seed ${seed})`;
+      const campaign = world.progression?.campaign ? (structuredClone(world.progression.campaign) as CampaignSave) : preset(presetName);
+      const resume = world.missions!.saveResume(world.tick === setAt),
+        description = `${level} checkpoint ${id} set at tick ${setAt}, stored at tick ${world.tick} (native complete bot, seed ${seed})`;
       // L10 persists its retry record as campaign.cureResume (Game.saveCampaign at a checkpoint); the other levels use the mission-resume path.
       if (level === 'L10') campaign.cureResume = { ...resume, cameraZoom: 1 } as CampaignSave['cureResume'];
-      writeFixture(snapshotDir, { kind: level === 'L10' ? 'campaign-save' : 'mission-resume', label: `${level}-${id}`, level, description, progression: presetName, checkpoint: id, campaign, ...(level === 'L10' ? {} : { resume }) } as QaFixture);
+      writeFixture(snapshotDir, {
+        kind: level === 'L10' ? 'campaign-save' : 'mission-resume',
+        label: `${level}-${id}`,
+        level,
+        description,
+        progression: presetName,
+        checkpoint: id,
+        campaign,
+        ...(level === 'L10' ? {} : { resume }),
+      } as QaFixture);
     };
     /** An L8 arena's scripted entry beat is over: the mission plays (no cinematic), no arena animal is still `emerging` and the opening move
      * (the elephant's wall-breach charge) has ended. Arenas without an entry beat pass on the checkpoint tick. */
     const entryBeatOver = (world: SimWorld, id: string): boolean => {
-      const m = world.missions!, arena = m.l8?.state.arenas.find(a => `arena-${a.id}` === id);
+      const m = world.missions!,
+        arena = m.l8?.state.arenas.find(a => `arena-${a.id}` === id);
       if (!arena) return true;
-      return m.state.phase === 'playing' && arena.ids.every(n => {
-        const e = world.entities.get(n);
-        return !e?.emerging && (arena.openingAttack === undefined || e?.infected?.specialAttack?.attackId !== arena.openingAttack);
-      });
+      return (
+        m.state.phase === 'playing' &&
+        arena.ids.every(n => {
+          const e = world.entities.get(n);
+          return !e?.emerging && (arena.openingAttack === undefined || e?.infected?.specialAttack?.attackId !== arena.openingAttack);
+        })
+      );
     };
     try {
-      await runLevel(level as RunnerLevel, 'complete', seed, level === 'L10' ? 1800 : 1500, 'auto', level === 'L1' ? undefined : preset(presetName), undefined, 0, {
-        quality: 'low',
-        beforeBegin: world => {
-          // While an arena's entry beat plays the bot's courier stands still and holds fire, so the stored frame keeps the fight as the
-          // checkpoint set it (full-HP animal; the native bot otherwise shot the elephant to half HP during the beat).
-          const apply = world.applyInput.bind(world);
-          world.applyInput = (frame, scheme) => apply(pending.size ? emptyInput() : frame, scheme);
-          world.events.on('checkpoint.set', e => {
-          if (e.type !== 'checkpoint.set' || !want.has(e.id) || done.has(e.id) || pending.has(e.id)) return;
-          // The checkpoint is set mid-tick (L8 arenas inside the arena update); the entry beat check runs from the tick end on.
-          if (level === 'L8' && e.id.startsWith('arena-')) pending.set(e.id, world.tick);
-          else store(world, e.id, world.tick);
-          });
+      await runLevel(
+        level as RunnerLevel,
+        'complete',
+        seed,
+        level === 'L10' ? 1800 : 1500,
+        'auto',
+        level === 'L1' ? undefined : preset(presetName),
+        undefined,
+        0,
+        {
+          quality: 'low',
+          beforeBegin: world => {
+            // While an arena's entry beat plays the bot's courier stands still and holds fire, so the stored frame keeps the fight as the
+            // checkpoint set it (full-HP animal; the native bot otherwise shot the elephant to half HP during the beat).
+            const apply = world.applyInput.bind(world);
+            world.applyInput = (frame, scheme) => apply(pending.size ? emptyInput() : frame, scheme);
+            world.events.on('checkpoint.set', e => {
+              if (e.type !== 'checkpoint.set' || !want.has(e.id) || done.has(e.id) || pending.has(e.id)) return;
+              // The checkpoint is set mid-tick (L8 arenas inside the arena update); the entry beat check runs from the tick end on.
+              if (level === 'L8' && e.id.startsWith('arena-')) pending.set(e.id, world.tick);
+              else store(world, e.id, world.tick);
+            });
+          },
+          onTick: world => {
+            for (const [id, setAt] of pending) {
+              // A beat that has not ended after 10 s (or a checkpoint already replaced) stores what is there rather than losing the id.
+              if (world.missions!.state.checkpoint !== id || world.tick - setAt >= 600 || entryBeatOver(world, id)) {
+                pending.delete(id);
+                store(world, id, setAt);
+              }
+            }
+          },
+          stopWhen: () => done.size >= want.size,
         },
-        onTick: world => {
-          for (const [id, setAt] of pending) {
-            // A beat that has not ended after 10 s (or a checkpoint already replaced) stores what is there rather than losing the id.
-            if (world.missions!.state.checkpoint !== id || world.tick - setAt >= 600 || entryBeatOver(world, id)) { pending.delete(id); store(world, id, setAt); }
-          }
-        },
-        stopWhen: () => done.size >= want.size,
-      });
-    } catch (e) { if (!String(e).includes('Level run stopped')) throw e; }
+      );
+    } catch (e) {
+      if (!String(e).includes('Level run stopped')) throw e;
+    }
     const lost = missing.filter(id => !done.has(id));
     if (lost.length) throw new Error(`${level}: the native route never set checkpoint(s) ${lost.join(', ')}`);
   }

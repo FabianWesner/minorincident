@@ -5,7 +5,7 @@ export class VehicleRecovery {
   private attempts = 0;
   keys(car: { x: number; z: number }, nowMs: number): string[] | null {
     if (nowMs < this.reverseUntil) return ['KeyS', this.attempts % 2 ? 'KeyA' : 'KeyD'];
-    if (!this.position || Math.hypot(car.x - this.position.x, car.z - this.position.z) > .8) this.position = { ...car, since: nowMs };
+    if (!this.position || Math.hypot(car.x - this.position.x, car.z - this.position.z) > 0.8) this.position = { ...car, since: nowMs };
     if (nowMs - this.position.since < 3000) return null;
     this.attempts++;
     this.reverseUntil = nowMs + 1400;
@@ -24,11 +24,16 @@ export class VehicleRouteRecovery {
   private samples: { x: number; z: number; at: number }[] = [];
   keys(car: { x: number; z: number }, goal: { x: number; z: number }, nowMs: number): string[] | null {
     if (this.lastGoal && Math.hypot(goal.x - this.lastGoal.x, goal.z - this.lastGoal.z) > 8) {
-      this.best = Infinity; this.progressAt = nowMs; this.samples = [];
+      this.best = Infinity;
+      this.progressAt = nowMs;
+      this.samples = [];
     }
     this.lastGoal = { ...goal };
     const distance = Math.hypot(goal.x - car.x, goal.z - car.z);
-    if (distance < this.best - 3) { this.best = distance; this.progressAt = nowMs; }
+    if (distance < this.best - 3) {
+      this.best = distance;
+      this.progressAt = nowMs;
+    }
     this.samples.push({ ...car, at: nowMs });
     this.samples = this.samples.filter(s => nowMs - s.at <= 12_000);
     if (nowMs < this.reverseUntil) return ['KeyS', this.attempts % 2 ? 'KeyA' : 'KeyD'];

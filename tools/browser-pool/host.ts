@@ -11,16 +11,43 @@ export async function reserveLegacySlots(alive = () => true): Promise<() => Prom
   const base = process.env.E2E_LOCK ?? '/tmp/minor-incident-e2e.lock';
   const deadline = Date.now() + Math.min(600_000, Number(process.env.BROWSER_POOL_WAIT_MS ?? 600_000));
   while (alive() && Date.now() < deadline) {
-    const command = ['-k', '-t', '0', `${base}.0`, 'lockf', '-k', '-t', '0', `${base}.1`, 'lockf', '-k', '-t', '0', `${base}.2`, 'lockf', '-k', '-t', '0', `${base}.3`, process.execPath, '-e', 'process.stdout.write("locked\\n");process.stdin.resume()'];
+    const command = [
+      '-k',
+      '-t',
+      '0',
+      `${base}.0`,
+      'lockf',
+      '-k',
+      '-t',
+      '0',
+      `${base}.1`,
+      'lockf',
+      '-k',
+      '-t',
+      '0',
+      `${base}.2`,
+      'lockf',
+      '-k',
+      '-t',
+      '0',
+      `${base}.3`,
+      process.execPath,
+      '-e',
+      'process.stdout.write("locked\\n");process.stdin.resume()',
+    ];
     const child: ChildProcess = spawn('lockf', command, { stdio: ['pipe', 'pipe', 'inherit'] });
     const locked = await new Promise<boolean>((resolve, reject) => {
-      child.once('error', reject); child.stdout!.once('data', () => resolve(true)); child.once('exit', () => resolve(false));
+      child.once('error', reject);
+      child.stdout!.once('data', () => resolve(true));
+      child.once('exit', () => resolve(false));
     });
-    if (locked) return async () => {
-      if (child.exitCode !== null) return;
-      const ended = new Promise<void>(resolve => child.once('exit', () => resolve()));
-      child.stdin!.end(); await ended;
-    };
+    if (locked)
+      return async () => {
+        if (child.exitCode !== null) return;
+        const ended = new Promise<void>(resolve => child.once('exit', () => resolve()));
+        child.stdin!.end();
+        await ended;
+      };
     await delay(500);
   }
   throw new Error('Pool could not reserve the legacy browser slots before admission deadline');
@@ -31,8 +58,14 @@ export async function gpuAdmission(maximumMs = 600_000, alive = () => true): Pro
   const deadline = Date.now() + Math.min(maximumMs, Number(process.env.BROWSER_POOL_WAIT_MS ?? maximumMs));
   while (true) {
     if (!alive() || Date.now() >= deadline) throw new Error('GPU admission cancelled or exceeded reservation deadline');
-    try { await exec('python3', ['tools/mac-gpu-guard.py', '1'], { env: { ...process.env, MI_GPU_BROWSER_LIMIT: '1' }, timeout: Math.max(1, deadline - Date.now()) }); if (!alive()) throw new Error('GPU admission client disconnected'); return; }
-    catch (error) {
+    try {
+      await exec('python3', ['tools/mac-gpu-guard.py', '1'], {
+        env: { ...process.env, MI_GPU_BROWSER_LIMIT: '1' },
+        timeout: Math.max(1, deadline - Date.now()),
+      });
+      if (!alive()) throw new Error('GPU admission client disconnected');
+      return;
+    } catch (error) {
       if ((error as { code?: number }).code !== 75 || Date.now() >= deadline) throw error;
       await delay(1000);
     }
@@ -50,20 +83,31 @@ export function classifyQuietProcesses(snapshot: string, owned: Set<number>, ses
   // Include descendants of the pool's own browser roots, never foreign processes.
   const ours = new Set(owned);
   let count = -1;
-  while (ours.size !== count) { count = ours.size; for (const p of processes) if (ours.has(p.parent)) ours.add(p.pid); }
+  while (ours.size !== count) {
+    count = ours.size;
+    for (const p of processes) if (ours.has(p.parent)) ours.add(p.pid);
+  }
   // Native simulation probes consume a core too, even without Vitest/tsc in
   // their command line. They must yield the same quiet window as test jobs.
-  const candidates = processes.filter(p => !ours.has(p.pid) && (
-    (/^\/.*(?:chrome-headless-shell|headless_shell|Google Chrome|Chromium)/.test(p.command) && !p.command.includes('--type=') && /headless/.test(p.command)) ||
-    /^(?:(?:\/[^ ]*\/)?(?:node|nodejs|Blender|blender)(?: |$)|npm exec )/.test(p.command) && (
-      /(?:vitest|vite(?:[.]js)? (?:build)|(?:[/ ])tsc(?: |$)|blender|Blender)/.test(p.command) ||
-      // Browser probes can be idle while queued behind our exclusive lease.
-      // Block their simulation work without deadlocking that admission queue.
-      p.cpu > 5 && /(?:[/ ])tools\/(?:qa|sim-runner)\//.test(p.command)
-    )
-  ));
-  const stale = (p: typeof candidates[number]) => p.ageSeconds > 600 && p.cpu === 0 && now - p.ageSeconds * 1000 < sessionStarted;
-  const describe = (p: typeof candidates[number]) => ({ pid: p.pid, cpu: p.cpu, ageSeconds: p.ageSeconds, command: p.command.slice(0, 180) });
+  const candidates = processes.filter(
+    p =>
+      !ours.has(p.pid) &&
+      ((/^\/.*(?:chrome-headless-shell|headless_shell|Google Chrome|Chromium)/.test(p.command) &&
+        !p.command.includes('--type=') &&
+        /headless/.test(p.command)) ||
+        (/^(?:(?:\/[^ ]*\/)?(?:node|nodejs|Blender|blender)(?: |$)|npm exec )/.test(p.command) &&
+          (/(?:vitest|vite(?:[.]js)? (?:build)|(?:[/ ])tsc(?: |$)|blender|Blender)/.test(p.command) ||
+            // Browser probes can be idle while queued behind our exclusive lease.
+            // Block their simulation work without deadlocking that admission queue.
+            (p.cpu > 5 && /(?:[/ ])tools\/(?:qa|sim-runner)\//.test(p.command))))),
+  );
+  const stale = (p: (typeof candidates)[number]) => p.ageSeconds > 600 && p.cpu === 0 && now - p.ageSeconds * 1000 < sessionStarted;
+  const describe = (p: (typeof candidates)[number]) => ({
+    pid: p.pid,
+    cpu: p.cpu,
+    ageSeconds: p.ageSeconds,
+    command: p.command.slice(0, 180),
+  });
   return { busy: candidates.filter(p => !stale(p)).map(describe), ignoredIdle: candidates.filter(stale).map(describe) };
 }
 

@@ -1,6 +1,15 @@
-interface Point { x: number; z: number }
+interface Point {
+  x: number;
+  z: number;
+}
 export interface ProgressSample {
-  context: string; text: string; distance: number | null; player: Point | null; marker: Point | null; tick: number; nowMs: number;
+  context: string;
+  text: string;
+  distance: number | null;
+  player: Point | null;
+  marker: Point | null;
+  tick: number;
+  nowMs: number;
   enemies?: { id: number; hp: number }[];
   megaBand?: 'distant' | 'approaching' | 'near' | null;
 }
@@ -24,71 +33,126 @@ export class PlaytestProgress {
   private enemyHealth = new Map<number, number>();
   update(s: ProgressSample): { seconds: number; reason: string | null } {
     const band = ['distant', 'approaching', 'near'].indexOf(s.megaBand ?? '');
-    const text=s.text.replace(/ · [\d.]+\s?m\b/g,'');
-    let reason: string | null=null;
+    const text = s.text.replace(/ · [\d.]+\s?m\b/g, '');
+    let reason: string | null = null;
     // The first playable frames can legitimately have no objective in the HUD.
     // Do not age a stall clock against an objective the game has not shown yet.
     if (!text.trim()) {
-      this.context=s.context; this.text=''; this.tick=s.tick; this.wall=s.nowMs;
-      this.best=Infinity; this.nearestBand=band; this.playerOrigin=s.player?{...s.player}:null;
-      this.markerOrigin=null; this.playerFar=this.markerFar=0; this.detourOrigin=null; this.detourTarget=null;
-      this.enemyHealth.clear(); this.previousPlayer=s.player?{...s.player}:null; this.previousTick=s.tick;
+      this.context = s.context;
+      this.text = '';
+      this.tick = s.tick;
+      this.wall = s.nowMs;
+      this.best = Infinity;
+      this.nearestBand = band;
+      this.playerOrigin = s.player ? { ...s.player } : null;
+      this.markerOrigin = null;
+      this.playerFar = this.markerFar = 0;
+      this.detourOrigin = null;
+      this.detourTarget = null;
+      this.enemyHealth.clear();
+      this.previousPlayer = s.player ? { ...s.player } : null;
+      this.previousTick = s.tick;
       return { seconds: 0, reason: 'empty-objective' };
     }
     // Ring reads are cached between frames. A respawn can leave the old gate's
     // ring paired with the new HUD distance; wait for a matching visible sample.
-    const marker=s.marker&&s.player&&s.distance!==null&&Math.abs(Math.hypot(s.marker.x-s.player.x,s.marker.z-s.player.z)-s.distance)>5?null:s.marker;
-    const shifted=!!(s.player&&this.previousPlayer&&Math.hypot(s.player.x-this.previousPlayer.x,s.player.z-this.previousPlayer.z)>Math.max(5,(s.tick-this.previousTick)/60*40));
-    this.previousPlayer=s.player?{...s.player}:null;this.previousTick=s.tick;
-    if(s.context!==this.context||text!==this.text||shifted) {
-      this.context=s.context;this.text=text;this.best=s.distance??Infinity;reason=shifted?'view-change':'hud-change';
-      this.playerOrigin=s.player?{...s.player}:null;this.markerOrigin=marker?{...marker}:null;
-      this.playerFar=this.markerFar=0;
+    const marker =
+      s.marker && s.player && s.distance !== null && Math.abs(Math.hypot(s.marker.x - s.player.x, s.marker.z - s.player.z) - s.distance) > 5
+        ? null
+        : s.marker;
+    const shifted = !!(
+      s.player &&
+      this.previousPlayer &&
+      Math.hypot(s.player.x - this.previousPlayer.x, s.player.z - this.previousPlayer.z) >
+        Math.max(5, ((s.tick - this.previousTick) / 60) * 40)
+    );
+    this.previousPlayer = s.player ? { ...s.player } : null;
+    this.previousTick = s.tick;
+    if (s.context !== this.context || text !== this.text || shifted) {
+      this.context = s.context;
+      this.text = text;
+      this.best = s.distance ?? Infinity;
+      reason = shifted ? 'view-change' : 'hud-change';
+      this.playerOrigin = s.player ? { ...s.player } : null;
+      this.markerOrigin = marker ? { ...marker } : null;
+      this.playerFar = this.markerFar = 0;
       this.enemyHealth.clear();
       this.nearestBand = band;
-    } else if(s.distance!==null&&s.distance<this.best-2) {this.best=s.distance;reason='nearer';}
+    } else if (s.distance !== null && s.distance < this.best - 2) {
+      this.best = s.distance;
+      reason = 'nearer';
+    }
     // The Mega deliberately has no directional waypoint. Its visible band
     // closing is progress; repeated labels or retreating across a band are not.
     if (!reason && band > this.nearestBand) reason = 'nearer-band';
     this.nearestBand = Math.max(this.nearestBand, band);
-    if(reason) {
-      this.detourOrigin=s.player?{...s.player}:null;this.detourTarget=marker?{...marker}:null;this.detourFar=0;
+    if (reason) {
+      this.detourOrigin = s.player ? { ...s.player } : null;
+      this.detourTarget = marker ? { ...marker } : null;
+      this.detourFar = 0;
     }
-    if(!reason&&s.player&&marker&&s.distance!==null&&s.distance>25&&this.detourOrigin&&this.detourTarget) {
-      const dx=this.detourTarget.x-this.detourOrigin.x,dz=this.detourTarget.z-this.detourOrigin.z,length=Math.hypot(dx,dz);
-      const px=s.player.x-this.detourOrigin.x,pz=s.player.z-this.detourOrigin.z;
-      const lateral=length?Math.abs(px*dz-pz*dx)/length:0,along=length?(px*dx+pz*dz)/length:0;
+    if (!reason && s.player && marker && s.distance !== null && s.distance > 25 && this.detourOrigin && this.detourTarget) {
+      const dx = this.detourTarget.x - this.detourOrigin.x,
+        dz = this.detourTarget.z - this.detourOrigin.z,
+        length = Math.hypot(dx, dz);
+      const px = s.player.x - this.detourOrigin.x,
+        pz = s.player.z - this.detourOrigin.z;
+      const lateral = length ? Math.abs(px * dz - pz * dx) / length : 0,
+        along = length ? (px * dx + pz * dz) / length : 0;
       // A roadside barrier may require lateral travel before HUD distance falls.
       // Credit only a new frontier, within 80 m and without retreating along the
       // approach. Parked actors and repeated trips over the same ground still stall.
-      if(lateral>this.detourFar+4&&lateral<=80&&along>=-5) {this.detourFar=lateral;reason='detour';}
-    }
-    this.playerOrigin??=s.player?{...s.player}:null;this.markerOrigin??=marker?{...marker}:null;
-    if(!reason&&this.playerOrigin&&this.markerOrigin&&s.player&&marker) {
-      const px=s.player.x-this.playerOrigin.x,pz=s.player.z-this.playerOrigin.z;
-      const mx=marker.x-this.markerOrigin.x,mz=marker.z-this.markerOrigin.z;
-      const playerTravel=Math.hypot(px,pz),markerTravel=Math.hypot(mx,mz);
-      // Both must advance beyond their furthest observed positions in the same direction.
-      // A moving ring alone, or repeated motion over the same ground, earns no progress.
-      if(playerTravel>this.playerFar+2&&markerTravel>this.markerFar+2&&px*mx+pz*mz>0) {
-        this.playerFar=playerTravel;this.markerFar=markerTravel;this.best=s.distance??this.best;reason='moving-marker';
+      if (lateral > this.detourFar + 4 && lateral <= 80 && along >= -5) {
+        this.detourFar = lateral;
+        reason = 'detour';
       }
     }
-    let damaged=false;
-    for(const enemy of s.enemies??[]) {
-      const previous=this.enemyHealth.get(enemy.id);
-      if(previous!==undefined&&enemy.hp<previous) damaged=true;
-      this.enemyHealth.set(enemy.id,Math.min(previous??Infinity,enemy.hp));
+    this.playerOrigin ??= s.player ? { ...s.player } : null;
+    this.markerOrigin ??= marker ? { ...marker } : null;
+    if (!reason && this.playerOrigin && this.markerOrigin && s.player && marker) {
+      const px = s.player.x - this.playerOrigin.x,
+        pz = s.player.z - this.playerOrigin.z;
+      const mx = marker.x - this.markerOrigin.x,
+        mz = marker.z - this.markerOrigin.z;
+      const playerTravel = Math.hypot(px, pz),
+        markerTravel = Math.hypot(mx, mz);
+      // Both must advance beyond their furthest observed positions in the same direction.
+      // A moving ring alone, or repeated motion over the same ground, earns no progress.
+      if (playerTravel > this.playerFar + 2 && markerTravel > this.markerFar + 2 && px * mx + pz * mz > 0) {
+        this.playerFar = playerTravel;
+        this.markerFar = markerTravel;
+        this.best = s.distance ?? this.best;
+        reason = 'moving-marker';
+      }
     }
-    if(!reason&&damaged) reason='damage';
-    if(reason){this.tick=s.tick;this.wall=s.nowMs;}
-    return {seconds:Math.max(0,Math.min((s.tick-this.tick)/60,(s.nowMs-this.wall)/1000)),reason};
+    let damaged = false;
+    for (const enemy of s.enemies ?? []) {
+      const previous = this.enemyHealth.get(enemy.id);
+      if (previous !== undefined && enemy.hp < previous) damaged = true;
+      this.enemyHealth.set(enemy.id, Math.min(previous ?? Infinity, enemy.hp));
+    }
+    if (!reason && damaged) reason = 'damage';
+    if (reason) {
+      this.tick = s.tick;
+      this.wall = s.nowMs;
+    }
+    return { seconds: Math.max(0, Math.min((s.tick - this.tick) / 60, (s.nowMs - this.wall) / 1000)), reason };
   }
 }
 
-export interface ResolvedAttackEvidence { attackId: number; tick: number; queryIds: number[]; hitIds: number[]; damage: { targetId: number; amount: number }[] }
+export interface ResolvedAttackEvidence {
+  attackId: number;
+  tick: number;
+  queryIds: number[];
+  hitIds: number[];
+  damage: { targetId: number; amount: number }[];
+}
 /** Observation time and misses never count as evidence against a named target. */
-export function qualifyingUnhittableAttacks(rows: readonly ResolvedAttackEvidence[], targetId: number, tick: number): ResolvedAttackEvidence[] {
+export function qualifyingUnhittableAttacks(
+  rows: readonly ResolvedAttackEvidence[],
+  targetId: number,
+  tick: number,
+): ResolvedAttackEvidence[] {
   const recent = rows.filter(row => row.tick >= tick - 480 && row.tick <= tick);
   if (recent.some(row => row.damage.some(hit => hit.targetId === targetId && hit.amount > 0))) return [];
   return [...new Map(recent.filter(row => row.queryIds.includes(targetId)).map(row => [row.attackId, row])).values()];

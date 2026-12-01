@@ -11,13 +11,13 @@
 
 All final commands passed:
 
-| Command | Result |
-|---|---|
-| `npm run assets:validate` | 667 checks, 0 failures |
-| `npm run typecheck` | pass |
-| `npm run lint` | pass |
-| `npm run test:unit -- --maxWorkers=4` | 75 files, 245 tests passed |
-| `E2E_PORT=3358 npm run test:smoke` | 5 Node tests passed (621 skipped), 22 browser tests passed |
+| Command                               | Result                                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `npm run assets:validate`             | 667 checks, 0 failures                                                                   |
+| `npm run typecheck`                   | pass                                                                                     |
+| `npm run lint`                        | pass                                                                                     |
+| `npm run test:unit -- --maxWorkers=4` | 75 files, 245 tests passed                                                               |
+| `E2E_PORT=3358 npm run test:smoke`    | 5 Node tests passed (621 skipped), 22 browser tests passed                               |
 | `E2E_PORT=3358 npm run verify -- E17` | typecheck/lint/build passed; 39 Node tests passed (587 skipped); 36 browser tests passed |
 
 Browser commands use the repository lock, headless browsers and at most two workers. E17 checks and asset validation evidence are retained under `test-results/epics/E17/`.

@@ -15,19 +15,27 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 const [input, output] = process.argv.slice(2);
 if (!input || !output) throw new Error('usage: courier-gear-compress.ts <in.glb> <out.glb>');
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const doc = await io.read(input);
 const dir = mkdtempSync(join(tmpdir(), 'courier-gear-'));
 try {
   for (const texture of doc.getRoot().listTextures()) {
     if (texture.getMimeType() === 'image/webp') continue;
-    const source = join(dir, 'in.png'), target = join(dir, 'out.webp');
+    const source = join(dir, 'in.png'),
+      target = join(dir, 'out.webp');
     writeFileSync(source, texture.getImage()!);
     execFileSync('cwebp', ['-quiet', '-q', '90', '-m', '6', '-sharp_yuv', source, '-o', target]);
     texture.setImage(readFileSync(target)).setMimeType('image/webp').setURI('');
   }
-} finally { rmSync(dir, { recursive: true, force: true }); }
-await doc.transform(prune({ keepLeaves: true, keepAttributes: true }), quantize({ pattern: /^(COLOR_0|WEIGHTS_0)$/, quantizeColor: 16, quantizeWeight: 16 }));
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+await doc.transform(
+  prune({ keepLeaves: true, keepAttributes: true }),
+  quantize({ pattern: /^(COLOR_0|WEIGHTS_0)$/, quantizeColor: 16, quantizeWeight: 16 }),
+);
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 await io.write(output, doc);
 console.log(output, readFileSync(output).length);
