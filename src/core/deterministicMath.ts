@@ -12,14 +12,14 @@
  * functions use only +, -, *, /, sqrt and exact bit manipulation, which IEEE-754 rounds identically on every host.
  * ESLint (`determinism/no-host-math`) bans the host functions in those folders.
  *
- * Accuracy (measured against the host libm over 1e6 random arguments, tests/engine/deterministic-math.test.ts):
- *   dSin, dCos      <= 1 ulp for |a| <= 1e5 (two-part Cody-Waite reduction; |a| > 1e6 is reduced with % first)
+ * Accuracy (measured against the host libm over 2e5 random arguments per function, tests/engine/deterministic-math.test.ts):
+ *   dSin, dCos      <= 1 ulp for |a| <= 1e3 (two-part Cody-Waite reduction; |a| > 1e6 is reduced with % first)
  *   dAtan, dAtan2   <= 1 ulp
  *   dTan            <= 2 ulp (dSin / dCos)
  *   dAsin, dAcos    <= 2 ulp (dAtan2 with sqrt((1 - v)(1 + v)))
  *   dExp, dLog      <= 1 ulp (fdlibm)
  *   dPow            integer exponents: repeated squaring (exact for small integers); 0.5: sqrt; otherwise
- *                   dExp(y * dLog(x)), relative error about |y ln x| * 2^-53 plus 2 ulp
+ *                   dExp(y * dLog(x)), relative error about |y ln x| * 2^-53 plus 2 ulp (26 ulp at |y ln x| = 21)
  *   dHypot, dHypot3 sqrt of the sum of squares (correctly rounded operations; no overflow guard, simulation scale)
  */
 const atanHi = [0.4636476090008061, 0.7853981633974483, 0.982793723247329, 1.5707963267948966];
@@ -31,7 +31,7 @@ const atanCoefficients = [
 function atanPositive(value: number): number {
   let x = value,
     id = -1;
-  if (x >= 2 ** 66) return atanHi[3] + atanLo[3];
+  if (x >= 7.378697629483821e19) return atanHi[3] + atanLo[3];
   if (x >= 0.4375) {
     if (x < 1.1875) {
       if (x < 0.6875) {

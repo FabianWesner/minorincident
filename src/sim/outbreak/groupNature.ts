@@ -1,4 +1,3 @@
-import { dAtan2, dSin, dHypot } from '../../core/deterministicMath';
 /**
  * r12-group (PO 11-08: "They move too parallel, there needs to be a bit more natural group movements"):
  * shared personality for every following survivor group. Everything here is a pure function of
@@ -11,6 +10,7 @@ import { dAtan2, dSin, dHypot } from '../../core/deterministicMath';
  * - startDelayTicks: people react a beat apart when the courier sets off.
  * - idleLook: standing followers look around, toward threats, the courier or each other.
  */
+import { dAtan2, dSin, dHypot } from '../../core/deterministicMath';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { Point } from '../npc/types';

@@ -1,4 +1,5 @@
 import { dHypot3, dAsin, dSin } from '../core/deterministicMath';
+
 /** E25 light anchor contract (specs/06 §6) and light palette (§7). Shared by the build tool and the runtime. */
 export const lightPalette = {
   light_sun_noon: '#fff4e0',

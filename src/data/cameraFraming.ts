@@ -1,4 +1,5 @@
 import { dHypot, dSin, dCos, dTan } from '../core/deterministicMath';
+
 /** Shared game framing; simulation uses these constants, never the rendered camera. */
 export const cameraFraming = { fovDeg: 25, radiusM: 19, polar: Math.PI * 0.3, portraitWidthM: 7 } as const;
 

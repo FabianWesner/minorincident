@@ -1,4 +1,5 @@
 import { dCos, dSin } from '../../../core/deterministicMath';
+
 /** L8 encounter tuning in metres, HP and fixed ticks. Animal HP is authored
  * separately from ordinary infected; Damage.ts gives recovery windows extra
  * damage and limits allied damage. Entries sit on connected public paths. */

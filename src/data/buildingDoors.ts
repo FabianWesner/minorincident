@@ -1,4 +1,5 @@
 import { dCos, dSin } from '../core/deterministicMath';
+
 /**
  * Street doors that story actors (L1 depot clerk, lab technician) walk through, in the asset's glTF frame: +X is the
  * front, +Y up, local z = -Blender y (see the asset build.py `door_main` empties). A placement maps them to the world

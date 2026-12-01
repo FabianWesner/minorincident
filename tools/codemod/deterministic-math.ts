@@ -120,7 +120,7 @@ function fixImport(path: string, source: string, used: Set<string>): string {
   if (existing) return source.slice(0, existing.getStart(file)) + line + source.slice(existing.end);
   const imports = file.statements.filter(ts.isImportDeclaration);
   const at = imports.length ? imports[imports.length - 1].end : 0;
-  return imports.length ? source.slice(0, at) + '\n' + line + source.slice(at) : line + '\n' + source.slice(at);
+  return imports.length ? source.slice(0, at) + '\n' + line + source.slice(at) : line + '\n\n' + source.slice(at);
 }
 
 const check = process.argv.includes('--check');

@@ -1,4 +1,5 @@
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+
 /** Shared APC circle/box contact, also used by the static bake and other vehicle hulls. */
 export interface SolidBox {
   x: number;

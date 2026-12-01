@@ -1,4 +1,5 @@
 import { dHypot } from '../core/deterministicMath';
+
 /** Appearance samples never consume a gameplay RNG stream; identity survives LOD, checkpoint and infection. */
 export function appearanceSample(id: number, channel: number): number {
   let value = (id ^ Math.imul(channel + 1, 0x9e3779b9)) >>> 0;

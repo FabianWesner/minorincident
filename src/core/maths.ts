@@ -1,5 +1,5 @@
-import { dHypot, dCos, dSin } from './deterministicMath';
 // Small numeric helpers shared by the simulation and the views. `lerp` adapted from folio-2025 by Bruno Simon (MIT).
+import { dHypot, dCos, dSin } from './deterministicMath';
 type Ground = { readonly x: number; readonly z: number };
 
 export function lerp(start: number, end: number, ratio: number): number {
