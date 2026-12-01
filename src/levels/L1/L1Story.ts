@@ -6,6 +6,7 @@ import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './door
 import { allyState } from '../../sim/outbreak/Allies';
 import { civicAllies } from '../../data/allyRoster';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
+import { deriveStoryLock } from '../../sim/missions/worldFlags';
 
 type BeatId = NonNullable<L1State['beat']>['id'];
 /** One speech line per beat (PO UAT: short in-world bubbles, no cut-scenes). */
@@ -41,13 +42,28 @@ export class L1Story {
     return this.mission.world;
   }
 
+  /** The story holds the courier's input while a beat runs, until the pickup clerk turns to walk back in. */
+  get locked(): boolean {
+    const b = this.l1.beat;
+    if (!b) return false;
+    if (b.id !== 'pickup') return true;
+    return this.world.tick - b.start < this.pickupTimes(b).back;
+  }
+  /** The pickup beat's clerk timeline (ticks since the beat started): walk out, give, wave, walk back. */
+  private pickupTimes(b: NonNullable<L1State['beat']>) {
+    const route = this.l1.clerkRoute ?? [
+        { x: b.ax, z: b.az },
+        { x: b.mx, z: b.mz },
+      ],
+      length = routeLength(route);
+    const walk = Math.max(1, Math.round((length / beat.clerkWalkMs) * TICKS));
+    const give = walk,
+      bye = give + beat.giveTicks,
+      back = bye + beat.byeTicks;
+    return { route, length, walk, give, contact: give + beat.contactTicks, bye, back, gone: back + walk };
+  }
   /** Starts a beat; the previous one (if any) is finished first. */
-  start(
-    id: BeatId,
-    actor = 0,
-    focus?: { x: number; z: number },
-    scripted: import('../../input/InputFrame').InputFrame | null = null,
-  ): void {
+  start(id: BeatId, actor = 0, focus?: { x: number; z: number }): void {
     const l1 = this.l1,
       world = this.world,
       player = world.entities.get(1)!;
@@ -66,7 +82,7 @@ export class L1Story {
       mx: f.x,
       mz: f.z,
     };
-    world.storyLock = { scripted, skip: false };
+    deriveStoryLock(world);
     // A pending routed movement command must not resume after the beat.
     world.controls.reset();
     world.player?.locomotion.reset();
@@ -91,11 +107,11 @@ export class L1Story {
     if (!b) return;
     (l1.beatsDone ??= []).push(b.id);
     l1.beat = null;
-    this.world.storyLock = null;
+    deriveStoryLock(this.world);
   }
   /** Gives control back while the beat's actor finishes walking off (camera returns to follow). */
   private release(): void {
-    this.world.storyLock = null;
+    deriveStoryLock(this.world);
   }
   private pedestrian(at: { x: number; z: number }, model: string, role: string, tint: string, range = 0): number {
     const outbreak = this.world.npcs?.civilians.outbreak;
@@ -264,14 +280,7 @@ export class L1Story {
     }
     const home = { x: b.ax, z: b.az },
       meet = { x: b.mx, z: b.mz },
-      route = l1.clerkRoute ?? [home, meet],
-      length = routeLength(route);
-    const walk = Math.max(1, Math.round((length / beat.clerkWalkMs) * TICKS));
-    const give = walk,
-      contact = give + beat.contactTicks,
-      bye = give + beat.giveTicks,
-      back = bye + beat.byeTicks,
-      gone = back + walk;
+      { route, length, walk, give, contact, bye, back, gone } = this.pickupTimes(b);
     if (skip && t < back) {
       b.start -= back - t;
       t = back;

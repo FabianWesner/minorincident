@@ -11,6 +11,7 @@ import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } fro
 import { respawnAtCheckpoint } from '../../sim/missions/Respawn';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 
 /** Story-only numbers; spec section 3 beats 4 to 6. Everything systemic lives in the C/D lanes. */
 const story = {
@@ -94,17 +95,24 @@ export class LevelOneOutbreak {
     return this.mission.def.anchors[name];
   }
 
+  /** A story beat holds the courier's input; caps 60 (high) / 30 (low, the budget halves levelCap), and once the
+   * authored street groups exist a downed body keeps its slot. */
+  worldFlags(): LevelWorldFlags {
+    const l1 = this.mission.state.l1;
+    return {
+      ...(l1 ? { storyLock: this.story.locked } : {}),
+      population: { levelCap: campaignTuning.director.capHigh, strict: !!l1?.streetGroups },
+    };
+  }
   prepare(): void {
     const { world, state } = this.mission,
       ai = world.infected,
       npcs = world.npcs;
     state.l1 = fresh();
     world.combat?.clearLoadout();
-    // Caps 60 (high) / 30 (low): the director halves levelCap on the low tier.
     if (ai) {
-      ai.population.levelCap = campaignTuning.director.capHigh;
+      derivePopulationPolicy(world);
       ai.population.release('L1.house');
-      ai.population.strict = false;
     }
     if (!ai || !npcs) return;
     // Lane D: pedestrians, panic, bites and transformations (after setQuality, so the tier is already known).
@@ -192,6 +200,14 @@ export class LevelOneOutbreak {
   restore(delta: number): void {
     const l1 = this.l1;
     for (const key of ['handoverAt', 'deliveredAt', 'flickerAt', 'exitAt', 'graceUntil'] as const) if (l1[key]) l1[key] += delta;
+    if (l1.beat) {
+      l1.beat.start += delta;
+      l1.beat.until += delta;
+    }
+    if (l1.say) {
+      l1.say.at += delta;
+      l1.say.until += delta;
+    }
     if (l1.house?.next) l1.house.next += delta;
     for (const w of [...(l1.house?.walking ?? []), ...(l1.labExit?.walking ?? [])]) w.until += delta;
     for (const run of l1.runs) run.until += delta;
@@ -616,7 +632,7 @@ export class LevelOneOutbreak {
     // A stationary forecourt/perimeter observer does not start the authored street population.
     if (!this.l1.streetGroups && (Math.hypot(p.x - bat.x, p.z - bat.z) > 70 || Math.hypot(p.x - lab.x, p.z - lab.z) < 12)) return;
     const groups = (this.l1.streetGroups ??= l1v2.street.groups.map(([x, z]) => ({ x, z, ids: [] })));
-    ai.population.strict = true;
+    derivePopulationPolicy(world);
     ai.population.reserve('L1.house', this.l1.house?.house === '' ? 0 : Math.max(0, l1v2.house.count - (this.l1.house?.ids.length ?? 0)));
     for (const group of groups) {
       if (group.ids.length >= l1v2.street.size) continue;
