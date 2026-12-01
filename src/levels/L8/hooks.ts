@@ -17,8 +17,9 @@ function elephantDormant(world: SimWorld, entity: EntitySnapshot): boolean {
   return !s.states.breached;
 }
 
-/** The last lookout per companion controller: reused for 30 ticks while the courier stays within 1.5 m. */
-const lookoutCache = new WeakMap<object, { id: string; x: number; z: number; at: { x: number; z: number }; tick: number }>();
+/** The last lookout per companion controller: reused for 30 ticks while the courier stays within 1.5 m. Restore-safe: an
+ *  entry from before a checkpoint restore (another restore epoch) or from a later tick is never reused. */
+const lookoutCache = new WeakMap<object, { id: string; x: number; z: number; at: { x: number; z: number }; tick: number; epoch: number }>();
 
 /** Match the survivor group's authored outside-cage slot while the zoo seals each animal arena (the companion's lookout). */
 function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapshot): { x: number; z: number } | null {
@@ -50,6 +51,8 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
     cached = lookoutCache.get(owner);
   if (
     cached?.id === stage.id &&
+    cached.epoch === world.entities.restoreEpoch &&
+    world.tick >= cached.tick &&
     world.tick - cached.tick < 30 &&
     Math.hypot(player.transform.x - cached.x, player.transform.z - cached.z) < 1.5
   )
@@ -84,7 +87,14 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
     dz = gate.z - (bounds.z0 + bounds.z1) / 2;
   const length = Math.hypot(dx, dz) || 1;
   const at = reachable ?? { x: gate.x + (dx / length) * 2.8, z: gate.z + (dz / length) * 2.8 };
-  lookoutCache.set(owner, { id: stage.id, x: player.transform.x, z: player.transform.z, at, tick: world.tick });
+  lookoutCache.set(owner, {
+    id: stage.id,
+    x: player.transform.x,
+    z: player.transform.z,
+    at,
+    tick: world.tick,
+    epoch: world.entities.restoreEpoch,
+  });
   return at;
 }
 
