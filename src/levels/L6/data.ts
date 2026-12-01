@@ -70,15 +70,6 @@ export const l6Doors = [
   ...[54, 126, 198].map(x => ({ x, z: 11.2 })),
   ...[78, 162, 228].map(x => ({ x, z: 18.8 })),
 ];
-export const l6PhotoSpots = [
-  ['l6-shelter-calm', [0, -2]],
-  ['l6-first-breach', [-10, -14]],
-  ['l6-shelter-fails', [0, -4]],
-  ['l6-tunnel-retreat', [110, 15]],
-  ['l6-chokepoint', [150, 15]],
-  ['l6-straggler', [130, 15]],
-  ['l6-exit-night', [268, 15]],
-] as const;
 export const l6InjuryLines = {
   treatment: 'That ankle is swollen. Keep the wrap tight; I will help you stand.',
   patient: 'It hurts to put weight on it. Please do not leave me behind.',

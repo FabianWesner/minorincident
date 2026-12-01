@@ -1,7 +1,7 @@
 /** S3/S4 full-route real-physics APC probe, including the on-main S6 forced crash.
  * Run SCENE_SERVER=preview under tools/perf/quiet-run.sh after npm run build:qa.
  * All three profiles use headless native Metal, one browser at a time. */
-import { crossing } from '../../src/levels/L9/district';
+import { crossing } from '../../src/content/districts/crossing';
 import { SceneSession, stopServer, writeJson } from '../scenelab/session';
 import type { SceneSpec } from '../../src/debug/scenelab/spec';
 import { execFileSync } from 'node:child_process';
