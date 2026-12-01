@@ -127,7 +127,7 @@ export class NavGrid {
   private searching = false;
   private head = 0;
   private tail = 0;
-  private readonly blockers = new Map<number, Wall>();
+  readonly blockers = new Map<number, Wall>();
   private readonly blockerBuckets = new Map<number, Map<number, Map<number, Wall>>>();
   /** Optional active-district footprint, supplied by campaign assembly without importing render data. */
   mask: ((x: number, z: number) => boolean) | null = null;

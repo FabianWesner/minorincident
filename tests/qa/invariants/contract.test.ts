@@ -20,6 +20,7 @@ import { objectiveText } from '../../../src/sim/missions/objectiveText';
 import { l2TruckPath } from '../../../src/levels/L2/data';
 import { vehicleDef } from '../../../src/data/vehicles';
 import { findDoorway } from '../../../src/levels/L1/doorRoute';
+import { l1Of } from '../../../src/levels/L1/access';
 
 const layouts = new Map(
   readdirSync('public/assets/layouts')
@@ -91,8 +92,8 @@ describe('automatic regression invariants', () => {
     }
     const world = await loadLevel('L1', 1),
       mission = world.missions!;
-    // Run the same L1 story controller used by the depot trigger; it stays private in production.
-    (mission.controller as unknown as { level: { story: { pickup(): void } } }).level.story.pickup();
+    // Run the same L1 story controller used by the depot trigger.
+    l1Of(mission)!.story.pickup();
     const clerkId = mission.state.l1!.clerkId!,
       clerkHome = { ...mission.state.l1!.clerkRoute![0] };
     const missing = new Set<string>();
@@ -284,7 +285,7 @@ describe('automatic regression invariants', () => {
           Object.assign(player.transform, { x, z });
           Object.assign(bike.bicycle!, { heading, mounted: true, lockUntil: 0 });
           Object.assign(bike.transform, { x, z, y: world.districts!.pavingHeight(x, z), yaw: -heading });
-          Object.assign(world.vehicles!.bicycle as unknown as { lastOutside: { x: number; z: number }; mountedInPark: boolean }, {
+          Object.assign(world.vehicles!.bicycle!, {
             lastOutside: { x, z },
             mountedInPark: false,
           });
@@ -401,11 +402,10 @@ describe('automatic regression invariants', () => {
         world.storyLock = null;
         const state = mission.state.steps;
         for (const def of mission.def.steps) state[def.id].status = def.id === step.id ? 'pending' : 'completed';
-        const controller = mission as unknown as { markerObjective: string | null; pendingMarker: string | null; activate(): void };
-        controller.markerObjective = null;
-        controller.pendingMarker = null;
-        const start = vi.spyOn(mission as unknown as { satisfied(): boolean }, 'satisfied').mockReturnValue(true);
-        controller.activate();
+        mission.markerObjective = null;
+        mission.pendingMarker = null;
+        const start = vi.spyOn(mission, 'satisfied').mockReturnValue(true);
+        mission.activate();
         start.mockRestore();
         const hasMarkerAnchor = !!mission.def.anchors[step.anchor];
         if (!hasMarkerAnchor) violations.push(`${id}/${step.id}: missing anchor`);
@@ -425,8 +425,7 @@ describe('automatic regression invariants', () => {
         )
           violations.push(`${id}/${step.id}: no readable objective or state-visible waypoint in the start tick`);
         if (step.waypoint !== false) {
-          const ring = (marker as unknown as { ring: { scale: { x: number }; geometry: { parameters: { radius: number; tube: number } } } })
-            .ring;
+          const ring = marker.ring;
           const anchorRadius = markerAnchor(mission)?.radius;
           for (const zoom of [1, 1.5]) {
             marker.update(false, zoom);

@@ -407,7 +407,7 @@ async function checkBlastClusters(): Promise<void> {
       walls(w).length = 0;
       const target = dummy(w, 10 + distance, 0, 1000);
       const tick = w.tick;
-      w.combat!['splash'](
+      w.combat!.splash(
         {
           id: 1,
           sourceId: 1,

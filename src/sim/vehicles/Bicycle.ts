@@ -68,9 +68,9 @@ export class Bicycle {
   readonly noBikeZones: NoBikeZone[] = [];
   /** Points where an empty-handed rider dismounts and parks the bike in view (the depot: the parcel is carried afterwards). */
   readonly parkPoints: { x: number; z: number; radius: number; spot?: Vec2 }[] = [];
-  private mountedInPark = false;
+  mountedInPark = false;
   private id = -1;
-  private lastOutside: Vec2 = { x: 0, z: 0 };
+  lastOutside: Vec2 = { x: 0, z: 0 };
   private navPose = '';
   private readonly zombieHits = new Map<number, number>();
   constructor(private readonly world: SimWorld) {

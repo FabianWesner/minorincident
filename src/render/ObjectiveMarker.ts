@@ -26,7 +26,7 @@ export class ObjectiveMarker extends Group {
     toneMapped: false,
     fog: false,
   });
-  private readonly ring = new Mesh(new TorusGeometry(objectiveRingRadius - 0.05, 0.05, 6, 24), this.ringMaterial);
+  readonly ring = new Mesh(new TorusGeometry(objectiveRingRadius - 0.05, 0.05, 6, 24), this.ringMaterial);
   private ringRadius = objectiveRingRadius;
   private readonly arrow = new Mesh(new ConeGeometry(0.25, 0.5, 4), this.material);
   constructor(private readonly world: SimWorld) {

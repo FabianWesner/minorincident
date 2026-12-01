@@ -726,7 +726,7 @@ async function checkSeatedBodyFrame(): Promise<void> {
       missions: { state: {}, l8: { state: { carId: 7 } } },
     } as unknown as SimWorld;
     const view = new VehicleView(world, materials, {} as ConstructorParameters<typeof VehicleView>[2]);
-    (view as unknown as { records: Map<number, { model: Group }> }).records.set(7, { model: hull });
+    view.records.set(7, { model: hull } as never);
     const load = vi
       .spyOn(VehicleOccupant, 'load')
       .mockImplementation(
@@ -765,14 +765,9 @@ async function checkSeatedBodyFrame(): Promise<void> {
         scenario: 'L2',
       } as unknown as SimWorld;
       const rideView = new VehicleView(rideWorld, materials, {} as ConstructorParameters<typeof VehicleView>[2]);
-      const internals = rideView as unknown as {
-        records: Map<number, unknown>;
-        cars: Map<number, { variants: Map<string, unknown>; paintCopies: Map<unknown, unknown>; reveal: { on: { value: number } } }>;
-        occupants: { adopt(copy: unknown): void };
-      };
-      internals.records.set(9, { model: truck, parent: truckParent, bounds: new Box3(new Vector3(-4, 0, -1.3), new Vector3(4, 3, 1.3)) });
+      rideView.records.set(9, { model: truck, parent: truckParent, bounds: new Box3(new Vector3(-4, 0, -1.3), new Vector3(4, 3, 1.3)) } as never);
       // Cut uniforms stay supplied so a reintroduced cut path fails on the assertion, not on a missing uniform.
-      internals.cars.set(9, {
+      rideView.cars.set(9, {
         variants: new Map(),
         paintCopies: new Map(),
         reveal: {
@@ -783,12 +778,12 @@ async function checkSeatedBodyFrame(): Promise<void> {
           cutMax: uniform(new Vector3()),
         } as never,
       });
-      internals.occupants.adopt(rider);
+      rideView.occupants.adopt(rider as never);
       try {
         rideView.updateReveal();
-        expect(internals.cars.get(9)!.reveal.on.value, `${phase}: occupied fire engine keeps its roof`).toBe(0);
+        expect(rideView.cars.get(9)!.reveal!.on.value, `${phase}: occupied fire engine keeps its roof`).toBe(0);
       } finally {
-        internals.records.clear();
+        rideView.records.clear();
         rideView.dispose();
       }
     }

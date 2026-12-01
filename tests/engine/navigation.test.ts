@@ -440,7 +440,7 @@ test('dynamic blockers: a rebake after doors and carts open and close matches a 
         Object.fromEntries(
           Object.entries(grids).map(([k, g]) => [
             k,
-            { cells: [...g.blocked], ids: [...(g as unknown as { blockers: Map<number, unknown> }).blockers.keys()].sort((x, y) => x - y) },
+            { cells: [...g.blocked], ids: [...g.blockers.keys()].sort((x, y) => x - y) },
           ]),
         ),
       );

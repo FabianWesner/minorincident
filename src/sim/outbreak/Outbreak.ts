@@ -729,7 +729,7 @@ export class Outbreak {
     }
   }
   /** Flee to a clear gathering spot outside the nearest refuge, away from the threat. */
-  private flee(e: EntitySnapshot): void {
+  flee(e: EntitySnapshot): void {
     const c = e.civilian!,
       l1 = c.l1!,
       tick = this.world.tick;
@@ -790,7 +790,7 @@ export class Outbreak {
   }
   private readonly refugeOccupied: Vec2[] = [];
   /** Spread a group over clear exterior pavement; never target the door leaf or a spot beyond it. */
-  private refugeSpot(e: EntitySnapshot, refuge: Refuge): Vec2 | null {
+  refugeSpot(e: EntitySnapshot, refuge: Refuge): Vec2 | null {
     const nav = this.world.infected!.nav,
       angle = dAtan2(e.transform.z - refuge.z, e.transform.x - refuge.x);
     // This synchronous search changes no actor. Borrow the same targets once,
@@ -921,7 +921,7 @@ export class Outbreak {
     });
     this.hear(e.transform);
   }
-  private held(e: EntitySnapshot): void {
+  held(e: EntitySnapshot): void {
     const c = e.civilian!,
       tick = this.world.tick,
       attacker = this.world.entities.get(c.attacker);

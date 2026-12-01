@@ -348,7 +348,7 @@ export class L4Collapse {
    * of the line that holds now, charge, slam, again. `armor`: the same at the armour beat, against the convoy line. Plain sim moves:
    * telegraphs, cooldowns and soldier fire apply.
    */
-  private alphaJobs(): void {
+  alphaJobs(): void {
     const { world } = this,
       s = this.s,
       d = this.d,

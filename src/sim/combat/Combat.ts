@@ -368,7 +368,7 @@ export class Combat {
       this.status.apply(target, { kind: 'pinned', duration, maxStacks: 1, dps: 0, slow: 1 }, attack.sourceId, def.id, attack.id);
     }
   }
-  private splash(attack: Attack, position: Vec2 & { y?: number }, directTargetId?: number): void {
+  splash(attack: Attack, position: Vec2 & { y?: number }, directTargetId?: number): void {
     const def = attack.def,
       splash = def.splash!;
     if (def.id === 'weapon.rocket-launcher' && this.world.explosions) {

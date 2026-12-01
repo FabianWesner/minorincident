@@ -314,13 +314,12 @@ async function l9InterruptedBoarding(): Promise<void> {
       const outbreak = world.npcs!.civilians.outbreak!;
       // Exercise the production hold handler at both sides of the deadline;
       // ordinary AI movement or guard fire must not make this pass early.
-      const held = outbreak as unknown as { held(entity: typeof actor): void };
       actor.civilian!.until = world.tick + 1000;
       actor.civilian!.entered = world.tick - 179;
-      held.held(actor);
+      outbreak.held(actor);
       expect(actor.civilian!.state).toBe('grabbed');
       actor.civilian!.entered--;
-      held.held(actor);
+      outbreak.held(actor);
       expect(actor.civilian!.state, 'post-defense struggle releases at three seconds').toBe('flee');
       expect(world.entities.get(grabber)!.health.current, 'escape leaves the attacker alive').toBeGreaterThan(0);
       s.evacuating.push(last);
@@ -357,7 +356,7 @@ async function vehicleRunOver(): Promise<void> {
     car.physics.speed = 15;
     car.physics.intent.throttle = 1;
     car.physics.intent.brake = false;
-    (world.vehicles as unknown as { infected: (vehicle: typeof car) => void }).infected(car);
+    world.vehicles!.infected(car);
     expect(target.health.current, 'driving-speed contact kills a regular infected').toBe(0);
     expect(target.squashed && target.corpse, 'the run-over leaves a persistent squashed corpse').toBe(true);
     expect(
@@ -704,7 +703,7 @@ async function l9BusVsParkedApc(): Promise<void> {
     bus.physics.body.setEnabled(true);
     bus.entity.hidden = false;
     bus.entity.vehicle!.braced = false;
-    world.vehicles!.autopilot.set(s.busId, (l9.driving as unknown as { busIntent: never }).busIntent);
+    world.vehicles!.autopilot.set(s.busId, l9.driving.busIntent);
     s.busLineAt = world.tick;
     for (let i = 0; i < 90; i++) world.update();
     expect(s.evacuationAt, 'evacuation hold started').not.toBeNull();

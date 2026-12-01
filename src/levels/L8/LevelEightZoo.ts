@@ -1473,7 +1473,7 @@ export class LevelEightZoo {
    * rejected by the atomic contact commit. After 1.5 s without progress it is
    * moved at most 1.5 m along its route to the nearest physically clear spot
    * (the same relocation the door approach already uses), then walks on. */
-  private unjamBoarding(e: EntitySnapshot, target: Point): void {
+  unjamBoarding(e: EntitySnapshot, target: Point): void {
     const w = this.w,
       p = e.transform,
       seen = this.boardingProgress.get(e.id);

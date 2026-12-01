@@ -925,7 +925,7 @@ export class LevelNineDriving {
       }
     }
   }
-  private readonly busIntent = (intent: DriveIntent, bus: EntitySnapshot): void => {
+  readonly busIntent = (intent: DriveIntent, bus: EntitySnapshot): void => {
     if ((this.state.busStunUntil ?? 0) > this.w.tick) {
       intent.throttle = 0;
       intent.brake = true;

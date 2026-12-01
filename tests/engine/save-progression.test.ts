@@ -1187,7 +1187,7 @@ async function l10CarriedRetry(): Promise<void> {
     const anchor = { x: slot.x - 80, z: slot.z };
     Object.assign(player.transform, anchor);
     encounters.holdCarried(anchor, 160, 900);
-    const admit = () => (encounters as unknown as { admitCarried(reserve: number): void }).admitCarried(1);
+    const admit = () => encounters.admitCarried(1);
     const admitted = (key: string) => {
       const id = encounters.state.spawned[key];
       return id !== killer && id !== bystander && id >= 0 ? world.entities.get(id) : undefined;
