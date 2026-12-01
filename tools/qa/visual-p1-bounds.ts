@@ -5,11 +5,11 @@ import { loadLevel } from '../../tests/qa/invariants/world';
 import { inside } from '../../src/levels/districts/validate';
 import { vehicleDef } from '../../src/data/vehicles';
 import { VehicleBody } from '../../src/sim/vehicles/VehicleBody';
-import type { MissionId } from '../../src/levels/missions';
+import type { LevelId } from '../../src/sim/missions/level';
 import { Cuboid } from '@dimforge/rapier3d-compat';
 
 const out = process.env.BOUNDS_OUT ?? 'test-results/visual-p1-1102'; mkdirSync(out, { recursive: true });
-const levels = (process.env.BOUNDS_LEVELS ?? 'L1,L2,L3,L4,L5,L6,L7,L8,L9,L10').split(',') as MissionId[];
+const levels = (process.env.BOUNDS_LEVELS ?? 'L1,L2,L3,L4,L5,L6,L7,L8,L9,L10').split(',') as LevelId[];
 const results: { level: string; runs: number; walked: number; driven: number; failures: unknown[]; probes: unknown[] }[] = [];
 const counterproof = process.env.BOUNDS_COUNTERPROOF === '1';
 const tier = process.env.BOUNDS_TIER ?? 'low';

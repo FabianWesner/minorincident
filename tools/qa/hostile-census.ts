@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { infectedDef, infectedDefinitions } from '../../src/data/infected';
-import { missionIds } from '../../src/levels/missions';
+import { levelIds } from '../../src/sim/missions/level';
 import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../src/levels/L10/encounters';
 import { missionControls } from '../../src/sim/missions/controls';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
@@ -37,7 +37,7 @@ function inspect(world: SimWorld, level: string, tier: string, stage: string) {
   console.log(`${level}/${tier}/${stage}: ${entities.length} hostile infected`);
 }
 const step = (world: SimWorld, ticks = 120) => { world.combat!.damage.god = true; for (let tick = 0; tick < ticks; tick++) world.update(); };
-for (const tier of ['high', 'low'] as const) for (const level of missionIds) {
+for (const tier of ['high', 'low'] as const) for (const level of levelIds) {
   const initial = await loadLevel(level, 1, tier);
   const checkpoints = ['start', ...initial.missions!.def.checkpoints.filter(id => id !== 'start')];
   initial.dispose();

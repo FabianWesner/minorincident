@@ -44,7 +44,8 @@ import { AudioService } from './audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
 import { missionSandbox } from '../tests/fixtures/scenarios/mission-sandbox';
-import { missionIds, resolveCampaignMission, type MissionId } from './levels/missions';
+import { resolveCampaignMission } from './levels/missions';
+import { levelIds, type LevelId } from './sim/missions/level';
 import { Combat } from './sim/combat/Combat';
 import type { TelemetrySink } from './telemetry/sink';
 import { InputSystem } from './input/InputSystem';
@@ -537,7 +538,7 @@ export class Game {
         if (quality === 'low' || quality === 'high' || quality === 'auto') this.quality.set(quality);
         if (quality === 'low' || (quality === 'auto' && matchMedia('(pointer:coarse)').matches)) this.world.npcs?.setQuality('low');
         if (cosmetic) this.world.player!.select(cosmetic.variant, cosmetic.gearTier);
-        if (missionIds.includes(id as MissionId)) {
+        if (levelIds.includes(id as LevelId)) {
           this.world.combat ??= new Combat(this.world, {
             name: id,
             survivor: true,
@@ -553,7 +554,7 @@ export class Game {
             this.world.combat.setLoadout(LEFT, RIGHT);
           }
           if (id === 'L1') this.world.combat.clearLoadout();
-          const campaign = resolveCampaignMission(id as MissionId, this.world.districts!);
+          const campaign = resolveCampaignMission(id as LevelId, this.world.districts!);
           const mission = this.world.loadMission(campaign);
           if (opts?.checkpoint) mission.loadCheckpoint(opts.checkpoint);
         }
@@ -661,7 +662,7 @@ export class Game {
   ): void {
     // Scene Lab / test setups are not player runs; the campaign handover's own setup (`record`) is, and a restart repeats it.
     this.levelStart =
-      !perf && !opts?.source && (!opts?.setup || opts.record) && missionIds.includes(id as MissionId)
+      !perf && !opts?.source && (!opts?.setup || opts.record) && levelIds.includes(id as LevelId)
         ? {
             id,
             seed: opts?.seed,

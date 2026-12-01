@@ -14,7 +14,8 @@ import { readFileSync } from 'node:fs';
 import { Rng } from '../../src/core/Rng';
 import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
 import { compositions } from '../../src/levels/compositions';
-import { missionIds, resolveCampaignMission, type MissionId } from '../../src/levels/missions';
+import { resolveCampaignMission } from '../../src/levels/missions';
+import { levelIds, type LevelId } from '../../src/sim/missions/level';
 import type { Trigger } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { MissionResult } from '../../src/sim/missions/types';
@@ -24,9 +25,9 @@ import { runTen, type CureRegionTiming } from './l10';
 import { propVariant } from './propVariants';
 import { markerAnchor } from '../../src/sim/missions/markerAnchor';
 
-export type RunnerLevel = MissionId;
+export type RunnerLevel = LevelId;
 /** Playable campaign order; L7 now participates in the ordinary mission graph. */
-export const runnerLevels: readonly RunnerLevel[] = missionIds;
+export const runnerLevels: readonly RunnerLevel[] = levelIds;
 export type CompletionPolicy = 'complete' | 'typical' | 'newbie';
 /** Same contract for individual levels and the fast completion battery. Times are simulation seconds. */
 export interface LevelReport {

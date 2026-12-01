@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../../src/levels/compositions';
-import { resolveCampaignMission, type MissionId } from '../../../src/levels/missions';
+import { resolveCampaignMission } from '../../../src/levels/missions';
+import { type LevelId } from '../../../src/sim/missions/level';
 import { newCampaign, preset, reservedCampaignIds, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { applyCampaign } from '../../../src/sim/progression/apply';
 import { SimWorld } from '../../../src/sim/world/SimWorld';
 
 /** Same production load/preset path as the sim runner, with quality selected before mission population. */
-export async function loadLevel(id: MissionId, seed: number, tier: 'high' | 'low' = 'high'): Promise<SimWorld> {
+export async function loadLevel(id: LevelId, seed: number, tier: 'high' | 'low' = 'high'): Promise<SimWorld> {
   const world = new SimWorld();
   try {
     await world.init();

@@ -11,12 +11,11 @@ import { dialogue } from '../data/dialogue';
 import type { DistrictId } from './districts/types';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
 import type { Anchor, MissionDef, ObjectiveDef, ObjectiveType, Trigger } from '../sim/missions/types';
+import type { LevelId } from '../sim/missions/level';
 
-export const missionIds = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const;
-export type MissionId = (typeof missionIds)[number];
 /** Campaign graph authoring, distinct from encounter tuning and bots owned by E19–E24.
  * Coordinates come from loaded district GLB anchors; no duplicate placement coordinates. */
-export function campaignMission(id: MissionId, resolve: (district: DistrictId, anchor: string) => Anchor): MissionDef {
+export function campaignMission(id: LevelId, resolve: (district: DistrictId, anchor: string) => Anchor): MissionDef {
   if (id === 'L10') return levelTenMission(name => (name === 'cure-crash' ? resolve('D-CROSSING', 'crawl-end') : undefined));
   if (id === 'L9') return levelNineMission(resolve);
   if (id === 'L8') return levelEightMission(resolve);
@@ -159,7 +158,7 @@ export function campaignMission(id: MissionId, resolve: (district: DistrictId, a
   return def;
 }
 /** Missing loaded anchors are authoring errors, never silently replaced with coordinates. */
-export function resolveCampaignMission(id: MissionId, world: DistrictWorld): MissionDef {
+export function resolveCampaignMission(id: LevelId, world: DistrictWorld): MissionDef {
   if (id === 'L10')
     return levelTenMission(name => {
       const cure = world.districts.find(d => String(d.id) === 'D-CURE');
