@@ -29,19 +29,10 @@ interface GlbJson {
   images?: { bufferView?: number }[];
 }
 
-/** Consolidate compatible compressed views while keeping accessor ranges and bounds.
- * The decoded bytes stay identical; no geometry, normals, colors or animation change.
- * NodeIO otherwise emits one compression header per tiny material primitive.
- */
-export async function consolidateMeshopt(input: Uint8Array, compact = false): Promise<Uint8Array> {
-  await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
-  const glb = Buffer.from(input),
-    jsonLength = glb.readUInt32LE(12);
-  const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString()) as GlbJson;
-  const binStart = 28 + jsonLength,
-    binary = glb.subarray(binStart);
-  if (!json.bufferViews.some(view => view.extensions?.EXT_meshopt_compression)) return input;
-  const groups = new Map<string, { view: View; parts: Uint8Array[]; bytes: number; indices: number[] }>();
+type ViewGroup = { view: View; parts: Uint8Array[]; bytes: number; indices: number[] };
+/** Buffer views grouped by compatible compression settings, each compressed part decoded (filters stay encoded). */
+function decodedViewGroups(json: GlbJson, binary: Buffer): Map<string, ViewGroup> {
+  const groups = new Map<string, ViewGroup>();
   for (const [index, view] of json.bufferViews.entries()) {
     const compressed = view.extensions?.EXT_meshopt_compression;
     const key = compressed
@@ -69,6 +60,39 @@ export async function consolidateMeshopt(input: Uint8Array, compact = false): Pr
     group.indices.push(index);
     group.bytes += part.length;
   }
+  return groups;
+}
+/** A GLB container: the JSON chunk (space-padded) and the binary chunks. */
+function writeGlb(json: GlbJson, chunks: Uint8Array[], binaryOffset: number): Buffer {
+  const jsonBytes = Buffer.from(JSON.stringify(json)),
+    jsonPadding = (4 - (jsonBytes.length % 4)) % 4;
+  const output = Buffer.alloc(28 + jsonBytes.length + jsonPadding + binaryOffset);
+  output.writeUInt32LE(0x46546c67, 0);
+  output.writeUInt32LE(2, 4);
+  output.writeUInt32LE(output.length, 8);
+  output.writeUInt32LE(jsonBytes.length + jsonPadding, 12);
+  output.writeUInt32LE(0x4e4f534a, 16);
+  jsonBytes.copy(output, 20);
+  output.fill(0x20, 20 + jsonBytes.length, 20 + jsonBytes.length + jsonPadding);
+  const header = 20 + jsonBytes.length + jsonPadding;
+  output.writeUInt32LE(binaryOffset, header);
+  output.writeUInt32LE(0x004e4942, header + 4);
+  offsetCopy(chunks, output, header + 8);
+  return output;
+}
+/** Consolidate compatible compressed views while keeping accessor ranges and bounds.
+ * The decoded bytes stay identical; no geometry, normals, colors or animation change.
+ * NodeIO otherwise emits one compression header per tiny material primitive.
+ */
+export async function consolidateMeshopt(input: Uint8Array, compact = false): Promise<Uint8Array> {
+  await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
+  const glb = Buffer.from(input),
+    jsonLength = glb.readUInt32LE(12);
+  const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString()) as GlbJson;
+  const binStart = 28 + jsonLength,
+    binary = glb.subarray(binStart);
+  if (!json.bufferViews.some(view => view.extensions?.EXT_meshopt_compression)) return input;
+  const groups = decodedViewGroups(json, binary);
   const mapping = new Map<number, { view: number; offset: number }>(),
     views: View[] = [],
     chunks: Uint8Array[] = [];
@@ -138,21 +162,7 @@ export async function consolidateMeshopt(input: Uint8Array, compact = false): Pr
   json.buffers[0].byteLength = binaryOffset;
   const fallback = views.find(view => view.extensions?.EXT_meshopt_compression)?.buffer;
   if (fallback !== undefined) json.buffers[fallback].byteLength = fallbackOffset;
-  const jsonBytes = Buffer.from(JSON.stringify(json)),
-    jsonPadding = (4 - (jsonBytes.length % 4)) % 4;
-  const output = Buffer.alloc(28 + jsonBytes.length + jsonPadding + binaryOffset);
-  output.writeUInt32LE(0x46546c67, 0);
-  output.writeUInt32LE(2, 4);
-  output.writeUInt32LE(output.length, 8);
-  output.writeUInt32LE(jsonBytes.length + jsonPadding, 12);
-  output.writeUInt32LE(0x4e4f534a, 16);
-  jsonBytes.copy(output, 20);
-  output.fill(0x20, 20 + jsonBytes.length, 20 + jsonBytes.length + jsonPadding);
-  const header = 20 + jsonBytes.length + jsonPadding;
-  output.writeUInt32LE(binaryOffset, header);
-  output.writeUInt32LE(0x004e4942, header + 4);
-  offsetCopy(chunks, output, header + 8);
-  return output;
+  return writeGlb(json, chunks, binaryOffset);
 }
 function offsetCopy(chunks: Uint8Array[], output: Buffer, start: number): void {
   for (const chunk of chunks) {
