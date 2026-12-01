@@ -457,27 +457,75 @@ export class CorpseLayout {
     // is a ground presentation, so use the surface below that point as the
     // search origin instead of carrying the aerial height into corpse layout.
     if (e.archetype === 'infected.flamingo') feet = support?.supportBelow(e.transform.x, e.transform.z, feet) ?? 0;
-    if (this.vehicleDistrict !== support) {
-      this.vehicleDistrict = support;
-      this.parkedVehicles.length = 0;
-      this.neighborPoses.fill(undefined);
-      this.layerPoses.fill(undefined);
-      for (const district of support?.districts ?? [])
-        for (const p of district.decay.placements) {
-          const shape = p.assetId.startsWith('veh.') && staticCollision[p.assetId];
-          if (!shape) continue;
-          this.parkedVehicles.push({
-            x: p.position[0] + district.origin[0],
-            z: p.position[2] + district.origin[1],
-            c: Math.cos(p.yaw),
-            s: Math.sin(p.yaw),
-            sx: p.scale[0] || 1,
-            sz: p.scale[2] || 1,
-            floor: p.position[1],
-            boxes: shape.boxes,
-          });
-        }
-    }
+    this.refreshParkedVehicles(support);
+    this.collectHulls();
+    this.collectNearbyHulls(e, prone);
+    const nearbyHulls = this.nearbyHulls,
+      sourceFeet = feet;
+    const vehicleFloor = (x: number, z: number, padding = 0.65): number | undefined => {
+      for (const h of nearbyHulls) {
+        if (h.floor > sourceFeet + 0.6) continue;
+        const dx = x - h.x,
+          dz = z - h.z,
+          along = (dx * h.c - dz * h.s) / h.sx,
+          across = (dx * h.s + dz * h.c) / h.sz;
+        for (const b of h.boxes)
+          if (
+            along > b.min[0] - padding / Math.abs(h.sx) &&
+            along < b.max[0] + padding / Math.abs(h.sx) &&
+            across > b.min[2] - padding / Math.abs(h.sz) &&
+            across < b.max[2] + padding / Math.abs(h.sz)
+          )
+            return h.floor;
+      }
+      return undefined;
+    };
+    const vehicleClear = (x: number, z: number, padding = 0.65) => vehicleFloor(x, z, padding) === undefined;
+    const floor = vehicleFloor(e.transform.x, e.transform.z, 0),
+      startsOnVehicle = floor !== undefined;
+    if (startsOnVehicle) feet = support?.supportBelow(e.transform.x, e.transform.z, floor) ?? floor;
+    if (e.corpseThrown && !startsOnVehicle && feet > (support?.supportBelow(e.transform.x, e.transform.z, feet) ?? 0) + 0.15)
+      return { ...e.transform, y: feet };
+    const initialYaw = e.transform.yaw + corpseYaw(e.id),
+      direction = prone === undefined ? 1 : -1;
+    const state = this.searchState(e, deadAt, prone, player, nav, support, startsOnVehicle, feet, initialYaw, direction, vehicleClear);
+    const found = yield* this.ringSearch(state, initialYaw, epilogue);
+    const best = yield* this.fallbackPose(state, initialYaw, found);
+    // Retain one stable result for this body; candidate exploration above
+    // reuses bestScratch instead of allocating on every improving root.
+    const placed = { ...best };
+    const previous = this.bodies.get(e.id);
+    if (previous && (previous.x !== placed.x || previous.y !== placed.y || previous.z !== placed.z || previous.yaw !== placed.yaw))
+      this.invalidateSupport(previous);
+    this.deferred.delete(e.id);
+    this.bodies.set(e.id, placed);
+    this.spatial.set(e.id, placed.x, placed.z);
+    return placed;
+  }
+  /** Parked district vehicles (static collision hulls), rebuilt when the district world changes. */
+  private refreshParkedVehicles(support: SimWorld['districts']): void {
+    this.vehicleDistrict = support;
+    this.parkedVehicles.length = 0;
+    this.neighborPoses.fill(undefined);
+    this.layerPoses.fill(undefined);
+    for (const district of support?.districts ?? [])
+      for (const p of district.decay.placements) {
+        const shape = p.assetId.startsWith('veh.') && staticCollision[p.assetId];
+        if (!shape) continue;
+        this.parkedVehicles.push({
+          x: p.position[0] + district.origin[0],
+          z: p.position[2] + district.origin[1],
+          c: Math.cos(p.yaw),
+          s: Math.sin(p.yaw),
+          sx: p.scale[0] || 1,
+          sz: p.scale[2] || 1,
+          floor: p.position[1],
+          boxes: shape.boxes,
+        });
+      }
+  }
+  /** Parked, scripted and driven vehicle footprints, in that order. */
+  private collectHulls(): void {
     const hulls = this.hulls;
     hulls.length = 0;
     for (const parked of this.parkedVehicles) hulls.push(parked);
@@ -526,10 +574,13 @@ export class CorpseLayout {
       hull.floor = p.y - 0.7;
       hulls.push(hull);
     }
-    // A search moves the root at most 6 m; include the whole body and its
-    // largest padding too. Test distant hulls once, instead of scanning every
-    // parked car in all seven regions for every sampled foot/end point.
-    // Preserve hull order: overlapping vehicles retain the same support floor.
+  }
+  // A search moves the root at most 6 m; include the whole body and its
+  // largest padding too. Test distant hulls once, instead of scanning every
+  // parked car in all seven regions for every sampled foot/end point.
+  // Preserve hull order: overlapping vehicles retain the same support floor.
+  private collectNearbyHulls(e: EntitySnapshot, prone: number | undefined): void {
+    const hulls = this.hulls;
     const reach = 6 + Math.max(0.15, prone ?? 1.25) + 0.8 + 1e-6;
     const nearbyHulls = this.nearbyHulls;
     nearbyHulls.length = 0;
@@ -549,33 +600,20 @@ export class CorpseLayout {
           break;
         }
     }
-    const sourceFeet = feet;
-    const vehicleFloor = (x: number, z: number, padding = 0.65): number | undefined => {
-      for (const h of nearbyHulls) {
-        if (h.floor > sourceFeet + 0.6) continue;
-        const dx = x - h.x,
-          dz = z - h.z,
-          along = (dx * h.c - dz * h.s) / h.sx,
-          across = (dx * h.s + dz * h.c) / h.sz;
-        for (const b of h.boxes)
-          if (
-            along > b.min[0] - padding / Math.abs(h.sx) &&
-            along < b.max[0] + padding / Math.abs(h.sx) &&
-            across > b.min[2] - padding / Math.abs(h.sz) &&
-            across < b.max[2] + padding / Math.abs(h.sz)
-          )
-            return h.floor;
-      }
-      return undefined;
-    };
-    const vehicleClear = (x: number, z: number, padding = 0.65) => vehicleFloor(x, z, padding) === undefined;
-    const floor = vehicleFloor(e.transform.x, e.transform.z, 0),
-      startsOnVehicle = floor !== undefined;
-    if (startsOnVehicle) feet = support?.supportBelow(e.transform.x, e.transform.z, floor) ?? floor;
-    if (e.corpseThrown && !startsOnVehicle && feet > (support?.supportBelow(e.transform.x, e.transform.z, feet) ?? 0) + 0.15)
-      return { ...e.transform, y: feet };
-    const initialYaw = e.transform.yaw + corpseYaw(e.id),
-      direction = prone === undefined ? 1 : -1;
+  }
+  private searchState(
+    e: EntitySnapshot,
+    deadAt: number,
+    prone: number | undefined,
+    player: EntitySnapshot['transform'] | undefined,
+    nav: SearchState['nav'],
+    support: SimWorld['districts'],
+    startsOnVehicle: boolean,
+    feet: number,
+    initialYaw: number,
+    direction: number,
+    vehicleClear: SearchState['vehicleClear'],
+  ): SearchState {
     // The fallen zebra extends laterally well beyond the humanoid strip:
     // its head reached through the paddock bars while the .6 m samples
     // were still clear. Reserve its full measured silhouette around the root.
@@ -655,6 +693,11 @@ export class CorpseLayout {
         if (id !== e.id) neighbors[state.neighborCount++] = this.bodies.get(id)!;
       },
     };
+    return state;
+  }
+  /** Ring search around the death position for the lowest clear footprint (yields when the frame budget runs out). */
+  private *ringSearch(state: SearchState, initialYaw: number, epilogue: boolean): Generator<void, RestingPose | undefined> {
+    const { e, feet, player, numeric, startsOnVehicle } = state;
     let best: RestingPose | undefined;
     // First prefer an unoccupied footprint, nearest to the death position.
     // Combat bodies stay within 1 m. Once the fight ends, use the surrounding
@@ -715,6 +758,11 @@ export class CorpseLayout {
       }
       if (best && best.y <= feet + 0.05) break;
     }
+    return best;
+  }
+  private *fallbackPose(state: SearchState, initialYaw: number, found: RestingPose | undefined): Generator<void, RestingPose> {
+    const { e, feet, numeric, support, radius, pose } = state;
+    let best = found;
     // A narrow doorway can fit the actor but reject a conservative full-body
     // strip. Keep the bounded root and heap layer, never teleport it elsewhere.
     if (!best) state.bestY = Infinity;
@@ -749,15 +797,6 @@ export class CorpseLayout {
           }
       }
     }
-    // Retain one stable result for this body; candidate exploration above
-    // reuses bestScratch instead of allocating on every improving root.
-    const placed = { ...best };
-    const previous = this.bodies.get(e.id);
-    if (previous && (previous.x !== placed.x || previous.y !== placed.y || previous.z !== placed.z || previous.yaw !== placed.yaw))
-      this.invalidateSupport(previous);
-    this.deferred.delete(e.id);
-    this.bodies.set(e.id, placed);
-    this.spatial.set(e.id, placed.x, placed.z);
-    return placed;
+    return best;
   }
 }
