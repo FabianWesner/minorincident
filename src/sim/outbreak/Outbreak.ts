@@ -988,7 +988,8 @@ export class Outbreak {
     const c = e.civilian!,
       tick = this.world.tick,
       level = this.world.missions?.controller,
-      monkey = c.zooAnimal === 'monkey' && missionRules(this.world).outbreak.animalActivities;
+      activities = c.zooAnimal === 'monkey' ? missionRules(this.world).outbreak.animalActivities : null,
+      monkey = !!activities;
     if (monkey) {
       const activity = c.animalActivity;
       if (activity?.kind === 'climb') {
@@ -999,7 +1000,7 @@ export class Outbreak {
         const support = c.floorY ?? ground;
         c.floorY = support + Math.max(-0.025, Math.min(0.025, ground + height - support));
         if ((tick < activity.until && !level?.enclosuresOpen?.()) || c.floorY > ground + 0.01) {
-          this.face(e, { x: -16, z: 27 }, 0.1);
+          this.face(e, activities!.climbFacing, 0.1);
           c.story = { clip: 'windup', start: activity.started };
           return;
         }
@@ -1022,7 +1023,7 @@ export class Outbreak {
       const speed = c.l1!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
       if (arrived || !this.world.npcs!.move(e, target, speed, c, 0.08)) {
         if (monkey && c.animalActivity?.kind !== 'scatter') {
-          const climbing = arrived && c.waypoint === 2 && !level?.enclosuresOpen?.();
+          const climbing = arrived && c.waypoint === activities!.climbWaypoint && !level?.enclosuresOpen?.();
           const grooming = !climbing && (e.id + c.waypoint) % 3 !== 0;
           const duration = 120 + ((e.id * 29 + c.waypoint * 53) % 240);
           if (climbing || grooming) {

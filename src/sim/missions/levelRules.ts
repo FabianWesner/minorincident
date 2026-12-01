@@ -293,8 +293,9 @@ export interface LevelRules {
     readonly knockedFollowersWait: boolean;
     /** Calm civilians pick up a carried weapon (armed survivors). */
     readonly armsSurvivors: boolean;
-    /** Monkeys climb, groom and scatter in their enclosure (mission-bound). */
-    readonly animalActivities: boolean;
+    /** Monkeys climb, groom and scatter in their enclosure (mission-bound): they climb on arriving at waypoint `climbWaypoint`
+     *  and face `climbFacing` while up; null = no activities. */
+    readonly animalActivities: { readonly climbWaypoint: number; readonly climbFacing: { readonly x: number; readonly z: number } } | null;
     /** A turn at a full cap never takes a downed body's slot. */
     readonly keepsDownedHorde: boolean;
     /** A turn at a full cap may retire an idle off-screen street infected. */
@@ -447,7 +448,7 @@ export const defaultLevelRules: LevelRules = {
     contagiousPanic: false,
     knockedFollowersWait: false,
     armsSurvivors: false,
-    animalActivities: false,
+    animalActivities: null,
     keepsDownedHorde: false,
     retiresFarInfected: false,
   },

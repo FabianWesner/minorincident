@@ -1,5 +1,5 @@
 import { worldAssets } from '../../assets/worldDefinitions';
-import { l8BossArenas, l8EnclosureFootprints } from './data/bosses';
+import { l8BossArenas, l8EnclosureFootprints, primateClimbTree } from './data/bosses';
 import type { DistrictLayout, Placement } from '../districts/types';
 /** Encounter cover is installed before physics/destruction assembly, with the same stable IDs on both tiers. */
 export function levelEightLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
@@ -172,7 +172,7 @@ export function levelEightLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
       add(`l8-primate-fence-${i}`, 'prop.crowd-fence', x, z, [1, 2.4, 1], yaw);
       layout.placements.at(-1)!.fixed = true;
     }
-    add('l8-primate-climbing-tree', 'prop.tree.dead', -16, 27, [0.65, 0.7, 0.65]);
+    add('l8-primate-climbing-tree', 'prop.tree.dead', primateClimbTree.x, primateClimbTree.z, [0.65, 0.7, 0.65]);
     const wall = worldAssets['prop.cure-garden-wall'].dimensions;
     add('l8-yard-north-wall', 'prop.cure-garden-wall', 88, 46, [8 / wall.x, 3 / wall.y, 0.5 / wall.z], 0, {
       class: 'concrete',
