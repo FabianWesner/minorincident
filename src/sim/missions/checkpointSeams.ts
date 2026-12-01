@@ -6,15 +6,28 @@ import type { SimWorld } from '../world/SimWorld';
 import { cloneData } from '../../core/clone';
 import { levelIds, type SnapshotSeam } from './level';
 
-const headNames = ['outbreak', 'props', 'destruction', 'chunks'] as const;
+const headNames = ['outbreak', 'infected', 'props', 'destruction', 'chunks'] as const;
 const tailNames = ['megaPursuit', 'mountedGun'] as const;
-/** The world systems a checkpoint carries (the outbreak layer is `world.npcs.civilians.outbreak`, its state snapshot()/load()). */
+/** The world systems a checkpoint carries (infected: speed tiers and route queue; the outbreak layer is `world.npcs.civilians.outbreak`, its state snapshot()/load()). */
 function resolve(world: SimWorld, name: (typeof headNames)[number] | (typeof tailNames)[number]): SnapshotSeam | undefined {
   if (name === 'destruction') return world.destruction ?? undefined;
   if (name === 'chunks') return world.chunks ?? undefined;
   if (name === 'megaPursuit') return world.megaPursuit ?? undefined;
   if (name === 'mountedGun') return world.mountedGun ?? undefined;
   if (name === 'props') return world.props ?? undefined;
+  if (name === 'infected') {
+    // The speed-tier sequences (a retry hands out the same run speeds) and the route queue (requests of the discarded timeline are dropped).
+    const ai = world.infected;
+    return ai
+      ? {
+          snapshot: () => ({ speedTiers: { ...ai.speedTiers.count } }),
+          restore: s => {
+            Object.assign(ai.speedTiers.count, (s as { speedTiers: typeof ai.speedTiers.count }).speedTiers);
+            ai.paths.clear();
+          },
+        }
+      : undefined;
+  }
   const o = world.npcs?.civilians.outbreak;
   return o ? { snapshot: () => o.snapshot(), restore: s => o.load(s as ReturnType<typeof o.snapshot>) } : undefined;
 }
