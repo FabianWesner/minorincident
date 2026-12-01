@@ -187,6 +187,51 @@ export function retargetClip(root: Object3D, name: string, additive = false, ove
     }
   }
 }
+/** The rig nodes a clip animates: quadruped bodies for the corgi/animal clips, the humanoid set otherwise. */
+function clipContract(name: string, skinned: boolean): string[] {
+  return name === 'infected-flight' || name === 'animal-death'
+    ? ['body', 'head', 'tail', 'packSocket', 'legFL', 'legFR', 'legBL', 'legBR', 'wingL', 'wingR']
+    : name.startsWith('corgi-')
+      ? ['body', 'head', 'tail', 'packSocket', 'legFL', 'legFR', 'legBL', 'legBR']
+      : [
+          'root',
+          'hip',
+          'torso',
+          'head',
+          'armL',
+          'armR',
+          'foreArmL',
+          'foreArmR',
+          'handL',
+          'handR',
+          'legL',
+          'legR',
+          'shinL',
+          'shinR',
+          'footL',
+          'footR',
+          'backpackSocket',
+          ...(skinned ? ['spine', 'chest', 'neck', 'clavicleL', 'clavicleR'] : []),
+        ];
+}
+/** The settled back-death rest rotation of an arm/leg (forward shoes lowered beside the other leg). */
+function backDeathRest(root: Object3D, node: Object3D, nodeName: string): Quaternion {
+  const side = nodeName.endsWith('R') ? 'R' : 'L';
+  const shin = root.getObjectByName(`shin${side}`),
+    foot = root.getObjectByName(`foot${side}`);
+  // A reconstructed forward shoe needs its asymmetric bind advance lowered
+  // beside the other leg when the existing back-death pose settles.
+  const advance = Math.max(0, node.position.x + (shin?.position.x ?? 0) + (foot?.position.x ?? 0));
+  const shoeFit =
+    root.getObjectByName('root')?.userData.meshSoles === true && nodeName.startsWith('leg')
+      ? Math.atan2(advance, Math.abs((shin?.position.y ?? 0) + (foot?.position.y ?? 0))) * 1.2
+      : 0;
+  const resting = new Quaternion().setFromAxisAngle(
+    new Vector3(0, 0, 1),
+    ((nodeName.startsWith('foreArm') ? 0 : nodeName.startsWith('leg') ? -30 : -100) * Math.PI) / 180 - shoeFit,
+  );
+  return resting;
+}
 function buildRetargetedClip(
   root: Object3D,
   name: string,
@@ -202,31 +247,7 @@ function buildRetargetedClip(
   const skinLocomotion = !!gait;
   const skinPlanted = skinned && /^(unarmed-(jab|cross|uppercut)|bat-|hurt)/.test(name);
   const skinnedAnimal = root.getObjectByName('root')?.userData.crowdQuadruped === true;
-  const contract =
-    name === 'infected-flight' || name === 'animal-death'
-      ? ['body', 'head', 'tail', 'packSocket', 'legFL', 'legFR', 'legBL', 'legBR', 'wingL', 'wingR']
-      : name.startsWith('corgi-')
-        ? ['body', 'head', 'tail', 'packSocket', 'legFL', 'legFR', 'legBL', 'legBR']
-        : [
-            'root',
-            'hip',
-            'torso',
-            'head',
-            'armL',
-            'armR',
-            'foreArmL',
-            'foreArmR',
-            'handL',
-            'handR',
-            'legL',
-            'legR',
-            'shinL',
-            'shinR',
-            'footL',
-            'footR',
-            'backpackSocket',
-            ...(skinned ? ['spine', 'chest', 'neck', 'clavicleL', 'clavicleR'] : []),
-          ];
+  const contract = clipContract(name, skinned);
   for (const nodeName of contract) {
     // Converted quadrupeds put limbs beside body under hip/torso. Roll their whole rig for death.
     const wholeAnimal =
@@ -274,23 +295,8 @@ function buildRetargetedClip(
             /^(die|death-back)$/.test(name) &&
             Math.max(root.getObjectByName('foreArmL')?.position.x ?? 0, root.getObjectByName('foreArmR')?.position.x ?? 0) > 0.08 &&
             /^(arm|foreArm|leg)[LR]$/.test(nodeName)
-          ) {
-            const side = nodeName.endsWith('R') ? 'R' : 'L';
-            const shin = root.getObjectByName(`shin${side}`),
-              foot = root.getObjectByName(`foot${side}`);
-            // A reconstructed forward shoe needs its asymmetric bind advance lowered
-            // beside the other leg when the existing back-death pose settles.
-            const advance = Math.max(0, node.position.x + (shin?.position.x ?? 0) + (foot?.position.x ?? 0));
-            const shoeFit =
-              root.getObjectByName('root')?.userData.meshSoles === true && nodeName.startsWith('leg')
-                ? Math.atan2(advance, Math.abs((shin?.position.y ?? 0) + (foot?.position.y ?? 0))) * 1.2
-                : 0;
-            const resting = new Quaternion().setFromAxisAngle(
-              new Vector3(0, 0, 1),
-              ((nodeName.startsWith('foreArm') ? 0 : nodeName.startsWith('leg') ? -30 : -100) * Math.PI) / 180 - shoeFit,
-            );
-            q.slerp(resting, Math.max(0, Math.min(1, (times[i] / source.duration - 0.5) * 2)));
-          }
+          )
+            q.slerp(backDeathRest(root, node, nodeName), Math.max(0, Math.min(1, (times[i] / source.duration - 0.5) * 2)));
           if (!additive) q.premultiply(node.quaternion);
           values.push(q.x, q.y, q.z, q.w);
         }
