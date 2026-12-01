@@ -96,7 +96,7 @@ export const levelEight: LevelPackage = {
   rules: level8Rules,
   hooks: level8Hooks,
   mission: resolve => levelEightMission(resolve),
-  createController: (mission: Mission) => (mission.def.l8 ? new L8Controller(new LevelEightZoo(mission), mission) : null),
+  createController: (mission: Mission) => new L8Controller(new LevelEightZoo(mission), mission),
   campaign: {
     rackSize: 4,
     preset: level8Preset,

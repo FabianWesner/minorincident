@@ -53,7 +53,7 @@ export const levelThreePresentation: LevelPresentation = {
   },
   objectiveText: mission => l3EvacuationText(mission) ?? undefined,
   // The HUD distance stays measured to the active step's own anchor while the route marker follows the corridor.
-  distanceAnchor: (mission, active) => (mission.def.l3 ? (mission.def.anchors[active.anchor] ?? null) : undefined),
+  distanceAnchor: (mission, active) => (mission.def.id === 'L3' ? (mission.def.anchors[active.anchor] ?? null) : undefined),
   // The world ring stays at the army checkpoint (the corridor steer 'l3-route' only guides the HUD arrow) and turns
   // green once the group crossed.
   ringAnchor: mission => {

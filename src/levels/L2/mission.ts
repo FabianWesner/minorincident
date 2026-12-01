@@ -5,7 +5,7 @@ import type { DistrictId } from '../../content/districts/types';
 
 /**
  * L2 "The Failed Rescue" objective graph (E20 section 4): axe -> alarm -> board -> ride -> doors -> bridge checkpoint.
- * Beats are driven by `LevelTwoRescue` (def.l2) through mission states; everything after the doors open is systemic.
+ * Beats are driven by `LevelTwoRescue` through mission states; everything after the doors open is systemic.
  * No fail timer, no reward screen: crossing the checkpoint gate completes the level and the campaign continues into L3.
  */
 export function levelTwoMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
@@ -37,7 +37,6 @@ export function levelTwoMission(resolve: (district: DistrictId, name: string) =>
   ];
   const def: MissionDef = {
     id: 'L2',
-    l2: true,
     briefing: dialogue['L2.briefing'],
     anchors: {},
     actors: {},

@@ -7,14 +7,13 @@ import type { DistrictId } from '../../content/districts/types';
 
 /**
  * L4 "The Safe City Falls" objective graph (E22 section 4): ride -> quartermaster (machine gun) -> hold the plaza -> run to the
- * cellar -> bar the cellar door. Beats are driven by `LevelFourWar` (def.l4) through mission states; the line breaks by its first-of
+ * cellar -> bar the cellar door. Beats are driven by `LevelFourWar` through mission states; the line breaks by its first-of
  * collapse director (three lines lost at fixed beats, then "Fall back!"), never by clearing the plaza. No fail timer, no reward screen:
  * the barred cellar door completes the level (after the battle has gone on above for a while) and the campaign continues into L5.
  */
 export function levelFourMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
   const def: MissionDef = {
     id: 'L4',
-    l4: true,
     briefing: dialogue['L4.briefing'],
     anchors: {},
     actors: {},

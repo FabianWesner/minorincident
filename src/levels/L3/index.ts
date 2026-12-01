@@ -49,7 +49,7 @@ export const levelThree: LevelPackage = {
   rules: level3Rules,
   hooks: level3Hooks,
   mission: resolve => levelThreeMission(resolve),
-  createController: (mission: Mission) => (mission.def.l3 ? new L3Controller(new LevelThreeCollapse(mission), mission) : null),
+  createController: (mission: Mission) => new L3Controller(new LevelThreeCollapse(mission), mission),
   campaign: {
     rackSize: 2,
     /** The handgun from the armory is carried on (the next level starts with it). */

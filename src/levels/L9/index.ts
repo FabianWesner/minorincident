@@ -73,7 +73,7 @@ export const levelNine: LevelPackage = {
   rules: level9Rules,
   hooks: level9Hooks,
   mission: resolve => levelNineMission(resolve),
-  createController: (mission: Mission) => (mission.def.l9 ? new L9Controller(new LevelNineCrash(mission), mission) : null),
+  createController: (mission: Mission) => new L9Controller(new LevelNineCrash(mission), mission),
   campaign: {
     rackSize: 4,
     preset: level9Preset,

@@ -121,7 +121,7 @@ export const levelSixPresentation: LevelPresentation = {
     return target ? { kind: 'wait', target } : undefined;
   },
   resultCard: mission =>
-    mission.def.l6
+    mission.def.id === 'L6'
       ? {
           title: 'Night. Still alive.',
           detail: 'The group is out of the tunnels. Above, Fairhaven burns.',

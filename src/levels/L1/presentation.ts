@@ -41,17 +41,17 @@ export const levelOnePresentation: LevelPresentation = {
   say: world => world.missions?.state.l1?.say,
   storyCaptionsBark: (world, id) => world.missions?.state.l1?.say?.id === id,
   resultCard: mission =>
-    mission.def.l1
+    mission.def.id === 'L1'
       ? { title: 'Delivery complete. Outbreak: not contained.', detail: 'The fire station shutter holds, for now.', button: 'Continue' }
       : undefined,
   respawnPlace: world => {
     const mission = world.missions;
-    if (!mission?.def.l1) return undefined;
+    if (mission?.def.id !== 'L1') return undefined;
     return mission.state.checkpoint === 'bat' ? 'the garage' : mission.state.checkpoint === 'accident' ? 'the facility' : 'the morning';
   },
   completedLessons: world => {
     const mission = world.missions;
-    if (!mission?.def.l1) return [];
+    if (mission?.def.id !== 'L1') return [];
     return [
       ...(mission.state.steps.weapon?.status === 'completed' ? ['pickup', 'interact'] : []),
       ...(mission.state.steps.escape?.status === 'completed' ? ['evade'] : []),

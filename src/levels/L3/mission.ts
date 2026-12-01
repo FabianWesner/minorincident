@@ -5,14 +5,13 @@ import type { DistrictId } from '../../content/districts/types';
 
 /**
  * L3 "The Police Collapse" objective graph (E21 section 4): armory -> defend the station -> fallback -> reach the army
- * checkpoint. Beats are driven by `LevelThreeCollapse` (def.l3) through mission states; the station attack ends by the
+ * checkpoint. Beats are driven by `LevelThreeCollapse` through mission states; the station attack ends by the
  * scripted fallback (the yard cannot be held), never by clearing it. No fail timer, no reward screen: crossing the army
  * rendezvous ring completes the level and the campaign continues into L4.
  */
 export function levelThreeMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
   const def: MissionDef = {
     id: 'L3',
-    l3: true,
     briefing: dialogue['L3.briefing'],
     anchors: {},
     actors: {},

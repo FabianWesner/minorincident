@@ -50,7 +50,7 @@ export const levelFive: LevelPackage = {
   rules: level5Rules,
   hooks: level5Hooks,
   mission: resolve => levelFiveMission(resolve),
-  createController: (mission: Mission) => (mission.def.l5 ? new L5Controller(new LevelFiveAftermath(mission), mission) : null),
+  createController: (mission: Mission) => new L5Controller(new LevelFiveAftermath(mission), mission),
   campaign: {
     rackSize: 3,
     preset: level5Preset,

@@ -54,7 +54,7 @@ export const levelFour: LevelPackage = {
   rules: level4Rules,
   hooks: level4Hooks,
   mission: resolve => levelFourMission(resolve),
-  createController: (mission: Mission) => (mission.def.l4 ? new L4Controller(new LevelFourWar(mission), mission) : null),
+  createController: (mission: Mission) => new L4Controller(new LevelFourWar(mission), mission),
   campaign: {
     rackSize: 3,
     unlocks: ['weapon.army-mg', 'weapon.rocket-launcher', 'weapon.pipe-bomb'],

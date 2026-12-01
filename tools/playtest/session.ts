@@ -1691,7 +1691,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               game?: {
                 world: {
                   missions?: {
-                    def: { l3?: unknown; anchors: Record<string, { x: number; z: number; y?: number }> };
+                    def: { id: string; anchors: Record<string, { x: number; z: number; y?: number }> };
                     state: { marker: string | null };
                   };
                 };
@@ -1701,7 +1701,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         const m = lab?.game?.world.missions,
           key = m?.state.marker;
         if (!m || !key) return null;
-        const a = m.def.anchors[m.def.l3 && key === 'l3-route' ? 'l3-zone' : key];
+        const a = m.def.anchors[m.def.id === 'L3' && key === 'l3-route' ? 'l3-zone' : key];
         return a ? { x: a.x, y: a.y ?? 0, z: a.z } : null;
       }, visibleOnly);
     const drawnRing = async (): Promise<number[] | null> =>

@@ -17,7 +17,6 @@ export function levelNineMission(resolve: (district: DistrictId, name: string) =
   anchors.outskirts.radius = 12;
   return {
     id: 'L9',
-    l9: true,
     briefing: dialogue['L9.briefing'],
     anchors,
     actors: {},

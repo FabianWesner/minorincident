@@ -5,7 +5,6 @@ import type { DistrictId } from '../../content/districts/types';
 export function levelSixMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
   const def: MissionDef = {
     id: 'L6',
-    l6: true,
     briefing: dialogue['L6.briefing'],
     anchors: {},
     actors: {},

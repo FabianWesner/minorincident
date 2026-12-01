@@ -60,7 +60,7 @@ export const levelOne: LevelPackage = {
   rules: level1Rules,
   hooks: level1Hooks,
   mission: resolve => levelOneMission(resolve),
-  createController: (mission: Mission) => (mission.def.l1 ? new L1Controller(new LevelOneOutbreak(mission)) : null),
+  createController: (mission: Mission) => new L1Controller(new LevelOneOutbreak(mission)),
   campaign: {
     rackSize: 1,
     /** The baseball bat found in the garage is the permanent unlock, not a choice. */

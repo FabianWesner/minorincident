@@ -49,7 +49,7 @@ export const levelTwo: LevelPackage = {
   rules: level2Rules,
   hooks: level2Hooks,
   mission: resolve => levelTwoMission(resolve),
-  createController: (mission: Mission) => (mission.def.l2 ? new L2Controller(new LevelTwoRescue(mission), mission) : null),
+  createController: (mission: Mission) => new L2Controller(new LevelTwoRescue(mission), mission),
   campaign: {
     rackSize: 2,
     unlocks: ['weapon.molotov'],

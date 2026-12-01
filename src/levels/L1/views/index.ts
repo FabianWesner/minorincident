@@ -15,8 +15,8 @@ class FireShutter implements LevelView {
     const { world, materials, scene } = this.host;
     const mission = world.missions,
       door = mission?.def.anchors['fire-bay-door'];
-    const closed = mission?.def.l1 && mission.state.gates['fire-shutter'] === false;
-    if (!mission?.def.l1 || !door || !materials) return;
+    const closed = mission?.def.id === 'L1' && mission.state.gates['fire-shutter'] === false;
+    if (mission?.def.id !== 'L1' || !door || !materials) return;
     if (!this.shutter) {
       const ground = world.districts?.groundHeight(door.x, door.z) ?? 0;
       const group = new Group();

@@ -73,7 +73,7 @@ it asserts completion only, without padding times to match acceptance bands.
 This is a foundation check: missing routes/encounters and finale content still
 need the subsequent content lanes. A graph completion does not prove every epic.
 
-## L5 "Aftermath" (E23, `def.l5`)
+## L5 "Aftermath" (E23)
 
 `levelFiveMission` (`src/levels/L5/mission.ts`) is a three-step graph, `emerge` (stand at the cellar brace 1.0 s) -> `look` (state `accounted`: all five
 survivors found) -> `metro` (state `sheltered`), with checkpoints `outside` and `survivor-1..5`; no timer, no fail on a death. `LevelFiveAftermath`
