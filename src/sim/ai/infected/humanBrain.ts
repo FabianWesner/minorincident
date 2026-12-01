@@ -12,7 +12,7 @@ import type { HumanTarget, HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
 import { searchPlan, type HumanBrain } from '../Search';
 import { Rng } from '../../../core/Rng';
-import { agentRng, keyed } from '../../world/AgentKeys';
+import { agentRng, keyed, ordinalOf } from '../../world/AgentKeys';
 import { goldenAngle, onBeat, phaseOf } from '../../../core/agent';
 import { Status } from '../../combat/Status';
 import { combatHeightReachable } from '../../combat/height';
@@ -39,10 +39,9 @@ export type HumanBrainContext = Pick<
   MeleeContext &
   RoutingContext;
 
-/** Per-tier golden-ratio sequences (seeded start, spawn count) that spread the human brain's speed jitter. */
+/** Per-tier golden-ratio sequences (seeded start, stepped by the agent's spawn ordinal) that spread the human brain's speed jitter. */
 export class SpeedTiers {
   readonly start = { frail: 0, average: 0, athletic: 0 };
-  readonly count = { frail: 0, average: 0, athletic: 0 };
 }
 /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
 export function configureHumanBrain(sys: HumanBrainContext, humans?: HumanTargetQuery): Perception {
@@ -56,9 +55,10 @@ export function configureHumanBrain(sys: HumanBrainContext, humans?: HumanTarget
   return sys.humanPerception;
 }
 export function initHumanBrain(sys: HumanBrainContext, e: EntitySnapshot, tier: InfectedSpeedTier): void {
-  // Per-tier golden-ratio sequence from a seeded start: jitter is uniform over the run, fixed per entity, and
-  // infected of one tier spawned together never share a speed (no synchronized group).
-  const u = (sys.speedTiers.start[tier] + sys.speedTiers.count[tier]++ * 0.6180339887498949) % 1,
+  // Per-tier golden-ratio sequence from a seeded start, stepped by the agent's own spawn ordinal (no shared spawn count,
+  // so another infected's spawn never moves this one's speed): jitter is spread over the run, fixed per entity, and
+  // infected spawned together never share a speed (no synchronized group).
+  const u = (sys.speedTiers.start[tier] + ordinalOf(e) * 0.6180339887498949) % 1,
     rng = agentRng(e);
   const brain: HumanBrain = e.infected!.human ?? {
     mode: 'wander',

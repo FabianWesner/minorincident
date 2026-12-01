@@ -280,3 +280,46 @@ test('locality: route requests of a far agent do not change infected decisions (
   expect(loaded.routes, 'the far agent kept routing').toBeGreaterThan(100);
   expect(loaded.samples).toEqual(base.samples);
 }, 240_000);
+
+// F3 (F2 open item): a far live infected shares the population and the director with everybody else, but nothing
+// counted globally may steer the others (the speed-jitter sequence once stepped on a shared per-tier spawn count). It
+// gets an identity outside the infected ordinals, so the others keep their keys and per-entity RNG streams.
+test('locality: a far live infected does not change other infected decisions (L8, 1800 ticks)', async () => {
+  const farKey = 0x7e000002;
+  const run = async (extra: boolean) => {
+    const world = await loadLevel('L8', 1),
+      samples: string[] = [];
+    try {
+      const ai = world.infected!,
+        courier = world.entities.get(1)!.transform,
+        nav = ai.navigation.grid(courier);
+      if (extra)
+        for (let cell = 0; cell < nav.blocked.length; cell += 7) {
+          if (nav.blocked[cell] || Math.hypot(nav.x(cell) - courier.x, nav.z(cell) - courier.z) < 120) continue;
+          const keys = world.entities.agentKeys.snapshot();
+          const id = ai.spawn('infected.runner', { x: nav.x(cell), z: nav.z(cell) });
+          world.entities.agentKeys.restore(keys);
+          world.entities.get(id)!.agent = { key: farKey, rng: 12345, look: 1 };
+          break;
+        }
+      for (let tick = 0; tick < 1800; tick++) {
+        world.applyInput(scripted(tick), 'keyboard');
+        world.update();
+        if (tick % 60 !== 59) continue;
+        const infected = world.entities
+          .values()
+          .filter(e => e.infected && e.agent && e.agent.key !== farKey)
+          .map(e => [e.agent!.key, Math.round(e.transform.x * 1e3), Math.round(e.transform.z * 1e3), e.infected!.state, e.health.current])
+          .sort((p, q) => (p[0] as number) - (q[0] as number));
+        samples.push(fnv1a(JSON.stringify(infected)).toString(16));
+      }
+      return { samples, living: ai.population.living };
+    } finally {
+      world.dispose();
+    }
+  };
+  const base = await run(false),
+    loaded = await run(true);
+  expect(loaded.living, 'the far infected stayed alive and counted').toBe(base.living + 1);
+  expect(loaded.samples).toEqual(base.samples);
+}, 240_000);

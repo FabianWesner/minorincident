@@ -16,17 +16,9 @@ function resolve(world: SimWorld, name: (typeof headNames)[number] | (typeof tai
   if (name === 'mountedGun') return world.mountedGun ?? undefined;
   if (name === 'props') return world.props ?? undefined;
   if (name === 'infected') {
-    // The speed-tier sequences (a retry hands out the same run speeds) and the route queue (requests of the discarded timeline are dropped).
+    // The route queue: requests of the discarded timeline are dropped.
     const ai = world.infected;
-    return ai
-      ? {
-          snapshot: () => ({ speedTiers: { ...ai.speedTiers.count } }),
-          restore: s => {
-            Object.assign(ai.speedTiers.count, (s as { speedTiers: typeof ai.speedTiers.count }).speedTiers);
-            ai.paths.clear();
-          },
-        }
-      : undefined;
+    return ai ? { snapshot: () => ({}), restore: () => ai.paths.clear() } : undefined;
   }
   const o = world.npcs?.civilians.outbreak;
   return o ? { snapshot: () => o.snapshot(), restore: s => o.load(s as ReturnType<typeof o.snapshot>) } : undefined;
