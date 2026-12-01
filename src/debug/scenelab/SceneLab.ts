@@ -1964,22 +1964,7 @@ export class SceneLab {
       pointerTarget: undefined,
     };
     if (plan?.type === 'path') {
-      let target = toPoint(plan.points[plan.index]);
-      if (Math.hypot(target.x - p.x, target.z - p.z) < 0.35) {
-        plan.index++;
-        if (plan.index >= plan.points.length) {
-          if (plan.loop) plan.index = 0;
-          else courier.plan = null;
-        }
-        if (courier.plan) target = toPoint(plan.points[plan.index]);
-      }
-      if (courier.plan) {
-        const dx = target.x - p.x,
-          dz = target.z - p.z,
-          d = Math.hypot(dx, dz) || 1;
-        frame.move = { x: dx / d, z: dz / d };
-        frame.walk = !plan.run || undefined;
-      }
+      this.followPathPlan(courier, plan, p, frame);
     } else if (plan?.type === 'moveTo') {
       if (Math.hypot(plan.point[0] - p.x, plan.point[1] - p.z) < 0.3) {
         courier.plan = null;
@@ -1993,45 +1978,9 @@ export class SceneLab {
       if (Math.abs(delta) < rad(2)) courier.plan = null;
       else frame.move = { x: Math.cos(plan.yaw) * 0.04, z: -Math.sin(plan.yaw) * 0.04 };
     } else if (plan?.type === 'attack') {
-      const target = this.actors.get(plan.target);
-      if (!target || this.frame >= plan.until) {
-        courier.plan = null;
-        frame.cancelMove = true;
-      } else {
-        const t = world.entities.get(target.entity)!.transform,
-          dx = t.x - p.x,
-          dz = t.z - p.z,
-          d = Math.hypot(dx, dz) || 1;
-        frame.aimPoint = { x: t.x, z: t.z };
-        frame.aim = { x: dx / d, z: dz / d };
-        frame.aimSource = 'pointer';
-        if (plan.move) {
-          frame.move = toPoint(plan.move);
-          frame.walk = true;
-        }
-        if (plan.strafe) frame.strafe = true;
-        if (!plan.aiming) {
-          frame.strafe = true;
-          frame[plan.side === 'LEFT' ? 'left' : 'right'] = { down: false, held: true, up: false };
-        }
-      }
+      this.attackPlan(courier, plan, p, frame);
     } else if (plan?.type === 'click') {
-      // A released LMB on the picked body, as InputSystem resolves a real click (one swing, the feet stay put).
-      const t = world.entities.get(plan.entity)?.transform;
-      if (t) {
-        const dx = t.x - p.x,
-          dz = t.z - p.z,
-          d = Math.hypot(dx, dz) || 1;
-        frame.aim = { x: dx / d, z: dz / d };
-        frame.aimPoint = { x: t.x, z: t.z };
-        frame.aimSource = 'pointer';
-        frame.strafe = true;
-      }
-      if (this.frame === plan.at) {
-        frame.mouseAttack = true;
-        frame.cancelMove = true;
-        frame.left = { down: true, held: false, up: true };
-      } else if (this.frame > plan.at + 27) courier.plan = null;
+      this.clickPlan(courier, plan, p, frame);
     } else if (plan?.type === 'autoAim') {
       if (this.frame >= plan.until) courier.plan = null;
       else {
@@ -2045,20 +1994,7 @@ export class SceneLab {
         frame.brake = true;
       } else frame.drive = { throttle: plan.throttle, steer: plan.steer };
     } else if (plan?.type === 'gun') {
-      if (this.frame >= plan.until) courier.plan = null;
-      else {
-        const gun = world.mountedGun,
-          target = typeof plan.at === 'string' ? this.actors.get(plan.at) : undefined;
-        const to = target ? world.entities.get(target.entity)!.transform : plan.at && typeof plan.at !== 'string' ? toPoint(plan.at) : null;
-        if (to && gun) {
-          const dx = to.x - gun.placement.x,
-            dz = to.z - gun.placement.z,
-            d = Math.hypot(dx, dz) || 1;
-          frame.aim = { x: dx / d, z: dz / d };
-          frame.aimSource = 'pointer';
-        }
-        frame.left = { down: false, held: true, up: false };
-      }
+      this.gunPlan(courier, plan, p, frame);
     } else if (plan?.type === 'interact') {
       frame.interact = true;
       courier.plan = null;
@@ -2080,6 +2016,109 @@ export class SceneLab {
 
   /** Click probes: the drawn body part (rendered rig joints of the last frame) projected to the screen, resolved by the
    * game's own click pick; an attack on that actor must start within 6 ticks, or right after the running swing. */
+  /** Walks or runs the waypoint path, looping or ending at its last point. */
+  private followPathPlan(
+    courier: LabActor,
+    plan: Extract<NonNullable<LabActor['plan']>, { type: 'path' }>,
+    p: { x: number; z: number; yaw: number },
+    frame: InputFrame & Record<string, unknown>,
+  ): void {
+    let target = toPoint(plan.points[plan.index]);
+    if (Math.hypot(target.x - p.x, target.z - p.z) < 0.35) {
+      plan.index++;
+      if (plan.index >= plan.points.length) {
+        if (plan.loop) plan.index = 0;
+        else courier.plan = null;
+      }
+      if (courier.plan) target = toPoint(plan.points[plan.index]);
+    }
+    if (courier.plan) {
+      const dx = target.x - p.x,
+        dz = target.z - p.z,
+        d = Math.hypot(dx, dz) || 1;
+      frame.move = { x: dx / d, z: dz / d };
+      frame.walk = !plan.run || undefined;
+    }
+  }
+  /** Aims at the target actor and holds the side until the plan ends (aim-only plans just strafe). */
+  private attackPlan(
+    courier: LabActor,
+    plan: Extract<NonNullable<LabActor['plan']>, { type: 'attack' }>,
+    p: { x: number; z: number; yaw: number },
+    frame: InputFrame & Record<string, unknown>,
+  ): void {
+    const world = this.world;
+    const target = this.actors.get(plan.target);
+    if (!target || this.frame >= plan.until) {
+      courier.plan = null;
+      frame.cancelMove = true;
+    } else {
+      const t = world.entities.get(target.entity)!.transform,
+        dx = t.x - p.x,
+        dz = t.z - p.z,
+        d = Math.hypot(dx, dz) || 1;
+      frame.aimPoint = { x: t.x, z: t.z };
+      frame.aim = { x: dx / d, z: dz / d };
+      frame.aimSource = 'pointer';
+      if (plan.move) {
+        frame.move = toPoint(plan.move);
+        frame.walk = true;
+      }
+      if (plan.strafe) frame.strafe = true;
+      if (!plan.aiming) {
+        frame.strafe = true;
+        frame[plan.side === 'LEFT' ? 'left' : 'right'] = { down: false, held: true, up: false };
+      }
+    }
+  }
+  /** A released LMB on the picked body, as InputSystem resolves a real click (one swing, the feet stay put). */
+  private clickPlan(
+    courier: LabActor,
+    plan: Extract<NonNullable<LabActor['plan']>, { type: 'click' }>,
+    p: { x: number; z: number; yaw: number },
+    frame: InputFrame & Record<string, unknown>,
+  ): void {
+    const world = this.world;
+    // A released LMB on the picked body, as InputSystem resolves a real click (one swing, the feet stay put).
+    const t = world.entities.get(plan.entity)?.transform;
+    if (t) {
+      const dx = t.x - p.x,
+        dz = t.z - p.z,
+        d = Math.hypot(dx, dz) || 1;
+      frame.aim = { x: dx / d, z: dz / d };
+      frame.aimPoint = { x: t.x, z: t.z };
+      frame.aimSource = 'pointer';
+      frame.strafe = true;
+    }
+    if (this.frame === plan.at) {
+      frame.mouseAttack = true;
+      frame.cancelMove = true;
+      frame.left = { down: true, held: false, up: true };
+    } else if (this.frame > plan.at + 27) courier.plan = null;
+  }
+  /** Fires the mounted gun at an actor or point until the plan ends. */
+  private gunPlan(
+    courier: LabActor,
+    plan: Extract<NonNullable<LabActor['plan']>, { type: 'gun' }>,
+    p: { x: number; z: number; yaw: number },
+    frame: InputFrame & Record<string, unknown>,
+  ): void {
+    const world = this.world;
+    if (this.frame >= plan.until) courier.plan = null;
+    else {
+      const gun = world.mountedGun,
+        target = typeof plan.at === 'string' ? this.actors.get(plan.at) : undefined;
+      const to = target ? world.entities.get(target.entity)!.transform : plan.at && typeof plan.at !== 'string' ? toPoint(plan.at) : null;
+      if (to && gun) {
+        const dx = to.x - gun.placement.x,
+          dz = to.z - gun.placement.z,
+          d = Math.hypot(dx, dz) || 1;
+        frame.aim = { x: dx / d, z: dz / d };
+        frame.aimSource = 'pointer';
+      }
+      frame.left = { down: false, held: true, up: false };
+    }
+  }
   private readonly clicks: {
     frame: number;
     tick: number;
