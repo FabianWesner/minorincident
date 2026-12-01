@@ -18,6 +18,41 @@ import { AssetRegistry } from '../../../assets/registry';
 import { VehicleOccupant } from '../../../render/characters/VehicleOccupant';
 
 type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number };
+/** A faded three-piece turn arrow, worn through in two cracks, lying flat. */
+function turnLaneGeometry(): ShapeGeometry {
+  const piece = (points: [number, number][]) => {
+    const shape = new Shape();
+    shape.moveTo(...points[0]);
+    for (const p of points.slice(1)) shape.lineTo(...p);
+    shape.closePath();
+    return shape;
+  };
+  const geometry = new ShapeGeometry([
+    piece([
+      [1.1, 0],
+      [0.2, 0.75],
+      [0.2, 0.28],
+      [0.05, 0.28],
+      [0.05, -0.28],
+      [0.2, -0.28],
+      [0.2, -0.75],
+    ]),
+    piece([
+      [-0.08, 0.28],
+      [-0.5, 0.24],
+      [-0.48, -0.28],
+      [-0.08, -0.28],
+    ]),
+    piece([
+      [-0.62, 0.26],
+      [-1.1, 0.28],
+      [-1.1, -0.22],
+      [-0.6, -0.28],
+    ]),
+  ]);
+  geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
 /**
  * E21 code-art set dressing driven by the L3 sim state: police light bars on the lit cruisers of the yard and the Boulevard
  * (alternating red/blue, a handful of instanced draws) and the striped yard gates the officers left behind pull shut behind
@@ -71,37 +106,33 @@ export class L3Props extends Group {
     this.bars.push(instanced(this.red, red), instanced(this.blue, blue));
     // Old turn-lane paint at the open cross-links: part of the street, not navigation UI (G-08 no route
     // steering). Lit like the asphalt, faded and low contrast, and worn through in two cracks; it never glows.
-    const piece = (points: [number, number][]) => {
-      const shape = new Shape();
-      shape.moveTo(...points[0]);
-      for (const p of points.slice(1)) shape.lineTo(...p);
-      shape.closePath();
-      return shape;
-    };
-    this.detourGeometry = new ShapeGeometry([
-      piece([
-        [1.1, 0],
-        [0.2, 0.75],
-        [0.2, 0.28],
-        [0.05, 0.28],
-        [0.05, -0.28],
-        [0.2, -0.28],
-        [0.2, -0.75],
-      ]),
-      piece([
-        [-0.08, 0.28],
-        [-0.5, 0.24],
-        [-0.48, -0.28],
-        [-0.08, -0.28],
-      ]),
-      piece([
-        [-0.62, 0.26],
-        [-1.1, 0.28],
-        [-1.1, -0.22],
-        [-0.6, -0.28],
-      ]),
-    ]);
-    this.detourGeometry.rotateX(-Math.PI / 2);
+    this.detourGeometry = turnLaneGeometry();
+    this.paintTurnLanes(materials);
+    // Gate panels: white and red stripes across each yard opening, shown once the gates are shut.
+    const white: Box[] = [],
+      stripes: Box[] = [];
+    for (const w of Object.values(L3_GATES)) {
+      const along = w.halfX > w.halfZ ? 'x' : 'z',
+        length = 2 * (along === 'x' ? w.halfX : w.halfZ),
+        n = Math.max(2, Math.round(length / 0.8));
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n - 0.5,
+          list = k % 2 ? stripes : white;
+        list.push({
+          x: w.x + (along === 'x' ? t * length : 0),
+          y: 0.85,
+          z: w.z + (along === 'z' ? t * length : 0),
+          sx: along === 'x' ? length / n : 0.16,
+          sy: 1.1,
+          sz: along === 'z' ? length / n : 0.16,
+        });
+      }
+    }
+    this.gates.push(instanced(materials.get('picketWhite'), white), instanced(this.red, stripes));
+    this.update();
+  }
+  /** The worn turn arrows at the open cross-links (instanced, lit like the asphalt). */
+  private paintTurnLanes(materials: Materials): void {
     const detours = [
       [-96, -28, 0],
       [-90, -28, Math.PI / 2],
@@ -128,28 +159,6 @@ export class L3Props extends Group {
     paint.instanceMatrix.needsUpdate = true;
     paint.frustumCulled = false;
     this.add(paint);
-    // Gate panels: white and red stripes across each yard opening, shown once the gates are shut.
-    const white: Box[] = [],
-      stripes: Box[] = [];
-    for (const w of Object.values(L3_GATES)) {
-      const along = w.halfX > w.halfZ ? 'x' : 'z',
-        length = 2 * (along === 'x' ? w.halfX : w.halfZ),
-        n = Math.max(2, Math.round(length / 0.8));
-      for (let k = 0; k < n; k++) {
-        const t = (k + 0.5) / n - 0.5,
-          list = k % 2 ? stripes : white;
-        list.push({
-          x: w.x + (along === 'x' ? t * length : 0),
-          y: 0.85,
-          z: w.z + (along === 'z' ? t * length : 0),
-          sx: along === 'x' ? length / n : 0.16,
-          sy: 1.1,
-          sz: along === 'z' ? length / n : 0.16,
-        });
-      }
-    }
-    this.gates.push(instanced(materials.get('picketWhite'), white), instanced(this.red, stripes));
-    this.update();
   }
   /** Static checkpoint passengers reuse the transport's seated civilian rigs. */
   async load(): Promise<void> {
