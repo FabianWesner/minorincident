@@ -124,6 +124,27 @@ export function nearestHealthyAttackers(
   return new Set(nearest.map(e => e.id));
 }
 
+/** Per-frame inputs shared by the bar steps. */
+interface BarContext {
+  camera: PerspectiveCamera;
+  width: number;
+  height: number;
+  occluded: ((target: Vector3) => boolean) | undefined;
+  player: EntitySnapshot;
+  squad: Set<number>;
+  ally: (e: EntitySnapshot) => boolean;
+  compactFollowers: boolean;
+  megaBarEnabled: boolean;
+  nearbyAttackerIds: Set<number>;
+}
+interface BarSlot {
+  follower: boolean;
+  evacuee: boolean;
+  displaySize: { width: number; height: number };
+  pip: boolean;
+  x: number;
+  y: number;
+}
 /** Six pooled billboard meshes, independent of population and quality tier.
  * HP is read every presentation frame; nothing here writes simulation state. */
 export class HealthBars extends Group {
@@ -232,19 +253,7 @@ export class HealthBars extends Group {
     }
   }
   update(camera: PerspectiveCamera, width: number, height: number, occluded?: (target: Vector3) => boolean, cityNight = false): void {
-    const mega = presentationOf(this.world).hud?.pursuitBoss?.(this.world) ?? undefined;
-    this.megaWeakSpot.visible =
-      !!mega &&
-      mega.health.current > 0 &&
-      !mega.hidden &&
-      !mega.infected?.hidden &&
-      worldFlag(this.world, 'bossVulnerable') &&
-      (!!mega.infected?.megaArmourBroken || (mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaPhase === 3);
-    if (mega && this.megaWeakSpot.visible) {
-      const p = mega.transform;
-      this.megaWeakSpot.position.set(p.x - Math.cos(p.yaw) * 0.55, p.y + 1.05, p.z + Math.sin(p.yaw) * 0.55);
-      this.megaWeakSpot.scale.setScalar(0.9 + 0.15 * Math.sin(this.world.tick / 6));
-    }
+    this.updateMegaWeakSpot();
     this.tint(cityNight ? nightHealthBarGains.outline : 1, cityNight ? nightHealthBarGains.fill : 1);
     this.probes.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.count = 0;
@@ -260,6 +269,44 @@ export class HealthBars extends Group {
     const compactFollowers = followerCount > followerBarsAlwaysMax;
     this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projection);
+    this.measureHeroScreen(camera, player, width, height);
+    // In wave levels many ordinary infected can target the courier at once. Showing
+    // every healthy nearby attacker makes a red bar thicket around the player.
+    // Keep the six closest healthy attackers; damaged and mandatory bars are
+    // still useful information and remain visible at any distance.
+    const megaBarEnabled = !!!presentationOf(this.world).hud?.bossBarsLocked?.(this.world);
+    const nearbyAttackerIds = nearestHealthyAttackers(this.world.entities.iterate(), player.transform, megaBarEnabled);
+    const c: BarContext = { camera, width, height, occluded, player, squad, ally, compactFollowers, megaBarEnabled, nearbyAttackerIds };
+    for (const e of this.world.entities.iterate()) {
+      const slot = this.barSlot(e, c);
+      if (slot && this.barVisible(e, c, slot)) this.emitBar(e, c, slot);
+    }
+    for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) {
+      layer.visible = layer.count > 0;
+      if (layer.count) {
+        layer.instanceMatrix.clearUpdateRanges();
+        layer.instanceMatrix.addUpdateRange(0, layer.count * 16);
+        layer.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
+  private updateMegaWeakSpot(): void {
+    const mega = presentationOf(this.world).hud?.pursuitBoss?.(this.world) ?? undefined;
+    this.megaWeakSpot.visible =
+      !!mega &&
+      mega.health.current > 0 &&
+      !mega.hidden &&
+      !mega.infected?.hidden &&
+      worldFlag(this.world, 'bossVulnerable') &&
+      (!!mega.infected?.megaArmourBroken || (mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaPhase === 3);
+    if (mega && this.megaWeakSpot.visible) {
+      const p = mega.transform;
+      this.megaWeakSpot.position.set(p.x - Math.cos(p.yaw) * 0.55, p.y + 1.05, p.z + Math.sin(p.yaw) * 0.55);
+      this.megaWeakSpot.scale.setScalar(0.9 + 0.15 * Math.sin(this.world.tick / 6));
+    }
+  }
+  /** The courier's screen rectangle: ordinary bars crossing it hide; followers and special threats move above it. */
+  private measureHeroScreen(camera: PerspectiveCamera, player: EntitySnapshot, width: number, height: number): void {
     this.heroScreen.left = Infinity;
     this.heroScreen.top = Infinity;
     this.heroScreen.right = -Infinity;
@@ -277,163 +324,160 @@ export class HealthBars extends Group {
             this.heroScreen.bottom = Math.max(this.heroScreen.bottom, sy);
           }
     }
-    // In wave levels many ordinary infected can target the courier at once. Showing
-    // every healthy nearby attacker makes a red bar thicket around the player.
-    // Keep the six closest healthy attackers; damaged and mandatory bars are
-    // still useful information and remain visible at any distance.
-    const megaBarEnabled = !!!presentationOf(this.world).hud?.bossBarsLocked?.(this.world);
-    const nearbyAttackerIds = nearestHealthyAttackers(this.world.entities.iterate(), player.transform, megaBarEnabled);
-    for (const e of this.world.entities.iterate()) {
-      if (!(squad.has(e.id) ? ally(e) : barEligible(e, player.transform, this.definitions.get(e.archetype)?.bar === true, megaBarEnabled)))
-        continue;
-      if (e.faction === 'infected' && !mandatoryBar(e, megaBarEnabled) && !e.infected?.hitByPlayer && !nearbyAttackerIds.has(e.id))
-        continue;
-      // Riot/Alpha/Mega bars remain mandatory, including healthy threats.
-      if (!pickBodies.bounds(e.id, this.bounds)) continue;
-      const follower = ally(e),
-        evacuee = follower && viewConfigOf(this.world).hud.followersAreEvacuees;
-      // E32-AC09: the Mega's bar is larger; regular Alphas retain their E07 size and shared pool.
-      const size = barSize(width, height, !!e.infected?.pursuit);
-      // Use the actual displayed bounds, including pose blending and interpolated movement.
-      this.bounds.getCenter(this.center);
-      this.point.copy(this.center).project(camera);
-      if (
-        (this.point.z < -1 || this.point.z > 1 || Math.abs(this.point.x) > 1 || Math.abs(this.point.y) > 1) &&
-        !(evacuee && this.frustum.intersectsBox(this.bounds))
-      )
-        continue;
-      const projectedTop = pickBodies.top(e.id, this.projection);
-      if (projectedTop === null) continue;
-      const top = ((1 - projectedTop) * height) / 2;
-      let x = ((this.point.x + 1) * width) / 2,
-        y = top - 2 - (size.height + 4) / 2;
-      const pip = follower && compactFollowers;
-      const displaySize = pip ? followerPipSize : size;
-      if (pip) y = top - 2 - displaySize.height / 2;
-      // A visible body can extend above the frame at close zoom. Keep its
-      // health UI inside the viewport, including the five follower bars.
-      if (e.faction === 'infected' || follower) {
-        x = Math.max(displaySize.width / 2 + 2, Math.min(width - displaySize.width / 2 - 2, x));
-        y = Math.max(displaySize.height / 2 + 2, Math.min(height - displaySize.height / 2 - 2, y));
+  }
+  /** Whether an entity gets a bar this frame, and where it sits on screen (undefined: no bar). */
+  private barSlot(
+    e: EntitySnapshot,
+    { camera, width, height, player, squad, ally, compactFollowers, megaBarEnabled, nearbyAttackerIds }: BarContext,
+  ): BarSlot | undefined {
+    if (!(squad.has(e.id) ? ally(e) : barEligible(e, player.transform, this.definitions.get(e.archetype)?.bar === true, megaBarEnabled)))
+      return undefined;
+    if (e.faction === 'infected' && !mandatoryBar(e, megaBarEnabled) && !e.infected?.hitByPlayer && !nearbyAttackerIds.has(e.id))
+      return undefined;
+    // Riot/Alpha/Mega bars remain mandatory, including healthy threats.
+    if (!pickBodies.bounds(e.id, this.bounds)) return undefined;
+    const follower = ally(e),
+      evacuee = follower && viewConfigOf(this.world).hud.followersAreEvacuees;
+    // E32-AC09: the Mega's bar is larger; regular Alphas retain their E07 size and shared pool.
+    const size = barSize(width, height, !!e.infected?.pursuit);
+    // Use the actual displayed bounds, including pose blending and interpolated movement.
+    this.bounds.getCenter(this.center);
+    this.point.copy(this.center).project(camera);
+    if (
+      (this.point.z < -1 || this.point.z > 1 || Math.abs(this.point.x) > 1 || Math.abs(this.point.y) > 1) &&
+      !(evacuee && this.frustum.intersectsBox(this.bounds))
+    )
+      return undefined;
+    const projectedTop = pickBodies.top(e.id, this.projection);
+    if (projectedTop === null) return undefined;
+    const top = ((1 - projectedTop) * height) / 2;
+    let x = ((this.point.x + 1) * width) / 2,
+      y = top - 2 - (size.height + 4) / 2;
+    const pip = follower && compactFollowers;
+    const displaySize = pip ? followerPipSize : size;
+    if (pip) y = top - 2 - displaySize.height / 2;
+    // A visible body can extend above the frame at close zoom. Keep its
+    // health UI inside the viewport, including the five follower bars.
+    if (e.faction === 'infected' || follower) {
+      x = Math.max(displaySize.width / 2 + 2, Math.min(width - displaySize.width / 2 - 2, x));
+      y = Math.max(displaySize.height / 2 + 2, Math.min(height - displaySize.height / 2 - 2, y));
+    }
+    // Ordinary enemy bars crossing the courier disappear instead of piling
+    // into a shared row above her head. Special threats and followers retain
+    // their information above the silhouette.
+    if (
+      (follower || e.faction === 'infected') &&
+      x + displaySize.width / 2 >= this.heroScreen.left - 2 &&
+      x - displaySize.width / 2 <= this.heroScreen.right + 2 &&
+      y + displaySize.height / 2 >= this.heroScreen.top - 2 &&
+      y - displaySize.height / 2 <= this.heroScreen.bottom + 2
+    ) {
+      if (!follower && !mandatoryBar(e) && !(e.infected?.special === 'armor' && e.infected.hitByPlayer)) return undefined;
+      y = this.heroScreen.top - 4 - displaySize.height / 2;
+    }
+    if (
+      x - displaySize.width / 2 - (pip ? 0 : 2) < 0 ||
+      x + displaySize.width / 2 + (pip ? 0 : 2) > width ||
+      y - displaySize.height / 2 < 0 ||
+      y + displaySize.height / 2 > height
+    )
+      return undefined;
+    return { follower, evacuee, displaySize, pip, x, y };
+  }
+  /** A lamp, café table or hydrant can cover the torso while the head is plainly visible: occlude only when the top is hidden. */
+  private barVisible(e: EntitySnapshot, { camera, occluded, player }: BarContext, { evacuee }: BarSlot): boolean {
+    // A lamp, café table or hydrant can cover the torso while the head is
+    // plainly visible. Occlude the head-anchored UI only when its top is hidden.
+    this.center.y = Math.max(this.center.y, this.bounds.max.y - 0.05);
+    this.direction.subVectors(this.center, camera.position);
+    const distance = this.direction.length();
+    this.direction.normalize();
+    Object.assign(this.ray.origin, camera.position);
+    Object.assign(this.ray.dir, this.direction);
+    const physics = this.world.physics.world;
+    // Cuboids include solid buildings, doors, vehicles and displaced props; ignore actor capsules and sensors.
+    // The known escort keeps its individual health UI through fence/wall
+    // reveals. A static head ray otherwise erases bars above visible bodies.
+    if (
+      !evacuee &&
+      physics?.castRay(this.ray, Math.max(0, distance - 0.01), true, undefined, undefined, undefined, undefined, this.solidCollider)
+    )
+      return false;
+    // The courier reveal can expose a close enemy through district geometry
+    // that still reports as opaque to the bar ray. Keep hit feedback for
+    // nearby heavies; the physical solid ray above still blocks real walls.
+    const closeHitHeavy =
+      !!e.infected?.hitByPlayer &&
+      (e.infected.special === 'armor' || !!e.combat?.shield) &&
+      Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 2.5;
+    if (!evacuee && !closeHitHeavy && occluded?.(this.center)) return false;
+    return true;
+  }
+  private emitBar(e: EntitySnapshot, { camera, width, height }: BarContext, { follower, displaySize, pip, x, y }: BarSlot): void {
+    this.center.copy(this.point);
+    this.center.x = (x / width) * 2 - 1;
+    this.center.y = 1 - (y / height) * 2;
+    this.center.unproject(camera);
+    const depth = -this.point.copy(this.center).applyMatrix4(camera.matrixWorldInverse).z;
+    const unit = (2 * depth) / camera.projectionMatrix.elements[5] / height;
+    const fraction = healthFraction(e.health.current, e.health.max),
+      layers = follower ? this.followerMeshes : this.enemyMeshes;
+    const indices = pip ? [1, 2] : [0, 1, 2];
+    let chipPx = 0;
+    // Small hits on armored and shielded infected can move the red fill by
+    // less than a pixel. Show the same damage chip used for arena bosses.
+    if ((e.infected?.arenaBoss || e.infected?.special === 'armor' || e.combat?.shield) && !follower) {
+      const held = this.chips.get(e.id, e.archetype),
+        chip = held && held.at <= this.world.tick ? held : { last: fraction, from: fraction, at: -Infinity };
+      if (fraction < chip.last - 1e-6) {
+        chip.from = this.world.tick - chip.at < bossChipHoldTicks + bossChipFadeTicks ? Math.max(chip.from, chip.last) : chip.last;
+        chip.at = this.world.tick;
       }
-      // Ordinary enemy bars crossing the courier disappear instead of piling
-      // into a shared row above her head. Special threats and followers retain
-      // their information above the silhouette.
-      if (
-        (follower || e.faction === 'infected') &&
-        x + displaySize.width / 2 >= this.heroScreen.left - 2 &&
-        x - displaySize.width / 2 <= this.heroScreen.right + 2 &&
-        y + displaySize.height / 2 >= this.heroScreen.top - 2 &&
-        y - displaySize.height / 2 <= this.heroScreen.bottom + 2
-      ) {
-        if (!follower && !mandatoryBar(e) && !(e.infected?.special === 'armor' && e.infected.hitByPlayer)) continue;
-        y = this.heroScreen.top - 4 - displaySize.height / 2;
-      }
-      if (
-        x - displaySize.width / 2 - (pip ? 0 : 2) < 0 ||
-        x + displaySize.width / 2 + (pip ? 0 : 2) > width ||
-        y - displaySize.height / 2 < 0 ||
-        y + displaySize.height / 2 > height
-      )
-        continue;
-      // A lamp, café table or hydrant can cover the torso while the head is
-      // plainly visible. Occlude the head-anchored UI only when its top is hidden.
-      this.center.y = Math.max(this.center.y, this.bounds.max.y - 0.05);
-      this.direction.subVectors(this.center, camera.position);
-      const distance = this.direction.length();
-      this.direction.normalize();
-      Object.assign(this.ray.origin, camera.position);
-      Object.assign(this.ray.dir, this.direction);
-      const physics = this.world.physics.world;
-      // Cuboids include solid buildings, doors, vehicles and displaced props; ignore actor capsules and sensors.
-      // The known escort keeps its individual health UI through fence/wall
-      // reveals. A static head ray otherwise erases bars above visible bodies.
-      if (
-        !evacuee &&
-        physics?.castRay(this.ray, Math.max(0, distance - 0.01), true, undefined, undefined, undefined, undefined, this.solidCollider)
-      )
-        continue;
-      // The courier reveal can expose a close enemy through district geometry
-      // that still reports as opaque to the bar ray. Keep hit feedback for
-      // nearby heavies; the physical solid ray above still blocks real walls.
-      const closeHitHeavy =
-        !!e.infected?.hitByPlayer &&
-        (e.infected.special === 'armor' || !!e.combat?.shield) &&
-        Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 2.5;
-      if (!evacuee && !closeHitHeavy && occluded?.(this.center)) continue;
-      this.center.copy(this.point);
-      this.center.x = (x / width) * 2 - 1;
-      this.center.y = 1 - (y / height) * 2;
-      this.center.unproject(camera);
-      const depth = -this.point.copy(this.center).applyMatrix4(camera.matrixWorldInverse).z;
-      const unit = (2 * depth) / camera.projectionMatrix.elements[5] / height;
-      const fraction = healthFraction(e.health.current, e.health.max),
-        layers = follower ? this.followerMeshes : this.enemyMeshes;
-      const indices = pip ? [1, 2] : [0, 1, 2];
-      let chipPx = 0;
-      // Small hits on armored and shielded infected can move the red fill by
-      // less than a pixel. Show the same damage chip used for arena bosses.
-      if ((e.infected?.arenaBoss || e.infected?.special === 'armor' || e.combat?.shield) && !follower) {
-        const held = this.chips.get(e.id, e.archetype),
-          chip = held && held.at <= this.world.tick ? held : { last: fraction, from: fraction, at: -Infinity };
-        if (fraction < chip.last - 1e-6) {
-          chip.from = this.world.tick - chip.at < bossChipHoldTicks + bossChipFadeTicks ? Math.max(chip.from, chip.last) : chip.last;
-          chip.at = this.world.tick;
-        }
-        chip.last = fraction;
-        this.chips.set(e.id, chip, e.archetype);
-        chipPx = bossChip(
-          chip.from,
-          fraction,
-          this.world.tick - chip.at,
-          displaySize.width,
-          !!e.combat?.shield || e.infected?.special === 'armor',
+      chip.last = fraction;
+      this.chips.set(e.id, chip, e.archetype);
+      chipPx = bossChip(
+        chip.from,
+        fraction,
+        this.world.tick - chip.at,
+        displaySize.width,
+        !!e.combat?.shield || e.infected?.special === 'armor',
+      );
+    }
+    for (const i of indices) {
+      const index = layers[i].count;
+      const w = i === 0 ? displaySize.width + 2 : i === 1 ? displaySize.width : displaySize.width * fraction;
+      const h = i === 0 ? displaySize.height + 2 : displaySize.height;
+      this.point.copy(this.center);
+      if (i === 2)
+        this.point.addScaledVector(
+          this.direction.setFromMatrixColumn(camera.matrixWorld, 0),
+          (((fraction - 1) * displaySize.width) / 2) * unit,
         );
-      }
-      for (const i of indices) {
-        const index = layers[i].count;
-        const w = i === 0 ? displaySize.width + 2 : i === 1 ? displaySize.width : displaySize.width * fraction;
-        const h = i === 0 ? displaySize.height + 2 : displaySize.height;
-        this.point.copy(this.center);
-        if (i === 2)
-          this.point.addScaledVector(
-            this.direction.setFromMatrixColumn(camera.matrixWorld, 0),
-            (((fraction - 1) * displaySize.width) / 2) * unit,
-          );
-        this.barMatrix.compose(this.point, camera.quaternion, this.barScale.set(w * unit, h * unit, 1));
-        layers[i].setMatrixAt(index, this.barMatrix);
-        layers[i].count++;
-      }
-      if (chipPx > 0) {
-        const index = this.enemyMeshes[3].count;
-        const chipCenter = Math.min(displaySize.width - chipPx / 2, displaySize.width * fraction + chipPx / 2);
-        this.point
-          .copy(this.center)
-          .addScaledVector(this.direction.setFromMatrixColumn(camera.matrixWorld, 0), (chipCenter - displaySize.width / 2) * unit);
-        this.barMatrix.compose(this.point, camera.quaternion, this.barScale.set(chipPx * unit, displaySize.height * unit, 1));
-        this.enemyMeshes[3].setMatrixAt(index, this.barMatrix);
-        this.enemyMeshes[3].count++;
-      }
-      if (viewProbes.healthBars)
-        this.probes.push({
-          id: e.id,
-          fraction,
-          x,
-          y,
-          width: displaySize.width,
-          height: displaySize.height,
-          gap: pip ? 0 : 2,
-          anchor: this.center.toArray(),
-        });
+      this.barMatrix.compose(this.point, camera.quaternion, this.barScale.set(w * unit, h * unit, 1));
+      layers[i].setMatrixAt(index, this.barMatrix);
+      layers[i].count++;
     }
-    for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) {
-      layer.visible = layer.count > 0;
-      if (layer.count) {
-        layer.instanceMatrix.clearUpdateRanges();
-        layer.instanceMatrix.addUpdateRange(0, layer.count * 16);
-        layer.instanceMatrix.needsUpdate = true;
-      }
+    if (chipPx > 0) {
+      const index = this.enemyMeshes[3].count;
+      const chipCenter = Math.min(displaySize.width - chipPx / 2, displaySize.width * fraction + chipPx / 2);
+      this.point
+        .copy(this.center)
+        .addScaledVector(this.direction.setFromMatrixColumn(camera.matrixWorld, 0), (chipCenter - displaySize.width / 2) * unit);
+      this.barMatrix.compose(this.point, camera.quaternion, this.barScale.set(chipPx * unit, displaySize.height * unit, 1));
+      this.enemyMeshes[3].setMatrixAt(index, this.barMatrix);
+      this.enemyMeshes[3].count++;
     }
+    if (viewProbes.healthBars)
+      this.probes.push({
+        id: e.id,
+        fraction,
+        x,
+        y,
+        width: displaySize.width,
+        height: displaySize.height,
+        gap: pip ? 0 : 2,
+        anchor: this.center.toArray(),
+      });
   }
   setCourierMask(mask?: Texture): void {
     this.courierMask.value = mask ?? this.unoccluded;
