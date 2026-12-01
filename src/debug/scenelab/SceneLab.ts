@@ -148,6 +148,34 @@ const toPoint = (p: Point | number[]) => (Array.isArray(p) ? { x: p[0], z: p[1] 
  * LOD, crowd, NPC/infected AI, physics) and steps it with a fixed 60 Hz tick while recording QA metrics.
  * Driven by tools/scenelab (CLI runner and MCP server); see docs/tools/scene-lab.md.
  */
+type LabProbes = ReturnType<Game['view']['labProbes']>;
+type CrowdFigure = ReturnType<Game['view']['crowdFigures']>[number];
+type VehicleMotion = SceneLab['vehicleMotion'] extends Map<string, infer M> ? M : never;
+/** Per-frame accumulators the actor samplers share. */
+interface SampleFrame {
+  probes: LabProbes;
+  figures: Map<number, CrowdFigure>;
+  submittedFigures: CrowdFigure[];
+  sim: Record<string, number>;
+  drawn: Record<string, number>;
+  clip: false | TriangleSet[] | null;
+  torsos: { id: string; bones: Bone[] }[];
+  attackerArms: { id: string; bones: Bone[] }[];
+  dogBodies: Bone[][];
+  courierBody?: Bone[];
+  courierTorso?: Bone[];
+}
+/** What the samplers read of an actor's drawn pose. */
+interface ActorPose {
+  feet: FootSample[];
+  joints: Record<string, number[]> | null;
+  forward: number[];
+  lod: string;
+  visible: boolean;
+  clipName?: string;
+  label?: string;
+  soleLowestY?: number;
+}
 export class SceneLab {
   private convoyOverlapFrames = 0;
   private animalLimbs = { samples: 0, gapMaxCm: 0, frame: -1, actor: null as string | null };
@@ -2546,22 +2574,7 @@ export class SceneLab {
     };
   }
   private sample(): void {
-    const convoy = this.world.missions?.state.l4?.convoyIds;
-    if (
-      convoy &&
-      [...this.world.entities.iterate()].some(
-        e =>
-          !e.hidden &&
-          !e.corpse &&
-          e.health.current > 0 &&
-          (e.civilian || e.infected || e.companion || e.escort || e.id === 1) &&
-          convoy.some((id, i) => {
-            const v = this.world.entities.get(id);
-            return !!v && convoyOverlaps(v.transform, i, e.transform, convoyFootprint(e));
-          }),
-      )
-    )
-      this.convoyOverlapFrames++;
+    this.sampleConvoyOverlap();
     this.sampleMega();
     this.sampleGun();
     this.sampleCure();
@@ -2569,437 +2582,16 @@ export class SceneLab {
     const probes = this.game.view.labProbes(),
       submittedFigures = this.game.view.crowdFigures(),
       figures = new Map(submittedFigures.map(f => [f.id, f]));
-    if (this.frame % 10 === 0 && this.spec?.actors?.some(a => a.kind === 'courier') && probes.character) {
-      const loose = probes.character.looseAttachments(),
-        c = this.courierAttachments;
-      c.samples++;
-      c.attachments = Math.max(c.attachments, loose.length);
-      for (const a of loose)
-        if (a.gapCm > c.gapMaxCm) Object.assign(c, { gapMaxCm: a.gapCm, frame: this.frame, worst: a.name, worstAt: a.at });
-    }
-    const audit = probes.districts?.seeThroughAudit();
-    if (audit) {
-      if (audit.strength > 0.5) {
-        this.seeThroughOpen.frames++;
-        if (audit.occluder && !this.seeThroughOpen.occluders.includes(audit.occluder)) this.seeThroughOpen.occluders.push(audit.occluder);
-        this.seeThroughOpen.solidRadiusMax = Math.max(this.seeThroughOpen.solidRadiusMax, +audit.solidRadius.toFixed(3));
-      }
-      this.seeThroughOpen.cutLowProps = [...new Set([...this.seeThroughOpen.cutLowProps, ...audit.cutLowProps])];
-      this.seeThroughOpen.cutPlacements = [...new Set([...this.seeThroughOpen.cutPlacements, ...audit.cutPlacements])];
-    }
+    this.sampleCourierAttachments(probes);
+    this.sampleSeeThrough(probes);
     const sim: Record<string, number> = {},
       drawn: Record<string, number> = {};
     const clip = this.frame % 3 === 0 && this.staticSets;
-    const torsos: { id: string; bones: Bone[] }[] = [];
-    let courierBody: Bone[] | undefined;
-    let courierTorso: Bone[] | undefined;
-    const attackerArms: { id: string; bones: Bone[] }[] = [];
-    const dogBodies: Bone[][] = [];
-    if (this.frame % 3 === 0)
-      for (const contact of probes.heldProps) {
-        const actor = [...this.actors.values()].find(a => a.entity === contact.entity);
-        if (!actor) continue;
-        this.heldPropSamples++;
-        const geometry = contact.geometry,
-          positions = geometry.getAttribute('position'),
-          indices = geometry.index;
-        const tris = new Float32Array((indices?.count ?? positions.count) * 3);
-        for (let i = 0; i < tris.length / 3; i++)
-          this.point
-            .fromBufferAttribute(positions, indices ? indices.getX(i) : i)
-            .applyMatrix4(contact.matrix)
-            .toArray(tris, i * 3);
-        const hand: TriangleSet = { id: `${actor.id}/handR`, assetId: 'handR', tris: contact.hand, box: boxOf(contact.hand) };
-        const prop: TriangleSet = { id: `${actor.id}/${contact.prop}`, assetId: contact.prop, tris, box: boxOf(tris) };
-        for (const hit of staticClipping([hand, prop])) this.heldPropClips.set(actor.id, { ...hit, actor: actor.id, frame: this.frame });
-        const j = figures.get(contact.entity)?.joints,
-          drawnFigure = figures.get(contact.entity);
-        if (
-          (contact.prop === 'coffee' || contact.prop === 'phone') &&
-          drawnFigure?.drawn &&
-          j?.hip &&
-          j.armL &&
-          j.armR &&
-          j.foreArmR &&
-          j.handR
-        ) {
-          const shoulderY = (j.armL[1] + j.armR[1]) / 2,
-            centreY = (prop.box.min[1] + prop.box.max[1]) / 2;
-          const height = (centreY - j.hip[1]) / Math.max(0.05, shoulderY - j.hip[1]);
-          const d = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-          const straight = d(j.armR, j.handR) / Math.max(1e-3, d(j.armR, j.foreArmR) + d(j.foreArmR, j.handR));
-          let h = this.holds.get(actor.id);
-          if (!h)
-            this.holds.set(
-              actor.id,
-              (h = { prop: contact.prop, samples: 0, heightMin: Infinity, heightFrame: -1, straightMax: 0, straightFrame: -1, lods: {} }),
-            );
-          h.samples++;
-          const lod = drawnFigure.lod ?? 'lod1';
-          h.lods[lod] = (h.lods[lod] ?? 0) + 1;
-          if (height < h.heightMin) {
-            h.heightMin = +height.toFixed(3);
-            h.heightFrame = this.frame;
-          }
-          if (straight > h.straightMax) {
-            h.straightMax = +straight.toFixed(3);
-            h.straightFrame = this.frame;
-          }
-        }
-      }
-    for (const actor of this.actors.values()) {
-      const e = this.world.entities.get(actor.entity);
-      if (e) {
-        actor.distanceM =
-          (actor.distanceM ?? 0) + (actor.lastAt ? Math.hypot(e.transform.x - actor.lastAt.x, e.transform.z - actor.lastAt.z) : 0);
-        actor.lastAt = { x: e.transform.x, z: e.transform.z };
-        actor.maxX = Math.max(actor.maxX ?? -Infinity, e.transform.x);
-      }
-      if (e && actor.kind === 'infected') this.samplePursuit(actor, e);
-      sim[actor.kind] = (sim[actor.kind] ?? 0) + (e && !e.hidden && e.health.current > 0 ? 1 : 0);
-      let feet: FootSample[] = [],
-        joints: Record<string, number[]> | null = null,
-        forward: number[] = [1, 0, 0],
-        lod = 'lod0',
-        visible = false,
-        clipName: string | undefined,
-        label: string | undefined,
-        soleLowestY: number | undefined;
-      if (actor.kind === 'courier') {
-        const c = probes.character;
-        visible = !!c?.visible;
-        const node = (name: Parameters<NonNullable<typeof c>['node']>[0]) => c?.node(name);
-        const footL = node('footL'),
-          footR = node('footR');
-        if (c && footL && footR) {
-          c.updateMatrixWorld(true);
-          actor.sole ??= (footL.getWorldPosition(this.point).y - c.position.y) / footL.getWorldScale(new Vector3()).y;
-          feet = [footL, footR].map(f => {
-            const heel = f.localToWorld(new Vector3(-0.05, -actor.sole!, 0)).toArray(),
-              toe = f.localToWorld(new Vector3(0.085, -actor.sole!, 0)).toArray();
-            return { heel, toe, yaw: footYaw(heel, toe) };
-          });
-          joints = Object.fromEntries(
-            (
-              [
-                'hip',
-                'head',
-                'armL',
-                'armR',
-                'foreArmL',
-                'foreArmR',
-                'handL',
-                'handR',
-                'legL',
-                'legR',
-                'shinL',
-                'shinR',
-                'footL',
-                'footR',
-              ] as const
-            ).map(n => [n, node(n)!.getWorldPosition(this.point).toArray()]),
-          );
-          forward = [Math.cos(c.getState().yaw), 0, -Math.sin(c.getState().yaw)];
-          clipName = c.getState().clip;
-          if (visible && !(clipName && unplantedClips.test(clipName)))
-            courierBody = this.bones(
-              joints,
-              joints.armL.map((v, i) => (v + joints!.armR[i]) / 2),
-            );
-          if (courierBody)
-            courierTorso = courierBody
-              .filter(b => b.name === 'spine' || b.name === 'neck')
-              .map(b => ({
-                ...b,
-                a: b.a.map((v, i) => v - forward[i] * 0.08) as Vec3,
-                b: b.b.map((v, i) => v - forward[i] * 0.08) as Vec3,
-                radius: b.name === 'spine' ? 0.18 : b.radius,
-              }));
-        }
-      } else if (actor.kind === 'corgi' || (actor.kind === 'animal' && !!e?.civilian?.pet)) {
-        const root = probes.npcs?.heroRoot(actor.entity);
-        visible = !!root?.visible;
-        label = probes.npcs?.heroClip(actor.entity);
-        if (root) {
-          root.updateMatrixWorld(true);
-          feet = ['legFL', 'legFR', 'legBL', 'legBR'].flatMap(n => {
-            const leg = root.getObjectByName(n);
-            if (!leg) return [];
-            const paw = this.paw(leg);
-            soleLowestY = Math.min(soleLowestY ?? Infinity, this.pawSole(leg));
-            return [{ heel: paw, toe: paw, yaw: 0 }];
-          });
-          // The loaded corgi's trunk and head capsules, including the muzzle; compare with the courier's legs too.
-          const body = root.getObjectByName('body'),
-            head = root.getObjectByName('head');
-          if (visible && body && head) {
-            const at = (node: Object3D, x: number, y = 0) => node.localToWorld(new Vector3(x, y, 0)).toArray() as Vec3;
-            dogBodies.push([
-              { name: 'body', a: at(body, -0.3), b: at(body, 0.25), radius: 0.25 },
-              { name: 'head', a: at(head, 0.1, 0.06), b: at(head, 0.3, -0.01), radius: 0.24 },
-            ]);
-          }
-          const limbGap = visible ? (probes.npcs?.heroLimbGap(actor.entity) ?? null) : null;
-          if (limbGap !== null) {
-            const l = this.animalLimbs;
-            l.samples++;
-            if (limbGap > l.gapMaxCm) Object.assign(l, { gapMaxCm: +limbGap.toFixed(2), frame: this.frame, actor: actor.id });
-          }
-          const tongue = actor.kind === 'corgi' ? (probes.npcs?.heroTongue(actor.entity) ?? null) : null;
-          if (tongue !== null && e && visible) {
-            // PO 10-19 tongue: retracted after 1.5 s of rest (once the after-run pant is over), out after 0.5 s of walking or running.
-            const t = this.corgiTongue,
-              dogSpeed = e.motion?.speed ?? 0;
-            if (dogSpeed > 2.5) t.lastRun = this.frame;
-            t.rest = dogSpeed < 0.2 ? t.rest + 1 : 0;
-            t.moving = dogSpeed > 1 ? t.moving + 1 : 0;
-            if (t.rest >= 90 && this.frame - t.lastRun > 330) {
-              t.idleSamples++;
-              if (tongue > 0.3) {
-                t.idleOutFrames++;
-                if (t.firstIdleOut < 0) t.firstIdleOut = this.frame;
-              }
-            }
-            if (t.moving >= 30) {
-              t.movingSamples++;
-              if (tongue < 0.3) {
-                t.movingInFrames++;
-                if (t.firstMovingIn < 0) t.firstMovingIn = this.frame;
-              }
-            }
-          }
-          const player = this.world.entities.get(1),
-            v = player?.survivor?.velocity,
-            speed = Math.hypot(v?.x ?? 0, v?.z ?? 0);
-          if (actor.kind === 'corgi' && e && player && speed > 2.5) {
-            const lag = Math.max(0, ((player.transform.x - e.transform.x) * v!.x + (player.transform.z - e.transform.z) * v!.z) / speed);
-            this.companion.runningSamples++;
-            if (lag > this.companion.runLagMaxM) {
-              this.companion.runLagMaxM = lag;
-              this.companion.runLagFrame = this.frame;
-            }
-          }
-        }
-      } else {
-        const f = figures.get(actor.entity);
-        if (f) {
-          visible = f.drawn;
-          lod = f.lod ?? 'lod1';
-          clipName = f.clip;
-          joints = f.joints ?? null;
-          forward = f.forward ?? forward;
-          if (f.soles && f.soles.length >= 4)
-            feet = Array.from({ length: f.soles.length / 2 }, (_, i) => [f.soles![i * 2], f.soles![i * 2 + 1]]).map(([heel, toe]) => ({
-              heel,
-              toe,
-              yaw: footYaw(heel, toe),
-            }));
-          if (e?.archetype === 'infected.crow')
-            feet = submittedFigures
-              .filter(member => member.id === actor.entity)
-              .flatMap(member => {
-                const soles = member.soles;
-                return soles?.length
-                  ? Array.from({ length: soles.length / 2 }, (_, i) => ({
-                      heel: soles[i * 2],
-                      toe: soles[i * 2 + 1],
-                      yaw: footYaw(soles[i * 2], soles[i * 2 + 1]),
-                    }))
-                  : member.feet.map(point => ({ heel: point, toe: point, yaw: 0 }));
-              });
-        }
-      }
-      if (e && !e.hidden && e.health.current > 0 && !e.corpse && !(e.civilian?.state === 'infected')) {
-        const q = this.game.view.project(e.transform.x, e.transform.y + 0.9, e.transform.z);
-        if (Math.abs(q[0]) < 0.95 && Math.abs(q[1]) < 0.95 && q[2] < 1) {
-          actor.inView++;
-          if (!visible) actor.missed++;
-        }
-      }
-      if (visible) {
-        actor.drawn++;
-        drawn[actor.kind] = (drawn[actor.kind] ?? 0) + 1;
-        actor.lod[lod] = (actor.lod[lod] ?? 0) + 1;
-      }
-      const em = this.emergence,
-        out = em && e ? (e.transform.x - em.x) * em.nx + (e.transform.z - em.z) * em.nz : 0;
-      if (visible && e && !actor.first)
-        actor.first = {
-          frame: this.frame,
-          at: [+e.transform.x.toFixed(3), +e.transform.z.toFixed(3)],
-          ...(actor.emerge ? { outM: +out.toFixed(3) } : {}),
-        };
-      if (
-        visible &&
-        e &&
-        lod === 'lod2' &&
-        this.game.view.camera.position.distanceTo(this.point.set(e.transform.x, e.transform.y, e.transform.z)) < closeLodM
-      )
-        actor.farClose++;
-      const shoulders = joints?.armL && joints.armR ? joints.armL.map((v, k) => (v + joints!.armR[k]) / 2) : undefined;
-      const motion = e?.motion?.speed ?? Math.hypot(e?.survivor?.velocity?.x ?? 0, e?.survivor?.velocity?.z ?? 0);
-      actor.track.push({
-        frame: this.frame,
-        ...(this.spec?.trace && visible && figures.get(actor.entity)?.appearance
-          ? { appearance: figures.get(actor.entity)!.appearance, corpse: !!e?.corpse }
-          : {}),
-        floor: e ? (this.world.districts?.pavingHeight(e.transform.x, e.transform.z) ?? 0) : undefined,
-        clip:
-          clipName ??
-          (e?.civilian?.state === 'calm' &&
-          e.civilian.schedule?.[e.civilian.scheduleStep ?? 0]?.activity === 'sit' &&
-          e.civilian.activityUntil
-            ? 'sit'
-            : undefined),
-        feet,
-        ...(soleLowestY === undefined ? {} : { soleLowestY }),
-        speed: motion,
-        ...(label ? { label } : {}),
-        ...(this.spec?.trace && e ? { at: [+e.transform.x.toFixed(3), +e.transform.z.toFixed(3)] } : {}),
-        torsoPitchDeg: joints?.hip && shoulders ? torsoPitch(joints.hip, shoulders, forward) : undefined,
-      });
-      if (
-        this.frame % 3 === 0 &&
-        joints?.hip &&
-        joints.head &&
-        shoulders &&
-        visible &&
-        e &&
-        e.health.current > 0 &&
-        !(clipName && unplantedClips.test(clipName))
-      ) {
-        if (e.infected && e.attachedTo === undefined)
-          attackerArms.push({ id: actor.id, bones: this.bones(joints, shoulders).filter(b => b.name.startsWith('foreArm')) });
-        // Torso, neck and the (chibi) head above its pivot: body-vs-body contact between actors (crowding, melee rings).
-        const head = joints.head,
-          top: Vec3 = [head[0], head[1] + 0.2, head[2]];
-        torsos.push({
-          id: actor.id,
-          bones: [
-            { name: 'spine', a: joints.hip as Vec3, b: shoulders as Vec3, radius: 0.1 },
-            { name: 'neck', a: shoulders as Vec3, b: head as Vec3, radius: 0.06 },
-            { name: 'head', a: head as Vec3, b: top, radius: 0.11 },
-          ],
-        });
-      }
-      // Visible gun vs its owner's torso/head and drawn ground, in every state.
-      // Hands and forearms deliberately grip the weapon.
-      if (this.frame % 3 === 0 && visible && joints?.hip && joints.head && shoulders) {
-        const body: Bone[] = [
-          { name: 'torso', a: joints.hip as Vec3, b: shoulders as Vec3, radius: 0.13 },
-          { name: 'neck', a: shoulders as Vec3, b: joints.head as Vec3, radius: 0.06 },
-          { name: 'head', a: joints.head as Vec3, b: [joints.head[0], joints.head[1] + 0.2, joints.head[2]], radius: 0.16 },
-        ];
-        for (const gun of probes.gunMeshes.filter(g => g.entity === actor.entity)) {
-          const p = gun.geometry.getAttribute('position'),
-            index = gun.geometry.index,
-            tris = new Float32Array((index?.count ?? p.count) * 3);
-          for (let i = 0; i < tris.length / 3; i++)
-            this.point
-              .fromBufferAttribute(p, index ? index.getX(i) : i)
-              .applyMatrix4(gun.matrix)
-              .toArray(tris, i * 3);
-          const hits = boneClipping(body, [{ id: actor.id + '/gun', assetId: 'gun', tris, box: boxOf(tris) }], 0);
-          let bottom = 0;
-          for (let i = 3; i < tris.length; i += 3) if (tris[i + 1] < tris[bottom + 1]) bottom = i;
-          const floor = this.renderedGround(tris[bottom], tris[bottom + 2], tris[bottom + 1] + 1);
-          if (floor !== null && tris[bottom + 1] < floor)
-            hits.push({
-              bone: 'ground',
-              prop: actor.id + '/gun',
-              asset: 'gun',
-              crossing: true,
-              clearanceCm: +(100 * (tris[bottom + 1] - floor)).toFixed(1),
-            });
-          for (const hit of hits) {
-            const key = actor.id + '|' + hit.bone,
-              old = this.gunBodyHits.get(key);
-            if (old) old.count++;
-            else this.gunBodyHits.set(key, { ...hit, actor: actor.id, frame: this.frame, count: 1 });
-          }
-        }
-      }
-      if (clip && joints && visible)
-        for (const h of boneClipping(
-          this.bones(joints, shoulders),
-          this.near(joints.hip ?? Object.values(joints)[0]),
-          (this.spec?.clipping?.slackCm ?? 2) / 100,
-        )) {
-          const key = `${actor.id}|${h.prop}|${h.bone}`,
-            old = this.hits.get(key);
-          if (!old) this.hits.set(key, { ...h, actor: actor.id, frame: this.frame, count: 1 });
-          else {
-            old.count++;
-            if ((h.crossing && !old.crossing) || h.clearanceCm < old.clearanceCm) Object.assign(old, h, { frame: this.frame });
-          }
-        }
-    }
-    if (courierBody)
-      for (const body of dogBodies) {
-        this.companion.samples++;
-        const depth = bodyOverlap(courierBody, body) * 100;
-        if (depth > this.companion.overlapMaxCm) {
-          this.companion.overlapMaxCm = depth;
-          this.companion.overlapFrame = this.frame;
-        }
-      }
-    if (courierTorso)
-      for (const arm of attackerArms) {
-        const depthCm = bodyOverlap(courierTorso, arm.bones) * 100;
-        if (depthCm > this.attackOverlap.depthCm) this.attackOverlap = { depthCm, frame: this.frame, actor: arm.id };
-      }
-    for (const [id, entity] of this.vehicles) {
-      const e = this.world.entities.get(entity),
-        motion = this.vehicleMotion.get(id);
-      if (!e || !motion) continue;
-      const delta = Math.atan2(Math.sin(e.transform.yaw - motion.yaw), Math.cos(e.transform.yaw - motion.yaw));
-      motion.yawRateMaxDegS = Math.max(motion.yawRateMaxDegS, (Math.abs(delta) * 60 * 180) / Math.PI);
-      motion.yaw = e.transform.yaw;
-      const body = this.world.vehicles!.cars.get(entity)?.physics;
-      if (body) {
-        // Chassis tilt (roll/pitch from the body's up axis) and heading vs travel direction (sideways slide) per frame.
-        const q = body.rotation,
-          tilt = (Math.acos(Math.max(-1, Math.min(1, 1 - 2 * (q.x * q.x + q.z * q.z)))) * 180) / Math.PI;
-        if (tilt > (motion.tiltMaxDeg ?? 0)) {
-          motion.tiltMaxDeg = +tilt.toFixed(1);
-          motion.tiltFrame = this.frame;
-        }
-        if (motion.x !== undefined && motion.z !== undefined) {
-          const vx = e.transform.x - motion.x,
-            vz = e.transform.z - motion.z;
-          if (Math.hypot(vx, vz) * 60 > 3) {
-            const fx = Math.cos(e.transform.yaw),
-              fz = -Math.sin(e.transform.yaw),
-              along = Math.abs(vx * fx + vz * fz),
-              side = Math.abs(vx * fz - vz * fx);
-            const slip = (Math.atan2(side, along) * 180) / Math.PI;
-            if (slip > (motion.slipMaxDeg ?? 0)) {
-              motion.slipMaxDeg = +slip.toFixed(1);
-              motion.slipFrame = this.frame;
-            }
-          }
-        }
-        motion.x = e.transform.x;
-        motion.z = e.transform.z;
-        // A driven, intact vehicle shines its lamps (L9 dry night: the hull and road must read at the game camera).
-        const lamps = this.game.view.labProbes().vehicles;
-        if (lamps && this.world.vehicles!.active === entity && e.health.current > 0 && (e.vehicle?.stage ?? 0) < 3 && !lamps.lit(entity)) {
-          motion.darkFrames = (motion.darkFrames ?? 0) + 1;
-          motion.firstDarkFrame ??= this.frame;
-        }
-      }
-      const def = this.world.vehicles!.cars.get(entity)?.physics.def;
-      if (!def) continue;
-      for (const b of this.world.entities.iterate())
-        if (
-          b.id !== entity &&
-          !b.hidden &&
-          (b.civilian || b.infected || b.companion || b.vehicle || b.traffic || b.kind === 'physics-prop')
-        ) {
-          if (truckBodyOverlap(e.transform, def.length, def.width, b, this.world)) motion.overlaps++;
-        }
-      for (const wall of this.world.infected!.nav.walls) if (truckWallOverlap(e.transform, def.length, def.width, wall)) motion.overlaps++;
-    }
+    const frame: SampleFrame = { probes, figures, submittedFigures, sim, drawn, clip, torsos: [], attackerArms: [], dogBodies: [] };
+    if (this.frame % 3 === 0) this.sampleHeldProps(probes, figures);
+    for (const actor of this.actors.values()) this.sampleActor(actor, frame);
+    this.sampleBodyOverlaps(frame);
+    this.sampleVehicleMotion();
     if (this.spec?.trace)
       for (const [id, entity] of this.vehicles) {
         const v = this.world.entities.get(entity);
@@ -3019,6 +2611,346 @@ export class SceneLab {
       this.sampleWheels();
       this.sampleBike();
     }
+    this.sampleTorsoContacts(frame.torsos);
+    if (this.doors.size) this.sampleDoors();
+    this.sampleVisibility(figures, sim, drawn);
+  }
+  /** Frames in which a live body overlaps an L4 convoy vehicle. */
+  private sampleConvoyOverlap(): void {
+    const convoy = this.world.missions?.state.l4?.convoyIds;
+    if (
+      convoy &&
+      [...this.world.entities.iterate()].some(
+        e =>
+          !e.hidden &&
+          !e.corpse &&
+          e.health.current > 0 &&
+          (e.civilian || e.infected || e.companion || e.escort || e.id === 1) &&
+          convoy.some((id, i) => {
+            const v = this.world.entities.get(id);
+            return !!v && convoyOverlaps(v.transform, i, e.transform, convoyFootprint(e));
+          }),
+      )
+    )
+      this.convoyOverlapFrames++;
+  }
+  /** Loose courier attachments (gap to their bone), every 10th frame. */
+  private sampleCourierAttachments(probes: LabProbes): void {
+    if (this.frame % 10 === 0 && this.spec?.actors?.some(a => a.kind === 'courier') && probes.character) {
+      const loose = probes.character.looseAttachments(),
+        c = this.courierAttachments;
+      c.samples++;
+      c.attachments = Math.max(c.attachments, loose.length);
+      for (const a of loose)
+        if (a.gapCm > c.gapMaxCm) Object.assign(c, { gapMaxCm: a.gapCm, frame: this.frame, worst: a.name, worstAt: a.at });
+    }
+  }
+  /** See-through cut state: open frames, occluders and cut props. */
+  private sampleSeeThrough(probes: LabProbes): void {
+    const audit = probes.districts?.seeThroughAudit();
+    if (audit) {
+      if (audit.strength > 0.5) {
+        this.seeThroughOpen.frames++;
+        if (audit.occluder && !this.seeThroughOpen.occluders.includes(audit.occluder)) this.seeThroughOpen.occluders.push(audit.occluder);
+        this.seeThroughOpen.solidRadiusMax = Math.max(this.seeThroughOpen.solidRadiusMax, +audit.solidRadius.toFixed(3));
+      }
+      this.seeThroughOpen.cutLowProps = [...new Set([...this.seeThroughOpen.cutLowProps, ...audit.cutLowProps])];
+      this.seeThroughOpen.cutPlacements = [...new Set([...this.seeThroughOpen.cutPlacements, ...audit.cutPlacements])];
+    }
+  }
+  /** Held props (coffee, phone) vs the hand, and how high and straight the arm holds them. */
+  private sampleHeldProps(probes: LabProbes, figures: Map<number, CrowdFigure>): void {
+    for (const contact of probes.heldProps) {
+      const actor = [...this.actors.values()].find(a => a.entity === contact.entity);
+      if (!actor) continue;
+      this.heldPropSamples++;
+      const geometry = contact.geometry,
+        positions = geometry.getAttribute('position'),
+        indices = geometry.index;
+      const tris = new Float32Array((indices?.count ?? positions.count) * 3);
+      for (let i = 0; i < tris.length / 3; i++)
+        this.point
+          .fromBufferAttribute(positions, indices ? indices.getX(i) : i)
+          .applyMatrix4(contact.matrix)
+          .toArray(tris, i * 3);
+      const hand: TriangleSet = { id: `${actor.id}/handR`, assetId: 'handR', tris: contact.hand, box: boxOf(contact.hand) };
+      const prop: TriangleSet = { id: `${actor.id}/${contact.prop}`, assetId: contact.prop, tris, box: boxOf(tris) };
+      for (const hit of staticClipping([hand, prop])) this.heldPropClips.set(actor.id, { ...hit, actor: actor.id, frame: this.frame });
+      const j = figures.get(contact.entity)?.joints,
+        drawnFigure = figures.get(contact.entity);
+      if (
+        (contact.prop === 'coffee' || contact.prop === 'phone') &&
+        drawnFigure?.drawn &&
+        j?.hip &&
+        j.armL &&
+        j.armR &&
+        j.foreArmR &&
+        j.handR
+      ) {
+        const shoulderY = (j.armL[1] + j.armR[1]) / 2,
+          centreY = (prop.box.min[1] + prop.box.max[1]) / 2;
+        const height = (centreY - j.hip[1]) / Math.max(0.05, shoulderY - j.hip[1]);
+        const d = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const straight = d(j.armR, j.handR) / Math.max(1e-3, d(j.armR, j.foreArmR) + d(j.foreArmR, j.handR));
+        let h = this.holds.get(actor.id);
+        if (!h)
+          this.holds.set(
+            actor.id,
+            (h = { prop: contact.prop, samples: 0, heightMin: Infinity, heightFrame: -1, straightMax: 0, straightFrame: -1, lods: {} }),
+          );
+        h.samples++;
+        const lod = drawnFigure.lod ?? 'lod1';
+        h.lods[lod] = (h.lods[lod] ?? 0) + 1;
+        if (height < h.heightMin) {
+          h.heightMin = +height.toFixed(3);
+          h.heightFrame = this.frame;
+        }
+        if (straight > h.straightMax) {
+          h.straightMax = +straight.toFixed(3);
+          h.straightFrame = this.frame;
+        }
+      }
+    }
+  }
+  /** Visible gun vs its owner's torso/head and drawn ground, in every state (hands and forearms grip it). */
+  private sampleGunBody(
+    actor: LabActor,
+    probes: LabProbes,
+    joints: Record<string, number[]> | null,
+    shoulders: number[] | undefined,
+    visible: boolean,
+  ): void {
+    if (this.frame % 3 === 0 && visible && joints?.hip && joints.head && shoulders) {
+      const body: Bone[] = [
+        { name: 'torso', a: joints.hip as Vec3, b: shoulders as Vec3, radius: 0.13 },
+        { name: 'neck', a: shoulders as Vec3, b: joints.head as Vec3, radius: 0.06 },
+        { name: 'head', a: joints.head as Vec3, b: [joints.head[0], joints.head[1] + 0.2, joints.head[2]], radius: 0.16 },
+      ];
+      for (const gun of probes.gunMeshes.filter(g => g.entity === actor.entity)) {
+        const p = gun.geometry.getAttribute('position'),
+          index = gun.geometry.index,
+          tris = new Float32Array((index?.count ?? p.count) * 3);
+        for (let i = 0; i < tris.length / 3; i++)
+          this.point
+            .fromBufferAttribute(p, index ? index.getX(i) : i)
+            .applyMatrix4(gun.matrix)
+            .toArray(tris, i * 3);
+        const hits = boneClipping(body, [{ id: actor.id + '/gun', assetId: 'gun', tris, box: boxOf(tris) }], 0);
+        let bottom = 0;
+        for (let i = 3; i < tris.length; i += 3) if (tris[i + 1] < tris[bottom + 1]) bottom = i;
+        const floor = this.renderedGround(tris[bottom], tris[bottom + 2], tris[bottom + 1] + 1);
+        if (floor !== null && tris[bottom + 1] < floor)
+          hits.push({
+            bone: 'ground',
+            prop: actor.id + '/gun',
+            asset: 'gun',
+            crossing: true,
+            clearanceCm: +(100 * (tris[bottom + 1] - floor)).toFixed(1),
+          });
+        for (const hit of hits) {
+          const key = actor.id + '|' + hit.bone,
+            old = this.gunBodyHits.get(key);
+          if (old) old.count++;
+          else this.gunBodyHits.set(key, { ...hit, actor: actor.id, frame: this.frame, count: 1 });
+        }
+      }
+    }
+  }
+  /** First sight, close-range far-LOD frames and the per-frame track entry; returns the shoulder midpoint. */
+  private recordActorTrack(
+    actor: LabActor,
+    e: EntitySnapshot | undefined,
+    pose: ActorPose,
+    figures: Map<number, CrowdFigure>,
+  ): number[] | undefined {
+    const { feet, joints, forward, lod, visible, clipName, label, soleLowestY } = pose;
+    const em = this.emergence,
+      out = em && e ? (e.transform.x - em.x) * em.nx + (e.transform.z - em.z) * em.nz : 0;
+    if (visible && e && !actor.first)
+      actor.first = {
+        frame: this.frame,
+        at: [+e.transform.x.toFixed(3), +e.transform.z.toFixed(3)],
+        ...(actor.emerge ? { outM: +out.toFixed(3) } : {}),
+      };
+    if (
+      visible &&
+      e &&
+      lod === 'lod2' &&
+      this.game.view.camera.position.distanceTo(this.point.set(e.transform.x, e.transform.y, e.transform.z)) < closeLodM
+    )
+      actor.farClose++;
+    const shoulders = joints?.armL && joints.armR ? joints.armL.map((v, k) => (v + joints!.armR[k]) / 2) : undefined;
+    const motion = e?.motion?.speed ?? Math.hypot(e?.survivor?.velocity?.x ?? 0, e?.survivor?.velocity?.z ?? 0);
+    actor.track.push({
+      frame: this.frame,
+      ...(this.spec?.trace && visible && figures.get(actor.entity)?.appearance
+        ? { appearance: figures.get(actor.entity)!.appearance, corpse: !!e?.corpse }
+        : {}),
+      floor: e ? (this.world.districts?.pavingHeight(e.transform.x, e.transform.z) ?? 0) : undefined,
+      clip:
+        clipName ??
+        (e?.civilian?.state === 'calm' &&
+        e.civilian.schedule?.[e.civilian.scheduleStep ?? 0]?.activity === 'sit' &&
+        e.civilian.activityUntil
+          ? 'sit'
+          : undefined),
+      feet,
+      ...(soleLowestY === undefined ? {} : { soleLowestY }),
+      speed: motion,
+      ...(label ? { label } : {}),
+      ...(this.spec?.trace && e ? { at: [+e.transform.x.toFixed(3), +e.transform.z.toFixed(3)] } : {}),
+      torsoPitchDeg: joints?.hip && shoulders ? torsoPitch(joints.hip, shoulders, forward) : undefined,
+    });
+    return shoulders;
+  }
+  /** One lab actor this frame: distance, pursuit, pose, visibility, track, body contacts, gun and prop clipping. */
+  private sampleActor(actor: LabActor, frame: SampleFrame): void {
+    const { probes, sim, drawn, clip, torsos, attackerArms } = frame;
+    const e = this.world.entities.get(actor.entity);
+    if (e) {
+      actor.distanceM =
+        (actor.distanceM ?? 0) + (actor.lastAt ? Math.hypot(e.transform.x - actor.lastAt.x, e.transform.z - actor.lastAt.z) : 0);
+      actor.lastAt = { x: e.transform.x, z: e.transform.z };
+      actor.maxX = Math.max(actor.maxX ?? -Infinity, e.transform.x);
+    }
+    if (e && actor.kind === 'infected') this.samplePursuit(actor, e);
+    sim[actor.kind] = (sim[actor.kind] ?? 0) + (e && !e.hidden && e.health.current > 0 ? 1 : 0);
+    const pose = this.actorPose(actor, e, frame);
+    const { joints, lod, visible, clipName } = pose;
+    if (e && !e.hidden && e.health.current > 0 && !e.corpse && !(e.civilian?.state === 'infected')) {
+      const q = this.game.view.project(e.transform.x, e.transform.y + 0.9, e.transform.z);
+      if (Math.abs(q[0]) < 0.95 && Math.abs(q[1]) < 0.95 && q[2] < 1) {
+        actor.inView++;
+        if (!visible) actor.missed++;
+      }
+    }
+    if (visible) {
+      actor.drawn++;
+      drawn[actor.kind] = (drawn[actor.kind] ?? 0) + 1;
+      actor.lod[lod] = (actor.lod[lod] ?? 0) + 1;
+    }
+    const shoulders = this.recordActorTrack(actor, e, pose, frame.figures);
+    if (
+      this.frame % 3 === 0 &&
+      joints?.hip &&
+      joints.head &&
+      shoulders &&
+      visible &&
+      e &&
+      e.health.current > 0 &&
+      !(clipName && unplantedClips.test(clipName))
+    ) {
+      if (e.infected && e.attachedTo === undefined)
+        attackerArms.push({ id: actor.id, bones: this.bones(joints, shoulders).filter(b => b.name.startsWith('foreArm')) });
+      // Torso, neck and the (chibi) head above its pivot: body-vs-body contact between actors (crowding, melee rings).
+      const head = joints.head,
+        top: Vec3 = [head[0], head[1] + 0.2, head[2]];
+      torsos.push({
+        id: actor.id,
+        bones: [
+          { name: 'spine', a: joints.hip as Vec3, b: shoulders as Vec3, radius: 0.1 },
+          { name: 'neck', a: shoulders as Vec3, b: head as Vec3, radius: 0.06 },
+          { name: 'head', a: head as Vec3, b: top, radius: 0.11 },
+        ],
+      });
+    }
+    this.sampleGunBody(actor, probes, joints, shoulders, visible);
+    if (clip && joints && visible)
+      for (const h of boneClipping(
+        this.bones(joints, shoulders),
+        this.near(joints.hip ?? Object.values(joints)[0]),
+        (this.spec?.clipping?.slackCm ?? 2) / 100,
+      )) {
+        const key = `${actor.id}|${h.prop}|${h.bone}`,
+          old = this.hits.get(key);
+        if (!old) this.hits.set(key, { ...h, actor: actor.id, frame: this.frame, count: 1 });
+        else {
+          old.count++;
+          if ((h.crossing && !old.crossing) || h.clearanceCm < old.clearanceCm) Object.assign(old, h, { frame: this.frame });
+        }
+      }
+  }
+  /** Courier body vs the corgi and courier torso vs attacker forearms. */
+  private sampleBodyOverlaps({ courierBody, courierTorso, dogBodies, attackerArms }: SampleFrame): void {
+    if (courierBody)
+      for (const body of dogBodies) {
+        this.companion.samples++;
+        const depth = bodyOverlap(courierBody, body) * 100;
+        if (depth > this.companion.overlapMaxCm) {
+          this.companion.overlapMaxCm = depth;
+          this.companion.overlapFrame = this.frame;
+        }
+      }
+    if (courierTorso)
+      for (const arm of attackerArms) {
+        const depthCm = bodyOverlap(courierTorso, arm.bones) * 100;
+        if (depthCm > this.attackOverlap.depthCm) this.attackOverlap = { depthCm, frame: this.frame, actor: arm.id };
+      }
+  }
+  /** Vehicle yaw rate and body/wall overlaps per frame. */
+  private sampleVehicleMotion(): void {
+    for (const [id, entity] of this.vehicles) {
+      const e = this.world.entities.get(entity),
+        motion = this.vehicleMotion.get(id);
+      if (!e || !motion) continue;
+      const delta = Math.atan2(Math.sin(e.transform.yaw - motion.yaw), Math.cos(e.transform.yaw - motion.yaw));
+      motion.yawRateMaxDegS = Math.max(motion.yawRateMaxDegS, (Math.abs(delta) * 60 * 180) / Math.PI);
+      motion.yaw = e.transform.yaw;
+      const body = this.world.vehicles!.cars.get(entity)?.physics;
+      if (body) this.sampleChassis(entity, e, motion, body);
+      const def = this.world.vehicles!.cars.get(entity)?.physics.def;
+      if (!def) continue;
+      for (const b of this.world.entities.iterate())
+        if (
+          b.id !== entity &&
+          !b.hidden &&
+          (b.civilian || b.infected || b.companion || b.vehicle || b.traffic || b.kind === 'physics-prop')
+        ) {
+          if (truckBodyOverlap(e.transform, def.length, def.width, b, this.world)) motion.overlaps++;
+        }
+      for (const wall of this.world.infected!.nav.walls) if (truckWallOverlap(e.transform, def.length, def.width, wall)) motion.overlaps++;
+    }
+  }
+  /** Chassis tilt and sideways slip, and dark frames of a driven intact vehicle. */
+  private sampleChassis(
+    entity: number,
+    e: EntitySnapshot,
+    motion: VehicleMotion,
+    body: { rotation: { x: number; y: number; z: number; w: number } },
+  ): void {
+    // Chassis tilt (roll/pitch from the body's up axis) and heading vs travel direction (sideways slide) per frame.
+    const q = body.rotation,
+      tilt = (Math.acos(Math.max(-1, Math.min(1, 1 - 2 * (q.x * q.x + q.z * q.z)))) * 180) / Math.PI;
+    if (tilt > (motion.tiltMaxDeg ?? 0)) {
+      motion.tiltMaxDeg = +tilt.toFixed(1);
+      motion.tiltFrame = this.frame;
+    }
+    if (motion.x !== undefined && motion.z !== undefined) {
+      const vx = e.transform.x - motion.x,
+        vz = e.transform.z - motion.z;
+      if (Math.hypot(vx, vz) * 60 > 3) {
+        const fx = Math.cos(e.transform.yaw),
+          fz = -Math.sin(e.transform.yaw),
+          along = Math.abs(vx * fx + vz * fz),
+          side = Math.abs(vx * fz - vz * fx);
+        const slip = (Math.atan2(side, along) * 180) / Math.PI;
+        if (slip > (motion.slipMaxDeg ?? 0)) {
+          motion.slipMaxDeg = +slip.toFixed(1);
+          motion.slipFrame = this.frame;
+        }
+      }
+    }
+    motion.x = e.transform.x;
+    motion.z = e.transform.z;
+    // A driven, intact vehicle shines its lamps (L9 dry night: the hull and road must read at the game camera).
+    const lamps = this.game.view.labProbes().vehicles;
+    if (lamps && this.world.vehicles!.active === entity && e.health.current > 0 && (e.vehicle?.stage ?? 0) < 3 && !lamps.lit(entity)) {
+      motion.darkFrames = (motion.darkFrames ?? 0) + 1;
+      motion.firstDarkFrame ??= this.frame;
+    }
+  }
+  /** Torso/neck/head contact depth between every pair of actors (2 cm slack). */
+  private sampleTorsoContacts(torsos: SampleFrame['torsos']): void {
     for (let i = 0; i < torsos.length; i++)
       for (let j = i + 1; j < torsos.length; j++) {
         const depth = bodyOverlap(torsos[i].bones, torsos[j].bones);
@@ -3032,28 +2964,31 @@ export class SceneLab {
           if (depthCm > old.depthCm) Object.assign(old, { depthCm, frame: this.frame });
         }
       }
-    if (this.doors.size) {
-      const state = this.game.view.labProbes().districts?.doorState() ?? [];
-      for (const [pid, d] of this.doors) {
-        const p = this.built!.placements.find(q => q.id === pid)!,
-          open =
-            state.find(s => s.assetId === p.assetId && Math.hypot(s.position[0] - p.position[0], s.position[2] - p.position[2]) < 0.01)
-              ?.open ?? 0;
-        d.maxOpen = Math.max(d.maxOpen, open);
-        const inside = [...this.actors.values()].some(a => {
-          const e = this.world.entities.get(a.entity);
-          return !!e && !e.hidden && e.health.current > 0 && inDoorway(d.way, e.transform);
-        });
-        if (inside) {
-          d.inDoorwayFrames++;
-          if (open < 0.95) {
-            d.closedFrames++;
-            d.firstClosedFrame ??= this.frame;
-          }
+  }
+  /** Door leaves: how far they open and frames an actor stands in a closed doorway. */
+  private sampleDoors(): void {
+    const state = this.game.view.labProbes().districts?.doorState() ?? [];
+    for (const [pid, d] of this.doors) {
+      const p = this.built!.placements.find(q => q.id === pid)!,
+        open =
+          state.find(s => s.assetId === p.assetId && Math.hypot(s.position[0] - p.position[0], s.position[2] - p.position[2]) < 0.01)
+            ?.open ?? 0;
+      d.maxOpen = Math.max(d.maxOpen, open);
+      const inside = [...this.actors.values()].some(a => {
+        const e = this.world.entities.get(a.entity);
+        return !!e && !e.hidden && e.health.current > 0 && inDoorway(d.way, e.transform);
+      });
+      if (inside) {
+        d.inDoorwayFrames++;
+        if (open < 0.95) {
+          d.closedFrames++;
+          d.firstClosedFrame ??= this.frame;
         }
       }
     }
-    // Sim-vs-drawn for everything in the world, not only lab actors (pooled or reanimated infected included).
+  }
+  /** Sim-vs-drawn for everything in the world, not only lab actors (pooled or reanimated infected included). */
+  private sampleVisibility(figures: Map<number, CrowdFigure>, sim: Record<string, number>, drawn: Record<string, number>): void {
     const all: Record<string, number> = {};
     for (const e of this.world.entities.iterate())
       if (!e.hidden && e.health.current > 0 && (e.infected || e.civilian || e.companion || e.vehicle || e.traffic)) {
@@ -3068,6 +3003,166 @@ export class SceneLab {
         drawnAll[k] = (drawnAll[k] ?? 0) + 1;
       }
     this.visible = { frame: this.frame, sim: { ...all, ...sim, actors: this.actors.size }, drawn: { ...drawnAll, ...drawn } };
+  }
+  /** The actor's drawn pose this frame: feet, joints, facing, LOD, visibility and clip, by kind. */
+  private actorPose(actor: LabActor, e: EntitySnapshot | undefined, frame: SampleFrame): ActorPose {
+    const pose: ActorPose = { feet: [], joints: null, forward: [1, 0, 0], lod: 'lod0', visible: false };
+    if (actor.kind === 'courier') this.courierPose(actor, frame, pose);
+    else if (actor.kind === 'corgi' || (actor.kind === 'animal' && !!e?.civilian?.pet)) this.petPose(actor, e, frame, pose);
+    else this.figurePose(actor, e, frame, pose);
+    return pose;
+  }
+  /** The courier's soles and joints from the character view, and her body/torso capsules for contact checks. */
+  private courierPose(actor: LabActor, frame: SampleFrame, pose: ActorPose): void {
+    const { probes } = frame;
+    const c = probes.character;
+    pose.visible = !!c?.visible;
+    const node = (name: Parameters<NonNullable<typeof c>['node']>[0]) => c?.node(name);
+    const footL = node('footL'),
+      footR = node('footR');
+    if (c && footL && footR) {
+      c.updateMatrixWorld(true);
+      actor.sole ??= (footL.getWorldPosition(this.point).y - c.position.y) / footL.getWorldScale(new Vector3()).y;
+      pose.feet = [footL, footR].map(f => {
+        const heel = f.localToWorld(new Vector3(-0.05, -actor.sole!, 0)).toArray(),
+          toe = f.localToWorld(new Vector3(0.085, -actor.sole!, 0)).toArray();
+        return { heel, toe, yaw: footYaw(heel, toe) };
+      });
+      pose.joints = Object.fromEntries(
+        (
+          [
+            'hip',
+            'head',
+            'armL',
+            'armR',
+            'foreArmL',
+            'foreArmR',
+            'handL',
+            'handR',
+            'legL',
+            'legR',
+            'shinL',
+            'shinR',
+            'footL',
+            'footR',
+          ] as const
+        ).map(n => [n, node(n)!.getWorldPosition(this.point).toArray()]),
+      );
+      pose.forward = [Math.cos(c.getState().yaw), 0, -Math.sin(c.getState().yaw)];
+      pose.clipName = c.getState().clip;
+      if (pose.visible && !(pose.clipName && unplantedClips.test(pose.clipName)))
+        frame.courierBody = this.bones(
+          pose.joints,
+          pose.joints.armL.map((v, i) => (v + pose.joints!.armR[i]) / 2),
+        );
+      if (frame.courierBody)
+        frame.courierTorso = frame.courierBody
+          .filter(b => b.name === 'spine' || b.name === 'neck')
+          .map(b => ({
+            ...b,
+            a: b.a.map((v, i) => v - pose.forward[i] * 0.08) as Vec3,
+            b: b.b.map((v, i) => v - pose.forward[i] * 0.08) as Vec3,
+            radius: b.name === 'spine' ? 0.18 : b.radius,
+          }));
+    }
+  }
+  /** The corgi's (or a pet's) paws and body capsules, limb gaps, tongue state and run lag behind the courier. */
+  private petPose(actor: LabActor, e: EntitySnapshot | undefined, frame: SampleFrame, pose: ActorPose): void {
+    const { probes } = frame;
+    const root = probes.npcs?.heroRoot(actor.entity);
+    pose.visible = !!root?.visible;
+    pose.label = probes.npcs?.heroClip(actor.entity);
+    if (root) {
+      root.updateMatrixWorld(true);
+      pose.feet = ['legFL', 'legFR', 'legBL', 'legBR'].flatMap(n => {
+        const leg = root.getObjectByName(n);
+        if (!leg) return [];
+        const paw = this.paw(leg);
+        pose.soleLowestY = Math.min(pose.soleLowestY ?? Infinity, this.pawSole(leg));
+        return [{ heel: paw, toe: paw, yaw: 0 }];
+      });
+      // The loaded corgi's trunk and head capsules, including the muzzle; compare with the courier's legs too.
+      const body = root.getObjectByName('body'),
+        head = root.getObjectByName('head');
+      if (pose.visible && body && head) {
+        const at = (node: Object3D, x: number, y = 0) => node.localToWorld(new Vector3(x, y, 0)).toArray() as Vec3;
+        frame.dogBodies.push([
+          { name: 'body', a: at(body, -0.3), b: at(body, 0.25), radius: 0.25 },
+          { name: 'head', a: at(head, 0.1, 0.06), b: at(head, 0.3, -0.01), radius: 0.24 },
+        ]);
+      }
+      const limbGap = pose.visible ? (probes.npcs?.heroLimbGap(actor.entity) ?? null) : null;
+      if (limbGap !== null) {
+        const l = this.animalLimbs;
+        l.samples++;
+        if (limbGap > l.gapMaxCm) Object.assign(l, { gapMaxCm: +limbGap.toFixed(2), frame: this.frame, actor: actor.id });
+      }
+      const tongue = actor.kind === 'corgi' ? (probes.npcs?.heroTongue(actor.entity) ?? null) : null;
+      if (tongue !== null && e && pose.visible) {
+        // PO 10-19 tongue: retracted after 1.5 s of rest (once the after-run pant is over), out after 0.5 s of walking or running.
+        const t = this.corgiTongue,
+          dogSpeed = e.motion?.speed ?? 0;
+        if (dogSpeed > 2.5) t.lastRun = this.frame;
+        t.rest = dogSpeed < 0.2 ? t.rest + 1 : 0;
+        t.moving = dogSpeed > 1 ? t.moving + 1 : 0;
+        if (t.rest >= 90 && this.frame - t.lastRun > 330) {
+          t.idleSamples++;
+          if (tongue > 0.3) {
+            t.idleOutFrames++;
+            if (t.firstIdleOut < 0) t.firstIdleOut = this.frame;
+          }
+        }
+        if (t.moving >= 30) {
+          t.movingSamples++;
+          if (tongue < 0.3) {
+            t.movingInFrames++;
+            if (t.firstMovingIn < 0) t.firstMovingIn = this.frame;
+          }
+        }
+      }
+      const player = this.world.entities.get(1),
+        v = player?.survivor?.velocity,
+        speed = Math.hypot(v?.x ?? 0, v?.z ?? 0);
+      if (actor.kind === 'corgi' && e && player && speed > 2.5) {
+        const lag = Math.max(0, ((player.transform.x - e.transform.x) * v!.x + (player.transform.z - e.transform.z) * v!.z) / speed);
+        this.companion.runningSamples++;
+        if (lag > this.companion.runLagMaxM) {
+          this.companion.runLagMaxM = lag;
+          this.companion.runLagFrame = this.frame;
+        }
+      }
+    }
+  }
+  /** A crowd figure's drawn state, soles and joints (crows: every flock member's feet). */
+  private figurePose(actor: LabActor, e: EntitySnapshot | undefined, frame: SampleFrame, pose: ActorPose): void {
+    const { figures, submittedFigures } = frame;
+    const f = figures.get(actor.entity);
+    if (f) {
+      pose.visible = f.drawn;
+      pose.lod = f.lod ?? 'lod1';
+      pose.clipName = f.clip;
+      pose.joints = f.joints ?? null;
+      pose.forward = f.forward ?? pose.forward;
+      if (f.soles && f.soles.length >= 4)
+        pose.feet = Array.from({ length: f.soles.length / 2 }, (_, i) => [f.soles![i * 2], f.soles![i * 2 + 1]]).map(([heel, toe]) => ({
+          heel,
+          toe,
+          yaw: footYaw(heel, toe),
+        }));
+      if (e?.archetype === 'infected.crow')
+        pose.feet = submittedFigures
+          .filter(member => member.id === actor.entity)
+          .flatMap(member => {
+            const soles = member.soles;
+            return soles?.length
+              ? Array.from({ length: soles.length / 2 }, (_, i) => ({
+                  heel: soles[i * 2],
+                  toe: soles[i * 2 + 1],
+                  yaw: footYaw(soles[i * 2], soles[i * 2 + 1]),
+                }))
+              : member.feet.map(point => ({ heel: point, toe: point, yaw: 0 }));
+          });
+    }
   }
   /** Height of the ground the district actually draws under (x, z): a ray against its static meshes (baked layout GLB roads,
    * paving, lawns, the Scene Lab slab and the backdrop). Instanced props, foliage and grass blades are not ground. */
