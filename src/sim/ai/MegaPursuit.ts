@@ -138,12 +138,7 @@ export class MegaPursuit {
     const own = !!world.chunks || ai.nav.width * ai.nav.depth <= megaAlpha.ownGridMaxCells;
     this.localGrid = own ? ai.nav.withClearance(megaAlpha.radius) : ai.nav;
     this.radius = own ? megaAlpha.radius : ai.nav.clearance;
-    if (own)
-      this.stops.push(
-        world.events.on('world.blocker.changed', ev => {
-          if (ev.type === 'world.blocker.changed') this.grid.setBlocker(ev.id, ev.wall, ev.blocked);
-        }),
-      );
+    if (own) this.stops.push(ai.grids.attach(() => this.grid));
     this.resident =
       options.resident ??
       ((x, z) => (world.chunks ? world.chunks.resident(x, z) : ai.nav.cell(x, z) >= 0 && (!ai.nav.mask || ai.nav.mask(x, z))));
@@ -169,7 +164,7 @@ export class MegaPursuit {
       coarseM: 0,
     };
     // Its slot is held from install, so the one introduction can never fail on a full cap.
-    ai.director.reserved++;
+    ai.population.reserve('mega-pursuit', 1);
     this.reservation = true;
     this.stops.push(world.events.on('sim.tick', () => this.tick(), TickSlot.megaPursuit));
     this.stops.push(
@@ -238,7 +233,7 @@ export class MegaPursuit {
       return 0;
     }
     if (this.reservation) {
-      ai.director.reserved = Math.max(0, ai.director.reserved - 1);
+      ai.population.release('mega-pursuit');
       this.reservation = false;
     }
     const placedResident = this.resident(place.x, place.z);
@@ -281,7 +276,7 @@ export class MegaPursuit {
       // Removed without dying (a checkpoint captured before this pursuit was installed restored the world without it): it comes back.
       Object.assign(s, { id: 0, mode: 'dormant', introduceTick: tick, route: [], passed: null, breach: null });
       if (!this.reservation) {
-        this.world.infected!.director.reserved++;
+        this.world.infected!.population.reserve('mega-pursuit', 1);
         this.reservation = true;
       }
       return;
@@ -1140,11 +1135,11 @@ export class MegaPursuit {
     s.tick = this.world.tick;
     // The cap reservation follows the restored phase: held while dormant, released once introduced.
     if (!s.id && !this.reservation) {
-      ai.director.reserved++;
+      ai.population.reserve('mega-pursuit', 1);
       this.reservation = true;
     }
     if (s.id && this.reservation) {
-      ai.director.reserved = Math.max(0, ai.director.reserved - 1);
+      ai.population.release('mega-pursuit');
       this.reservation = false;
     }
     this.state = s;
@@ -1172,7 +1167,7 @@ export class MegaPursuit {
     this.stops.forEach(stop => stop());
     this.stops.length = 0;
     if (this.reservation && this.world.infected) {
-      this.world.infected.director.reserved = Math.max(0, this.world.infected.director.reserved - 1);
+      this.world.infected.population.release('mega-pursuit');
       this.reservation = false;
     }
   }

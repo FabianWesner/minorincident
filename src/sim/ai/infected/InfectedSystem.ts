@@ -22,7 +22,9 @@ import type { LevelSimHooks } from '../../missions/level';
 import { AlphaSupportMoves } from '../AlphaSupportMoves';
 import { PropThrows } from '../PropThrows';
 import { SpawnDirector } from '../SpawnDirector';
+import { PopulationBudget } from '../../population/PopulationBudget';
 import { NavGrid } from '../NavGrid';
+import { NavSet } from '../../world/NavSet';
 import type { InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
 import { alert, partyMember } from './awareness';
@@ -43,21 +45,17 @@ export class InfectedSystem {
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';
-  /** District routing over the infected grid (rebuilt when admission walls change). */
-  navigation: DistrictNavigation;
+  /** Every pathfinding grid of the world and the one blocker fan-out (src/sim/world/NavSet.ts). */
+  readonly grids: NavSet;
   readonly props: PropThrows;
   readonly alphaSupport: AlphaSupportMoves;
   readonly director: SpawnDirector;
+  /** The population cap arithmetic: living count, named reservations, turn slots, room (src/sim/population). */
+  readonly population: PopulationBudget;
   /** Vision and hearing model of every infected (../Perception.ts). */
   readonly hearing: Perception;
   /** The archetype brain's random stream (the human brain draws from `humanRng`). */
   readonly rng: Rng;
-  /** Base walk grid (humans and the infected unless an admission grid exists). */
-  nav: NavGrid;
-  /** Infected-only grid at the infected body clearance (and with crowd-only walls). */
-  admissionNav?: NavGrid;
-  /** L4 only: the walk grid baked for wide bodies (brute, butcher); the admission grid offers alleys they cannot enter. */
-  wideNav?: NavGrid;
   /** Admitted infected in brain order, and the prewarmed records waiting for a spawn. */
   readonly active: EntitySnapshot[] = [];
   readonly pool: EntitySnapshot[] = [];
@@ -97,26 +95,27 @@ export class InfectedSystem {
     installAgentMotion(world);
     validateInfected();
     this.rng = new Rng(world.seed, 'infected');
-    this.nav = new NavGrid(
+    const nav = new NavGrid(
       definition.ground,
       definition.walls ?? [],
       definition.navigationClearance ?? 0.65,
       definition.ground.center,
       mask,
     );
-    this.navigation = new DistrictNavigation(definition, this.infectedNav);
+    this.grids = new NavSet(nav, new DistrictNavigation(definition, nav));
     const rules = this.rules;
     if (rules.infectedOnlyWalls) this.excludeInfected(rules.infectedOnlyWalls);
     if (rules.concealedPathCost !== null) this.concealedPathCost(rules.concealedPathCost);
+    this.population = new PopulationBudget(this);
     this.director = new SpawnDirector(this);
-    if (rules.strictDirector) this.director.strict = true;
+    if (rules.strictDirector) this.population.strict = true;
     this.props = new PropThrows(world);
     this.alphaSupport = new AlphaSupportMoves(this);
     for (let i = 0; i < 350; i++) {
       this.pool.push(pooledInfected());
       this.counters.allocated++;
     }
-    this.applyWorldBlockers();
+    this.grids.applyWorldBlockers(world);
     this.subscribeWorldEvents();
     if (/^L(?:[1-9]|10)$/.test(world.scenario ?? '') || world.districts?.districts.some(d => isOutbreakDistrict(d.id)))
       configureHumanBrain(this);
@@ -137,28 +136,10 @@ export class InfectedSystem {
     this.nav.movementCost = cost;
     for (const district of this.navigation.districts) district.grid.movementCost = cost;
   }
-  private applyWorldBlockers(): void {
-    for (const [id, wall] of this.world.props?.navWalls ?? []) {
-      this.nav.setBlocker(id, wall, true);
-      this.admissionNav?.setBlocker(id, wall, true);
-      this.wideNav?.setBlocker(id, wall, true);
-      for (const d of this.navigation.districts) d.grid.setBlocker(id, wall, true);
-    }
-    for (const wall of this.world.interactables?.walls ?? [])
-      if (wall.entityId !== undefined) {
-        this.nav.setBlocker(wall.entityId, wall, true);
-        this.admissionNav?.setBlocker(wall.entityId, wall, true);
-        this.wideNav?.setBlocker(wall.entityId, wall, true);
-        for (const d of this.navigation.districts) d.grid.setBlocker(wall.entityId, wall, true);
-      }
-  }
   private subscribeWorldEvents(): void {
     this.world.events.on('world.blocker.changed', event => {
       if (event.type !== 'world.blocker.changed') return;
-      this.nav.setBlocker(event.id, event.wall, event.blocked);
-      this.admissionNav?.setBlocker(event.id, event.wall, event.blocked);
-      this.wideNav?.setBlocker(event.id, event.wall, event.blocked);
-      for (const district of this.navigation.districts) district.grid.setBlocker(event.id, event.wall, event.blocked);
+      this.grids.setBlocker(event.id, event.wall, event.blocked);
       for (const entity of this.active) {
         entity.infected!.goal = -1;
         entity.infected!.path.length = 0;
@@ -221,31 +202,44 @@ export class InfectedSystem {
     if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabHits >= 2) releasePin(this, target);
   }
 
-  // ---- Nav grids
+  // ---- Nav grids (views onto `grids`)
+  /** Base walk grid (humans and the infected unless an admission grid exists). */
+  get nav(): NavGrid {
+    return this.grids.base;
+  }
+  set nav(grid: NavGrid) {
+    this.grids.base = grid;
+  }
+  /** Infected-only grid at the infected body clearance (and with crowd-only walls). */
+  get admissionNav(): NavGrid | undefined {
+    return this.grids.admission;
+  }
+  /** The walk grid baked for wide bodies (brute, butcher) where the level asks for one. */
+  get wideNav(): NavGrid | undefined {
+    return this.grids.wide;
+  }
+  /** District routing over the infected grid (rebuilt when admission walls change). */
+  get navigation(): DistrictNavigation {
+    return this.grids.navigation;
+  }
+  set navigation(navigation: DistrictNavigation) {
+    this.grids.navigation = navigation;
+  }
   /** Infected steering, separation and impulses share this collision registry. Humans retain `nav`. */
   get infectedNav(): NavGrid {
-    return this.admissionNav ?? this.nav;
+    return this.grids.infected;
   }
   /** L6 may seal crowd-only service-lane edges for infected while keeping the escort grid open. */
   setInfectedWalls(walls: readonly NonNullable<ScenarioDefinition['walls']>[number][]): void {
     const nav = this.nav;
-    this.admissionNav = new NavGrid(nav.ground, walls, nav.clearance, nav.center, nav.mask, nav.cellSize);
-    this.admissionNav.movementCost = nav.movementCost;
-    this.navigation = new DistrictNavigation({ ...this.definition, walls: [...walls] }, this.admissionNav);
-    for (const [id, wall] of this.world.props?.navWalls ?? []) {
-      this.admissionNav.setBlocker(id, wall, true);
-      for (const district of this.navigation.districts) district.grid.setBlocker(id, wall, true);
-    }
-    for (const wall of this.world.interactables?.walls ?? [])
-      if (wall.entityId !== undefined) {
-        this.admissionNav.setBlocker(wall.entityId, wall, true);
-        for (const district of this.navigation.districts) district.grid.setBlocker(wall.entityId, wall, true);
-      }
+    const admission = (this.grids.admission = new NavGrid(nav.ground, walls, nav.clearance, nav.center, nav.mask, nav.cellSize));
+    admission.movementCost = nav.movementCost;
+    this.navigation = new DistrictNavigation({ ...this.definition, walls: [...walls] }, admission);
+    this.grids.applyWorldBlockers(this.world, 'infected');
   }
   /** A closable L6 hatch changes infected routing/collision but leaves the friendly escort floor connected. */
   setInfectedBlocker(id: number, wall: NonNullable<ScenarioDefinition['walls']>[number], blocked: boolean): void {
-    this.infectedNav.setBlocker(id, wall, blocked);
-    for (const district of this.navigation.districts) district.grid.setBlocker(id, wall, blocked);
+    this.grids.setBlocker(id, wall, blocked, 'infected');
     for (const entity of this.active) {
       entity.infected!.goal = -1;
       entity.infected!.path.length = 0;
@@ -256,11 +250,11 @@ export class InfectedSystem {
   excludeInfected(walls: readonly import('../../combat/HitQuery').CoverWall[]): void {
     const n = this.nav,
       rules = this.rules;
-    this.admissionNav = n.withClearance(rules.admissionClearanceM ?? n.clearance);
-    for (const [i, wall] of walls.entries()) this.admissionNav.setBlocker(910_300 + i, wall, true);
+    const admission = (this.grids.admission = n.withClearance(rules.admissionClearanceM ?? n.clearance));
+    for (const [i, wall] of walls.entries()) admission.setBlocker(910_300 + i, wall, true);
     if (rules.wideClearanceM !== null) {
-      this.wideNav = n.withClearance(rules.wideClearanceM);
-      for (const [i, wall] of walls.entries()) this.wideNav.setBlocker(910_300 + i, wall, true);
+      const wide = (this.grids.wide = n.withClearance(rules.wideClearanceM));
+      for (const [i, wall] of walls.entries()) wide.setBlocker(910_300 + i, wall, true);
     }
     this.navigation = new DistrictNavigation(
       {
@@ -270,7 +264,7 @@ export class InfectedSystem {
         walls: [...n.walls, ...walls],
         navigation: this.navigation.districts.map(d => d.definition),
       },
-      this.admissionNav,
+      admission,
     );
   }
 
@@ -472,8 +466,8 @@ export class InfectedSystem {
         })),
       rng: this.rng.snapshot(),
       pool: { ...this.counters, available: this.pool.length },
-      cap: this.director.cap,
-      count: this.director.count,
+      cap: this.population.cap,
+      count: this.population.living,
       queued: this.director.queue.map(q => ({
         archetype: q.archetype,
         position: q.position,

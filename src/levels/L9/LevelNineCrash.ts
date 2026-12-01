@@ -3,6 +3,7 @@ import { stopEngine } from '../../sim/vehicles/ConvoySound';
 import { survivor } from '../../data/survivor';
 import type { Transform } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
+import { deriveStoryLock, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { emptyEncounters, updateEncounters, type L9EncounterState } from './LevelNineEncounters';
 import { LevelNineDriving, type L9DrivingState } from './LevelNineDriving';
 import { l9Course } from './data';
@@ -164,8 +165,14 @@ export class LevelNineCrash {
     this.mission.state.subtitle = { id: 'L9.briefing', text, until: this.w.tick + 360 };
     this.w.events.emit({ type: 'dialogue.line', tick: this.w.tick, id: 'L9.briefing', text });
   }
+  /** Past the crash approach the ending holds the courier's input (until it is done). The approach and fall themselves run
+   * unlocked live but count as locked when a checkpoint restores into them (the ride is scripted either way). */
+  worldFlags(): LevelWorldFlags {
+    const phase = this.state.phase;
+    return { storyLock: phase !== 'driving' && phase !== 'done' };
+  }
   private lock(): void {
-    this.w.storyLock = { scripted: null, skip: false };
+    deriveStoryLock(this.w);
     this.w.clearInput();
     const p = this.w.entities.get(1)!;
     p.health.current = Math.max(1, p.health.current);
@@ -219,14 +226,15 @@ export class LevelNineCrash {
       w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.crash-approach', actorId: s.carId });
     }
     if (s.phase !== 'approach') this.collapseCull();
-    if (s.phase === 'rise' || s.phase === 'mega-exit' || s.phase === 'mega-roar' || s.phase === 'mega-leap') this.lock();
-    else if (s.phase === 'dazed' || s.phase === 'impact') {
-      w.storyLock = { scripted: null, skip: false };
-      w.clearInput();
-      const p = w.entities.get(1)!;
-      p.health.current = Math.max(1, p.health.current);
-      p.survivor!.invulnerableUntil = w.tick + 120;
-    }
+    if (
+      s.phase === 'rise' ||
+      s.phase === 'mega-exit' ||
+      s.phase === 'mega-roar' ||
+      s.phase === 'mega-leap' ||
+      s.phase === 'dazed' ||
+      s.phase === 'impact'
+    )
+      this.lock();
     const def = w.vehicles!.cars.get(s.carId)!.physics.def,
       height = def.suspension + def.wheelRadius + 0.15;
     const approachTicks = s.approachTicks ?? 180,
@@ -468,7 +476,7 @@ export class LevelNineCrash {
       if (f >= 1) {
         s.phase = 'done';
         s.finished = true;
-        w.storyLock = null;
+        deriveStoryLock(w);
         w.clearInput();
         this.mission.setState('crash-finished', true);
         w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.ending-finished' });
@@ -596,15 +604,13 @@ export class LevelNineCrash {
       car = this.w.entities.get(s.carId)!;
     if (s.driving) this.driving.rebuild();
     if (s.phase === 'driving') {
-      this.w.storyLock = null;
       this.w.vehicles!.setFloorPolicy(s.carId);
       this.driving.poseHatch();
       return;
     }
     const yaw = car.transform.yaw;
     this.w.vehicles!.scriptPose(s.carId, car.transform, 0, { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
-    if (s.phase === 'done') this.w.storyLock = null;
-    else this.lock();
+    if (s.phase !== 'done') this.lock();
   }
 }
 

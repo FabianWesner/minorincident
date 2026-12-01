@@ -31,7 +31,7 @@ export async function l3PressureProbe(tier: Tier) {
         }) });
       for (const q of state.pending) if (q.kind === 'pressure' && q.id && !admitted.has(q)) {
         admitted.add(q); admissions.push({ tick: world.tick, phase, batchTick: batchOwners.get(q) ?? null, id: q.id, x: q.x!, z: q.z!, seen: !!q.seen,
-          behindLineM: state.furthest - q.x!, pending: state.pending.filter(p => p.kind === 'pressure' && !p.id).length, live: world.infected!.director.count });
+          behindLineM: state.furthest - q.x!, pending: state.pending.filter(p => p.kind === 'pressure' && !p.id).length, live: world.infected!.population.living });
       }
     };
     for (let i = 0; i < 60; i++) { tick({ ...emptyInput(), move: { x: -1, z: 0 } }); observe(); }

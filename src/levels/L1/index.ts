@@ -40,6 +40,9 @@ export class L1Controller implements LevelController {
   result() {
     return this.level.result();
   }
+  worldFlags() {
+    return this.level.worldFlags();
+  }
   /** E19 PO 10-07: a death in L1 keeps the live world. */
   keepsWorldOnDeath(): boolean {
     return true;

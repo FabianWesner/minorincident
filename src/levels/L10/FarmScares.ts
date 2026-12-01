@@ -86,7 +86,7 @@ export function updateFarmScares(world: SimWorld, ledger: FarmScareState): void 
         ? { x: ai.nav.x(cell), z: ai.nav.z(cell) }
         : null;
     if (!at) continue;
-    const available = ai.pool.length > 0 && ai.director.count < ai.director.cap - ai.director.reserved - ai.director.pendingTurns;
+    const available = ai.pool.length > 0 && ai.population.room() > 0;
     const corn = site.id.startsWith('corn-'),
       safe = corn || ai.director.safe('infected.sprinter', at);
     if (!entry) {

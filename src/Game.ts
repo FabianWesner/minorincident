@@ -984,7 +984,7 @@ export class Game {
       infected: this.world.infected
         ? {
             count: this.world.infected.active.length,
-            liveCount: this.world.infected.director.count,
+            liveCount: this.world.infected.population.living,
             firstLiveId: this.world.infected.active.find(e => e.health.current > 0)?.id ?? null,
             available: this.world.infected.pool.length,
           }

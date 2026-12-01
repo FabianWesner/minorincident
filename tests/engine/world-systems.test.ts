@@ -4,7 +4,7 @@ import { afterEach, expect, test } from 'vitest';
 import { blastDamage, explosionDef } from '../../src/data/explosions';
 import { destructionDamage, destructionMaterial } from '../../src/data/destruction';
 import type { Pickup } from '../../src/sim/interact/Pickups';
-import { NavGrid } from '../../src/sim/world/NavGrid';
+import { WalkGrid } from '../../src/sim/world/WalkGrid';
 import type { GameEvent } from '../../src/sim/world/types';
 import { BoxGeometry, Group, Mesh, MeshBasicNodeMaterial } from 'three/webgpu';
 import { DestructionView } from '../../src/render/DestructionView';
@@ -70,7 +70,7 @@ test('interaction: rings fill and decay, complete once, nearest instant wins in 
 
 test('doors: locked hint, key requirement, open/close updates navigation and colliders in the same tick', async () => {
   const w = await world(),
-    nav = new NavGrid([-3, -1], [4, 2]);
+    nav = new WalkGrid([-3, -1], [4, 2]);
   nav.cells.fill(1);
   w.interactables!.nav = nav;
   const id = w.interactables!.spawn('door', { x: 1, z: 0 }, { key: 'key.house', halfX: 0.4, halfZ: 2 });

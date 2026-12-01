@@ -597,7 +597,7 @@ export class SimWorld implements Lifecycle {
       },
       this.chunks ? (x, z) => this.chunks!.resident(x, z) : null,
     );
-    this.infected.director.levelCap = 15;
+    this.infected.population.levelCap = 15;
     this.events.on('sim.tick', () => this.infected!.update(), SimPhase.ai);
   }
   /** Mission script integration: rebuild decay collision/nav once on a tier change. */

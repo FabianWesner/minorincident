@@ -9,7 +9,8 @@ import type { EntitySnapshot } from '../../world/types';
 import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import type { InfectedSystem } from './InfectedSystem';
 
-export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'world'> & SpecialLifecycleContext;
+export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'population' | 'world'> &
+  SpecialLifecycleContext;
 
 export function place(sys: BodiesContext, e: EntitySnapshot): void {
   sys.world.spatial.set(e.id, e.transform.x, e.transform.z);
@@ -59,7 +60,7 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
     tick = sys.world.tick,
     getUp = ticks(infectedRecovery.getUpS);
   // L4 low (downed excluded from the living cap): a get-up is an admission and waits for a free living slot.
-  if (sys.director.downedExcluded && !sys.director.recoveryRoom()) {
+  if (sys.population.downedExcluded && !sys.population.recoveryRoom()) {
     b.recoverAt = tick + 30;
     return;
   }
@@ -75,7 +76,7 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
   b.targetId = 0;
   b.heardTargetId = 0;
   // The risen body now holds a living slot: shrink the elastic low-tier reservations to keep the caps.
-  if (sys.director.downedExcluded) sys.director.clampReserved();
+  if (sys.population.downedExcluded) sys.population.clampReserved();
   c.attacking = false;
   c.statuses.length = 0;
   c.staggerUntil = tick + getUp;

@@ -31,6 +31,7 @@ import { completeCampaignLevel, recordL8Transport } from '../../src/sim/progress
 import { commitCrossingHandover } from '../../src/levels/L9/crossingHandover';
 import { decodeSave, encodeSave, migrate, SaveStore, validateSave } from '../../src/sim/progression/Save';
 import { migrateCureResume } from '../../src/levels/L10/cureSave';
+import { l1Of } from '../../src/levels/L1/access';
 import { debugFlagEnabled } from '../../src/ui/debugFlag';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { cureHangarWeapons, levelTenMission } from '../../src/levels/L10/mission';
@@ -610,6 +611,27 @@ async function checkCheckpointRacks() {
     l10.dispose();
   }
 }
+
+test('L1 cold resume in the middle of a story beat keeps the derived story lock', async () => {
+  const l1 = await loadLevel('L1', 1, undefined, 0, { quality: 'low' });
+  try {
+    l1Of(l1.missions)!.story.start('garage', 1);
+    expect(l1.storyLock, 'a running beat holds the input').not.toBeNull();
+    l1.missions!.checkpoint(l1.missions!.def.checkpoints[0]);
+    const l1Resume = l1.missions!.saveResume(),
+      l1Fresh = await loadLevel('L1', 1, undefined, 0, { quality: 'low' });
+    try {
+      expect(l1Fresh.storyLock, 'a fresh L1 load has no beat').toBeNull();
+      l1Fresh.missions!.loadResume(l1Resume);
+      expect(l1Fresh.missions!.state.l1!.beat?.id).toBe('garage');
+      expect(l1Fresh.storyLock, 'L1 cold resume mid-beat keeps the story lock').not.toBeNull();
+    } finally {
+      l1Fresh.dispose();
+    }
+  } finally {
+    l1.dispose();
+  }
+});
 
 test('selection fallback: lost or empty weapons fall back to the best usable owned weapon, never an empty finite gun', () => {
   const oldLure = preset('L3-default');

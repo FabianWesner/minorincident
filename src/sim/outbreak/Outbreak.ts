@@ -26,9 +26,6 @@ const cowerThreatM = 15;
 const phaseS = { stagger: 0.5, eyes: 0.7, rise: 0.6 } as const;
 /** PO 11-29: longest wait (s) of a turned body for a free infected slot before it stays dead. */
 export const holdS = 30;
-/** A transformation that still owns its future director slot. A body waiting at the cap (holdUntil) does not:
- * announced/authored arrivals outrank it, and it rises only into a slot nobody else is owed. */
-export const ownsTurnSlot = (e: EntitySnapshot): boolean => !!e.infection && !e.infected && e.infection.holdUntil === undefined;
 /** Skin blend toward ash-green at the end of the collapse (section 5.7: 0 to 40 %). */
 const skinBlend = 0.4;
 const mobile = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
@@ -101,7 +98,7 @@ export class Outbreak {
     this.rng = new Rng(world.seed, 'outbreak');
     this.humans = new HumanTargets(world);
     const ai = world.infected!;
-    ai.director.levelCap = campaignTuning.director.capHigh;
+    ai.population.levelCap = campaignTuning.director.capHigh;
     ai.director.tier = options.tier ?? 'high';
     this.refuges = options.refuges.map(r => ({ id: r.id, ...this.snap(r) }));
     const hear = (event: { type: string; position?: Vec2; anchor?: string }) => {
@@ -1037,94 +1034,6 @@ export class Outbreak {
     } else if (target) this.face(e, target, 0.2);
     if (!this.aiBites() && this.world.tick % 2 === e.id % 2) this.contact(e);
   }
-  /** PO 2026-11-29 ("attacked -> they become zombies themselves"): a body may rise when the director has a free slot.
-   * Announced/authored arrivals keep their `reserved` slots (L2 route crowd, L4 cohorts, L6 breaches, L1 garage house);
-   * a turn waits behind them (transform). L1's house reservation only binds once the house is picked, and L2's two
-   * firefighters may use every slot during the rescue window, as before. */
-  private riseSlot(victim: EntitySnapshot, check = false): boolean {
-    const ai = this.world.infected!;
-    const reserved = this.world.hooks.infected?.turnReserve?.(this.world, victim, ai.director.reserved) ?? ai.director.reserved;
-    if (!ai.pool.length) return false;
-    // Other transformations already own their future slot (living + reserved + pending turns stay within the cap, L4-04).
-    let count = ai.director.count;
-    for (const e of this.world.entities.iterate()) if (e !== victim && ownsTurnSlot(e)) count++;
-    const limit = ai.director.cap - reserved;
-    if (count < limit) return true;
-    if (check) return false;
-    if (count - 1 < limit && this.yieldDownedSlot()) return true;
-    // L1 streets: swap with an idle street infected far off-screen (the count stays where it is).
-    return count <= limit && this.retireForTurn();
-  }
-  /** Strict levels keep a slot for every downed infected until it gets up, so a full cap rarely frees one. A turned
-   * human outranks that get-up: the ordinary downed body that would get up last stays down for good (corpses persist),
-   * and its slot goes to the rising human. The living count and the cap are unchanged. */
-  private yieldDownedSlot(): boolean {
-    // A level may keep its recovering horde (plaza population); its turns wait for genuinely free slots.
-    const ai = this.world.infected!;
-    if (!ai.director.strict || ai.director.downedExcluded || this.world.rules.outbreak.keepsDownedHorde) return false;
-    let pick: EntitySnapshot | undefined;
-    for (const a of ai.active) {
-      const b = a.infected;
-      if (
-        !b ||
-        a.health.current > 0 ||
-        b.recoverAt < 0 ||
-        b.arenaBoss ||
-        b.pursuit ||
-        b.scripted ||
-        a.emerging ||
-        a.archetype === 'infected.alpha'
-      )
-        continue;
-      if (!pick || b.recoverAt > pick.infected!.recoverAt) pick = a;
-    }
-    if (!pick) return false;
-    pick.infected!.recoverAt = -1;
-    return true;
-  }
-  /** A free slot for an authored arrival at a full cap: a downed body stays down, else (L1) an idle off-screen street infected retires. */
-  makeRoom(): boolean {
-    return this.yieldDownedSlot() || this.retireForTurn();
-  }
-  private retireForTurn(): boolean {
-    const ai = this.world.infected!;
-    let pick: EntitySnapshot | undefined;
-    // L1 streets: a street infected far off-screen and not hunting anyone gives way to the human turning in view (L4/L6 retire their
-    // distant fillers for authored cohorts the same way). The living count and the cap stay unchanged.
-    if (!this.world.rules.outbreak.retiresFarInfected) return false;
-    const player = this.world.entities.get(1)?.transform;
-    if (!player) return false;
-    let far = 0;
-    for (const a of ai.active) {
-      const b = a.infected,
-        d = player ? Math.hypot(a.transform.x - player.x, a.transform.z - player.z) : 0;
-      if (
-        !b ||
-        a.health.current <= 0 ||
-        a.hidden ||
-        a.emerging ||
-        a.corpse ||
-        a.pendingAdmission ||
-        b.scripted ||
-        b.arenaBoss ||
-        b.pursuit ||
-        b.specialAttack ||
-        a.combat?.attacking ||
-        a.archetype === 'infected.alpha' ||
-        ['chase', 'attack', 'bite', 'grab'].includes(b.state) ||
-        ['chase', 'bite'].includes(b.human?.mode ?? '') ||
-        d <= 30 ||
-        d <= far ||
-        !ai.director.offscreen(a.transform, a.transform.y - 0.7)
-      )
-        continue;
-      far = d;
-      pick = a;
-    }
-    if (!pick) return false;
-    ai.release(pick);
-    return true;
-  }
   private bite(e: EntitySnapshot, attacker: EntitySnapshot): void {
     if (!combatHeightReachable(attacker, e)) {
       this.rescued(e);
@@ -1219,7 +1128,7 @@ export class Outbreak {
     if (c.state !== 'bitten') this.state(e, 'bitten', ticks(phaseS.stagger));
     else c.until = tick + ticks(phaseS.stagger);
     // No room at the bite: the body turns but waits for a slot without owning one (authored arrivals stay ahead).
-    if (!this.riseSlot(e, true)) e.infection.holdUntil = e.infection.endsTick + ticks(holdS);
+    if (!this.world.infected!.population.riseRoom(e, true)) e.infection.holdUntil = e.infection.endsTick + ticks(holdS);
     this.world.events.emit({ type: 'outbreak.infection', tick, entityId: e.id, phase: 'stagger', progress: 0 });
     // Once the flamingo fight is active, a remaining authored bird turns in
     // place without a collapse/rise that reads like a killed bird returning.
@@ -1240,7 +1149,7 @@ export class Outbreak {
     if (tick >= inf.endsTick - ticks(phaseS.rise) && inf.phase !== 'rise' && inf.phase !== 'infected') {
       const waiting = inf.holdUntil !== undefined;
       if (waiting && (tick + e.id) % 60 !== 0) held = true;
-      else if (!this.riseSlot(e)) {
+      else if (!this.world.infected!.population.riseRoom(e)) {
         held = true;
         inf.holdUntil ??= tick + ticks(holdS);
       } else if (waiting) inf.endsTick = tick + ticks(phaseS.rise);

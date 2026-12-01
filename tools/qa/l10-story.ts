@@ -923,10 +923,10 @@ for (const tier of tiers) {
           if (world.tick % 1800 === 0)
             trace.push({
               director: {
-                downedExcluded: world.infected!.director.downedExcluded,
-                count: world.infected!.director.count,
-                cap: world.infected!.director.cap,
-                pending: world.infected!.director.pendingTurns,
+                downedExcluded: world.infected!.population.downedExcluded,
+                count: world.infected!.population.living,
+                cap: world.infected!.population.cap,
+                pending: world.infected!.population.pendingTurns,
               },
               seconds: world.tick / 60,
               step: world.missions!.def.steps.find(step => world.missions!.state.steps[step.id].status === 'active')?.id,

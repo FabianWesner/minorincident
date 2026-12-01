@@ -604,10 +604,10 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
           director: !['L9', 'L10'].includes(mission.def.id)
             ? undefined
             : {
-                count: world.infected!.director.count,
-                cap: world.infected!.director.cap,
-                reserved: world.infected!.director.reserved,
-                pending: world.infected!.director.pendingTurns,
+                count: world.infected!.population.living,
+                cap: world.infected!.population.cap,
+                reserved: world.infected!.population.reserved,
+                pending: world.infected!.population.pendingTurns,
               },
           transport: car?.vehicle
             ? { id: car.id, hp: car.health.current, max: car.health.max, speed: car.vehicle.forwardSpeed }

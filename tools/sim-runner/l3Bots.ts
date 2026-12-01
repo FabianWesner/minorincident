@@ -127,7 +127,7 @@ export function runL3(world: SimWorld, mission: Mission, profile: L3Profile, opt
     if (s.fallbackAt && s.segment >= 1) s1.completed = true;
     // Count the authored population before death-loop relief removes waiting entries.
     for (let k = 0; k < 3; k++) if (!prepopulated[k] && s.populated[k]) prepopulated[k] = s.pending.filter(q => q.segment === k && !q.kind).length;
-    maxConcurrent = Math.max(maxConcurrent, world.infected!.director.count);
+    maxConcurrent = Math.max(maxConcurrent, world.infected!.population.living);
     if (player.health.current > 0) { samples++; if (player.health.current < .2 * player.health.max) low++; }
     if (s.fallbackAt) {
       regression = Math.max(regression, s.furthest - p.x);
@@ -170,7 +170,7 @@ export function runL3(world: SimWorld, mission: Mission, profile: L3Profile, opt
     s1: s.fallbackAt ? s1 : null,
     killDistances: { gun, melee },
     regressionM: regression, streets: [...streets],
-    density: { prepopulated, near30: near30.map(median), maxConcurrent, cap: world.infected!.director.cap },
+    density: { prepopulated, near30: near30.map(median), maxConcurrent, cap: world.infected!.population.cap },
     medkits, lowHpShare: samples ? low / samples : 0, audit, deathsAt,
   };
 }

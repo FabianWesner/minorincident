@@ -1,5 +1,5 @@
 import { allyState, readyCarriedAlly } from '../../sim/outbreak/Allies';
-import { Outbreak, ownsTurnSlot } from '../../sim/outbreak/Outbreak';
+import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
@@ -12,6 +12,7 @@ import { NavGrid } from '../../sim/ai/NavGrid';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
+import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
 
 export interface L7EncounterState {
   started: boolean;
@@ -24,6 +25,8 @@ export interface L7EncounterState {
   alarm?: { key: string; id: number; x: number; z: number; text: string; until: number; kind: 'wait' | 'attack' | 'lost' };
 }
 /** Eighteen metres covers the three-column formation (corridor group check and straggler warnings). */
+/** The concurrent cap (the budget halves levelCap for LOW, yielding the authored 100); get-ups hold their slot. */
+export const l7Population: PopulationPolicy = { levelCap: l7Encounters.concurrentCap.high, strict: true };
 const l7FollowerRangeM = 18;
 /** L7-E1 owns population and physical group passage. Boarding/departure is owned by L7-E2. */
 export class LevelSevenEncounters {
@@ -97,18 +100,16 @@ export class LevelSevenEncounters {
     this.prepared = true;
     const w = this.world,
       ai = w.infected!,
-      director = ai.director;
-    // The shared director halves levelCap for LOW, yielding the authored 100.
-    director.levelCap = l7Encounters.concurrentCap.high;
-    director.strict = true;
-    director.reserved = 0;
-    director.pendingTurns = 0;
+      director = ai.director,
+      population = ai.population;
+    applyPopulationPolicy(population, l7Population);
+    population.release('L7.downed');
+    population.syncTurning([]);
     w.npcs!.setAmbient(0);
     const outbreak = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [], tier: director.tier });
     w.npcs!.civilians.outbreak = outbreak;
     // Outbreak initialization can configure the shared director; the level owns its cap.
-    director.levelCap = l7Encounters.concurrentCap.high;
-    director.strict = true;
+    applyPopulationPolicy(population, l7Population);
     const roster = carried ?? this.carried ?? w.progression?.campaign?.results?.L6?.escapedSurvivors;
     // Quality thins infected, never the community that escaped L6. Standalone
     // entries have the same 24-person shelter group on every quality/path.
@@ -401,12 +402,8 @@ export class LevelSevenEncounters {
   /** Run before AI so external explosion fixtures and combat ticks share the same active-pool cap. */
   reserveSlots(): void {
     const ai = this.world.infected!;
-    const turning = this.state.roster.reduce((n, r) => {
-      const e = this.world.entities.get(r.id);
-      return n + (e && ownsTurnSlot(e) ? 1 : 0);
-    }, 0);
-    ai.director.reserved = Math.max(0, ai.active.length - ai.director.count);
-    ai.director.pendingTurns = turning;
+    ai.population.reserve('L7.downed', Math.max(0, ai.active.length - ai.population.living));
+    ai.population.syncTurning(this.state.roster.map(r => r.id));
   }
   update(): void {
     this.prepare();
@@ -962,8 +959,6 @@ export class LevelSevenEncounters {
     for (const arrival of this.state.arrivals) this.seen.add(`${arrival.group}:${arrival.id}`);
     const director = this.world.infected!.director;
     director.queue.splice(0, director.queue.length, ...structuredClone(record.queue));
-    director.levelCap = l7Encounters.concurrentCap.high;
-    director.strict = true;
     this.reserveSlots();
   }
   /** Keep authored Alpha slots and their actors through a checkpoint retry; the PO total is per full run. */

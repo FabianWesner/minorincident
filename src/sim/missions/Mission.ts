@@ -15,6 +15,7 @@ import type { InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import { validateMission } from './schema';
+import { deriveWorldFlags } from './worldFlags';
 import type { FailReason, MissionCheckpoint, MissionDef, MissionState, ObjectiveDef, ScriptAction, StepState, Trigger } from './types';
 
 type Unticked<E> = E extends { tick: number } ? Omit<E, 'tick'> : never;
@@ -145,6 +146,7 @@ export class Mission {
     this.activate();
     this.flushCheckpoint();
     this.controller?.begin?.();
+    deriveWorldFlags(this.world);
     this.world.solids.reservePlayerStart();
     this.checkpoints.set('start', this.capture());
     this.world.events.emit({ type: 'level.started', tick: this.world.tick, id: this.def.id });
@@ -976,6 +978,7 @@ export class Mission {
       zone.entered = zone.exited = false;
     });
     this.controller?.onRestored?.(delta);
+    deriveWorldFlags(this.world);
     if (resume) {
       player.health.current = checkpoint.entities.find(e => e.id === 1)!.health.current;
       this.state.failure = checkpoint.state.failure;

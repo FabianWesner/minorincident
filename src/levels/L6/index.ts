@@ -40,6 +40,9 @@ export class L6Controller implements LevelController {
   onRestored(delta: number): void {
     this.level.restore(delta);
   }
+  worldFlags() {
+    return this.level.worldFlags();
+  }
 }
 
 export const levelSix: LevelPackage = {

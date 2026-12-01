@@ -1,7 +1,7 @@
 // Navigation core: one NavGrid (collider-baked, dynamic blockers, budgeted A*) moves every infected, ally and pet in all levels.
 import { afterEach, expect, test } from 'vitest';
 import { NavGrid } from '../../src/sim/ai/NavGrid';
-import { bakeNav, NavGrid as WorldNavGrid } from '../../src/sim/world/NavGrid';
+import { bakeWalkGrid, WalkGrid } from '../../src/sim/world/WalkGrid';
 import { goalReach, stepUpM } from '../../src/sim/world/TrapRescue';
 import type { DistrictLayout, Placement } from '../../src/content/districts/types';
 import { placementColliders } from '../../src/content/districts/staticCollision';
@@ -29,7 +29,7 @@ async function arena(name: string) {
 
 function checkDirectedReach(): void {
   for (let pattern = 0; pattern < 24; pattern++) {
-    const nav = new WorldNavGrid([0, 0], [12, 12]),
+    const nav = new WalkGrid([0, 0], [12, 12]),
       heights = new Float32Array(nav.cells.length);
     for (let i = 0; i < nav.cells.length; i++) {
       nav.cells[i] = (i * 31 + pattern * 17) % 13 > 1 ? 1 : 0;
@@ -166,7 +166,7 @@ test('capsule moves: a body inside the wall margin slides out and never moves de
     max: [4, 2, 4] as [number, number, number],
     navFootprint: { x: 0, z: 0, halfX: 3.5, halfZ: 0.5, yaw: Math.PI / 4 },
   };
-  const districtNav = bakeNav([{ layout, origin: [0, 0], colliders: [bounds] }], 1, 0.5);
+  const districtNav = bakeWalkGrid([{ layout, origin: [0, 0], colliders: [bounds] }], 1, 0.5);
   expect(districtNav.walkable([3.25, -3.25])).toBe(true);
   expect(districtNav.walkable([2.25, -2.25])).toBe(false);
   const aiNav = new NavGrid({ width: 20, depth: 20 }, [

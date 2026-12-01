@@ -437,7 +437,7 @@ export class ThreatObserver {
       const innerEnd = performance.now();
       this.simMilliseconds += innerEnd - innerStart;
       if (world.tick === before) { this.overheadMilliseconds += innerStart - entered; return; }
-      this.peakConcurrentInfected = Math.max(this.peakConcurrentInfected, world.infected?.director.count ?? 0);
+      this.peakConcurrentInfected = Math.max(this.peakConcurrentInfected, world.infected?.population.living ?? 0);
       for (const row of this.active) row.ticks += world.tick - before;
       const leaderAfter = world.entities.get(1)!.transform;
       this.observe(Math.hypot(leaderAfter.x - leaderX, leaderAfter.z - leaderZ) * 60 / (world.tick - before), options.followersOnly);

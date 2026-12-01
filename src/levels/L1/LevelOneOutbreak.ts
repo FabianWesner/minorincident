@@ -11,6 +11,7 @@ import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } fro
 import { respawnAtCheckpoint } from '../../sim/missions/Respawn';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 
 /** Story-only numbers; spec section 3 beats 4 to 6. Everything systemic lives in the C/D lanes. */
 const story = {
@@ -94,17 +95,24 @@ export class LevelOneOutbreak {
     return this.mission.def.anchors[name];
   }
 
+  /** A story beat holds the courier's input; caps 60 (high) / 30 (low, the budget halves levelCap), and once the
+   * authored street groups exist a downed body keeps its slot. */
+  worldFlags(): LevelWorldFlags {
+    const l1 = this.mission.state.l1;
+    return {
+      ...(l1 ? { storyLock: this.story.locked } : {}),
+      population: { levelCap: campaignTuning.director.capHigh, strict: !!l1?.streetGroups },
+    };
+  }
   prepare(): void {
     const { world, state } = this.mission,
       ai = world.infected,
       npcs = world.npcs;
     state.l1 = fresh();
     world.combat?.clearLoadout();
-    // Caps 60 (high) / 30 (low): the director halves levelCap on the low tier.
     if (ai) {
-      ai.director.levelCap = campaignTuning.director.capHigh;
-      ai.director.reserved = 0;
-      ai.director.strict = false;
+      derivePopulationPolicy(world);
+      ai.population.release('L1.house');
     }
     if (!ai || !npcs) return;
     // Lane D: pedestrians, panic, bites and transformations (after setQuality, so the tier is already known).
@@ -192,6 +200,14 @@ export class LevelOneOutbreak {
   restore(delta: number): void {
     const l1 = this.l1;
     for (const key of ['handoverAt', 'deliveredAt', 'flickerAt', 'exitAt', 'graceUntil'] as const) if (l1[key]) l1[key] += delta;
+    if (l1.beat) {
+      l1.beat.start += delta;
+      l1.beat.until += delta;
+    }
+    if (l1.say) {
+      l1.say.at += delta;
+      l1.say.until += delta;
+    }
     if (l1.house?.next) l1.house.next += delta;
     for (const w of [...(l1.house?.walking ?? []), ...(l1.labExit?.walking ?? [])]) w.until += delta;
     for (const run of l1.runs) run.until += delta;
@@ -616,11 +632,11 @@ export class LevelOneOutbreak {
     // A stationary forecourt/perimeter observer does not start the authored street population.
     if (!this.l1.streetGroups && (Math.hypot(p.x - bat.x, p.z - bat.z) > 70 || Math.hypot(p.x - lab.x, p.z - lab.z) < 12)) return;
     const groups = (this.l1.streetGroups ??= l1v2.street.groups.map(([x, z]) => ({ x, z, ids: [] })));
-    ai.director.strict = true;
-    ai.director.reserved = this.l1.house?.house === '' ? 0 : Math.max(0, l1v2.house.count - (this.l1.house?.ids.length ?? 0));
+    derivePopulationPolicy(world);
+    ai.population.reserve('L1.house', this.l1.house?.house === '' ? 0 : Math.max(0, l1v2.house.count - (this.l1.house?.ids.length ?? 0)));
     for (const group of groups) {
       if (group.ids.length >= l1v2.street.size) continue;
-      if (ai.director.count + this.pendingTurns() >= ai.director.cap - ai.director.reserved || !ai.pool.length) return;
+      if (ai.population.living + this.pendingTurns() >= ai.population.cap - ai.population.reserved || !ai.pool.length) return;
       const cell = ai.nav.nearestCell(group.x + (group.ids.length - 1) * 1.5, group.z, 0.45);
       if (cell < 0) continue;
       const at = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
@@ -685,10 +701,14 @@ export class LevelOneOutbreak {
     if (house.ids.length >= h.count || tick < house.next || !ai.pool.length) return;
     // The residents outrank bodies turning or waiting to rise (they wait, Outbreak.transform); at a full cap (turns may have used the
     // reservation before the house was picked) a downed or idle off-screen street infected makes room. Cap unchanged.
-    if (ai.director.count >= ai.director.cap && !(ai.director.count - 1 < ai.director.cap && outbreak?.makeRoom())) return;
+    if (
+      ai.population.living >= ai.population.cap &&
+      !(ai.population.living - 1 < ai.population.cap && !!outbreak && ai.population.makeRoom())
+    )
+      return;
     const rng = new Rng(world.seed, `l1-house-${house.ids.length}`);
     emergeResident(world, house, tick);
-    ai.director.reserved = Math.max(0, h.count - house.ids.length);
+    ai.population.reserve('L1.house', Math.max(0, h.count - house.ids.length));
     house.next = tick + Math.round((h.staggerS[0] + rng.next() * (h.staggerS[1] - h.staggerS[0])) * TICKS);
   }
 

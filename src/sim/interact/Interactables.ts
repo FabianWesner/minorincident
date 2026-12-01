@@ -2,7 +2,7 @@
 // nearest active point, range reveal and once-only callbacks; progression uses fixed ticks.
 import type { InputFrame, Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
-import type { NavGrid } from '../world/NavGrid';
+import type { WalkGrid } from '../world/WalkGrid';
 import type { CoverWall } from '../combat/HitQuery';
 
 export const deviceKinds = [
@@ -59,7 +59,7 @@ export interface DeviceOptions {
 }
 /** Level-owned device logic and removable collider/nav integration; no renderer dependencies. */
 export class Interactables {
-  nav: NavGrid | null = null;
+  nav: WalkGrid | null = null;
   activeId: number | null = null;
   readonly walls: CoverWall[] = [];
   private readonly authoredWalls = new Map<number, CoverWall>();

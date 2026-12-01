@@ -14,7 +14,7 @@ export async function measureHorde(scenario: 'perf-horde-200' | 'perf-horde-100'
       const start = performance.now();
       world.update();
       times[i] = performance.now() - start;
-      minInfected = Math.min(minInfected, world.infected!.director.count);
+      minInfected = Math.min(minInfected, world.infected!.population.living);
       let visible = 0;
       for (const e of world.infected!.active) if (e.health.current > 0 && !e.hidden && !e.pendingAdmission) visible++;
       minVisibleInfected = Math.min(minVisibleInfected, visible);
@@ -28,7 +28,7 @@ export async function measureHorde(scenario: 'perf-horde-200' | 'perf-horde-100'
       minInfected,
       minVisibleInfected,
       collision: world.solids?.snapshot() ?? null,
-      cap: world.infected!.director.cap,
+      cap: world.infected!.population.cap,
       simMsP50: times[Math.ceil(ticks * 0.5) - 1],
       simMsP95: times[Math.ceil(ticks * 0.95) - 1],
       simMsMax: times[ticks - 1],

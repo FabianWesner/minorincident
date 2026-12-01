@@ -22,6 +22,7 @@ import { levelTenMission } from './mission';
 import { l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
+import type { LevelWorldFlags } from '../../sim/missions/worldFlags';
 
 /** Anchors from the loaded D-CURE district (the crash start falls back to D-CROSSING's crawl end). */
 function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undefined {
@@ -64,6 +65,11 @@ export class L10Controller implements LevelController {
     readonly level: LevelTenFinale,
     private readonly mission: Mission,
   ) {}
+  /** From 8 s into the cure front the epilogue holds the courier's input (credits skip through it) until it is done. */
+  worldFlags(): LevelWorldFlags {
+    const { cureFront, epilogue } = this.mission.state;
+    return { storyLock: !!cureFront && cureFront.elapsed >= 8 * 60 && epilogue?.phase !== 'done' };
+  }
   /** The console is a scripted `hold` step, but pressing E at the console starts the charge; the release step completes on
    *  a flag set by an E press there (it had no ring, prompt or touch button). Both are presented as console interactions. */
   interactions(): LevelInteraction[] {

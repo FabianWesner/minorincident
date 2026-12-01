@@ -12,6 +12,7 @@ import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
 import { TickSlot } from '../../core/SimPhase';
 import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
+import { deriveStoryLock } from '../../sim/missions/worldFlags';
 
 export interface L7DepartureState {
   phase: 'waiting' | 'boarding' | 'departing' | 'done';
@@ -457,7 +458,7 @@ export class LevelSevenDeparture {
         e.passengerOf = s.busId;
         w.spatial.delete(e.id);
       }
-    w.storyLock = { scripted: null, skip: false };
+    deriveStoryLock(w);
     w.clearInput();
     if (this.blocker !== undefined) {
       w.physics.removeBlocker(this.blocker);
@@ -573,7 +574,6 @@ export class LevelSevenDeparture {
     if (blocked) this.blocker = w.physics.addBlocker(this.wall);
     w.events.emit({ type: 'world.blocker.changed', tick: w.tick, id: NAV_BUS, blocked, wall: this.wall });
     w.physics.playerCollider?.setEnabled(!this.cinematic);
-    w.storyLock = this.cinematic ? { scripted: null, skip: false } : null;
   }
 }
 

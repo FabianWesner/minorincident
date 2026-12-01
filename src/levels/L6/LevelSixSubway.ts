@@ -1,7 +1,7 @@
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { readyCarriedAlly, allyState } from '../../sim/outbreak/Allies';
-import { Outbreak, ownsTurnSlot } from '../../sim/outbreak/Outbreak';
+import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
 import { seatAnchor } from '../../sim/npc/seats';
 import { leaveSeat } from '../../sim/npc/MorningRoutines';
@@ -10,6 +10,7 @@ import { survivorRoster } from '../../data/survivorRoster';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import type { Mission } from '../../sim/missions/Mission';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
@@ -164,8 +165,7 @@ export class LevelSixSubway {
     w.npcs!.civilians.outbreak = o;
     // Outbreak construction restores L1's cap, so apply L6's quality-scaled
     // pressure after creating/reusing it.
-    w.infected!.director.levelCap = w.infected!.director.tier === 'low' ? l6.infected.low * 2 : l6.infected.high;
-    w.infected!.director.strict = true;
+    derivePopulationPolicy(w);
     const keys = w.progression?.campaign?.survivors ?? [];
     const carried = w.progression?.campaign?.stationOccupants;
     const count = carried?.length ?? (w.infected!.director.tier === 'low' ? l6.shelter.low : l6.shelter.high);
@@ -427,7 +427,7 @@ export class LevelSixSubway {
         .map(r => w.entities.get(r.id)!)
         .filter(Boolean);
     for (const e of [...ai.active]) {
-      if (ai.director.count + ai.director.pendingTurns < capacity) return;
+      if (ai.population.living + ai.population.pendingTurns < capacity) return;
       const b = e.infected;
       // Keep authored and survivor identities while they can still pressure the column.
       const passed =
@@ -449,7 +449,7 @@ export class LevelSixSubway {
         continue;
       ai.release(e);
       this.s.distantRecycled = (this.s.distantRecycled ?? 0) + 1;
-      if (ai.director.count + ai.director.pendingTurns < capacity) return;
+      if (ai.population.living + ai.population.pendingTurns < capacity) return;
     }
   }
   /**
@@ -504,7 +504,7 @@ export class LevelSixSubway {
     this.s.spawnRefusals ??= { cap: 0, offscreen: 0, snap: 0 };
     this.s.spawnRefusals.reserved ??= 0;
     for (let i = 0; i < n; i++) {
-      let occupied = ai.director.count + ai.director.pendingTurns;
+      let occupied = ai.population.living + ai.population.pendingTurns;
       // Reserve the authored side arrivals even while defending the shelter.
       // Downed infected retain their pool slots while waiting to recover.
       // An announced maintenance cohort owns its own reserved slots. Count the
@@ -528,13 +528,13 @@ export class LevelSixSubway {
         (wave <= 3 ? liveEntries : otherEntries).reduce((total, e) => total + e.remaining, 0) +
         (wave !== 2 ? (this.s.arrivals?.remaining ?? (this.s.phase === 'first' ? l6.breach.secondCount : 0)) : 0) +
         pressureReserve;
-      if (occupied >= ai.director.cap - reserved) {
-        this.retireIdleFillers(ai.director.cap - reserved);
-        occupied = ai.director.count + ai.director.pendingTurns;
+      if (occupied >= ai.population.cap - reserved) {
+        this.retireIdleFillers(ai.population.cap - reserved);
+        occupied = ai.population.living + ai.population.pendingTurns;
       }
-      if (occupied >= ai.director.cap - reserved) {
+      if (occupied >= ai.population.cap - reserved) {
         const refused = n - i;
-        if (occupied < ai.director.cap) this.s.spawnRefusals.reserved = (this.s.spawnRefusals.reserved ?? 0) + refused;
+        if (occupied < ai.population.cap) this.s.spawnRefusals.reserved = (this.s.spawnRefusals.reserved ?? 0) + refused;
         else this.s.spawnRefusals.cap += refused;
         break;
       }
@@ -623,27 +623,23 @@ export class LevelSixSubway {
       // Temporarily release the active cohort's own reserved slots while its
       // members are admitted. Keep reservations for every other announced
       // cohort and for the remaining authored arrivals.
-      const held = ai.director.reserved;
-      if (currentEntry || wave === 2 || wave === 3)
-        ai.director.reserved = Math.max(
-          0,
-          held -
-            (wave === 2
-              ? (this.s.arrivals?.remaining ?? 0) + l6.pressure.group
-              : wave === 3
-                ? liveEntries.reduce((n, e) => n + e.remaining, 0) + l6.pressure.group
-                : wave === 4 || wave === 5
-                  ? (currentEntry?.remaining ?? 0) + l6.pressure.group
-                  : (currentEntry?.remaining ?? 0)),
-        );
+      const admitted =
+        currentEntry || wave === 2 || wave === 3
+          ? wave === 2
+            ? (this.s.arrivals?.remaining ?? 0) + l6.pressure.group
+            : wave === 3
+              ? liveEntries.reduce((n, e) => n + e.remaining, 0) + l6.pressure.group
+              : wave === 4 || wave === 5
+                ? (currentEntry?.remaining ?? 0) + l6.pressure.group
+                : (currentEntry?.remaining ?? 0)
+          : 0;
       // A catalog armored front member covers each hatch cohort against
       // the carried MG; its visible role and stats agree in every level.
       const hatchMembers = this.s.spawnLog.filter(entry => entry.wave === 4 && entry.door === requested).length;
       const hatchFront = wave === 4 && hatchMembers === 0;
       const front = (wave === 1 && i === 1) || (wave === 2 && !this.s.spawnLog.some(entry => entry.wave === 2)) || hatchFront;
       // Shelter breach two retains a riot; hatch fronts use actual armored actors.
-      let id: number;
-      try {
+      const id = ai.population.admitting('L6.arrivals', admitted, () => {
         // r42 Alpha mix: the front member of the hatches at x 126 and x 198 is the level's Alpha (Screamer in the tunnel, Leaper
         // later); it takes the armored front's cohort and cap slot. The other hatches keep the catalog armored front.
         const alphaType = hatchFront ? l6HatchAlphas[requested] : undefined;
@@ -652,7 +648,7 @@ export class LevelSixSubway {
         const breachMember = this.s.spawnLog.filter(entry => entry.wave === 2).length + i;
         const openingRunner =
           (wave === 1 && i === 0) || (wave === 2 && breachMember % 3 === 1) || (wave === 3 && i % l6.pressure.group === 0);
-        id = alphaType
+        const id = alphaType
           ? ai.spawn('infected.alpha', at, { alphaType })
           : openingRunner
             ? ai.spawn('infected.runner', at)
@@ -661,9 +657,8 @@ export class LevelSixSubway {
               : o.spawnPedestrian(at, { model });
         const e = w.entities.get(id)!;
         if (!front && !openingRunner) o.turnNow(e);
-      } finally {
-        ai.director.reserved = held;
-      }
+        return id;
+      });
       const e = w.entities.get(id)!;
       // Opening arrivals converge on the protector from both accesses; later
       // arrivals take a short approach, then use ordinary human perception.
@@ -967,7 +962,7 @@ export class LevelSixSubway {
     s.flashlight = this.mission.state.items.includes('headlamp');
     // Bites use this same reservation as the authored spawns. Turning a
     // bystander must not steal a slot promised to the next breach or hatch.
-    w.infected!.director.reserved =
+    const announced =
       (s.entries ?? []).reduce(
         (n, e) =>
           n +
@@ -978,10 +973,8 @@ export class LevelSixSubway {
             : 0),
         0,
       ) + (s.arrivals?.remaining ?? (s.phase === 'shelter' || s.phase === 'first' ? l6.breach.secondCount : 0));
-    if (s.phase === 'retreat' || s.phase === 'exit') w.infected!.director.reserved += l6.pressure.group;
-    let turning = 0;
-    for (const e of w.entities.iterate()) if (ownsTurnSlot(e)) turning++;
-    w.infected!.director.pendingTurns = turning;
+    w.infected!.population.reserve('L6.arrivals', announced + (s.phase === 'retreat' || s.phase === 'exit' ? l6.pressure.group : 0));
+    w.infected!.population.syncTurning();
     // A retry can restore a checkpoint captured on the transition tick. Keep the
     // phase and roster invariant aligned: once retreat has begun, no survivor is
     // allowed to remain in the shelter-only follower state.
@@ -1394,6 +1387,11 @@ export class LevelSixSubway {
     return through < live.length
       ? `Let everyone pass · ${through}/${live.length} through`
       : `Everyone through · E or click the gate to close it`;
+  }
+  /** Quality-scaled pressure (the budget halves levelCap on the low tier); get-ups hold their living slot. */
+  worldFlags(): LevelWorldFlags {
+    const low = this.mission.world.infected?.director.tier === 'low';
+    return { population: { levelCap: low ? l6.infected.low * 2 : l6.infected.high, strict: true } };
   }
   restore(delta: number): void {
     this.aroundCourier.clear();

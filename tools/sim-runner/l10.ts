@@ -41,7 +41,7 @@ export function runTen(world: SimWorld, policy: CompletionPolicy, maxSeconds: nu
     // Observation continues after the 60-second objective advances to Mega.
     if (mission.state.states['charge-active']) holdTicks++;
     if (passiveHoldWindowSeconds !== undefined && holdTicks >= passiveHoldWindowSeconds * 60) break;
-    peak = Math.max(peak, world.infected!.director.count);
+    peak = Math.max(peak, world.infected!.population.living);
     // Credits are excluded from the PO gameplay timing, matching mission.stats.time.
     if (active.id === 'credits') continue;
     const metres = Math.hypot(p.x - x, p.z - z); row.metres += metres; row.seconds += 1 / 60;

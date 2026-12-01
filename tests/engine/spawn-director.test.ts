@@ -118,28 +118,30 @@ function wave(d: SpawnDirector, count: number): void {
 test('caps: waves queue and resume inside both tier caps; reserved slots wait for residents; revivals never exceed the cap', async () => {
   for (const tier of ['high', 'low'] as const) {
     const w = await arena(),
-      d = w.infected!.director;
+      d = w.infected!.director,
+      p = w.infected!.population;
     d.tier = tier;
     wave(d, 230);
     step(w, 1);
-    expect(d.count, tier).toBe(d.cap);
-    expect(d.queue.length).toBe(230 - d.cap);
+    expect(p.living, tier).toBe(p.cap);
+    expect(d.queue.length).toBe(230 - p.cap);
     for (const e of w.infected!.active) e.health.current = 0;
     step(w, 1);
-    expect(d.count).toBe(Math.min(d.cap, 230 - d.cap));
+    expect(p.living).toBe(Math.min(p.cap, 230 - p.cap));
   }
   const r = await arena(),
-    d = r.infected!.director;
-  d.levelCap = 6;
-  d.reserved = 2;
+    d = r.infected!.director,
+    p = r.infected!.population;
+  p.levelCap = 6;
+  p.reserve('test', 2);
   wave(d, 6);
   step(r, 1);
-  expect(d.cap).toBe(6);
-  expect(d.count).toBe(4);
+  expect(p.cap).toBe(6);
+  expect(p.living).toBe(4);
   expect(d.queue).toHaveLength(2);
-  d.reserved = 0;
+  p.release('test');
   step(r, 1);
-  expect(d.count).toBe(6);
+  expect(p.living).toBe(6);
   expect(d.queue).toHaveLength(0);
 
   const n = await arena(),
@@ -148,20 +150,20 @@ test('caps: waves queue and resume inside both tier caps; reserved slots wait fo
   runner.health.current = 0;
   ai.down(runner, false);
   const nurse = spawn(n, 'nurse', 1);
-  ai.director.levelCap = 1;
+  ai.population.levelCap = 1;
   step(n, 25);
-  expect(ai.director.count).toBe(1);
+  expect(ai.population.living).toBe(1);
   expect(runner.health.current).toBe(0);
   expect(nurse.infected!.reviveUsed).toBe(false);
-  ai.director.levelCap = 2;
+  ai.population.levelCap = 2;
   step(n, 100);
-  expect(ai.director.count).toBe(2);
+  expect(ai.population.living).toBe(2);
   expect(runner.health.current).toBe(runner.health.max);
 
   const zoo = await loadLevel('L8', 1);
   worlds.push(zoo);
   zoo.missions!.begin();
-  const zd = zoo.infected!.director,
+  const zd = zoo.infected!.population,
     outbreak = l8Of(zoo.missions!)!;
   zd.levelCap = 0;
   expect(() => outbreak.advance()).not.toThrow();

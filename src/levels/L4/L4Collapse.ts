@@ -322,7 +322,7 @@ export class L4Collapse {
       from = d.cutOffSource;
     if (!from || !d.cutOffPending) return;
     const ai = this.world.infected!,
-      room = ai.director.cap - ai.director.reserved - ai.director.pendingTurns - ai.director.count;
+      room = ai.population.room();
     if (room < d.cutOffPending) return;
     const victims = d.cutOff.map(id => this.soldier(id)).filter((e): e is EntitySnapshot => !!e);
     const targets = victims.length ? victims : this.s.soldierIds.map(id => this.soldier(id)).filter((e): e is EntitySnapshot => !!e);

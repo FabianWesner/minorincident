@@ -22,7 +22,18 @@ import type { InfectedSystem } from './InfectedSystem';
 
 export type PoolContext = Pick<
   InfectedSystem,
-  'active' | 'counters' | 'director' | 'hooks' | 'humanPerception' | 'humanSpawns' | 'nav' | 'perches' | 'pool' | 'rules' | 'world'
+  | 'active'
+  | 'counters'
+  | 'director'
+  | 'hooks'
+  | 'humanPerception'
+  | 'humanSpawns'
+  | 'nav'
+  | 'perches'
+  | 'pool'
+  | 'population'
+  | 'rules'
+  | 'world'
 > &
   AwarenessContext &
   HumanBrainContext;
@@ -213,7 +224,7 @@ function checkSpawnSlot(sys: PoolContext, id: string, position: { x: number; z: 
   if (id === 'infected.crow' && opts.birds !== undefined && (!Number.isInteger(opts.birds) || opts.birds < 1 || opts.birds > 20))
     throw new RangeError('A flock contains 1–20 birds');
   const weight = id === 'infected.crow' ? (opts.birds ?? 20) * 0.25 : 1;
-  if (sys.director.count + weight > sys.director.cap) throw new Error('Infected concurrency cap reached');
+  if (sys.population.living + weight > sys.population.cap) throw new Error('Infected concurrency cap reached');
   if (!Number.isFinite(position.x) || !Number.isFinite(position.z) || (!opts.offNav && sys.nav.cell(position.x, position.z) < 0))
     throw new RangeError('Infected spawn inside collider or outside grid');
 }

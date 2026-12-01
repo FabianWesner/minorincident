@@ -340,7 +340,7 @@ export class Civilians {
         if (
           tick >= c.until &&
           ai.pool.length > 0 &&
-          ai.director.count + this.risingCount() < ai.director.cap &&
+          ai.population.living + this.risingCount() < ai.population.cap &&
           this.turns + this.risingCount(true) < npcs.turnChainLimit[this.level - 1]
         ) {
           this.state(e, 'rising', npcs.risingTicks);
@@ -361,7 +361,7 @@ export class Civilians {
           }
         }
       } else if (c.state === 'rising' && tick >= c.until) {
-        if (c.risingInfectedId || (ai.pool.length > 0 && ai.director.count < ai.director.cap)) {
+        if (c.risingInfectedId || (ai.pool.length > 0 && ai.population.living < ai.population.cap)) {
           const infectedId =
             c.risingInfectedId ??
             ai.spawn(c.pet ? `infected.${c.pet}` : 'infected.runner', e.transform, { variant: c.variant, state: 'chase', perched: false });

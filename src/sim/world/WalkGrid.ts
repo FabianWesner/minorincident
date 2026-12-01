@@ -1,6 +1,6 @@
 import type { Aabb, DistrictLayout, Point } from '../../content/districts/types';
 import { inside } from '../../content/districts/validate';
-export interface NavDistrict {
+export interface WalkGridDistrict {
   layout: DistrictLayout;
   origin: Point;
   colliders: Aabb[];
@@ -16,8 +16,9 @@ function blocksCell(a: Aabb, x: number, z: number): boolean {
     oz = Math.max(0, Math.abs(dx * s + dz * c) - f.halfZ);
   return ox * ox + oz * oz <= 0.4 * 0.4;
 }
-/** Dense 1m grid, baked once at load. The occupancy/hash contains no wall time or render data. */
-export class NavGrid {
+/** District-layout walk grid (`DistrictWorld.nav`): dense 1m occupancy baked once at load from the layouts, used by layout
+ * validation, interactables and trap rescue. Not the agent pathfinding grid (`src/sim/ai/NavGrid.ts`). The occupancy/hash contains no wall time or render data. */
+export class WalkGrid {
   readonly width: number;
   readonly height: number;
   readonly cells: Uint8Array;
@@ -148,7 +149,7 @@ export class NavGrid {
     return reached;
   }
 }
-export function bakeNav(districts: NavDistrict[], seed: number, cellSize = 1): NavGrid {
+export function bakeWalkGrid(districts: WalkGridDistrict[], seed: number, cellSize = 1): WalkGrid {
   const min: Point = [Infinity, Infinity],
     max: Point = [-Infinity, -Infinity];
   for (const d of districts)
@@ -157,7 +158,7 @@ export function bakeNav(districts: NavDistrict[], seed: number, cellSize = 1): N
         min[a] = Math.min(min[a], p[a] + d.origin[a]);
         max[a] = Math.max(max[a], p[a] + d.origin[a]);
       }
-  const nav = new NavGrid(min, max, cellSize, seed);
+  const nav = new WalkGrid(min, max, cellSize, seed);
   for (const d of districts) {
     const excluded = d.layout.walkable.excluded.map(area => ({
       area,

@@ -95,7 +95,7 @@ export class L4HoldCensus {
       firstBreachAfterTurnSeconds: this.firstBreach === null ? null : (this.firstBreach - s.warAt) / 60,
       aliveAtFirstBreach: this.aliveAtBreach, peakAlive: this.peakAlive, peakPlazaAlive: this.peakPlaza,
       stranded: this.stranded,
-      directorCountAtEnd: this.world.infected!.director.count,
+      directorCountAtEnd: this.world.infected!.population.living,
       recoverableDownedAtEnd: this.world.infected!.active.filter(e => e.health.current <= 0 && (e.infected?.recoverAt ?? -1) >= 0).length,
       alarmPendingAtEnd: s.alarmPending, alarmCursorAtEnd: s.alarmCursor,
       aliveAtMinimumPlaza: this.aliveAtMinimumPlaza, minimumInsideRing: this.minimumRing, playerAtMinimumPlaza: this.playerAtMinimumPlaza,

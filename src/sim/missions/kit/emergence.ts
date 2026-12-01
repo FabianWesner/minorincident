@@ -20,20 +20,3 @@ export function recordEmergence(world: SimWorld, q: { id: number; at?: number; x
   q.z = e.transform.z;
   q.seen = !world.infected!.director.offscreen(e.transform);
 }
-
-/** Director slots held by one level for its queued cohorts (adds only its own share to `director.reserved`). */
-export class SlotReservation {
-  private held = 0;
-  constructor(private readonly director: () => SpawnDirector | undefined) {}
-  /** Hold exactly `count` slots. */
-  hold(count: number): void {
-    this.director()!.reserved += count - this.held;
-    this.held = count;
-  }
-  /** Give every held slot back (level dispose). */
-  release(): void {
-    const director = this.director();
-    if (director) director.reserved -= this.held;
-    this.held = 0;
-  }
-}

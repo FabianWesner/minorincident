@@ -1,7 +1,7 @@
 import { L2TruckDrive } from './L2TruckDrive';
 import { Rng } from '../../core/Rng';
 import { l2, l2Station, l2StationLooks, l2Truck, l2TruckRoute, l2WeaponPickup, type GlassRole } from './data';
-import { Outbreak, ownsTurnSlot } from '../../sim/outbreak/Outbreak';
+import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { allyState } from '../../sim/outbreak/Allies';
 import { seatAnchor } from '../../sim/npc/seats';
 import { groundAgent } from '../../sim/locomotion/AgentMotion';
@@ -15,8 +15,9 @@ import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import { ringSearch, ticks } from '../../core/maths';
 import { spawnCorpse } from '../../sim/missions/kit/props';
+import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
-import { doorUsable, recordEmergence, SlotReservation } from '../../sim/missions/kit/emergence';
+import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
@@ -95,7 +96,6 @@ const SHOUTS: readonly (readonly ['arrived' | 'exit' | 'doors', number, 'crew' |
  */
 export class LevelTwoRescue {
   private readonly walls = new Map<string, number>();
-  private readonly arrivalSlots = new SlotReservation(() => this.world.infected?.director);
   private driver: L2TruckDrive | null = null;
   private route: { pts: Point[]; cum: number[]; length: number } | null = null;
   private readonly alarmDelayTicks: number;
@@ -131,10 +131,26 @@ export class LevelTwoRescue {
       : l2.rescue.ambushDoors.reduce((n, [, size]) => n + size, 0);
     count += this.s.pending.filter(q => q.id === 0 && q.door.startsWith('l2-route-edge-')).length;
     if (this.s.escapeSpawned) for (const q of this.s.pending) if (q.id === -2) count++;
-    this.arrivalSlots.hold(count);
+    this.world.infected!.population.reserve('L2.arrivals', count);
+  }
+  /** The ride holds the courier's input from boarding until the dismount pose ends; the escape caps (E20 §5.5: 30 low / 60
+   * high, the population budget halves levelCap on the low tier) with get-ups holding their living slot. */
+  worldFlags(): LevelWorldFlags {
+    const s = this.mission.state.l2;
+    return {
+      ...(s
+        ? {
+            storyLock: s.seated || (s.phase === 'arrived' && this.world.entities.get(1)?.survivor?.scriptedClip === 'dismount'),
+          }
+        : {}),
+      population: {
+        levelCap: this.world.infected?.director.tier === 'low' ? l2.escape.caps.low * 2 : l2.escape.caps.high,
+        strict: true,
+      },
+    };
   }
   dispose(): void {
-    this.arrivalSlots.release();
+    this.world.infected?.population.release('L2.arrivals');
   }
   /** Nearest point with `r` clearance (ring search, 0.5 m steps up to 6 m). */
   private snap(p: Point, r = 0.4): Point {
@@ -155,10 +171,7 @@ export class LevelTwoRescue {
     world.npcs.civilians.outbreak = outbreak;
     // The shared director halves its level cap for low quality; use the
     // authored tier limits (E20 §5.5: 30 low / 60 high).
-    world.infected.director.levelCap = tier === 'low' ? l2.escape.caps.low * 2 : l2.escape.caps.high;
-    // L2 recovery uses its separate bounded pool; get-ups wait for a living
-    // slot, so admissions and recoveries both preserve the standing cap.
-    world.infected.director.strict = true;
+    derivePopulationPolicy(world);
     this.reserveArrivals();
     world.npcs.setAmbient(0);
     // L2-default progression: the bat from L1 is in hand (a campaign load has already applied its racks).
@@ -537,7 +550,7 @@ export class LevelTwoRescue {
     world.physics.playerCollider!.setEnabled(false);
     world.player!.locomotion.reset();
     this.mission.setState('boarded', true);
-    world.storyLock = { scripted: null, skip: false };
+    deriveStoryLock(world);
     world.events.emit({ type: 'vehicle.entered', tick, sourceId: this.s.truckId, targetId: 1, role: 'passenger' });
   }
   private routeInfo() {
@@ -621,7 +634,7 @@ export class LevelTwoRescue {
     Object.assign(world.previousPlayer!, player.transform);
     world.spatial.set(1, out.x, out.z);
     world.player!.setCheckpoint(player.transform);
-    world.storyLock = { scripted: null, skip: false };
+    deriveStoryLock(world);
     world.clearInput();
     world.events.emit({ type: 'vehicle.exited', tick, sourceId: s.truckId, targetId: 1, role: 'passenger' });
     s.companionExit = side(-1.6, -2.2);
@@ -711,7 +724,6 @@ export class LevelTwoRescue {
   private spawnRoute(): void {
     const s = this.s,
       scale = (this.world.infected!.director.tier === 'low' ? l2.escape.lowScale : 1) * (1 - this.relief());
-    this.world.infected!.director.strict = true;
     // These corners must be populated before the walk: waiting for the radio can put the first one in view.
     for (const [i, [x, z, size]] of l2.escape.scattered.entries()) {
       for (let n = 0; n < Math.ceil(size * scale); n++) s.pending.push({ id: 0, door: `l2-route-edge-${i + 1}`, at: 0, home: { x, z } });
@@ -725,8 +737,11 @@ export class LevelTwoRescue {
       if (!a.id && tick >= a.at) {
         // Future arrivals wait behind two real conversion slots. Once firefighters
         // turn, their freed reservation admits the deferred members of this same wave.
-        const turning = [...this.world.entities.iterate()].filter(ownsTurnSlot).length;
-        if (this.world.infected!.director.count + turning >= this.world.infected!.director.cap - this.firefighterTurnReserve()) continue;
+        if (
+          this.world.infected!.population.living + this.world.infected!.population.turning() >=
+          this.world.infected!.population.cap - this.firefighterTurnReserve()
+        )
+          continue;
         // Each street runs at the exit nearest to it (the crowd streaming out), not at the courier.
         const [x, z] = l2.rescue.ambushRush[a.door] ?? [-46.5, -38],
           id = this.emerge(a.door, { x, z });
@@ -749,7 +764,7 @@ export class LevelTwoRescue {
       a = this.anchor(door);
     // Later street batches share the cap, but cannot consume the still-staggered market alarm's quota.
     const alarmSlots = home && !this.s.radioAt ? this.s.ambush.filter(a => !a.id).length : 0;
-    if (!a || ai.director.count >= ai.director.cap - alarmSlots || !ai.pool.length) return 0;
+    if (!a || ai.population.living >= ai.population.cap - alarmSlots || !ai.pool.length) return 0;
     const out = this.snap({ x: a.x, z: a.z }, 0.45);
     const id = o.spawnPedestrian(out),
       e = world.entities.get(id)!;
@@ -793,8 +808,6 @@ export class LevelTwoRescue {
     // rather than occupying all six remaining low-tier slots at doors-open.
     const s = this.s,
       doors = Object.keys(this.mission.def.anchors).filter(n => n.startsWith('refuge-door-') || n.startsWith('l2-street-edge-'));
-    // Admissions and get-ups share the unchanged living cap.
-    this.world.infected!.director.strict = true;
     const forecourt = this.anchor('l2-forecourt'),
       market = this.anchor('l2-door-front');
     const near = (home: Point) =>
@@ -851,7 +864,7 @@ export class LevelTwoRescue {
       const cluster = q.id === -2,
         id = this.emerge(q.door, q.home, q.home);
       if (!id) {
-        if (ai.director.count >= ai.director.cap) break;
+        if (ai.population.living >= ai.population.cap) break;
         continue;
       }
       recordEmergence(world, q, id);
@@ -1018,7 +1031,7 @@ export class LevelTwoRescue {
     if (s.phase === 'arrived') {
       if (tick - s.arrivedAt >= ticks(0.5) && player.survivor?.scriptedClip === 'dismount') {
         delete player.survivor.scriptedClip;
-        world.storyLock = null;
+        deriveStoryLock(world);
       }
       if (
         !s.atDoorsAt &&
@@ -1530,7 +1543,6 @@ export class LevelTwoRescue {
     const s = this.mission.state.l2;
     if (!s) return;
     this.reserveArrivals();
-    this.world.infected!.director.strict = true;
     this.mercyDue = true;
     this.respawnRelief.count(this.mission.state.checkpoint ?? 'start');
     for (const key of [
@@ -1567,7 +1579,6 @@ export class LevelTwoRescue {
     if (s.seated) {
       player.hidden = true;
       this.world.physics.playerCollider!.setEnabled(false);
-      this.world.storyLock = { scripted: null, skip: false };
-    } else this.world.storyLock = null;
+    }
   }
 }

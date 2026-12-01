@@ -65,7 +65,7 @@ export async function runFinaleCalibration(tier: 'high' | 'low' = 'high', props:
       }
       const x = p.transform.x, z = p.transform.z, row = telemetry();
       const beforeBoss = { ...boss.entity()!.transform };
-      w.applyInput(f,'keyboard'); w.update(); peak=Math.max(peak,w.infected!.director.count);
+      w.applyInput(f,'keyboard'); w.update(); peak=Math.max(peak,w.infected!.population.living);
       bossIdChanged ||= boss.state.id !== bossId;
       const bossStep = Math.hypot(boss.entity()!.transform.x - beforeBoss.x, boss.entity()!.transform.z - beforeBoss.z);
       if (bossStep > bossStepMaxM) { bossStepMaxM = bossStep; bossStepPeak = { tick: w.tick, mode: boss.state.mode, distance: boss.distance(), hp: boss.entity()!.health.current, lastDamage: boss.state.lastDamage?.tick ?? null }; }

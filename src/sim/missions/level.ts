@@ -13,6 +13,7 @@ import type { L1Aftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
 import type { LevelPresentation } from './levelPresentation';
+import type { LevelWorldFlags } from './worldFlags';
 import type { NavGrid } from '../ai/NavGrid';
 import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/types';
 
@@ -381,6 +382,8 @@ export interface LevelController {
   seams?(): Readonly<Record<string, SnapshotSeam>>;
   /** Extra getState() keys. */
   stateSnapshot?(): Record<string, unknown>;
+  /** The world flags the level's state implies (story input lock, population policy); see src/sim/missions/worldFlags.ts. */
+  worldFlags?(): LevelWorldFlags;
   /** Mission.dispose. */
   dispose?(): void;
 

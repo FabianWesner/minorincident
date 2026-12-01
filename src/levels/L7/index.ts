@@ -6,7 +6,8 @@ import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level7Rules } from './rules';
 import { level7Hooks } from './hooks';
-import { LevelSevenEncounters } from './LevelSevenEncounters';
+import { LevelSevenEncounters, l7Population } from './LevelSevenEncounters';
+import type { LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { LevelSevenDeparture } from './LevelSevenDeparture';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -57,6 +58,11 @@ export class L7Controller implements LevelController {
         .filter(e => e.archetype === 'infected.alpha' && e.infected && e.infected.pack >= 700 && e.infected.pack <= 714)
         .map(e => structuredClone(e)),
     };
+  }
+  /** The departure shot holds the courier's input; the encounters' concurrent cap. */
+  worldFlags(): LevelWorldFlags {
+    const departure = this.services?.departure;
+    return { ...(departure ? { storyLock: departure.cinematic } : {}), population: l7Population };
   }
   afterSeams(retained: unknown): void {
     const r = retained as L7Retry | undefined;

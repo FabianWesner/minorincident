@@ -8,7 +8,7 @@ import { districtGameplay } from '../../content/districts/index';
 import { resolveDecay, resolvePosition, minimapData } from '../../content/districts/validate';
 import { crossValidate } from '../../content/districts/crossValidate';
 import { placementColliders } from '../../content/districts/staticCollision';
-import { bakeNav } from './NavGrid';
+import { bakeWalkGrid } from './WalkGrid';
 import { pushableProps } from '../../data/pushableProps';
 import { hooksOf, rulesOf } from '../missions/levelRules';
 import { levelPackage } from '../missions/levelRegistry';
@@ -227,7 +227,7 @@ export class DistrictWorld {
           }
         }
       }
-    this.nav = bakeNav(
+    this.nav = bakeWalkGrid(
       this.districts.map(d => ({
         layout: d.layout,
         origin: d.origin,

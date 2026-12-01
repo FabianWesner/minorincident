@@ -34,6 +34,9 @@ export class L8Controller implements LevelController {
   begin(): void {
     this.level.begin();
   }
+  worldFlags() {
+    return this.level.worldFlags();
+  }
   update(): void {
     this.level.update();
   }

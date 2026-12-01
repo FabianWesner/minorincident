@@ -111,7 +111,6 @@ interface CureEncounterState {
 }
 /** Once-only moving hunters; bounded finale waves leave time to clear stairs and cool the gun. */
 export class LevelTenEncounters {
-  private assaultReservation = 0;
   /** Living members of released cohorts at the courier's death; re-admitted after the checkpoint restore, never re-spawned. */
   private readonly carried = new Map<string, CarriedMember>();
   /** Slot keys as they stood at the death; only these are consumed by the following restore. */
@@ -254,7 +253,6 @@ export class LevelTenEncounters {
     return structuredClone({ ...this.state, pressureTick: this.world.tick });
   }
   restore(value: unknown): void {
-    const heldEntrySlot = this.state.finaleEntrySlot ? 1 : 0;
     const retainedAssault =
       this.died && this.world.missions?.state.states['cure-installed']
         ? {
@@ -322,7 +320,7 @@ export class LevelTenEncounters {
       if (restored?.infected && !restored.corpse && restored.health.current > 0) this.world.infected?.release(restored);
       slots[key] = RETIRED_SLOT;
     }
-    if (this.world.infected) this.world.infected.director.reserved += (this.state.finaleEntrySlot ? 1 : 0) - heldEntrySlot;
+    this.world.infected?.population.reserve('L10.finale-entry', this.state.finaleEntrySlot ? 1 : 0);
     const delta = this.world.tick - (this.state.pressureTick ?? this.world.tick);
     if (this.state.pressureAttackAt !== undefined) this.state.pressureAttackAt += delta;
     if (this.state.billboardFallAt !== undefined) this.state.billboardFallAt += delta;
@@ -382,10 +380,7 @@ export class LevelTenEncounters {
         return;
     }
     let ordinary = this.ordinaryAlive();
-    const room = () =>
-      ai.pool.length > 0 &&
-      ai.director.count < ai.director.cap - ai.director.reserved - ai.director.pendingTurns - 1 &&
-      ordinary < curePressureBudget;
+    const room = () => ai.pool.length > 0 && ai.population.room() > 1 && ordinary < curePressureBudget;
     if (!room() || !chunks.resident(at.x, at.z)) return;
     for (const offset of ai.director.tier === 'low' ? [-7, -5, -3, -1, 1, 3, 5, 7] : [-11, -9, -7, -5, -3, -1, 1, 3, 5, 7, 9, 11]) {
       if (!room()) break;
@@ -429,7 +424,7 @@ export class LevelTenEncounters {
         hospitalApproach.transform.x > 3400 &&
         hospitalApproach.transform.x < 3480 &&
         ai.pool.length &&
-        ai.director.count < ai.director.cap - ai.director.reserved - ai.director.pendingTurns &&
+        ai.population.room() > 0 &&
         chunks.resident(at.x, at.z) &&
         ai.nav.clear(at.x, at.z, 0.35) &&
         ai.director.safe('infected.runner', at)
@@ -474,11 +469,10 @@ export class LevelTenEncounters {
       : 0;
     const wantedReservation =
       mission.state.states['cure-installed'] && !mission.state.states['cure-released'] ? livingAssault + owedAssault : 0;
-    ai.director.reserved += wantedReservation - this.assaultReservation;
-    this.assaultReservation = wantedReservation;
+    ai.population.reserve('L10.assault', wantedReservation);
     if (mission.state.states['cure-released']) {
       if (this.state.finaleEntrySlot) {
-        ai.director.reserved--;
+        ai.population.release('L10.finale-entry');
         this.state.finaleEntrySlot = false;
       }
       return;
@@ -537,12 +531,9 @@ export class LevelTenEncounters {
         // uses the same reserved director slot and population cap as other arrivals.
         if (w.tick >= (this.state.finaleEntryNext ?? 0)) {
           if (!this.state.finaleEntrySlot) {
-            ai.director.reserved++;
+            ai.population.reserve('L10.finale-entry', 1);
             this.state.finaleEntrySlot = true;
-          } else if (
-            ai.director.count + ai.director.pendingTurns < ai.director.cap - Math.max(0, ai.director.reserved - 1) &&
-            ai.pool.length
-          ) {
+          } else if (ai.population.room('reserved') > Math.max(0, ai.population.reserved - 1) && ai.pool.length) {
             const livingButchers = ai.active.filter(e => e.archetype === 'infected.butcher' && e.health.current > 0).length;
             const heavyBreach = this.state.assaultBreach && livingButchers === 0;
             const archetype = heavyBreach
@@ -629,7 +620,7 @@ export class LevelTenEncounters {
           depth.resident[low ? 'low' : 'high'][1] *
             (low ? 6 : current.id === 'destroyed-corridor' || current.id === 'dispersal-complex' ? 5 : 4),
         );
-    ai.director.levelCap = low ? cap * 2 : cap;
+    ai.population.levelCap = low ? cap * 2 : cap;
     if (!this.state.toy && !mission.state.items.includes('corgi-toy') && chunks.resident(cureCorgiToy.x, cureCorgiToy.z))
       this.state.toy = w.pickups!.spawn('item', cureCorgiToy, 'corgi-toy');
     const weapons = (this.state.weapons ??= {});
@@ -955,8 +946,12 @@ export class LevelTenEncounters {
         if (
           this.state.spawned[key] ||
           !ai.pool.length ||
-          ai.director.count >=
-            ai.director.cap - ai.director.reserved + (assault ? this.assaultReservation : 0) - ai.director.pendingTurns - scareReserve
+          ai.population.living >=
+            ai.population.cap -
+              ai.population.reserved +
+              (assault ? ai.population.held('L10.assault') : 0) -
+              ai.population.pendingTurns -
+              scareReserve
         )
           continue;
         if (
@@ -1121,8 +1116,7 @@ export class LevelTenEncounters {
     // carried member it placed.
     if (w.entities.get(1)!.health.current <= 0) return;
     for (const [key, member] of this.carried) {
-      const room =
-        ai.pool.length > 0 && ai.director.count < ai.director.cap - ai.director.reserved - ai.director.pendingTurns - scareReserve;
+      const room = ai.pool.length > 0 && ai.population.room() > scareReserve;
       const dogs =
         member.archetype === 'infected.dog' &&
         ai.active.filter(e => e.archetype === member.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= 2;
