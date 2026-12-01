@@ -12,6 +12,57 @@ import {
 } from 'three/webgpu';
 import type { Renderer } from './Renderer';
 
+type Draw = { drawRange: unknown; group: unknown };
+type Args = [Mesh, Material, Scene, Camera, unknown, unknown, unknown, unknown];
+/** The r186 renderer internals the shadow warm-up drives. */
+type RendererInternals = {
+  _currentRenderContext: unknown;
+  _isPreCompiling: boolean;
+  _createObjectPipeline(...args: Args): void;
+  _objects: { get(...args: unknown[]): Draw };
+  _nodes: {
+    getForRender(draw: Draw): unknown;
+    updateBefore(draw: Draw): void;
+    updateForRender(draw: Draw): void;
+    updateAfter(draw: Draw): void;
+  };
+  _geometries: { updateForRender(draw: Draw): void };
+  _bindings: { updateForRender(draw: Draw): void };
+  _pipelines: { getForRender(draw: Draw, promises: Promise<unknown>[]): void };
+  _renderContexts: { get(target: unknown, mrt: unknown, depth?: number): unknown };
+};
+/** Build each draw's nodes and pipeline now, but let the program links complete asynchronously (collected in `tasks`). */
+function deferredPipeline(state: RendererInternals, tasks: Promise<unknown>[]): RendererInternals['_createObjectPipeline'] {
+  return (object, material, world, camera, lightsNode, group, clipping, passId) => {
+    const draw = state._objects.get(object, material, world, camera, lightsNode, state._currentRenderContext, clipping, passId);
+    draw.drawRange = object.geometry.drawRange;
+    draw.group = group;
+    const previous = state._isPreCompiling,
+      pending: Promise<unknown>[] = [];
+    state._isPreCompiling = true;
+    try {
+      state._nodes.getForRender(draw);
+      state._nodes.updateBefore(draw);
+      state._geometries.updateForRender(draw);
+      state._nodes.updateForRender(draw);
+      state._bindings.updateForRender(draw);
+      state._pipelines.getForRender(draw, pending);
+    } finally {
+      state._isPreCompiling = previous;
+    }
+    tasks.push(
+      Promise.all(pending).then(() => {
+        const previous = state._isPreCompiling;
+        state._isPreCompiling = true;
+        try {
+          state._nodes.updateAfter(draw);
+        } finally {
+          state._isPreCompiling = previous;
+        }
+      }),
+    );
+  };
+}
 /** Three r186 omits shadow rendering from compileAsync. Warm the same shadow
  * render objects asynchronously before their first real draw; otherwise that
  * draw synchronously links every cold caster program (seconds).
@@ -37,24 +88,7 @@ export async function compileShadowMaps(renderer: Renderer, scene: Scene, depth:
   const background = scene.background,
     backgroundNode = scene.backgroundNode,
     override = scene.overrideMaterial;
-  type Draw = { drawRange: unknown; group: unknown };
-  type Args = [Mesh, Material, Scene, Camera, unknown, unknown, unknown, unknown];
-  const state = renderer as unknown as {
-    _currentRenderContext: unknown;
-    _isPreCompiling: boolean;
-    _createObjectPipeline(...args: Args): void;
-    _objects: { get(...args: unknown[]): Draw };
-    _nodes: {
-      getForRender(draw: Draw): unknown;
-      updateBefore(draw: Draw): void;
-      updateForRender(draw: Draw): void;
-      updateAfter(draw: Draw): void;
-    };
-    _geometries: { updateForRender(draw: Draw): void };
-    _bindings: { updateForRender(draw: Draw): void };
-    _pipelines: { getForRender(draw: Draw, promises: Promise<unknown>[]): void };
-    _renderContexts: { get(target: unknown, mrt: unknown, depth?: number): unknown };
-  };
+  const state = renderer as unknown as RendererInternals;
   const create = state._createObjectPipeline,
     getContext = state._renderContexts.get;
   const tasks: Promise<unknown>[] = [];
@@ -65,35 +99,7 @@ export async function compileShadowMaps(renderer: Renderer, scene: Scene, depth:
     renderer.outputColorSpace = ColorManagement.workingColorSpace;
     // Capture each shared override material while its source nodes are installed.
     // r186's deferred work-item queue otherwise sees the restored override nodes.
-    state._createObjectPipeline = (object, material, world, camera, lightsNode, group, clipping, passId) => {
-      const draw = state._objects.get(object, material, world, camera, lightsNode, state._currentRenderContext, clipping, passId);
-      draw.drawRange = object.geometry.drawRange;
-      draw.group = group;
-      const previous = state._isPreCompiling,
-        pending: Promise<unknown>[] = [];
-      state._isPreCompiling = true;
-      try {
-        state._nodes.getForRender(draw);
-        state._nodes.updateBefore(draw);
-        state._geometries.updateForRender(draw);
-        state._nodes.updateForRender(draw);
-        state._bindings.updateForRender(draw);
-        state._pipelines.getForRender(draw, pending);
-      } finally {
-        state._isPreCompiling = previous;
-      }
-      tasks.push(
-        Promise.all(pending).then(() => {
-          const previous = state._isPreCompiling;
-          state._isPreCompiling = true;
-          try {
-            state._nodes.updateAfter(draw);
-          } finally {
-            state._isPreCompiling = previous;
-          }
-        }),
-      );
-    };
+    state._createObjectPipeline = deferredPipeline(state, tasks);
     state._renderContexts.get = (target, mrt) => getContext.call(state._renderContexts, target, mrt, depth);
     for (const light of lights) {
       light.shadow.updateMatrices(light);
