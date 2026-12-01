@@ -1048,25 +1048,7 @@ export class SceneLab {
       const yaw = rad(a.yaw ?? 0);
       let entity: number;
       if (a.kind === 'courier') {
-        entity = 1;
-        const player = world.entities.get(1)!;
-        if (a.at) this.teleport(player, at);
-        player.transform.yaw = yaw;
-        Object.assign(world.previousPlayer!, player.transform);
-        // Game handovers preserve cosmetics; independent lab fixtures must not inherit the preceding scene's campaign gear.
-        const variant =
-          a.look?.model === 'male' || a.look?.model === 'female'
-            ? a.look.model
-            : this.game.params.get('survivor') === 'male'
-              ? 'male'
-              : 'female';
-        const tier = a.look?.gearTier ?? 0;
-        if (![0, 1, 2, 3, 4].includes(tier)) throw new Error('Courier gear tier must be 0–4');
-        world.player!.select(variant, tier as import('../../data/survivor').GearTier);
-        // L1 parity: the courier starts empty-handed (Game.loadLevel clears the L1 loadout); `loadout` arms her.
-        if (a.loadout) world.combat!.setLoadout([a.loadout[0]].flat(), [a.loadout[1]].flat());
-        else world.combat!.clearLoadout();
-        world.combat!.damage.god = a.god ?? true;
+        entity = this.spawnCourier(a, at, yaw);
       } else if (a.kind === 'pedestrian') {
         const o = world.npcs!.civilians.outbreak!;
         entity = o.spawnPedestrian(at, {
@@ -1087,29 +1069,7 @@ export class SceneLab {
         });
         world.entities.get(entity)!.transform.yaw = yaw;
       } else if (a.kind === 'infected') {
-        entity = world.infected!.spawn(a.archetype ?? 'infected.runner', at, {
-          yaw,
-          state: 'idle',
-          ...(a.alphaType ? { alphaType: a.alphaType } : {}),
-          ...(a.look?.model ? { variant: a.look.model } : {}),
-          ...(a.look?.tier ? { tier: a.look.tier } : {}),
-        });
-        // A named turned-person fixture owns its appearance. Outbreak dressing
-        // otherwise replaces the requested variant with a random resident body.
-        if (a.look?.model?.startsWith('npc.'))
-          world.entities.get(entity)!.appearance = {
-            entityId: entity,
-            asset: a.look.model,
-            tint: a.look.tint ?? '#ffffff',
-            accessories: a.look.accessories ?? [],
-            handProp: a.look.handProp ?? null,
-            tier: a.look.tier ?? 'average',
-            bornInfected: true,
-          };
-        // A named Mega look is drawn exactly (the shipped Mega variant otherwise takes a look by entity id, CrowdView.alphaKey).
-        if (a.look?.model && alphaLooks['inf.mega-alpha'].includes(a.look.model))
-          world.entities.get(entity)!.infected!.model = a.look.model;
-        // L3 layout fixtures have no mission controller to apply the corridor's contact damage.
+        entity = this.spawnInfected(a, at, yaw);
       } else {
         entity = world.npcs!.companion.spawn();
         const dog = world.entities.get(entity)!;
@@ -1146,6 +1106,56 @@ export class SceneLab {
       if (a.state) this.command(id, a.state);
     }
     return ids;
+  }
+  /** Places the courier with the fixture's look, loadout and god mode; she is always entity 1. */
+  private spawnCourier(a: ActorSpec, at: { x: number; z: number }, yaw: number): number {
+    const world = this.world;
+    const player = world.entities.get(1)!;
+    if (a.at) this.teleport(player, at);
+    player.transform.yaw = yaw;
+    Object.assign(world.previousPlayer!, player.transform);
+    // Game handovers preserve cosmetics; independent lab fixtures must not inherit the preceding scene's campaign gear.
+    const variant =
+      a.look?.model === 'male' || a.look?.model === 'female'
+        ? a.look.model
+        : this.game.params.get('survivor') === 'male'
+          ? 'male'
+          : 'female';
+    const tier = a.look?.gearTier ?? 0;
+    if (![0, 1, 2, 3, 4].includes(tier)) throw new Error('Courier gear tier must be 0–4');
+    world.player!.select(variant, tier as import('../../data/survivor').GearTier);
+    // L1 parity: the courier starts empty-handed (Game.loadLevel clears the L1 loadout); `loadout` arms her.
+    if (a.loadout) world.combat!.setLoadout([a.loadout[0]].flat(), [a.loadout[1]].flat());
+    else world.combat!.clearLoadout();
+    world.combat!.damage.god = a.god ?? true;
+    return 1;
+  }
+  /** An infected fixture with its archetype, Alpha type and an exact named look when one is given. */
+  private spawnInfected(a: ActorSpec, at: { x: number; z: number }, yaw: number): number {
+    const world = this.world;
+    const entity = world.infected!.spawn(a.archetype ?? 'infected.runner', at, {
+      yaw,
+      state: 'idle',
+      ...(a.alphaType ? { alphaType: a.alphaType } : {}),
+      ...(a.look?.model ? { variant: a.look.model } : {}),
+      ...(a.look?.tier ? { tier: a.look.tier } : {}),
+    });
+    // A named turned-person fixture owns its appearance. Outbreak dressing
+    // otherwise replaces the requested variant with a random resident body.
+    if (a.look?.model?.startsWith('npc.'))
+      world.entities.get(entity)!.appearance = {
+        entityId: entity,
+        asset: a.look.model,
+        tint: a.look.tint ?? '#ffffff',
+        accessories: a.look.accessories ?? [],
+        handProp: a.look.handProp ?? null,
+        tier: a.look.tier ?? 'average',
+        bornInfected: true,
+      };
+    // A named Mega look is drawn exactly (the shipped Mega variant otherwise takes a look by entity id, CrowdView.alphaKey).
+    if (a.look?.model && alphaLooks['inf.mega-alpha'].includes(a.look.model)) world.entities.get(entity)!.infected!.model = a.look.model;
+    // L3 layout fixtures have no mission controller to apply the corridor's contact damage.
+    return entity;
   }
   private teleport(e: EntitySnapshot, p: { x: number; z: number }): void {
     this.world.solids.relocate(
@@ -1225,30 +1235,7 @@ export class SceneLab {
         throw new Error(`Transport doorway unavailable: ${actor.kind} ${'boardCar' in a ? 'board' : 'exit'} at frame ${this.frame}`);
       return;
     }
-    if ('corpse' in a && e.infected) {
-      if (a.ash) {
-        world.combat!.damage.apply({
-          attackId: 0,
-          actionId: 'weapon.flamethrower',
-          sourceId: 1,
-          targetId: e.id,
-          origin: world.entities.get(1)!.transform,
-          direction: { x: 1, z: 0 },
-          base: e.health.current * 100,
-          multiplier: 1,
-          type: 'bullet',
-          permanent: true,
-          knockback: 0,
-          stagger: 0,
-        });
-        return;
-      }
-      e.health.current = 0;
-      e.infected.state = 'dead';
-      e.infected.deadAt = world.tick - (a.ageTicks ?? 120);
-      e.infected.recoverAt = -1;
-      return;
-    }
+    if ('corpse' in a && e.infected) return this.corpseInfected(e, a);
     // r2-corpse: a killed civilian (Damage.ts: finished + health 0) settles into the permanent-corpse layer after 120 ticks.
     if ('corpse' in a && e.civilian) {
       e.health.current = 0;
@@ -1257,259 +1244,306 @@ export class SceneLab {
       e.civilian.story = null;
       return;
     }
-    if (actor.kind === 'courier') {
-      if ('god' in a) world.combat!.damage.god = a.god;
-      else if ('walk' in a || 'run' in a)
-        actor.plan = { type: 'path', points: 'walk' in a ? a.walk : a.run, index: 0, run: 'run' in a, loop: !!a.loop };
-      else if ('moveTo' in a) actor.plan = { type: 'moveTo', point: a.moveTo, run: a.pace !== 'walk' };
-      else if ('turn' in a) actor.plan = { type: 'turn', yaw: rad(a.turn) };
-      else if ('autoAim' in a) {
-        actor.plan = {
-          type: 'autoAim',
-          move: a.autoAim.move,
-          at: this.frame,
-          until: this.frame + ticks(a.autoAim.seconds ?? 1),
-          side: a.autoAim.side ?? 'RIGHT',
-        };
-        const [mx, mz] = a.autoAim.move,
-          length = Math.hypot(mx, mz),
-          yaw = world.entities.get(actor.entity)!.transform.yaw;
-        this.aim.intent = length ? { x: mx / length, z: mz / length } : { x: Math.cos(yaw), z: -Math.sin(yaw) };
-      } else if ('aim' in a)
-        actor.plan = {
-          type: 'attack',
-          target: a.aim,
-          until: this.frame + ticks(a.seconds ?? 2),
-          side: world.combat!.runner.loadout.state.selectedSide,
-          move: a.move ?? [0, 0],
-          aiming: true,
-          strafe: a.strafe,
-        };
-      else if ('attack' in a)
-        actor.plan = { type: 'attack', target: a.attack, until: this.frame + ticks(a.seconds ?? 2), side: a.side ?? 'LEFT', move: a.move };
-      else if ('select' in a) {
-        const l = world.combat!.runner.loadout.state;
-        l.selectedSide = a.select;
-        if (a.index !== undefined) l[a.select].index = a.index;
-      } else if ('click' in a) this.click(a.click, a.part ?? 'chest');
-      else if ('mountBike' in a) actor.plan = { type: 'mount', bike: a.mountBike, at: this.frame };
-      else if ('dismount' in a) actor.plan = { type: 'mount', bike: '', at: this.frame };
-      else if ('drive' in a) {
-        this.game.input.scheme = 'keyboard';
-        actor.plan = {
-          type: 'drive',
-          throttle: a.drive.throttle,
-          steer: a.drive.steer ?? 0,
-          until: this.frame + ticks(a.drive.seconds ?? 1),
-        };
-      } else if ('interact' in a) actor.plan = { type: 'interact' };
-      else if ('mountGun' in a || 'dismountGun' in a) actor.plan = { type: 'interact' };
-      else if ('fireGun' in a) actor.plan = { type: 'gun', at: a.fireGun.at ?? null, until: this.frame + ticks(a.fireGun.seconds ?? 2) };
-      else if ('hit' in a) world.player!.damage(a.hit.amount ?? 5, world.tick);
-      return;
-    }
-    if (actor.kind === 'animal') {
-      if ('infect' in a) world.npcs!.civilians.outbreak!.infect(e, a.infect.by ? (this.actors.get(a.infect.by)?.entity ?? 0) : 0);
-      // Pets on the shipped pet routine: walk (1.5 m/s) or run (jog routine, 2.5 m/s, trot) a waypoint loop, or flee (4.8 m/s).
-      else if (e.civilian?.pet && ('walk' in a || 'run' in a)) {
-        const c = e.civilian;
-        c.owner = null;
-        c.state = 'calm';
-        c.pauseUntil = 0;
-        c.routine = 'run' in a ? 'jog' : 'pet';
-        c.waypoints = ('walk' in a ? a.walk : a.run).map(toPoint);
-        c.waypoint = 0;
-      } else if (e.civilian?.pet && 'flee' in a) {
-        const c = e.civilian;
-        c.threat.x = a.flee[0];
-        c.threat.z = a.flee[1];
-        c.state = 'flee';
-        c.entered = world.tick;
-      }
-      return;
-    }
-    if (actor.kind === 'pedestrian') {
-      const c = e.civilian!,
-        reset = (schedule: CivilianActivity[]) => {
-          c.schedule = schedule;
-          c.scheduleStep = 0;
-          c.activityUntil = 0;
-          c.activityStarted = 0;
-          c.pauseUntil = 0;
-          c.path.length = 0;
-          c.goal = -1;
-          c.state = 'calm';
-        };
-      if ('idle' in a) reset([this.stand(e.transform, e.transform.yaw)]);
-      else if ('turn' in a) reset([this.stand(e.transform, rad(a.turn))]);
-      else if ('walk' in a || 'run' in a) {
-        const points = ('walk' in a ? a.walk : a.run).map(toPoint);
-        if (c.panic) c.panic.walkSpeed = 'run' in a ? 3.2 : c.panic.walkSpeed;
-        reset(points.map(p => ({ activity: 'walk', anchor: 'lab/walk', target: p, ticks: 1 })));
-        if (!a.loop) c.schedule!.push(this.stand(points[points.length - 1], e.transform.yaw));
-      } else if ('moveTo' in a) {
-        const p = toPoint(a.moveTo);
-        reset([{ activity: 'walk', anchor: 'lab/walk', target: p, ticks: 1 }, this.stand(p, e.transform.yaw)]);
-      } else if ('routine' in a) {
-        reset([this.stand(e.transform, e.transform.yaw)]);
-        c.story = {
-          clip:
-            a.routine === 'sit'
-              ? 'npc-sit'
-              : a.routine === 'rest'
-                ? 'death-side'
-                : a.routine === 'talk'
-                  ? 'npc-gesture'
-                  : a.routine === 'share'
-                    ? 'npc-give'
-                    : 'npc-cower',
-          start: world.tick,
-        };
-      } else if ('sit' in a) reset(this.sitSchedule(a.sit, a.seconds));
-      else if ('water' in a) reset(this.waterSchedule(a.water, a.seconds));
-      else if ('flee' in a) {
-        c.threat.x = a.flee[0];
-        c.threat.z = a.flee[1];
-        c.state = 'flee';
-        c.entered = world.tick;
-      } else if ('infect' in a) {
-        const by = a.infect.by ? (this.actors.get(a.infect.by)?.entity ?? 0) : 0;
-        if (a.infect.instant) world.npcs!.civilians.outbreak!.turnNow(e);
-        else world.npcs!.civilians.outbreak!.infect(e, by);
-      } else if ('hit' in a) this.hit(e, a.hit);
-      else if ('ally' in a && a.ally.role === 'firefighter') {
-        // The L1/L2 allied firefighter (axe swing, l2.allies.firefighter numbers), engaged where he stands.
-        c.ally = { ...allyState('firefighter', { x: e.transform.x, z: e.transform.z }), engaged: true };
-        e.health = { current: l2.allies.firefighter.hp, max: l2.allies.firefighter.hp };
-      } else if ('ally' in a && (a.ally.weapon || a.ally.role === 'civilian')) {
-        // The L4 allied fighter v3 setup (LevelFourWar.spawnSoldiers / engageAll): soldier rifle, HMG crew, armed civilians.
-        const w = a.ally.weapon ?? 'rifle',
-          role = a.ally.role ?? 'soldier',
-          post = { x: e.transform.x, z: e.transform.z };
-        const gun =
-          w === 'hmg'
-            ? l4.soldiers.hmg
-            : w === 'rifle'
-              ? l4.soldiers.rifle
-              : w === 'pistol'
-                ? l4.civilians.pistol
-                : w === 'hunting-rifle'
-                  ? l4.civilians.rifle
-                  : null;
-        c.ally = {
-          ...allyState(role, gun ? post : null, !!gun),
-          engaged: true,
-          runSpeed: 3.4,
-          ...(gun
-            ? {
-                gun: { ...gun },
-                weapon: (w === 'rifle' || w === 'hmg' || w === 'pistol' || w === 'hunting-rifle' ? w : 'rifle') as 'rifle',
-                range: gun.rangeM,
-              }
-            : { melee: { ...l4.civilians.melee }, range: 8 }),
-        };
-        e.health = {
-          current: role === 'soldier' ? l4.soldiers.hp : l4.civilians.hp,
-          max: role === 'soldier' ? l4.soldiers.hp : l4.civilians.hp,
-        };
-        if (e.appearance) e.appearance.handProp = w === 'hmg' ? 'rifle' : w;
-      } else if ('ally' in a) {
-        // The L3 allied fighter v2 setup (LevelThreeCollapse.officer/fallback): a gun, engaged, a post or a squad slot.
-        const role = a.ally.role ?? 'officer',
-          leader = a.ally.follow ? this.actors.get(a.ally.follow)?.entity : undefined,
-          f = l3.officers.squad,
-          slot = a.ally.slot ?? 0;
-        c.ally = {
-          ...allyState(role, leader ? null : { x: e.transform.x, z: e.transform.z }, !leader),
-          gun: { ...(role === 'soldier' ? l3.soldiers.gun : leader ? f.gun : l3.officers.gun) },
-          engaged: true,
-          runSpeed: f.moveMs,
-        };
-        if (leader)
-          c.ally.follow = {
-            targetId: leader,
-            slot,
-            minM: f.minFollowM,
-            maxM: f.maxFollowM,
-            engageM: f.engageM,
-            leashM: f.leashM,
-            moveMs: f.moveMs - slot * f.slowerMs,
-          };
-        e.health = {
-          current: role === 'soldier' ? l3.soldiers.hp : l3.officers.hp,
-          max: role === 'soldier' ? l3.soldiers.hp : l3.officers.hp,
-        };
-      } else if ('survivor' in a) {
-        c.survivor = {
-          key: id,
-          mode: 'follow',
-          slot: a.survivor.slot ?? 0,
-          leader: 0,
-          cover: false,
-          waitAt: world.tick + 600,
-          foundAt: world.tick,
-        };
-        c.state = 'calm';
-        c.schedule = [this.stand(e.transform, e.transform.yaw)];
-        c.scheduleStep = 0;
-        c.pauseUntil = 0;
-      } else if ('handover' in a) this.startHandover(actor, e, a.handover);
-      return;
-    }
-    if (actor.kind === 'infected') {
-      const b = e.infected!;
-      if ('special' in a) {
-        const t = world.entities.get(this.actors.get(a.target)?.entity ?? 0);
-        if (!t) throw new Error(`Unknown special target ${a.target}`);
-        const dx = t.transform.x - e.transform.x,
-          dz = t.transform.z - e.transform.z,
-          d = Math.hypot(dx, dz) || 1;
-        world.infected!.startSpecial(
-          e.id,
-          a.special,
-          { id: t.id, x: t.transform.x, z: t.transform.z },
-          { x: e.transform.x, z: e.transform.z, radius: a.special === 'alpha.roar' ? 18 : 1, dx: dx / d, dz: dz / d },
-        );
-      } else if ('idle' in a) {
-        b.state = 'idle';
-        delete e.noiseTarget;
-      } else if ('chase' in a) {
-        b.state = 'chase';
-        const target = this.actors.get(a.chase);
-        if (target && target.entity !== 1) e.noiseTarget = { id: target.entity, until: world.tick + 1e6 };
-      } else if ('grab' in a) {
-        const target = this.world.entities.get(this.actors.get(a.grab)?.entity ?? 0);
-        if (target?.civilian) world.npcs!.civilians.outbreak!.grab(target, e);
-      } else if ('attack' in a) {
-        b.state = 'chase';
-      } else if ('turn' in a) e.transform.yaw = rad(a.turn);
-      else if ('hit' in a) this.hit(e, a.hit);
-      else if ('walk' in a) {
-        // Use the production half-speed wander state for a real walking probe.
-        // A noise event may legitimately be ignored by an animal and cannot
-        // establish that the requested walk happened.
-        const p = toPoint(a.walk.at(-1)!),
-          dx = p.x - e.transform.x,
-          dz = p.z - e.transform.z,
-          distance = Math.hypot(dx, dz);
-        b.state = 'wander';
-        b.dx = dx / (distance || 1);
-        b.dz = dz / (distance || 1);
-        b.until = world.tick + Math.ceil((distance / Math.max(0.01, b.speed / 2)) * 60);
-        b.heardTargetId = 0;
-        delete b.investigate;
-        delete e.noiseTarget;
-      } else if ('moveTo' in a || 'run' in a) {
-        const p = toPoint('moveTo' in a ? a.moveTo : a.run.slice(-1)[0]);
-        b.state = 'attracted' as typeof b.state;
-        e.noiseTarget = undefined;
-        world.infected!.noise(p, 30, true);
-      }
-      return;
-    }
+    if (actor.kind === 'courier') return this.commandCourier(actor, a);
+    if (actor.kind === 'animal') return this.commandAnimal(e, a);
+    if (actor.kind === 'pedestrian') return this.commandPedestrian(id, actor, e, a);
+    if (actor.kind === 'infected') return this.commandInfected(e, a);
     // Corgi: it always follows the courier (Companion); turn/teleport are the only overrides.
     if ('turn' in a) e.transform.yaw = rad(a.turn);
     else if ('moveTo' in a) this.teleport(e, toPoint(a.moveTo));
+  }
+  /** Kills an infected fixture into a corpse of the given age, or burns it to ash. */
+  private corpseInfected(e: EntitySnapshot, a: Extract<Exclude<Action, string>, { corpse: unknown }>): void {
+    const world = this.world;
+    if (a.ash) {
+      world.combat!.damage.apply({
+        attackId: 0,
+        actionId: 'weapon.flamethrower',
+        sourceId: 1,
+        targetId: e.id,
+        origin: world.entities.get(1)!.transform,
+        direction: { x: 1, z: 0 },
+        base: e.health.current * 100,
+        multiplier: 1,
+        type: 'bullet',
+        permanent: true,
+        knockback: 0,
+        stagger: 0,
+      });
+      return;
+    }
+    e.health.current = 0;
+    e.infected!.state = 'dead';
+    e.infected!.deadAt = world.tick - (a.ageTicks ?? 120);
+    e.infected!.recoverAt = -1;
+    return;
+  }
+  /** Courier plans: walk/run/moveTo/turn, aiming and attacks, bike, driving, guns and hits. */
+  private commandCourier(actor: LabActor, a: Exclude<Action, string>): void {
+    const world = this.world;
+    if ('god' in a) world.combat!.damage.god = a.god;
+    else if ('walk' in a || 'run' in a)
+      actor.plan = { type: 'path', points: 'walk' in a ? a.walk : a.run, index: 0, run: 'run' in a, loop: !!a.loop };
+    else if ('moveTo' in a) actor.plan = { type: 'moveTo', point: a.moveTo, run: a.pace !== 'walk' };
+    else if ('turn' in a) actor.plan = { type: 'turn', yaw: rad(a.turn) };
+    else if ('autoAim' in a) {
+      actor.plan = {
+        type: 'autoAim',
+        move: a.autoAim.move,
+        at: this.frame,
+        until: this.frame + ticks(a.autoAim.seconds ?? 1),
+        side: a.autoAim.side ?? 'RIGHT',
+      };
+      const [mx, mz] = a.autoAim.move,
+        length = Math.hypot(mx, mz),
+        yaw = world.entities.get(actor.entity)!.transform.yaw;
+      this.aim.intent = length ? { x: mx / length, z: mz / length } : { x: Math.cos(yaw), z: -Math.sin(yaw) };
+    } else if ('aim' in a)
+      actor.plan = {
+        type: 'attack',
+        target: a.aim,
+        until: this.frame + ticks(a.seconds ?? 2),
+        side: world.combat!.runner.loadout.state.selectedSide,
+        move: a.move ?? [0, 0],
+        aiming: true,
+        strafe: a.strafe,
+      };
+    else if ('attack' in a)
+      actor.plan = { type: 'attack', target: a.attack, until: this.frame + ticks(a.seconds ?? 2), side: a.side ?? 'LEFT', move: a.move };
+    else if ('select' in a) {
+      const l = world.combat!.runner.loadout.state;
+      l.selectedSide = a.select;
+      if (a.index !== undefined) l[a.select].index = a.index;
+    } else if ('click' in a) this.click(a.click, a.part ?? 'chest');
+    else if ('mountBike' in a) actor.plan = { type: 'mount', bike: a.mountBike, at: this.frame };
+    else if ('dismount' in a) actor.plan = { type: 'mount', bike: '', at: this.frame };
+    else if ('drive' in a) {
+      this.game.input.scheme = 'keyboard';
+      actor.plan = {
+        type: 'drive',
+        throttle: a.drive.throttle,
+        steer: a.drive.steer ?? 0,
+        until: this.frame + ticks(a.drive.seconds ?? 1),
+      };
+    } else if ('interact' in a) actor.plan = { type: 'interact' };
+    else if ('mountGun' in a || 'dismountGun' in a) actor.plan = { type: 'interact' };
+    else if ('fireGun' in a) actor.plan = { type: 'gun', at: a.fireGun.at ?? null, until: this.frame + ticks(a.fireGun.seconds ?? 2) };
+    else if ('hit' in a) world.player!.damage(a.hit.amount ?? 5, world.tick);
+    return;
+  }
+  /** Animal fixtures: infection, or a pet walking/running its loop or fleeing. */
+  private commandAnimal(e: EntitySnapshot, a: Exclude<Action, string>): void {
+    const world = this.world;
+    if ('infect' in a) world.npcs!.civilians.outbreak!.infect(e, a.infect.by ? (this.actors.get(a.infect.by)?.entity ?? 0) : 0);
+    // Pets on the shipped pet routine: walk (1.5 m/s) or run (jog routine, 2.5 m/s, trot) a waypoint loop, or flee (4.8 m/s).
+    else if (e.civilian?.pet && ('walk' in a || 'run' in a)) {
+      const c = e.civilian;
+      c.owner = null;
+      c.state = 'calm';
+      c.pauseUntil = 0;
+      c.routine = 'run' in a ? 'jog' : 'pet';
+      c.waypoints = ('walk' in a ? a.walk : a.run).map(toPoint);
+      c.waypoint = 0;
+    } else if (e.civilian?.pet && 'flee' in a) {
+      const c = e.civilian;
+      c.threat.x = a.flee[0];
+      c.threat.z = a.flee[1];
+      c.state = 'flee';
+      c.entered = world.tick;
+    }
+    return;
+  }
+  /** Pedestrian schedules, routines, flight, infection, ally roles, survivors and hand-overs. */
+  private commandPedestrian(id: string, actor: LabActor, e: EntitySnapshot, a: Exclude<Action, string>): void {
+    const world = this.world;
+    const c = e.civilian!,
+      reset = (schedule: CivilianActivity[]) => {
+        c.schedule = schedule;
+        c.scheduleStep = 0;
+        c.activityUntil = 0;
+        c.activityStarted = 0;
+        c.pauseUntil = 0;
+        c.path.length = 0;
+        c.goal = -1;
+        c.state = 'calm';
+      };
+    if ('idle' in a) reset([this.stand(e.transform, e.transform.yaw)]);
+    else if ('turn' in a) reset([this.stand(e.transform, rad(a.turn))]);
+    else if ('walk' in a || 'run' in a) {
+      const points = ('walk' in a ? a.walk : a.run).map(toPoint);
+      if (c.panic) c.panic.walkSpeed = 'run' in a ? 3.2 : c.panic.walkSpeed;
+      reset(points.map(p => ({ activity: 'walk', anchor: 'lab/walk', target: p, ticks: 1 })));
+      if (!a.loop) c.schedule!.push(this.stand(points[points.length - 1], e.transform.yaw));
+    } else if ('moveTo' in a) {
+      const p = toPoint(a.moveTo);
+      reset([{ activity: 'walk', anchor: 'lab/walk', target: p, ticks: 1 }, this.stand(p, e.transform.yaw)]);
+    } else if ('routine' in a) {
+      reset([this.stand(e.transform, e.transform.yaw)]);
+      c.story = {
+        clip:
+          a.routine === 'sit'
+            ? 'npc-sit'
+            : a.routine === 'rest'
+              ? 'death-side'
+              : a.routine === 'talk'
+                ? 'npc-gesture'
+                : a.routine === 'share'
+                  ? 'npc-give'
+                  : 'npc-cower',
+        start: world.tick,
+      };
+    } else if ('sit' in a) reset(this.sitSchedule(a.sit, a.seconds));
+    else if ('water' in a) reset(this.waterSchedule(a.water, a.seconds));
+    else if ('flee' in a) {
+      c.threat.x = a.flee[0];
+      c.threat.z = a.flee[1];
+      c.state = 'flee';
+      c.entered = world.tick;
+    } else if ('infect' in a) {
+      const by = a.infect.by ? (this.actors.get(a.infect.by)?.entity ?? 0) : 0;
+      if (a.infect.instant) world.npcs!.civilians.outbreak!.turnNow(e);
+      else world.npcs!.civilians.outbreak!.infect(e, by);
+    } else if ('hit' in a) this.hit(e, a.hit);
+    else if ('ally' in a) this.commandAlly(e, c, a.ally);
+    else if ('survivor' in a) {
+      c.survivor = {
+        key: id,
+        mode: 'follow',
+        slot: a.survivor.slot ?? 0,
+        leader: 0,
+        cover: false,
+        waitAt: world.tick + 600,
+        foundAt: world.tick,
+      };
+      c.state = 'calm';
+      c.schedule = [this.stand(e.transform, e.transform.yaw)];
+      c.scheduleStep = 0;
+      c.pauseUntil = 0;
+    } else if ('handover' in a) this.startHandover(actor, e, a.handover);
+    return;
+  }
+  /** Allied fighter setups: the L1/L2 firefighter, the L4 soldier/civilian v3 and the L3 officer/soldier v2. */
+  private commandAlly(
+    e: EntitySnapshot,
+    c: NonNullable<EntitySnapshot['civilian']>,
+    ally: Extract<Exclude<Action, string>, { ally: unknown }>['ally'],
+  ): void {
+    if (ally.role === 'firefighter') {
+      // The L1/L2 allied firefighter (axe swing, l2.allies.firefighter numbers), engaged where he stands.
+      c.ally = { ...allyState('firefighter', { x: e.transform.x, z: e.transform.z }), engaged: true };
+      e.health = { current: l2.allies.firefighter.hp, max: l2.allies.firefighter.hp };
+    } else if (ally.weapon || ally.role === 'civilian') {
+      // The L4 allied fighter v3 setup (LevelFourWar.spawnSoldiers / engageAll): soldier rifle, HMG crew, armed civilians.
+      const w = ally.weapon ?? 'rifle',
+        role = ally.role ?? 'soldier',
+        post = { x: e.transform.x, z: e.transform.z };
+      const gun =
+        w === 'hmg'
+          ? l4.soldiers.hmg
+          : w === 'rifle'
+            ? l4.soldiers.rifle
+            : w === 'pistol'
+              ? l4.civilians.pistol
+              : w === 'hunting-rifle'
+                ? l4.civilians.rifle
+                : null;
+      c.ally = {
+        ...allyState(role, gun ? post : null, !!gun),
+        engaged: true,
+        runSpeed: 3.4,
+        ...(gun
+          ? {
+              gun: { ...gun },
+              weapon: (w === 'rifle' || w === 'hmg' || w === 'pistol' || w === 'hunting-rifle' ? w : 'rifle') as 'rifle',
+              range: gun.rangeM,
+            }
+          : { melee: { ...l4.civilians.melee }, range: 8 }),
+      };
+      e.health = {
+        current: role === 'soldier' ? l4.soldiers.hp : l4.civilians.hp,
+        max: role === 'soldier' ? l4.soldiers.hp : l4.civilians.hp,
+      };
+      if (e.appearance) e.appearance.handProp = w === 'hmg' ? 'rifle' : w;
+    } else {
+      // The L3 allied fighter v2 setup (LevelThreeCollapse.officer/fallback): a gun, engaged, a post or a squad slot.
+      const role = ally.role ?? 'officer',
+        leader = ally.follow ? this.actors.get(ally.follow)?.entity : undefined,
+        f = l3.officers.squad,
+        slot = ally.slot ?? 0;
+      c.ally = {
+        ...allyState(role, leader ? null : { x: e.transform.x, z: e.transform.z }, !leader),
+        gun: { ...(role === 'soldier' ? l3.soldiers.gun : leader ? f.gun : l3.officers.gun) },
+        engaged: true,
+        runSpeed: f.moveMs,
+      };
+      if (leader)
+        c.ally.follow = {
+          targetId: leader,
+          slot,
+          minM: f.minFollowM,
+          maxM: f.maxFollowM,
+          engageM: f.engageM,
+          leashM: f.leashM,
+          moveMs: f.moveMs - slot * f.slowerMs,
+        };
+      e.health = {
+        current: role === 'soldier' ? l3.soldiers.hp : l3.officers.hp,
+        max: role === 'soldier' ? l3.soldiers.hp : l3.officers.hp,
+      };
+    }
+  }
+  /** Infected fixtures: specials, idle/chase/grab/attack, turns, hits, a real wander walk or a noise lure. */
+  private commandInfected(e: EntitySnapshot, a: Exclude<Action, string>): void {
+    const world = this.world;
+    const b = e.infected!;
+    if ('special' in a) {
+      const t = world.entities.get(this.actors.get(a.target)?.entity ?? 0);
+      if (!t) throw new Error(`Unknown special target ${a.target}`);
+      const dx = t.transform.x - e.transform.x,
+        dz = t.transform.z - e.transform.z,
+        d = Math.hypot(dx, dz) || 1;
+      world.infected!.startSpecial(
+        e.id,
+        a.special,
+        { id: t.id, x: t.transform.x, z: t.transform.z },
+        { x: e.transform.x, z: e.transform.z, radius: a.special === 'alpha.roar' ? 18 : 1, dx: dx / d, dz: dz / d },
+      );
+    } else if ('idle' in a) {
+      b.state = 'idle';
+      delete e.noiseTarget;
+    } else if ('chase' in a) {
+      b.state = 'chase';
+      const target = this.actors.get(a.chase);
+      if (target && target.entity !== 1) e.noiseTarget = { id: target.entity, until: world.tick + 1e6 };
+    } else if ('grab' in a) {
+      const target = this.world.entities.get(this.actors.get(a.grab)?.entity ?? 0);
+      if (target?.civilian) world.npcs!.civilians.outbreak!.grab(target, e);
+    } else if ('attack' in a) {
+      b.state = 'chase';
+    } else if ('turn' in a) e.transform.yaw = rad(a.turn);
+    else if ('hit' in a) this.hit(e, a.hit);
+    else if ('walk' in a) {
+      // Use the production half-speed wander state for a real walking probe.
+      // A noise event may legitimately be ignored by an animal and cannot
+      // establish that the requested walk happened.
+      const p = toPoint(a.walk.at(-1)!),
+        dx = p.x - e.transform.x,
+        dz = p.z - e.transform.z,
+        distance = Math.hypot(dx, dz);
+      b.state = 'wander';
+      b.dx = dx / (distance || 1);
+      b.dz = dz / (distance || 1);
+      b.until = world.tick + Math.ceil((distance / Math.max(0.01, b.speed / 2)) * 60);
+      b.heardTargetId = 0;
+      delete b.investigate;
+      delete e.noiseTarget;
+    } else if ('moveTo' in a || 'run' in a) {
+      const p = toPoint('moveTo' in a ? a.moveTo : a.run.slice(-1)[0]);
+      b.state = 'attracted' as typeof b.state;
+      e.noiseTarget = undefined;
+      world.infected!.noise(p, 30, true);
+    }
+    return;
   }
   /** L1 hand-over: the same door route as L1Story.pickup / LevelOneOutbreak.handover, driven by the frame counter. */
   private startHandover(
