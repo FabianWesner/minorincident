@@ -33,7 +33,7 @@ export class Grass extends Mesh {
     );
     return material;
   }
-  /** Lawns longer than this are cut into tiles, so frustum culling drops the grass far from the camera (one district-wide mesh drew every blade, ~200k triangles on L10). */
+  /** Lawns longer than this are cut into tiles, so frustum culling drops the grass far from the camera (one district-wide mesh drew every blade, ~200k triangles). */
   static readonly tileM = 40;
   /** One mesh per lawn tile; the blade-validity grid (footprints, paving) is built once and shared. */
   static tiles(layout: DistrictLayout, material: ReturnType<typeof Grass.material>, seed: number): Grass[] {

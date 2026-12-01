@@ -3,7 +3,7 @@ import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { cameraFraming, rocketZoomLimit } from '../data/cameraFraming';
 
 /** Player zoom range as a fraction of the default radius: in until the hero is ~1/3.5 of the viewport height. */
-// "End of L3, I can zoom out whihc I shouldn't" (scripted beats lock the framing).
+// "End, I can zoom out whihc I shouldn't" (scripted beats lock the framing).
 // "let me generally zoom out a bit more (like +30%)" … "better +50%"
 /** Driver camera: 1.4x the view area of the passenger/driving frame (area scales with radius squared). */
 export const driveWideScale = 1.15 * Math.sqrt(1.4);
@@ -22,7 +22,7 @@ export interface CameraPose {
 export class View {
   readonly camera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   /** What the simulation may see of the camera (spawn director): the follow rig from tick-driven state only (focus, zoom,
-   * driving, cinematic blend). Pull, shake and roll are presentation effects driven by render time (the L1 lab accident
+   * driving, cinematic blend). Pull, shake and roll are presentation effects driven by render time (the lab accident
    * pulls the camera on wall-clock seconds); letting them steer spawns made replays of the same inputs diverge. */
   readonly simCamera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   private readonly simTarget = new Vector3();
@@ -78,7 +78,7 @@ export class View {
   encounterScale = 1;
   /** Yard defense retains player zoom while its encounter scale pulls back. */
   encounterFreeZoom = false;
-  /** Scripted minimum zoom ratio (L2 rescue doors): the radius uses max(player zoom, floor), so an eased floor widens a close
+  /** Scripted minimum zoom ratio (rescue doors): the radius uses max(player zoom, floor), so an eased floor widens a close
    * view continuously and returns to the player's own zoom without the 0.5x jump of the encounterScale zoom neutralization. 0 = off. */
   zoomFloor = 0;
   /** The player's eased wheel/pinch zoom ratio (0.5 closest .. 1.5 widest, 2 while holding rockets). */
@@ -87,7 +87,7 @@ export class View {
   }
   /** Finale widening multiplies player zoom without locking wheel/pinch or follow input. */
   epilogueScale = 1;
-  /** Level framing by place (L10 road regions): radius multiplier and FOV from the focus point, eased over ~1.5 s,
+  /** Level framing by place (road regions): radius multiplier and FOV from the focus point, eased over ~1.5 s,
    * applied instantly on re-poses and teleports. Player zoom multiplies on top, so every zoom level scales from it. */
   framing: ((x: number, z: number) => { scale: number; fovDeg: number }) | null = null;
   regionScale = 1;
@@ -110,7 +110,7 @@ export class View {
   driving = false;
   /** The player is the driver (not a passenger): the follow camera widens a further 1.4x in view area. */
   driverWide = false;
-  /** The APC is in the air off an L9 ramp; the follow camera widens a little so the landing stays in frame. */
+  /** The APC is in the air off a ramp; the follow camera widens a little so the landing stays in frame. */
   airborne = false;
   /** Eased follow-radius multiplier: 1 on foot, 1.15 as a passenger, 1.15 x sqrt(1.4) driving. Eased (~0.7 s), never snapped. */
   driveScale = 1;

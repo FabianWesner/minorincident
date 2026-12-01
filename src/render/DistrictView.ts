@@ -40,7 +40,7 @@ import type { DistrictOverview, LevelViews } from './levelView';
 // Repeated fence panels dominated V1 (109k faces in each view/shadow pass).
 // Preserve the adjacent panels; farther boards need their silhouette, not fine bevels.
 const privacyFenceLodPolicy = { lod1From: 6, lod2From: 45, hysteresis: 2 };
-// Repeated sandbag lines are a key L4 read. Keep their fabric folds and timber
+// Repeated sandbag lines are a key read. Keep their fabric folds and timber
 // tones at the game-camera distances where the generic small-prop LOD2 becomes
 // a nearly flat silhouette; the repeated meshes are instanced, so this costs
 // little compared with promoting other prop families.
@@ -113,7 +113,7 @@ export class DistrictView extends Group {
 
   private readonly grass = this.parts.grass;
   private readonly foliage: Foliage;
-  /** L9 night accents (studs, flares, lanterns, blinkers); render-only. */
+  /** Night accents (studs, flares, lanterns, blinkers); render-only. */
   get accents(): NightAccents | undefined {
     return this.parts.accents;
   }
@@ -148,7 +148,7 @@ export class DistrictView extends Group {
     private readonly grassMaterial: ReturnType<typeof Grass.material>,
     private low = false,
     private readonly instanceCapacity?: number,
-    /** The level's whole-district panorama model (L10), drawn instead of the district art in the epilogue pull-out. */
+    /** The level's whole-district panorama model, drawn instead of the district art in the epilogue pull-out. */
     private readonly overviewFactory?: LevelViews['overview'],
   ) {
     super();
@@ -223,13 +223,13 @@ export class DistrictView extends Group {
       );
     this.foliage.setQuality(tier === 'low');
     this.parts.ambient?.setQuality(tier === 'low');
-    // L3's merged rail/fence slabs span the district. Keep their visible art, without a second low-tier shadow submission.
+    // Merged rail/fence slabs span the district. Keep their visible art, without a second low-tier shadow submission.
     if (levelViewConfig(this.world.composition.id).mergedSlabShadows)
       for (const mesh of this.mergedLayout) {
         mesh.userData.qualityCastShadow ??= mesh.castShadow;
         mesh.castShadow = tier === 'high' && mesh.userData.qualityCastShadow;
       }
-    // Measured L6 cost: many small prop meshes render again into the sun shadow map.
+    // Measured cost: many small prop meshes render again into the sun shadow map.
     // Low preserves building/vehicle/hero shadows and omits detailed prop shadow casters.
     for (const batch of this.batches)
       if (worldAssets[batch.name.slice(5)].category === 'prop')
@@ -243,7 +243,7 @@ export class DistrictView extends Group {
   setFoliageReveal(enabled: boolean): void {
     this.foliage.reveal = enabled;
   }
-  /** Thin the leaf crowns over a world disc (radius 0 = off); GameView drives it for the L8 enclosures. */
+  /** Thin the leaf crowns over a world disc (radius 0 = off); GameView drives it for the enclosures. */
   setCanopyThinning(x: number, z: number, radius: number): void {
     this.foliage.setThinZone(x, z, radius);
   }
@@ -272,7 +272,7 @@ export class DistrictView extends Group {
   /**
    * Buildings with animated street doors (src/data/buildingDoors.ts) swing their leaves open while someone stands in or
    * walks up to the doorway and close behind them.
-   * `held` doors (SimWorld.openDoors: a threshold point, e.g. a house the L1 residents come out of) stay open. Each
+   * `held` doors (SimWorld.openDoors: a threshold point, e.g. a house the residents come out of) stay open. Each
    * placement swings on its own (several houses share one batch).
    */
   updateDoors(bodies: Iterable<{ x: number; z: number }>, held: Iterable<{ x: number; z: number }> = []): void {
@@ -330,7 +330,7 @@ export class DistrictView extends Group {
           for (const group of [entry.hero, entry.near, entry.far]) group.pose('gateArm', (Math.PI / 2) * open, ref, 'x');
         }
   }
-  /** Tilt the authored L10 billboard around its feet as the encounter opens. */
+  /** Tilt the authored billboard around its feet as the encounter opens. */
   updateCureBillboard(fall: number): void {
     for (const entry of this.lodBatches)
       if (entry.id === 'prop.l10-cure-billboard')
@@ -364,7 +364,7 @@ export class DistrictView extends Group {
           }
         }
   }
-  /** L5 raises the authored half-open leaf to 1.9 m clearance, then lowers its bar onto the platform. */
+  /** A level raises the authored half-open leaf to 1.9 m clearance, then lowers its bar onto the platform. */
   updateMetroShutter(closed: number): void {
     closed = Math.max(0, Math.min(1, closed));
     for (const entry of this.lodBatches)
@@ -790,7 +790,7 @@ export class DistrictView extends Group {
     this.destructionView.update(destruction);
   }
   /** The first damaged prop used to build its sliced InstancedGroup (a fresh interleaved static-colors
-   * layout, 83-100 ms frame at L10's first hit). Extract one resident, unprotected object per asset behind the loading
+   * layout, 83-100 ms frame at the first hit). Extract one resident, unprotected object per asset behind the loading
    * card; the batches stay hidden until damage (revision 0) and later hits reuse the entry. */
   async prewarmDestruction(destruction: Destruction, limit = 1): Promise<void> {
     const chosen: Destruction['objects'][number][] = [],
@@ -1025,7 +1025,7 @@ export class DistrictView extends Group {
   }
   private marketDoorK: number | null = null;
   /**
-   * L2 Grove Market doors (kit.market-doors): both glazed leaves swing 100 degrees outward when the
+   * Grove Market doors (kit.market-doors): both glazed leaves swing 100 degrees outward when the
    * firefighters force the doors. The target follows the mission state every frame, so the open pose survives the checkpoint,
    * a restore and a reload (the first call jumps to the target instead of animating); changes ease over 0.45 s.
    */
@@ -1062,7 +1062,7 @@ export class DistrictView extends Group {
   zooExit(openness: number): void {
     poseZooExitGate(this.parts.zooGateLeaves, openness);
   }
-  /** The exit streams in late in L6; every new placement must receive its current pose. */
+  /** The exit streams in late; every new placement must receive its current pose. */
   northgate(closed: boolean): void {
     for (const e of this.lodBatches)
       if (e.id === 'int.metro-exit')

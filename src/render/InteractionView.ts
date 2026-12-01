@@ -189,7 +189,7 @@ export class InteractionView extends Group {
       for (const mesh of meshes) mesh.removeFromParent();
     };
   }
-  /** Warm every service-gate detail tier before L6 begins; later swaps use the registry's cached prototypes. */
+  /** Warm every service-gate detail tier before the level begins; later swaps use the registry's cached prototypes. */
   async prewarmServiceGates(): Promise<() => void> {
     const lods: AssetQuality[] = this.low ? ['lod1', 'lod2'] : ['lod0', 'lod1', 'lod2'];
     const models = await Promise.all(lods.map(lod => this.registry.loadAsset('prop.service-gate', lod)));
@@ -202,10 +202,10 @@ export class InteractionView extends Group {
       for (const model of models) model.removeFromParent();
     };
   }
-  /** L5's bus-side and L10's roadside medkits change detail on approach. Warm the
+  /** Bus-side and roadside medkits change detail on approach. Warm the
    * actual cached prototypes and cover pixels, so Metal finishes their first draw at load. */
   async prewarmMedkits(at: Vector3): Promise<() => void> {
-    // L10 creates its distant kits only when their chunks become resident.
+    // A level creates its distant kits only when their chunks become resident.
     const lods: AssetQuality[] = this.low ? ['lod1', 'lod2'] : ['lod0', 'lod1', 'lod2'];
     const models = await Promise.all(lods.map(lod => this.asset('pick.medkit', lod)));
     models.forEach((model, i) => {
@@ -238,7 +238,7 @@ export class InteractionView extends Group {
     const owner = interactionOwner(e);
     const held = this.objects.get(e.id, owner);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
-    // L4 military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
+    // Military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
     if (e.barricade?.slot.groupId === 'l4-wall') return;
     const distance = Math.hypot(e.transform.x - this.view.cameraTarget.x, e.transform.z - this.view.cameraTarget.z);
     const heldLod = held?.userData.lod as AssetQuality | undefined;
@@ -248,7 +248,7 @@ export class InteractionView extends Group {
       if (!this.disposed) {
         // Moving gate leaves are loaded outside DistrictAssets' static occluder batches.
         // Give their palette materials the same bounded cut, without changing shared pickup/ground materials.
-        // The L6 service gate keeps its own undissolved steel-mesh copies (prepareGate, #30).
+        // The service gate keeps its own undissolved steel-mesh copies (prepareGate, #30).
         if (
           this.world.toys?.gateIds.includes(e.id) ||
           (e.archetype !== 'l6.service-gate' && e.interactable?.kind === 'gate') ||
@@ -322,7 +322,7 @@ export class InteractionView extends Group {
               ? 'util.batteries'
               : assetIds[e.archetype];
   }
-  /** L1 v2 toys: gameplay-shaped code art (hinged gate leaf, dumpster, car-alarm LED + beacons, car-wash foam curtain and brushes). */
+  /** Toys: gameplay-shaped code art (hinged gate leaf, dumpster, car-alarm LED + beacons, car-wash foam curtain and brushes). */
   private toyObject(e: EntitySnapshot): Group {
     const g = new Group(),
       kind = e.toy?.kind ?? 'gate',
@@ -823,7 +823,7 @@ export class InteractionView extends Group {
         x: Math.max(left + 8, Math.min(right - 8 - width, x - width / 2)),
         y: Math.max(top + 8, Math.min(bottom - 8 - height, y - height)),
       };
-      // Desktop too: near the top-left the projected prompt landed on the vitals card (s125 L1 car alarm).
+      // Desktop too: near the top-left the projected prompt landed on the vitals card (s125 car alarm).
       {
         const obstacles: PromptRect[] = [
           ...document.querySelectorAll<HTMLElement>(

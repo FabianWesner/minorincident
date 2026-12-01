@@ -133,7 +133,7 @@ export class DistrictParts {
   }[] = [];
   readonly textures: CanvasTexture[] = [];
   ambient?: AmbientLife;
-  /** L9 night accents (studs, flares, lanterns, blinkers); render-only. */
+  /** Night accents (studs, flares, lanterns, blinkers); render-only. */
   accents?: NightAccents;
   cureDecals?: CureVignetteDecals;
   terrain?: TerrainView;
@@ -229,7 +229,7 @@ export async function buildDistrict(
     deps.view.add(parts.accents);
   }
   // Backdrop reaches beyond the camera far plane; it is scenery outside the bounded town.
-  // D-CROSSING (L9-A2): the collapsed-road gully (x 508..524, z -90..90, floor 5.5 m down) must not be covered by it.
+  // D-CROSSING: the collapsed-road gully (x 508..524, z -90..90, floor 5.5 m down) must not be covered by it.
   const gully = deps.world.composition.districts.find(d => d.id === 'D-CROSSING');
   let terrain: BufferGeometry = new PlaneGeometry(2400, 2400);
   if (gully) {
@@ -366,7 +366,7 @@ export async function buildDistrict(
       for (const lod of initialDistrictLods(deps.low(), worldAssets[p.assetId]?.category === 'prop', distance, focus !== undefined))
         lods.add(lod);
       initialLods.set(p.assetId, lods);
-      // These tiers are required by prepare() before revealing phone/L6 play.
+      // These tiers are required by prepare() before revealing phone play.
       // Start their decode beside the layout GLB, rather than after it finishes.
       if (deps.low() && worldAssets[p.assetId]?.category !== 'prop' && distance <= levelViewConfig(deps.world.composition.id).routeLodCap)
         deps.registry.prefetch(p.assetId, 'lod1', p.decay);
@@ -538,7 +538,7 @@ export async function buildDistrict(
           reference({ name, userData: { name, ...markers.extras[extras] }, matrixWorld: transform.matrix });
         }
       } else base?.traverse(reference);
-      // fix65-a (L1-16): L1 keeps the baked Grove markers, so draw its few runtime frontage edits (levels/L1/layout.ts) on top:
+      // A level that keeps the baked Grove markers draws its few runtime frontage edits (levels/L1/layout.ts) on top:
       // the added hedge rows, and the courier van turned into its passage.
       if (levelViewConfig(deps.world.composition.id).runtimeFrontageEdits && d.id === 'D-GROVE')
         for (const p of d.decay.placements) {
@@ -557,7 +557,7 @@ export async function buildDistrict(
             ref.scale.fromArray(p.scale);
             if (!references.has(key)) references.set(key, []);
             references.get(key)!.push(ref);
-            // Hedge foliage is drawn as crowns, as the placement path does for L2.
+            // Hedge foliage is drawn as crowns, as the placement path does.
             for (const crown of worldAssets[p.assetId]?.foliage?.crowns ?? []) {
               const colors = worldAssets[p.assetId].foliage!.colors.join(':'),
                 c = new Object3D(),
@@ -593,7 +593,7 @@ export async function buildDistrict(
             crowns.get(key)!.push(ref);
           }
       }
-      // L2/L3 author their dressing (and L3 its per-placement decay variants) in the loaded layout copy. Their
+      // Author their dressing (and its per-placement decay variants) in the loaded layout copy. Their
       // references must use those placements, rather than the unchanged baked GLB empties.
       if (d.layout.terrainChunks?.length || levelViewConfig(deps.world.composition.id).decayReferences || lab) {
         references.clear();
@@ -675,7 +675,7 @@ export async function buildDistrict(
               deps.registry.asset(id, power === 'true', lod as 'lod1' | 'lod2', decay),
             ),
           );
-          // L1 uses the shared vertex-attribute instancing path; live counts stay
+          // A level uses the shared vertex-attribute instancing path; live counts stay
           // unchanged while shader code no longer depends on placement capacity.
           const capacity = Math.max(refs.length, deps.instanceCapacity ?? refs.length);
           // Corn keeps one visible tier per quality; make it resident before the

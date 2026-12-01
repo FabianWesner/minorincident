@@ -30,10 +30,10 @@ import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { EntityCache } from './EntityCache';
 import { viewProbes } from './viewProbes';
 
-/** All five L5 followers keep a full bar; larger groups keep a compact health pip for every follower. */
+/** All five followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;
 export const followerBarCap = Infinity;
-/** Shielded riot infected and Alphas always keep their bar; the L10 Mega does after cure installation. */
+/** Shielded riot infected and Alphas always keep their bar; the Mega does after cure installation. */
 const mandatoryBar = (e: EntitySnapshot, megaEnabled = true) =>
   !!e.combat?.shield ||
   (e.archetype === 'infected.alpha' && !e.infected?.pursuit) ||
@@ -255,7 +255,7 @@ export class HealthBars extends Group {
       return;
     const player = this.world.entities.get(1);
     if (!player) return;
-    // "show a health bar for 'my' police officers" — the L3 squad uses the follower bars.
+    // "show a health bar for 'my' police officers" — the squad uses the follower bars.
     const squad = new Set(presented(this.world, p => p.allyBarIds?.(this.world)) ?? []);
     const ally = (e: EntitySnapshot) =>
       isFollower(e) || (squad.has(e.id) && e.health.current > 0 && !e.hidden && !e.corpse && !e.infection);
@@ -281,7 +281,7 @@ export class HealthBars extends Group {
             this.heroScreen.bottom = Math.max(this.heroScreen.bottom, sy);
           }
     }
-    // At L4/L6, many ordinary infected can target the courier at once. Showing
+    // In wave levels many ordinary infected can target the courier at once. Showing
     // every healthy nearby attacker makes a red bar thicket around the player.
     // Keep the six closest healthy attackers; damaged and mandatory bars are
     // still useful information and remain visible at any distance.
@@ -292,7 +292,7 @@ export class HealthBars extends Group {
         continue;
       if (e.faction === 'infected' && !mandatoryBar(e, megaBarEnabled) && !e.infected?.hitByPlayer && !nearbyAttackerIds.has(e.id))
         continue;
-      // Riot/Alpha/Mega bars remain mandatory (L4-11/G-24, E32), including healthy threats.
+      // Riot/Alpha/Mega bars remain mandatory, including healthy threats.
       if (!pickBodies.bounds(e.id, this.bounds)) continue;
       const follower = ally(e),
         evacuee = follower && levelViewConfig(this.world.scenario).followersAreEvacuees;
@@ -315,7 +315,7 @@ export class HealthBars extends Group {
       const displaySize = pip ? followerPipSize : size;
       if (pip) y = top - 2 - displaySize.height / 2;
       // A visible body can extend above the frame at close zoom. Keep its
-      // health UI inside the viewport, including the five L5 follower bars.
+      // health UI inside the viewport, including the five follower bars.
       if (e.faction === 'infected' || follower) {
         x = Math.max(displaySize.width / 2 + 2, Math.min(width - displaySize.width / 2 - 2, x));
         y = Math.max(displaySize.height / 2 + 2, Math.min(height - displaySize.height / 2 - 2, y));
@@ -350,7 +350,7 @@ export class HealthBars extends Group {
       Object.assign(this.ray.dir, this.direction);
       const physics = this.world.physics.world;
       // Cuboids include solid buildings, doors, vehicles and displaced props; ignore actor capsules and sensors.
-      // The known L7 escort keeps its individual health UI through fence/wall
+      // The known escort keeps its individual health UI through fence/wall
       // reveals. A static head ray otherwise erases bars above visible bodies.
       if (
         !evacuee &&

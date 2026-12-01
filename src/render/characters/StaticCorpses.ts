@@ -215,7 +215,7 @@ export class StaticCorpses extends Group {
   ): void {
     // Keep distant bodies in separate bounds so ordinary frustum culling skips their geometry. 40 m cells (l4-collapse-2; was 16 m): every
     // page is its own InstancedMesh and three builds a node program per InstancedMesh (its uuid is in the cache key), so each new page
-    // compiled mid-fight (~60 builds in the L4 war, the line-break hitches).
+    // compiled mid-fight (~60 builds in the war, the line-break hitches).
     // Accessory identity splits pages only when its geometry is retained.
     // Plain bodies can share the same remaining hair mask.
     const appearanceKey =
@@ -636,7 +636,7 @@ export class StaticCorpses extends Group {
     // Placement lives in instance matrices. The page transform is permanently identity;
     // avoid composing it again for every retained spatial/appearance page each frame.
     mesh.matrixAutoUpdate = false;
-    // L4 identity roots opt out of world composition too; placement stays in
+    // Identity roots opt out of world composition too; placement stays in
     // the instance matrices. Other levels retain normal parent transforms.
     mesh.matrixWorldAutoUpdate = this.matrixWorldAutoUpdate;
     mesh.castShadow = false;

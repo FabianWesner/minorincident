@@ -45,7 +45,7 @@ export function layoutLights(world: DistrictWorld): FieldLight[] {
         lights.length * 1.37,
       ),
     );
-  // L9 night accents (flares, lanterns, hazard blinkers, warning lamps): always-on render pools.
+  // Night accents (flares, lanterns, hazard blinkers, warning lamps): always-on render pools.
   lights.push(...accentLights(world));
   return lights;
 }

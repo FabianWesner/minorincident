@@ -184,7 +184,7 @@ function evaluateCandidate(state: SearchState, x: number, z: number, yaw: number
     )
       continue;
     if (segmentDistanceSquared(ax, az, bx, bz, other) >= (radius + other.radius) ** 2) continue;
-    // The L8 flock can leave more than twenty small bodies in one pond. These
+    // The flock can leave more than twenty small bodies in one pond. These
     // must find separate ground footprints; layering them turns the pile into
     // the tall column seen after aerial deaths.
     if (state.e.archetype === 'infected.flamingo') return;
@@ -532,7 +532,7 @@ export class CorpseLayout {
     }
     // A search moves the root at most 6 m; include the whole body and its
     // largest padding too. Test distant hulls once, instead of scanning every
-    // parked car in all seven L10 regions for every sampled foot/end point.
+    // parked car in all seven regions for every sampled foot/end point.
     // Preserve hull order: overlapping vehicles retain the same support floor.
     const reach = 6 + Math.max(0.15, prone ?? 1.25) + 0.8 + 1e-6;
     const nearbyHulls = this.nearbyHulls;
@@ -581,7 +581,7 @@ export class CorpseLayout {
     const initialYaw = e.transform.yaw + corpseYaw(e.id),
       direction = prone === undefined ? 1 : -1;
     // The fallen zebra extends laterally well beyond the humanoid strip:
-    // its head reached through the L8 paddock bars while the .6 m samples
+    // its head reached through the paddock bars while the .6 m samples
     // were still clear. Reserve its full measured silhouette around the root.
     const length = prone ?? 1.25,
       radius = e.archetype === 'infected.zebra' ? 1.4 : prone === undefined ? 0.6 : 0.8,
@@ -661,17 +661,17 @@ export class CorpseLayout {
     };
     let best: RestingPose | undefined;
     // First prefer an unoccupied footprint, nearest to the death position.
-    // Combat bodies stay within 1 m. Once the L10 fight ends, use the surrounding
+    // Combat bodies stay within 1 m. Once the fight ends, use the surrounding
     // floor (up to 4 m) so the final collapsed crowd reads as individual people.
-    // L4-17 (fix70-v): a war piles hundreds of bodies on the same spot; stacking them in the 1 m
+    // A war piles hundreds of bodies on the same spot; stacking them in the 1 m
     // search ring built a 2-3 m mound. A spot already tall (> 2 layers) keeps searching outward in
-    // wider rings (to 10 m in L4, 5.5 m elsewhere) for a free footprint, so piles spread sideways. Bodies are never removed.
-    // L4 prefers a genuinely ground-level footprint before accepting a pile.
+    // wider rings (to 10 m, 5.5 m elsewhere) for a free footprint, so piles spread sideways. Bodies are never removed.
+    // A level prefers a genuinely ground-level footprint before accepting a pile.
     // A 45 cm root lift still added enough body height to produce visibly
-    // tall stacks in the L4 plaza; keep searching outward for free ground.
+    // tall stacks in the plaza; keep searching outward for free ground.
     const flat = levelViewConfig(this.world.scenario).flatCorpsePiles;
     const mound = feet + (flat ? 0.05 : 0.45);
-    // Reuse the same bounded candidate count, but let the L4 war spread bodies
+    // Reuse the same bounded candidate count, but let the war spread bodies
     // across more reachable floor before accepting another vertical layer.
     const ringSpacing = flat ? 0.6 : 0.3;
     for (let ring = 0; ring <= (epilogue ? 22 : startsOnVehicle ? 30 : 20); ring++) {

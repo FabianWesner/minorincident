@@ -59,7 +59,7 @@ export class ObjectiveMarker extends Group {
       !!anchor;
     this.scale.setScalar(Math.max(1, zoomScale));
     // The trigger uses the anchor radius (2 m by default, with authored
-    // exceptions such as the 1.4 m L4 cellar). Keep the visible outer edge
+    // exceptions such as the 1.4 m cellar). Keep the visible outer edge
     // of the torus on that same radius so the interaction cue matches play.
     const radius = anchor?.radius ?? 2;
     if (radius !== this.ringRadius) {

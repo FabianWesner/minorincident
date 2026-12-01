@@ -1,6 +1,6 @@
 import type { EntitySnapshot } from '../sim/world/types';
 /** High world detail stays near the camera target; authored distance tiers cover the rest.
- * The whole-screen 45 m LOD0 margin exceeds L1's 1.5M triangle cap even after prop/crowd fixes.
+ * The whole-screen 45 m LOD0 margin exceeds the 1.5M triangle cap even after prop/crowd fixes.
  * Small props additionally consider projected pixels; hysteresis avoids boundary flicker. */
 export type Lod = 'lod0' | 'lod1' | 'lod2';
 export const lodPolicy = { lod1From: 8, lod2From: 24, hysteresis: 2 } as const;

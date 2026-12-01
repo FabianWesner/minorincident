@@ -182,7 +182,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
             weatherBase.assign(mix(weatherBase, weatherBase.mul(0.78), puddle));
           });
         const authored = mix(mix(weatherBase, color('#b3121f'), blood), color('#1d1a18'), this.char);
-        // look.roadNeutral (L9): the mauve asphalt swatch reads as grey, dry tarmac under the moon; pools on it keep their hue.
+        // look.roadNeutral: the mauve asphalt swatch reads as grey, dry tarmac under the moon; pools on it keep their hue.
         const roadMask = nodes?.road ?? (token === 'asphalt' && !emissive ? float(1) : undefined);
         const surface = dustSurface(
           roadMask ? mix(authored, vec3(luminance(authored)), roadMask.min(1).mul(lighting.look.nodes.roadNeutral)) : authored,
@@ -253,7 +253,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
           const band = facing.smoothstep(edge.sub(0.08), edge).oneMinus();
           shaded.addAssign(surface.max(vec3(0.06)).mul(lighting.rimColor).mul(band).mul(lighting.heroRim));
         });
-        // Night ground breakup (look.groundBreakup; 0 except L9): broad dry/damp patches and grit on upward faces, so open
+        // Night ground breakup (look.groundBreakup; 0 except the night-crossing look): broad dry/damp patches and grit on upward faces, so open
         // moonlit fields and long lanes are not flat planes. Two world-space value-noise octaves, no texture.
         If(look.groundBreakup.greaterThan(0), () => {
           // look-l9b: biased towards darkening (damp/burnt patches); pale highlights are capped so the breakup never reads as
@@ -266,7 +266,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
             .clamp(-1, 0.35);
           shaded.mulAssign(float(1).add(breakup.mul(look.groundBreakup).mul(normalWorld.y.smoothstep(0.7, 0.95))));
         });
-        // Distant fire glow (look.glowAmount; 0 except L9's burning city ahead): a warm fill that grows along the authored world
+        // Distant fire glow (look.glowAmount; 0 except burning city ahead): a warm fill that grows along the authored world
         // direction, strongest on surfaces turned towards it, with a slow breathing flicker. Uniform ALU only, no pass.
         If(look.glowAmount.greaterThan(0), () => {
           const glowDir = vec2(look.glowDirX, look.glowDirZ),
@@ -359,7 +359,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
             .clamp(0, 0.7);
           result.assign(mix(result, lighting.radialFog.add(field.mul(0.2)), mask));
         }
-        // The low L7 departure sees the map's distant surface/sky boundary. Height haze above can tint fully fogged
+        // The low departure sees the map's distant surface/sky boundary. Height haze above can tint fully fogged
         // surfaces differently from the backdrop; make both converge to the same colour before the common post grade.
         if (!emissive && lighting.departureBackdrop)
           result.assign(mix(result, lighting.backdropFog, rangeFogFactor(lighting.fogNear, lighting.fogFar).mul(lighting.backdropHaze)));
@@ -447,7 +447,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
               ),
             );
           }).Else(() => {
-            // Other night presets (L5 dusk aura, practical pools): the aura and pools stack on her and the
+            // Other night presets (dusk aura, practical pools): the aura and pools stack on her and the
             // survivors beside her. Scale RGB together so the brightest channel stays below clipping: the
             // hue and saturation survive instead of bleaching to white (QA #28).
             If(max(this.heroFigure, figureFillAmount.greaterThan(0).select(1, 0)).greaterThan(0), () => {

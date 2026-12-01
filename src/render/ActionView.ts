@@ -169,7 +169,7 @@ export class ActionView extends Group {
   }
   private selected: Side = 'LEFT';
   private shape = 'cone';
-  /** The L10 assault rifle's under-barrel torch, shown only while GameView's rifleTorch condition holds. */
+  /** The assault rifle's under-barrel torch, shown only while GameView's rifleTorch condition holds. */
   private rifleTorchOn = false;
   private readonly torchGeometries: BufferGeometry[] = [];
   private readonly torchGlowMaterials: SpriteMaterial[] = [];
@@ -217,13 +217,13 @@ export class ActionView extends Group {
     if (loadout) for (const side of sides) for (const slot of loadout.state[side].rack) needed.add(slot.id);
     for (const entity of this.world.entities.iterate())
       if (entity.pickup && 'actionId' in entity.pickup) needed.add(entity.pickup.actionId);
-    // perf-w6: the L4 quartermaster issues the machine gun on the alarm tick (no pickup entity). Loading it on first
+    // perf-w6: the quartermaster issues the machine gun on the alarm tick (no pickup entity). Loading it on first
     // equip compiled its six held materials inside the alarm frame (92 ms render at low/4x CPU).
     for (const id of presented(this.world, p => p.issuedWeapons?.(this.world)) ?? []) needed.add(id);
-    // Weapons a level hands over later (L2 fire axe, L3 handgun, L5 shotgun) must be loaded and warmed up too.
+    // Weapons a level hands over later (fire axe, handgun, shotgun) must be loaded and warmed up too.
     for (const id of this.world.combat?.withheld ?? []) needed.add(id);
     // Mission arsenal transactions are deferred until the player reaches a checkpoint. Load their view assets now,
-    // while the level loading card is up; otherwise a later pickup builds held-weapon shaders during gameplay (L10 rocket).
+    // while the level loading card is up; otherwise a later pickup builds held-weapon shaders during gameplay (rocket).
     for (const step of this.world.missions?.def.steps ?? [])
       for (const action of step.onComplete ?? []) {
         if (action.kind === 'arsenal') for (const id of action.add) needed.add(id);
@@ -252,7 +252,7 @@ export class ActionView extends Group {
       const torch = clone.getObjectByName('rifle-torch');
       if (torch) torch.visible = true;
       group.add(clone);
-      // L10's first pickup appears with the opening encounter. Its ground
+      // First pickup appears with the opening encounter. Its ground
       // model uses the ordinary swatches, not the held courier materials.
       if (opening && assetId === action(opening).viewAssetId) group.add(asset.model.clone(true));
     }
@@ -298,7 +298,7 @@ export class ActionView extends Group {
           heldMaterial.heroFigure.value = 1;
           heldMaterial.userData.sharedPalette = true;
           // The courier's switchable depth before the loading warm-up compiles the held copy; applying it on attach
-          // (CharacterView.setForeground) rebuilt the bat at the L1 pickup (4 programs) and the fire axe at the L2 start (7).
+          // (CharacterView.setForeground) rebuilt the bat at the pickup (4 programs) and the fire axe at the start (7).
           useCourierDepth(heldMaterial);
           this.heldMaterials.set(material, heldMaterial);
           if (!this.bloodMaterials.includes(heldMaterial)) this.bloodMaterials.push(heldMaterial);
@@ -369,7 +369,7 @@ export class ActionView extends Group {
     this.torchGlowMaterials.push(glowMaterial);
     model.add(torch);
   }
-  /** Show or hide the rifle's torch on every drawn held clone (GameView owns the L10 condition). */
+  /** Show or hide the rifle's torch on every drawn held clone (GameView owns the condition). */
   showRifleTorch(on: boolean): void {
     if (this.rifleTorchOn === on) return;
     this.rifleTorchOn = on;
@@ -461,7 +461,7 @@ export class ActionView extends Group {
       return;
     }
     const loadout = combat.runner.loadout;
-    // Weapons stay stowed for the entire L9 forced-crash ending.
+    // Weapons stay stowed for the entire forced-crash ending.
     const animation = player.survivor?.animation;
     const crash = presented(this.world, p => p.scriptedCrash?.(this.world));
     const scriptedEnding = !!crash?.stowed;
@@ -488,7 +488,7 @@ export class ActionView extends Group {
       if (!aiming) this.gunUntil = -1;
     }
     const gun = action(loadout.current(selectedSide).id).category === 'ranged';
-    // L10 manned minigun: both hands on the spade grips, facing the aim; the carried weapon is not drawn (holders hidden below).
+    // Manned minigun: both hands on the spade grips, facing the aim; the carried weapon is not drawn (holders hidden below).
     const gunner = !!this.world.mountedGun?.mounted && player.health.current > 0;
     if (gunner) {
       this.readyTick = -1;
@@ -746,7 +746,7 @@ export class ActionView extends Group {
         let pickup = this.pickups.get(entity.id, owner);
         if (!pickup) {
           const group = new Group();
-          // The L5 street
+          // The street
           // firearms that only survivors take lie on the street without the yellow ring.
           if (!entity.pickup.survivorOnly) {
             const marker = this.prewarmedPickupMarker ?? new Mesh(this.pickupRingGeometry, this.pickupRingMaterial);
@@ -912,7 +912,7 @@ export class ActionView extends Group {
     held.model.updateWorldMatrix(true, true);
     held.model.traverse(node => {
       if (!(node instanceof Mesh)) return;
-      // A gated attachment (the L10 rifle torch, off outside its condition) is not part of the drawn gun.
+      // A gated attachment (the rifle torch, off outside its condition) is not part of the drawn gun.
       for (let parent = node.parent; parent && parent !== held.model; parent = parent.parent) if (!parent.visible) return;
       result.push({ entity: 1, geometry: node.geometry, matrix: node.matrixWorld });
     });

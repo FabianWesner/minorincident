@@ -318,7 +318,7 @@ export class WeatherView extends Group {
     const flags = weatherMaterialFlags;
     // Compile the union at level load, so a scripted blend changes uniforms only.
     let scriptedFeatures = 0;
-    // L6's exterior fog is selected by position in WeatherSystem, outside its timeline.
+    // Exterior fog is selected by position in WeatherSystem, outside its timeline.
     // Include its cloud branch at load so the exit approach only changes uniforms.
     if (!w.override && levelViewConfig(this.world.scenario).scriptedCloudFog) scriptedFeatures |= flags.clouds | flags.fog;
     if (!w.override)

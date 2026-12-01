@@ -129,7 +129,7 @@ type CrowdDef = { id: string; asset: string; windup: number; decay?: string };
 type CrowdLod = 'lod0' | 'lod1' | 'lod2';
 /** Simulation ticks a hit flash may last at most (Vfx pulses for 0.1 s = 6 ticks at 60 Hz). */
 export const hitFlashTicks = 8;
-/** L8 arena boss flash/flinch: 0.18 s of render time (Vfx), capped in sim ticks for the same paused-stepping reason. */
+/** Arena boss flash/flinch: 0.18 s of render time (Vfx), capped in sim ticks for the same paused-stepping reason. */
 export const bossHitFlashTicks = 12;
 /** Active infected at which far bodies drop to the flat LOD2 (draw budget). */
 export const denseCrowdLod2 = 100;
@@ -331,7 +331,7 @@ export class CrowdView extends Group {
       { ...infectedDefinitions[0], id: 'infected.patient-zero', asset: 'npc.patient-zero-courier' },
       ...variants.map(a => ({ ...infectedDefinitions[0], id: a.id, asset: a.id })),
     ].filter(def => manifest.find(asset => asset.id === def.asset)?.crowdSkin);
-    // L1 v2: every infected is a pedestrian that keeps its look and is drawn by the civilian crowd (lane D); this view
+    // Every infected is a pedestrian that keeps its look and is drawn by the civilian crowd (lane D); this view
     // only needs the plain runner fallback plus scripted infected actors. Without the outbreak layer keep the old set.
     const perfHorde = !!this.world.scenario?.startsWith('perf-horde-'),
       regularCrowd = crowd.regularInfectedCast || perfHorde;
@@ -407,8 +407,8 @@ export class CrowdView extends Group {
         // Prepare both forms behind the loading card, including their LOD0 material.
         const zooHero =
           !this.low && crowd.zooAnimals && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
-        // perf-w6: Alpha bodies draw LOD0 (heroes, and their corpses on both tiers). In L4/L5/L7 the Alphas arrive during play
-        // (the L4 waves); the first death baked that batch synchronously (~200 ms at low/4x CPU). Bake it while loading there too.
+        // perf-w6: Alpha bodies draw LOD0 (heroes, and their corpses on both tiers). The Alphas arrive during play
+        // (the waves); the first death baked that batch synchronously (~200 ms at low/4x CPU). Bake it while loading there too.
         const alpha =
           (alphaLooks['inf.alpha'].includes(def.asset) || alphaLooks['inf.mega-alpha'].includes(def.asset)) &&
           (residents.has(this.modelAliases.get(def.id)!) || alphaLevel);
@@ -442,7 +442,7 @@ export class CrowdView extends Group {
       await Promise.all(
         [...needed].map(key => {
           const def = this.definitions.get(key)!;
-          // L7 starts in a fight. All nearby living/death tiers belong to the
+          // A level starts in a fight. All nearby living/death tiers belong to the
           // loading draw, rather than the first pickup/shot's background queue.
           const lods: CrowdLod[] = crowd.fullLoadingTiers
             ? this.plannedLods.get(key)!
@@ -463,7 +463,7 @@ export class CrowdView extends Group {
     if (this.streaming || !this.staged) return;
     this.streaming = true;
     // update() already requests every tier as actors approach. Do not bake
-    // the whole city's future Alpha wardrobe during L7's opening combat.
+    // the whole city's future Alpha wardrobe during the opening combat.
     if (this.crowd.streamOnApproach) return;
     this.streamingReady = (async () => {
       for (const [key, lods] of this.plannedLods) {
@@ -544,7 +544,7 @@ export class CrowdView extends Group {
     const alpha = alphaLookAssets.includes(asset),
       regularAlpha = alphaLooks['inf.alpha'].includes(asset) || alphaLooks['inf.mega-alpha'].includes(asset),
       capacity = role === 'crow' ? 800 : 350;
-    // L8 animal bosses are dark coats too: the full night figure fill turned the gorilla into a flat pale-blue blob; same Alpha value as the Mega.
+    // Animal bosses are dark coats too: the full night figure fill turned the gorilla into a flat pale-blue blob; same Alpha value as the Mega.
     const zooBoss = /^infected\.(lion|lioness|gorilla|elephant|zebra|flamingo|monkey)$/.test(def.id);
     // The retained Alpha corpse is LOD0. Establish its own atlas binding before
     // a far batch prepares pages from that source, regardless of arrival order.
@@ -781,12 +781,12 @@ export class CrowdView extends Group {
     // Keep a default attribute even in scenes that do not load the cream coat.
     const dogPalette = asset === 'inf.dog' && !def.decay && lod === 'lod1';
     if (dogPalette) baked.geometry.setAttribute('_dogCream', baked.geometry.getAttribute('color'));
-    // Ordinary human LODs/looks share L4's existing graph path on every level.
+    // Ordinary human LODs/looks share existing graph path on every level.
     // Bind each draw's pose and atlas below; graph identity must include every
     // branch that changes the surface, including healthy animals and dog coats.
-    // L10 Alpha looks/LODs use the same shader layout and bind their own atlas
+    // Alpha looks/LODs use the same shader layout and bind their own atlas
     // per draw. A new hero look must not build this graph during the charge.
-    // L8 keeps its existing intermediate-band sharing policy.
+    // A level keeps its existing intermediate-band sharing policy.
     const ordinarySurface = regularInfectedModels.some(model => model === asset);
     const sharedAlpha = !!crowd.sharedAlphaSurface && alpha,
       everyLodAlpha = crowd.sharedAlphaSurface === 'every-lod';
@@ -938,7 +938,7 @@ export class CrowdView extends Group {
           : infectedAtlas
             ? albedo.mul(regularAlpha ? 0.04 : 0.18).mul(eye.oneMinus())
             : vec3(0);
-      // Flash 0..1 is the ordinary hit pulse; 1..2 marks an L8 arena boss hit: a plain additive warm-white lift, since the
+      // Flash 0..1 is the ordinary hit pulse; 1..2 marks an arena boss hit: a plain additive warm-white lift, since the
       // base*(1-base) pulse above is nearly invisible on dark animal coats.
       const flashValue = feedbackState.w.mod(2),
         bossFlash = flashValue.sub(1).max(0);
@@ -1121,7 +1121,7 @@ export class CrowdView extends Group {
       )
         crowdSurfaceBindings.set(body, surface);
       // A frozen zoo-animal corpse keeps the surface of its source LOD (own UV layout and atlas). Every other LOD's
-      // batch used to rebind the corpse to its own atlas as it loaded (L8: the first zebra seen up close), so settled zebras sampled
+      // batch used to rebind the corpse to its own atlas as it loaded (the first zebra seen up close), so settled zebras sampled
       // stripes from the wrong atlas and read as a pile of scrambled triangles. Only the source LOD's batch binds it.
     }
     Object.defineProperty(mesh, 'isInstancedMesh', { value: false, writable: true });
@@ -1429,7 +1429,7 @@ export class CrowdView extends Group {
           }
         if (ashAge >= 90) continue;
       }
-      // L1 v2: a pedestrian who turned keeps its own body and clothes (NpcView's civilian crowd); only the contact shadow is drawn here.
+      // A pedestrian who turned keeps its own body and clothes (NpcView's civilian crowd); only the contact shadow is drawn here.
       if (!e.ashDeath && keepsLook(e) && e.appearance?.asset !== 'inf.common-worker') {
         if (!e.corpse && this.shadows.count < 350) {
           this.transform.makeTranslation(
@@ -1843,7 +1843,7 @@ export class CrowdView extends Group {
               }
             : undefined;
           // Permanent corpses keep their body; only a gameplay leg loss (the crawler) stays on it, transient
-          // blast/gunshot dismemberment lives in the gib VFX. The Mega keeps its complete creature silhouette (fix72-c, L10-12).
+          // blast/gunshot dismemberment lives in the gib VFX. The Mega keeps its complete creature silhouette.
           const mask = this.goreEnabled && b.legLost && !isMega(e) ? 4 : 0;
           const hidden = crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
           this.staticCorpses.place(
@@ -1966,7 +1966,7 @@ export class CrowdView extends Group {
         )
           ? layers
           : undefined;
-        // Match the low L4 gait budget to its sixteen closest detailed bodies.
+        // Match the low gait budget to its sixteen closest detailed bodies.
         // Contact-range actors and action poses keep the full leg solve; other
         // moving runners retain the existing procedural ground-contact solver.
         const detailedFeet =

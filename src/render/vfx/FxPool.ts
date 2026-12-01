@@ -406,7 +406,7 @@ export class FxPool {
     if (preserveLive) {
       let searched = 0;
       while (this.expires[slot] > now && searched++ < this.budget) slot = (slot + 1) % this.budget;
-      // Brief l3-polish (L3 real-input run crashed here with the 5x hordes on the police line): more live telegraphs than the pool
+      // More live telegraphs than the pool
       // holds (many sim ticks between two render frames) skip the extra tell instead of stopping the game.
       if (this.expires[slot] > now) return -1;
     }
