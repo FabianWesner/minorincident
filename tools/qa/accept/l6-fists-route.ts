@@ -6,7 +6,9 @@ import { preset } from '../../../src/sim/progression/Campaign';
 import { LevelSixBot } from '../../../src/debug/bot/LevelSixBot';
 import { Walker } from '../../../src/debug/bot/Walker';
 import { followFrustum } from '../../sim-runner/l3Bots';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { emptyInput, type InputFrame } from '../../../src/input/InputFrame';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
+import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { provenance, type Tier } from './probe';
 import { stateHash } from '../../../src/sim/world/stateHash';
 export function fistsCompletionPass(result: { completed: boolean; offered: string[]; attacks: string[] }): boolean {
@@ -16,6 +18,43 @@ export function fistsCompletionPass(result: { completed: boolean; offered: strin
     [...result.offered, ...result.attacks].every(id => id === 'weapon.fists' || id === 'weapon.kick')
   );
 }
+/** Step away from visible pursuers (best of 16 headings) and punch the closest one inside 1.8 m. */
+function evadeAndPunch(world: SimWorld, p: EntitySnapshot, enemies: EntitySnapshot[], f: InputFrame): void {
+  const intended = { ...f.move },
+    length = Math.hypot(intended.x, intended.z) || 1;
+  let best = -Infinity;
+  for (let k = 0; k < 16; k++) {
+    const x = Math.cos((k * Math.PI) / 8),
+      z = Math.sin((k * Math.PI) / 8),
+      at = { x: p.transform.x + x, z: p.transform.z + z };
+    if (
+      !world.infected!.nav.visible(p.transform, at, 0.35) ||
+      !world.infected!.nav.clear(at.x, at.z, 0.35) ||
+      (world.player!.locomotion.movementMask && !world.player!.locomotion.movementMask(at.x, at.z))
+    )
+      continue;
+    const separation = Math.min(...enemies.map(e => Math.hypot(at.x - e.transform.x, at.z - e.transform.z)));
+    const score = separation * 2 + (x * intended.x + z * intended.z) / length;
+    if (score > best) {
+      best = score;
+      f.move = { x, z };
+    }
+  }
+  const close = enemies.sort(
+    (a, b) =>
+      Math.hypot(a.transform.x - p.transform.x, a.transform.z - p.transform.z) -
+      Math.hypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z),
+  )[0];
+  if (Math.hypot(close.transform.x - p.transform.x, close.transform.z - p.transform.z) < 1.8) {
+    const dx = close.transform.x - p.transform.x,
+      dz = close.transform.z - p.transform.z,
+      d = Math.hypot(dx, dz) || 1;
+    f.aimSource = 'keyboard';
+    f.aim = { x: dx / d, z: dz / d };
+    f.left = { down: false, held: true, up: false };
+  }
+}
+
 export async function fistsOnlyRoute(tier: Tier) {
   const campaign = preset('L6-default');
   campaign.settings.quality = tier;
@@ -72,41 +111,7 @@ export async function fistsOnlyRoute(tier: Tier) {
             world.infected!.nav.visible(p.transform, e.transform, 0) &&
             Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 7,
         );
-        if (enemies.length) {
-          const intended = { ...f.move },
-            length = Math.hypot(intended.x, intended.z) || 1;
-          let best = -Infinity;
-          for (let k = 0; k < 16; k++) {
-            const x = Math.cos((k * Math.PI) / 8),
-              z = Math.sin((k * Math.PI) / 8),
-              at = { x: p.transform.x + x, z: p.transform.z + z };
-            if (
-              !world.infected!.nav.visible(p.transform, at, 0.35) ||
-              !world.infected!.nav.clear(at.x, at.z, 0.35) ||
-              (world.player!.locomotion.movementMask && !world.player!.locomotion.movementMask(at.x, at.z))
-            )
-              continue;
-            const separation = Math.min(...enemies.map(e => Math.hypot(at.x - e.transform.x, at.z - e.transform.z)));
-            const score = separation * 2 + (x * intended.x + z * intended.z) / length;
-            if (score > best) {
-              best = score;
-              f.move = { x, z };
-            }
-          }
-          const close = enemies.sort(
-            (a, b) =>
-              Math.hypot(a.transform.x - p.transform.x, a.transform.z - p.transform.z) -
-              Math.hypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z),
-          )[0];
-          if (Math.hypot(close.transform.x - p.transform.x, close.transform.z - p.transform.z) < 1.8) {
-            const dx = close.transform.x - p.transform.x,
-              dz = close.transform.z - p.transform.z,
-              d = Math.hypot(dx, dz) || 1;
-            f.aimSource = 'keyboard';
-            f.aim = { x: dx / d, z: dz / d };
-            f.left = { down: false, held: true, up: false };
-          }
-        }
+        if (enemies.length) evadeAndPunch(world, p, enemies, f);
       }
       world.applyInput(f, 'keyboard');
       world.update();

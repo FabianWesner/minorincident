@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { runLevel, type RunnerLevel, type LevelReport } from '../../sim-runner/levels';
 import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { l5 } from '../../../src/levels/L5/data';
+import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { ThreatObserver } from '../threat/observer';
@@ -102,6 +103,89 @@ function sourceRevision(): string {
   }
 }
 
+/** Stationary observation windows per level (seconds of level clock). */
+const stationarySeconds: Partial<Record<RunnerLevel, number>> = {
+  L1: 360,
+  L2: 240,
+  L3: 90,
+  L4: 250,
+  L5: 240,
+  L6: 360,
+  L7: 240,
+  L8: 180,
+  L10: 1800,
+};
+
+/** Opt-in L8 progress log (L8_NATIVE_PROGRESS=1) every 30 s of level clock. */
+function logL8Progress(world: SimWorld, policy: NativeReceipt['policy'], tier: Tier): void {
+  world.events.on('sim.tick', () => {
+    if (world.tick % 1800 === 0)
+      console.log(
+        JSON.stringify({
+          nativeProgress: policy,
+          tier,
+          tick: world.tick,
+          at: world.entities.get(1)!.transform,
+          hp: world.entities.get(1)!.health.current,
+          arenas: world.missions!.l8!.state.arenas.map(a => ({
+            id: a.id,
+            phase: a.phase,
+            turned: a.ids.filter(id => !!world.entities.get(id)?.infected).length,
+            living: a.ids.filter(id => (world.entities.get(id)?.health.current ?? 0) > 0).length,
+          })),
+        }),
+      );
+  });
+}
+
+/** Stationary control: ordinary input until the level's threat phase starts, then all controls released. */
+function installStationaryPolicy(world: SimWorld, level: RunnerLevel): void {
+  // L1's generator patches device input through setInput rather than applyInput.
+  if (level === 'L1') {
+    const setInput = world.setInput.bind(world);
+    world.setInput = patch =>
+      setInput(
+        world.missions!.state.l1?.phase === 'spread'
+          ? emptyInput()
+          : {
+              ...patch,
+              mouseAttack: false,
+              activeAttack: false,
+              attackInPlace: false,
+              attackTarget: undefined,
+              left: { down: false, held: false, up: false },
+              right: { down: false, held: false, up: false },
+            },
+      );
+  }
+  const applyInput = world.applyInput.bind(world);
+  world.applyInput = (frame, scheme) => {
+    const m = world.missions!,
+      s = m.state;
+    const stop =
+      level === 'L1'
+        ? s.l1?.phase === 'spread'
+        : level === 'L2'
+          ? !!s.l2?.doorsOpenAt
+          : level === 'L3'
+            ? s.l3?.phase === 'attack'
+            : level === 'L4'
+              ? s.l4?.phase === 'war'
+              : level === 'L5'
+                ? !!s.l5?.survivors.some(r => r.key === l5.firstRescue.route[0] && r.status !== 'hidden')
+                : level === 'L6'
+                  ? s.l6?.phase === 'first' || s.l6?.phase === 'fails'
+                  : level === 'L7'
+                    ? !!world.l7Encounters?.state.started
+                    : level === 'L8'
+                      ? !!m.l8?.state.breachedAt
+                      : level === 'L10'
+                        ? !!s.states['charge-active']
+                        : false;
+    applyInput(stop ? emptyInput() : frame, scheme);
+  };
+}
+
 /** Ordinary production bots, plus a separately labelled survival-protected stationary policy.
  * The stationary policy reaches its phase by ordinary input and then releases all controls. */
 export async function probeRun(
@@ -129,23 +213,12 @@ export async function probeRun(
   campaign.settings.quality = tier;
   if (seed !== 1) campaign.seed = seed;
   let acceptance: AcceptanceObserver | undefined, threat: ThreatObserver | undefined, hold: L4HoldCensus | undefined;
-  const maxSeconds: Partial<Record<RunnerLevel, number>> = {
-    L1: 360,
-    L2: 240,
-    L3: 90,
-    L4: 250,
-    L5: 240,
-    L6: 360,
-    L7: 240,
-    L8: 180,
-    L10: 1800,
-  };
   try {
     receipt.run = await runLevel(
       level,
       'complete',
       seed,
-      policy === 'stationary' ? maxSeconds[level] : undefined,
+      policy === 'stationary' ? stationarySeconds[level] : undefined,
       'auto',
       campaign,
       undefined,
@@ -155,76 +228,13 @@ export async function probeRun(
         passive: policy === 'stationary',
         passiveHoldSeconds: level === 'L10' ? 240 : undefined,
         beforeBegin: world => {
-          if (level === 'L8' && process.env.L8_NATIVE_PROGRESS)
-            world.events.on('sim.tick', () => {
-              if (world.tick % 1800 === 0)
-                console.log(
-                  JSON.stringify({
-                    nativeProgress: policy,
-                    tier,
-                    tick: world.tick,
-                    at: world.entities.get(1)!.transform,
-                    hp: world.entities.get(1)!.health.current,
-                    arenas: world.missions!.l8!.state.arenas.map(a => ({
-                      id: a.id,
-                      phase: a.phase,
-                      turned: a.ids.filter(id => !!world.entities.get(id)?.infected).length,
-                      living: a.ids.filter(id => (world.entities.get(id)?.health.current ?? 0) > 0).length,
-                    })),
-                  }),
-                );
-            });
+          if (level === 'L8' && process.env.L8_NATIVE_PROGRESS) logL8Progress(world, policy, tier);
           threat = new ThreatObserver(world, level);
           receipt.threatDefinitions = threat.definitions;
           receipt.threatQuality = threat.quality;
           acceptance = new AcceptanceObserver(world);
           if (level === 'L4' && policy === 'stationary') hold = new L4HoldCensus(world);
-          if (policy === 'stationary' && level !== 'L9') {
-            // L1's generator patches device input through setInput rather than applyInput.
-            if (level === 'L1') {
-              const setInput = world.setInput.bind(world);
-              world.setInput = patch =>
-                setInput(
-                  world.missions!.state.l1?.phase === 'spread'
-                    ? emptyInput()
-                    : {
-                        ...patch,
-                        mouseAttack: false,
-                        activeAttack: false,
-                        attackInPlace: false,
-                        attackTarget: undefined,
-                        left: { down: false, held: false, up: false },
-                        right: { down: false, held: false, up: false },
-                      },
-                );
-            }
-            const applyInput = world.applyInput.bind(world);
-            world.applyInput = (frame, scheme) => {
-              const m = world.missions!,
-                s = m.state;
-              const stop =
-                level === 'L1'
-                  ? s.l1?.phase === 'spread'
-                  : level === 'L2'
-                    ? !!s.l2?.doorsOpenAt
-                    : level === 'L3'
-                      ? s.l3?.phase === 'attack'
-                      : level === 'L4'
-                        ? s.l4?.phase === 'war'
-                        : level === 'L5'
-                          ? !!s.l5?.survivors.some(r => r.key === l5.firstRescue.route[0] && r.status !== 'hidden')
-                          : level === 'L6'
-                            ? s.l6?.phase === 'first' || s.l6?.phase === 'fails'
-                            : level === 'L7'
-                              ? !!world.l7Encounters?.state.started
-                              : level === 'L8'
-                                ? !!m.l8?.state.breachedAt
-                                : level === 'L10'
-                                  ? !!s.states['charge-active']
-                                  : false;
-              applyInput(stop ? emptyInput() : frame, scheme);
-            };
-          }
+          if (policy === 'stationary' && level !== 'L9') installStationaryPolicy(world, level);
         },
         beforeDispose: world => {
           receipt.observation = acceptance?.finish() ?? null;

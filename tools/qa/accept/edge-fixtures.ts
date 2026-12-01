@@ -17,6 +17,43 @@ import { transactArsenal } from '../../../src/sim/progression/arsenal';
 
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
 
+/** L6 guide branches for every closable gate, in a separately arranged roster (not ordinary travel evidence). */
+async function guideBranchChecks(tier: Tier, campaign: ReturnType<typeof preset>) {
+  const branchChecks: { gateX: number; playerX: number; x: number; z: number; pass: boolean }[] = [];
+  const branchWorld = await loadLevel('L6', 1, campaign, 0, { quality: tier });
+  try {
+    branchWorld.missions!.begin();
+    branchWorld.update();
+    const mission = branchWorld.missions!,
+      state = mission.state.l6!;
+    state.phase = 'retreat';
+    for (const survivor of state.survivors) {
+      survivor.status = 'following';
+      const entity = branchWorld.entities.get(survivor.id)!;
+      entity.hidden = false;
+      entity.transform.x = 260;
+      entity.transform.z = 15;
+    }
+    const controller = mission.l6 as unknown as { guide(p: { x: number; z: number }): void };
+    for (const gate of state.gates)
+      for (const offset of [-1, 0, 1, 2]) {
+        const p = { x: gate.x + offset, z: 15 };
+        controller.guide(p);
+        const anchor = mission.def.anchors[mission.state.marker!];
+        branchChecks.push({
+          gateX: gate.x,
+          playerX: p.x,
+          x: anchor.x,
+          z: anchor.z,
+          pass: Math.hypot(anchor.x - gate.x - 2.4, anchor.z - 17.3) < 1e-6,
+        });
+      }
+  } finally {
+    branchWorld.dispose();
+  }
+  return branchChecks;
+}
+
 /** Inspect every native retreat tick against the actual, initially fixed gate/platform destinations. */
 export async function l6MarkerFixture(tier: Tier, add: Add, observations: Record<string, unknown>): Promise<void> {
   const campaign = preset('L6-default');
@@ -78,38 +115,7 @@ export async function l6MarkerFixture(tier: Tier, add: Add, observations: Record
   // The ordinary bot need not offer every closable gate. Exercise those guide
   // branches in a separate, explicitly arranged roster; never alter the route
   // above or claim that these placements are ordinary travel evidence.
-  const branchChecks: { gateX: number; playerX: number; x: number; z: number; pass: boolean }[] = [];
-  const branchWorld = await loadLevel('L6', 1, campaign, 0, { quality: tier });
-  try {
-    branchWorld.missions!.begin();
-    branchWorld.update();
-    const mission = branchWorld.missions!,
-      state = mission.state.l6!;
-    state.phase = 'retreat';
-    for (const survivor of state.survivors) {
-      survivor.status = 'following';
-      const entity = branchWorld.entities.get(survivor.id)!;
-      entity.hidden = false;
-      entity.transform.x = 260;
-      entity.transform.z = 15;
-    }
-    const controller = mission.l6 as unknown as { guide(p: { x: number; z: number }): void };
-    for (const gate of state.gates)
-      for (const offset of [-1, 0, 1, 2]) {
-        const p = { x: gate.x + offset, z: 15 };
-        controller.guide(p);
-        const anchor = mission.def.anchors[mission.state.marker!];
-        branchChecks.push({
-          gateX: gate.x,
-          playerX: p.x,
-          x: anchor.x,
-          z: anchor.z,
-          pass: Math.hypot(anchor.x - gate.x - 2.4, anchor.z - 17.3) < 1e-6,
-        });
-      }
-  } finally {
-    branchWorld.dispose();
-  }
+  const branchChecks = await guideBranchChecks(tier, campaign);
   const branchesPass = branchChecks.length === 12 && branchChecks.every(check => check.pass);
   const value = {
     run,
