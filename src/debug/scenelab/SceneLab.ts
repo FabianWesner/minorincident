@@ -3538,83 +3538,8 @@ export class SceneLab {
     return out;
   }
   async metrics() {
-    const q = (a: number[], p: number) =>
-      a.length ? Math.round(a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) * p)] * 100) / 100 : null;
-    const band = (pick: (p: SceneLab['perf'][number]) => number) => {
-      const a = this.perf.map(pick);
-      return { p50: q(a, 0.5), p95: q(a, 0.95), max: q(a, 1) };
-    };
-    const actors = Object.fromEntries(
-      [...this.actors.values()].map(a => {
-        const e = this.world.entities.get(a.entity);
-        return [
-          a.id,
-          {
-            kind: a.kind,
-            entity: a.entity,
-            position: e ? [+e.transform.x.toFixed(3), +e.transform.z.toFixed(3)] : null,
-            yawDeg: e ? +((e.transform.yaw * 180) / Math.PI).toFixed(1) : null,
-            travelM: a.distanceM ?? 0,
-            maxX: a.maxX ?? null,
-            heldWeapon: e?.civilian?.ally?.actionId ?? e?.civilian?.ally?.weapon ?? null,
-            targetId: e?.civilian?.ally?.targetId ?? null,
-            state:
-              e?.civilian?.state ??
-              e?.infected?.state ??
-              e?.companion?.state ??
-              (a.kind === 'courier' ? e?.survivor?.animation : undefined) ??
-              null,
-            health: e?.health.current ?? null,
-            drawnFrames: a.drawn,
-            inViewFrames: a.inView,
-            missedInViewFrames: a.missed,
-            lod: a.lod,
-            firstDrawn: a.first ?? null,
-            farLodCloseFrames: a.farClose,
-            ...(a.emerge ? { emerge: true } : {}),
-            motion: summarizeMotion(a.track),
-            ...(this.spec?.trace
-              ? {
-                  track: a.track.map(f => ({
-                    ...f,
-                    feet: f.feet.map(c => ({ heel: c.heel.map(v => +v.toFixed(3)), toe: c.toe.map(v => +v.toFixed(3)) })),
-                  })),
-                }
-              : {}),
-          },
-        ];
-      }),
-    );
-    const appearance = [...this.actors.values()]
-      .map(a => ({
-        actor: a.id,
-        looks: [...new Set(a.track.flatMap(f => (f.appearance ? [f.appearance.key] : [])))],
-        corpseFrames: a.track.filter(f => f.appearance && f.corpse).length,
-      }))
-      .filter(a => a.looks.length);
-    const visibleLooks = this.game.view
-      .crowdFigures()
-      .filter(
-        f => f.drawn && f.appearance && !this.world.entities.get(f.id)?.corpse && (this.world.entities.get(f.id)?.health.current ?? 0) > 0,
-      )
-      .sort((a, b) => a.id - b.id);
-    const variety = Object.fromEntries(
-      (['infected', 'pedestrian'] as const).map(kind => [
-        kind,
-        crowdVariety(
-          visibleLooks
-            .filter(f => {
-              const e = this.world.entities.get(f.id)!;
-              return kind === 'infected'
-                ? !!e.infected &&
-                    ['infected.runner', 'infected.sprinter'].includes(e.archetype) &&
-                    !/firefighter|police|guard|lab-|patient-zero/.test(e.appearance?.asset ?? '')
-                : !!e.civilian && !e.infected;
-            })
-            .map(f => f.appearance!),
-        ),
-      ]),
-    );
+    const actors = this.actorMetrics();
+    const { appearance, variety } = this.lookMetrics();
     const clipping = this.staticSets ? await this.clipping() : null;
     const bodies = [...this.bodies.values()].sort((x, y) => y.depthCm - x.depthCm);
     return {
@@ -3655,95 +3580,18 @@ export class SceneLab {
       },
       bodies,
       attackOverlap: { ...this.attackOverlap },
-      wheels: Object.fromEntries(
-        [...new Set([...this.wheels.values()].map(w => w.vehicle))].map(id => [
-          id,
-          [...this.wheels.values()]
-            .filter(w => w.vehicle === id)
-            .map(w => {
-              const h = this.hubs.get(`${w.vehicle}|${w.wheel}`);
-              return {
-                ...w,
-                hubSpikeCm: h?.spikeCm ?? 0,
-                hubSpikeFrame: h?.spikeFrame ?? 0,
-                hubStepCm: h?.stepCm ?? 0,
-                hubStepFrame: h?.stepFrame ?? 0,
-              };
-            }),
-        ]),
-      ),
+      wheels: this.wheelMetrics(),
       ...(this.spec?.trace ? { vehicleTrack: Object.fromEntries(this.vehicleTrack), wheelTrack: Object.fromEntries(this.wheelTrack) } : {}),
       lodPlaceholders: {
         frames: this.placeholders.frames,
         firstFrame: this.placeholders.firstFrame,
         assets: [...this.placeholders.assets].sort(),
       },
-      perf: {
-        drawCalls: band(p => p.drawCalls),
-        triangles: band(p => p.triangles),
-        shadowDrawCalls: band(p => p.shadowDrawCalls),
-        shadowTriangles: band(p => p.shadowTriangles),
-        stepMs: band(p => p.stepMs),
-        lastFrame: this.perf.at(-1) ?? null,
-        note: 'view draws/triangles exclude the shadow pass (reported separately); stepMs = CPU ms of one sim tick + render submission, not GPU time',
-      },
-      vehicles: Object.fromEntries(
-        [...this.vehicles].map(([id, entity]) => {
-          const e = this.world.entities.get(entity);
-          return [
-            id,
-            e
-              ? {
-                  entity,
-                  position: [+e.transform.x.toFixed(3), +e.transform.z.toFixed(3)],
-                  yawDeg: +((e.transform.yaw * 180) / Math.PI).toFixed(1),
-                  yawRateMaxDegS: this.vehicleMotion.get(id)?.yawRateMaxDegS ?? 0,
-                  bodyOverlaps: this.vehicleMotion.get(id)?.overlaps ?? 0,
-                  tiltMaxDeg: this.vehicleMotion.get(id)?.tiltMaxDeg ?? 0,
-                  tiltFrame: this.vehicleMotion.get(id)?.tiltFrame ?? -1,
-                  slipMaxDeg: this.vehicleMotion.get(id)?.slipMaxDeg ?? 0,
-                  slipFrame: this.vehicleMotion.get(id)?.slipFrame ?? -1,
-                  driven: this.world.vehicles!.active === entity,
-                  headlightsDarkFrames: this.vehicleMotion.get(id)?.darkFrames ?? 0,
-                  firstDarkFrame: this.vehicleMotion.get(id)?.firstDarkFrame ?? -1,
-                  rideRemainingM: this.vehicleMotion.get(id)?.ride ? l2TruckPath.at(-1)!.s - this.vehicleMotion.get(id)!.ride!.rideS : null,
-                  health: Math.round(e.health.current),
-                  decay: e.vehicle?.decay ?? null,
-                  speed: +(e.vehicle?.speed ?? e.traffic?.speed ?? 0).toFixed(2),
-                }
-              : null,
-          ];
-        }),
-      ),
+      perf: this.perfMetrics(),
+      vehicles: this.vehicleMetrics(),
       grounding: this.grounding(),
-      pursuit: {
-        actors: Object.fromEntries(
-          [...this.pursuit].map(([id, p]) => [
-            id,
-            {
-              stuckRunMax: p.stuckRunMax,
-              stuckFrame: p.stuckFrame,
-              lostNearFrames: p.lostNearFrames,
-              overshootMaxM: +p.overshootMaxM.toFixed(2),
-            },
-          ]),
-        ),
-        courierSwings: this.attacks.swings,
-        courierAttacks: this.attacks.courier,
-        hullWindups: this.attacks.hull,
-        hullHits: this.attacks.hullHits,
-        firstAttackFrame: this.attacks.firstFrame,
-        bites: this.attacks.bites,
-        firstBiteFrame: this.attacks.firstBiteFrame,
-      },
-      aim: {
-        shots: this.aim.shots.length,
-        hitShare: this.aim.shots.length
-          ? +(this.aim.shots.filter(x => this.aim.hit.has(x.attackId)).length / this.aim.shots.length).toFixed(3)
-          : 0,
-        intentErrorMaxDeg: +Math.max(0, ...this.aim.shots.map(x => x.errorDeg)).toFixed(2),
-        misses: this.aim.shots.filter(x => !this.aim.hit.has(x.attackId)).map(x => ({ frame: x.frame, errorDeg: +x.errorDeg.toFixed(2) })),
-      },
+      pursuit: this.pursuitMetrics(),
+      aim: this.aimMetrics(),
       cure: this.cureStats ? { ...this.cureStats, last: undefined, health: undefined } : null,
       megaAlpha: this.megaReport(),
       minigun: this.gunReport(),
@@ -3759,30 +3607,219 @@ export class SceneLab {
       visibility: this.visible,
       lods: this.lods(),
       clipping: clipping?.summary ?? null,
-      emergence: this.emergence
-        ? {
-            building: this.emergence.house,
-            door: { x: +this.emergence.x.toFixed(3), z: +this.emergence.z.toFixed(3), nx: this.emergence.nx, nz: this.emergence.nz },
-            release: [+this.emergence.ox.toFixed(3), +this.emergence.oz.toFixed(3)],
-            residents: this.emergence.ids.length,
-            doorOpenedFrame: this.emergence.openFrame,
-          }
-        : null,
-      doors: Object.fromEntries(
-        [...this.doors].map(([id, d]) => [
-          id,
-          {
-            closedFrames: d.closedFrames,
-            firstClosedFrame: d.firstClosedFrame,
-            inDoorwayFrames: d.inDoorwayFrames,
-            maxOpen: +d.maxOpen.toFixed(2),
-          },
-        ]),
-      ),
+      emergence: this.emergenceMetrics(),
+      doors: this.doorMetrics(),
       log: [...this.log],
     };
   }
   /** Drawn frozen corpses and ground pickups against the exact support at their drawn xz (cm; one walkable layer per column in these scenes). */
+  /** Per-actor report: position, state, drawn/in-view frames, LODs, motion summary and (traced) track. */
+  private actorMetrics() {
+    return Object.fromEntries(
+      [...this.actors.values()].map(a => {
+        const e = this.world.entities.get(a.entity);
+        return [
+          a.id,
+          {
+            kind: a.kind,
+            entity: a.entity,
+            position: e ? [+e.transform.x.toFixed(3), +e.transform.z.toFixed(3)] : null,
+            yawDeg: e ? +((e.transform.yaw * 180) / Math.PI).toFixed(1) : null,
+            travelM: a.distanceM ?? 0,
+            maxX: a.maxX ?? null,
+            heldWeapon: e?.civilian?.ally?.actionId ?? e?.civilian?.ally?.weapon ?? null,
+            targetId: e?.civilian?.ally?.targetId ?? null,
+            state:
+              e?.civilian?.state ??
+              e?.infected?.state ??
+              e?.companion?.state ??
+              (a.kind === 'courier' ? e?.survivor?.animation : undefined) ??
+              null,
+            health: e?.health.current ?? null,
+            drawnFrames: a.drawn,
+            inViewFrames: a.inView,
+            missedInViewFrames: a.missed,
+            lod: a.lod,
+            firstDrawn: a.first ?? null,
+            farLodCloseFrames: a.farClose,
+            ...(a.emerge ? { emerge: true } : {}),
+            motion: summarizeMotion(a.track),
+            ...(this.spec?.trace
+              ? {
+                  track: a.track.map(f => ({
+                    ...f,
+                    feet: f.feet.map(c => ({ heel: c.heel.map(v => +v.toFixed(3)), toe: c.toe.map(v => +v.toFixed(3)) })),
+                  })),
+                }
+              : {}),
+          },
+        ];
+      }),
+    );
+  }
+  /** Looks each actor showed and the variety of the visible crowd looks. */
+  private lookMetrics() {
+    const appearance = [...this.actors.values()]
+      .map(a => ({
+        actor: a.id,
+        looks: [...new Set(a.track.flatMap(f => (f.appearance ? [f.appearance.key] : [])))],
+        corpseFrames: a.track.filter(f => f.appearance && f.corpse).length,
+      }))
+      .filter(a => a.looks.length);
+    const visibleLooks = this.game.view
+      .crowdFigures()
+      .filter(
+        f => f.drawn && f.appearance && !this.world.entities.get(f.id)?.corpse && (this.world.entities.get(f.id)?.health.current ?? 0) > 0,
+      )
+      .sort((a, b) => a.id - b.id);
+    const variety = Object.fromEntries(
+      (['infected', 'pedestrian'] as const).map(kind => [
+        kind,
+        crowdVariety(
+          visibleLooks
+            .filter(f => {
+              const e = this.world.entities.get(f.id)!;
+              return kind === 'infected'
+                ? !!e.infected &&
+                    ['infected.runner', 'infected.sprinter'].includes(e.archetype) &&
+                    !/firefighter|police|guard|lab-|patient-zero/.test(e.appearance?.asset ?? '')
+                : !!e.civilian && !e.infected;
+            })
+            .map(f => f.appearance!),
+        ),
+      ]),
+    );
+    return { appearance, variety };
+  }
+  /** Tyre gaps per vehicle wheel with its hub spike and step. */
+  private wheelMetrics() {
+    return Object.fromEntries(
+      [...new Set([...this.wheels.values()].map(w => w.vehicle))].map(id => [
+        id,
+        [...this.wheels.values()]
+          .filter(w => w.vehicle === id)
+          .map(w => {
+            const h = this.hubs.get(`${w.vehicle}|${w.wheel}`);
+            return {
+              ...w,
+              hubSpikeCm: h?.spikeCm ?? 0,
+              hubSpikeFrame: h?.spikeFrame ?? 0,
+              hubStepCm: h?.stepCm ?? 0,
+              hubStepFrame: h?.stepFrame ?? 0,
+            };
+          }),
+      ]),
+    );
+  }
+  /** Draw call, triangle and step-time bands over the run. */
+  private perfMetrics() {
+    const q = (a: number[], p: number) =>
+      a.length ? Math.round(a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) * p)] * 100) / 100 : null;
+    const band = (pick: (p: SceneLab['perf'][number]) => number) => {
+      const a = this.perf.map(pick);
+      return { p50: q(a, 0.5), p95: q(a, 0.95), max: q(a, 1) };
+    };
+    return {
+      drawCalls: band(p => p.drawCalls),
+      triangles: band(p => p.triangles),
+      shadowDrawCalls: band(p => p.shadowDrawCalls),
+      shadowTriangles: band(p => p.shadowTriangles),
+      stepMs: band(p => p.stepMs),
+      lastFrame: this.perf.at(-1) ?? null,
+      note: 'view draws/triangles exclude the shadow pass (reported separately); stepMs = CPU ms of one sim tick + render submission, not GPU time',
+    };
+  }
+  /** Per-vehicle pose, motion extremes, lights, ride and damage. */
+  private vehicleMetrics() {
+    return Object.fromEntries(
+      [...this.vehicles].map(([id, entity]) => {
+        const e = this.world.entities.get(entity);
+        return [
+          id,
+          e
+            ? {
+                entity,
+                position: [+e.transform.x.toFixed(3), +e.transform.z.toFixed(3)],
+                yawDeg: +((e.transform.yaw * 180) / Math.PI).toFixed(1),
+                yawRateMaxDegS: this.vehicleMotion.get(id)?.yawRateMaxDegS ?? 0,
+                bodyOverlaps: this.vehicleMotion.get(id)?.overlaps ?? 0,
+                tiltMaxDeg: this.vehicleMotion.get(id)?.tiltMaxDeg ?? 0,
+                tiltFrame: this.vehicleMotion.get(id)?.tiltFrame ?? -1,
+                slipMaxDeg: this.vehicleMotion.get(id)?.slipMaxDeg ?? 0,
+                slipFrame: this.vehicleMotion.get(id)?.slipFrame ?? -1,
+                driven: this.world.vehicles!.active === entity,
+                headlightsDarkFrames: this.vehicleMotion.get(id)?.darkFrames ?? 0,
+                firstDarkFrame: this.vehicleMotion.get(id)?.firstDarkFrame ?? -1,
+                rideRemainingM: this.vehicleMotion.get(id)?.ride ? l2TruckPath.at(-1)!.s - this.vehicleMotion.get(id)!.ride!.rideS : null,
+                health: Math.round(e.health.current),
+                decay: e.vehicle?.decay ?? null,
+                speed: +(e.vehicle?.speed ?? e.traffic?.speed ?? 0).toFixed(2),
+              }
+            : null,
+        ];
+      }),
+    );
+  }
+  /** Pursuit stalls per infected and the attack/bite counters. */
+  private pursuitMetrics() {
+    return {
+      actors: Object.fromEntries(
+        [...this.pursuit].map(([id, p]) => [
+          id,
+          {
+            stuckRunMax: p.stuckRunMax,
+            stuckFrame: p.stuckFrame,
+            lostNearFrames: p.lostNearFrames,
+            overshootMaxM: +p.overshootMaxM.toFixed(2),
+          },
+        ]),
+      ),
+      courierSwings: this.attacks.swings,
+      courierAttacks: this.attacks.courier,
+      hullWindups: this.attacks.hull,
+      hullHits: this.attacks.hullHits,
+      firstAttackFrame: this.attacks.firstFrame,
+      bites: this.attacks.bites,
+      firstBiteFrame: this.attacks.firstBiteFrame,
+    };
+  }
+  /** Keyboard auto-aim shots: hit share and intent error. */
+  private aimMetrics() {
+    return {
+      shots: this.aim.shots.length,
+      hitShare: this.aim.shots.length
+        ? +(this.aim.shots.filter(x => this.aim.hit.has(x.attackId)).length / this.aim.shots.length).toFixed(3)
+        : 0,
+      intentErrorMaxDeg: +Math.max(0, ...this.aim.shots.map(x => x.errorDeg)).toFixed(2),
+      misses: this.aim.shots.filter(x => !this.aim.hit.has(x.attackId)).map(x => ({ frame: x.frame, errorDeg: +x.errorDeg.toFixed(2) })),
+    };
+  }
+  /** The house emergence door and release point. */
+  private emergenceMetrics() {
+    return this.emergence
+      ? {
+          building: this.emergence.house,
+          door: { x: +this.emergence.x.toFixed(3), z: +this.emergence.z.toFixed(3), nx: this.emergence.nx, nz: this.emergence.nz },
+          release: [+this.emergence.ox.toFixed(3), +this.emergence.oz.toFixed(3)],
+          residents: this.emergence.ids.length,
+          doorOpenedFrame: this.emergence.openFrame,
+        }
+      : null;
+  }
+  /** Door leaf openness and closed-doorway frames. */
+  private doorMetrics() {
+    return Object.fromEntries(
+      [...this.doors].map(([id, d]) => [
+        id,
+        {
+          closedFrames: d.closedFrames,
+          firstClosedFrame: d.firstClosedFrame,
+          inDoorwayFrames: d.inDoorwayFrames,
+          maxOpen: +d.maxOpen.toFixed(2),
+        },
+      ]),
+    );
+  }
   private grounding() {
     const d = this.world.districts,
       probes = this.game.view.labProbes();
