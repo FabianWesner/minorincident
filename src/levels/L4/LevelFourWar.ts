@@ -418,13 +418,12 @@ export class LevelFourWar {
     const { world, state } = this.mission;
     state.l4 = fresh();
     if (!world.infected || !world.npcs) return;
-    const tier = world.infected.director.tier;
     const edges = Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('edge-in-'))
       .map(id => ({ id, ...this.anchor(id) }));
     // PO 10-13: at the alarm the people "panik and try to hide": the shop and house doors are refuges as well as the street edges.
     const refuges = [...edges, ...this.doors().map(d => ({ id: d.name, x: d.x, z: d.z }))];
-    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges, tier });
+    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges });
     world.npcs.civilians.outbreak = outbreak;
     // PO #119 ("Why are all peds here?"): the solid perimeter cuts the camp off from every street refuge, so panicking civilians inside it
     // ran at the wall and piled up with the soldiers. During the war they only flee to shelter spots inside the camp (spread by refugeSpot).

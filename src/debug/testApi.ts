@@ -75,7 +75,6 @@ export interface SSTestApi {
     grab(id: number, attackerId: number): boolean;
     finish(id: number): void;
     courage(amount: number): void;
-    quality(tier: 'high' | 'low'): void;
     /** Fixture health, like teleport: prepares an injured/dead civilian without changing friendly-fire rules. */
     health(id: number, current: number): void;
     /** L1 v2 (lane D): install the outbreak layer + morning population on the loaded D-GROVE; returns stats. */
@@ -323,7 +322,6 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
       courage: amount => {
         for (const e of game.world.entities.iterate()) if (e.companion) game.world.npcs!.companion.hit(e, amount);
       },
-      quality: tier => game.world.npcs!.setQuality(tier),
       health: (id, current) => {
         const e = game.world.entities.get(id);
         if (!e?.civilian || !Number.isFinite(current) || current < 0 || current > e.health.max)

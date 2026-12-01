@@ -25,7 +25,6 @@ export function setupL2Release(world: SimWorld, spec: SceneSpec, host: FixtureHo
   if (spec.l2Release) {
     world.scenario = 'L2';
     applyCampaign(world, preset('L2-default'));
-    world.requireInfected().director.setTier(host.tier);
     const mission = world.loadMission(resolveCampaignMission('L2', world.districts!));
     mission.begin();
     if (!world.tick) world.update(); // The production release clock uses zero for "not opened".
@@ -164,7 +163,6 @@ export function setupL3Rendezvous(world: SimWorld, spec: SceneSpec): void {
 export function setupL4Convoy(world: SimWorld, spec: SceneSpec, host: FixtureHost): void {
   if (spec.l4Convoy) {
     applyCampaign(world, preset('L4-default'));
-    world.requireInfected().director.setTier(host.tier);
     const mission = world.loadMission(resolveCampaignMission('L4', world.districts!));
     mission.begin();
     if (

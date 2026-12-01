@@ -115,15 +115,14 @@ function wave(d: SpawnDirector, count: number): void {
     );
 }
 
-test('caps: waves queue and resume inside both tier caps; reserved slots wait for residents; revivals never exceed the cap', async () => {
-  for (const tier of ['high', 'low'] as const) {
+test('caps: waves queue and resume inside the cap; reserved slots wait for residents; revivals never exceed the cap', async () => {
+  {
     const w = await arena(),
       d = w.infected!.director,
       p = w.infected!.population;
-    d.tier = tier;
     wave(d, 230);
     step(w, 1);
-    expect(p.living, tier).toBe(p.cap);
+    expect(p.living).toBe(p.cap);
     expect(d.queue.length).toBe(230 - p.cap);
     for (const e of w.infected!.active) e.health.current = 0;
     step(w, 1);

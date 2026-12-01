@@ -245,7 +245,7 @@ async function releaseStaging(): Promise<void> {
     cured = m.state
       .cureFront!.affectedIds.map(id => world.entities.get(id)!)
       .filter(e => e?.civilian && e.health.current > 0 && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 14);
-  expect(cured.length).toBeGreaterThanOrEqual(world.infected!.director.tier === 'low' ? 4 : 7);
+  expect(cured.length).toBeGreaterThanOrEqual(7);
   const bodies = [...world.entities.iterate()].filter(e => e.corpse || (e.health.current <= 0 && e.id !== 1));
   for (const person of cured)
     for (const body of bodies)

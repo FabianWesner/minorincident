@@ -167,11 +167,10 @@ export class Npcs {
     }
     if (!offscreen && placed !== count) throw new Error('Insufficient safe civilian routines');
   }
-  /** Per-level campaign authoring entry point; density is quality-scaled and pets are separate. */
-  configure(table: NpcTable, tier: 'high' | 'low' = 'high', count = Math.round(table.density)): void {
+  /** Per-level campaign authoring entry point; pets are separate. */
+  configure(table: NpcTable, count = Math.round(table.density)): void {
     this.civilians.table = table;
     this.world.infected!.population.levelCap = table.cap;
-    this.world.infected!.director.tier = tier;
     this.ambientTarget = count;
     this.populate(Math.floor(count));
   }
@@ -197,19 +196,11 @@ export class Npcs {
   setAmbient(count: number): void {
     this.ambientTarget = count;
   }
-  setQuality(tier: 'high' | 'low'): void {
+  /** Reset the ambient target to the table density (no ambient cast on an empty-journey level; an outbreak owns its own). */
+  resetAmbient(): void {
     // A level authored as an empty journey (until its bounded epilogue cast emerges) keeps no ambient population.
-    if (this.world.rules.world.noAmbientCast) {
-      this.world.infected!.director.setTier(tier);
-      this.ambientTarget = 0;
-      return;
-    }
-    if (this.civilians.outbreak) {
-      this.world.infected!.director.tier = tier;
-      return;
-    }
-    this.world.infected!.director.setTier(tier);
-    this.ambientTarget = Math.round(this.civilians.table.density);
+    if (this.world.rules.world.noAmbientCast) this.ambientTarget = 0;
+    else if (!this.civilians.outbreak) this.ambientTarget = Math.round(this.civilians.table.density);
   }
   private density(): void {
     if (!this.ambientTarget || this.world.tick % 60 !== 0) return;

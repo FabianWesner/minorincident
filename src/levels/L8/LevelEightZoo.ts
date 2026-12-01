@@ -251,7 +251,7 @@ export class LevelEightZoo {
       ai = w.infected!,
       civilians = w.npcs!.civilians;
     w.npcs!.setAmbient(0);
-    const outbreak = (civilians.outbreak = new Outbreak(w, { refuges: [], tier: ai.director.tier }));
+    const outbreak = (civilians.outbreak = new Outbreak(w, { refuges: [] }));
     ai.configureHumanBrain(outbreak.humans);
     derivePopulationPolicy(w);
     ai.population.reserve('L8.spare', 1);

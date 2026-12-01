@@ -42,7 +42,7 @@ import { l4Of } from '../../src/levels/L4/access';
 import { l3Of } from '../../src/levels/L3/access';
 
 async function checkMortalCellarEscape(): Promise<void> {
-  const { world, mission } = await loadL4(1, 'high');
+  const { world, mission } = await loadL4(1);
   try {
     mission.loadCheckpoint('line-break');
     expect(l4.director.escape.route).toEqual(l4.finale.route);
@@ -565,7 +565,7 @@ test('boss hit chips stay visible for tiny hits, fade, and never pass the bar en
 
 test('L4: a progressed tier-2 courier survives a close-range riot duel', async () => {
   // A progressed, close-range tier-2 MP duel remains survivable after the riot contact fix.
-  const duel = await loadL4(1, 'low');
+  const duel = await loadL4(1);
   try {
     duel.mission.loadCheckpoint('turn');
     const dAI = duel.world.infected!,
@@ -615,7 +615,7 @@ test('L4: a progressed tier-2 courier survives a close-range riot duel', async (
 test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the drawn head is visible (Q-285)", async () => {
   // Q-285 real-L4 reproduction: this lamp blocks the torso ray, while the
   // cop's drawn head is visible. Test the actual bar updater and collision world.
-  const occlusion = await loadL4(1, 'low');
+  const occlusion = await loadL4(1);
   try {
     occlusion.mission.loadCheckpoint('line-break');
     const w = occlusion.world;
@@ -751,7 +751,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
 }, 120_000);
 
 test('L4: every contact archetype interrupts approach/lure and attacks within 3 s; soldiers remain biteable and corgi protected', async () => {
-  const { world, mission } = await loadL4(1, 'low');
+  const { world, mission } = await loadL4(1);
   try {
     mission.loadCheckpoint('turn');
     const ai = world.infected!,
@@ -1275,7 +1275,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
 }, 300_000);
 
 async function checkOutsideWireRouting(): Promise<void> {
-  const { world, mission } = await loadL4(1, 'high');
+  const { world, mission } = await loadL4(1);
   try {
     mission.loadCheckpoint('turn');
     const state = mission.state.l4!,
@@ -1323,7 +1323,7 @@ async function checkOutsideWireRouting(): Promise<void> {
 
   // Replay real perimeter arrivals: a clear route must not retain an idle
   // exterior waypoint after a breach opens (including a hull-blocked approach).
-  const { world: replay, mission: campaign } = await loadL4(1, 'low');
+  const { world: replay, mission: campaign } = await loadL4(1);
   try {
     const nav = replay.infected!.nav;
     const streetEntry = nav.nearestCell(-64, -39.5, 0.45);

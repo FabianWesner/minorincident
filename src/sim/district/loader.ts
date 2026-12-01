@@ -26,7 +26,7 @@ export interface ScenarioDefinition extends InteractionPlacements {
   survivor?: boolean;
   combat?: boolean;
   infected?: boolean;
-  npcs?: { ambient?: number; companion?: boolean; level?: number; tier?: 'high' | 'low' };
+  npcs?: { ambient?: number; companion?: boolean; level?: number };
   physicsProps?: { assetId: string; x: number; z: number; yaw?: number }[];
   barricadeSlots?: import('../interact/Barricades').BarricadeSlot[];
   navigationClearance?: number;

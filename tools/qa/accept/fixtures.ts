@@ -72,7 +72,6 @@ async function arena(tier: Tier, scenario = 'horde-arena') {
   await world.init();
   try {
     world.loadScenario(scenario, 1);
-    world.infected?.director.setTier(tier);
     return world;
   } catch (error) {
     world.dispose();
@@ -298,7 +297,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
     await fixture('pedestrian runner panic propagation', async () => {
       const cases = [];
       for (let index = 0; index < 4; index++) {
-        const { world, mission } = await loadL2(1, tier);
+        const { world, mission } = await loadL2(1);
         try {
           const ids = mission.state.l2!.benchIds,
             runner = world.entities.get(ids[index])!;
@@ -423,7 +422,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
 
   if (level === 'L3')
     await fixture('L3 exact fallback boundaries', async () => {
-      const cases = await l3FallbackProbe(tier);
+      const cases = await l3FallbackProbe();
       add(
         'L3-04',
         'controlled first-of fallback boundaries',
@@ -681,7 +680,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
 
   if (level === 'L2')
     await fixture('axe single and roundhouse', async () => {
-      const cells = await axeFixture(tier),
+      const cells = await axeFixture(),
         crowd = cells.find(cell => cell.count === 3)!;
       add(
         'L2-10',

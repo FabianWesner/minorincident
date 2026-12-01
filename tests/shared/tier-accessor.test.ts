@@ -1,8 +1,10 @@
-// Tier unification (docs/process/tier-inventory.md, flip F3, decision D0): the simulation never reads the quality tier;
-// LOW only renders less. The stored `director.tier` may only appear where the quality input is stored (writes) or handed
-// on unchanged (Outbreak's `tier` option), and in views. A new raw read fails here: gameplay numbers are one set for both tiers.
+// Tier unification (docs/process/tier-inventory.md, flip F3, decision D0): the simulation has no quality tier; LOW only
+// renders less. Views read GameView's quality (LevelViewHost.quality, NpcView/CivilianCrowd constructor). The sim stores
+// no tier: SpawnDirector, ChunkResidency (and its snapshot), Npcs and the Outbreak options have no tier field, and no
+// sim, level or QA tool reads one.
 import { expect, test } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
+import { SimWorld } from '../../src/sim/world/SimWorld';
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
@@ -10,29 +12,30 @@ function files(dir: string): string[] {
   );
 }
 
-/** Raw `director.tier` occurrences allowed per file (input plumbing only). */
-const plumbing: Record<string, number> = {
-  'src/sim/npc/Npcs.ts': 2, // configure / setQuality store the tier
-  'src/sim/outbreak/Outbreak.ts': 1, // options.tier store
-  'src/sim/outbreak/install.ts': 1, // Outbreak option
-  'src/levels/L2/LevelTwoRescue.ts': 1, // Outbreak option
-  'src/levels/L3/LevelThreeCollapse.ts': 1, // Outbreak option
-  'src/levels/L4/LevelFourWar.ts': 1, // Outbreak option
-  'src/levels/L5/LevelFiveAftermath.ts': 1, // Outbreak option
-  'src/levels/L6/LevelSixSubway.ts': 1, // Outbreak option
-  'src/levels/L7/LevelSevenEncounters.ts': 1, // Outbreak option
-  'src/levels/L8/LevelEightZoo.ts': 1, // Outbreak option
-  'src/levels/L9/LevelNineDriving.ts': 1, // Outbreak option
-};
-/** Views and audio read the quality tier directly; QA observers label their receipts with it. */
-const viewOrLabel = /^src\/(render|audio)\/|^src\/levels\/L\d+\/views\/|^tools\/qa\/threat\/(l3SharedSeeds|l4-hold)\.ts$/;
-
-test('sim, level and bot code never read the quality tier', () => {
+test('no code reads or writes a sim quality tier', () => {
   const raw: Record<string, number> = {};
-  for (const file of [...files('src'), ...files('tools/qa/threat')]) {
-    if (viewOrLabel.test(file)) continue;
-    const n = readFileSync(file, 'utf8').match(/director\??\.tier\b/g)?.length ?? 0;
+  for (const file of [...files('src'), ...files('tools'), ...files('tests')]) {
+    if (file === 'tests/shared/tier-accessor.test.ts') continue;
+    const n =
+      readFileSync(file, 'utf8').match(/director\??\.(tier|setTier)\b|chunks\??\.setQuality\b|world\.npcs!?\??\.setQuality\b/g)?.length ??
+      0;
     if (n) raw[file] = n;
   }
-  expect(raw).toEqual(plumbing);
+  expect(raw).toEqual({});
+});
+
+test('the sim stores no tier field', async () => {
+  const world = new SimWorld();
+  await world.init();
+  try {
+    world.loadScenario('horde-arena', 1);
+    const director = world.infected!.director as unknown as Record<string, unknown>;
+    expect('tier' in director).toBe(false);
+    expect('setTier' in director).toBe(false);
+    expect('setQuality' in Object.getPrototypeOf(world.npcs ?? {})).toBe(false);
+  } finally {
+    world.dispose();
+  }
+  const residency = readFileSync('src/sim/world/ChunkResidency.ts', 'utf8');
+  expect(residency).not.toMatch(/\btier\b|QualityTier|setQuality/);
 });

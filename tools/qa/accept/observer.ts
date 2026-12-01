@@ -54,6 +54,8 @@ export interface ObserverOptions {
   paths?: boolean;
   /** Threat: only the 2 Hz follower samples (extra follower-pace seeds). */
   followersOnly?: boolean;
+  /** Receipt label: the quality setting the run was loaded with (the simulation itself has no tier). */
+  quality?: 'high' | 'low';
 }
 
 /** Acceptance accounting shared by every level. */
@@ -889,7 +891,7 @@ export class SimObserver {
     this.probes = levelProbes();
     this.probe = this.probes[level];
     this.definitions = world.missions!.def.steps.map(s => ({ id: s.id, text: s.text, type: s.type }));
-    this.quality = world.infected!.director.tier;
+    this.quality = options.quality ?? 'high';
     if (options.threat !== false) this.threat = new ThreatLedger(world, level, this.probe);
     const fullThreat = !!this.threat && !options.followersOnly;
     this.waves = new WaveObserver(world, level, e => this.identity(e), fullThreat);

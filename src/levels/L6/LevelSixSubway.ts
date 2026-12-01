@@ -164,7 +164,7 @@ export class LevelSixSubway {
       platform: false,
     };
     w.npcs!.setAmbient(0);
-    const o = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [], tier: w.infected!.director.tier });
+    const o = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [] });
     w.npcs!.civilians.outbreak = o;
     // Outbreak construction restores L1's cap, so apply L6's quality-scaled
     // pressure after creating/reusing it.

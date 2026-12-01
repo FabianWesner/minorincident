@@ -27,7 +27,7 @@ const out = arg('out', `test-results/r6-l3/kite-${policy}-${tier}${mortal ? '-mo
 
 const rows = [];
 for (const seed of seeds) {
-  const { world, mission } = await loadL3(seed, tier);
+  const { world, mission } = await loadL3(seed);
   // Ordinary play to the fallback, then a short way into the corridor.
   runL3(world, mission, 'complete', {
     seed,

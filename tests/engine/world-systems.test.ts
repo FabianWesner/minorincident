@@ -317,7 +317,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   expect(fires()).toHaveLength(0);
 
   // Production L3 placement ownership: real player input hits the facade, then a blast opens nav/LOS.
-  const { world: street, mission } = await loadL3(17, 'low');
+  const { world: street, mission } = await loadL3(17);
   worlds.push(street);
   const destruction = street.destruction!,
     house = destruction.objects.find(o => !o.protected && o.placement.assetId === 'bld.house-a')!;

@@ -96,7 +96,7 @@ test('movement: fast acceleration and stop, capped diagonal speed, 720°/s turni
 /** Production controller traversal for the campaign's authored gameplay elevation routes. */
 async function campaignRampTraversal(): Promise<void> {
   for (const quality of ['low', 'high'] as const) {
-    const l3 = await slopeWorld('L3', quality);
+    const l3 = await slopeWorld('L3');
     const ramps = l3
       .districts!.districts.flatMap(d => d.decay.placements.filter(p => p.assetId === 'kit.highway-onramp'))
       .sort((a, b) => a.position[0] - b.position[0]);
@@ -155,7 +155,7 @@ async function campaignRampTraversal(): Promise<void> {
     expect(reported.transform.y).toBeGreaterThan(6.3);
     await rampContacts(quality);
 
-    const metro = await slopeWorld('L5', quality);
+    const metro = await slopeWorld('L5');
     const entrance = metro.districts!.districts.flatMap(d => d.decay.placements).find(p => p.id === 'bld.metro-entrance:225')!,
       player = metro.entities.get(1)!;
     Object.assign(player.transform, { x: entrance.position[0], y: 0.855, z: entrance.position[2] - 2.2 });
@@ -172,7 +172,7 @@ async function campaignRampTraversal(): Promise<void> {
     expect(player.transform.z, `${quality} metro stair reaches its upper landing`).toBeGreaterThan(entrance.position[2] + 1.8);
     expect(metroTop, `${quality} metro stair climbs above its lower street`).toBeGreaterThan(1.7);
 
-    const subway = await slopeWorld('L6', quality);
+    const subway = await slopeWorld('L6');
     const exit = subway.districts!.districts.flatMap(d => d.decay.placements).find(p => p.assetId === 'int.metro-exit')!,
       survivor = subway.entities.get(1)!;
     for (const [route, offset] of [
@@ -194,7 +194,7 @@ async function campaignRampTraversal(): Promise<void> {
 
     // Northgate's terraced road is an authored slope too. Load the production
     // composition without its opening cinematic, which otherwise owns the courier pose.
-    const northgate = await slopeWorld('L7', quality);
+    const northgate = await slopeWorld('L7');
     const climber = northgate.entities.get(1)!;
     Object.assign(climber.transform, { x: 90, y: 0.705, z: 15 });
     northgate.physics.playerBody!.setTranslation(climber.transform, true);
@@ -208,7 +208,7 @@ async function campaignRampTraversal(): Promise<void> {
     expect(climber.transform.x, `${quality} Northgate road reaches its raised end`).toBeGreaterThanOrEqual(250);
     expect(climber.transform.y, `${quality} Northgate road arrives at street height`).toBeGreaterThan(4.5);
 
-    const cure = await slopeWorld('L10', quality);
+    const cure = await slopeWorld('L10');
     const platform = cure.districts!.districts.flatMap(d => d.decay.placements).find(p => p.assetId === 'kit.dispersal-platform')!,
       courier = cure.entities.get(1)!;
     Object.assign(courier.transform, { x: platform.position[0] + 8.2, y: 0.705, z: platform.position[2] });
@@ -229,7 +229,7 @@ async function campaignRampTraversal(): Promise<void> {
 
 /** Bodies and light props at the lips and bends must not turn a traversable ramp into a fixed wall. */
 async function rampContacts(quality: 'low' | 'high'): Promise<void> {
-  const w = await slopeWorld('L3', quality),
+  const w = await slopeWorld('L3'),
     player = w.entities.get(1)!;
   const ramp = w.districts!.districts.flatMap(d => d.decay.placements).find(p => p.id === 'kit.highway-onramp:991')!;
   const points: [number, number, number][] = [[139, 0, 0], ...Array.from({ length: 61 }, (_, i) => highwayPoint(ramp, 1 - i / 60))];
@@ -317,7 +317,7 @@ async function rampContacts(quality: 'low' | 'high'): Promise<void> {
 
 /** Keep production level transforms, static colliders, Rapier, and movement input;
  * mission cinematics and actor crowds are covered by the native route/browser audit. */
-async function slopeWorld(level: 'L3' | 'L5' | 'L6' | 'L7' | 'L10', quality: 'low' | 'high'): Promise<SimWorld> {
+async function slopeWorld(level: 'L3' | 'L5' | 'L6' | 'L7' | 'L10'): Promise<SimWorld> {
   const world = new SimWorld();
   worlds.push(world);
   await world.init();
@@ -329,9 +329,8 @@ async function slopeWorld(level: 'L3' | 'L5' | 'L6' | 'L7' | 'L10', quality: 'lo
   );
   if (world.levelServices.L7) Object.assign(l7Services(world), { encounters: null, departure: null });
   if (world.levelServices.L10) l10Services(world).encounters = null;
-  world.infected!.director.setTier(quality);
-  world.npcs!.setQuality(quality);
-  // setQuality also enables ambient spawning. Keep this collider fixture empty;
+  world.npcs!.resetAmbient();
+  // resetAmbient enables ambient spawning. Keep this collider fixture empty;
   // restored crowds and followers are exercised by the native/browser audit.
   world.npcs!.setAmbient(0);
   world.player!.locomotion.crowd = [];

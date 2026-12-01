@@ -124,9 +124,9 @@ export async function loadLevel(
       reservedCampaignIds(level, campaign),
     );
     if (hooks?.quality) {
-      world.infected!.director.setTier(hooks.quality);
-      world.npcs!.setQuality(hooks.quality);
-      world.chunks?.setQuality(hooks.quality);
+      // The simulation has no quality tier; these are the refreshes the game applies on a quality change.
+      world.npcs!.resetAmbient();
+      world.chunks?.update();
     }
     if (hooks?.passive) {
       const applyInput = world.applyInput.bind(world);

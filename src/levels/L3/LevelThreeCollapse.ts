@@ -177,7 +177,6 @@ export class LevelThreeCollapse {
     const { world, state } = this.mission;
     state.l3 = fresh();
     if (!world.infected || !world.npcs) return;
-    const tier = world.infected.director.tier;
     this.alarmCoverWalls.length = this.alarmCoverSources.length = 0;
     for (const district of world.districts?.districts ?? []) {
       const cover = district.layout.placements.find(p => p.id === l3AlarmCoverId);
@@ -201,7 +200,7 @@ export class LevelThreeCollapse {
     const edges = Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('edge-in-'))
       .map(id => ({ id, ...this.anchor(id) }));
-    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges, tier });
+    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
     world.npcs.civilians.outbreak = outbreak;
     derivePopulationPolicy(world);
     world.npcs.setAmbient(0);

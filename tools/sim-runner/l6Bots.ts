@@ -7,13 +7,12 @@ import { applyCampaign } from '../../src/sim/progression/apply';
 import { preset } from '../../src/sim/progression/Campaign';
 import { LevelSixBot, type L6Profile } from '../../src/debug/bot/LevelSixBot';
 import { followFrustum } from './l3Bots';
-export async function loadL6(seed = 1, tier: 'high' | 'low' = 'high', keys?: string[]) {
+export async function loadL6(seed = 1, keys?: string[]) {
   const world = new SimWorld();
   await world.init();
   const c = compositions.L6;
   world.loadComposition(c, [JSON.parse(readFileSync('public/assets/layouts/D-SUBWAY.layout.json', 'utf8'))], seed);
-  world.infected!.director.setTier(tier);
-  world.npcs!.setQuality(tier);
+  world.npcs!.resetAmbient();
   const save = preset('L6-default');
   if (keys) save.survivors = keys;
   applyCampaign(world, save);

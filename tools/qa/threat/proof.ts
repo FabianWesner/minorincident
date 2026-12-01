@@ -321,7 +321,7 @@ export async function proveThreatAudit(): Promise<void> {
       follower.transform.x = player.transform.x - 12;
       follower.civilian!.state = 'calm';
       follower.motion = { velocity: { x: 4.4, z: 0 }, speed: 4.4, moving: true, distance: 0 };
-      const observer = new SimObserver(world, 'L7', { acceptance: false });
+      const observer = new SimObserver(world, 'L7', { acceptance: false, quality: 'low' });
       for (let i = 0; i < 60; i++) world.update();
       const first = observer.finishThreat();
       assert(

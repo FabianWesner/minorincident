@@ -1,8 +1,7 @@
 /** Orchestrator diagnostic (L4-07): ASCII of body-clear nav (.45 m) and solids around the courier's hold spot. */
 import { loadL4, runL4 } from '../sim-runner/l4Bots';
-const tier = (process.argv[2] ?? 'high') as 'high' | 'low',
-  stopTick = Number(process.argv[3] ?? 12049);
-const { world: w, mission: m } = await loadL4(1, tier);
+const stopTick = Number(process.argv[3] ?? 12049);
+const { world: w, mission: m } = await loadL4(1);
 runL4(w, m, 'complete', { seed: 1, stopWhen: () => w.tick >= stopTick, maxSeconds: stopTick / 60 + 5 });
 const p = w.entities.get(1)!.transform,
   nav = w.infected!.navigation.grid(p).withClearance(0.45);

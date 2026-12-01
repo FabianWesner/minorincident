@@ -169,10 +169,9 @@ export class LevelTwoRescue {
     const { world, state } = this.mission;
     state.l2 = fresh();
     if (!world.infected || !world.npcs) return;
-    const tier = world.infected.director.tier;
     // Refuges are the town edges only: houses near the rescue are locked, so fleeing people run long streets.
     const edges = l2.rescue.refuges.map(id => ({ id, ...this.anchor(id) }));
-    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges, tier });
+    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
     world.npcs.civilians.outbreak = outbreak;
     // The shared director halves its level cap for low quality; use the
     // authored tier limits (E20 §5.5: 30 low / 60 high).
