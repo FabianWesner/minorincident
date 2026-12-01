@@ -22,13 +22,19 @@ import { seekNav } from './grids';
 export type RoutingContext = Pick<InfectedSystem, 'hooks' | 'infectedNav' | 'navigation' | 'paths' | 'rules' | 'wideNav' | 'world'> &
   AwarenessContext;
 
-/**
- * Steering scratch points, written before each read. The brains also use them for the goals they pass in
- * (archetype pack slots via `seek(…, waypoint)`, human ring slots via `steerHuman(…, ringPoint)`); routing may overwrite
- * that same object while it steers, so callers must not rely on the goal afterwards.
- */
-export const waypoint = { x: 0, z: 0 };
-export const ringPoint = { x: 0, z: 0 };
+/** Module-private steering scratch, written before each read. Goals are copied in on entry (`goalScratch`), so a caller's
+ * goal object is never written and a path cell can never stand in for the goal mid-call. */
+const waypoint = { x: 0, z: 0 };
+const ringPoint = { x: 0, z: 0 };
+const goalScratch = { x: 0, y: undefined as number | undefined, z: 0 };
+const targetScratch = { x: 0, z: 0 };
+/** Copy the caller's goal by value into the private scratch. */
+function goalOf(goal: { x: number; y?: number; z: number }): { x: number; y?: number; z: number } {
+  goalScratch.x = goal.x;
+  goalScratch.y = goal.y;
+  goalScratch.z = goal.z;
+  return goalScratch;
+}
 
 /**
  * The body's finished route request, taken off the queue (undefined while one is open or none exists). A request
@@ -61,11 +67,12 @@ export function steerHuman(
   sys: RoutingContext,
   e: EntitySnapshot,
   brain: HumanBrain,
-  goal: { x: number; z: number },
+  goalIn: { x: number; z: number },
   speed: number,
   survivor = false,
   pursue = false,
 ): void {
+  const goal = goalOf(goalIn);
   const b = e.infected!,
     tick = sys.world.tick,
     radius = e.combat!.radius,
@@ -77,7 +84,7 @@ export function steerHuman(
   }
   const nav = sys.navigation.grid(e.transform);
   if ((brain.escapeUntil ?? 0) > tick && walkOutOfPocket(sys, e, brain, speed)) return;
-  const target = sys.navigation.target(e.transform, goal);
+  const target = sys.navigation.target(e.transform, goal, targetScratch);
   if (onBeat(keyed(e), tick, 6) || brain.directTick < 0 || dHypot(target.x - brain.directX, target.z - brain.directZ) > 1.5) {
     brain.direct = nav.visible(e.transform, target, radius);
     brain.directTick = tick;
@@ -355,7 +362,8 @@ export function reachableWideCell(nav: NavGrid, from: number, x: number, z: numb
   return best;
 }
 /** The archetype brain's move toward `target`: straight when visible, else flow field or a queued A* route. */
-export function seek(sys: RoutingContext, e: EntitySnapshot, target: { x: number; y?: number; z: number }, specialSpeed?: number): void {
+export function seek(sys: RoutingContext, e: EntitySnapshot, goalIn: { x: number; y?: number; z: number }, specialSpeed?: number): void {
+  const goal = goalOf(goalIn);
   const grid = sys.navigation.district(e.transform),
     b = e.infected!;
   const rules = sys.rules;
@@ -368,9 +376,8 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, target: { x: number
     b.path.length = 0;
   }
   const nav = seekNav(sys, e),
-    heightGoal = sys.world.districts ? heightRouteWaypoint(sys.world.districts, e, target) : undefined;
-  const goal = target;
-  target = sys.navigation.target(e.transform, heightGoal ?? target);
+    heightGoal = sys.world.districts ? heightRouteWaypoint(sys.world.districts, e, goal) : undefined;
+  const target = sys.navigation.target(e.transform, heightGoal ?? goal, targetScratch);
   let x = target.x,
     z = target.z;
   watchWideStuck(sys, e, nav, target);
