@@ -84,6 +84,7 @@ const limbs = 5;
 const heavyBlade = /machete|axe|katana|shovel/;
 const telegraphShapes = { lunge: 1, charge: 2, splash: 1, bloated: 4 } as const;
 const angle0 = (area: { dx: number; dz: number }) => Math.atan2(area.dz, area.dx);
+type TelegraphEvent = Extract<GameEvent, { type: 'telegraph' }>;
 type SpecialAttack = NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>;
 const effectColors = {
   fire: 0xff923a,
@@ -115,6 +116,52 @@ export const hitFlashPeak = 0.45,
   hitFlashStreak = hitFlashRest * 3;
 /** Event-driven view. All randomness, time, masks and bodies belong here, outside simulation.
  * Infrastructure presets deliberately leave E27's seven-beat choreography to E27. */
+/** The tell's colour/shape family for a telegraph event. */
+function telegraphKind(event: TelegraphEvent, source: EntitySnapshot | undefined): TelegraphKind {
+  return source?.infected?.pursuit && 'move' in event && event.move === 'alpha.grab-throw'
+    ? 'splash'
+    : 'kind' in event
+      ? event.kind
+      : event.special === 'explode'
+        ? 'bloated'
+        : event.special === 'charge' ||
+            event.special === 'pin' ||
+            event.special === 'alpha.grab-throw' ||
+            event.special === 'gorilla.grab-throw' ||
+            event.special === 'elephant.charge' ||
+            event.special === 'zebra.stampede'
+          ? 'charge'
+          : event.special === 'aura' ||
+              event.special === 'alpha.roar' ||
+              event.special === 'gorilla.roar' ||
+              event.special === 'gorilla.pound' ||
+              event.special === 'flamingo.dive'
+            ? 'splash'
+            : 'lunge';
+}
+/** Where the tell is drawn: a throw's landing, a lane's centre, the event position, its area or the source. */
+function tellPosition(event: TelegraphEvent, source: EntitySnapshot | undefined, lane: ReturnType<Vfx['tellLane']>) {
+  const { arenaThrow, throwing, target, area, move, length, directional } = lane;
+  const flight = arenaThrow ? source?.infected?.specialAttack?.projectile : undefined;
+  const landing = flight
+    ? { x: flight.x + flight.dx * flight.range, z: flight.z + flight.dz * flight.range }
+    : throwing && target && area
+      ? {
+          x: area.x + area.dx * Math.max(0, length - (move === 'alpha.living-missile' ? 1.8 : 0)),
+          z: area.z + area.dz * Math.max(0, length - (move === 'alpha.living-missile' ? 1.8 : 0)),
+        }
+      : arenaThrow
+        ? target
+        : undefined;
+  const position =
+    landing ??
+    (directional && area
+      ? { x: area.x + (area.dx * length) / 2, z: area.z + (area.dz * length) / 2 }
+      : 'position' in event
+        ? event.position
+        : (area ?? source?.transform));
+  return position;
+}
 export class Vfx extends Group {
   /** Restore epoch for the per-id caches below (EntityCache). */
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
@@ -238,6 +285,28 @@ export class Vfx extends Group {
       end: [muzzle.x + direction.x * distance, muzzle.y + slope * distance, muzzle.z + direction.z * distance],
     });
     if (this.shots.length > 64) this.shots.shift();
+    this.muzzleFlash(muzzle, direction, slope);
+    this.tracerRound(source, sourceId, muzzle, direction, slope, distance);
+    this.bulletImpact(muzzle, direction, slope, distance, range, hit, hardHit, dust);
+    if (!dust) return;
+    // ally-combat-feel: an ejected brass glint beside the shooter, and a dust puff where a miss (or cover) stops the round.
+    this.particles.spawn(
+      this.time,
+      0.35,
+      muzzle.x - direction.z * 0.25,
+      muzzle.y - 0.1,
+      muzzle.z + direction.x * 0.25,
+      -direction.z * 1.2,
+      1.4,
+      direction.x * 1.2,
+      0.07,
+      0,
+      0xd8b45a,
+      9.81,
+    );
+  }
+  /** Spark burst, flash star, muzzle tongue, light and smoke at the barrel. */
+  private muzzleFlash(muzzle: { x: number; y: number; z: number }, direction: { x: number; y?: number; z: number }, slope: number): void {
     this.burst(muzzle.x, muzzle.y, muzzle.z, 0xffe3a0, 3, 0.045, 0.12, 0, particleShape.spark);
     // Round 3 punch: a bigger star with a white-hot centre a little ahead of the barrel, readable at zoom 1 and 0.5 on low too.
     this.particles.spawn(
@@ -298,6 +367,16 @@ export class Vfx extends Group {
         particleShape.smoke,
         0x827a70,
       );
+  }
+  /** Every player round and every third enemy round draws a tracer ribbon up to the stop point. */
+  private tracerRound(
+    source: EntitySnapshot | undefined,
+    sourceId: number,
+    muzzle: { x: number; y: number; z: number },
+    direction: { x: number; y?: number; z: number },
+    slope: number,
+    distance: number,
+  ): void {
     // Presentation-only cadence per shooter; entity keys disappear on level unload.
     const round = source ? (this.tracerRounds.get(source) ?? 0) : 0;
     if (source) this.tracerRounds.set(source, round + 1);
@@ -320,6 +399,18 @@ export class Vfx extends Group {
         0.065,
       );
     }
+  }
+  /** Where the round stops: dust/chips/sparks on cover and metal, a wet mist on flesh. */
+  private bulletImpact(
+    muzzle: { x: number; y: number; z: number },
+    direction: { x: number; y?: number; z: number },
+    slope: number,
+    distance: number,
+    range: number,
+    hit: EntitySnapshot | null | undefined,
+    hardHit: boolean,
+    dust: 'hit' | 'miss' | undefined,
+  ): void {
     const ix = muzzle.x + direction.x * distance,
       iy = Math.max(0.08, muzzle.y + slope * distance),
       iz = muzzle.z + direction.z * distance;
@@ -377,22 +468,6 @@ export class Vfx extends Group {
           0,
         );
     }
-    if (!dust) return;
-    // ally-combat-feel: an ejected brass glint beside the shooter, and a dust puff where a miss (or cover) stops the round.
-    this.particles.spawn(
-      this.time,
-      0.35,
-      muzzle.x - direction.z * 0.25,
-      muzzle.y - 0.1,
-      muzzle.z + direction.x * 0.25,
-      -direction.z * 1.2,
-      1.4,
-      direction.x * 1.2,
-      0.07,
-      0,
-      0xd8b45a,
-      9.81,
-    );
   }
   private lastMuzzleLight = -1;
   /** Shared muzzle light, at most every 50 ms: a brief ground pool always, the E25 light field only when practical lights are on (dusk/night). */
@@ -994,6 +1069,9 @@ export class Vfx extends Group {
   };
   private readonly onTelegraph = (event: GameEvent): void => {
     if (!(event.type === 'telegraph')) return;
+    this.telegraph(event);
+  };
+  private telegraph(event: TelegraphEvent): void {
     if (this.tells.has(event.attackId)) return;
     // A source has one current attack. Retire its previous tell synchronously,
     // including paused sim stepping that can run many attacks between render frames.
@@ -1005,92 +1083,12 @@ export class Vfx extends Group {
         }
 
     const source = event.sourceId !== undefined ? this.world.entities.get(event.sourceId) : undefined;
-    const kind: TelegraphKind =
-      source?.infected?.pursuit && 'move' in event && event.move === 'alpha.grab-throw'
-        ? 'splash'
-        : 'kind' in event
-          ? event.kind
-          : event.special === 'explode'
-            ? 'bloated'
-            : event.special === 'charge' ||
-                event.special === 'pin' ||
-                event.special === 'alpha.grab-throw' ||
-                event.special === 'gorilla.grab-throw' ||
-                event.special === 'elephant.charge' ||
-                event.special === 'zebra.stampede'
-              ? 'charge'
-              : event.special === 'aura' ||
-                  event.special === 'alpha.roar' ||
-                  event.special === 'gorilla.roar' ||
-                  event.special === 'gorilla.pound' ||
-                  event.special === 'flamingo.dive'
-                ? 'splash'
-                : 'lunge';
-    const throwing =
-      'move' in event &&
-      ['alpha.grab-throw', 'alpha.living-missile', 'alpha.barrage', 'gorilla.grab-throw'].includes(event.move ?? '') &&
-      event.area &&
-      event.target;
-    const move = 'move' in event ? event.move : undefined;
-    const area = 'area' in event ? event.area : undefined;
-    const target = 'target' in event ? event.target : undefined;
-    const arenaThrow = !!source?.infected?.arenaBoss && (move === 'gorilla.grab-throw' || move === 'monkey.debris');
-    const directional =
-      !arenaThrow &&
-      ((!!source?.infected?.arenaBoss && (move === 'flamingo.dive' || move === 'monkey.grab')) ||
-        move === 'alpha.pounce' ||
-        move === 'alpha.charge' ||
-        move === 'elephant.charge' ||
-        move === 'zebra.stampede' ||
-        move === 'lion.pounce' ||
-        move === 'lion.flank');
-    const destination = source?.infected?.specialAttack?.destination;
-    const length = throwing
-      ? Math.min(source?.infected?.pursuit ? 35 : 25, Math.hypot(target!.x - area!.x, target!.z - area!.z))
-      : directional && area
-        ? source?.infected?.pursuit
-          ? Math.min(megaAlpha.moves['alpha.charge'].range, megaAlpha.moves['alpha.charge'].speed)
-          : destination
-            ? Math.hypot(destination.x - area.x, destination.z - area.z)
-            : move === 'elephant.charge'
-              ? 16
-              : move === 'zebra.stampede'
-                ? 15
-                : move === 'lion.pounce' || move === 'alpha.pounce'
-                  ? Math.min(move === 'alpha.pounce' ? 12 : 8, Math.hypot(target!.x - area.x, target!.z - area.z))
-                  : 12
-        : 0;
-    const flight = arenaThrow ? source?.infected?.specialAttack?.projectile : undefined;
-    const landing = flight
-      ? { x: flight.x + flight.dx * flight.range, z: flight.z + flight.dz * flight.range }
-      : throwing && target && area
-        ? {
-            x: area.x + area.dx * Math.max(0, length - (move === 'alpha.living-missile' ? 1.8 : 0)),
-            z: area.z + area.dz * Math.max(0, length - (move === 'alpha.living-missile' ? 1.8 : 0)),
-          }
-        : arenaThrow
-          ? target
-          : undefined;
-    const position =
-      landing ??
-      (directional && area
-        ? { x: area.x + (area.dx * length) / 2, z: area.z + (area.dz * length) / 2 }
-        : 'position' in event
-          ? event.position
-          : (area ?? source?.transform));
+    const kind = telegraphKind(event, source);
+    const lane = this.tellLane(event, source),
+      { throwing, move, area, target, arenaThrow, directional } = lane;
+    const position = tellPosition(event, source, lane);
     if (!position) return;
-    const radius = throwing
-      ? 1.5
-      : directional
-        ? Math.max(0.1, length / 2)
-        : 'radius' in event
-          ? event.radius
-          : (area?.radius ??
-            (kind === 'bloated' || kind === 'splash'
-              ? 3
-              : source
-                ? Math.max(viewConfigOf(this.world).effects.closeMeleeVfx ? 1 : 2, infectedDef(source.archetype).range)
-                : 2));
+    const radius = this.tellRadius(event, source, kind, lane);
     const angle = area
       ? Math.atan2(area.dz, area.dx)
       : 'angle' in event
@@ -1120,89 +1118,12 @@ export class Vfx extends Group {
               ? 0xffa53a
               : undefined;
     if (animalRing && target && (area || lionOrdinary)) {
-      const ring = move === 'monkey.grab' ? 0.9 : 1.3,
-        at = destination && move !== 'lion.pounce' && !lionOrdinary ? destination : target;
-      const ringGround = this.world.districts?.groundHeight(at.x, at.z) ?? 0,
-        duration = 'duration' in event ? event.duration : 0.6;
-      // Visual habitat slabs sit above the physics ground. The ring must
-      // clear those slabs as well as the collision surface.
-      const tellLift = source?.infected?.arenaBoss ? 0.2 : 0.065;
-      const ringSlot = this.telegraphs.spawn(
-        this.time,
-        1e9,
-        at.x,
-        ringGround + tellLift,
-        at.z,
-        area ? angle0(area) : angle,
-        duration,
-        0,
-        ring * 2,
-        8,
-        animalColor ?? this.telegraphColor(kind),
-        0,
-        1,
-        true,
-      );
-      if (ringSlot >= 0) {
-        this.visible = true;
-        this.tells.set(event.attackId, {
-          slot: ringSlot,
-          kind,
-          spawned: this.time,
-          x: at.x,
-          z: at.z,
-          angle: area ? angle0(area) : angle,
-          shape: 8,
-          radius: ring,
-          resolves: this.time + duration,
-          ...(animalColor !== undefined ? { color: animalColor } : {}),
-          ...(event.sourceId !== undefined ? { sourceId: event.sourceId } : {}),
-        });
-        this.telegraphs.opacity(ringSlot, 0);
-      }
+      this.animalRingTell(event, kind, lane, target, lionOrdinary, angle, animalColor, source);
       return;
     }
-    const shape =
-      animalShape ??
-      (arenaThrow || throwing
-        ? 1
-        : move === 'alpha.shield-bash' || move === 'gorilla.grab-slam'
-          ? 9
-          : move === 'zebra.kick'
-            ? 10
-            : move === 'elephant.swipe'
-              ? 9
-              : move === 'alpha.ground-slam' || move === 'gorilla.pound' || (source?.infected?.pursuit && move === 'alpha.grab-throw')
-                ? 1
-                : move === 'alpha.roar' || move === 'gorilla.roar' || move === 'lion.roar'
-                  ? 8
-                  : directional
-                    ? 2
-                    : telegraphShapes[kind]);
-    const width = throwing
-      ? 2
-      : move === 'elephant.charge'
-        ? 3.5
-        : move === 'zebra.stampede'
-          ? source?.infected?.arenaBoss
-            ? (area?.radius ?? 0.75) * 2
-            : 1.5
-          : (area?.radius ?? 1) * 2;
+    const { shape, width } = this.tellShape(kind, lane, source, animalShape);
     const ground = this.world.districts?.groundHeight(position.x, position.z) ?? 0;
-    if (move === 'zebra.stampede' && source)
-      this.burst(
-        source.transform.x,
-        source.transform.y - 0.5,
-        source.transform.z,
-        0xb9ab8e,
-        this.quality === 'low' ? 3 : 6,
-        0.5,
-        1,
-        0,
-        particleShape.smoke,
-        0.6,
-        0.2,
-      );
+    if (move === 'zebra.stampede' && source) this.stampedeDust(source);
     const tellLift = source?.infected?.arenaBoss ? 0.2 : 0.065;
     const slot = this.telegraphs.spawn(
       this.time,
@@ -1237,7 +1158,166 @@ export class Vfx extends Group {
     });
     // Select once per presented update, even when many attacks arrive in one sim tick.
     this.telegraphs.opacity(slot, 0);
-  };
+  }
+  /** Telegraph shape id and lane width for this move (fixed 'kind' shapes otherwise). */
+  private tellShape(
+    kind: TelegraphKind,
+    { throwing, move, arenaThrow, directional, area }: ReturnType<Vfx['tellLane']>,
+    source: EntitySnapshot | undefined,
+    animalShape: number | undefined,
+  ): { shape: number; width: number } {
+    const shape =
+      animalShape ??
+      (arenaThrow || throwing
+        ? 1
+        : move === 'alpha.shield-bash' || move === 'gorilla.grab-slam'
+          ? 9
+          : move === 'zebra.kick'
+            ? 10
+            : move === 'elephant.swipe'
+              ? 9
+              : move === 'alpha.ground-slam' || move === 'gorilla.pound' || (source?.infected?.pursuit && move === 'alpha.grab-throw')
+                ? 1
+                : move === 'alpha.roar' || move === 'gorilla.roar' || move === 'lion.roar'
+                  ? 8
+                  : directional
+                    ? 2
+                    : telegraphShapes[kind]);
+    const width = throwing
+      ? 2
+      : move === 'elephant.charge'
+        ? 3.5
+        : move === 'zebra.stampede'
+          ? source?.infected?.arenaBoss
+            ? (area?.radius ?? 0.75) * 2
+            : 1.5
+          : (area?.radius ?? 1) * 2;
+    return { shape, width };
+  }
+  /** Thrown, charging and leaping moves: the lane they draw and its length. */
+  private tellLane(event: TelegraphEvent, source: EntitySnapshot | undefined) {
+    const throwing =
+      'move' in event &&
+      ['alpha.grab-throw', 'alpha.living-missile', 'alpha.barrage', 'gorilla.grab-throw'].includes(event.move ?? '') &&
+      event.area &&
+      event.target;
+    const move = 'move' in event ? event.move : undefined;
+    const area = 'area' in event ? event.area : undefined;
+    const target = 'target' in event ? event.target : undefined;
+    const arenaThrow = !!source?.infected?.arenaBoss && (move === 'gorilla.grab-throw' || move === 'monkey.debris');
+    const directional =
+      !arenaThrow &&
+      ((!!source?.infected?.arenaBoss && (move === 'flamingo.dive' || move === 'monkey.grab')) ||
+        move === 'alpha.pounce' ||
+        move === 'alpha.charge' ||
+        move === 'elephant.charge' ||
+        move === 'zebra.stampede' ||
+        move === 'lion.pounce' ||
+        move === 'lion.flank');
+    const destination = source?.infected?.specialAttack?.destination;
+    const length = throwing
+      ? Math.min(source?.infected?.pursuit ? 35 : 25, Math.hypot(target!.x - area!.x, target!.z - area!.z))
+      : directional && area
+        ? source?.infected?.pursuit
+          ? Math.min(megaAlpha.moves['alpha.charge'].range, megaAlpha.moves['alpha.charge'].speed)
+          : destination
+            ? Math.hypot(destination.x - area.x, destination.z - area.z)
+            : move === 'elephant.charge'
+              ? 16
+              : move === 'zebra.stampede'
+                ? 15
+                : move === 'lion.pounce' || move === 'alpha.pounce'
+                  ? Math.min(move === 'alpha.pounce' ? 12 : 8, Math.hypot(target!.x - area.x, target!.z - area.z))
+                  : 12
+        : 0;
+    return { throwing, move, area, target, arenaThrow, directional, destination, length };
+  }
+  private tellRadius(
+    event: TelegraphEvent,
+    source: EntitySnapshot | undefined,
+    kind: TelegraphKind,
+    { throwing, directional, length, area }: ReturnType<Vfx['tellLane']>,
+  ): number {
+    return throwing
+      ? 1.5
+      : directional
+        ? Math.max(0.1, length / 2)
+        : 'radius' in event
+          ? event.radius
+          : (area?.radius ??
+            (kind === 'bloated' || kind === 'splash'
+              ? 3
+              : source
+                ? Math.max(viewConfigOf(this.world).effects.closeMeleeVfx ? 1 : 2, infectedDef(source.archetype).range)
+                : 2));
+  }
+  /** Lion pounce/flank, monkey grab and pursuit pounces: an amber landing ring instead of a lane. */
+  private animalRingTell(
+    event: TelegraphEvent,
+    kind: TelegraphKind,
+    { move, destination, area }: ReturnType<Vfx['tellLane']>,
+    target: { x: number; z: number },
+    lionOrdinary: boolean,
+    angle: number,
+    animalColor: number | undefined,
+    source: EntitySnapshot | undefined,
+  ): void {
+    const ring = move === 'monkey.grab' ? 0.9 : 1.3,
+      at = destination && move !== 'lion.pounce' && !lionOrdinary ? destination : target;
+    const ringGround = this.world.districts?.groundHeight(at.x, at.z) ?? 0,
+      duration = 'duration' in event ? event.duration : 0.6;
+    // Visual habitat slabs sit above the physics ground. The ring must
+    // clear those slabs as well as the collision surface.
+    const tellLift = source?.infected?.arenaBoss ? 0.2 : 0.065;
+    const ringSlot = this.telegraphs.spawn(
+      this.time,
+      1e9,
+      at.x,
+      ringGround + tellLift,
+      at.z,
+      area ? angle0(area) : angle,
+      duration,
+      0,
+      ring * 2,
+      8,
+      animalColor ?? this.telegraphColor(kind),
+      0,
+      1,
+      true,
+    );
+    if (ringSlot >= 0) {
+      this.visible = true;
+      this.tells.set(event.attackId, {
+        slot: ringSlot,
+        kind,
+        spawned: this.time,
+        x: at.x,
+        z: at.z,
+        angle: area ? angle0(area) : angle,
+        shape: 8,
+        radius: ring,
+        resolves: this.time + duration,
+        ...(animalColor !== undefined ? { color: animalColor } : {}),
+        ...(event.sourceId !== undefined ? { sourceId: event.sourceId } : {}),
+      });
+      this.telegraphs.opacity(ringSlot, 0);
+    }
+  }
+  private stampedeDust(source: EntitySnapshot): void {
+    this.burst(
+      source.transform.x,
+      source.transform.y - 0.5,
+      source.transform.z,
+      0xb9ab8e,
+      this.quality === 'low' ? 3 : 6,
+      0.5,
+      1,
+      0,
+      particleShape.smoke,
+      0.6,
+      0.2,
+    );
+  }
   private readonly onAttackResolved = (event: GameEvent): void => {
     if (!(event.type === 'attack.resolved')) return;
     const tell = this.tells.get(event.attackId);
@@ -1496,26 +1576,7 @@ export class Vfx extends Group {
   }
   /** Read fixed-tick warnings/veil on every rendered frame, including paused redraws. */
   updateSpecialState(): void {
-    if (this.screamBearing) {
-      const camera = this.targets.camera?.();
-      if (camera && this.time < this.screamUntil) {
-        const p = new Vector3(this.screamAt.x, 1.8, this.screamAt.z).project(camera);
-        const offscreen = p.z < -1 || p.z > 1 || Math.abs(p.x) > 0.94 || Math.abs(p.y) > 0.9;
-        if (offscreen) {
-          if (p.z < -1) {
-            p.x *= -1;
-            p.y *= -1;
-          }
-          const nx = p.x,
-            ny = p.y,
-            scale = Math.min(1, 0.84 / Math.max(Math.abs(nx), Math.abs(ny), 0.001));
-          this.screamBearing.style.display = 'block';
-          this.screamBearing.style.left = `${((nx * scale + 1) * innerWidth) / 2}px`;
-          this.screamBearing.style.top = `${((1 - ny * scale) * innerHeight) / 2}px`;
-          this.screamBearing.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(nx, -ny)}rad)`;
-        } else this.screamBearing.style.display = 'none';
-      } else this.screamBearing.style.display = 'none';
-    }
+    if (this.screamBearing) this.updateScreamBearing(this.screamBearing);
     let remaining = 0;
     for (const e of this.world.infected?.active ?? []) {
       if (e.health.current <= 0 || e.corpse) continue;
@@ -1540,39 +1601,7 @@ export class Vfx extends Group {
       }
       if (a?.move === 'flamingo.dive' && a.hitIds.includes(1)) remaining = Math.max(remaining, (a.obstructionUntil ?? 0) - this.world.tick);
       if (a && this.enabled && this.animalCues) this.animalCue(e, a);
-      const flight = a?.projectile;
-      if (
-        viewConfigOf(this.world).effects.livingMissileTrails &&
-        a?.stage === 'active' &&
-        (a.move === 'alpha.living-missile' || a.move === 'alpha.grab-throw') &&
-        flight &&
-        (flight.living || flight.corpse)
-      ) {
-        const body = this.world.entities.get(flight.objectId),
-          last = this.thrownBodyTrails.get(a.attackId) ?? -Infinity;
-        if (this.enabled && body && this.time - last >= 0.05) {
-          // A short camera facing tracer ribbon rides behind the actual body.
-          // It uses the existing pooled particle draw and never feeds back to sim.
-          const length = 1.6,
-            speed = 24;
-          this.particles.spawn(
-            this.time - 0.04,
-            0.12,
-            body.transform.x - flight.dx * length,
-            body.transform.y + 0.2,
-            body.transform.z - flight.dz * length,
-            flight.dx * speed,
-            0,
-            flight.dz * speed,
-            length,
-            particleShape.tracer,
-            0xa7dfff,
-            length,
-            0.09,
-          );
-          this.thrownBodyTrails.set(a.attackId, this.time);
-        }
-      }
+      if (a) this.thrownBodyTrail(a);
     }
     if ((this.thrownBodyTrails?.size ?? 0) > 64)
       for (const id of this.thrownBodyTrails!.keys()) {
@@ -1584,8 +1613,72 @@ export class Vfx extends Group {
     if (this.animalCues?.size > 64)
       for (const id of this.animalCues.keys())
         if (!this.world.infected?.active.some(e => e.infected?.specialAttack?.attackId === id)) this.animalCues.delete(id);
-    // Warning lifetime follows the sim snapshot, including paused step()/redraws.
-    // Waiting for advance() left staged deaths ringed until real time resumed.
+    this.retireTells();
+    this.prioritizeTelegraphs();
+    this.obstruction.remainingTicks = Math.max(0, Math.min(48, remaining));
+    this.obstruction.opacity = remaining > 0 && this.enabled ? (this.flashReduction ? 0.18 : 0.35) * Math.min(1, remaining / 12) : 0;
+    if (this.featherVeil) this.featherVeil.style.opacity = String(this.obstruction.opacity);
+  }
+  /** Off-screen screamer: an edge arrow pointing at the scream while it lasts. */
+  private updateScreamBearing(bearing: HTMLElement): void {
+    const camera = this.targets.camera?.();
+    if (camera && this.time < this.screamUntil) {
+      const p = new Vector3(this.screamAt.x, 1.8, this.screamAt.z).project(camera);
+      const offscreen = p.z < -1 || p.z > 1 || Math.abs(p.x) > 0.94 || Math.abs(p.y) > 0.9;
+      if (offscreen) {
+        if (p.z < -1) {
+          p.x *= -1;
+          p.y *= -1;
+        }
+        const nx = p.x,
+          ny = p.y,
+          scale = Math.min(1, 0.84 / Math.max(Math.abs(nx), Math.abs(ny), 0.001));
+        bearing.style.display = 'block';
+        bearing.style.left = `${((nx * scale + 1) * innerWidth) / 2}px`;
+        bearing.style.top = `${((1 - ny * scale) * innerHeight) / 2}px`;
+        bearing.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(nx, -ny)}rad)`;
+      } else bearing.style.display = 'none';
+    } else bearing.style.display = 'none';
+  }
+  /** A short tracer ribbon behind a thrown living/corpse body (living-missile and grab-throw). */
+  private thrownBodyTrail(a: SpecialAttack): void {
+    const flight = a?.projectile;
+    if (
+      viewConfigOf(this.world).effects.livingMissileTrails &&
+      a?.stage === 'active' &&
+      (a.move === 'alpha.living-missile' || a.move === 'alpha.grab-throw') &&
+      flight &&
+      (flight.living || flight.corpse)
+    ) {
+      const body = this.world.entities.get(flight.objectId),
+        last = this.thrownBodyTrails.get(a.attackId) ?? -Infinity;
+      if (this.enabled && body && this.time - last >= 0.05) {
+        // A short camera facing tracer ribbon rides behind the actual body.
+        // It uses the existing pooled particle draw and never feeds back to sim.
+        const length = 1.6,
+          speed = 24;
+        this.particles.spawn(
+          this.time - 0.04,
+          0.12,
+          body.transform.x - flight.dx * length,
+          body.transform.y + 0.2,
+          body.transform.z - flight.dz * length,
+          flight.dx * speed,
+          0,
+          flight.dz * speed,
+          length,
+          particleShape.tracer,
+          0xa7dfff,
+          length,
+          0.09,
+        );
+        this.thrownBodyTrails.set(a.attackId, this.time);
+      }
+    }
+  }
+  // Warning lifetime follows the sim snapshot, including paused step()/redraws.
+  // Waiting for advance() left staged deaths ringed until real time resumed.
+  private retireTells(): void {
     for (const [attackId, tell] of this.tells)
       if (tell.sourceId !== undefined) {
         const source = this.world.entities.get(tell.sourceId),
@@ -1606,10 +1699,6 @@ export class Vfx extends Group {
           this.tells.delete(attackId);
         }
       }
-    this.prioritizeTelegraphs();
-    this.obstruction.remainingTicks = Math.max(0, Math.min(48, remaining));
-    this.obstruction.opacity = remaining > 0 && this.enabled ? (this.flashReduction ? 0.18 : 0.35) * Math.min(1, remaining / 12) : 0;
-    if (this.featherVeil) this.featherVeil.style.opacity = String(this.obstruction.opacity);
   }
   /** Explicit render clock. Paused test stepping uses this without advancing the sim. */
   private waterClock = 0;
@@ -1874,24 +1963,7 @@ export class Vfx extends Group {
   advance(seconds: number): void {
     if (!Number.isFinite(seconds) || seconds < 0 || seconds > 1) throw new RangeError('Render step must be 0..1 seconds');
     this.time += seconds;
-    if (this.enabled && Math.floor(this.time * 4) !== Math.floor((this.time - seconds) * 4)) {
-      const liveAsh = new Set<number>();
-      for (const e of this.world.entities.iterate())
-        if (e.ashDeath) {
-          const age = this.world.tick - e.ashDeath.at;
-          if (age < 90) {
-            liveAsh.add(e.id);
-            if ((this.ashPuffAt.get(e.id) ?? e.ashDeath.at) <= this.world.tick) {
-              const { x, z } = ashPosition(e);
-              const ground = this.world.districts?.groundHeight(x, z) ?? 0;
-              this.burst(x, ground + 0.25, z, 0xaaa69a, 8, 0.3, 0.9, -0.35, particleShape.smoke, 0.2, 0.35);
-              this.burst(x, ground + 0.35 + 0.45 * (1 - age / 90), z, 0xff7730, 6, 0.09, 0.5, 0.5, particleShape.spark, 0.35, 0.25);
-              this.ashPuffAt.set(e.id, this.world.tick + 15);
-            }
-          } else this.ashPuffAt.delete(e.id);
-        }
-      for (const id of this.ashPuffAt.keys()) if (!liveAsh.has(id) && !this.world.entities.get(id)?.ashDeath) this.ashPuffAt.delete(id);
-    }
+    if (this.enabled && Math.floor(this.time * 4) !== Math.floor((this.time - seconds) * 4)) this.ashPuffs();
     this.updateSpecialState();
     for (const landing of this.landings)
       if (landing.at <= this.time) {
@@ -1918,24 +1990,7 @@ export class Vfx extends Group {
     for (const pool of this.pools) pool.advance(this.time);
     if (this.enabled) this.blasts.advance(this.time, seconds);
     this.gibs.advance(this.time, seconds);
-    for (let i = 0; i < this.hitCount; ) {
-      const left = this.hitUntil[i] - this.time;
-      this.targets.flash(
-        this.hitIds[i],
-        this.hitBoss[i] > 0
-          ? left > 0
-            ? 1 + this.hitBoss[i] * Math.min(1, left / bossHitFlashSeconds)
-            : 0
-          : Math.max(0, left * 10 * this.hitPeak[i]),
-      );
-      if (this.hitUntil[i] <= this.time) {
-        this.hitCount--;
-        this.hitIds[i] = this.hitIds[this.hitCount];
-        this.hitUntil[i] = this.hitUntil[this.hitCount];
-        this.hitPeak[i] = this.hitPeak[this.hitCount];
-        this.hitBoss[i] = this.hitBoss[this.hitCount];
-      } else i++;
-    }
+    this.decayHitFlashes();
     if (Math.floor(this.time * 4) !== Math.floor((this.time - seconds) * 4) && this.enabled) {
       for (const vehicle of this.vehicles.values()) {
         if (this.world.entities.get(vehicle.id)?.vehicle?.scripted) continue;
@@ -1976,6 +2031,46 @@ export class Vfx extends Group {
             7,
             0xb3121f,
           );
+    }
+  }
+  /** Ash deaths smoulder: a grey puff and embers every quarter second for 1.5 s. */
+  private ashPuffs(): void {
+    const liveAsh = new Set<number>();
+    for (const e of this.world.entities.iterate())
+      if (e.ashDeath) {
+        const age = this.world.tick - e.ashDeath.at;
+        if (age < 90) {
+          liveAsh.add(e.id);
+          if ((this.ashPuffAt.get(e.id) ?? e.ashDeath.at) <= this.world.tick) {
+            const { x, z } = ashPosition(e);
+            const ground = this.world.districts?.groundHeight(x, z) ?? 0;
+            this.burst(x, ground + 0.25, z, 0xaaa69a, 8, 0.3, 0.9, -0.35, particleShape.smoke, 0.2, 0.35);
+            this.burst(x, ground + 0.35 + 0.45 * (1 - age / 90), z, 0xff7730, 6, 0.09, 0.5, 0.5, particleShape.spark, 0.35, 0.25);
+            this.ashPuffAt.set(e.id, this.world.tick + 15);
+          }
+        } else this.ashPuffAt.delete(e.id);
+      }
+    for (const id of this.ashPuffAt.keys()) if (!liveAsh.has(id) && !this.world.entities.get(id)?.ashDeath) this.ashPuffAt.delete(id);
+  }
+  /** Hit flashes fade (boss hits hold a stronger pulse); expired slots are swapped out. */
+  private decayHitFlashes(): void {
+    for (let i = 0; i < this.hitCount; ) {
+      const left = this.hitUntil[i] - this.time;
+      this.targets.flash(
+        this.hitIds[i],
+        this.hitBoss[i] > 0
+          ? left > 0
+            ? 1 + this.hitBoss[i] * Math.min(1, left / bossHitFlashSeconds)
+            : 0
+          : Math.max(0, left * 10 * this.hitPeak[i]),
+      );
+      if (this.hitUntil[i] <= this.time) {
+        this.hitCount--;
+        this.hitIds[i] = this.hitIds[this.hitCount];
+        this.hitUntil[i] = this.hitUntil[this.hitCount];
+        this.hitPeak[i] = this.hitPeak[this.hitCount];
+        this.hitBoss[i] = this.hitBoss[this.hitCount];
+      } else i++;
     }
   }
   get flash(): number {
