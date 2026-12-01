@@ -8,7 +8,7 @@ import { isCorgi } from '../../npc/storyProtection';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { animalSpine } from '../CharacterSeparation';
 import { noise } from '../../../data/noise';
-import { infectedDef } from '../../../data/infected';
+import { infectedDef, infectedTraits } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
@@ -82,7 +82,7 @@ export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(s
 export function revivable(sys: MeleeContext, e: EntitySnapshot): EntitySnapshot | undefined {
   for (const other of sys.world.entities.iterate())
     if (
-      other.archetype === 'infected.runner' &&
+      !!infectedTraits(other.archetype)?.revivable &&
       other.health.current <= 0 &&
       other.infected!.recoverAt >= 0 &&
       !other.infected!.revived &&
@@ -166,7 +166,7 @@ export function resolve(sys: MeleeContext, e: EntitySnapshot): boolean {
     b.special === 'charge' ||
     b.special === 'pounce' ||
     b.special === 'cling' ||
-    (b.special === 'pin' && e.archetype !== 'infected.lion')
+    (b.special === 'pin' && !infectedTraits(e.archetype)?.pinsBySpecial)
   ) {
     const ended = advanceStrike(sys, e, player);
     if (ended !== undefined) return ended;
@@ -193,7 +193,7 @@ function strikeAssignedTarget(sys: MeleeContext, e: EntitySnapshot, damage: numb
       actionId: e.archetype,
       origin: e.transform,
       direction: { x: 0, z: 0 },
-      base: barricadeDamage(sys, e.id, damage) * (e.archetype !== 'infected.alpha' ? (target.barricade?.slot.hordeShare ?? 1) : 1),
+      base: barricadeDamage(sys, e.id, damage) * (!infectedTraits(e.archetype)?.alpha ? (target.barricade?.slot.hordeShare ?? 1) : 1),
       multiplier: 1,
       type: 'melee',
       knockback: 0,
@@ -300,7 +300,7 @@ function landStrike(sys: MeleeContext, e: EntitySnapshot, player: EntitySnapshot
     b.special === 'combo-grab' ||
     b.special === 'cling' ||
     b.special === 'pounce' ||
-    (b.special === 'pin' && e.archetype !== 'infected.lion')
+    (b.special === 'pin' && !infectedTraits(e.archetype)?.pinsBySpecial)
   ) {
     b.grabUntil = sys.world.tick + (b.special === 'cling' ? 120 : b.special === 'pounce' ? 36 : 90);
     b.grabHits = 0;
@@ -382,16 +382,8 @@ export function nativeCivilianContact(sys: MeleeContext, e: EntitySnapshot, targ
 }
 /** E26 uses the same authored attack damage when resolving barricades. */
 export function barricadeDamage(sys: MeleeContext, sourceId: number, base: number): number {
-  return sys.world.entities.get(sourceId)?.archetype === 'infected.alpha'
-    ? 100
-    : base *
-        (sys.world.entities.get(sourceId)?.archetype === 'infected.gorilla'
-          ? 6
-          : sys.world.entities.get(sourceId)?.archetype === 'infected.brute'
-            ? 5
-            : sys.world.entities.get(sourceId)?.archetype === 'infected.butcher'
-              ? 8
-              : 1);
+  const traits = infectedTraits(sys.world.entities.get(sourceId)?.archetype);
+  return traits?.barricadeFlat ?? base * (traits?.barricadeFactor ?? 1);
 }
 /** A normal melee hit on a following squad member (Damage ignores civilians): same damage as on the courier; the last hit kills. */
 export function hitSquadMember(sys: MeleeContext, e: EntitySnapshot, target: EntitySnapshot, amount: number): void {

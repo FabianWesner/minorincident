@@ -12,6 +12,7 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { emitEngine, stopEngine } from './ConvoySound';
 import { dHypot, dCos, dSin, dAtan2, dAtan, dExp } from '../../core/deterministicMath';
+import { infectedTraits } from '../../data/infected';
 
 /** Serialized bicycle component (lives on the `bicycle` entity, so checkpoints restore it). `heading` is atan2(z, x). */
 export interface BicycleState {
@@ -369,15 +370,7 @@ export class Bicycle {
           continue;
         if (dHypot(infected.transform.x - player.transform.x, infected.transform.z - player.transform.z) > BUMP_RANGE) continue;
         this.zombieHits.set(infected.id, this.world.tick + 60);
-        const resistant = [
-            'infected.brute',
-            'infected.armored',
-            'infected.armoured-football',
-            'infected.riot',
-            'infected.elephant',
-            'infected.alpha',
-            'infected.mega-alpha',
-          ].includes(infected.archetype ?? ''),
+        const resistant = !!infectedTraits(infected.archetype)?.vehicleResistant,
           runOver = Math.abs(b.speed) >= 4 && !resistant;
         const direction = { x: dCos(b.heading) * Math.sign(b.speed), z: dSin(b.heading) * Math.sign(b.speed) };
         this.world.events.emit({

@@ -16,6 +16,7 @@ import { VehicleBody } from './VehicleBody';
 import { emitEngine } from './ConvoySound';
 import type { LevelVehiclePolicy } from '../missions/level';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
+import { infectedTraits } from '../../data/infected';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */
 const hullEntryM = 2;
 /** Serialized vehicle component. Native handles live only in Vehicles.cars. */
@@ -751,17 +752,7 @@ export class Vehicles {
       )
         continue;
       car.hits.set(target.id, this.world.tick + 60);
-      const runOver =
-        speed >= 4 &&
-        ![
-          'infected.brute',
-          'infected.armored',
-          'infected.armoured-football',
-          'infected.riot',
-          'infected.elephant',
-          'infected.alpha',
-          'infected.mega-alpha',
-        ].includes(target.archetype ?? '');
+      const runOver = speed >= 4 && !infectedTraits(target.archetype)?.vehicleResistant;
       this.world.events.emit({
         type: 'vehicle.infected-hit',
         tick: this.world.tick,
@@ -887,15 +878,7 @@ export class Vehicles {
         // Clear living bodies and persistent corpses sideways every overlap tick; damage knockback is one-shot and can be
         // obstructed by a shoulder-to-shoulder horde, while this swept nudge lets the APC keep a lane through the pile.
         const pushSide = dx * s + dz * c >= 0 ? 1 : -1;
-        const resistantBody = [
-          'infected.brute',
-          'infected.armored',
-          'infected.armoured-football',
-          'infected.riot',
-          'infected.elephant',
-          'infected.alpha',
-          'infected.mega-alpha',
-        ].includes(target.archetype ?? '');
+        const resistantBody = !!infectedTraits(target.archetype)?.vehicleResistant;
         const runOverContact =
           occupied &&
           (speed > 0.25 || (car.physics.intent.throttle !== 0 && !car.physics.intent.brake)) &&
@@ -1126,15 +1109,7 @@ export class Vehicles {
     const actor = this.world.entities.get(target.id),
       contact = source === 'contact';
     if (contact && actor?.infected && (actor.health.current > 0 || (actor.infected.recoverAt ?? -1) >= 0)) {
-      const resistant = [
-        'infected.brute',
-        'infected.armored',
-        'infected.armoured-football',
-        'infected.riot',
-        'infected.elephant',
-        'infected.alpha',
-        'infected.mega-alpha',
-      ].includes(actor.archetype ?? '');
+      const resistant = !!infectedTraits(actor.archetype)?.vehicleResistant;
       const moving = car.physics.speed > 0.25 || (car.physics.intent.throttle !== 0 && !car.physics.intent.brake);
       this.world.events.emit({
         type: 'vehicle.infected-hit',

@@ -11,7 +11,7 @@ import { megaAlpha } from '../../../data/megaAlpha';
 import { leastCrowdedModel, regularInfectedModels } from '../../../data/crowdAppearance';
 import { isCorgiModel } from '../../npc/storyProtection';
 import { motionResponse } from '../../locomotion/MotionResponse';
-import { INFECTED_TOUGHNESS, infectedDef, humanSpeedTier } from '../../../data/infected';
+import { INFECTED_TOUGHNESS, infectedDef, infectedTraits, humanSpeedTier } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypeFor, alphaTypes } from '../../../data/alphaTypes';
 import type { InfectedSpawn, InfectedState } from '../types';
@@ -168,7 +168,7 @@ export function perchFor(
   position: { x: number; z: number },
   perched?: boolean,
 ): { x: number; z: number; y: number } | undefined {
-  if (id !== 'infected.cat' || perched === false) return;
+  if (!infectedTraits(id)?.percher || perched === false) return;
   let closest: { x: number; z: number; y: number } | undefined,
     distance = Infinity;
   for (const point of sys.perches) {
@@ -190,12 +190,12 @@ export function spawn(
   conversion = false,
 ): number {
   const sprinterEvery = sys.rules.sprinterEvery;
-  const cadenced = sprinterEvery !== null && (id === 'infected.runner' || id === 'infected.sprinter');
+  const cadenced = sprinterEvery !== null && !!infectedTraits(id)?.regular;
   if (cadenced) id = (sys.humanSpawns + 1) % sprinterEvery === 0 ? 'infected.sprinter' : 'infected.runner';
   // No spawn may stand in for, or be drawn as, the player's corgi.
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');
   infectedDef(id); // throws on an unknown archetype before any other check
-  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset) sys.hooks.admitSpawn?.(sys.world, id, opts, 'make');
+  if (infectedTraits(id)?.alpha && opts.variant !== megaAlpha.asset) sys.hooks.admitSpawn?.(sys.world, id, opts, 'make');
   const perch = perchFor(sys, id, position, opts.perched);
   if (perch) position = perch;
   checkSpawnSlot(sys, id, position, opts);
@@ -227,9 +227,10 @@ export function spawn(
 /** A level counts successful human emergences (turned officers and civilians too): every Nth is a sprinter. */
 function checkSpawnSlot(sys: PoolContext, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
   if (opts.yaw !== undefined && !Number.isFinite(opts.yaw)) throw new RangeError('Invalid infected facing');
-  if (id === 'infected.crow' && opts.birds !== undefined && (!Number.isInteger(opts.birds) || opts.birds < 1 || opts.birds > 20))
+  const flock = !!infectedTraits(id)?.flock;
+  if (flock && opts.birds !== undefined && (!Number.isInteger(opts.birds) || opts.birds < 1 || opts.birds > 20))
     throw new RangeError('A flock contains 1–20 birds');
-  const weight = id === 'infected.crow' ? (opts.birds ?? 20) * 0.25 : 1;
+  const weight = flock ? (opts.birds ?? 20) * 0.25 : 1;
   if (sys.population.living + weight > sys.population.cap) throw new Error('Infected concurrency cap reached');
   if (!Number.isFinite(position.x) || !Number.isFinite(position.z) || (!opts.offNav && sys.nav.cell(position.x, position.z) < 0))
     throw new RangeError('Infected spawn inside collider or outside grid');
@@ -245,7 +246,7 @@ function initRecord(
 ): void {
   const def = infectedDef(id);
   entity.archetype = id;
-  const hp = def.hp * INFECTED_TOUGHNESS * (id === 'infected.alpha' ? sys.rules.alphaHpScale : 1);
+  const hp = def.hp * INFECTED_TOUGHNESS * (def.alpha ? sys.rules.alphaHpScale : 1);
   entity.health.current = entity.health.max = hp;
   // XZ-only encounter spawns belong on the authored walking surface. An
   // explicit height still selects support below that floor (stacked routes).
@@ -279,7 +280,7 @@ function initRecord(
     cooldown: 0,
     attackId: 0,
     special: def.special,
-    hidden: id === 'infected.cat',
+    hidden: !!def.percher,
     deadAt: -1,
     recoverAt: -1,
     downedAt: undefined,
@@ -290,7 +291,7 @@ function initRecord(
     detached: false,
     pack: opts.pack ?? 0,
     packIndex: opts.packIndex ?? 0,
-    birds: id === 'infected.crow' ? (opts.birds ?? 20) : 0,
+    birds: def.flock ? (opts.birds ?? 20) : 0,
     scatterUntil: 0,
     variant: opts.variant ?? id,
     pathIndex: 0,
@@ -303,7 +304,7 @@ function initRecord(
     grabUntil: 0,
     grabX: 0,
     grabZ: 0,
-    perched: opts.perched ?? id === 'infected.cat',
+    perched: opts.perched ?? !!def.percher,
   });
   entity.infected!.path.length = 0;
   if (entity.infected!.human) entity.infected!.human.directTick = -1;
@@ -313,21 +314,22 @@ function initRecord(
     entity.infected!.birdPositions[bird * 3 + 1] = 3;
     entity.infected!.birdPositions[bird * 3 + 2] = position.z + dSin(bird * 2.399963) * 2;
   }
-  if (id === 'infected.crow') entity.health.current = entity.health.max = entity.infected!.birds * INFECTED_TOUGHNESS;
+  if (def.flock) entity.health.current = entity.health.max = entity.infected!.birds * INFECTED_TOUGHNESS;
   if (sys.humanPerception && def.special === 'lunge') initHumanBrain(sys, entity, opts.tier ?? humanSpeedTier(entity.infected!.variant));
   else delete entity.infected!.human;
 }
 /** Alpha type, cure region and the visible model (dogs by seed, runners by the least crowded model nearby). */
 function assignLook(sys: PoolContext, entity: EntitySnapshot, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
   const alphaMix = sys.world.rules.infected.alphaMix;
-  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset && (opts.alphaType || alphaMix)) {
+  const traits = infectedTraits(id);
+  if (traits?.alpha && opts.variant !== megaAlpha.asset && (opts.alphaType || alphaMix)) {
     const alphaType = opts.alphaType ?? alphaTypeFor(alphaMix, entity.id);
     entity.infected!.alphaType = alphaType;
     if (!opts.variant) entity.infected!.variant = alphaTypes[alphaType].look;
   }
   if (opts.cureRegion) entity.infected!.cureRegion = opts.cureRegion;
-  if (id === 'infected.dog' && !opts.variant) entity.infected!.variant = dogModel(sys.world.seed, entity.id, true);
-  if (!opts.variant && (id === 'infected.runner' || id === 'infected.sprinter')) {
+  if (traits?.dogLook && !opts.variant) entity.infected!.variant = dogModel(sys.world.seed, entity.id, true);
+  if (!opts.variant && traits?.regular) {
     // A rocket refill admits many actors in one frame. Count the identical
     // neighbourhood directly, without allocating a mapped crowd per spawn.
     const counts = modelCounts;
