@@ -1,7 +1,44 @@
 /** Level 9 presentation: the crash shot and the crossing view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
+import { l9Course } from './data';
 
 export const levelNinePresentation: LevelPresentation = {
-  view: { missionShaderWarmUp: true },
+  view: { hidesProgressionPanel: true, missionShaderWarmUp: true },
   cameraPose: world => world.missions?.l9?.cameraPose() ?? null,
+  // One fixed destination for each driving sub-objective; it changes only when the evacuation stage completes.
+  markerAnchor: mission => {
+    if (mission.def.id !== 'L9' || mission.l9?.state.phase !== 'driving') return undefined;
+    const drv = mission.l9.driving.state,
+      b = l9Course.bridge,
+      e = l9Course.evacuation;
+    return drv.evacuationDone ? { x: (b.x + b.endX) / 2, z: 0, radius: b.halfZ } : { x: e.x, z: e.z, radius: e.radius - 2 };
+  },
+  objectiveText: mission => {
+    const crash = mission.l9?.state;
+    if (crash?.phase === 'driving') return mission.l9!.driving.text();
+    if (crash && (crash.phase === 'approach' || crash.phase === 'fall')) return 'Stay in the armored vehicle';
+    return undefined;
+  },
+  // E only climbs out of the open hatch during a hold.
+  drivingHold: (world, carId) => {
+    const mission = world.missions;
+    return !!(mission?.l9 && mission.l9.state.carId === carId && mission.l9.state.phase === 'driving' && mission.l9.driving);
+  },
+  // The bus and crash lines name their live speaker (Sam, or Private Reyes when he drives).
+  caption: (world, id, text) => {
+    if (world.scenario !== 'L9') return undefined;
+    const driving = world.missions?.l9?.driving.state;
+    const samName = world.entities.get(driving?.samId ?? 0)?.civilian?.survivor?.key === 'reyes' ? 'Private Reyes' : 'Sam';
+    if (id === 'L9.mega-drive') return text.replace(/^Sam:/, `${samName}:`);
+    const name = ['L9.briefing', 'L9.stall.sam', 'L9.sam-stays'].includes(id)
+      ? samName
+      : id === 'L9.clingers'
+        ? 'Mia'
+        : ['L9.bus.dale', 'L9.bus.dale-beat'].includes(id)
+          ? 'Dale'
+          : id === 'L9.okafor'
+            ? 'Mr. Okafor'
+            : undefined;
+    return name ? `${name}: ${text}` : text;
+  },
 };

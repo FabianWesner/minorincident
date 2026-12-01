@@ -4,11 +4,16 @@
  */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l10Framing, l10RoadFraming } from './cameraFraming';
+import { cureFinaleText } from './LevelTenFinale';
+import { cureWeaponPickups } from './encounters';
+import { checkpointName } from '../../data/checkpointNames';
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 export const levelTenPresentation: LevelPresentation = {
   view: {
+    consoleSteps: true,
+    minimapDiscoveries: true,
     fullShaderWarmUp: true,
     crowdStreamAtLoad: true,
     prewarmDestruction: true,
@@ -52,4 +57,33 @@ export const levelTenPresentation: LevelPresentation = {
       : undefined,
   // The rifle carries a torch until the cure is released.
   rifleTorch: world => world.scenario === 'L10' && !world.missions?.state.states['cure-released'],
+  markerAnchor: mission => {
+    if (mission.def.id !== 'L10') return undefined;
+    if (mission.state.steps.mega?.status === 'active') return mission.def.anchors['cure-console'] ?? null;
+    const marker = mission.state.marker;
+    if (!marker) return undefined;
+    const farm = mission.state.steps.farmstead?.status === 'active',
+      courierX = mission.world?.entities.get(1)?.transform.x;
+    const restricted = mission.state.steps['restricted-zone']?.status === 'active';
+    // A find she has already walked past (the route runs east) no longer pulls the ring back behind her; guidance
+    // moves on to the next find ahead, then to the step's own destination.
+    const next = (farm ? cureWeaponPickups.slice(0, 4) : restricted ? cureWeaponPickups.slice(4) : []).find(
+      p =>
+        !mission.state.states[`found-${p.id}`] &&
+        !(courierX !== undefined && (mission.def.anchors[p.anchor]?.x ?? Infinity) < courierX - 15),
+    );
+    if (next && mission.def.anchors[next.anchor]) return mission.def.anchors[next.anchor];
+    // The Mega is a combat target, not a destination: the ring stays at the dispersal console.
+    if (marker === 'cure-mega') return mission.def.anchors['cure-console'] ?? null;
+    return undefined;
+  },
+  objectiveText: mission => cureFinaleText(mission) ?? undefined,
+  // The Mega's own bar once it can be hurt (cure installed).
+  bossBar: world =>
+    world.scenario === 'L10' && world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released']
+      ? world.megaPursuit?.entity()
+      : null,
+  survivorPanel: world => (world.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
+  roadblockGates: world => Object.values(world.l10Encounters?.state.roadblockGates ?? {}),
+  checkpointToast: (world, id) => (world.scenario === 'L10' ? `Checkpoint — ${checkpointName('L10', id)}` : undefined),
 };

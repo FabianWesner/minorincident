@@ -21,4 +21,5 @@ export const levelTwoPresentation: LevelPresentation = {
       rescueCutaway: market.atDoorsAt > 0 && market.released < market.trappedIds.length,
     };
   },
+  say: world => world.missions?.state.l2?.say,
 };

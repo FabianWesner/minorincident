@@ -80,6 +80,26 @@ export interface LevelViewConfig {
   readonly metroSeeThrough: boolean;
   /** The courier model carries the cure props (keyed by mission state id). */
   readonly cureCourier?: boolean;
+  /** Mission cinematics keep the full battlefield frame (keyed by mission). */
+  readonly fullFrameCinematics: boolean;
+  /** The progression panel stays hidden (keyed by mission). */
+  readonly hidesProgressionPanel: boolean;
+  /** Tracker and map hide while no objective is active (keyed by mission). */
+  readonly hidesTrackerWithoutObjective: boolean;
+  /** New-objective toasts announce the plain step text (keyed by mission). */
+  readonly announcesStepText: boolean;
+  /** The minimap has no home pin (keyed by mission). */
+  readonly hidesHomePin: boolean;
+  /** The weapon panel shows before the courier carries a weapon (keyed by mission). */
+  readonly showsEmptyWeaponPanel: boolean;
+  /** With no active step the tracker shows the last completed one with a tick (keyed by mission). */
+  readonly showsLastCompletedStep: boolean;
+  /** The HUD tracker prefixes the deadline countdown (keyed by mission). */
+  readonly trackerDeadline: boolean;
+  /** Console steps (install, hold, release) get a finale action and explicit press prompts (keyed by mission). */
+  readonly consoleSteps: boolean;
+  /** The minimap marks optional discoveries (keyed by scenario). */
+  readonly minimapDiscoveries: boolean;
   /** Foreground compile lanes by backend; undefined = the default. */
   readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
 }
@@ -113,23 +133,76 @@ export const defaultViewConfig: LevelViewConfig = {
   groundFocus: false,
   markerInStoryShots: false,
   metroSeeThrough: false,
+  minimapDiscoveries: false,
+  consoleSteps: false,
+  trackerDeadline: false,
+  showsLastCompletedStep: false,
+  showsEmptyWeaponPanel: false,
+  hidesHomePin: false,
+  announcesStepText: false,
+  hidesTrackerWithoutObjective: false,
+  hidesProgressionPanel: false,
+  fullFrameCinematics: false,
 };
 
+/** A story bubble over its speaker (id 0: centred caption). */
 export interface StoryBubble {
-  readonly id: string;
+  readonly id: number;
   readonly text: string;
-  readonly speakerId?: number;
+  readonly at: number;
   readonly until: number;
 }
 
-export interface HudCue {
+/** A follower alarm (a survivor attacked, lost or waiting), shown at its source. */
+export interface AlarmCue {
   readonly key: string;
+  readonly id: number;
   readonly x: number;
   readonly z: number;
+  readonly text: string;
   readonly until: number;
-  readonly text?: string;
-  readonly kind?: string;
+  readonly kind: string;
 }
+
+/** A sign-of-life ping the HUD shows near its source while it is heard. */
+export interface PingCue {
+  readonly cue: { readonly key: string; readonly x: number; readonly z: number; readonly text: string; readonly until: number } | undefined;
+  /** The ping shows only within this range of the courier. */
+  readonly rangeM: number;
+  /** Ping window in seconds (fades in and out over it). */
+  readonly pingS: number;
+}
+
+/** A point the objective guidance uses (anchor with optional height and trigger radius). */
+export interface MarkerPoint {
+  readonly x: number;
+  readonly z: number;
+  readonly y?: number;
+  readonly radius?: number;
+}
+
+/** The HUD survivor line and cue pin of a level that escorts or searches for people. */
+export type SurvivorPanel =
+  /** A persistent cue to one person (regroup, a straggler); `keepPin` leaves the cue pin as it was. */
+  | { readonly kind: 'wait'; readonly target: EntitySnapshot | undefined; readonly keepPin?: boolean }
+  /** A boarding count with the next person to find and who is still waiting. */
+  | {
+      readonly kind: 'boarding';
+      readonly count: string;
+      readonly target?: { readonly id: number; readonly x: number; readonly z: number; readonly name: string };
+      readonly waiting?: string;
+    }
+  /** Nothing to show; `clear` also empties the texts. */
+  | { readonly kind: 'none'; readonly clear?: boolean }
+  /** The search: found count, the heard ping and the prompt of a hiding place in reach. */
+  | {
+      readonly kind: 'search';
+      readonly visible: boolean;
+      readonly countHidden: boolean;
+      readonly count: string;
+      readonly cue: { readonly key: string; readonly x: number; readonly z: number; readonly until: number } | undefined;
+      readonly prompt: string;
+    };
 
 /** Occlusion exceptions near the camera target; undefined fields are left as they are. */
 export interface LevelOcclusion {
@@ -210,6 +283,62 @@ export interface LevelPresentation {
   rifleTorch?(world: SimWorld): boolean;
   /** Extra lights pushed into the light field (lighting preset given). */
   lights?(world: SimWorld, preset: string): readonly LevelLight[];
+  /** A level cinematic that hides the HUD, markers and bars. */
+  cinematic?(world: SimWorld): boolean;
+
+  // ---- HUD (world-bound) ----
+  /** The story bubble. */
+  say?(world: SimWorld): StoryBubble | null | undefined;
+  /** The story bubble already captions this speaker's bark. */
+  storyCaptionsBark?(world: SimWorld, speakerId: number): boolean;
+  /** A follower alarm. */
+  alarm?(world: SimWorld): AlarmCue | null | undefined;
+  /** The survivor line and cue pin; undefined: the level shows none of it (and leaves the panel). */
+  survivorPanel?(world: SimWorld, at: Point): SurvivorPanel | undefined;
+  /** The sign-of-life ping (outside the cellar). */
+  pingCue?(world: SimWorld): PingCue | undefined;
+  /** Survivors found so far (layout signature of the cue). */
+  survivorsFound?(world: SimWorld): number | undefined;
+  /** Health card row of a named survivor. */
+  survivorCard?(world: SimWorld, key: string): { readonly id: number; readonly status: string } | undefined;
+  /** The boss whose own bar shows (once it can be hurt). */
+  bossBar?(world: SimWorld): EntitySnapshot | null | undefined;
+  /** The escape vehicle whose armour shows before boarding. */
+  escapeVehicle?(world: SimWorld): EntitySnapshot | undefined;
+  /** The courier drives the story vehicle in a phase where E only climbs out of an open hatch. */
+  drivingHold?(world: SimWorld, carId: number | null): boolean;
+  /** The arena zone in progress: the minimap outlines it and shows only its threats. */
+  arenaZone?(world: SimWorld): { x0: number; z0: number; x1: number; z1: number } | undefined;
+  /** Threat pins show only inside the arena zone. */
+  threatPinsInArena?(world: SimWorld): boolean;
+  /** Gate ids the minimap and prompts treat as roadblocks. */
+  roadblockGates?(world: SimWorld): readonly number[];
+  /** A roadside checkpoint toast names the checkpoint. */
+  checkpointToast?(world: SimWorld, id: string): string | undefined;
+
+  // ---- Objective guidance (mission-bound: looked up by the mission id) ----
+  /** The objective line for the active step (fallback = the step text); undefined = the step text. */
+  objectiveText?(mission: Mission, fallback: string): string | undefined;
+  /** The courier rests at a staging point: the tracker shows no distance. */
+  objectiveResting?(mission: Mission): boolean;
+  /** The destination marker; undefined = the default (the anchor the mission marker names). */
+  markerAnchor?(mission: Mission): MarkerPoint | null | undefined;
+  /** The point the tracker measures its distance to; undefined = the marker. */
+  distanceAnchor?(mission: Mission, active: { anchor: string }): MarkerPoint | null | undefined;
+  /** The courier regroups with a straggler: the tracker shows no distance. */
+  regroupTarget?(mission: Mission): EntitySnapshot | undefined;
+  /** The world ring: its own anchor and the reached colour (undefined = the marker anchor). */
+  ringAnchor?(mission: Mission): { anchor: MarkerPoint | undefined; reached: boolean } | undefined;
+  /** The ring draws through walls (a destination inside a shell). */
+  ringThroughWalls?(mission: Mission, anchor: MarkerPoint): boolean;
+  /** The marker is done for the level (the ending runs). */
+  markerDone?(mission: Mission): boolean;
+  /** Failure line of the retry card. */
+  failureText?(mission: Mission, failure: string): string | undefined;
+  /** The result card. `campaignEnd`: the detail becomes the campaign summary and the button 'Credits' when no level follows. */
+  resultCard?(mission: Mission): { title: string; detail: string; button: string; campaignEnd?: boolean } | undefined;
+  /** A subtitle's caption text (the bus driver's live line). */
+  caption?(world: SimWorld, id: string, text: string): string | undefined;
 }
 
 const none: readonly LevelPresentation[] = [];
@@ -245,6 +374,11 @@ export function presentedAny(world: SimWorld, read: (p: LevelPresentation) => bo
 /** Run a side effect on every active presentation. */
 export function eachPresentation(world: SimWorld, run: (p: LevelPresentation) => void): void {
   for (const p of levelPresentations(world)) run(p);
+}
+
+/** The presentation of a mission's level (mission-bound members). */
+export function missionPresentation(mission: { def: { id: string } } | null | undefined): LevelPresentation | undefined {
+  return levelPackage(mission?.def.id)?.presentation;
 }
 
 const configs = new Map<LevelPackage, LevelViewConfig>();

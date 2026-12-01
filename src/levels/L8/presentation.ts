@@ -1,9 +1,25 @@
 /** Level 8 presentation: the zoo escape shot, the exit gate opening and the canopy thinning over the boss arenas. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
-import { l8BossArenas } from './data/bosses';
+import { l8BossArenas, l8Route } from './data/bosses';
+import type { Mission } from '../../sim/missions/Mission';
+
+/** Beat 1: the courier has arrived at the plaza and the calm runs until the (hidden) tunnel breach; "0 m" told the
+ * player nothing. Only once Nadia's tour has ended: her route crosses the plaza ring on the way to the lion. */
+function sanctuaryResting(mission: Mission): boolean {
+  if (
+    !mission.def.l8 ||
+    mission.state.steps.sanctuary?.status !== 'active' ||
+    mission.state.states.breached ||
+    !mission.l8?.state.guideDone
+  )
+    return false;
+  const plaza = mission.def.anchors['central-plaza'],
+    p = mission.world.entities.get(1)?.transform;
+  return !!plaza && !!p && Math.hypot(p.x - plaza.x, p.z - plaza.z) <= (plaza.radius ?? 6);
+}
 
 export const levelEightPresentation: LevelPresentation = {
-  view: { cooperativeLoad: true, soloPreRender: true },
+  view: { hidesTrackerWithoutObjective: true, announcesStepText: true, hidesHomePin: true, cooperativeLoad: true, soloPreRender: true },
   cameraPose: world => world.missions?.l8?.cameraPose() ?? null,
   canopyThinning: (world, at) => {
     if (world.scenario !== 'L8') return undefined;
@@ -20,5 +36,62 @@ export const levelEightPresentation: LevelPresentation = {
       return Math.max(breachOpen, escapeOpen);
     }
     return departure ? escapeOpen : undefined;
+  },
+  objectiveResting: mission => sanctuaryResting(mission),
+  objectiveText: (mission, fallback) => {
+    if (!mission.def.l8) return undefined;
+    const w = mission.world,
+      s = mission.state;
+    const zoo = mission.l8!,
+      seated = w.vehicles!.active === zoo.state.carId;
+    // One stable message for the whole hold (it used to flip with the nearest-infected distance every 5-7 s).
+    if (zoo.protecting()) return 'Protect the group!';
+    if (sanctuaryResting(mission)) return 'Rest at the plaza with the group';
+    if (zoo.state.departureFrom) return 'Something is following you.';
+    // Short verb line during arena fights; the flamingo Phase 2 keeps its remaining-flock count.
+    const arena = zoo.bosses.statusText();
+    if (arena) {
+      const left = / (\d+ left)$/.exec(arena);
+      return left ? `${fallback} · ${left[1]}` : fallback;
+    }
+    if (!seated && zoo.boarding() && !zoo.canBoardDriver()) {
+      const ids = zoo.passengers(),
+        car = w.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
+      const aboard = ids.filter(id => car.passengers?.some(p => p.id === id && p.phase === 'seated')).length;
+      return `Cover the survivors while they board · ${aboard}/${ids.length} aboard`;
+    }
+    if (s.steps.depart?.status === 'active') {
+      const ids = zoo.passengers(),
+        car = w.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
+      const aboard = ids.filter(id => car.passengers?.some(p => p.id === id && p.phase === 'seated')).length;
+      return `Cover the survivors while they board · ${aboard}/${ids.length} aboard`;
+    }
+    return undefined;
+  },
+  failureText: (mission, failure) => (mission.def.l8 && failure === 'target-destroyed' ? 'The armored vehicle was destroyed' : undefined),
+  // The APC during the escape (once the vehicle yard is open, or while departing), so its armour shows before boarding.
+  escapeVehicle: world => {
+    const mission = world.missions;
+    const yardOpen = (mission?.l8?.state.arenas ?? []).every(a => a.id === 'elephant' || a.phase === 3);
+    const escape =
+      !!mission?.def.l8 &&
+      ((mission.state.steps.escape?.status === 'active' && yardOpen) || mission.state.steps.depart?.status === 'active');
+    const carId = escape ? mission!.l8?.state.carId : undefined;
+    return carId ? world.entities.get(carId) : undefined;
+  },
+  arenaZone: world => {
+    const mission = world.missions;
+    const active = mission?.def.l8 ? mission.l8?.state.arenas.find(a => a.phase > 0 && a.phase < 3) : undefined;
+    const arena = active && l8BossArenas.find(a => a.id === active.id);
+    return arena ? l8Route.find(stage => stage.id === arena.id)!.zone : undefined;
+  },
+  threatPinsInArena: world => !!world.missions?.def.l8,
+  // The objective line already shows the exact aboard count. The remaining passengers are escorted by the boarding AI,
+  // so a nearest-person "Find" cue would send the player away from the APC while they queue there.
+  survivorPanel: world => {
+    const mission = world.missions;
+    return mission?.def.l8 && (mission.state.steps.depart?.status === 'active' || mission.l8!.boarding())
+      ? { kind: 'none', clear: true }
+      : undefined;
   },
 };

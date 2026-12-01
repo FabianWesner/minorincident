@@ -4,6 +4,12 @@
  */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l6Doors, l6Entries } from './data';
+import { LevelSixSubway } from './LevelSixSubway';
+
+const clock = (ticks: number) => {
+  const seconds = Math.max(0, Math.ceil(ticks / 60));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
 
 export const levelSixPresentation: LevelPresentation = {
   view: {
@@ -40,4 +46,42 @@ export const levelSixPresentation: LevelPresentation = {
           };
         })
       : [],
+  objectiveText: (mission, fallback) => {
+    const override = LevelSixSubway.text(mission);
+    if (override) return override;
+    const s = mission.state,
+      w = mission.world;
+    if (!s.l6) return undefined;
+    const l6 = s.l6;
+    if (l6.phase === 'shelter') return `${fallback} · rest while you can`;
+    if (l6.phase === 'first' || l6.phase === 'fails') return `${fallback} · Retreat in ${clock(l6.breach2At + 900 - w.tick)}`;
+    if (l6.phase === 'retreat') {
+      const p = w.entities.get(1)!.transform;
+      const gate = l6.gates.find(
+        g => !g.closedAt && Math.hypot(p.x - LevelSixSubway.gateWait(g.x).x, p.z - LevelSixSubway.gateWait(g.x).z) < 5,
+      );
+      if (gate) return `${fallback} · ${mission.l6!.gateStatus(gate.id)}`;
+    }
+    if (l6.phase === 'exit') {
+      const total = l6.survivors.filter(r => r.status === 'out' || r.status === 'following').length;
+      return `${fallback} · ${l6.survivors.filter(r => r.status === 'out').length}/${total} out`;
+    }
+    return undefined;
+  },
+  regroupTarget: mission => LevelSixSubway.regroupTarget(mission),
+  say: world => world.missions?.state.l6?.say,
+  alarm: world => world.missions?.state.l6?.alarm,
+  survivorPanel: world => {
+    const target = LevelSixSubway.regroupTarget(world.missions);
+    return target ? { kind: 'wait', target } : undefined;
+  },
+  resultCard: mission =>
+    mission.def.l6
+      ? {
+          title: 'Night. Still alive.',
+          detail: 'The group is out of the tunnels. Above, Fairhaven burns.',
+          button: 'Continue',
+          campaignEnd: true,
+        }
+      : undefined,
 };

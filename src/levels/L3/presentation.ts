@@ -1,8 +1,10 @@
 /** Level 3 presentation: the army barrier boom and the corridor view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
+import { l3EvacuationText } from './LevelThreeCollapse';
 
 export const levelThreePresentation: LevelPresentation = {
   view: {
+    trackerDeadline: true,
     fullShaderWarmUp: true,
     groveInstancing: true,
     pacedLoadHigh: true,
@@ -14,5 +16,14 @@ export const levelThreePresentation: LevelPresentation = {
     const at = world.missions?.state.l3?.barrierClosedAt;
     if (!world.missions?.state.l3) return undefined;
     return at ? Math.max(0, 1 - (world.tick - at) / 42) : 1;
+  },
+  objectiveText: mission => l3EvacuationText(mission) ?? undefined,
+  // The HUD distance stays measured to the active step's own anchor while the route marker follows the corridor.
+  distanceAnchor: (mission, active) => (mission.def.l3 ? (mission.def.anchors[active.anchor] ?? null) : undefined),
+  // The world ring stays at the army checkpoint (the corridor steer 'l3-route' only guides the HUD arrow) and turns
+  // green once the group crossed.
+  ringAnchor: mission => {
+    const reached = !!mission.state.l3?.crossedAt;
+    return reached || mission.state.marker === 'l3-route' ? { anchor: mission.def.anchors['l3-zone'], reached } : undefined;
   },
 };

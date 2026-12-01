@@ -1,8 +1,55 @@
 /** Level 4 presentation: the courier seated in the convoy, the cellar grade and the Fairhaven view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
+import { l4 } from './data';
+
+const clock = (ticks: number) => {
+  const seconds = Math.max(0, Math.ceil(ticks / 60));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
 
 export const levelFourPresentation: LevelPresentation = {
-  view: { fullShaderWarmUp: true, groveInstancing: true, cellarGrade: true, revealPrewarm: true, sharedCrowdRegistry: true },
+  view: {
+    fullFrameCinematics: true,
+    fullShaderWarmUp: true,
+    groveInstancing: true,
+    cellarGrade: true,
+    revealPrewarm: true,
+    sharedCrowdRegistry: true,
+  },
   ridesAsPassenger: world => !!world.missions?.state.l4?.seated,
   cellar: world => world.scenario === 'L4' && !!world.missions?.state.l4?.descendAt,
+  // The street routing may steer around closed streets, but the visible destination stays the cellar door for the
+  // whole escape objective.
+  markerAnchor: mission => {
+    if (mission.def.id === 'L4' && mission.world && mission.state.steps.hide?.status === 'active') {
+      const door = mission.def.anchors['l4-cellar-door'];
+      if (door) return door;
+    }
+    return undefined;
+  },
+  // The final waypoint sits in the storefront entrance; its ring stays visible through the shell at the door.
+  ringThroughWalls: (mission, anchor) =>
+    mission.def.id === 'L4' &&
+    mission.state.steps.hide?.status === 'active' &&
+    Math.hypot(anchor.x - mission.def.anchors['l4-cellar-door'].x, anchor.z - mission.def.anchors['l4-cellar-door'].z) < 0.01,
+  objectiveText: (mission, fallback) => {
+    const s = mission.state,
+      w = mission.world;
+    if (s.l4?.phase === 'war') {
+      const third = s.l4.director.lines[2];
+      const end = Math.min(
+        s.l4.warAt + l4.lineBreak.defenseS * 60,
+        (third.brokeAt || s.l4.turnAt + l4.director.lines[2].dueS * 60) + l4.lineBreak.fallBackS * 60,
+      );
+      // PO 10-23: the fight is at the wall. An Alpha battering a breach site, then the open breach, name the place.
+      const b = s.l4.breaches ?? {},
+        open = (['west', 'north', 'south'] as const).filter(k => b[k]?.openAt).sort((p, q) => b[q]!.openAt - b[p]!.openAt)[0];
+      const coming = (['west', 'north', 'south'] as const).find(k => b[k]?.announcedAt && !b[k]?.openAt);
+      const text = open ? `Hold the ${open} breach` : coming ? `Alpha at the ${coming} wall` : fallback;
+      return `${text} · ${clock(end - w.tick)} remaining`;
+    }
+    if (s.l4?.barredAt && s.steps.wait?.status === 'active')
+      return `${fallback} · ${clock(s.l4.barredAt + l4.cellar.battleAfterBarredS * 60 - w.tick)} remaining`;
+    return undefined;
+  },
 };
