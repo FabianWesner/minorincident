@@ -16,6 +16,14 @@ import { levelAudios } from './levelAudio';
 import { levelConfig } from '../presentation/levelPresentation';
 import { levelPackage } from '../sim/missions/levelRegistry';
 
+/** What every cue handler of one event shares: the audio clock, the source entity and the sound position. */
+interface CueContext {
+  readonly t: number;
+  readonly source: number | undefined;
+  readonly entity: ReturnType<SimWorld['entities']['get']>;
+  readonly position: SoundPosition | undefined;
+}
+
 /** Playback stays with AudioService; this adapter owns event reactions and their policy state. */
 export interface AudioEventHost {
   readonly world: SimWorld;
@@ -139,25 +147,41 @@ export class AudioEventMapper {
     // The levels' own events and lines (each package answers only for its own).
     for (const audio of levelAudios()) if (audio.event?.(event, this.host, t)) return;
     if (this.host.alarm.onEvent(event, t)) return;
+    const cue: CueContext = { t, source, entity, position };
+    if (this.actorCue(event, cue)) return;
+    if (this.actionCue(event, cue)) return;
+    if (this.worldCue(event, cue)) return;
+    if (this.vehicleCue(event, cue)) return;
+    if (this.storyCue(event, cue)) return;
+    if (this.hitCue(event, cue)) return;
+    if (this.alertCue(event, cue)) return;
+    const id = eventCues[event.type];
+    if (!id) return; // a level event whose package audio is not installed (headless tests)
+    if (levelConfig(levelPackage(this.host.level())).audio.storyGatedScore && id.startsWith('stinger.') && !this.host.storyScore()) return;
+    if (id !== 'ui.tick') this.host.play(id, { position }, source);
+    for (const audio of levelAudios()) audio.afterCue?.(event, this.host);
+  }
+  /** Survivor and civilian reactions, the Mega and the animals, telegraphs. True when the event is handled. */
+  private actorCue(event: GameEvent, { source, entity, position }: CueContext): boolean {
     if (event.type === 'survivor.wait') {
       this.host.play('civilian.hey', { position, gain: 0.7, rate: 0.9 }, source);
-      return;
+      return true;
     }
     if (event.type === 'civilian.state') {
       if (event.state === 'bitten') this.host.play('civilian.scream', { position, gain: 0.4 }, source);
       if (event.state === 'down') this.host.play('bark.female.hurt', { position, gain: 0.4 }, source);
       if (event.state === 'rising') this.host.play('civilian.transform', { position, gain: 0.45 }, source);
-      return; // One-shots only: keep the collapse quiet between state reactions.
+      return true; // One-shots only: keep the collapse quiet between state reactions.
     }
-    if (event.type === 'barricade.damaged') return; // The paired barricade.sound event owns the impact cue.
+    if (event.type === 'barricade.damaged') return true; // The paired barricade.sound event owns the impact cue.
     if (event.type === 'mega.cue') {
       const cue = `mega.${event.kind}`;
       this.host.play(cue, { gain: megaBands[event.band].gain, rate: megaCueRates[cue], lowpass: 900, dry: true }, event.sourceId);
-      return;
+      return true;
     }
     if (event.type === 'infected.prop-thrown' && isMega(entity)) {
       this.host.play('mega.throw-whoosh', { gain: 1, rate: megaCueRates['mega.throw-whoosh'], priority: 150, dry: true }, source);
-      return;
+      return true;
     }
     if (event.type === 'mega.move-impact') {
       this.host.play(
@@ -165,13 +189,13 @@ export class AudioEventMapper {
         { position: event.position, gain: 1, rate: megaCueRates['mega.impact'], priority: 150, dry: true },
         source,
       );
-      return;
+      return true;
     }
     if (event.type === 'infected.special' && event.stage === 'active') {
       const animal = animalVoice(entity?.archetype);
       if (animal) {
         this.host.play(`animal.${animal}.attack`, { position }, source);
-        return;
+        return true;
       }
     }
     if (event.type === 'telegraph') {
@@ -191,7 +215,7 @@ export class AudioEventMapper {
                     ? 'mega.leap'
                     : 'mega.roar';
         this.host.play(cue, { gain: 1, rate: megaCueRates[cue], priority: 150, dry: true }, source);
-        return;
+        return true;
       }
       const special = 'special' in event ? event.special : event.kind;
       const animal = animalVoice(entity?.archetype);
@@ -203,7 +227,7 @@ export class AudioEventMapper {
         // cues add the hoofbeat or chest drum promised by the tell.
         if (special === 'zebra.stampede' || special === 'gorilla.roar')
           this.host.play(telegraphCues[special], { position, offscreen: position ? this.host.offscreen(position) : false }, source);
-        return;
+        return true;
       }
       const id =
         telegraphCues[special] ?? telegraphCues[entity?.archetype ?? ''] ?? telegraphCues[`infected.${special}`] ?? eventCues.telegraph;
@@ -223,8 +247,12 @@ export class AudioEventMapper {
       if (alphaCaption[special] && 'duration' in event) this.host.caption(alphaCaption[special], position, event.duration);
       const animalTelegraph = /^(lion|flamingo|zebra|gorilla|monkey|elephant)\./.test(special);
       this.host.play(id, { position, offscreen: animalTelegraph && position ? this.host.offscreen(position) : false }, source);
-      return;
+      return true;
     }
+    return false;
+  }
+  /** Noises, attack swings and footsteps. True when the event is handled. */
+  private actionCue(event: GameEvent, { t, source, position }: CueContext): boolean {
     if (event.type === 'noise') {
       if (event.actionId === 'weapon.flamethrower' && source !== undefined) {
         if (!this.flameUntil) this.host.play('weapon.flame-ignite', { position: event.position }, source);
@@ -232,7 +260,7 @@ export class AudioEventMapper {
         this.flameUntil = t + 0.18;
         this.host.loop(`flame:${source}`, 'weapon.flame-loop', { position: event.position }, source);
         if (source === 1) this.host.ring(event.position, event.radius);
-        return;
+        return true;
       }
       const id = audioCues[`action.${event.actionId}`]
         ? `action.${event.actionId}`
@@ -259,7 +287,7 @@ export class AudioEventMapper {
           source,
         );
       if (source === 1) this.host.ring(event.position, event.radius);
-      return;
+      return true;
     }
     if (event.type === 'combat.attack') {
       if (source === 1) {
@@ -286,10 +314,10 @@ export class AudioEventMapper {
           },
           source,
         );
-      return;
+      return true;
     }
     if (event.type === 'footstep') {
-      if (event.actor === 'infected') return;
+      if (event.actor === 'infected') return true;
       const surface = event.surface ?? surfaceAt(this.host.graph.map, event.position);
       const weatherStep =
         this.host.world.weather?.kind === 'snow'
@@ -298,27 +326,31 @@ export class AudioEventMapper {
             ? 'weather.footstep.wet'
             : `footstep.${event.actor}.${surface}`;
       this.host.play(weatherStep, { position: event.position }, source);
-      return;
+      return true;
     }
+    return false;
+  }
+  /** Lights, props, barricades and explosion beats. True when the event is handled. */
+  private worldCue(event: GameEvent, { t, source, position }: CueContext): boolean {
     if (event.type === 'light.generator') {
       if (event.phase === 'stop') this.host.stopLoop(`generator:${source}`);
       else if (event.phase === 'idle') this.host.loop(`generator:${source}`, 'generator.idle', { position }, source);
       else this.host.play(`generator.${event.phase}`, { position }, source);
-      return;
+      return true;
     }
     if (event.type === 'light.lamp') {
       if (event.phase === 'off' || event.phase === 'break') this.host.stopLoop(`lamp:${source}`);
       if (event.phase === 'hum') this.host.loop(`lamp:${source}`, 'lamp.hum', { position }, source);
       else if (event.phase !== 'off') this.host.play(`lamp.${event.phase}`, { position }, source);
-      return;
+      return true;
     }
     if (event.type === 'light.power') {
       this.host.play(`lamp.power-${event.on ? 'on' : 'off'}`, { position }, source);
-      return;
+      return true;
     }
     if (event.type === 'prop.impact') {
       this.host.play(`prop.${event.material}`, { position, gain: Math.min(2, Math.max(0.08, event.impulse / 20)) }, source);
-      return;
+      return true;
     }
     if (event.type === 'prop.motion') {
       if (event.mode === 'stop') {
@@ -330,7 +362,7 @@ export class AudioEventMapper {
           { position, gain: Math.min(1, event.speed / 3), rate: 0.7 + Math.min(1, event.speed / 8) },
           source,
         );
-      return;
+      return true;
     }
     if (event.type === 'barricade.sound') {
       this.host.play(
@@ -338,7 +370,7 @@ export class AudioEventMapper {
         { position, rate: event.phase === 'hit' ? 1 + Math.max(0, 1 - event.hp / Math.max(1, event.maxHp)) * 0.7 : 1 },
         source,
       );
-      return;
+      return true;
     }
     if (event.type === 'explosion.beat') {
       this.host.play(`explosion.${event.beat}`, { position, gain: { small: 0.5, medium: 0.75, large: 1, mega: 1.4 }[event.size] }, source);
@@ -354,18 +386,22 @@ export class AudioEventMapper {
           this.host.play('tinnitus');
         }
       }
-      return;
+      return true;
     }
+    return false;
+  }
+  /** Vehicle damage stages, engines, tyres and sirens. True when the event is handled. */
+  private vehicleCue(event: GameEvent, { source, entity, position }: CueContext): boolean {
     if (event.type === 'vehicle.damage-stage') {
       this.host.play('vehicle.sputter', { position, loop: false, gain: 0.35, rate: apcEngineStages[event.stage]?.roughRate ?? 1 }, source);
       this.host.caption(apcDamageCaptions[event.stage as 1 | 2 | 3 | 4] ?? 'Vehicle damaged', position, 3);
-      return;
+      return true;
     }
     if (event.type === 'vehicle.sound') {
       if (event.phase === 'stop') {
         for (const suffix of ['low', 'high', 'sputter', 'fire', 'tires']) this.host.stopLoop(`vehicle:${source}:${suffix}`);
         this.host.stopLoop(`siren:${source}`);
-        return;
+        return true;
       }
       if (event.phase === 'engine') {
         const rpm = Math.max(0, Math.min(1, event.rpm / 7000));
@@ -419,18 +455,22 @@ export class AudioEventMapper {
         );
         if (event.phase === 'crash') this.host.haptic('crash');
       }
-      return;
+      return true;
     }
+    return false;
+  }
+  /** Diegetic loops, dialogue, music, the corgi, barks, gore, player damage, explosions and the level result. True when the event is handled. */
+  private storyCue(event: GameEvent, { t, source, position }: CueContext): boolean {
     if (event.type === 'diegetic') {
       const key = `diegetic:${source}`;
       if (event.stop) {
         this.host.stopLoop(key);
-        return;
+        return true;
       }
       if (event.kind === 'emergency') {
         this.host.graph.duck('radio', t, 3);
         this.host.play('dialogue.radio', { position, lowpass: event.inCar ? 2400 : 20000 }, source);
-        return;
+        return true;
       }
       const warped = levelConfig(levelPackage(event.level)).audio.warpedDiegetics.includes(event.kind);
       this.host.loop(
@@ -439,35 +479,35 @@ export class AudioEventMapper {
         { position, lowpass: event.inCar ? 2400 : 20000, rate: warped ? 0.92 : 1 },
         source,
       );
-      return;
+      return true;
     }
     if (event.type === 'dialogue' || event.type === 'dialogue.line') {
       if (event.type === 'dialogue' && event.recording === 'cure') {
         playCureRecording(this.host, t, event.text);
-        return;
+        return true;
       }
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
       this.host.graph.duck('radio', t, duration);
       const quietDb = levelConfig(levelPackage(this.host.level())).audio.quietDb;
       this.host.play('dialogue.radio', { position, gain: quietDb !== undefined ? dbGain(quietDb) : 1 });
       this.host.caption(event.text, position, duration);
-      return;
+      return true;
     }
     if (event.type === 'music.intensity') {
       this.external = event;
       this.host.musicIntensity(event);
-      return;
+      return true;
     }
     if (event.type === 'music.stinger') {
       this.host.stinger(event.kind, event.level);
-      return;
+      return true;
     }
     if (event.type === 'corgi.warn') {
       // Stages come rate-limited from the sim (bark every campaignTuning.corgi.barkIntervalS); keep a matching audio-side floor.
       const stage = event.stage,
         gap = stage === 'bark' ? campaignTuning.corgi.barkIntervalS - 0.2 : 1,
         last = this.corgiWarnAt.get(stage) ?? -Infinity;
-      if (t - last < gap) return;
+      if (t - last < gap) return true;
       this.corgiWarnAt.set(stage, t);
       const [cue, gain, rate] =
         stage === 'bark'
@@ -478,25 +518,25 @@ export class AudioEventMapper {
               ? ['corgi.pant', 0.6, 0.8]
               : (['corgi.pant', 0.5, 1] as const);
       this.host.play(cue, { position, gain, rate }, source);
-      return;
+      return true;
     }
     if (event.type === 'corgi.sound') {
       this.host.play(`corgi.${event.kind}`, { position }, source);
-      return;
+      return true;
     }
     if (event.type === 'survivor.bark') {
       this.host.play(`bark.${event.variant}.${event.kind}`, { position }, source);
-      return;
+      return true;
     }
     if (event.type === 'gore.sound') {
       this.host.play(`gore.${event.kind}`, { position });
-      return;
+      return true;
     }
     if (event.type === 'player.damaged') {
       const p = this.host.world.entities.get(event.id);
       this.host.play(`bark.${p?.survivor?.variant ?? 'female'}.hurt`);
       if (event.amount >= 20) this.host.haptic('hit');
-      return;
+      return true;
     }
     if (event.type === 'combat.exploded') {
       this.host.haptic('explosion');
@@ -513,8 +553,12 @@ export class AudioEventMapper {
       this.completed = true;
       this.host.musicIntensity({ alerted: 0 });
       this.host.stinger('extraction', event.id);
-      return;
+      return true;
     }
+    return false;
+  }
+  /** Hits, kills and infected attacks. True when the event is handled. */
+  private hitCue(event: GameEvent, { source, entity, position }: CueContext): boolean {
     if (event.type === 'combat.hit' || event.type === 'combat.kill') {
       const target = this.host.world.entities.get(event.targetId);
       if (event.type === 'combat.hit' && event.actionId === 'weapon.nail-gun' && event.amount > 0 && event.damageType !== 'melee') {
@@ -522,10 +566,10 @@ export class AudioEventMapper {
         else if (event.cause === 'prop' || target?.faction === 'environment')
           this.host.play('weapon.impact.nail-gun.hard', { position: target?.transform ?? position }, source);
       }
-      if (target?.faction === 'environment' || target?.vehicle) return;
+      if (target?.faction === 'environment' || target?.vehicle) return true;
       if (event.type === 'combat.hit' && event.blocked) {
         this.host.play('impact.body.metal', { position: target?.transform ?? position, gain: 1.1 }, target?.id);
-        return;
+        return true;
       }
       if (event.type === 'combat.hit' && event.shieldGlance)
         this.host.play('impact.body.metal', { position: target?.transform ?? position, gain: event.shieldBreak ? 1.3 : 0.85 }, target?.id);
@@ -564,17 +608,21 @@ export class AudioEventMapper {
       const animal = animalVoice(entity?.archetype);
       if (animal) {
         if (!entity?.infected?.specialAttack) this.host.play(`animal.${animal}.attack`, { position }, source);
-        return;
+        return true;
       }
       // Close individual vocals are bounded by the horde manager; a landed melee attack adds only the bite.
       if (event.amount > 0 && !['barricade', 'prop-throw', 'explode'].includes(event.special))
         this.host.play('infected.bite', { position: this.host.world.entities.get(event.targetId)?.transform ?? position }, source);
-      return;
+      return true;
     }
+    return false;
+  }
+  /** Ally attacks, groans, alerts, objective starts and pickups. True when the event is handled. */
+  private alertCue(event: GameEvent, { source }: CueContext): boolean {
     if (event.type === 'ally.attack' && event.from) {
       // An armed officer, soldier or civilian (allied fighters v2/v3): a gunshot at the shooter, not a fist swing. The HMG and the door gun are
       // machine guns, the soldiers' rifles assault rifles; the tank's round has its own explosion beats.
-      if (event.role === 'tank') return;
+      if (event.role === 'tank') return true;
       const machine = event.weapon === 'hmg' || event.weapon === 'door-gun';
       this.host.play(
         machine
@@ -589,24 +637,24 @@ export class AudioEventMapper {
         { position: event.from, gain: machine ? 0.85 : 0.8 },
         source,
       );
-      return;
+      return true;
     }
     if (event.type === 'infected.groan' || event.type === 'infected.recovered') {
       const body = this.host.world.entities.get(event.sourceId);
       if (body && !isMega(body) && voicedInfected.has(body.archetype))
         this.host.play(eventCues[event.type], { position: body.transform, gain: event.type === 'infected.groan' ? 0.7 : 1 }, body.id);
-      return;
+      return true;
     }
     if (event.type === 'ai.alerted') {
       const animal = animalVoice(this.host.world.entities.get(event.targetId)?.archetype);
       if (animal) {
         this.host.play(`animal.${animal}.idle`, { position: event.position }, event.targetId);
-        return;
+        return true;
       }
       // One shared anti-spam key: a gunshot that alerts a whole street yields a few snarls, not a wall.
       if (voicedInfected.has(this.host.world.entities.get(event.targetId)?.archetype ?? ''))
         this.host.play('infected.alert', { position: event.position });
-      return;
+      return true;
     }
     if (event.type === 'objective.started' && event.id !== 'breakfast') {
       // A level opens with a calm morning: its objectives are not an incident until the arc leaves calm.
@@ -617,12 +665,8 @@ export class AudioEventMapper {
     if (event.type === 'pickup.collected' && 'actionId' in event) {
       // A weapon or ability: its own fanfare replaces the generic pickup tick and the old score stinger (they never stack). The silent city keeps the quiet tick.
       this.host.pickupFanfare(event.actionId);
-      return;
+      return true;
     }
-    const id = eventCues[event.type];
-    if (!id) return; // a level event whose package audio is not installed (headless tests)
-    if (levelConfig(levelPackage(this.host.level())).audio.storyGatedScore && id.startsWith('stinger.') && !this.host.storyScore()) return;
-    if (id !== 'ui.tick') this.host.play(id, { position }, source);
-    for (const audio of levelAudios()) audio.afterCue?.(event, this.host);
+    return false;
   }
 }
