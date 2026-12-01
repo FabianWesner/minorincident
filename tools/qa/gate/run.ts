@@ -81,6 +81,13 @@ const steps: Step[] = [
     commands: () => [{ label: 'ratchet', cmd: ['npx', 'tsx', 'tools/qa/lint-ratchet.ts', '--input', join(out, 'eslint.json')] }],
   },
   {
+    id: 'acceptance-doc',
+    what: 'docs/qa/level-acceptance.md rows contain the numbers of tools/qa/acceptance/targets.ts',
+    phase: 1,
+    lane: 'static',
+    commands: () => [{ label: 'check-doc', cmd: ['npx', 'tsx', 'tools/qa/acceptance/check-doc.ts'] }],
+  },
+  {
     id: 'unit',
     what: 'npm test (remote, local fallback on runner failure)',
     phase: 0,
