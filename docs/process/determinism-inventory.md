@@ -52,11 +52,12 @@ world.actorEpoch` (all ten levels), the Scene Lab `scene.actorKey`, `withLegacyP
 - Path queue (section 4 items 1-9): infected routes (`steering/route.ts` `routeHuman`, `seekRoute`) go through
   `InfectedSystem.paths` (`PathQueue`): one open request per agent key, served at the start of `InfectedSystem.update`,
   read by the brain on a later tick (`take`); a changed goal waits until the open request finishes; requests nobody asked
-  for in 60 ticks, released bodies (`pool.release`) and checkpoint restores (infected seam) drop theirs. Serving is
-  strictly by waiting time (`queuedAt`, then owner key): the oldest request expands until it finishes or the lane budget
-  (crowd `rules.infected.routeBudget`, wide 12000) is spent. Design §3.4 asked for round-robin slices; a round-robin
-  share lets a newer request delay an older one (not local) and every slice evicts the other searches' frontiers
-  (L4 high 2.2 -> 6.3 ms/tick), so slices were dropped. Deleted: `RouteBudget`, `routes < 4`, `searchOnStall`
+  for in 60 ticks, released bodies (`pool.release`) and checkpoint restores (infected seam) drop theirs. Serving: every open request expands up to its own allowance per tick (crowd `rules.infected.routeBudget / 4`,
+  wide 3000), under a lane safety cap per tick (crowd `4 × routeBudget`, wide 24000) that, when it runs out, serves strictly
+  by waiting time (`queuedAt`, then owner key). Design §3.4 asked for one shared lane budget in round-robin slices: a
+  shared budget couples routes whenever it saturates (the far-agent locality test failed on it) and every slice evicts
+  the other searches' frontiers (L4 high 2.2 -> 6.3 ms/tick with 250-cell slices), so each request owns its allowance.
+  Deleted: `RouteBudget`, `routes < 4`, `searchOnStall`
   (`seekStall`), `nav.pending`, the interrupted-search map/pool, `searchResult/searching/searchFrom/searchTo`,
   `rememberPocket` + `fail*` and the pocket shortcut.
 - `NavGrid`: `path()` is one-shot (no state between calls); `search(s, …)` keeps the frontier in the caller's `PathSearch`
