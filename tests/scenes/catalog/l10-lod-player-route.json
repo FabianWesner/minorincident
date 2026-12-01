@@ -3,7 +3,7 @@
   "note": "Scripted WASD movement around a jersey barrier on the R7 apron exercises the bot walker BFS as the arrival calibration. Game-camera matrix checks supported movement and destination arrival; exact path/order/budget equivalence is covered in nav-reach-equivalence.test.ts.",
   "seed": 32,
   "ground": "district",
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "layout": {
     "district": "D-CURE",

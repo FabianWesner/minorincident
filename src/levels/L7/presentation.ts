@@ -5,6 +5,13 @@ import { l7DepartureOf, l7EncountersOf } from './services';
 
 export const levelSevenPresentation: LevelPresentation = {
   view: {
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: {
+      start: 'the night exit',
+      'night-exit': 'the night exit',
+      rocket: 'the rocket launcher',
+      corridor: 'the evacuation corridor',
+    },
     concreteBoundaries: true,
     lowBatchShadowsOff: true,
     decayReferences: true,

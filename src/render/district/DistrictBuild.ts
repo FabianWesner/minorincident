@@ -540,7 +540,8 @@ export async function buildDistrict(
       } else base?.traverse(reference);
       // A level that keeps the baked Grove markers draws its few runtime frontage edits (levels/L1/layout.ts) on top:
       // the added hedge rows, and the courier van turned into its passage.
-      if (levelViewConfig(deps.world.composition.id).runtimeFrontageEdits && d.id === 'D-GROVE')
+      const frontageEdits = levelViewConfig(deps.world.composition.id).runtimeFrontageEdits;
+      if (frontageEdits && d.id === 'D-GROVE')
         for (const p of d.decay.placements) {
           if (p.assetId === 'veh.courier-van') {
             for (const [key, refs] of references)
@@ -549,7 +550,7 @@ export async function buildDistrict(
                   ref.position.fromArray(p.position);
                   ref.rotation.set(0, p.yaw, 0);
                 }
-          } else if (p.id.startsWith('l1-')) {
+          } else if (p.id.startsWith(frontageEdits)) {
             const key = `${p.assetId}:${d.decay.lights.includes(p.lightGroup)}:`,
               ref = new Object3D();
             ref.position.fromArray(p.position);

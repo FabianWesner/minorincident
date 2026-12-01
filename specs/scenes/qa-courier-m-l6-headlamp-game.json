@@ -1,7 +1,7 @@
 {
   "name": "qa-courier-m-l6-headlamp-game",
   "l6Subway": "lamp",
-  "time": "L6-subway",
+  "time": "subway",
   "dof": false,
   "hud": true,
   "ground": "district",

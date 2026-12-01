@@ -3,7 +3,7 @@
  "note": "L9-Q1 zero driving: floor APC (0 HP, 60% speed cap, smoke) drives 100 m of the dry shortcut. Look for: it keeps driving, smoke follows the hull, wheels grounded, readable at game camera, no wreck swap.",
  "seed": 31,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

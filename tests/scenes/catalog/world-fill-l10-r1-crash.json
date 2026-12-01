@@ -3,7 +3,7 @@
  "note": "world-fill (PO #34): R1 crash outskirts: broken picket fences, field trees, sheds, wrecked cars and poles right past the dark shoulder. Look for roadside mass in every frame within ~4-12 m of the road edge (no flat dark plane), nothing on the lane, no floating or sunk props, no clipping, no flicker.",
  "seed": 32,
  "ground": "district",
- "time": "L10-night",
+ "time": "night-run",
  "dof": false,
  "layout": {
   "district": "D-CURE",

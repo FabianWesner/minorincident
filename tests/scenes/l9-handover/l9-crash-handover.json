@@ -3,7 +3,7 @@
   "note": "S7 real crash/crawl then campaign axe reset. Inspect axe only, safe corgi, free ground and surviving wreck; production handover callback, game camera.",
   "seed": 31,
   "ground": "district",
-  "time": "L9-crossing",
+  "time": "moonlit-crossing",
   "dof": false,
   "layout": {
     "district": "D-CROSSING",

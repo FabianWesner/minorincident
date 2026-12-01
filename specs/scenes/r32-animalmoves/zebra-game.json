@@ -1,10 +1,10 @@
 {
  "name": "r32-zebra-game",
- "note": "r32-animalmoves zebra: walk-in 40, specials zebra.stampede@150, zebra.kick@380, MG burst 520. Night L8-zoo light.",
+ "note": "r32-animalmoves zebra: walk-in 40, specials zebra.stampede@150, zebra.kick@380, MG burst 520. Night zoo-night light.",
  "seed": 3,
  "ground": "grass",
  "size": 50,
- "time": "L8-zoo",
+ "time": "zoo-night",
  "dof": false,
  "actors": [
   {

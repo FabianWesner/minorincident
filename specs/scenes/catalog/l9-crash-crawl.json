@@ -3,7 +3,7 @@
   "note": "L9 crash site (L9-A2) crawl-away: the courier starts at the crawl-start anchor on the far lip, beside the wrecked APC in the gully, and moves to the crawl-end anchor (safe L10 start, city in sight). Running stands in for the crawl pose (Scene Lab has no crawl action). Look for: the anchors on free, walkable ground, wreck visible beside the player, wreck and smoke origin readable from the game camera, nothing floating, city skyline at the end.",
   "seed": 31,
   "ground": "district",
-  "time": "L9-crossing",
+  "time": "moonlit-crossing",
   "dof": false,
   "layout": {
     "district": "D-CROSSING",

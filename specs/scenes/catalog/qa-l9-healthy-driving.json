@@ -3,7 +3,7 @@
  "note": "L9-Q1 healthy/floor pair (healthy half): full-health APC drives the same 100 m of the dry shortcut as qa-l9-zero-driving. Look for: clean hull, no smoke, faster than the floor run, wheels grounded.",
  "seed": 31,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

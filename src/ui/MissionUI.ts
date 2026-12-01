@@ -1,6 +1,6 @@
 import { devicePrompt } from './devicePrompt';
 import { objectiveView } from '../sim/missions/objectiveView';
-import { levelViewConfig, missionPresentation, presented, presentedAny } from '../sim/missions/levelPresentation';
+import { checkpointName, levelViewConfig, missionPresentation, presented, presentedAny } from '../sim/missions/levelPresentation';
 // Notification identity/text presentation adapted from Bruno Simon folio-2025
 // Notifications.js (MIT, 41046b5); sim tick deadlines replace wall-clock timers.
 import { Vector3 } from 'three';
@@ -11,7 +11,6 @@ import type { MissionResult } from '../sim/missions/types';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
 import { nextLevelAfter } from '../sim/progression/Campaign';
-import { checkpointName } from '../data/checkpointNames';
 
 /** Identify in-person speakers when the authored line omits their name. */
 function captionText(world: SimWorld, id: string, text: string): string {

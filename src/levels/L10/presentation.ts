@@ -2,11 +2,10 @@
  * Level 10 presentation: the wider road framing, the cure canister and its dispersal, the district set pieces
  * (billboard, hospital), the road dust, the quarantine gantry / zoo tunnel kept whole and the rifle torch.
  */
-import type { LevelPresentation } from '../../sim/missions/levelPresentation';
+import { checkpointName, type LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l10Framing, l10RoadFraming } from './cameraFraming';
 import { cureFinaleText } from './LevelTenFinale';
 import { cureWeaponPickups, cureEncounters, cureEncounterSlots } from './encounters';
-import { checkpointName } from '../../data/checkpointNames';
 import { cureHangar, insideCureHangar } from './data/story';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { alphaLooks } from '../../data/alphaLooks';
@@ -34,6 +33,22 @@ const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
 
 export const levelTenPresentation: LevelPresentation = {
   view: {
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: {
+      start: 'the crash site',
+      'cure-crash': 'the crash site',
+      'cure-residential': 'the residential district',
+      'cure-industrial': 'the industrial district',
+      'cure-military': 'the military zone',
+      'cure-research-entry': 'the research campus',
+      'cure-research': 'the research lab',
+      'cure-corridor': 'the ruined corridor',
+      'cure-complex': 'the dispersal complex',
+      'l10-quarantine-gate': 'Quarantine Gate',
+      'l10-convoy-7': 'Convoy 7',
+      'l10-field-hospital': 'Field Hospital',
+      'cure-disperse-ready': 'the dispersal console',
+    },
     cornField: true,
     openingPickup: 'weapon.machete',
     consoleSteps: true,
@@ -78,6 +93,8 @@ export const levelTenPresentation: LevelPresentation = {
     audio: {
       levelBanks: ['telegraph', 'music-L10-fx'],
       pursuitScore: true,
+      pursuitHeartbeat: 'l10.heartbeat',
+      scareCues: ['l10.scare.0', 'l10.scare.1', 'l10.scare.2', 'l10.scare.3', 'l10.scare.4'],
       cureHymn: true,
       // The dispersal road; the underpass itself stays quiet.
       sirenRoad: { fromX: 2960, toX: 3565, quiet: [3340, 3425], everyTicks: 2700 },
@@ -205,6 +222,13 @@ export const levelTenPresentation: LevelPresentation = {
     return seat && { x: seat.x, z: seat.z, y: l10Closing.seatY, yaw: l10Closing.seatYaw };
   },
   closingPose: (world, e) => l10ClosingPose(world, e),
+  // Voss points east to the dispersal complex while she names it.
+  speakerPointing: world => {
+    const lineTick = world.missions?.state.counters['hangar-line-ticks'] ?? 0;
+    return world.missions?.state.subtitle?.id === 'L10.voss-delivery' && lineTick >= 300 && lineTick < 480
+      ? Math.min(1, (lineTick - 300) / 30, (480 - lineTick) / 30)
+      : undefined;
+  },
   cureSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
   skipCredits: world => l10Of(world.missions)?.epilogue.skip(),
 };

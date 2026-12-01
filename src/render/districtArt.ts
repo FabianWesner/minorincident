@@ -37,6 +37,11 @@ export interface DistrictArt {
   surfaces?(placements: readonly Placement[]): DistrictLayout['surfaces'];
   /** Decals of the district's vignettes. */
   decals?(placements: readonly Placement[]): readonly DistrictDecal[];
+  /** Placement id of the destructible building whose intact roof keeps its roof decals (`roof`) drawn. */
+  readonly decalShelter?: string;
+  /** A sweeping searchlight (placement id): its spot beams sweep, and while the focus is inside `landmarkX` (world x
+   *  range) and over 40 m away, a thin distant beam keeps it legible as a landmark. */
+  readonly searchlight?: { readonly placement: string; readonly landmarkX: readonly [number, number] };
 }
 
 let arts: readonly (readonly [string, DistrictArt])[] = [];

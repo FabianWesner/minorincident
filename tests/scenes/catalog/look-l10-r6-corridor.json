@@ -3,7 +3,7 @@
  "note": "look-l10 game-camera dressing check. R6 destroyed corridor: burned houses and brick fronts, burned buses/cars, red emergency lights. Look for: a silhouette and a light point in every frame, nothing floating or sunk, no prop in the walkable lane, night still dark.",
  "seed": 32,
  "ground": "district",
- "time": "L10-night",
+ "time": "night-run",
  "dof": false,
  "layout": {
   "district": "D-CURE",

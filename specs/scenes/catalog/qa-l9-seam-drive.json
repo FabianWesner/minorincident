@@ -3,7 +3,7 @@
  "note": "L9-Q1 seam: healthy APC drives 140 m across the x=0 streaming seam of the road branch. Look for: no pop, flicker or ground gap at the seam, wheels grounded, steady camera.",
  "seed": 31,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

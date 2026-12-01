@@ -3,7 +3,7 @@
  "note": "L9-E1: the authored road detour passes the road group at (-50,-330) 25 m away (z=-305), the camera watches the group. Seen in the sheet: the runners notice the passing APC after about 4 s and trail it but never touch it (full-route sim: 0 contacts, durability stays 1000).",
  "seed": 31,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

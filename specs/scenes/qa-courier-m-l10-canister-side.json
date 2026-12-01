@@ -1,7 +1,7 @@
 {
   "seed": 32,
   "ground": "district",
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "camera": {
     "mode": "close",

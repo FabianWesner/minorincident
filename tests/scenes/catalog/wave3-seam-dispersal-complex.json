@@ -2,7 +2,7 @@
   "name": "wave3-seam-dispersal-complex",
   "seed": 32,
   "ground": "district",
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "layout": {
     "district": "D-CURE",

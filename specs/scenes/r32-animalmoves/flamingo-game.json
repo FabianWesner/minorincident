@@ -1,10 +1,10 @@
 {
  "name": "r32-flamingo-game",
- "note": "r32-animalmoves flamingo: walk-in 40, specials flamingo.dive@150, flamingo.dive@360, MG burst 560. Night L8-zoo light.",
+ "note": "r32-animalmoves flamingo: walk-in 40, specials flamingo.dive@150, flamingo.dive@360, MG burst 560. Night zoo-night light.",
  "seed": 3,
  "ground": "grass",
  "size": 50,
- "time": "L8-zoo",
+ "time": "zoo-night",
  "dof": false,
  "actors": [
   {

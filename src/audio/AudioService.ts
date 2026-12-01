@@ -663,9 +663,9 @@ export class AudioService implements Lifecycle {
     const band = sanctuary ? null : this.world.megaPursuit?.band();
     if (hunt) {
       if (this.score.setFinale(story.beat === 'finale' || story.beat === 'released')) this.scheduledTransition = null;
-      if (!sanctuary && story.beat !== 'released' && (input.danger || band === 'near' || band === 'approaching'))
-        this.loop('l10-heartbeat', 'l10.heartbeat', { gain: 0.65 });
-      else this.stopLoop('l10-heartbeat');
+      if (audio.pursuitHeartbeat && !sanctuary && story.beat !== 'released' && (input.danger || band === 'near' || band === 'approaching'))
+        this.loop('pursuit-heartbeat', audio.pursuitHeartbeat, { gain: 0.65 });
+      else this.stopLoop('pursuit-heartbeat');
     }
     const revealActive = !!this.world.missions?.state.states['mega-reveal-active'];
     const storyMinimum = hunter ? (revealActive ? 0.5 : band === 'near' ? 0.5 : band === 'approaching' ? 0.25 : 0) : story.minimum;
@@ -730,9 +730,11 @@ export class AudioService implements Lifecycle {
       this.quietMusicUntil = at;
       this.play('stinger.twist', { time: at });
     } else if (kind === 'scare') {
+      const scares = levelViewConfig(level).audio.scareCues;
+      if (!scares?.length) return;
       const at = this.graph.twist(t);
       this.quietMusicUntil = at;
-      this.play(`l10.scare.${Math.floor(this.world.tick / 60) % 5}`, { time: at });
+      this.play(scares[Math.floor(this.world.tick / 60) % scares.length], { time: at });
     } else this.play(kind === 'extraction' ? (levelViewConfig(level).audio.extractionStinger ?? 'stinger.complete') : `stinger.${kind}`);
   }
   /** PO 10-13: a short per-weapon fanfare (data table pickupFanfareByAction), the score ducked under it. One shared key, so quick double pickups do not pile up. */
@@ -985,7 +987,7 @@ export class AudioService implements Lifecycle {
     const frame = arc.update(t, this.points.length, zone.startsWith('interior') && arc.phase === 'chaos');
     if (arc.phase !== 'calm') this.eventMapper.markIncident();
     const bedScale = frame.calmGain;
-    this.loop('arc:chatter', 'l1.calm.chatter', { gain: bedScale });
+    this.loop('arc:chatter', arc.beds.calm, { gain: bedScale });
     for (const bed of ambienceTiers[this.tier].beds) {
       const v = this.loops.get(`bed:${bed}`);
       if (v && !v.stopped) {
@@ -995,12 +997,12 @@ export class AudioService implements Lifecycle {
       }
     }
     const chatter = this.loops.get('arc:chatter');
-    if (chatter) chatter.gain.gain.setValueAtTime(audioCues['l1.calm.chatter'].gain * bedScale, t);
+    if (chatter) chatter.gain.gain.setValueAtTime(audioCues[arc.beds.calm].gain * bedScale, t);
     if (frame.chaosGain > 0.02) {
-      const v = this.loop('arc:panic', 'l1.chaos.panic', { gain: frame.chaosGain });
-      if (v) v.gain.gain.setValueAtTime(audioCues['l1.chaos.panic'].gain * frame.chaosGain, t);
+      const v = this.loop('arc:panic', arc.beds.chaos, { gain: frame.chaosGain });
+      if (v) v.gain.gain.setValueAtTime(audioCues[arc.beds.chaos].gain * frame.chaosGain, t);
     } else this.stopLoop('arc:panic');
-    if (frame.muffled) this.loop('arc:hush', 'l1.interior.hush', {});
+    if (frame.muffled) this.loop('arc:hush', arc.beds.interior, {});
     else this.stopLoop('arc:hush');
     this.graph.ambienceFilter.frequency.setTargetAtTime(frame.muffled ? 900 : 20000, t, 0.3);
     if (frame.ringing)
@@ -1011,7 +1013,7 @@ export class AudioService implements Lifecycle {
       if (p.bearing !== undefined && p.distance !== undefined)
         position = { x: listener.x + Math.cos(p.bearing) * p.distance, z: listener.z + Math.sin(p.bearing) * p.distance };
       this.play(p.cue, { position, gain: p.gain, rate: p.rate, lowpass: p.lowpass });
-      if (p.cue === 'l1.blast') this.haptic('explosion');
+      if (p.haptic) this.haptic(p.haptic);
     }
   }
   snapshot() {

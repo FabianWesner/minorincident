@@ -5,7 +5,7 @@
   "ground": "asphalt",
   "size": 90,
   "district": "D-CROSSING",
-  "time": "L9-crossing",
+  "time": "moonlit-crossing",
   "dof": false,
   "vehicles": [
     {

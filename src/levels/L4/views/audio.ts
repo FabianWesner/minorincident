@@ -1,0 +1,45 @@
+/**
+ * Level 4's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the cellar battle pulse and the score escalation of the collapse.
+ */
+import type { LevelEventMap } from '../../../sim/missions/events';
+import type { LevelAudio } from '../../../audio/levelAudio';
+import { presented } from '../../../sim/missions/levelPresentation';
+
+/** The cue each of the level's story events plays. */
+const eventCues = {
+  'l4.convoyStarted': 'ui.tick',
+  'l4.convoyArrived': 'door.gate',
+  'l4.gun': 'ui.tick',
+  'l4.war': 'vehicle.siren',
+  'l4.heliWithdrawn': 'ui.tick',
+  'l4.descended': 'door.gate',
+  'l4.doorBarred': 'door.gate',
+  'l4.battle': 'ui.tick',
+  'l4.firstTurn': 'ui.tick',
+  'l4.lineBreaks': 'ui.tick',
+  'l4.beat': 'civilian.scream',
+  'l4.wave': 'ui.tick',
+  'l4.tankFire': 'ui.tick',
+  'l4.heliPass': 'ui.tick',
+} satisfies Record<LevelEventMap['L4']['type'], string>;
+
+export const levelFourAudio: LevelAudio = {
+  eventCues,
+  event: (event, host, t) => {
+    if (event.type !== 'l4.battle' && event.type !== 'l4.doorBarred') return false;
+    if (event.type === 'l4.doorBarred') host.play('door.gate', {});
+    // The cellar is a separate nav island, beyond the live plaza's
+    // positional range. Its authored battle pulse must remain audible.
+    for (let shot = 0; shot < 3; shot++)
+      host.play('action.weapon.army-mg', { time: t + shot * 0.12, gain: 0.32, lowpass: 750, dry: true, priority: 110 });
+    const world = host.world,
+      barred = presented(world, p => p.cellarBarredAt?.(world)) ?? event.tick;
+    if (Math.floor((event.tick - barred) / 75) % 3 === 0)
+      host.play('explosion.boom', { gain: 0.22, lowpass: 500, dry: true, priority: 110 });
+    return true;
+  },
+  // Each lost line escalates the score (the elite stinger over the combat bed).
+  afterCue: (event, host) => {
+    if (event.type === 'l4.beat') host.stinger('elite', host.level());
+  },
+};

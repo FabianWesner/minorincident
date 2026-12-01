@@ -1,7 +1,7 @@
 {
   "name": "qa-l6-po-pickup",
   "l6Subway": "pickup",
-  "time": "L6-subway",
+  "time": "subway",
   "dof": false,
   "hud": true,
   "ground": "district",

@@ -145,6 +145,10 @@ export interface AudioViewConfig {
   readonly beds?: readonly string[];
   /** The hunter score: the finale recording, the heartbeat under danger and the hunt's own floors and ramps. */
   readonly pursuitScore: boolean;
+  /** The looping heartbeat cue of the hunter score. */
+  readonly pursuitHeartbeat?: string;
+  /** Cues of the `scare` stinger (one picked per second of sim time). */
+  readonly scareCues?: readonly string[];
   /** The cure hymn plays over the spreading cure. */
   readonly cureHymn: boolean;
   /** A distant siren on a stretch of road (x range with a quiet gap), at most every `everyTicks`. */
@@ -288,8 +292,11 @@ export interface LevelViewConfig {
   readonly smallSnowTracks: boolean;
   /** The slice boundaries draw as military concrete barricades on the terrace (keyed by composition). */
   readonly concreteBoundaries: boolean;
-  /** Runtime frontage edits are drawn on top of the baked district markers (keyed by composition). */
-  readonly runtimeFrontageEdits: boolean;
+  /** Player-facing labels of the level's retry checkpoints, by checkpoint id (a short phrase after "Retry from"). */
+  readonly checkpointNames: Readonly<Record<string, string>>;
+  /** Id prefix of the level's runtime frontage edits, drawn on top of the baked district markers (keyed by composition);
+   *  undefined = none. */
+  readonly runtimeFrontageEdits?: string;
   /** Every decay placement gets its own reference node (keyed by composition). */
   readonly decayReferences: boolean;
   /** LOW instanced batches cast no shadows (keyed by composition). */
@@ -408,7 +415,7 @@ export const defaultViewConfig: LevelViewConfig = {
   mergedSlabShadows: false,
   lowBatchShadowsOff: false,
   decayReferences: false,
-  runtimeFrontageEdits: false,
+  checkpointNames: {},
   concreteBoundaries: false,
   smallSnowTracks: false,
   scriptedCloudFog: false,
@@ -636,6 +643,11 @@ export interface LevelPresentation {
   closingSeat?(world: SimWorld): { x: number; z: number; y: number; yaw: number } | undefined;
   /** A cast member's staged pose in the closing shot. */
   closingPose?(world: SimWorld, e: EntitySnapshot): EntitySnapshot['transform'] | undefined;
+  /** The speaker of the current line keeps its authored story clip instead of the talk loop (CivilianCrowd). */
+  speakerHoldsStoryClip?(world: SimWorld, e: EntitySnapshot): boolean;
+  /** Talking speakers point (the `npc-gesture` clip) during this part of the current line and turn their gaze toward
+   *  world yaw 0 by the returned blend (0..1); undefined = no pointing. */
+  speakerPointing?(world: SimWorld): number | undefined;
 
   // ---- Story vehicles (VehicleView, EntityAssets) ----
   /** The scripted story truck: its crew ride outside the vehicle roster; `seated`: the courier rides in it. */
@@ -783,6 +795,11 @@ export function levelViewConfig(id: string | null | undefined): LevelViewConfig 
     configs.set(pkg, config);
   }
   return config;
+}
+
+/** Resolves a checkpoint of a level into a short phrase suitable after "Retry from". */
+export function checkpointName(level: string, checkpoint: string | null): string {
+  return levelViewConfig(level).checkpointNames[checkpoint ?? 'start'] ?? 'the last checkpoint';
 }
 
 export type { Anchor, EntitySnapshot, Mission, Point };

@@ -38,7 +38,7 @@
   "expect": {
     "consoleErrors": 0
   },
-  "time": "L10-night",
+  "time": "night-run",
   "script": [
     {
       "frame": 0,

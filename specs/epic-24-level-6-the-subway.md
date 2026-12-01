@@ -65,7 +65,7 @@ E20 §5.1 outbreak rules apply (sight-only, no omniscience, bitten survivors tur
 - Gates cannot be closed while a survivor is within 2 m of the gate line (no trapping people on the wrong side).
 
 ### 5.5 Lighting and sound
-- Preset `L6-subway` (no sun): cool fluorescent strips (power group `metro-main`, occasional flicker), warm camp lights in the shelter; after `l6.breach2` main power fails within 1 frame → red emergency lights (`metro-emergency`) every ≤ 15 m and the collected **headlamp** (the existing warm hero beam following the aim). E25 night readability rule: the player readable at ≥ 3:1, infected eyes the brightest pixels of each infected.
+- Preset `subway` (no sun): cool fluorescent strips (power group `metro-main`, occasional flicker), warm camp lights in the shelter; after `l6.breach2` main power fails within 1 frame → red emergency lights (`metro-emergency`) every ≤ 15 m and the collected **headlamp** (the existing warm hero beam following the aim). E25 night readability rule: the player readable at ≥ 3:1, infected eyes the brightest pixels of each infected.
 - Exit: preset `L6` (night: cool moonlight, fires on the skyline), matched by L7 at the shared Northgate exit. No weather shift at the cut (orchestrator default: dry, still night).
 - Sound: shelter murmur and radio static → bangs behind the service door (breach telegraph ≥ 1.5 s before each breach) → tunnel reverb, echoing screams, the group's footsteps → the open night air at the exit.
 

@@ -3,7 +3,7 @@
   "note": "Q3 E30 half of armored-departure visual pair: existing shared unarmed APC at the authored zoo exit. Compare with the real L9 seated start capture; transport identity/occupants are covered by T-E31-02.",
   "seed": 31,
   "ground": "district",
-  "time": "L8-zoo",
+  "time": "zoo-night",
   "dof": false,
   "layout": {
     "district": "D-ZOO",

@@ -56,9 +56,19 @@ function zooSoldier(world: SimWorld, line: string, until: number): number {
 }
 
 export const levelEightPresentation: LevelPresentation = {
+  // Hale gives the keys while injured; keep that authored pose and location.
+  speakerHoldsStoryClip: (world, e) =>
+    world.missions?.state.subtitle?.id === 'L8.hale-dying' && e.civilian?.story?.clip === 'npc-give' && e.health.current > 0,
   /** The broadcast is a radio line. */
   caption: (_world, id, text) => (id === 'L8.broadcast' ? `Radio: ${text}` : undefined),
   view: {
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: {
+      start: 'the zoo entrance',
+      sanctuary: 'the sanctuary',
+      breach: 'the breached sanctuary',
+      'escape-route': 'the escape route',
+    },
     decayReferences: true,
     hidesTrackerWithoutObjective: true,
     announcesStepText: true,

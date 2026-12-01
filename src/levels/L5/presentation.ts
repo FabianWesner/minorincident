@@ -9,6 +9,16 @@ import { l5MusicReady } from '../../data/musicBeats';
 
 export const levelFivePresentation: LevelPresentation = {
   view: {
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: {
+      start: 'the neighborhood',
+      outside: 'the safe house',
+      'survivor-1': 'the first survivor',
+      'survivor-2': 'the second survivor',
+      'survivor-3': 'the third survivor',
+      'survivor-4': 'the fourth survivor',
+      'survivor-5': 'the fifth survivor',
+    },
     decayReferences: true,
     onboardingLessons: [7, 8],
     fullShaderWarmUp: true,

@@ -3,7 +3,7 @@
  "note": "L9-E1: zero-HP floor APC (60% speed cap, smoke) rams the same group. Look for: it keeps driving and ramming, no stop or breakdown.",
  "seed": 31,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

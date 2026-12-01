@@ -3,7 +3,7 @@
  "note": "L9-E1: healthy APC drives straight through the dry-shortcut group at (-150,-30) (8 runners, game camera). Look for: runners are thrown/downed by the hull, the APC keeps its line and wheels stay grounded, no infected stuck in the hull.",
  "seed": 31,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

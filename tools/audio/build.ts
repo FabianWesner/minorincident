@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import '../../src/levels/audio';
 import { audioCategories, audioCues, categoryDuration } from '../../src/data/audioCues';
 import { synthesizeL10Farm } from './l10-farm-synthesis';
 import { synthesize, wave } from '../../src/audio/synthesis';

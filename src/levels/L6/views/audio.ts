@@ -1,0 +1,29 @@
+/**
+ * Level 6's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the shelter breach warnings.
+ */
+import type { LevelEventMap } from '../../../sim/missions/events';
+import type { LevelAudio } from '../../../audio/levelAudio';
+
+/** The cue each of the level's story events plays. */
+const eventCues = {
+  'l6.breach1': 'civilian.scream',
+  'l6.breach2': 'civilian.scream',
+  'l6.abandon': 'civilian.hey',
+  'l6.exit': 'ui.tick',
+  'l6.straggler': 'civilian.hey',
+  'l6.hatch-broken': 'door.gate',
+  'l6.collected': 'ui.tick',
+  'l6.rejoined': 'ui.tick',
+  'l6.gate-closed': 'door.wood',
+  'l6.bang': 'door.wood',
+} satisfies Record<LevelEventMap['L6']['type'], string>;
+
+export const levelSixAudio: LevelAudio = {
+  eventCues,
+  event: (event, host) => {
+    if (event.type !== 'l6.bang') return false;
+    // A breach warning must survive the weapon/impact voices of the shelter fight.
+    host.play('door.wood', { position: event.position, gain: 1, lowpass: 1800, priority: 110 });
+    return true;
+  },
+};

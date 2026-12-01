@@ -34,7 +34,7 @@ try {
         const spec: SceneSpec = {
           name: `l9-stream-${route.id}`,
           ground: 'district',
-          time: 'L9-crossing',
+          time: 'moonlit-crossing',
           dof: false,
           layout: {
             district: 'D-CROSSING',

@@ -5,6 +5,8 @@ import { l9Of } from './access';
 
 export const levelNinePresentation: LevelPresentation = {
   view: {
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: { start: 'the crossing', 'crossing-start': 'the crossing', 'outskirts-approach': 'the outskirts' },
     ambientDogsAnyCoat: true,
     talkingPassengers: true,
     wideRailCrossings: true,

@@ -100,7 +100,7 @@ Reuse `veh.military-apc` base (currently an HMG set piece): create an **unarmed 
 
 ### 5.5 Lighting/weather preset, music/sound
 
-**`L8-zoo` night** (orchestrator default continuing L7's night): powered warm path lights, enclosure/service lights and cool moonlight, intact facilities. Use E25 light field/power groups; scene stays readable after outbreak without inventing a mandatory blackout. Orchestrator default dry light breeze; reuse E28 night weather. All normal animals readable at safe paired spots; player contrast ≥ 3:1 in combat, existing E18 hero-light and particle caps hold.
+**`zoo-night` night** (orchestrator default continuing L7's night): powered warm path lights, enclosure/service lights and cool moonlight, intact facilities. Use E25 light field/power groups; scene stays readable after outbreak without inventing a mandatory blackout. Orchestrator default dry light breeze; reuse E28 night weather. All normal animals readable at safe paired spots; player contrast ≥ 3:1 in combat, existing E18 hero-light and particle caps hold.
 
 Music: reuse licensed E16 calm stem for first 60 s, then combat layers scaled to outbreak pressure; no new track requirement. Sound: zoo/normal-animal ambience, staff voices, working infrastructure → tunnel footsteps/door cues → screams, human/animal attacks, gunfire/rockets → armored engine. Distinct lion/gorilla telegraphs retain existing E07/E16 timing/captions; no hidden hostile-animal cue before infection. Voice caps 32/16, mix and pause behavior remain.
 

@@ -1,10 +1,10 @@
 {
  "name": "r32-gorilla-game",
- "note": "r32-animalmoves gorilla: walk-in 40, specials gorilla.roar@150, gorilla.pound@300, gorilla.pound@450, MG burst 600. Night L8-zoo light.",
+ "note": "r32-animalmoves gorilla: walk-in 40, specials gorilla.roar@150, gorilla.pound@300, gorilla.pound@450, MG burst 600. Night zoo-night light.",
  "seed": 3,
  "ground": "grass",
  "size": 50,
- "time": "L8-zoo",
+ "time": "zoo-night",
  "dof": false,
  "actors": [
   {

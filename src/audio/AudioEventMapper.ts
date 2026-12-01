@@ -9,10 +9,11 @@ import type { AudioGraph, GraphVoice, PlayOptions } from './AudioGraph';
 import { surfaceAt, zoneAt, dbGain } from './acoustics';
 import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
-import { levelViewConfig, presented } from '../sim/missions/levelPresentation';
+import { levelViewConfig } from '../sim/missions/levelPresentation';
 import { humanInfected } from '../data/infected';
 import type { SoundArc } from './soundArc';
 import type { BaseAlarm } from './BaseAlarm';
+import { levelAudios } from './levelAudio';
 
 /** Playback stays with AudioService; this adapter owns event reactions and their policy state. */
 export interface AudioEventHost {
@@ -38,14 +39,12 @@ export interface AudioEventHost {
   pickupFanfare(actionId: string): void;
 }
 
-/** E23 signs of life: each survivor's sound is an existing cue (knock, clang, radio, a soft voice, a flashlight click). */
-const l5CueSounds: Record<string, { cue: string; gain: number; rate: number }> = {
-  dale: { cue: 'impact.body.metal', gain: 1.2, rate: 0.8 },
-  rosa: { cue: 'door.wood', gain: 1.1, rate: 0.9 },
-  okafor: { cue: 'bark.male.effort', gain: 0.7, rate: 0.7 },
-  mia: { cue: 'dialogue.radio', gain: 0.45, rate: 1 },
-  sam: { cue: 'ui.switch', gain: 2.5, rate: 0.8 },
-};
+/** The cure recording (the cure dialogue and a level's research line): the radio ducks under it for its length. */
+export function playCureRecording(host: AudioEventHost, t: number, text: string): void {
+  host.graph.duck('radio', t, 14);
+  host.play('cure.recording', { gain: 0.3, lowpass: 2400, dry: true });
+  host.caption(text || cureRecordingText, undefined, 14);
+}
 /** Recorded infected voice cues (alert, hurt, death) are human performances: animals keep their own telegraphs. */
 const voicedInfected = new Set(humanInfected.map(d => d.id));
 export const animalVoice = (archetype?: string): string | undefined => {
@@ -136,52 +135,11 @@ export class AudioEventMapper {
     const source = 'sourceId' in event ? event.sourceId : 'id' in event && typeof event.id === 'number' ? event.id : undefined;
     const entity = source === undefined ? undefined : this.host.world.entities.get(source);
     const position = 'position' in event ? event.position : entity?.transform;
-    if (event.type.startsWith('l1.')) {
-      this.host.arc()?.event(event.type, t);
-      return;
-    }
+    // The levels' own events and lines (each package answers only for its own).
+    for (const audio of levelAudios()) if (audio.event?.(event, this.host, t)) return;
     if (this.host.alarm.onEvent(event, t)) return;
-    if (event.type === 'l4.battle' || event.type === 'l4.doorBarred') {
-      if (event.type === 'l4.doorBarred') this.host.play('door.gate', {});
-      // The cellar is a separate nav island, beyond the live plaza's
-      // positional range. Its authored battle pulse must remain audible.
-      for (let shot = 0; shot < 3; shot++)
-        this.host.play('action.weapon.army-mg', { time: t + shot * 0.12, gain: 0.32, lowpass: 750, dry: true, priority: 110 });
-      const world = this.host.world,
-        barred = presented(world, p => p.cellarBarredAt?.(world)) ?? event.tick;
-      if (Math.floor((event.tick - barred) / 75) % 3 === 0)
-        this.host.play('explosion.boom', { gain: 0.22, lowpass: 500, dry: true, priority: 110 });
-      return;
-    }
-    // A breach warning must survive the weapon/impact voices of the shelter fight.
-    if (event.type === 'l6.bang') {
-      this.host.play('door.wood', { position: event.position, gain: 1, lowpass: 1800, priority: 110 });
-      return;
-    }
     if (event.type === 'survivor.wait') {
       this.host.play('civilian.hey', { position, gain: 0.7, rate: 0.9 }, source);
-      return;
-    }
-    if (event.type === 'l7.follower-alarm') {
-      this.host.play(event.kind === 'lost' ? 'bark.female.hurt' : 'civilian.hey', { gain: 0.85, priority: 150, dry: true }, event.id);
-      return;
-    }
-    if (event.type === 'l5.cue') {
-      // A sign of life: the knock, the clang, the radio, the voice or the flashlight click of that survivor, positional, with its caption.
-      const sound = l5CueSounds[event.key] ?? { cue: 'door.wood', gain: 0.8, rate: 1 };
-      // A bounded cue must not leave a tail in the shared reverb after cutoff.
-      this.host.play(sound.cue, {
-        position: event.position,
-        gain: sound.gain,
-        rate: sound.rate,
-        distanceCutoffM: presented(this.host.world, p => p.view?.audio?.signOfLifeRangeM),
-        dry: true,
-      });
-      this.host.caption(event.text, event.position, 4);
-      return;
-    }
-    if (event.type === 'l2.cue') {
-      this.host.play(event.cue, { position: event.position, gain: event.gain, lowpass: event.lowpass });
       return;
     }
     if (event.type === 'civilian.state') {
@@ -483,16 +441,8 @@ export class AudioEventMapper {
       return;
     }
     if (event.type === 'dialogue' || event.type === 'dialogue.line') {
-      if (event.type === 'dialogue.line' && event.id === 'L1.delivered') {
-        // The same short phone vibration closes the first and last delivery.
-        this.host.play('ui.switch', { dry: true, rate: 0.25, gain: 2.5 });
-        this.host.caption(event.text, undefined, 4);
-        return;
-      }
-      if ((event.type === 'dialogue' && event.recording === 'cure') || (event.type === 'dialogue.line' && event.id === 'L10.research')) {
-        this.host.graph.duck('radio', t, 14);
-        this.host.play('cure.recording', { gain: 0.3, lowpass: 2400, dry: true });
-        this.host.caption(event.text || cureRecordingText, undefined, 14);
+      if (event.type === 'dialogue' && event.recording === 'cure') {
+        playCureRecording(this.host, t, event.text);
         return;
       }
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
@@ -669,9 +619,9 @@ export class AudioEventMapper {
       return;
     }
     const id = eventCues[event.type];
+    if (!id) return; // a level event whose package audio is not installed (headless tests)
     if (levelViewConfig(this.host.level()).audio.storyGatedScore && id.startsWith('stinger.') && !this.host.storyScore()) return;
     if (id !== 'ui.tick') this.host.play(id, { position }, source);
-    // l4-collapse: each lost line escalates the score (the elite stinger over the combat bed).
-    if (event.type === 'l4.beat') this.host.stinger('elite', this.host.level());
+    for (const audio of levelAudios()) audio.afterCue?.(event, this.host);
   }
 }

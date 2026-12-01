@@ -13,6 +13,16 @@ export const levelThreePresentation: LevelPresentation = {
         ? `Radio: ${text}`
         : undefined,
   view: {
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: {
+      start: 'the police station',
+      armory: 'the armory',
+      fallback: 'the police station',
+      'segment-2': 'the shopping street',
+      'segment-2b': 'the shopping street',
+      'segment-3': 'the main road',
+      'segment-3b': 'the army checkpoint',
+    },
     lowBatchShadowsOff: true,
     mergedSlabShadows: true,
     decayReferences: true,

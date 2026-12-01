@@ -3,7 +3,7 @@
   "note": "All seven L8 bosses and night controls; separate projected crops and checks for every actor. Idle f0, walking f30, hit f60.",
   "seed": 30,
   "ground": "sidewalk",
-  "time": "L8-zoo",
+  "time": "zoo-night",
   "size": 80,
   "dof": false,
   "actors": [

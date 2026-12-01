@@ -2,7 +2,7 @@
   "name": "courier-read-l6-dense",
   "seed": 1,
   "infectedCap": 160,
-  "time": "L6-subway",
+  "time": "subway",
   "ground": "district",
   "hud": true,
   "layout": {

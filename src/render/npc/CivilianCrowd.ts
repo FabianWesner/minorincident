@@ -382,10 +382,8 @@ class CivilianBatch extends Group {
       const closingPose = levelPresented(this.world, p => p.closingPose?.(this.world, e));
       const lineSpeaker = !!c && speakingNpc(this.world, e.id);
       const bubbleLine = !!c && bubbleSpeaker(this.world, e.id);
-      // Hale gives the keys while injured; keep that authored pose and location.
-      const haleGiving =
-        lineSpeaker && this.world.missions?.state.subtitle?.id === 'L8.hale-dying' && c?.story?.clip === 'npc-give' && e.health.current > 0;
-      const speaking = lineSpeaker && !haleGiving && c?.state === 'calm';
+      const holdsStoryClip = lineSpeaker && presentedAny(this.world, p => p.speakerHoldsStoryClip?.(this.world, e));
+      const speaking = lineSpeaker && !holdsStoryClip && c?.state === 'calm';
       const gateGuard = !!c && c.state === 'calm' && zooGateGuard(this.world, e.id);
       const armoryBriefing = !!c && c.state === 'calm' && joiningArmoryBriefing(this.world, e.id);
       const joining = !!c && c.state === 'calm' && (joiningHangarConversation(this.world, e.id) || gateGuard || armoryBriefing);
@@ -554,7 +552,7 @@ class CivilianBatch extends Group {
         continue;
       }
       if (!c || c.pet || e.hidden || c.state === 'infected') continue;
-      const down = c.state === 'down' || c.state === 'finished' || (this.world.tick < c.knockedUntil && !haleGiving);
+      const down = c.state === 'down' || c.state === 'finished' || (this.world.tick < c.knockedUntil && !holdsStoryClip);
       const rising = c.state === 'rising',
         startle = c.state === 'alarmed' && !!c.l1;
       const motion = e.motion ?? this.motion.sample(e.id, this.world.tick, e.transform.x, e.transform.z);
@@ -592,10 +590,8 @@ class CivilianBatch extends Group {
       // actions such as prying and banging, and animate only an idle speaker.
       const bubbleTalking = (!storyClip || storyClip === 'idle') && bubbleLine;
       const talking = !down && !rising && c.state === 'calm' && (speaking || bubbleTalking);
-      const lineTick = this.world.missions?.state.counters['hangar-line-ticks'] ?? 0;
-      const indicatingEast =
-        talking && this.world.missions?.state.subtitle?.id === 'L10.voss-delivery' && lineTick >= 300 && lineTick < 480;
-      const conversationClip = talking ? (indicatingEast ? 'npc-gesture' : (talkClip(e.id, this.world.tick) as Clip)) : null;
+      const pointing = talking ? levelPresented(this.world, p => p.speakerPointing?.(this.world)) : undefined;
+      const conversationClip = talking ? (pointing !== undefined ? 'npc-gesture' : (talkClip(e.id, this.world.tick) as Clip)) : null;
       let clip: Clip =
         conversationClip ??
         (storyClip && (c.state === 'calm' || (c.state === 'grabbed' && storyClip === 'swing'))
@@ -781,11 +777,11 @@ class CivilianBatch extends Group {
         pose.speed = speed;
         pose.time = renderTick / 60;
         pose.near = !this.distant;
-        const directionBlend = indicatingEast ? Math.min(1, (lineTick - 300) / 30, (480 - lineTick) / 30) : 0;
+        const directionBlend = pointing ?? 0;
         const gazeYaw = targetYaw + Math.atan2(Math.sin(-targetYaw), Math.cos(-targetYaw)) * directionBlend;
         const headTurn = Math.atan2(Math.sin(gazeYaw - presented.yaw), Math.cos(gazeYaw - presented.yaw));
         pose.layers =
-          (talking || bubbleLine || haleGiving) && Math.abs(headTurn) > 0.01
+          (talking || bubbleLine || holdsStoryClip) && Math.abs(headTurn) > 0.01
             ? { headYaw: Math.max(-0.5, Math.min(0.5, headTurn * 0.7)) }
             : undefined;
         pose.style = undefined;

@@ -3,7 +3,7 @@
  "note": "look-l10 game-camera dressing check. R4 military: jersey/sandbag lines, guard towers, armour wrecks, army checkpoints with white floods. Look for: a silhouette and a light point in every frame, nothing floating or sunk, no prop in the walkable lane, night still dark.",
  "seed": 32,
  "ground": "district",
- "time": "L10-night",
+ "time": "night-run",
  "dof": false,
  "layout": {
   "district": "D-CURE",

@@ -16,6 +16,17 @@ const clock = (ticks: number) => {
 
 export const levelSixPresentation: LevelPresentation = {
   view: {
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: {
+      start: 'the shelter',
+      shelter: 'the shelter',
+      stop: 'the tunnel entrance',
+      abandon: 'the tunnel entrance',
+      retreat: 'the tunnel retreat',
+      'mid-tunnel': 'the middle of the tunnel',
+      exit: 'the night exit',
+      'exit-platform': 'the station platform',
+    },
     /** The entry hatch is drawn by the hatch view; its close prompt has no body of its own. */
     bodilessArchetypes: ['l6.entry-switch'],
     decayReferences: true,
@@ -65,7 +76,7 @@ export const levelSixPresentation: LevelPresentation = {
   // Escaped residents are hidden; the courier may stop anywhere beyond the stairs.
   cinematicFollowsCourier: (world, id) => world.missions?.def.id === 'L6' && id === 'night',
   lights: (world, preset) =>
-    world.missions?.state.l6 && preset === 'L6-subway'
+    world.missions?.state.l6 && preset === 'subway'
       ? l6Entries.map(entry => {
           const door = l6Doors[entry.door];
           return {

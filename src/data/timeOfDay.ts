@@ -225,7 +225,7 @@ const presets = {
     },
     ambient: { leaf: 70, dust: 24, bird: 0, glow: 2.4, rise: true },
   },
-  'L6-subway': {
+  subway: {
     underground: true,
     prewarmEnvironment: 'L6',
     stableShadows: true,
@@ -297,7 +297,7 @@ const presets = {
     ambient: { leaf: 0, dust: 80, bird: 0, glow: 3, rise: true },
   },
   /** Open crossing: retain the journey's moonlight, with air clear enough for 150 m sight lines. `roadLift`: E31-AC16 night route read (the asphalt road is a pale moonlit band, 3:1 against the verge). */
-  'L9-crossing': {
+  'moonlit-crossing': {
     shadowFilter: 'crossing',
     stableShadows: true,
     nightThreat: true,
@@ -358,7 +358,7 @@ const presets = {
   /** L10 night run (E32): the L9 moonlight with a darker shadow tint (dark verges), a brighter horizon haze for building silhouettes and the asphalt `roadLift`, so R1-R6 read at 3:1 (E31-AC16) while the night stays night. */
   // look-l9b recipe (orchestrator 10-20: "pale purple road fills a third of every frame, lane stripes glow"): dark moonlit base,
   // neutral grey asphalt (roadNeutral) with a silver lift sized by the AC16 numbers, deep-blue grade, warm practicals carry the frame.
-  'L10-night': {
+  'night-run': {
     shadowFilter: 'active',
     liveGrass: true,
     stableShadows: true,
@@ -406,7 +406,7 @@ const presets = {
     ambient: { leaf: 30, dust: 40, bird: 0, glow: 1.6 },
   },
   /** E30 intact zoo at night: cool moonlight, powered warm practicals; no mandatory blackout. */
-  'L8-zoo': {
+  'zoo-night': {
     stableShadows: true,
     nightThreat: true,
     sun: '#afc5ed',

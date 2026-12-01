@@ -3,7 +3,7 @@
   "note": "Night flat-silhouette control capture for regular infected.",
   "seed": 30,
   "ground": "asphalt",
-  "time": "L10-night",
+  "time": "night-run",
   "size": 40,
   "dof": false,
   "actors": [

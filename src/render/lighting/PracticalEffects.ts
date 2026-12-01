@@ -39,6 +39,7 @@ import {
 } from 'three/tsl';
 import { Rng } from '../../core/Rng';
 import { placedLights, type PlacedLight } from '../../data/placedLights';
+import { districtArts, type DistrictArt } from '../districtArt';
 import { lightPalette } from '../../data/lights';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 import type { LightPower } from '../../sim/lighting/LightPower';
@@ -50,6 +51,7 @@ import { LampInsects } from '../AmbientLife';
 export class PracticalEffects extends Group {
   private lights: PlacedLight[] = [];
   private readonly sweepingBeams = new Map<string, [number, number, number]>();
+  private searchlight: DistrictArt['searchlight'];
   private readonly beams: InstancedMesh;
   private readonly streaks: InstancedMesh;
   private readonly beamDepth = new DepthTexture(1, 1, UnsignedInt248Type);
@@ -104,9 +106,10 @@ export class PracticalEffects extends Group {
   install(world: DistrictWorld): void {
     this.lights = placedLights(world);
     this.sweepingBeams.clear();
+    this.searchlight = districtArts().find(([, art]) => art.searchlight)?.[1].searchlight;
+    const searchlight = this.searchlight?.placement;
     for (const light of this.lights)
-      if (light.placementId === 'l10-setpiece-complex-searchlight' && light.anchor.type === 'spot')
-        this.sweepingBeams.set(light.id, [...light.direction]);
+      if (light.placementId === searchlight && light.anchor.type === 'spot') this.sweepingBeams.set(light.id, [...light.direction]);
   }
   /** A moving lamp's visible cone for this frame (cleared by `update`): apex at `position`, `length` m along `direction`. */
   pushBeam(position: Vector3, direction: Vector3, length: number, angleDeg: number, color: Color): void {
@@ -139,11 +142,14 @@ export class PracticalEffects extends Group {
     }
     // Keep the complex mast and its moving search beam legible from the far hangar exit.
     // The local floodlight anchors remain short-range; this thin render-only ray is the distant landmark.
-    const beacon = this.lights.find(
-      light => light.placementId === 'l10-setpiece-complex-searchlight' && (power ? power.isOn(light.id) : light.on),
-    );
+    const landmark = this.searchlight;
+    const beacon =
+      landmark && this.lights.find(light => light.placementId === landmark.placement && (power ? power.isOn(light.id) : light.on));
     const distantBeam =
-      beacon && focus.x >= 2700 && focus.x <= 4020 && Math.hypot(beacon.position[0] - focus.x, beacon.position[2] - focus.z) > 40
+      beacon &&
+      focus.x >= landmark.landmarkX[0] &&
+      focus.x <= landmark.landmarkX[1] &&
+      Math.hypot(beacon.position[0] - focus.x, beacon.position[2] - focus.z) > 40
         ? {
             position: new Vector3(beacon.position[0], beacon.position[1] + 1.5, beacon.position[2]),
             direction: new Vector3(

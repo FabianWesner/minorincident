@@ -3,7 +3,7 @@
   "note": "Production R6/R7 seam: ordinary forward/reverse running across x=3697; game camera, continuous terrain and no selected-tier LOD stand-ins.",
   "seed": 32,
   "ground": "district",
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "layout": {
     "district": "D-CURE",

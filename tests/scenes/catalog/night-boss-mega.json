@@ -3,7 +3,7 @@
   "note": "L10 Mega in the production L10 night lighting; real MegaPursuit approaches the courier and attacks.",
   "seed": 30,
   "ground": "asphalt",
-  "time": "L10-night",
+  "time": "night-run",
   "size": 50,
   "dof": false,
   "megaAlpha": {

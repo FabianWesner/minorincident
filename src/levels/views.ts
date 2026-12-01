@@ -1,7 +1,9 @@
 /**
  * Every level's views by id (src/levels/LN/views). Only the composition root (Game.ts) imports this; it hands the
- * registry to GameView, DistrictView (through GameView) and AudioService, and registers the packages' district art.
+ * registry to GameView, DistrictView (through GameView) and AudioService, and registers the packages' district art and
+ * (through ./audio) their audio.
  */
+import './audio';
 import type { LevelViewRegistry } from '../render/levelView';
 import { registerDistrictArt } from '../render/districtArt';
 import { nightExitArt } from './L7/views/accents';

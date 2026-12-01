@@ -398,7 +398,7 @@ export class Lighting {
   /** Blend the existing golden preset into the road fog without changing its night key. */
   cureRoadDust(amount: number): void {
     const t = Math.max(0, Math.min(1, amount)),
-      night = timeOfDay['L10-night'],
+      night = timeOfDay['night-run'],
       dust = timeOfDay.golden,
       warm = timeOfDay.L3;
     const nightLook = night.look!,

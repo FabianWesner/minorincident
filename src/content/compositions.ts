@@ -159,7 +159,7 @@ compositions['L1-M1'] = {
 compositions.L6 = {
   id: 'L6',
   tier: 0,
-  timeOfDay: 'L6-subway',
+  timeOfDay: 'subway',
   districts: [
     {
       id: 'D-SUBWAY',
@@ -185,15 +185,20 @@ compositions.L7 = {
 };
 
 /** Isolated greybox; mission registration belongs to the systems/encounter lanes. */
-compositions['D-CROSSING'] = { id: 'D-CROSSING', tier: 0, timeOfDay: 'L9-crossing', districts: [{ id: 'D-CROSSING', origin: [0, 0] }] };
+compositions['D-CROSSING'] = {
+  id: 'D-CROSSING',
+  tier: 0,
+  timeOfDay: 'moonlit-crossing',
+  districts: [{ id: 'D-CROSSING', origin: [0, 0] }],
+};
 
 /** E30 sanctuary uses the intact zoo and its powered night lights. */
-compositions.L8 = { id: 'L8', tier: 0, timeOfDay: 'L8-zoo', districts: [{ id: 'D-ZOO', origin: [0, 0] }] };
+compositions.L8 = { id: 'L8', tier: 0, timeOfDay: 'zoo-night', districts: [{ id: 'D-ZOO', origin: [0, 0] }] };
 /** The zoo's transport arrives before any crossing population is installed. */
 compositions.L9 = { ...compositions['D-CROSSING'], id: 'L9' };
 
 /** Same global crawl-end, now continuing into the streamed cure district. */
-compositions['D-CURE'] = { id: 'D-CURE', tier: 0, timeOfDay: 'L10-night', districts: [{ id: 'D-CURE', origin: [0, 0] }] };
+compositions['D-CURE'] = { id: 'D-CURE', tier: 0, timeOfDay: 'night-run', districts: [{ id: 'D-CURE', origin: [0, 0] }] };
 compositions.L10 = { ...compositions['D-CURE'], id: 'L10' };
 
 /** Lighting preset of a single-district sandbox composition (`D-*`) by world tier W0..W6. */

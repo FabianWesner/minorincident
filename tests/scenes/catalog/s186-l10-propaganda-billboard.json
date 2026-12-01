@@ -3,7 +3,7 @@
   "note": "L10 dispersal set-piece dressing: propaganda-billboard; inspect at zoom 1 for approach readability, ground contact and clear combat lane.",
   "seed": 32,
   "ground": "district",
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "layout": {
     "district": "D-CURE",

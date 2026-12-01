@@ -3,7 +3,7 @@
  "note": "E31-AC16 dry-night navigation while driving: the healthy APC drives 90 m along the L9 asphalt road (the lift follows the camera focus, not the hidden courier). Route band vs verge >= 3:1 (median over the visible route). Look for a pale road band ahead of the headlights, dark verges, night still dark.",
  "seed": 31,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

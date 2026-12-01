@@ -3,7 +3,7 @@
  "note": "look-l10-l8-2 (QA batch 20: \"The night fields are mostly empty dark green apart from the courier's lamp\"): R1 crash outskirts: the abandoned field camp (tent, campfire, chairs) and burning wrecks that left the road, furrowed field strips from 6.6 m. Look for: ground that reads as a place, warm pools off the route verge, nothing floating or sunk, no clipping, no flicker.",
  "seed": 32,
  "ground": "district",
- "time": "L10-night",
+ "time": "night-run",
  "dof": false,
  "layout": {
   "district": "D-CURE",

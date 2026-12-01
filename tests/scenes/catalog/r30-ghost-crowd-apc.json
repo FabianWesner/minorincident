@@ -3,7 +3,7 @@
  "note": "r30-ghosts: 42 infected ring the driven APC at night; they must draw opaque.",
  "seed": 33,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

@@ -3,7 +3,7 @@
  "note": "world-fill (PO #34): L8 drive-out = the L9 start: the APC sets off east from the zoo road; verge belts, hedges, fences, bushes either side. Look for roadside mass in every frame within ~4-12 m of the road edge (no flat dark plane), nothing on the lane, no floating or sunk props, no clipping, no flicker.",
  "seed": 31,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

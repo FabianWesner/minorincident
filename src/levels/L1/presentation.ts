@@ -5,7 +5,9 @@ import { l1v2 } from './data';
 
 export const levelOnePresentation: LevelPresentation = {
   view: {
-    runtimeFrontageEdits: true,
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: { start: 'the neighborhood', accident: 'the crash site', bat: 'the baseball bat' },
+    runtimeFrontageEdits: 'l1-',
     guidedOnboarding: true,
     meleePrototypes: true,
     adultEscortOnDemand: true,

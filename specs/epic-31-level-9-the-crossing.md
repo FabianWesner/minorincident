@@ -80,7 +80,7 @@ E18 budgets at worst populated crossing: **600/300 draws, 1.5M/500k triangles, 2
 
 ### 5.6 Lighting/weather preset, music/sound and ending
 
-**`L9-crossing`** orchestrator default: late-night cool moonlight continuing the same journey, dry ground, light wind/dust, no forced dawn or rain. Long sight lines come from open terrain/coarse horizon; preserve E25 player/infected readability. Reuse E28 dry/wind preset, road/gravel surface sounds, E16 engine stages/contact/crash cues; licensed low-travel music with pressure layers near threats, engine shuts down only at the crash. Damage-stage/crash cues are captioned and emitted once per corresponding sim event, voice caps 32/16.
+**`moonlit-crossing`** orchestrator default: late-night cool moonlight continuing the same journey, dry ground, light wind/dust, no forced dawn or rain. Long sight lines come from open terrain/coarse horizon; preserve E25 player/infected readability. Reuse E28 dry/wind preset, road/gravel surface sounds, E16 engine stages/contact/crash cues; licensed low-travel music with pressure layers near threats, engine shuts down only at the crash. Damage-stage/crash cues are captioned and emitted once per corresponding sim event, voice caps 32/16.
 
 Outskirts trigger leads to the mandatory crash and E32 handover (§5.4), never a temporary continuation notice. No credits at L9. Reuse the existing music director for travel/pressure → impact sting → vulnerable L10 opening; audio voices remain 32/16 high/low with captions and focus/pause behavior.
 

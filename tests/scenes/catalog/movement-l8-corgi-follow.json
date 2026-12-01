@@ -17,7 +17,7 @@
     "trianglesMax": 500000
   },
   "note": "Zoo on-foot corgi walk, run and turn. Campaign spawn/checkpoint/APC identity is asserted by zoo-companion.test.ts; scene uses the same Companion AI and zoo ground.",
-  "time": "L8-zoo",
+  "time": "zoo-night",
   "layout": {
     "district": "D-ZOO",
     "bbox": [

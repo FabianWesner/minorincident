@@ -31,7 +31,7 @@ The `light-lab` scenario reproduces exactly this at night, and it is the first a
 | L3 | late afternoon (preset `L3`) | lower, warmer, harsher sun through smoke haze | burning cars and houses, police light bars, muzzle flashes | **longer, warm** | broken shop glass, wrecked bus windows |
 | L4 | clean late afternoon, false safety (preset `L4`) | clear, saturated warm-neutral sun, little haze | lit shop interiors, army floodlights; then muzzle flashes, tracers, HMG and tank flashes, the fuel-truck fireball | long, crisp, then broken up by smoke columns | car paint, intact shop windows (shattering during the battle) |
 | L5 | sunset (preset `L5`, gloom ramp) | deep red/orange sun on the horizon, fading over the level | fires still burning in the ruins, the metro lookout's flashlight; street lamps dead (power out) | very long, red; fire flicker | puddles from burst mains, broken glass |
-| L6 | underground → night (presets `L6-subway`, then `L6`) | none underground; cool moonlight at the exit | fluorescent strips (`metro-main`), warm camp lights; after the breach red emergency lights and the **weapon flashlight**; fires on the skyline at the exit | flashlight and emergency-light shadows | wet tunnel floor, tiled walls |
+| L6 | underground → night (presets `subway`, then `L6`) | none underground; cool moonlight at the exit | fluorescent strips (`metro-main`), warm camp lights; after the breach red emergency lights and the **weapon flashlight**; fires on the skyline at the exit | flashlight and emergency-light shadows | wet tunnel floor, tiled walls |
 
 > Rows L2–L6 rewritten for the PO's Level 2–6 redesign (2026-10-07, `po-levels-2-6-2026-10-07.md`): midday → late afternoon → false safety → sunset devastation → underground shelter → night.
 

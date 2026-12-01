@@ -36,6 +36,7 @@ import { buildDistrict, DistrictParts, freezeBatch, type DressingEntry, type Lod
 import { poseZooExitGate } from './district/zooExitGate';
 import { DistrictOcclusion } from './district/DistrictOcclusion';
 import type { DistrictOverview, LevelViews } from './levelView';
+import { districtArts } from './districtArt';
 
 // Repeated fence panels dominated V1 (109k faces in each view/shadow pass).
 // Preserve the adjacent panels; farther boards need their silhouette, not fine bevels.
@@ -93,7 +94,7 @@ export class DistrictView extends Group {
   private readonly lodBatches = this.parts.lodBatches;
   private readonly destructionView = new DestructionView();
   private readonly destructionActive = new Map<string, boolean>();
-  private barnRoofVisible = true;
+  private shelterRoofVisible = true;
   private overviewView?: DistrictOverview;
   private readonly destructionSources = new Map<string, Group>();
   private readonly pending = new Map<LodBatch, Promise<void>>();
@@ -463,7 +464,7 @@ export class DistrictView extends Group {
     if (this.parts.stepEdges) this.parts.stepEdges.visible = !this.overview;
     if (this.parts.cureDecals) this.parts.cureDecals.visible = !this.overview;
     for (const grass of this.grass) grass.visible = !this.overview;
-    this.parts.cureDecals?.update(view.cameraTarget, this.low, !this.barnRoofVisible);
+    this.parts.cureDecals?.update(view.cameraTarget, this.low, !this.shelterRoofVisible);
     this.lodPrefetchMetres = Math.hypot(velocity.x, velocity.z) * terrainPrefetchSeconds;
     if (this.parts.terrain) {
       this.parts.terrain.visible = !this.overview;
@@ -766,8 +767,8 @@ export class DistrictView extends Group {
   }
   syncDestruction(destruction: Destruction): void {
     for (const o of destruction.objects) {
-      if (o.placement.id === 'l10-find-farm-barn')
-        this.barnRoofVisible = !o.state.collapsed && o.parts.some((p, i) => p.role === 'roof' && o.state.hp[i] > 0);
+      if (districtArts().some(([, art]) => art.decalShelter === o.placement.id))
+        this.shelterRoofVisible = !o.state.collapsed && o.parts.some((p, i) => p.role === 'roof' && o.state.hp[i] > 0);
       if ((o.protected && !this.destructionActive.get(o.id)) || this.destructionActive.get(o.id) === o.state.revision > 0) continue;
       const entry = this.lodBatches.find(e => e.refs.some(r => r.userData.placementId === o.id));
       const ref = entry?.refs.find(r => r.userData.placementId === o.id);

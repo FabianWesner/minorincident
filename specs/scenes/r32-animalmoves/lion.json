@@ -1,10 +1,10 @@
 {
  "name": "r32-lion",
- "note": "r32-animalmoves lion: walk-in 40, specials lion.pounce@150, lion.pounce@330, lion.roar@520, MG burst 640. Night L8-zoo light.",
+ "note": "r32-animalmoves lion: walk-in 40, specials lion.pounce@150, lion.pounce@330, lion.roar@520, MG burst 640. Night zoo-night light.",
  "seed": 3,
  "ground": "grass",
  "size": 50,
- "time": "L8-zoo",
+ "time": "zoo-night",
  "dof": false,
  "actors": [
   {

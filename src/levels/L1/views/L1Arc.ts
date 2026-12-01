@@ -9,6 +9,7 @@ const sound = l1v2.sound;
  * count; the AudioService maps its output onto buses and loops. No Web Audio here, so it is unit-testable. */
 export class L1ArcDirector implements SoundArc {
   phase: ArcFrame['phase'] = 'calm';
+  readonly beds = { calm: 'l1.calm.chatter', chaos: 'l1.chaos.panic', interior: 'l1.interior.hush' } as const;
   private blastAt: number | null = null;
   private screamsAt: number | null = null;
   chaos = 0;
@@ -43,7 +44,7 @@ export class L1ArcDirector implements SoundArc {
     } else if (type === 'l1.blast') {
       this.blastAt = time;
       if (this.phase === 'calm') this.phase = 'accident';
-      at(0, { cue: 'l1.blast', lowpass: 1800 });
+      at(0, { cue: 'l1.blast', lowpass: 1800, haptic: 'explosion' });
       at(0.12, { cue: 'l1.glass.rattle' });
       at(0.4, { cue: 'l1.crash', range: [8, 20] });
       at(0.9, { cue: 'l1.glass.rattle', gain: 0.6 });

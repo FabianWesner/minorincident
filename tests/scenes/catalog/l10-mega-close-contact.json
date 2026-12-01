@@ -4,7 +4,7 @@
   "seed": 10,
   "ground": "asphalt",
   "size": 50,
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "megaAlpha": { "id": "mega", "at": [-9, 0] },
   "actors": [{ "id": "courier", "kind": "courier", "at": [0, 0], "yaw": 210, "god": true, "state": "idle" }],

@@ -22,7 +22,7 @@
     ],
     "yaw": 0
   },
-  "time": "L10-night",
+  "time": "night-run",
   "frames": 360,
   "expect": {
     "consoleErrors": 0,

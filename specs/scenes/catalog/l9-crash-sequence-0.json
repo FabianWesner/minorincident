@@ -3,7 +3,7 @@
   "note": "L9-S6 real mission crash: input takeover, fall into the gully, E27 explosion, wreck swap, protected crawl on the authored clear corridor and immediate level completion. Healthy and zero durability must produce the same sequence.",
   "seed": 31,
   "ground": "district",
-  "time": "L9-crossing",
+  "time": "moonlit-crossing",
   "dof": false,
   "layout": {
     "district": "D-CROSSING",

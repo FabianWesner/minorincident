@@ -2,7 +2,7 @@
   "name": "atmosphere-l10",
   "note": "Atmosphere profile L10: game follow camera; review courier red/teal, corgi, infected eyes, ground and lamp edge visibility on both tiers/backends at every player zoom. No timing claim from shared-host samples.",
   "seed": 25,
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "ground": "asphalt",
   "size": 42,

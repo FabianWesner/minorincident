@@ -51,6 +51,7 @@ offline renders. `tools/audio/measure.ts` independently measures these WAVs with
 FFT/autocorrelation/Schroeder decay and FFmpeg EBU R128 with true-peak analysis.
 The traversal bot covers every currently authored L1 objective; the E19 campaign
 mission-completion bot remains a separate contract.
+
 # Recorded score and Foley
 
 The adaptive score streams stereo recordings via `StreamedMusic` into the existing
@@ -91,11 +92,20 @@ Per-file grants, authors and provenance are in `assets/audio/LICENSES.md` and
 `assets/audio/imports.json`; research and rejected sources are documented in
 `epics-pipeline/audio-research.md`.
 
+## Level audio (`levelAudio.ts`)
+
+Shared audio never names a level. Each level package adds its part in `src/levels/LN/views/audio.ts` (`LevelAudio`): the
+cues of its own sprite banks (`registerCues`), the cue of each of its story events (`registerEventCues`; the shared table
+`eventCues` covers only the shared events) and its reactions to its own events and dialogue lines. `src/levels/audio.ts`
+installs every package (imported by `src/levels/views.ts` and `tools/audio/build.ts`); `AudioEventMapper` asks every
+installed package before its shared branches. Per-level score choices (pursuit heartbeat, scare stingers) are
+`AudioViewConfig` members of the level's presentation; a level's sound arc names its own bed loops (`SoundArc.beds`).
+
 ## L1 v2 sound arc (lane H)
 
-`L1Arc.ts` (`L1ArcDirector`) is pure logic on audio time: calm state until the `l1.flicker`/`l1.blast` events, accident cues
+`L1Arc.ts` (`src/levels/L1/views`, `L1ArcDirector`) is pure logic on audio time: calm state until the `l1.flicker`/`l1.blast` events, accident cues
 (buzz, muffled blast, glass rattle, ~1.2 s ringing + the tinnitus low-pass, bell, screams), a chaos state whose intensity follows the live infected count (cap `l1v2.sound.chaosMaxInfected`).
-`AudioService` feeds it the `l1.*` events and applies the frame. Cues live in sprite `l1arc` (recordings plus residual MIT system effects, ledger
+The L1 audio part feeds it the `l1.*` events and `AudioService` applies the frame. Cues live in sprite `l1arc` (registered by `src/levels/L1/views/audio.ts`) (recordings plus residual MIT system effects, ledger
 in `public/assets/audio/LICENSES.md`). The fire-station interior is any `interior-*` acoustic zone during chaos (muffles the
 ambience bus; the old hush/chatter/panic beds remain silent); `level.completed` plays `l1.outro.sting`.
 

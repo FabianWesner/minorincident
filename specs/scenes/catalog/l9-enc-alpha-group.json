@@ -3,7 +3,7 @@
  "note": "L9-E1: group with an Alpha rammed by a healthy APC. Look for: the Alpha stands out, hull contact does not stop the APC.",
  "seed": 31,
  "ground": "district",
- "time": "L9-crossing",
+ "time": "moonlit-crossing",
  "dof": false,
  "layout": {
   "district": "D-CROSSING",

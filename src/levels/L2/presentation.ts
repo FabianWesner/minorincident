@@ -31,6 +31,14 @@ export const levelTwoPresentation: LevelPresentation = {
   caption: (_world, id, text) =>
     id === 'L2.captain' ? `Captain: ${text}` : ['L2.call', 'L2.dispatch', 'L2.radio'].includes(id) ? `Radio: ${text}` : undefined,
   view: {
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: {
+      start: 'the rescue route',
+      axe: 'the fire axe',
+      doors: 'the bus doors',
+      escape: 'the escape route',
+      cluster: 'the survivors',
+    },
     decayReferences: true,
     walkToStoryVehicle: true,
     onboardingLessons: [5, 7],

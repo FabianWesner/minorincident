@@ -11,6 +11,16 @@ const clock = (ticks: number) => {
 
 export const levelFourPresentation: LevelPresentation = {
   view: {
+    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+    checkpointNames: {
+      start: 'the convoy',
+      arrival: 'the military camp',
+      turn: 'the plaza',
+      'line-1': 'the first defense line',
+      nests: 'the gun nests',
+      armor: 'the armored vehicles',
+      'line-break': 'the cellar entrance',
+    },
     decayReferences: true,
     flatCorpsePiles: true,
     staticNpcMatrices: true,

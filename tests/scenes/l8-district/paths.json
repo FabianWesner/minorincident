@@ -3,7 +3,7 @@
   "note": "Game camera sheet of five enclosures, clean public paths, staff/service yard and strong masonry perimeter. Review clipping, grounded props and moving courier facing/visibility; no specials in this district-only fixture.",
   "seed": 30,
   "ground": "district",
-  "time": "L8-zoo",
+  "time": "zoo-night",
   "dof": false,
   "layout": {
     "district": "D-ZOO",

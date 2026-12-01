@@ -2042,7 +2042,7 @@ test('materials: palette program keys match Three through weather and node chang
     expect(second.fade.value).toBe(1);
     // Q-227/Q-228: L10 lamps keep the same light list and shadow filters through promotion.
     // r27-l9apc: so does L9, where the APC headlight dying at the durability floor rebuilt ~110 programs (5.4 s frame).
-    for (const preset of ['L9-crossing', 'L10-night'] as const) {
+    for (const preset of ['moonlit-crossing', 'night-run'] as const) {
       lighting.set(preset);
       const filters = [lighting.sun.shadow, lighting.spot.shadow].map(
         shadow => (shadow as typeof shadow & { filterNode: unknown }).filterNode,
@@ -2147,7 +2147,7 @@ test('materials: palette program keys match Three through weather and node chang
     expect(lighting.getState().promotionChanges).toBe(changes + 1);
     // Subway headlamps keep their forward target; the low underground tier
     // still has no spot shadow, while outdoor L6 practicals retain theirs.
-    lighting.set('L6-subway');
+    lighting.set('subway');
     lighting.setQuality('low');
     const headlamp = { ...moving, id: 'headlamp', x: focus.x, z: focus.z, y: 1, aimX: 6 };
     lighting.setHeroLight(headlamp, focus, 0);

@@ -3,7 +3,7 @@
   "note": "Production farmhouse defense and checkpoint approach. Review both tiers/zooms: readable crowd, low dog and Screamer silhouettes, and the open mown route through the crops.",
   "seed": 32,
   "ground": "district",
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "layout": {
     "district": "D-CURE",

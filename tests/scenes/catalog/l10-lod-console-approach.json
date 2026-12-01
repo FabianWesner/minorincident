@@ -3,7 +3,7 @@
   "note": "Production R7 console approach and retreat across its LOD1/LOD0 boundary, keeping the console and platform in the game camera. Every drawn selected tier must be resident; the longer charge-radius walk remains in qa-l10-charge-radius.",
   "seed": 32,
   "ground": "district",
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "layout": {
     "district": "D-CURE",

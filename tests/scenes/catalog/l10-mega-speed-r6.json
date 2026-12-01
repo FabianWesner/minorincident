@@ -3,7 +3,7 @@
   "note": "Same Mega crosses the open eastern verge from the existing northern R6 rubble breach at cruise, then resumes detailed steering before reaching the courier. Production route; game camera, distance ring, both quality tiers.",
   "seed": 32,
   "ground": "district",
-  "time": "L10-night",
+  "time": "night-run",
   "dof": false,
   "layout": { "district": "D-CURE", "bbox": [[3277, -135], [3747, 145]] },
   "actors": [{ "id": "courier", "kind": "courier", "at": [3697, -25], "yaw": 210 }],

@@ -2,6 +2,10 @@ import type { NoiseKind } from './noise';
 import { infectedDefinitions } from './infected';
 import { catalog, balanceActions, mountedActions, action } from './actions/catalog';
 import type { GameEvent } from '../sim/world/types';
+import type { LevelEventMap } from '../sim/missions/events';
+
+/** Events every world can raise (the levels' own story events get their cues from their packages). */
+type SharedEventType = Exclude<GameEvent['type'], LevelEventMap[keyof LevelEventMap]['type']>;
 import type { Surface, PropMaterial } from './audioEvents';
 export const audioBuses = [
   'music',
@@ -408,24 +412,6 @@ for (const [level, bpm] of Object.entries(musicLevels))
       rateSpread: 0,
       antiSpam: 0,
     });
-// Caption copied from docs/design/story-script.md, L10 chapter 1.
-for (let i = 0; i < 5; i++)
-  cue(`l10.scare.${i}`, 'telegraph', 'noise', 0.8, 100 + i * 110, {
-    category: 'music-L10-fx',
-    gain: 0.6,
-    rateSpread: 0,
-    antiSpam: 1,
-    initial: false,
-    caption: 'Things move in the rows.',
-  });
-cue('l10.heartbeat', 'music', 'tone', 2, 56, {
-  category: 'music-L10-fx',
-  gain: 0.25,
-  rateSpread: 0,
-  antiSpam: 0,
-  initial: false,
-  loop: true,
-});
 for (const id of ['objective', 'weapon', 'elite', 'low-hp', 'twist', 'complete', 'dawn'])
   cue(`stinger.${id}`, 'music', 'music', id === 'dawn' ? 4 : 1, 200, { gain: 0.5, rateSpread: 0, antiSpam: 0 });
 for (const kind of ['jukebox', 'ice-cream', 'car-radio', 'school-bell', 'pa', 'megaphone']) {
@@ -483,30 +469,8 @@ for (const original of Object.values(audioCues)) {
 // Prepare the small dedicated bank up front so the first vehicle contact is audible.
 cue('vehicle.zombie-hit', 'impacts', 'noise', 0.5, 110, { category: 'vehicle-squash', initial: true, gain: 0.8, antiSpam: 0.09 });
 cue('vehicle.zombie-runover', 'impacts', 'noise', 0.65, 75, { category: 'vehicle-squash', initial: true, gain: 0.9, antiSpam: 0.09 });
-/** L1 v2 sound arc (lane H): calm layer, accident beats, chaos layer, fire-station interior. One sprite category. */
-const arc = { category: 'l1arc', rateSpread: 0.04 } as const;
-cue('l1.calm.chatter', 'ambience', 'chatter', 8, 260, { ...arc, loop: true, gain: 0.22, antiSpam: 0 });
-cue('l1.calm.talk', 'ambience', 'vocal', 0.9, 170, { ...arc, gain: 0.2, antiSpam: 2 });
-cue('l1.calm.traffic', 'ambience', 'noise', 1.2, 120, { ...arc, gain: 0.18, antiSpam: 3 });
-cue('l1.calm.bike-tick', 'ambience', 'step', 0.25, 2400, { ...arc, gain: 0.14, antiSpam: 1 });
-cue('l1.calm.birds', 'ambience', 'vocal', 0.5, 2600, { ...arc, gain: 0.1, antiSpam: 2 });
-cue('l1.flicker.buzz', 'impacts', 'buzz', 1.5, 100, { ...arc, gain: 0.45, antiSpam: 0.5 });
-cue('l1.blast', 'impacts', 'shot', 0.9, 70, { ...arc, gain: 0.8, antiSpam: 1, rateSpread: 0, caption: 'Muffled blast' });
-cue('l1.glass.rattle', 'props', 'noise', 1, 4000, { ...arc, gain: 0.4, antiSpam: 0.5, caption: 'Glass rattling' });
-cue('l1.ringing', 'impacts', 'tone', 1.2, 3800, { ...arc, gain: 0.08, antiSpam: 1, rateSpread: 0 });
-cue('l1.scream', 'barks', 'vocal', 1.1, 520, { ...arc, gain: 0.5, antiSpam: 0.2, caption: 'Screams' });
-cue('l1.crash', 'impacts', 'shot', 0.5, 200, { ...arc, gain: 0.55, antiSpam: 0.3 });
-cue('l1.bell', 'props', 'tone', 1.5, 880, { ...arc, gain: 0.3, antiSpam: 2, rateSpread: 0, caption: 'Facility alarm bell' });
-cue('l1.chaos.panic', 'ambience', 'chatter', 2, 330, { ...arc, loop: true, gain: 0.3, antiSpam: 0 });
-cue('l1.chaos.infected', 'barks', 'vocal', 0.7, 120, { ...arc, gain: 0.35, antiSpam: 0.3, caption: 'Infected snarling' });
-cue('l1.chaos.run', 'impacts', 'step', 0.3, 160, { ...arc, gain: 0.3, antiSpam: 0.15 });
-cue('l1.chaos.car-alarm', 'vehicles', 'tone', 0.8, 900, { ...arc, gain: 0.3, antiSpam: 1, caption: 'Car alarm' });
-cue('l1.chaos.fall', 'props', 'shot', 0.5, 150, { ...arc, gain: 0.4, antiSpam: 0.5 });
-cue('l1.chaos.distant', 'ambience', 'vocal', 1, 420, { ...arc, gain: 0.25, antiSpam: 1, caption: 'Distant panic' });
-cue('l1.interior.hush', 'ambience', 'bed', 2, 70, { ...arc, loop: true, gain: 0.25, antiSpam: 0 });
-cue('l1.outro.sting', 'music', 'music', 2.5, 196, { ...arc, gain: 0.5, antiSpam: 0, rateSpread: 0 });
 /** Explicit coverage includes silent control events; these still resolve to a decodable cue. */
-export const eventCues = {
+const sharedEventCues = {
   'mega.cue': 'telegraph.brute',
   'mega.move-impact': 'telegraph.gorilla', // AudioService applies the processed recipe by cue kind.
   'power.on': 'lamp.power-on',
@@ -527,7 +491,6 @@ export const eventCues = {
   'civilian.saved': 'stinger.objective',
   'civilian.finished': 'ui.tick',
   'civilian.turned': 'civilian.transform',
-  'l7.follower-alarm': 'civilian.hey',
   'corgi.bark': 'corgi.warning',
   'corgi.warn': 'corgi.warning',
   'corgi.fetched': 'ui.pickup',
@@ -634,72 +597,30 @@ export const eventCues = {
   'outbreak.distraction': 'ui.tick',
   'outbreak.civilian-escaped': 'ui.tick',
   'outbreak.infection': 'ui.tick',
-  // E20 set piece: station bell, departure siren, doors forced open, checkpoint gate; allied strikes.
-  'l2.alarm': 'l1.bell',
-  'l2.truckDeparted': 'vehicle.siren',
-  'l2.truckArrived': 'ui.tick',
-  'l2.crewExit': 'ui.tick',
-  'l2.firefightersAtDoors': 'ui.tick',
-  'l2.doorsOpen': 'door.gate',
-  'l2.radio': 'ui.tick',
-  'l2.gateClosed': 'door.gate',
-  'l2.cue': 'ui.tick',
   'ally.attack': 'action.weapon.fists',
   'ally.callout': 'bark.male.effort',
-  'l3.handgun': 'ui.tick',
-  'l3.attack': 'vehicle.siren',
-  'l3.wave': 'ui.tick',
-  'l3.fallback': 'ui.tick',
-  'l3.squad-lost': 'ui.tick',
-  'l3.segment': 'ui.tick',
-  'l3.gunfire': 'ui.tick',
-  'l3.crossed': 'stinger.objective',
-  'l3.surge': 'ui.tick',
-  'l4.convoyStarted': 'ui.tick',
-  'l4.convoyArrived': 'door.gate',
-  'l4.gun': 'ui.tick',
-  'l4.war': 'vehicle.siren',
-  'l4.heliWithdrawn': 'ui.tick',
-  'l4.descended': 'door.gate',
-  'l4.doorBarred': 'door.gate',
-  'l4.battle': 'ui.tick',
-  'l4.firstTurn': 'ui.tick',
-  'l4.lineBreaks': 'ui.tick',
-  'l4.beat': 'civilian.scream',
-  'l4.wave': 'ui.tick',
-  'l4.tankFire': 'ui.tick',
-  'l4.heliPass': 'ui.tick',
   'hmg.burst': 'ui.tick',
   'mounted-gun.mounted': 'ui.tick',
   'mounted-gun.dismounted': 'ui.tick',
-  // E23: the silent city. The sign-of-life cue is positional (AudioService picks the cue by survivor); beats are silent but the shutter.
-  'l5.emerged': 'ui.tick',
-  'l5.searching': 'ui.tick',
-  'l5.accounted': 'ui.tick',
-  'l5.shutter': 'door.gate',
-  'l5.sheltered': 'ui.tick',
-  'l5.cue': 'ui.tick',
-  'l5.found': 'ui.pickup',
-  'l5.lost': 'ui.tick',
   'survivor.wait': 'ui.tick',
-  'l1.flicker': 'l1.flicker.buzz',
-  'l1.blast': 'l1.blast',
-  'l1.ringing': 'l1.ringing',
-  'l1.smoke': 'l1.bell',
-  'l1.screams': 'l1.scream',
-  'l1.infectedExit': 'l1.chaos.infected',
-  'l6.breach1': 'civilian.scream',
-  'l6.breach2': 'civilian.scream',
-  'l6.abandon': 'civilian.hey',
-  'l6.exit': 'ui.tick',
-  'l6.straggler': 'civilian.hey',
-  'l6.hatch-broken': 'door.gate',
-  'l6.collected': 'ui.tick',
-  'l6.rejoined': 'ui.tick',
-  'l6.gate-closed': 'door.wood',
-  'l6.bang': 'door.wood',
-} satisfies Record<GameEvent['type'], string>;
+} satisfies Record<SharedEventType, string>;
+/** Event type -> cue. The shared events above; each level package adds the cues of its own events (`registerEventCues`). */
+export const eventCues: Record<string, string> = { ...sharedEventCues };
+export function registerEventCues(cues: Readonly<Record<string, string>>): void {
+  Object.assign(eventCues, cues);
+}
 export const audioCategories = [...offsets.keys()];
+/** A cue as `registerCues` takes it: id, bus, shape, duration, frequency, options (the shared `cue` parameters). */
+export type CueSpec = Parameters<typeof cue>;
+/** A level package's own sprite banks (src/levels/LN/views/audio.ts); a cue already registered is kept. */
+export function registerCues(cues: readonly CueSpec[]): void {
+  for (const spec of cues) {
+    if (audioCues[spec[0]]) continue;
+    const category = spec[5]?.category ?? spec[1];
+    if (!offsets.has(category)) audioCategories.push(category);
+    cue(...spec);
+  }
+}
 export function audioFile(category: string, format: 'webm' | 'm4a'): string {
   return `/assets/audio/${category}.${format}`;
 }
