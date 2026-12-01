@@ -2,7 +2,9 @@
 
 `src/levels` holds only the level packages (`L1` … `L10`) and their registries: `registry.ts` (every package by id),
 `install.ts` (registers them with the mission engine; imported by the composition roots) and `views.ts` (every package's
-views and district art; imported by Game.ts). Shared infrastructure lives elsewhere: district content in
+views and district art; imported by Game.ts) and `audio.ts` (every package's audio part; imported by views.ts and the audio
+build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); what two levels share
+lives in shared code or is asked of every package through a hook (e.g. `heldByLaterSetPiece` in src/sim/district/continuity.ts). Shared infrastructure lives elsewhere: district content in
 `src/content/districts` and `src/content/compositions.ts`, district mechanics (loader, continuity, lawn fire, barrier joints,
 ground cover, placement clearance, destructible stock) in `src/sim/district`, the campaign graph helper in
 `src/sim/missions/campaignMission.ts`. Campaign-wide data several levels share lives in `src/data`.
@@ -18,7 +20,10 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 | The story input lock and the population policy (level cap, strict, downedExcluded) as functions of level state | `index.ts` (`LNController.worldFlags`) | `LevelWorldFlags` (`src/sim/missions/worldFlags.ts`), applied by Mission after begin/restore/resume and by the level where its state changes them; slot reservations go through `world.infected.population` (`PopulationBudget`) |
 | Campaign policy (rack size, unlocks, preset, carry-in, reserved ids, save normalization, what a completion records, rack hand-over, the level's own save records and validation, resume codec and live resume record) | `index.ts` (`campaign`, `preset.ts`) | `LevelCampaign` (src/sim/progression never imports a level) |
 | What a shared view may ask (captions, camera, markers, view switches) | `presentation.ts` | `LevelPresentation` (`src/sim/missions/levelPresentation.ts`) |
-| Level render pieces, night accents, aprons, decals | `views/` | `LevelViews` (`src/render/levelView.ts`), `DistrictArt` (`src/render/districtArt.ts`) |
+| Level render pieces, night accents, aprons, decals, searchlights, decal shelters | `views/` | `LevelViews` (`src/render/levelView.ts`), `DistrictArt` (`src/render/districtArt.ts`) |
+| Its own sound banks, the cue of each of its events, reactions to its events and lines | `views/audio.ts` | `LevelAudio` (`src/audio/levelAudio.ts`), installed by `src/levels/audio.ts` |
+| Subtitle lines (`'LN.name'`) | `dialogue.ts` | `LevelPackage.dialogue`, copied into `src/data/dialogue.ts` by `registerLevels` |
+| Retry checkpoint names | `presentation.ts` (`view.checkpointNames`) | `LevelViewConfig` |
 
 Shared code finds a level only through the world's one binding, `world.level` (`SimWorld`; it follows `world.scenario`,
 and a sandbox world takes the package of the level mission loaded into it). While the world assembles, `DistrictWorld.level`

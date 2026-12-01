@@ -90,8 +90,8 @@ export default tseslint.config(
   },
   {
     files: ['src/sim/**/*.ts', 'src/physics/**/*.ts', 'src/core/**/*.ts', 'src/levels/**/*.ts'],
-    // Level views (src/levels/LN/views, the src/levels/views.ts registry) are browser code: they draw the level.
-    ignores: ['src/core/Ticker.ts', 'src/levels/*/views/**', 'src/levels/views.ts'],
+    // Level views (src/levels/LN/views, the src/levels/views.ts and audio.ts registries) are browser code: they draw and voice the level.
+    ignores: ['src/core/Ticker.ts', 'src/levels/*/views/**', 'src/levels/views.ts', 'src/levels/audio.ts'],
     rules: {
       'no-restricted-globals': [
         'error',
@@ -132,7 +132,15 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
   },
   {
-    files: ['src/sim/**/*.ts', 'src/core/**/*.ts', 'src/physics/**/*.ts', 'src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
+    files: [
+      'src/sim/**/*.ts',
+      'src/core/**/*.ts',
+      'src/physics/**/*.ts',
+      'src/render/**/*.ts',
+      'src/ui/**/*.ts',
+      'src/audio/**/*.ts',
+      'src/data/**/*.ts',
+    ],
     ignores: ['src/sim/missions/level.ts'],
     plugins: { level: levelIds },
     rules: { 'level/no-level-id-literal': 'warn' },
