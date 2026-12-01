@@ -14,7 +14,7 @@ import { AimAssist } from './AimAssist';
 import { Status } from './Status';
 import { actionTicks } from '../../data/actions/schema';
 import { actionExplosions, blastDamage, explosionDef } from '../../data/explosions';
-import { action } from '../../data/actions/catalog';
+import { action, actionTraits } from '../../data/actions/catalog';
 import { infectedTraits } from '../../data/infected';
 import type { InputFrame } from '../../input/InputFrame';
 import type { EntitySnapshot } from '../world/types';
@@ -147,8 +147,8 @@ export class Combat {
       frame = { ...frame, left: { down: false, held: false, up: false }, right: { down: false, held: false, up: false } };
     }
     const hasLure =
-      this.world.progression?.campaign?.ownedActions.includes('ability.corgi-lure') ||
-      (['LEFT', 'RIGHT'] as const).some(side => loadout.state[side].rack.some(slot => slot.id === 'ability.corgi-lure'));
+      this.world.progression?.campaign?.ownedActions.some(id => actionTraits(id)?.companion) ||
+      (['LEFT', 'RIGHT'] as const).some(side => loadout.state[side].rack.some(slot => actionTraits(slot.id)?.companion));
     if (
       frame.corgiLure &&
       hasLure &&

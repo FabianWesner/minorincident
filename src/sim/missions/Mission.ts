@@ -8,6 +8,7 @@ import { activeInteractions } from './interaction';
 import { captureSeams, restoreSeams } from './checkpointSeams';
 import { respawnAtCheckpoint, runOutRule } from './Respawn';
 import { dialogue } from '../../data/dialogue';
+import { actionTraits } from '../../data/actions/catalog';
 import { levelPackage } from './levelRegistry';
 import type { LevelController } from './level';
 import { SimPhase } from '../../core/EventBus';
@@ -814,7 +815,8 @@ export class Mission {
       if (saved.corgiReady) saved.corgiReady += delta;
       Object.assign(this.world.combat.runner.loadout.state, saved);
       for (const side of [saved.LEFT, saved.RIGHT])
-        if (side.rack[side.index]?.id === 'ability.corgi-lure') side.index = side.rack.findIndex(slot => slot.id !== 'ability.corgi-lure');
+        if (actionTraits(side.rack[side.index]?.id ?? '')?.companion)
+          side.index = side.rack.findIndex(slot => !actionTraits(slot.id)?.companion);
       for (const side of [saved.LEFT, saved.RIGHT]) rebaseTicks(side, loadoutSideTicks, delta);
       this.world.combat.projectiles.length = 0;
       this.world.combat.effects.zones.length = 0;

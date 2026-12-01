@@ -56,7 +56,7 @@ export class Pickups {
         p.retain ||
         p.interactTicks ||
         action(p.actionId).category !== 'ranged' ||
-        p.actionId === 'weapon.rocket-launcher'
+        action(p.actionId).rocket
       )
         continue;
       if (

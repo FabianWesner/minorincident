@@ -47,7 +47,7 @@ export class Loadout {
       if (rack.length < 1 || rack.length > this.capacity) throw new RangeError(`Racks require 1–${this.capacity} actions`);
     const side = (rack: string[]): SideState => ({
       rack: rack.map(id => slot(id, this.definition)),
-      index: rack.findIndex(id => id !== 'ability.corgi-lure'),
+      index: rack.findIndex(id => !this.definition(id).companion),
       aim: { x: 1, z: 0 },
       aimPoint: null,
       swapUntil: 0,
@@ -57,7 +57,7 @@ export class Loadout {
   /** Presentation order leaves slot storage, checkpoint indices and cooldowns intact. */
   orderedEntries(side: Side): { side: Side; index: number; id: string }[] {
     return this.state[side].rack
-      .flatMap((slot, index) => (slot.id === 'ability.corgi-lure' ? [] : [{ side, index, id: slot.id }]))
+      .flatMap((slot, index) => (this.definition(slot.id).companion ? [] : [{ side, index, id: slot.id }]))
       .sort((a, b) => (weaponKey(a.id) ?? 99) - (weaponKey(b.id) ?? 99) || compareWeapons(a.id, b.id));
   }
   /** Ordered carried actions for mouse selection; kick is part of unarmed, not a slot. */
@@ -65,8 +65,9 @@ export class Loadout {
     const seen = new Set<string>();
     const entries = (['LEFT', 'RIGHT'] as const).flatMap(side =>
       this.state[side].rack.flatMap((slot, index) => {
-        if (slot.id === 'ability.corgi-lure') return [];
-        const id = slot.id === 'weapon.kick' ? 'weapon.fists' : slot.id;
+        const def = this.definition(slot.id);
+        if (def.companion) return [];
+        const id = def.kick ? 'weapon.fists' : slot.id;
         if (seen.has(id)) return [];
         seen.add(id);
         return [{ side, index, id }];
@@ -76,8 +77,8 @@ export class Loadout {
     // arsenal/checkpoint invariants at the unarmed crash start.
     if (!seen.has('weapon.fists') && !entries.some(entry => this.definition(entry.id).category === 'melee'))
       entries.push({ side: 'LEFT', index: -1, id: 'weapon.fists' });
-    else if (entries.some(entry => entry.id !== 'weapon.fists' && this.definition(entry.id).category === 'melee')) {
-      const fists = entries.findIndex(entry => entry.id === 'weapon.fists');
+    else if (entries.some(entry => !this.definition(entry.id).bareHands && this.definition(entry.id).category === 'melee')) {
+      const fists = entries.findIndex(entry => this.definition(entry.id).bareHands);
       if (fists >= 0) entries.splice(fists, 1);
     }
     return entries.sort(
@@ -271,7 +272,7 @@ export class Loadout {
       for (const slot of side.unarmed ? [...side.rack, side.unarmed] : side.rack) {
         const def = this.definition(slot.id);
         // Fuel refills continuously whenever the stream is idle, including while holstered.
-        if (slot.id === 'weapon.flamethrower' && tick - (slot.lastFuelUse ?? -Infinity) > actionTicks(1 / def.fireRate)) {
+        if (def.fuel && tick - (slot.lastFuelUse ?? -Infinity) > actionTicks(1 / def.fireRate)) {
           slot.magazine = Math.min(def.magazine, slot.magazine + def.magazine / actionTicks(def.reloadTime));
           slot.reloadUntil = 0;
         }
@@ -301,7 +302,7 @@ export class Loadout {
       );
     if (def.magazine) {
       slot.magazine = Math.max(0, slot.magazine - 1);
-      if (def.id === 'weapon.flamethrower') slot.lastFuelUse = tick;
+      if (def.fuel) slot.lastFuelUse = tick;
       else if (slot.magazine === 0) slot.reloadUntil = tick + actionTicks(def.reloadTime);
     }
     if (def.charges && !infiniteCharges) {
@@ -310,7 +311,7 @@ export class Loadout {
     }
     // PO 2026-11-20: a weapon that recovers by itself stays in hand — recharging throwables ("!" until a charge is back),
     // flamethrower fuel (refills when idle; "it flips back to the previous weapon. Super annoying") and reloading magazines.
-    const recovers = !!(def.charges && slot.nextCharge) || def.id === 'weapon.flamethrower' || slot.reloadUntil > 0;
+    const recovers = !!(def.charges && slot.nextCharge) || !!def.fuel || slot.reloadUntil > 0;
     if (!this.hasAmmo(slot) && this.state.selectedSide === side && !recovers) this.fallback(tick);
   }
 }

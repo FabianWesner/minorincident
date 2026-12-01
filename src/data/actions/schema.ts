@@ -61,6 +61,22 @@ export interface ActionDef {
   innate?: boolean;
   /** Hits pin infected for this many seconds (InfectedDef.nailPinS overrides). */
   pinS?: number;
+  /** The bare hands (fists): what an empty hand holds; never a carried melee weapon or a carry-over. */
+  bareHands?: boolean;
+  /** Calls the companion (corgi lure): its own key, never a selectable rack slot. */
+  companion?: boolean;
+  /** Burns fuel: refills whenever the stream is idle (never a magazine reload) and stays in hand while empty. */
+  fuel?: boolean;
+  /** Campaign: never needs a magazine or reload, on every level. */
+  bottomless?: boolean;
+  /** The one weapon a motorbike rider may hold and fire. */
+  motorbike?: boolean;
+  /** Rank when the saved selection is unavailable (ranged weapons always rank 0; default 3; lower wins). */
+  fallbackRank?: number;
+  /** Campaign: melee damage factor gained per owned perk upgrade (`upgrade.perk.*`). */
+  perkDamage?: number;
+  /** Campaign: owning `upgrade` gives its hits this status. */
+  upgradeStatus?: { upgrade: string; status: StatusDef };
   id: string;
   category: 'melee' | 'ranged' | 'throwable' | 'ability';
   sideAgnostic: true;

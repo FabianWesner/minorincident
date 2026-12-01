@@ -802,8 +802,8 @@ export class Hud {
     const entries = player.weapons ? (world.combat?.runner.loadout.activeEntries() ?? []) : [];
     const { displayEntries, holes } = weaponRackTiles(mission, entries, shown);
     const hasLure =
-      !!world.progression?.campaign?.ownedActions.includes('ability.corgi-lure') ||
-      (!!player.weapons && sides.some(side => player.weapons![side].rack.some(slot => slot.id === 'ability.corgi-lure')));
+      !!world.progression?.campaign?.ownedActions.some(id => actionTraits(id)?.companion) ||
+      (!!player.weapons && sides.some(side => player.weapons![side].rack.some(slot => actionTraits(slot.id)?.companion)));
     const signature =
       entries.map(entry => entry.id).join(',') +
       `|${holes.map(hole => hole.key).join(',')}|${displayEntries.map(entry => entry.id).join(',')}` +
@@ -978,7 +978,7 @@ export class Hud {
       attribute(item, 'data-selected', String(selectedId !== undefined && weaponKey(id) === weaponKey(selectedId) && !gun?.mounted));
       const entry = entries.find(entry => entry.id === id)!;
       const motorbike = !!player.riding && world.entities.get(player.riding)?.bicycle?.motorbike;
-      const dimmed = !!motorbike && id !== 'weapon.handgun';
+      const dimmed = !!motorbike && !actionTraits(id)?.motorbike;
       attribute(item, 'data-dimmed', String(dimmed));
       item.toggleAttribute('disabled', dimmed);
       const empty =

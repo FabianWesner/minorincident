@@ -1,5 +1,5 @@
 import { levelPackage } from '../missions/levelRegistry';
-import { action, catalog } from '../../data/actions/catalog';
+import { action, actionTraits, catalog } from '../../data/actions/catalog';
 import type { ActionDef } from '../../data/actions/schema';
 import { levelStartWeapons } from '../../data/levelStartWeapons';
 import type { SimWorld } from '../world/SimWorld';
@@ -12,7 +12,7 @@ function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
     defs: Record<string, ActionDef> = {};
   for (const original of Object.values(catalog)) {
     const d = structuredClone(original);
-    if (d.id === 'weapon.shotgun' || (save.unlockedLevel === 10 && d.category === 'ranged' && d.id !== 'weapon.flamethrower')) {
+    if (d.bottomless || (save.unlockedLevel === 10 && d.category === 'ranged' && !d.fuel)) {
       d.magazine = 0;
       d.reloadTime = 0;
       d.upgradeHooks = d.upgradeHooks.filter(h => h !== 'magazine' && h !== 'reloadTime');
@@ -29,9 +29,8 @@ function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
       if (d.effect) d.effect.radius *= 1 + m.radius;
     }
     d.knockback *= 1 + m.knockback;
-    if (d.id === 'weapon.bat') d.damage *= 1 + 0.15 * save.upgrades.filter(id => id.startsWith('upgrade.perk.')).length;
-    if (d.id === 'weapon.nail-bat' && save.upgrades.includes('upgrade.nail-bat-bleed'))
-      d.status = { kind: 'bleeding', duration: 3, maxStacks: 1, dps: 5, slow: 0 };
+    if (d.perkDamage) d.damage *= 1 + d.perkDamage * save.upgrades.filter(id => id.startsWith('upgrade.perk.')).length;
+    if (d.upgradeStatus && save.upgrades.includes(d.upgradeStatus.upgrade)) d.status = { ...d.upgradeStatus.status };
     defs[d.id] = d;
   }
   return defs;
@@ -66,7 +65,7 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
     world.combat.actionDefinitions = modifiedActions(save);
     world.combat.setLoadout(LEFT, RIGHT);
     const ranged = RIGHT.find(id => catalog[id]?.category === 'ranged');
-    const melee = [...LEFT].filter(id => catalog[id]?.category === 'melee' && id !== 'weapon.fists');
+    const melee = [...LEFT].filter(id => catalog[id]?.category === 'melee' && !catalog[id].bareHands);
     const preferred = ranged ?? melee.sort((a, b) => catalog[b].tier - catalog[a].tier)[0] ?? 'weapon.fists';
     save.selectedAction = restoreSelectedAction(world.combat.runner.loadout, { ...save, selectedAction: preferred });
     world.progression.campaign!.selectedAction = save.selectedAction;
@@ -79,9 +78,9 @@ export function campaignLoadout(save: CampaignSave, level: number): { size: numb
   if (!authored) throw new RangeError(`Invalid campaign level ${level}`);
   // A level may keep a deliberately unarmed save unarmed at its boundary. Authored campaign arsenals still apply to
   // ordinary saves that own any other weapon.
-  if (levelPackage(`L${level}`)?.campaign.keepsUnarmed && save.ownedActions.every(id => id === 'weapon.fists' || id === 'weapon.kick')) {
-    const LEFT = save.racks.LEFT.filter(id => id === 'weapon.fists' || id === 'weapon.kick');
-    const RIGHT = save.racks.RIGHT.filter(id => id === 'weapon.fists' || id === 'weapon.kick');
+  if (levelPackage(`L${level}`)?.campaign.keepsUnarmed && save.ownedActions.every(unarmed)) {
+    const LEFT = save.racks.LEFT.filter(unarmed);
+    const RIGHT = save.racks.RIGHT.filter(unarmed);
     return {
       size: Math.max(rackSize(level), LEFT.length, RIGHT.length),
       LEFT: LEFT.length ? LEFT : ['weapon.fists'],
@@ -98,6 +97,11 @@ export function campaignLoadout(save: CampaignSave, level: number): { size: numb
     }
   const size = Math.max(rackSize(level), LEFT.length, RIGHT.length);
   return { size, LEFT, RIGHT };
+}
+/** The courier's innate unarmed moves: the fists and the kick. */
+function unarmed(id: string): boolean {
+  const def = actionTraits(id);
+  return !!def && (!!def.bareHands || !!def.kick);
 }
 export function actionResolver(defs: Record<string, ActionDef> | null): (id: string) => ActionDef {
   return id => defs?.[id] ?? action(id);

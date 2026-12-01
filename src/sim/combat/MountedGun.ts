@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../core/maths';
-import { action } from '../../data/actions/catalog';
+import { action, actionTraits } from '../../data/actions/catalog';
 import { minigun, type GunPlacement } from '../../data/minigun';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
@@ -154,7 +154,7 @@ export class MountedGun {
     const loadout = this.world.combat?.runner.loadout;
     if (!loadout) return false;
     for (const side of ['LEFT', 'RIGHT'] as const) {
-      const index = loadout.state[side].rack.findIndex(s => s.id === 'weapon.rocket-launcher');
+      const index = loadout.state[side].rack.findIndex(s => !!actionTraits(s.id)?.rocket);
       if (index >= 0) {
         loadout.state.selectedSide = side;
         loadout.state[side].index = index;
