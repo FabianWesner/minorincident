@@ -43,6 +43,7 @@ import { viewConfigOf } from '../presentation/levelPresentation';
 import { timeOfDay } from '../data/timeOfDay';
 import { weatherPresets } from '../data/weather';
 import type { SimWorld } from '../sim/world/SimWorld';
+import type { Transform } from '../sim/world/types';
 import type { Lighting } from './Lighting';
 import type { View } from './View';
 import { rasterFootprints, TRACK_HEIGHT, TRACK_SIZE, TRACK_SPAN } from './FootprintMask';
@@ -126,43 +127,8 @@ export class WeatherView extends Group {
   ) {
     super();
     this.name = 'weather';
-    // Soft depth-tested cards use the same inexpensive mesh path as precipitation;
-    // no screen-space pass or additional shadow map is needed for golden haze.
-    this.shaftMaterial.opacityNode = uv()
-      .x.sub(0.5)
-      .abs()
-      .mul(2)
-      .oneMinus()
-      .pow(2)
-      .mul(uv().y.smoothstep(0, 0.2))
-      .mul(uv().y.smoothstep(1, 0.7))
-      .mul(0.16)
-      .mul(this.haze);
-    for (let i = 0; i < 3; i++) {
-      const shaft = new Mesh(this.shaftGeometry, this.shaftMaterial);
-      shaft.frustumCulled = false;
-      this.shafts.add(shaft);
-    }
-    this.shafts.name = 'golden-haze-shafts';
-    this.shafts.visible = false;
-    this.add(this.shafts);
-    this.boltGeometry.setAttribute('position', new BufferAttribute(new Float32Array(18 * 3), 3));
-    this.bolt.frustumCulled = false;
-    this.bolt.visible = false;
-    this.add(this.bolt);
-    this.stop = world.events.on('weather.lightning', event => {
-      if (event.type !== 'weather.lightning') return;
-      const a = this.boltGeometry.getAttribute('position') as BufferAttribute,
-        p = event.position;
-      for (let i = 0; i < 9; i++) {
-        const y0 = i * 1.8,
-          y1 = (i + 1) * 1.8;
-        a.setXYZ(i * 2, p.x + Math.sin(i * 5.3) * 0.5, p.y + y0, p.z);
-        a.setXYZ(i * 2 + 1, p.x + Math.sin((i + 1) * 5.3) * 0.5, p.y + y1, p.z);
-      }
-      a.needsUpdate = true;
-      lighting.field.addTransient(p, '#c4deff', this.reducedFlash ? 0.25 : 4, 40, 0.12);
-    });
+    this.buildHazeShafts();
+    this.stop = this.lightningBolts(world, lighting);
     const plane = new PlaneGeometry(0.012, 0.35),
       g = (this.geometry = new InstancedBufferGeometry());
     g.index = plane.index;
@@ -227,6 +193,48 @@ export class WeatherView extends Group {
     // Ensure the node builder sees a position attribute even on an empty tier.
     if (!g.getAttribute('position')) g.setAttribute('position', new BufferAttribute(new Float32Array(12), 3));
   }
+  /** Soft depth-tested cards use the same inexpensive mesh path as precipitation;
+   * no screen-space pass or additional shadow map is needed for golden haze. */
+  private buildHazeShafts(): void {
+    this.shaftMaterial.opacityNode = uv()
+      .x.sub(0.5)
+      .abs()
+      .mul(2)
+      .oneMinus()
+      .pow(2)
+      .mul(uv().y.smoothstep(0, 0.2))
+      .mul(uv().y.smoothstep(1, 0.7))
+      .mul(0.16)
+      .mul(this.haze);
+    for (let i = 0; i < 3; i++) {
+      const shaft = new Mesh(this.shaftGeometry, this.shaftMaterial);
+      shaft.frustumCulled = false;
+      this.shafts.add(shaft);
+    }
+    this.shafts.name = 'golden-haze-shafts';
+    this.shafts.visible = false;
+    this.add(this.shafts);
+  }
+  /** A jagged bolt line and a short practical-light flash at every lightning strike. */
+  private lightningBolts(world: SimWorld, lighting: Lighting): () => void {
+    this.boltGeometry.setAttribute('position', new BufferAttribute(new Float32Array(18 * 3), 3));
+    this.bolt.frustumCulled = false;
+    this.bolt.visible = false;
+    this.add(this.bolt);
+    return world.events.on('weather.lightning', event => {
+      if (event.type !== 'weather.lightning') return;
+      const a = this.boltGeometry.getAttribute('position') as BufferAttribute,
+        p = event.position;
+      for (let i = 0; i < 9; i++) {
+        const y0 = i * 1.8,
+          y1 = (i + 1) * 1.8;
+        a.setXYZ(i * 2, p.x + Math.sin(i * 5.3) * 0.5, p.y + y0, p.z);
+        a.setXYZ(i * 2 + 1, p.x + Math.sin((i + 1) * 5.3) * 0.5, p.y + y1, p.z);
+      }
+      a.needsUpdate = true;
+      lighting.field.addTransient(p, '#c4deff', this.reducedFlash ? 0.25 : 4, 40, 0.12);
+    });
+  }
   update(view: View, tier: 'high' | 'low', reduced: boolean): void {
     const w = this.world.weather;
     if (!w) return;
@@ -264,16 +272,7 @@ export class WeatherView extends Group {
     this.geometry.instanceCount = Math.max(future ? 2 : 0, this.particles - rippleCount);
     this.mesh.visible = this.particles > 0 || future;
     this.breath.visible = w.snow > 0 && !!player;
-    if (player && this.breath.visible) {
-      const cycle = (this.world.tick % 120) / 120;
-      this.breath.position.set(
-        player.x + Math.cos(player.yaw) * (0.25 + cycle * 0.3),
-        player.y + 1.45 + cycle * 0.2,
-        player.z + Math.sin(player.yaw) * (0.25 + cycle * 0.3),
-      );
-      this.breath.scale.setScalar(0.4 + cycle * 2);
-      this.breathMaterial.opacity = 0.18 * (1 - cycle) * w.snow;
-    }
+    if (player && this.breath.visible) this.updateBreath(player, w.snow);
     weatherSurface.wetness.value = w.wetness;
     weatherSurface.accumulation.value = w.accumulation;
     weatherSurface.ash.value = w.ash;
@@ -281,6 +280,23 @@ export class WeatherView extends Group {
     this.flash = this.world.tick < w.flashUntil ? ((reduced ? 0.025 : 0.22) * (w.flashUntil - this.world.tick)) / 8 : 0;
     weatherSurface.flash.value = this.flash;
     this.bolt.visible = this.flash > 0;
+    this.applyWeatherLight(w);
+    weatherSurface.clouds.value = w.clouds;
+    this.applyWeatherMode(w);
+    this.updateTracks(view, tier, w);
+  }
+  private updateBreath(player: Transform, snow: number): void {
+    const cycle = (this.world.tick % 120) / 120;
+    this.breath.position.set(
+      player.x + Math.cos(player.yaw) * (0.25 + cycle * 0.3),
+      player.y + 1.45 + cycle * 0.2,
+      player.z + Math.sin(player.yaw) * (0.25 + cycle * 0.3),
+    );
+    this.breath.scale.setScalar(0.4 + cycle * 2);
+    this.breathMaterial.opacity = 0.18 * (1 - cycle) * snow;
+  }
+  /** Sun intensity, shadow softness and fog colours under clouds and snow. */
+  private applyWeatherLight(w: NonNullable<SimWorld['weather']>): void {
     // Reapply from authored intensity rather than multiplying the previous frame;
     // Scene Lab and live look controls can reset the lighting after assembly.
     const look = this.lighting.look,
@@ -314,7 +330,9 @@ export class WeatherView extends Group {
             : authored.fog,
       )
       .lerp(this.cloudSky, w.clouds * 0.2);
-    weatherSurface.clouds.value = w.clouds;
+  }
+  /** The weather shader branches: the scripted timeline's union compiled at level load, plus the live state. */
+  private applyWeatherMode(w: NonNullable<SimWorld['weather']>): void {
     const flags = weatherMaterialFlags;
     // Compile the union at level load, so a scripted blend changes uniforms only.
     let scriptedFeatures = 0;
@@ -340,6 +358,9 @@ export class WeatherView extends Group {
         (w.kind === 'thunderstorm' || this.flash > 0 ? flags.flash : 0) |
         (weatherSurface.probe.value << flags.probeShift),
     );
+  }
+  /** Ash/snow footprint mask around the camera focus, uploaded by changed rows only. */
+  private updateTracks(view: View, tier: 'high' | 'low', w: NonNullable<SimWorld['weather']>): void {
     // A snapped camera window retains stable texels without increasing upload memory.
     const cx = Math.round(view.focus.x / 4) * 4,
       cz = Math.round(view.focus.z / 4) * 4;

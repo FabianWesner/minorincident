@@ -462,51 +462,8 @@ export class CrowdLocomotion {
     if (layers.throwPose) {
       for (const arm of [this.rig.armL, this.rig.armR]) arm?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -layers.throwPose));
     }
-    if (layers.attack !== undefined) {
-      const p = Math.max(0, Math.min(1, layers.attack)),
-        coil = 1 - Math.min(1, p * 2),
-        strike = Math.sin(Math.PI * Math.max(0, Math.min(1, (p - 0.38) / 0.38))),
-        recover = p > 0.76 ? 1 - (p - 0.76) / 0.24 : 0;
-      const style = layers.attackStyle ?? 0,
-        ground = style === 2,
-        swipe = style === 1,
-        shield = style === 3;
-      const reach = Math.max(0, strike),
-        guard = Math.max(0, coil * 0.85 + reach * 0.25);
-      torso.quaternion.premultiply(
-        this.rotation.setFromAxisAngle(Z, (ground ? -0.08 : -0.34) * coil + (ground ? 0.12 : 0.42) * reach - 0.12 * recover),
-      );
-      head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, (ground ? -0.35 : 0.28) * coil - 0.45 * reach + 0.1 * recover));
-      for (const [arm, forearm, side] of [
-        [this.rig.armL, this.rig.foreArmL, -1],
-        [this.rig.armR, this.rig.foreArmR, 1],
-      ] as const) {
-        const asymmetry = swipe ? side : shield ? (side > 0 ? 0.1 : 0.8) : ground ? 0.75 : 0.35;
-        arm?.quaternion.premultiply(
-          this.rotation.setFromAxisAngle(
-            Z,
-            -guard * (ground ? 0.25 : 0.75) + reach * (swipe ? side * 1.1 : shield && side < 0 ? 0.2 : 0.8) + 0.15 * recover,
-          ),
-        );
-        forearm?.quaternion.premultiply(
-          this.rotation.setFromAxisAngle(Z, -guard * 0.5 + reach * (swipe ? -side * 0.5 : 0.65) + asymmetry * 0.2),
-        );
-      }
-    }
-    if (layers.chestBeat) {
-      const t = layers.chestBeat,
-        weight = Math.min(1, t * 6);
-      for (const [arm, forearm, side] of [
-        [this.rig.armL, this.rig.foreArmL, 1],
-        [this.rig.armR, this.rig.foreArmR, -1],
-      ] as const) {
-        const beat = Math.sin(t * Math.PI * 8 + (side > 0 ? 0 : Math.PI));
-        arm?.quaternion
-          .premultiply(this.rotation.setFromAxisAngle(Z, -0.6 * weight))
-          .premultiply(this.rotation.setFromAxisAngle(X, side * 0.7 * weight));
-        forearm?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, (-1.2 + beat * 0.25) * weight));
-      }
-    }
+    if (layers.attack !== undefined) this.attackLayer(layers.attack, layers.attackStyle ?? 0);
+    if (layers.chestBeat) this.chestBeatLayer(layers.chestBeat);
     if (layers.shieldBreak) {
       // The authored riot shield is carried on the left arm. Sweep it away
       // from the chest, hold it open, then recover with the gameplay window.
@@ -517,20 +474,67 @@ export class CrowdLocomotion {
       this.rig.foreArmL?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -0.8 * weight));
     }
     if (layers.animal) this.animalLayer(layers.animal, parentScale);
-    if (flinch) {
-      // Recoil away from the hit: chest and head snap back along the hit, hips give a little.
-      const x = layers.hitX ?? -1,
-        z = layers.hitZ ?? 0;
-      const trunk = this.animal ? ((this.rig as unknown as Record<string, Object3D>).body ?? torso) : torso;
-      trunk.quaternion
-        .premultiply(this.rotation.setFromAxisAngle(Z, -x * (this.animal ? 0.85 : 0.42) * flinch))
-        .premultiply(this.rotation.setFromAxisAngle(X, z * (this.animal ? 0.45 : 0.32) * flinch));
-      head?.quaternion
-        .premultiply(this.rotation.setFromAxisAngle(Z, -x * 0.3 * flinch))
-        .premultiply(this.rotation.setFromAxisAngle(X, z * 0.25 * flinch));
-      hip.position.x += (x * 0.04 * flinch) / parentScale;
-      hip.position.z += (z * 0.04 * flinch) / parentScale;
+    if (flinch) this.flinchLayer(layers, flinch, parentScale);
+  }
+  /** Coil, strike and recover the upper body over an attack (style 1 swipe, 2 ground, 3 shield). */
+  private attackLayer(attack: number, style: number): void {
+    const { torso, head } = this.rig;
+    const p = Math.max(0, Math.min(1, attack)),
+      coil = 1 - Math.min(1, p * 2),
+      strike = Math.sin(Math.PI * Math.max(0, Math.min(1, (p - 0.38) / 0.38))),
+      recover = p > 0.76 ? 1 - (p - 0.76) / 0.24 : 0;
+    const ground = style === 2,
+      swipe = style === 1,
+      shield = style === 3;
+    const reach = Math.max(0, strike),
+      guard = Math.max(0, coil * 0.85 + reach * 0.25);
+    torso.quaternion.premultiply(
+      this.rotation.setFromAxisAngle(Z, (ground ? -0.08 : -0.34) * coil + (ground ? 0.12 : 0.42) * reach - 0.12 * recover),
+    );
+    head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, (ground ? -0.35 : 0.28) * coil - 0.45 * reach + 0.1 * recover));
+    for (const [arm, forearm, side] of [
+      [this.rig.armL, this.rig.foreArmL, -1],
+      [this.rig.armR, this.rig.foreArmR, 1],
+    ] as const) {
+      const asymmetry = swipe ? side : shield ? (side > 0 ? 0.1 : 0.8) : ground ? 0.75 : 0.35;
+      arm?.quaternion.premultiply(
+        this.rotation.setFromAxisAngle(
+          Z,
+          -guard * (ground ? 0.25 : 0.75) + reach * (swipe ? side * 1.1 : shield && side < 0 ? 0.2 : 0.8) + 0.15 * recover,
+        ),
+      );
+      forearm?.quaternion.premultiply(
+        this.rotation.setFromAxisAngle(Z, -guard * 0.5 + reach * (swipe ? -side * 0.5 : 0.65) + asymmetry * 0.2),
+      );
     }
+  }
+  private chestBeatLayer(t: number): void {
+    const weight = Math.min(1, t * 6);
+    for (const [arm, forearm, side] of [
+      [this.rig.armL, this.rig.foreArmL, 1],
+      [this.rig.armR, this.rig.foreArmR, -1],
+    ] as const) {
+      const beat = Math.sin(t * Math.PI * 8 + (side > 0 ? 0 : Math.PI));
+      arm?.quaternion
+        .premultiply(this.rotation.setFromAxisAngle(Z, -0.6 * weight))
+        .premultiply(this.rotation.setFromAxisAngle(X, side * 0.7 * weight));
+      forearm?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, (-1.2 + beat * 0.25) * weight));
+    }
+  }
+  /** Recoil away from the hit: chest and head snap back along the hit, hips give a little. */
+  private flinchLayer(layers: CrowdLayers, flinch: number, parentScale: number): void {
+    const { hip, torso, head } = this.rig;
+    const x = layers.hitX ?? -1,
+      z = layers.hitZ ?? 0;
+    const trunk = this.animal ? ((this.rig as unknown as Record<string, Object3D>).body ?? torso) : torso;
+    trunk.quaternion
+      .premultiply(this.rotation.setFromAxisAngle(Z, -x * (this.animal ? 0.85 : 0.42) * flinch))
+      .premultiply(this.rotation.setFromAxisAngle(X, z * (this.animal ? 0.45 : 0.32) * flinch));
+    head?.quaternion
+      .premultiply(this.rotation.setFromAxisAngle(Z, -x * 0.3 * flinch))
+      .premultiply(this.rotation.setFromAxisAngle(X, z * 0.25 * flinch));
+    hip.position.x += (x * 0.04 * flinch) / parentScale;
+    hip.position.z += (z * 0.04 * flinch) / parentScale;
   }
   /** The spread-wing bind has separate shoulder and outer-feather pivots.
    * Fold the two joints on the ground and let the flight layer open and beat them. */
@@ -782,25 +786,8 @@ export class CrowdLocomotion {
       }
       return frame;
     }
-    if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR) {
-      const row = poses.correct(id, frame, blend[0], blend[1], pose => {
-        this.load(pose, instance, layers, phase, style);
-        let bottom = Infinity;
-        for (const [side, foot] of [this.rig.footL!, this.rig.footR!].entries()) {
-          if (this.solePoints)
-            for (const point of this.solePoints[side]) bottom = Math.min(bottom, this.point.copy(point).applyMatrix4(foot.matrixWorld).y);
-          else
-            for (const x of [-0.05, 0.085]) bottom = Math.min(bottom, this.point.set(x, -this.sole!, 0).applyMatrix4(foot.matrixWorld).y);
-        }
-        const settle = Math.min(1, (phase - 0.8) / 0.15);
-        this.rig.hip.position.y +=
-          ((this.frame.matrixWorld.elements[13] - bottom) * settle) / this.scale.setFromMatrixScale(this.rig.hip.parent!.matrixWorld).y;
-        updateWorldTranslation(this.rig.hip);
-        this.store(pose, instance);
-      });
-      blend[1] = 1;
-      return row;
-    }
+    if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
+      return this.settleGetUp(id, poses, input);
     const grounded = !this.animal && !!this.reach && (!!gaitStyles[clip] || standingClips.has(clip));
     let state = this.footwork.states.get(id);
     if (state && (time < state.time || time - state.time > 0.3)) {
@@ -822,27 +809,7 @@ export class CrowdLocomotion {
       state = undefined;
     }
     if (want || state) {
-      if (!state) {
-        const previous = this.footwork.far.get(id);
-        const far = previous && time - previous.time <= 0.3 ? previous.contacts : undefined,
-          left = far?.contact(0),
-          right = far?.contact(1);
-        // A newly visible figure plants at its currently drawn foot positions.
-        // Blending that first solve lets those contacts slide before they lock.
-        this.toRest();
-        state = {
-          contacts: new CourierGroundContacts(this.rig, this.rig.hip.parent!, clip === 'crawl'),
-          owner: this,
-          time,
-          weight: 1,
-          active: 0,
-          run: gaitStyles[clip]?.run ?? 0,
-          stance: gaitStyles[clip]?.stance ?? 0.55,
-        };
-        if (left && right) state.contacts.inherit(phase, [left, right]);
-        this.footwork.far.delete(id);
-        this.footwork.states.set(id, state);
-      }
+      state ??= this.startFootwork(id, clip, phase, time);
       this.contacts.get(id)?.reset();
       if (state.owner !== this) {
         state.contacts.rebind(this.rig, this.rig.hip.parent!);
@@ -851,47 +818,7 @@ export class CrowdLocomotion {
       const dt = Math.min(0.1, time - state.time);
       state.time = time;
       state.weight = Math.max(0, Math.min(1, state.weight + ((want ? 1 : -1) * Math.max(dt, 1e-3)) / 0.12));
-      if (state.weight > 0) {
-        this.footwork.mark(state);
-        const footwork = state,
-          gait = gaitStyles[clip],
-          moving = !!gait && speed > 0.06;
-        // Walk/run clip switches blend the gait shape (stance, knee flex) over ~0.15 s instead of jumping.
-        if (gait) {
-          const k = 1 - Math.exp(-dt / 0.15);
-          state.run += (gait.run - state.run) * k;
-          state.stance += (gait.stance - state.stance) * k;
-        }
-        const row = poses.correct(id, frame, blend[0], blend[1], pose => {
-          this.load(pose, instance, layers, phase, style);
-          const stride = moving ? cadenceStride(clip, scale, speed, style?.stepRate) : 0;
-          // load() and layer() have already refreshed the complete rig.
-          // An optional style with cleared fields must retain the shared defaults.
-          footwork.contacts.update(
-            moving ? phase : 0,
-            stride,
-            footwork.run,
-            footwork.weight,
-            moving ? speed : 0,
-            dt,
-            { ...style, stance: style?.stance ?? footwork.stance, knee: style?.knee ?? gait?.knee, maxSwing: style?.maxSwing ?? 0.4 },
-            true,
-            input.travel,
-          );
-          this.ground(style);
-          this.store(pose, instance);
-        });
-        // Never draw a broken solve: a non-finite pose collapses the figure to nothing on the GPU. Drop the
-        // contacts (they restart fresh) and show the baked clip pose this frame.
-        if (!poses.finite(row)) {
-          this.footwork.states.delete(id);
-          const baked = poses.correct(id, frame, blend[0], blend[1], () => {});
-          blend[1] = 1;
-          return baked;
-        }
-        blend[1] = 1;
-        return row;
-      }
+      if (state.weight > 0) return this.footworkRow(id, poses, input, state, dt, clip);
       this.footwork.states.delete(id);
     }
     if ((strides[clip] && speed > 0.06) || layers || (standingClips.has(clip) && (!this.animal || !this.preserveAnimalJoints))) {
@@ -908,5 +835,91 @@ export class CrowdLocomotion {
       return row;
     }
     return frame;
+  }
+  /** Late in a get-up the soles settle onto the floor (the pelvis lowers by the remaining gap). */
+  private settleGetUp(id: number, poses: CrowdPosePalette, input: CrowdPresentation): number {
+    const { frame, blend, phase, instance, layers, style } = input;
+    const row = poses.correct(id, frame, blend[0], blend[1], pose => {
+      this.load(pose, instance, layers, phase, style);
+      let bottom = Infinity;
+      for (const [side, foot] of [this.rig.footL!, this.rig.footR!].entries()) {
+        if (this.solePoints)
+          for (const point of this.solePoints[side]) bottom = Math.min(bottom, this.point.copy(point).applyMatrix4(foot.matrixWorld).y);
+        else for (const x of [-0.05, 0.085]) bottom = Math.min(bottom, this.point.set(x, -this.sole!, 0).applyMatrix4(foot.matrixWorld).y);
+      }
+      const settle = Math.min(1, (phase - 0.8) / 0.15);
+      this.rig.hip.position.y +=
+        ((this.frame.matrixWorld.elements[13] - bottom) * settle) / this.scale.setFromMatrixScale(this.rig.hip.parent!.matrixWorld).y;
+      updateWorldTranslation(this.rig.hip);
+      this.store(pose, instance);
+    });
+    blend[1] = 1;
+    return row;
+  }
+  /** A newly visible figure plants at its currently drawn foot positions (or the far solver's contacts). */
+  private startFootwork(id: number, clip: string, phase: number, time: number): Footwork {
+    const previous = this.footwork.far.get(id);
+    const far = previous && time - previous.time <= 0.3 ? previous.contacts : undefined,
+      left = far?.contact(0),
+      right = far?.contact(1);
+    // A newly visible figure plants at its currently drawn foot positions.
+    // Blending that first solve lets those contacts slide before they lock.
+    this.toRest();
+    const state: Footwork = {
+      contacts: new CourierGroundContacts(this.rig, this.rig.hip.parent!, clip === 'crawl'),
+      owner: this,
+      time,
+      weight: 1,
+      active: 0,
+      run: gaitStyles[clip]?.run ?? 0,
+      stance: gaitStyles[clip]?.stance ?? 0.55,
+    };
+    if (left && right) state.contacts.inherit(phase, [left, right]);
+    this.footwork.far.delete(id);
+    this.footwork.states.set(id, state);
+    return state;
+  }
+  /** The detailed footwork solve of one figure this frame (falls back to the baked pose if it goes non-finite). */
+  private footworkRow(id: number, poses: CrowdPosePalette, input: CrowdPresentation, state: Footwork, dt: number, clip: string): number {
+    const { frame, blend, phase, instance, scale, speed, layers, style } = input;
+    this.footwork.mark(state);
+    const footwork = state,
+      gait = gaitStyles[clip],
+      moving = !!gait && speed > 0.06;
+    // Walk/run clip switches blend the gait shape (stance, knee flex) over ~0.15 s instead of jumping.
+    if (gait) {
+      const k = 1 - Math.exp(-dt / 0.15);
+      state.run += (gait.run - state.run) * k;
+      state.stance += (gait.stance - state.stance) * k;
+    }
+    const row = poses.correct(id, frame, blend[0], blend[1], pose => {
+      this.load(pose, instance, layers, phase, style);
+      const stride = moving ? cadenceStride(clip, scale, speed, style?.stepRate) : 0;
+      // load() and layer() have already refreshed the complete rig.
+      // An optional style with cleared fields must retain the shared defaults.
+      footwork.contacts.update(
+        moving ? phase : 0,
+        stride,
+        footwork.run,
+        footwork.weight,
+        moving ? speed : 0,
+        dt,
+        { ...style, stance: style?.stance ?? footwork.stance, knee: style?.knee ?? gait?.knee, maxSwing: style?.maxSwing ?? 0.4 },
+        true,
+        input.travel,
+      );
+      this.ground(style);
+      this.store(pose, instance);
+    });
+    // Never draw a broken solve: a non-finite pose collapses the figure to nothing on the GPU. Drop the
+    // contacts (they restart fresh) and show the baked clip pose this frame.
+    if (!poses.finite(row)) {
+      this.footwork.states.delete(id);
+      const baked = poses.correct(id, frame, blend[0], blend[1], () => {});
+      blend[1] = 1;
+      return baked;
+    }
+    blend[1] = 1;
+    return row;
   }
 }

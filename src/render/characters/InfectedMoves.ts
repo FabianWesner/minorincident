@@ -2,6 +2,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { CrowdLayers } from './CrowdLocomotion';
 import type { GaitStyle } from './CourierGroundContacts';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
+type SpecialAttack = NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>;
 
 const ease = (u: number): number => {
   const t = Math.max(0, Math.min(1, u));
@@ -75,6 +76,42 @@ export class InfectedMoves {
   ): { layers: CrowdLayers; style: GaitStyle } {
     const layers = this.layers,
       style = this.style;
+    this.resetLayers(e, gait);
+    if (e.archetype === 'infected.riot' && (e.combat?.shieldBrokenUntil ?? 0) > renderTick) {
+      const age = renderTick - (e.combat?.shieldBrokenAt ?? renderTick),
+        remain = (e.combat?.shieldBrokenUntil ?? renderTick) - renderTick;
+      layers.shieldBreak = ease(Math.min(1, age / 10, remain / 10));
+    }
+    this.strikeLayers(e, state, until, windup, renderTick);
+    const special = e.infected?.specialAttack;
+    if (special) this.specialLayers(special, renderTick);
+    const flinch = InfectedMoves.flinch(e, renderTick);
+    if (flinch) {
+      const d = e.combat!.reaction!.direction,
+        c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      layers.flinch = flinch;
+      layers.hitX = d.x * c - d.z * s;
+      layers.hitZ = d.x * s + d.z * c;
+    }
+    if (gait) {
+      // Walkers (below run speed) shamble on a dragged foot; frail runners still favour it; the average tier lurches.
+      if (speed <= 2.6) {
+        style.drag = 0.85;
+        layers.lurch = 0.3;
+      } else if (gait === 'infected-frail') {
+        style.drag = 0.45;
+        layers.lurch = 0.25;
+      } else if (gait === 'infected-lurch' || gait === 'infected-run' || gait === 'run') layers.lurch = 1;
+      else layers.lurch = 0.35;
+      layers.lurch *= lurchScale;
+    }
+    return { layers, style };
+  }
+  /** Clear the reused layer/style records for a new figure. */
+  private resetLayers(e: EntitySnapshot, gait: string | undefined): void {
+    const layers = this.layers,
+      style = this.style;
     layers.maxBodyLean = undefined;
     layers.bodyLean = undefined;
     layers.lean =
@@ -95,12 +132,10 @@ export class InfectedMoves {
     style.stance = style.knee = style.maxSwing = style.stepRate = style.maxLift = style.pelvisHeight = style.footRoll = undefined;
     // Broad infected soles settle flat during contact attacks instead of rolling a toe across the floor.
     if (!gait) style.footRoll = 0;
-    if (e.archetype === 'infected.riot' && (e.combat?.shieldBrokenUntil ?? 0) > renderTick) {
-      const age = renderTick - (e.combat?.shieldBrokenAt ?? renderTick),
-        remain = (e.combat?.shieldBrokenUntil ?? renderTick) - renderTick;
-      layers.shieldBreak = ease(Math.min(1, age / 10, remain / 10));
-    }
-    // Lunge-grab: coil back through the windup, throw the body at the target as it ends, recover after the hit.
+  }
+  /** Lunge-grab: coil back through the windup, throw the body at the target as it ends, recover after the hit. */
+  private strikeLayers(e: EntitySnapshot, state: string, until: number, windup: number, renderTick: number): void {
+    const layers = this.layers;
     if (state === 'attack') this.strikes.set(e.id, until);
     const strikeAt = this.strikes.get(e.id);
     if (state === 'attack' && strikeAt !== undefined) {
@@ -125,30 +160,33 @@ export class InfectedMoves {
               ? 1
               : 0;
     }
-    const special = e.infected?.specialAttack;
-    if (special?.move === 'alpha.charge' && special.stage === 'telegraph') {
+  }
+  /** Signature-move tells: Alpha charge/roar/pounce/slam/bash, gorilla beats and throws, elephant swipes/stomps/trumpets. */
+  private specialLayers(special: SpecialAttack, renderTick: number): void {
+    const layers = this.layers;
+    if (special.move === 'alpha.charge' && special.stage === 'telegraph') {
       const windup = ease((renderTick - special.startTick) / Math.max(1, special.activeTick - special.startTick));
       layers.lean = -0.18 * windup;
       layers.lunge = -0.12 * windup;
     }
-    if (special?.move === 'gorilla.roar' && special.stage === 'telegraph')
+    if (special.move === 'gorilla.roar' && special.stage === 'telegraph')
       layers.chestBeat = Math.max(0.001, (renderTick - special.startTick) / 60);
-    if (special?.move === 'elephant.swipe') {
+    if (special.move === 'elephant.swipe') {
       const windup = Math.max(0, Math.min(1, (renderTick - special.startTick) / (special.activeTick - special.startTick)));
       const recovery = Math.max(0, Math.min(1, (renderTick - special.activeTick) / 36));
       layers.trunkSwipe = special.stage === 'telegraph' ? (-Math.PI / 3) * ease(windup) : (Math.PI / 3) * Math.sin(Math.PI * recovery);
     }
     if (
-      special?.move === 'gorilla.grab-throw' ||
-      special?.move === 'alpha.grab-human' ||
-      special?.move === 'alpha.grab-throw' ||
-      special?.move === 'alpha.living-missile' ||
-      special?.move === 'alpha.barrage'
+      special.move === 'gorilla.grab-throw' ||
+      special.move === 'alpha.grab-human' ||
+      special.move === 'alpha.grab-throw' ||
+      special.move === 'alpha.living-missile' ||
+      special.move === 'alpha.barrage'
     ) {
       const windup = Math.max(0, Math.min(1, (renderTick - special.startTick) / Math.max(1, special.activeTick - special.startTick)));
       layers.throwPose = special.stage === 'telegraph' ? windup * 1.8 : Math.max(0, 1 - (renderTick - special.activeTick) / 30) * 1.8;
     }
-    if (special?.stage === 'telegraph') {
+    if (special.stage === 'telegraph') {
       const progress = ease((renderTick - special.startTick) / Math.max(1, special.activeTick - special.startTick));
       if (special.move === 'alpha.ground-slam') layers.throwPose = progress * 2;
       if (special.move === 'alpha.roar') {
@@ -173,28 +211,6 @@ export class InfectedMoves {
         layers.trunkSwipe = (-Math.PI / 4) * progress;
       }
     }
-    const flinch = InfectedMoves.flinch(e, renderTick);
-    if (flinch) {
-      const d = e.combat!.reaction!.direction,
-        c = Math.cos(yaw),
-        s = Math.sin(yaw);
-      layers.flinch = flinch;
-      layers.hitX = d.x * c - d.z * s;
-      layers.hitZ = d.x * s + d.z * c;
-    }
-    if (gait) {
-      // Walkers (below run speed) shamble on a dragged foot; frail runners still favour it; the average tier lurches.
-      if (speed <= 2.6) {
-        style.drag = 0.85;
-        layers.lurch = 0.3;
-      } else if (gait === 'infected-frail') {
-        style.drag = 0.45;
-        layers.lurch = 0.25;
-      } else if (gait === 'infected-lurch' || gait === 'infected-run' || gait === 'run') layers.lurch = 1;
-      else layers.lurch = 0.35;
-      layers.lurch *= lurchScale;
-    }
-    return { layers, style };
   }
 }
 

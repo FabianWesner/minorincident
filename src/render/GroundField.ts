@@ -67,71 +67,59 @@ export class GroundField {
         s9[k * 3 + 1] = (e1 * x + e5 * y + e9 * z + e13) * w;
         s9[k * 3 + 2] = (e2 * x + e6 * y + e10 * z + e14) * w;
       }
-      const ax = s9[0],
-        ay = s9[1],
-        az = s9[2],
-        bx = s9[3],
-        by = s9[4],
-        bz = s9[5],
-        cx = s9[6],
-        cy = s9[7],
-        cz = s9[8];
-      if (Math.max(ay, by, cy) > maxHeight) continue;
-      // Any face with a footprint (tops, kerb bevels, road paint edges); vertical walls have none. The highest face wins.
-      const ux = bx - ax,
-        uz = bz - az,
-        vx = cx - ax,
-        vz = cz - az;
-      if (Math.abs(uz * vx - ux * vz) < 1e-8) continue;
-      // Tyre contacts move even on idling vehicles. Precompute the constant
-      // barycentric terms rather than retaining a history of moving points.
-      const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
-      const top = Math.max(ay, by, cy),
-        bottom = Math.min(ay, by, cy);
-      // Barycentric edge tolerance can extrapolate two negative weights. Keep
-      // that bound for slopes; a horizontal face has exactly constant height.
-      const ceiling = top + (top === bottom ? 0 : (top - bottom) * 2e-6 + 1e-12);
-      const id = this.tris.length / 15;
-      const minX = Math.min(ax, bx, cx),
-        maxX = Math.max(ax, bx, cx);
-      const minZ = Math.min(az, bz, cz),
-        maxZ = Math.max(az, bz, cz);
-      // Two negative barycentric weights can extrapolate past a vertex. Retain that edge tolerance.
-      const padX = (maxX - minX) * 2e-6 + 1e-9,
-        padZ = (maxZ - minZ) * 2e-6 + 1e-9;
-      this.tris.push(
-        cx,
-        cz,
-        bz - cz,
-        cx - bx,
-        cz - az,
-        ax - cx,
-        d,
-        ay,
-        by,
-        cy,
-        ceiling,
-        minX - padX,
-        maxX + padX,
-        minZ - padZ,
-        maxZ + padZ,
-      );
-      const x0 = Math.floor(minX / CELL),
-        x1 = Math.floor(maxX / CELL);
-      const z0 = Math.floor(minZ / CELL),
-        z1 = Math.floor(maxZ / CELL);
-      for (let z = z0; z <= z1; z++)
-        for (let x = x0; x <= x1; x++) {
-          const key = GroundField.key(x, z),
-            list = this.cells.get(key);
-          if (list) list.push(id);
-          else this.cells.set(key, [id]);
-          if (!cleanCells) {
-            this.sorted.delete(key);
-            this.uniformCells.delete(key);
-          }
-        }
+      this.addTriangle(s9, maxHeight, cleanCells);
     }
+  }
+  /** Register one transformed triangle (scratch xyz × 3) when it lies below `maxHeight` and has a footprint. */
+  private addTriangle(s9: Float64Array, maxHeight: number, cleanCells: boolean): void {
+    const ax = s9[0],
+      ay = s9[1],
+      az = s9[2],
+      bx = s9[3],
+      by = s9[4],
+      bz = s9[5],
+      cx = s9[6],
+      cy = s9[7],
+      cz = s9[8];
+    if (Math.max(ay, by, cy) > maxHeight) return;
+    // Any face with a footprint (tops, kerb bevels, road paint edges); vertical walls have none. The highest face wins.
+    const ux = bx - ax,
+      uz = bz - az,
+      vx = cx - ax,
+      vz = cz - az;
+    if (Math.abs(uz * vx - ux * vz) < 1e-8) return;
+    // Tyre contacts move even on idling vehicles. Precompute the constant
+    // barycentric terms rather than retaining a history of moving points.
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    const top = Math.max(ay, by, cy),
+      bottom = Math.min(ay, by, cy);
+    // Barycentric edge tolerance can extrapolate two negative weights. Keep
+    // that bound for slopes; a horizontal face has exactly constant height.
+    const ceiling = top + (top === bottom ? 0 : (top - bottom) * 2e-6 + 1e-12);
+    const id = this.tris.length / 15;
+    const minX = Math.min(ax, bx, cx),
+      maxX = Math.max(ax, bx, cx);
+    const minZ = Math.min(az, bz, cz),
+      maxZ = Math.max(az, bz, cz);
+    // Two negative barycentric weights can extrapolate past a vertex. Retain that edge tolerance.
+    const padX = (maxX - minX) * 2e-6 + 1e-9,
+      padZ = (maxZ - minZ) * 2e-6 + 1e-9;
+    this.tris.push(cx, cz, bz - cz, cx - bx, cz - az, ax - cx, d, ay, by, cy, ceiling, minX - padX, maxX + padX, minZ - padZ, maxZ + padZ);
+    const x0 = Math.floor(minX / CELL),
+      x1 = Math.floor(maxX / CELL);
+    const z0 = Math.floor(minZ / CELL),
+      z1 = Math.floor(maxZ / CELL);
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        const key = GroundField.key(x, z),
+          list = this.cells.get(key);
+        if (list) list.push(id);
+        else this.cells.set(key, [id]);
+        if (!cleanCells) {
+          this.sorted.delete(key);
+          this.uniformCells.delete(key);
+        }
+      }
   }
   private static key(x: number, z: number): number {
     return (x + 32768) * 65536 + (z + 32768);

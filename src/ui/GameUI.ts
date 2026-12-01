@@ -101,6 +101,17 @@ export class GameUI {
     return panel;
   }
   private build(): void {
+    this.buildTitle();
+    this.buildCharacter();
+    this.buildLevels();
+    this.buildPause();
+    this.buildCredits();
+    this.buildSettings();
+    this.buildUpgrades();
+    this.buildRack();
+    this.panel('loading', 'Loading neighborhood…', 'Getting everything ready.');
+  }
+  private buildTitle(): void {
     const title = this.panel('title', 'MINOR INCIDENT', 'A quieter neighborhood today · Braver people tomorrow');
     title.append(
       button('start-game', 'Start game', () => {
@@ -119,6 +130,8 @@ export class GameUI {
       }),
       button('title-credits', 'Credits & Licenses', () => this.show('credits')),
     );
+  }
+  private buildCharacter(): void {
     const character = this.panel('character', 'Choose your survivor', 'Same courage. Your style.');
     for (const variant of ['female', 'male'] as const)
       character.append(
@@ -145,6 +158,8 @@ export class GameUI {
       ),
     );
     character.append(button('character-back', 'Back', () => this.show('title')));
+  }
+  private buildLevels(): void {
     const levels = this.panel('levels', 'Choose a level', 'Replay any unlocked level.');
     const levelList = node('div', 'level-list');
     levelList.className = 'level-list';
@@ -182,7 +197,9 @@ export class GameUI {
     }
     levels.append(lockHint);
     levels.append(button('levels-back', 'Back', () => this.show(this.levelsBack)));
-    // Pausing freezes the game but leaves the scene fully visible; the menu is a compact bar on top (screenshots).
+  }
+  /** Pausing freezes the game but leaves the scene fully visible; the menu is a compact bar on top (screenshots). */
+  private buildPause(): void {
     const pause = this.panel(
       'pause',
       'Paused',
@@ -234,6 +251,8 @@ export class GameUI {
       button('restart-confirm-cancel', 'Cancel', () => this.cancelRestart()),
     );
     pause.append(confirm);
+  }
+  private buildCredits(): void {
     const credits = this.panel(
       'credits',
       'Credits & Licenses',
@@ -303,6 +322,8 @@ export class GameUI {
     section('original', 'Original work', [originalCredit]);
     credits.append(list);
     credits.append(button('credits-back', 'Back', () => this.show('title')));
+  }
+  private buildSettings(): void {
     const settings = this.panel('settings', 'Settings', 'Make yourself comfortable. Changes save automatically.');
     const form = node('div', 'settings-fields');
     form.className = 'settings-fields';
@@ -381,6 +402,8 @@ export class GameUI {
       controls,
       button('settings-back', 'Back', () => this.show(this.back)),
     );
+  }
+  private buildUpgrades(): void {
     const upgrades = this.panel('upgrades', 'Choose an upgrade', 'Your next step toward a braver tomorrow.');
     for (const [id, label] of [
       ['health', 'Health'],
@@ -394,6 +417,8 @@ export class GameUI {
           this.show('rack');
         }),
       );
+  }
+  private buildRack(): void {
     const rack = this.panel('rack', 'Set up your racks', 'One to three actions per side.');
     const choices = ['weapon.fists', 'weapon.kick', 'weapon.bat', 'weapon.pistol', 'weapon.grenade'];
     for (const side of ['LEFT', 'RIGHT'] as const)
@@ -413,7 +438,6 @@ export class GameUI {
         void this.load(this.nextLevel, true);
       }),
     );
-    this.panel('loading', 'Loading neighborhood…', 'Getting everything ready.');
   }
   private select(parent: HTMLElement, key: 'textSize' | 'aimAssist' | 'gore' | 'quality', label: string, choices: string[]): void {
     const row = node('label', `label-${key}`, label),

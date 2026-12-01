@@ -23,6 +23,7 @@ import { markerSurfaceY } from '../../../render/ObjectiveMarker';
 import { objectiveRingRadius } from '../../../presentation/markerAnchor';
 
 type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number; gate?: number };
+type Instanced = (material: MeshBasicNodeMaterial | ReturnType<Materials['get']>, count: number) => InstancedMesh;
 /**
  * E20 code-art set dressing driven by the L2 sim state (placeholders until the art lane's assets land): the station's red
  * rotating alarm beacons, police light bars on the lit emergency vehicles, the fire axe on its wall rack, and the striped
@@ -99,7 +100,16 @@ export class L2Props extends Group {
       this.add(mesh);
       return mesh;
     };
-    // In the station frame (local +x out of the bays), so they follow the restored Fire Station 3 frame.
+    this.buildBeacons();
+    this.lightBars(instanced);
+    this.axeRack(world);
+    this.storefronts();
+    this.checkpointGates(instanced, materials);
+    this.brokenWindows(instanced, materials);
+    this.update();
+  }
+  // In the station frame (local +x out of the bays), so they follow the restored Fire Station 3 frame.
+  private buildBeacons(): void {
     for (const [bx, bz] of l2Beacons) {
       const root = new Group();
       root.position.set(bx, 3.3, bz);
@@ -127,7 +137,9 @@ export class L2Props extends Group {
       this.add(root);
       this.beacons.push({ root, dome, fan });
     }
-    // Light bars on every lit police car / ambulance of the dressing and the checkpoint: red and blue halves.
+  }
+  // Light bars on every lit police car / ambulance of the dressing and the checkpoint: red and blue halves.
+  private lightBars(instanced: Instanced): void {
     const red: Box[] = [],
       blue: Box[] = [];
     for (const d of l2Dressing)
@@ -142,9 +154,11 @@ export class L2Props extends Group {
           list.push({ x: d.x - az * side * 0.35 + ax * 0.2, y, z: d.z + ax * side * 0.35 + az * 0.2, sx: 0.3, sy: 0.14, sz: 0.3 });
       }
     this.bars.push({ mesh: instanced(this.red, red.length), boxes: red }, { mesh: instanced(this.blue, blue.length), boxes: blue });
-    // The fire axe on its rack, mounted on the station front facing the street: a dark board with a pale frame, a wooden
-    // haft and a big red head so it reads at game-camera size. Unlit colours (the bay is dark). Head and haft hide once taken.
-    // Built in the station frame (local +x out of the bays) at the stand-to-interact anchor, so it follows the station.
+  }
+  // The fire axe on its rack, mounted on the station front facing the street: a dark board with a pale frame, a wooden
+  // haft and a big red head so it reads at game-camera size. Unlit colours (the bay is dark). Head and haft hide once taken.
+  // Built in the station frame (local +x out of the bays) at the stand-to-interact anchor, so it follows the station.
+  private axeRack(world: SimWorld): void {
     const [rx, rz] = l2Anchors['l2-axe-rack'],
       wx = -(axeStandX - 1.55);
     for (const g of [this.axe, this.glint]) {
@@ -184,7 +198,9 @@ export class L2Props extends Group {
     }
     this.add(this.glint);
     this.add(this.axe);
-    // Grove Market outer walls on the two sides the model leaves open: brick bulkhead, glass above, lintel, a doorway with glass doors.
+  }
+  // Grove Market outer walls on the two sides the model leaves open: brick bulkhead, glass above, lintel, a doorway with glass doors.
+  private storefronts(): void {
     const wallPiece = (mat: MeshBasicNodeMaterial, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
       const m = new Mesh(this.box, mat);
       m.scale.set(sx, sy, sz);
@@ -212,7 +228,9 @@ export class L2Props extends Group {
     };
     storefront('z', -51.35, -46.7, -37.7, -42.2);
     storefront('x', -37.65, -59.9, -51.35, -55.6);
-    // Checkpoint gates: striped panels (stripes relative to the panel centre), moved between open and closed.
+  }
+  // Checkpoint gates: striped panels (stripes relative to the panel centre), moved between open and closed.
+  private checkpointGates(instanced: Instanced, materials: Materials): void {
     const [z0, z1] = l2.checkpoint.gateZ,
       x = l2.checkpoint.gateX,
       white: Box[] = [],
@@ -242,7 +260,9 @@ export class L2Props extends Group {
       { mesh: instanced(materials.get('picketWhite'), white.length), boxes: white },
       { mesh: instanced(this.red, redStripes.length), boxes: redStripes },
     );
-    // Broken windows: a dark pane on the facade and pale glass shards on the pavement in front of it.
+  }
+  // Broken windows: a dark pane on the facade and pale glass shards on the pavement in front of it.
+  private brokenWindows(instanced: Instanced, materials: Materials): void {
     const panes: Box[] = [],
       shards: Box[] = [];
     for (const d of l2Dressing)
@@ -264,7 +284,6 @@ export class L2Props extends Group {
     this.place(paneMesh, panes, () => [0, 0]);
     this.place(instanced(this.glass, shards.length), shards, () => [0, 0]);
     for (const { mesh, boxes } of this.bars) this.place(mesh, boxes, () => [0, 0]);
-    this.update();
   }
   private place(mesh: InstancedMesh, boxes: Box[], offset: (b: Box) => [number, number]): void {
     boxes.forEach((b, i) => {

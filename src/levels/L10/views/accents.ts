@@ -9,12 +9,8 @@ import { cureBeltGroundLantern } from '../roadsideBelt';
 import { cureAprons } from '../forecourts';
 import { cureEvacuationLane, cureVignetteDecals } from '../vignettes';
 
-/** L10 (look-l9b recipe, E32 art addendum): render-only fires on the D-CURE route. Burned wrecks of the crash outskirts (R1) and the
- * destroyed corridor (R6) still burn, with brush fires on the crash scar and between the corridor fronts. No sim lamps, no
- * hazards (fires are gameplay damage elsewhere): Blasts draws them, the light field gets always-on pools. Their pools (radius x 4,
- * at most ~7 m) must not reach the E31-AC16 verge band (1.5..4.5 m past the lane edge): wreck fires only on cars >= 8.5 m past
- * the edge, brush fires >= 12 m (placed 17-24 m out); all keep 14 m from encounter spots and 70 m from the console. */
-export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0]): AccentSet {
+/** Shared state of the accent passes: keyed stream, output lists, lane/story clearances and the placement test. */
+function accentContext(placements: readonly Placement[], origin: P2) {
   const fires: AccentFire[] = [],
     keyed = (key: string) => new Rng(1019, `l10-night:${key}`);
   const lines: P2[][] = [
@@ -38,7 +34,31 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
   const ok = (x: number, z: number, margin: number) =>
     lane(x, z) > margin && spot(x, z) > 14 && Math.hypot(x - consoleAt[0], z - consoleAt[1]) > 70;
   const fire = (x: number, z: number, radius: number, car = false) => fires.push({ x: x + origin[0], z: z + origin[1], radius, car });
-  // 1) Burned wrecks keep burning: the crash outskirts and the destroyed corridor.
+  const points: Accent[] = [],
+    put = (a: Omit<Accent, 'seed'> & { seed?: number }) =>
+      points.push({ ...a, x: a.x + origin[0], z: a.z + origin[1], seed: a.seed ?? Math.abs(a.x * 12.9898 + a.z * 78.233) % 6.283 });
+  return { fires, keyed, lane, spot, consoleAt, free, ok, fire, points, put, origin, placements };
+}
+type Ctx = ReturnType<typeof accentContext>;
+/** L10 (look-l9b recipe, E32 art addendum): render-only fires on the D-CURE route. Burned wrecks of the crash outskirts (R1) and the
+ * destroyed corridor (R6) still burn, with brush fires on the crash scar and between the corridor fronts. No sim lamps, no
+ * hazards (fires are gameplay damage elsewhere): Blasts draws them, the light field gets always-on pools. Their pools (radius x 4,
+ * at most ~7 m) must not reach the E31-AC16 verge band (1.5..4.5 m past the lane edge): wreck fires only on cars >= 8.5 m past
+ * the edge, brush fires >= 12 m (placed 17-24 m out); all keep 14 m from encounter spots and 70 m from the console. */
+export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0]): AccentSet {
+  const c = accentContext(placements, origin);
+  burningWrecks(c);
+  brushFires(c);
+  workLamps(c);
+  roadLife(c);
+  refugeLanterns(c);
+  substationLantern(c);
+  fieldCamps(c);
+  return { points: c.points, fires: c.fires };
+}
+// 1) Burned wrecks keep burning: the crash outskirts and the destroyed corridor.
+function burningWrecks(c: Ctx): void {
+  const { keyed, fire, ok, placements } = c;
   for (const p of placements) {
     if (!p.assetId.startsWith('veh.') || p.decay !== 'burned') continue;
     const [x, , z] = p.position,
@@ -47,7 +67,10 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
     if (!(inR1 || inR6) || !ok(x, z, 8.5)) continue;
     if (inR1 || keyed(`wreck:${p.id}`).next() < 0.55) fire(x, z, 1.4, true); // every clear R1 wreck burns (the crash just happened)
   }
-  // 2) Brush fires beside the crash scar and between the corridor fronts (one every ~70 m, alternating sides).
+}
+// 2) Brush fires beside the crash scar and between the corridor fronts (one every ~70 m, alternating sides).
+function brushFires(c: Ctx): void {
+  const { keyed, fire, free, ok } = c;
   for (const [ri, region] of [
     [0, cure.regions[0]],
     [5, cure.regions[5]],
@@ -75,12 +98,12 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
       }
     }
   }
-  // 3) Road life (road-life lane): roadside light points on the dressing pieces just outside the 6 m clearance. Burning barrels,
-  // a burning car per region, lit bus stops and police light bars; render-only, kept off the encounter spots and the console.
-  const points: Accent[] = [],
-    put = (a: Omit<Accent, 'seed'> & { seed?: number }) =>
-      points.push({ ...a, x: a.x + origin[0], z: a.z + origin[1], seed: a.seed ?? Math.abs(a.x * 12.9898 + a.z * 78.233) % 6.283 });
-  // A failing work lamp illuminates the public-health board at both quality tiers.
+}
+// 3) Road life (road-life lane): roadside light points on the dressing pieces just outside the 6 m clearance. Burning barrels,
+// a burning car per region, lit bus stops and police light bars; render-only, kept off the encounter spots and the console.
+// A failing work lamp illuminates the public-health board at both quality tiers.
+function workLamps(c: Ctx): void {
+  const { put, placements } = c;
   for (const p of placements)
     if (p.id === 'l10-setpiece-billboard-frame') {
       const [x, , z] = p.position;
@@ -115,6 +138,9 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
         pool: { color: 'light_window_warm', intensity: 5, range: 7 },
       });
     }
+}
+function roadLife(c: Ctx): void {
+  const { keyed, put, fires, lane, spot, consoleAt, origin, placements } = c;
   for (const p of placements) {
     if (p.decor && p.roadLife) {
       const [x, , z] = p.position;
@@ -196,8 +222,11 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
         });
     }
   }
-  // The finale refuge (bld.cure-service-building beside the dispersal arena) read as a featureless black slab
-  // at the edge of the epilogue view. Three warm window lanterns (two low, one high on the near corner) light the facade; render-only.
+}
+// The finale refuge (bld.cure-service-building beside the dispersal arena) read as a featureless black slab
+// at the edge of the epilogue view. Three warm window lanterns (two low, one high on the near corner) light the facade; render-only.
+function refugeLanterns(c: Ctx): void {
+  const { put, consoleAt, placements } = c;
   for (const p of placements) {
     if (p.assetId !== 'bld.cure-service-building' || Math.hypot(p.position[0] - consoleAt[0], p.position[2] - consoleAt[1]) > 70) continue;
     const [x, , z] = p.position,
@@ -221,7 +250,10 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
         pool: { color: 'light_window_warm', intensity: 5, range: 9 },
       });
   }
-  // The substation's existing stacks leave room for a lantern, with no extra supply footprint.
+}
+// The substation's existing stacks leave room for a lantern, with no extra supply footprint.
+function substationLantern(c: Ctx): void {
+  const { put } = c;
   const [lx, ly, lz] = cureBeltGroundLantern;
   put({
     kind: 'storm-lantern',
@@ -235,8 +267,11 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
     strobe: false,
     pool: { color: '#ff9a48', intensity: 4.6, range: 2.4 },
   });
-  // 4) Night fields (look-l10-l8-2): abandoned field camps keep a campfire and a lantern, cars that left the road still burn. All
-  // >= 11.5 m from the route centre line (lane > 8.5), so no pool reaches the E31-AC16 verge sample; same story/console clearances.
+}
+// 4) Night fields (look-l10-l8-2): abandoned field camps keep a campfire and a lantern, cars that left the road still burn. All
+// >= 11.5 m from the route centre line (lane > 8.5), so no pool reaches the E31-AC16 verge sample; same story/console clearances.
+function fieldCamps(c: Ctx): void {
+  const { put, fires, ok, origin, placements } = c;
   for (const p of placements) {
     if (!p.fieldLight || p.fieldLight === 'flood') continue;
     const [x, , z] = p.position;
@@ -262,7 +297,6 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
         pool: { color: 'light_window_warm', intensity: 3.8, range: 4.5 },
       });
   }
-  return { points, fires };
 }
 
 /** D-CURE: the route's fires and lamps, the service aprons, the evacuation lane and the vignette decals. */

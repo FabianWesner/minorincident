@@ -20,6 +20,63 @@ import { CourierLiving } from './CourierRig';
 import { courierForegroundOn, useCourierDepth } from './courierDepth';
 import { adultMaleStandingHeight, heroineStandingHeight } from '../npc/figureHeight';
 
+/** Up to `limit` posed (skinned) vertices of a mesh in world space. */
+function posedPoints(mesh: Mesh, limit: number): Vector3[] {
+  const position = mesh.geometry.getAttribute('position'),
+    step = Math.max(1, Math.floor(position.count / limit)),
+    out: Vector3[] = [];
+  for (let i = 0; i < position.count; i += step) {
+    const v = new Vector3();
+    if ((mesh as import('three').SkinnedMesh).isSkinnedMesh) (mesh as import('three').SkinnedMesh).getVertexPosition(i, v);
+    else v.fromBufferAttribute(position, i);
+    out.push(v.applyMatrix4(mesh.matrixWorld));
+  }
+  return out;
+}
+/** Body surface samples: every posed vertex plus a 1.5 cm grid inside long triangles (decimated flat areas such as the cap have 6 cm
+ * triangles, so nearest-vertex distance overstated the gap there; the guard stays at its limit, only the reference got denser). */
+function bodySurface(mesh: Mesh): Vector3[] {
+  const position = mesh.geometry.getAttribute('position'),
+    index = mesh.geometry.getIndex(),
+    skinned = (mesh as import('three').SkinnedMesh).isSkinnedMesh;
+  const posed: Vector3[] = [];
+  for (let i = 0; i < position.count; i++) {
+    const v = new Vector3();
+    if (skinned) (mesh as import('three').SkinnedMesh).getVertexPosition(i, v);
+    else v.fromBufferAttribute(position, i);
+    posed.push(v.applyMatrix4(mesh.matrixWorld));
+  }
+  const out = posed.slice();
+  if (!index) return out;
+  for (let t = 0; t < index.count; t += 3) {
+    const a = posed[index.getX(t)],
+      b = posed[index.getX(t + 1)],
+      c = posed[index.getX(t + 2)];
+    const edge = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
+    if (edge < 0.02) continue;
+    const n = Math.min(8, Math.ceil(edge / 0.015));
+    for (let i = 1; i < n; i++)
+      for (let j = 1; i + j < n; j++)
+        out.push(
+          new Vector3()
+            .addScaledVector(a, 1 - (i + j) / n)
+            .addScaledVector(b, i / n)
+            .addScaledVector(c, j / n),
+        );
+  }
+  return out;
+}
+type VariantModel = Awaited<ReturnType<typeof loadCharacter>>;
+interface VariantOptions {
+  materials: Materials;
+  bloodFeedback: boolean;
+  low: boolean;
+  outfit: 'survivor' | 'courier';
+  skin: boolean;
+  cure: boolean;
+  lamp: boolean;
+  loader: GLTFLoader;
+}
 type LoadedCharacter = Awaited<ReturnType<typeof loadCharacter>> & {
   assetId: string;
   animator: KeyframeAnimator;
@@ -115,245 +172,272 @@ export class CharacterView extends Group {
   ): Promise<void> {
     this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, cure, variant, lamp);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, cure, lamp, loader };
     // null arms later preparation while a speculative awaits the menu choice.
     for (const variant of selected === null ? [] : selected ? [selected] : (['female', 'male'] as const)) {
       if (this.characters.has(variant)) continue;
-      const id = `char.${outfit}-${variant}`,
-        def = (manifest as AssetDef[]).find(asset => asset.id === id);
-      let isSkin = false;
-      const character = await loadCharacter(
-        variant,
-        async () => {
-          if (!def || !atLeast(def.status, 'integrated')) {
-            const reason = def ? `status ${def.status}` : 'missing manifest entry';
-            throw new Error(reason);
-          }
-          const skinned = skin && outfit === 'courier';
-          const scene = (
-            await loader.loadAsync(
-              '/' +
-                (skinned
-                  ? def.glb.replace(/\.glb$/, low ? '.skin.low.glb' : '.skin.glb')
-                  : low
-                    ? (def.lods?.lod1 ?? def.glb)
-                    : def.glb
-                ).replace(/^public\//, ''),
-            )
-          ).scene;
-          if (skinned && alignSkeleton(scene).length) isSkin = true;
-          return scene;
-        },
-        def?.dimensions.y,
-      );
-      isSkin &&= character.source === 'glb';
-      this.skinned ||= isSkin;
-      if (character.source === 'placeholder') console.info(JSON.stringify({ type: 'asset.placeholder', id, reason: character.reason }));
-      if (character.source === 'glb') {
-        const bounds = new Box3().setFromObject(character.model),
-          height = bounds.max.y - bounds.min.y;
-        const target = variant === 'female' ? heroineStandingHeight : adultMaleStandingHeight;
-        if (height > 0) {
-          character.model.scale.multiplyScalar(target / height);
-          character.model.updateMatrixWorld(true);
-        }
+      await this.initVariant(variant, options);
+    }
+    if (!this.parcel) this.makeParcel(materials);
+  }
+  private async initVariant(variant: SurvivorVariant, o: VariantOptions): Promise<void> {
+    const { materials, bloodFeedback, low, outfit, cure, lamp, loader } = o;
+    const id = `char.${outfit}-${variant}`,
+      def = (manifest as AssetDef[]).find(asset => asset.id === id);
+    const { character, isSkin } = await this.loadVariantModel(variant, o, def);
+    this.skinned ||= isSkin;
+    if (character.source === 'placeholder') console.info(JSON.stringify({ type: 'asset.placeholder', id, reason: character.reason }));
+    if (character.source === 'glb') {
+      const bounds = new Box3().setFromObject(character.model),
+        height = bounds.max.y - bounds.min.y;
+      const target = variant === 'female' ? heroineStandingHeight : adultMaleStandingHeight;
+      if (height > 0) {
+        character.model.scale.multiplyScalar(target / height);
+        character.model.updateMatrixWorld(true);
       }
-      const vertexMaterial = materials.fromVertexColors(`character:${variant}`);
-      vertexMaterial.movingFigure.value = 1;
-      vertexMaterial.heroFigure.value = 1;
-      vertexMaterial.bloodCoverage.value = 0;
-      vertexMaterial.userData.sharedPalette = true;
-      if (bloodFeedback) this.bloodMaterials.push(vertexMaterial);
-      const boundaries = [
-        ...new Set([...characterNodes, ...(def?.requiredNodes ?? []), ...(def?.animatedNodes ?? []), ...(def?.sockets ?? [])]),
-      ];
-      batchRigidParts(character.model, boundaries, vertexMaterial, source => {
-        const token = source.name.replace(/^pal_/, '') as PaletteToken;
-        return ['survivorRed', 'backpackTeal', 'picketWhite'].includes(token)
-          ? new Color(palette[token])
-          : (source as import('three').MeshStandardMaterial).color;
+    }
+    const vertexMaterial = this.figureMaterials(character, variant, def, o);
+    // The old tier 1-4 boxes and the rigid tier-2 GLB floated off the skinned body.
+    // Tier gear is now one skinned mesh (assets/acc.courier-gear) bound to the body's own skeleton with the body's skin weights,
+    // so it deforms with the figure; the tier only moves its draw range (1 extra draw call, the body's vertex-colour material).
+    const gear: Group[] = [];
+    // Everything the survivor GLB itself draws; any later mesh on the rig is an attachment (see looseAttachments).
+    const body = new Set<Mesh>();
+    character.model.traverse(node => {
+      if (node instanceof Mesh) body.add(node);
+    });
+    let tierGear: LoadedCharacter['tierGear'];
+    // Tier gear is ray-fitted to each body's own surface (assets/acc.courier-gear/build.py), the textured female included.
+    if (isSkin)
+      tierGear = await loadTierGear(loader, variant, low, body, vertexMaterial, map => {
+        const textured = materials.fromTexture(`character:${variant}:gear`, map);
+        textured.userData.sharedPalette = true;
+        textured.movingFigure.value = 1;
+        textured.heroFigure.value = 1;
+        const lift = textured.heroNightLift;
+        if (lift) lift.value = variant === 'female' ? 1 : 0; // same night read as her body
+        if (bloodFeedback) this.bloodMaterials.push(textured);
+        this.textureReleases.push(() => {
+          materials.releaseTexture(map);
+          map.dispose();
+        });
+        return textured;
       });
-      const oldMaterials = new Set<Material>(),
-        replacements = new Map<Material, Material>();
-      character.model.traverse(object => {
-        if (!(object instanceof Mesh)) return;
-        const remap = (source: Material): Material => {
-          if (source === vertexMaterial) return source;
-          if (source.name === 'pal_vertexColor' || source.name === 'tex_vertexColor') {
-            oldMaterials.add(source);
-            return vertexMaterial;
-          }
-          const map = (source as import('three').MeshStandardMaterial).map as import('three/webgpu').Texture | null;
-          if (source.name === 'tex_baseColor' && map) {
-            let textured = replacements.get(source);
-            if (textured) return textured;
-            textured = materials.fromTexture(`character:${variant}:tex`, map);
-            textured.userData.sharedPalette = true;
-            // Night lift for the heroine's dark map only: on the male's lighter map it washed him out (start figure luminance
-            // 0.51 vs PROD 0.377 with it, 0.415 without; docs/reports/male-courier/night-l8.json).
-            (textured as PaletteMaterial).movingFigure.value = 1;
-            (textured as PaletteMaterial).heroFigure.value = 1;
-            const lift = (textured as PaletteMaterial).heroNightLift;
-            if (lift) lift.value = variant === 'female' ? 1 : 0;
-            if (bloodFeedback) this.bloodMaterials.push(textured as PaletteMaterial);
-            this.textureReleases.push(() => {
-              materials.releaseTexture(map);
-              map.dispose();
-            });
-            this.textured.add(variant);
-            oldMaterials.add(source);
-            replacements.set(source, textured);
-            return textured;
-          }
-          let replacement = replacements.get(source);
-          if (replacement) return replacement;
-          const token = source.name.replace(/^pal_/, '') as PaletteToken;
-          if (['survivorRed', 'backpackTeal', 'picketWhite'].includes(token)) replacement = materials.unique(token);
-          else replacement = materials.fromColor(`${variant}:${source.name}`, (source as import('three').MeshStandardMaterial).color);
-          replacement.userData.sharedPalette = true;
-          (replacement as PaletteMaterial).movingFigure.value = 1;
-          (replacement as PaletteMaterial).heroFigure.value = 1;
-          if (bloodFeedback) this.bloodMaterials.push(replacement as PaletteMaterial);
+    const pilot = isSkin;
+    if (pilot) {
+      const r = character.rig;
+      this.riders.set(variant, {
+        arms: [new LimbIK(r.armL, r.foreArmL, r.handL), new LimbIK(r.armR, r.foreArmR, r.handR)],
+        legs: [new LimbIK(r.legL, r.shinL, r.footL), new LimbIK(r.legR, r.shinR, r.footR)],
+        soleHeight: r.footL.getWorldPosition(this.scratchA).y - r.root.getWorldPosition(this.scratchB).y,
+      });
+    }
+    const canister = cure ? await this.loadCanister(o, character) : undefined;
+    const headlamp = lamp ? await this.loadHeadlamp(o, variant, character) : undefined;
+    const animator = new KeyframeAnimator(character.rig, pilot ? skinClips : undefined, character.model);
+    const living = animator.bones ? new CourierLiving(character.rig, animator.bones, variant === 'female' ? 1 : 2) : undefined;
+    this.characters.set(variant, {
+      ...character,
+      assetId: isSkin ? `${id}.skin` : id,
+      animator,
+      living,
+      gear,
+      tierGear,
+      body,
+      headlamp,
+      cure: canister,
+      aim: new GunAim(
+        character.rig.armR,
+        character.rig.foreArmR,
+        character.rig.handR,
+        character.rig.torso,
+        [character.rig.armL, character.rig.foreArmL, character.rig.handL],
+        [character.rig.weaponSocketR, character.rig.weaponSocketL],
+        character.rig.head,
+      ),
+      sockets: {
+        LEFT: { socket: character.rig.weaponSocketL, hand: character.rig.handL },
+        RIGHT: { socket: character.rig.weaponSocketR, hand: character.rig.handR },
+      },
+    });
+    this.add(character.model);
+    // Before the first compile (warm-up), so the foreground slice never rebuilds her programs during play.
+    character.model.traverse(node => {
+      if (node instanceof Mesh) for (const m of Array.isArray(node.material) ? node.material : [node.material]) useCourierDepth(m);
+    });
+  }
+  /** The survivor GLB (skinned courier body when requested), or the placeholder when the asset is not integrated. */
+  private async loadVariantModel(variant: SurvivorVariant, o: VariantOptions, def: AssetDef | undefined) {
+    const { low, outfit, skin, loader } = o;
+    let isSkin = false;
+    const character = await loadCharacter(
+      variant,
+      async () => {
+        if (!def || !atLeast(def.status, 'integrated')) {
+          const reason = def ? `status ${def.status}` : 'missing manifest entry';
+          throw new Error(reason);
+        }
+        const skinned = skin && outfit === 'courier';
+        const scene = (
+          await loader.loadAsync(
+            '/' +
+              (skinned
+                ? def.glb.replace(/\.glb$/, low ? '.skin.low.glb' : '.skin.glb')
+                : low
+                  ? (def.lods?.lod1 ?? def.glb)
+                  : def.glb
+              ).replace(/^public\//, ''),
+          )
+        ).scene;
+        if (skinned && alignSkeleton(scene).length) isSkin = true;
+        return scene;
+      },
+      def?.dimensions.y,
+    );
+    isSkin &&= character.source === 'glb';
+    return { character, isSkin };
+  }
+  /** Batched rigid parts on the shared vertex-colour material; every other source material becomes a palette/texture copy. */
+  private figureMaterials(
+    character: VariantModel,
+    variant: SurvivorVariant,
+    def: AssetDef | undefined,
+    o: VariantOptions,
+  ): PaletteMaterial {
+    const { materials, bloodFeedback } = o;
+    const vertexMaterial = materials.fromVertexColors(`character:${variant}`);
+    vertexMaterial.movingFigure.value = 1;
+    vertexMaterial.heroFigure.value = 1;
+    vertexMaterial.bloodCoverage.value = 0;
+    vertexMaterial.userData.sharedPalette = true;
+    if (bloodFeedback) this.bloodMaterials.push(vertexMaterial);
+    const boundaries = [
+      ...new Set([...characterNodes, ...(def?.requiredNodes ?? []), ...(def?.animatedNodes ?? []), ...(def?.sockets ?? [])]),
+    ];
+    batchRigidParts(character.model, boundaries, vertexMaterial, source => {
+      const token = source.name.replace(/^pal_/, '') as PaletteToken;
+      return ['survivorRed', 'backpackTeal', 'picketWhite'].includes(token)
+        ? new Color(palette[token])
+        : (source as import('three').MeshStandardMaterial).color;
+    });
+    const oldMaterials = new Set<Material>(),
+      replacements = new Map<Material, Material>();
+    character.model.traverse(object => {
+      if (!(object instanceof Mesh)) return;
+      const remap = (source: Material): Material => {
+        if (source === vertexMaterial) return source;
+        if (source.name === 'pal_vertexColor' || source.name === 'tex_vertexColor') {
           oldMaterials.add(source);
-          replacements.set(source, replacement);
-          return replacement;
-        };
-        object.material = Array.isArray(object.material) ? object.material.map(remap) : remap(object.material);
-        object.castShadow = object.receiveShadow = true;
-      });
-      for (const material of oldMaterials) material.dispose();
-      // The old tier 1-4 boxes and the rigid tier-2 GLB floated off the skinned body.
-      // Tier gear is now one skinned mesh (assets/acc.courier-gear) bound to the body's own skeleton with the body's skin weights,
-      // so it deforms with the figure; the tier only moves its draw range (1 extra draw call, the body's vertex-colour material).
-      const gear: Group[] = [];
-      // Everything the survivor GLB itself draws; any later mesh on the rig is an attachment (see looseAttachments).
-      const body = new Set<Mesh>();
-      character.model.traverse(node => {
-        if (node instanceof Mesh) body.add(node);
-      });
-      let tierGear: LoadedCharacter['tierGear'];
-      // Tier gear is ray-fitted to each body's own surface (assets/acc.courier-gear/build.py), the textured female included.
-      if (isSkin)
-        tierGear = await loadTierGear(loader, variant, low, body, vertexMaterial, map => {
-          const textured = materials.fromTexture(`character:${variant}:gear`, map);
+          return vertexMaterial;
+        }
+        const map = (source as import('three').MeshStandardMaterial).map as import('three/webgpu').Texture | null;
+        if (source.name === 'tex_baseColor' && map) {
+          let textured = replacements.get(source);
+          if (textured) return textured;
+          textured = materials.fromTexture(`character:${variant}:tex`, map);
           textured.userData.sharedPalette = true;
-          textured.movingFigure.value = 1;
-          textured.heroFigure.value = 1;
-          const lift = textured.heroNightLift;
-          if (lift) lift.value = variant === 'female' ? 1 : 0; // same night read as her body
-          if (bloodFeedback) this.bloodMaterials.push(textured);
+          // Night lift for the heroine's dark map only: on the male's lighter map it washed him out (start figure luminance
+          // 0.51 vs PROD 0.377 with it, 0.415 without; docs/reports/male-courier/night-l8.json).
+          (textured as PaletteMaterial).movingFigure.value = 1;
+          (textured as PaletteMaterial).heroFigure.value = 1;
+          const lift = (textured as PaletteMaterial).heroNightLift;
+          if (lift) lift.value = variant === 'female' ? 1 : 0;
+          if (bloodFeedback) this.bloodMaterials.push(textured as PaletteMaterial);
           this.textureReleases.push(() => {
             materials.releaseTexture(map);
             map.dispose();
           });
+          this.textured.add(variant);
+          oldMaterials.add(source);
+          replacements.set(source, textured);
           return textured;
-        });
-      const pilot = isSkin;
-      if (pilot) {
-        const r = character.rig;
-        this.riders.set(variant, {
-          arms: [new LimbIK(r.armL, r.foreArmL, r.handL), new LimbIK(r.armR, r.foreArmR, r.handR)],
-          legs: [new LimbIK(r.legL, r.shinL, r.footL), new LimbIK(r.legR, r.shinR, r.footR)],
-          soleHeight: r.footL.getWorldPosition(this.scratchA).y - r.root.getWorldPosition(this.scratchB).y,
-        });
-      }
-      let canister: Group | undefined;
-      if (cure) {
-        const def = (manifest as AssetDef[]).find(asset => asset.id === 'prop.cure-canister')!;
-        canister = (await loader.loadAsync('/' + (low ? (def.lods?.lod1 ?? def.glb) : def.glb).replace(/^public\//, ''))).scene;
-        canister.traverse(node => {
-          if (!(node instanceof Mesh)) return;
-          const remap = (source: Material): Material => {
-            const material =
-              node.geometry.hasAttribute('color') && !source.name.startsWith('emi_')
-                ? materials.fromVertexColors('cure:carried')
-                : materials.fromColor(
-                    `cure:${source.name}`,
-                    (source as import('three').MeshStandardMaterial).color,
-                    source.name.startsWith('emi_') ? 0.6 : 0,
-                  );
-            material.movingFigure.value = 1;
-            material.heroFigure.value = 1;
-            material.userData.sharedPalette = true;
-            source.dispose();
-            return material;
-          };
-          node.material = Array.isArray(node.material) ? node.material.map(remap) : remap(node.material);
-        });
-        canister.name = 'backpack-cure';
-        canister.visible = false;
-        // Cancel the asset's presentation turn: its frame faces the bag, window faces backward.
-        canister.updateMatrixWorld(true);
-        const back = canister.getObjectByName('backSocket')!.getWorldPosition(new Vector3()).applyAxisAngle(this.facingAxis, Math.PI);
-        canister.rotation.y = Math.PI;
-        canister.scale.setScalar(0.8);
-        canister.position.set(-0.14, 0, 0).addScaledVector(back, -0.8);
-        character.rig.backpackSocket.add(canister);
-        canister.traverse(node => {
-          if (node instanceof Mesh) node.castShadow = true;
-        });
-      }
-      let headlamp: Group | undefined;
-      if (lamp) {
-        headlamp = (await loader.loadAsync(`/assets/models/acc.headlamp${low ? '.lod1' : ''}.glb`)).scene;
-        headlamp.name = 'courier-headlamp';
-        headlamp.visible = false;
-        // The couriers' authored caps sit above the head pivot (different heights).
-        // The textured heroine has no cap and a smaller head: the lamp sits on her hair, sized to her skull. The textured male
-        // (10-25) keeps his cap at the old cap height (head pivot 1.00 vs 1.02, cap top 1.398 on both), so he keeps the cap fit.
-        if (this.textured.has(variant) && variant === 'female') {
-          headlamp.position.set(0.04, 0.14, 0);
-          headlamp.scale.set(0.95, 0.85, 0.9);
-        } else {
-          headlamp.position.set(variant === 'female' ? 0.08 : 0.04, variant === 'female' ? 0.3 : 0.19, 0);
-          headlamp.scale.set(variant === 'female' ? 1.3 : 1.1, 1, variant === 'female' ? 1.2 : 1);
         }
-        headlamp.userData.worn = headlamp.scale.clone();
-        headlamp.traverse(node => {
-          if (node instanceof Mesh) {
-            const source = node.material as import('three').MeshStandardMaterial;
-            node.material = materials.fromColor(`headlamp:${source.name}`, source.color, source.name.startsWith('emi_') ? 0.8 : 0);
-            node.material.movingFigure.value = 1;
-            node.material.heroFigure.value = 1;
-            node.material.userData.sharedPalette = true;
-            source.dispose();
-            node.castShadow = true;
-          }
-        });
-        character.rig.head.add(headlamp);
-      }
-      const animator = new KeyframeAnimator(character.rig, pilot ? skinClips : undefined, character.model);
-      const living = animator.bones ? new CourierLiving(character.rig, animator.bones, variant === 'female' ? 1 : 2) : undefined;
-      this.characters.set(variant, {
-        ...character,
-        assetId: isSkin ? `${id}.skin` : id,
-        animator,
-        living,
-        gear,
-        tierGear,
-        body,
-        headlamp,
-        cure: canister,
-        aim: new GunAim(
-          character.rig.armR,
-          character.rig.foreArmR,
-          character.rig.handR,
-          character.rig.torso,
-          [character.rig.armL, character.rig.foreArmL, character.rig.handL],
-          [character.rig.weaponSocketR, character.rig.weaponSocketL],
-          character.rig.head,
-        ),
-        sockets: {
-          LEFT: { socket: character.rig.weaponSocketL, hand: character.rig.handL },
-          RIGHT: { socket: character.rig.weaponSocketR, hand: character.rig.handR },
-        },
-      });
-      this.add(character.model);
-      // Before the first compile (warm-up), so the foreground slice never rebuilds her programs during play.
-      character.model.traverse(node => {
-        if (node instanceof Mesh) for (const m of Array.isArray(node.material) ? node.material : [node.material]) useCourierDepth(m);
-      });
+        let replacement = replacements.get(source);
+        if (replacement) return replacement;
+        const token = source.name.replace(/^pal_/, '') as PaletteToken;
+        if (['survivorRed', 'backpackTeal', 'picketWhite'].includes(token)) replacement = materials.unique(token);
+        else replacement = materials.fromColor(`${variant}:${source.name}`, (source as import('three').MeshStandardMaterial).color);
+        replacement.userData.sharedPalette = true;
+        (replacement as PaletteMaterial).movingFigure.value = 1;
+        (replacement as PaletteMaterial).heroFigure.value = 1;
+        if (bloodFeedback) this.bloodMaterials.push(replacement as PaletteMaterial);
+        oldMaterials.add(source);
+        replacements.set(source, replacement);
+        return replacement;
+      };
+      object.material = Array.isArray(object.material) ? object.material.map(remap) : remap(object.material);
+      object.castShadow = object.receiveShadow = true;
+    });
+    for (const material of oldMaterials) material.dispose();
+    return vertexMaterial;
+  }
+  /** The carried cure canister on the backpack socket (hidden until the story shows it). */
+  private async loadCanister(o: VariantOptions, character: VariantModel): Promise<Group> {
+    const { materials, low, loader } = o;
+    const def = (manifest as AssetDef[]).find(asset => asset.id === 'prop.cure-canister')!;
+    const canister = (await loader.loadAsync('/' + (low ? (def.lods?.lod1 ?? def.glb) : def.glb).replace(/^public\//, ''))).scene;
+    canister.traverse(node => {
+      if (!(node instanceof Mesh)) return;
+      const remap = (source: Material): Material => {
+        const material =
+          node.geometry.hasAttribute('color') && !source.name.startsWith('emi_')
+            ? materials.fromVertexColors('cure:carried')
+            : materials.fromColor(
+                `cure:${source.name}`,
+                (source as import('three').MeshStandardMaterial).color,
+                source.name.startsWith('emi_') ? 0.6 : 0,
+              );
+        material.movingFigure.value = 1;
+        material.heroFigure.value = 1;
+        material.userData.sharedPalette = true;
+        source.dispose();
+        return material;
+      };
+      node.material = Array.isArray(node.material) ? node.material.map(remap) : remap(node.material);
+    });
+    canister.name = 'backpack-cure';
+    canister.visible = false;
+    // Cancel the asset's presentation turn: its frame faces the bag, window faces backward.
+    canister.updateMatrixWorld(true);
+    const back = canister.getObjectByName('backSocket')!.getWorldPosition(new Vector3()).applyAxisAngle(this.facingAxis, Math.PI);
+    canister.rotation.y = Math.PI;
+    canister.scale.setScalar(0.8);
+    canister.position.set(-0.14, 0, 0).addScaledVector(back, -0.8);
+    character.rig.backpackSocket.add(canister);
+    canister.traverse(node => {
+      if (node instanceof Mesh) node.castShadow = true;
+    });
+    return canister;
+  }
+  private async loadHeadlamp(o: VariantOptions, variant: SurvivorVariant, character: VariantModel): Promise<Group> {
+    const { materials, low, loader } = o;
+    const headlamp = (await loader.loadAsync(`/assets/models/acc.headlamp${low ? '.lod1' : ''}.glb`)).scene;
+    headlamp.name = 'courier-headlamp';
+    headlamp.visible = false;
+    // The couriers' authored caps sit above the head pivot (different heights).
+    // The textured heroine has no cap and a smaller head: the lamp sits on her hair, sized to her skull. The textured male
+    // (10-25) keeps his cap at the old cap height (head pivot 1.00 vs 1.02, cap top 1.398 on both), so he keeps the cap fit.
+    if (this.textured.has(variant) && variant === 'female') {
+      headlamp.position.set(0.04, 0.14, 0);
+      headlamp.scale.set(0.95, 0.85, 0.9);
+    } else {
+      headlamp.position.set(variant === 'female' ? 0.08 : 0.04, variant === 'female' ? 0.3 : 0.19, 0);
+      headlamp.scale.set(variant === 'female' ? 1.3 : 1.1, 1, variant === 'female' ? 1.2 : 1);
     }
-    if (!this.parcel) this.makeParcel(materials);
+    headlamp.userData.worn = headlamp.scale.clone();
+    headlamp.traverse(node => {
+      if (node instanceof Mesh) {
+        const source = node.material as import('three').MeshStandardMaterial;
+        node.material = materials.fromColor(`headlamp:${source.name}`, source.color, source.name.startsWith('emi_') ? 0.8 : 0);
+        node.material.movingFigure.value = 1;
+        node.material.heroFigure.value = 1;
+        node.material.userData.sharedPalette = true;
+        source.dispose();
+        node.castShadow = true;
+      }
+    });
+    character.rig.head.add(headlamp);
+    return headlamp;
   }
   update(pose: SurvivorState, tick: number, alpha: number, ride?: RidePose, strafe = false): void {
     const started = performance.now();
@@ -606,52 +690,7 @@ export class CharacterView extends Group {
       }
       return false;
     };
-    const points = (mesh: Mesh, limit: number): Vector3[] => {
-      const position = mesh.geometry.getAttribute('position'),
-        step = Math.max(1, Math.floor(position.count / limit)),
-        out: Vector3[] = [];
-      for (let i = 0; i < position.count; i += step) {
-        const v = new Vector3();
-        if ((mesh as import('three').SkinnedMesh).isSkinnedMesh) (mesh as import('three').SkinnedMesh).getVertexPosition(i, v);
-        else v.fromBufferAttribute(position, i);
-        out.push(v.applyMatrix4(mesh.matrixWorld));
-      }
-      return out;
-    };
-    /** Body surface samples: every posed vertex plus a 1.5 cm grid inside long triangles (decimated flat areas such as the cap have 6 cm
-     * triangles, so nearest-vertex distance overstated the gap there; the guard stays at its limit, only the reference got denser). */
-    const surface = (mesh: Mesh): Vector3[] => {
-      const position = mesh.geometry.getAttribute('position'),
-        index = mesh.geometry.getIndex(),
-        skinned = (mesh as import('three').SkinnedMesh).isSkinnedMesh;
-      const posed: Vector3[] = [];
-      for (let i = 0; i < position.count; i++) {
-        const v = new Vector3();
-        if (skinned) (mesh as import('three').SkinnedMesh).getVertexPosition(i, v);
-        else v.fromBufferAttribute(position, i);
-        posed.push(v.applyMatrix4(mesh.matrixWorld));
-      }
-      const out = posed.slice();
-      if (!index) return out;
-      for (let t = 0; t < index.count; t += 3) {
-        const a = posed[index.getX(t)],
-          b = posed[index.getX(t + 1)],
-          c = posed[index.getX(t + 2)];
-        const edge = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
-        if (edge < 0.02) continue;
-        const n = Math.min(8, Math.ceil(edge / 0.015));
-        for (let i = 1; i < n; i++)
-          for (let j = 1; i + j < n; j++)
-            out.push(
-              new Vector3()
-                .addScaledVector(a, 1 - (i + j) / n)
-                .addScaledVector(b, i / n)
-                .addScaledVector(c, j / n),
-            );
-      }
-      return out;
-    };
-    const bodyPoints = [...character.body].filter(shown).flatMap(mesh => surface(mesh));
+    const bodyPoints = [...character.body].filter(shown).flatMap(mesh => bodySurface(mesh));
     const report: { name: string; gapCm: number; at: number[] }[] = [];
     character.model.traverse(node => {
       if (!(node instanceof Mesh) || character.body.has(node) || !shown(node)) return;
@@ -678,7 +717,7 @@ export class CharacterView extends Group {
           if (!drawn.has(v)) drawn.set(v, tierTris ? tierTris.findIndex(end => k < end * 3) + 1 : 0);
         }
       } else for (let i = 0; i < position.count; i++) drawn.set(i, 0);
-      const all = points(node, position.count),
+      const all = posedPoints(node, position.count),
         picks: number[] = [];
       for (const i of drawn.keys()) if (!inner || inner.getX(i) > 0.5) picks.push(i);
       picks.sort((a, b) => a - b);

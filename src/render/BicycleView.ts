@@ -18,6 +18,7 @@ import {
 import '../render/interaction.css';
 import { AssetRegistry } from '../assets/registry';
 import type { SimWorld } from '../sim/world/SimWorld';
+import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import { RiderContacts } from './characters/RiderContacts';
 import { tyreProfile, tyreRing, tyreHalfWidth, type Profile } from './TyreContact';
@@ -175,6 +176,58 @@ const hubAbove = (profile: Profile, fallback: number, lean: number) => {
   for (const [radial, axial] of profile) best = Math.max(best, radial * c + axial * s);
   return best;
 };
+/** The motorbike's headlight and exhaust puff (null on the bicycle). */
+function motorbikeExtras(root: Group, motorbike: boolean): { headlight: SpotLight | null; exhaustPuff: Mesh | null } {
+  const headlight = motorbike ? new SpotLight('#fff0c8', 0, 16, 0.34, 0.42, 1.3) : null;
+  if (headlight) {
+    headlight.position.set(0.68, 0.58, 0);
+    headlight.target.position.set(11, -0.08, 0);
+    root.add(headlight, headlight.target);
+  }
+  const exhaustPuff = motorbike
+    ? new Mesh(
+        new SphereGeometry(0.16, 8, 6),
+        new MeshBasicNodeMaterial({ color: '#aaa8a6', transparent: true, opacity: 0.4, depthWrite: false }),
+      )
+    : null;
+  if (exhaustPuff) {
+    exhaustPuff.position.set(-0.8, 0.25, -0.16);
+    exhaustPuff.visible = false;
+    root.add(exhaustPuff);
+  }
+  return { headlight, exhaustPuff };
+}
+/** Courier parcel that rides on the cargo box lid while she carries it (dropped in when she mounts). */
+function cargoParcel(model: Object3D, lean: Group, find: (name: string) => Object3D | undefined): { top: Vector3; parcel: Group } {
+  lean.updateMatrixWorld(true);
+  const basket = find('cargo_box') ?? find('basket') ?? model,
+    box = new Box3().setFromObject(basket),
+    top = box.getCenter(new Vector3());
+  top.y = box.max.y;
+  // The delivered tub carries no measurable mesh under the `basket` node: fall back to its authored position (lid top ~0.85 m in model units).
+  if (!Number.isFinite(top.y)) top.set(0.43 * SCALE, 0.85 * SCALE, 0);
+  const lid = find('box_lid_top');
+  if (lid) {
+    lid.getWorldPosition(top);
+    lean.worldToLocal(top);
+  }
+  const parcel = new Group();
+  parcel.visible = false;
+  for (const [w, h, d, color, y] of [
+    [0.3, 0.24, 0.26, '#b98a55', 0.12],
+    [0.31, 0.045, 0.08, '#2aa198', 0.24],
+  ] as const) {
+    const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicNodeMaterial({ color }));
+    m.position.y = y;
+    m.castShadow = true;
+    parcel.add(m);
+  }
+  lean.add(parcel);
+  return { top, parcel };
+}
+type Bike = NonNullable<EntitySnapshot['bicycle']>;
+type Presented = { x: number; y: number; z: number; yaw: number };
+type Ride = ReturnType<BicycleView['presentRide']>;
 interface Rig {
   rings: [Vector3[], Vector3[]];
   profiles: [Profile, Profile];
@@ -261,23 +314,7 @@ export class BicycleView extends Group {
     lean.add(model);
     root.add(lean);
     this.add(root);
-    const headlight = bike?.bicycle?.motorbike ? new SpotLight('#fff0c8', 0, 16, 0.34, 0.42, 1.3) : null;
-    if (headlight) {
-      headlight.position.set(0.68, 0.58, 0);
-      headlight.target.position.set(11, -0.08, 0);
-      root.add(headlight, headlight.target);
-    }
-    const exhaustPuff = bike?.bicycle?.motorbike
-      ? new Mesh(
-          new SphereGeometry(0.16, 8, 6),
-          new MeshBasicNodeMaterial({ color: '#aaa8a6', transparent: true, opacity: 0.4, depthWrite: false }),
-        )
-      : null;
-    if (exhaustPuff) {
-      exhaustPuff.position.set(-0.8, 0.25, -0.16);
-      exhaustPuff.visible = false;
-      root.add(exhaustPuff);
-    }
+    const { headlight, exhaustPuff } = motorbikeExtras(root, !!bike?.bicycle?.motorbike);
     const find = (name: string) => model.getObjectByName(name);
     const wheelF = find('wheel_front') ?? find('wheelF'),
       wheelR = find('wheel_rear') ?? find('wheelR');
@@ -290,30 +327,7 @@ export class BicycleView extends Group {
       }
     });
     // Courier parcel that rides on the cargo box lid while she carries it (dropped in when she mounts), and a glint above the parked bike.
-    lean.updateMatrixWorld(true);
-    const basket = find('cargo_box') ?? find('basket') ?? model,
-      box = new Box3().setFromObject(basket),
-      top = box.getCenter(new Vector3());
-    top.y = box.max.y;
-    // The delivered tub carries no measurable mesh under the `basket` node: fall back to its authored position (lid top ~0.85 m in model units).
-    if (!Number.isFinite(top.y)) top.set(0.43 * SCALE, 0.85 * SCALE, 0);
-    const lid = find('box_lid_top');
-    if (lid) {
-      lid.getWorldPosition(top);
-      lean.worldToLocal(top);
-    }
-    const parcel = new Group();
-    parcel.visible = false;
-    for (const [w, h, d, color, y] of [
-      [0.3, 0.24, 0.26, '#b98a55', 0.12],
-      [0.31, 0.045, 0.08, '#2aa198', 0.24],
-    ] as const) {
-      const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicNodeMaterial({ color }));
-      m.position.y = y;
-      m.castShadow = true;
-      parcel.add(m);
-    }
-    lean.add(parcel);
+    const { top, parcel } = cargoParcel(model, lean, find);
     const glint = new Mesh(
       new OctahedronGeometry(0.22),
       new MeshBasicNodeMaterial({ color: '#58ffe0', depthTest: false, transparent: true, opacity: 0.9 }),
@@ -553,116 +567,130 @@ export class BicycleView extends Group {
       cached.sampler === this.ground;
     // Parked wheels have the same ground/tyre contacts until their pose changes.
     // Keep the glint and camera-facing prompt live below the cached geometry solve.
-    if (!settled) {
-      rig.model.position.x = b.mounted ? rig.offset : 0;
-      // Each wheel rests on the paving under its own contact point (kerbs, crosswalk slabs): the frame pitches between them.
-      const districts = this.world.districts,
-        fx = Math.cos(t.yaw),
-        fz = -Math.sin(t.yaw);
-      const xR = rig.model.position.x + bicycleGeometry.rearWheel,
-        xF = rig.model.position.x + bicycleGeometry.frontWheel;
-      // Heights are the drawn ground (asphalt tops out 5 cm above the layout's paving 0), not the sim plane.
-      const drawn = !!districts || !!this.ground,
-        rR = WHEEL_R.R * SCALE,
-        rF = WHEEL_R.F * SCALE;
-      const steering = (ride.steer * bicycleHandling.maxSteering) / (1 + ride.speed / campaignTuning.bicycle.speedMs),
-        sx = Math.cos(t.yaw - steering),
-        sz = -Math.sin(t.yaw - steering);
-      const lean = b.mounted ? ride.lean : 0,
-        [halfR, halfF] = rig.halfWidths;
-      // Pitching the frame swings each hub along the heading by R * sin(pitch) (1.7 cm on a kerb): sample under the pitched hubs.
-      // Hubs at ground + radius: (xF - xR) sin(p) + (rF - rR) cos(p) = gF - gR + rF - rR.
-      const k = Math.hypot(xF - xR, rF - rR),
-        solve = (rear: number, front: number) =>
-          Math.asin(Math.max(-1, Math.min(1, (front - rear + rF - rR) / k))) - Math.atan2(rF - rR, xF - xR);
-      let gR = Math.max(0, t.y),
-        gF = gR,
-        pitch = 0;
-      if (drawn)
-        for (let pass = 0; pass < 2; pass++) {
-          const c = Math.cos(pitch),
-            s = Math.sin(pitch),
-            hR = xR * c - rR * s,
-            hF = xF * c - rF * s;
-          gR = this.contact(t.x + fx * hR, t.z + fz * hR, fx, fz, rR, halfR, lean);
-          gF = this.contact(t.x + fx * hF, t.z + fz * hF, sx, sz, rF, halfF, lean);
-          pitch = solve(gR, gF);
-        }
-      rig.root.visible = true;
-      rig.root.position.set(t.x, gR + rR - xR * Math.sin(pitch) - rR * Math.cos(pitch), t.z);
-      rig.root.rotation.y = t.yaw;
-      if (rig.last) {
-        const d = Math.hypot(t.x - rig.last.x, t.z - rig.last.z);
-        rig.wheelAngle += d;
+    if (!settled) this.settleBike(rig, b, t, ride, riding, alpha);
+    this.bikeExtras(rig, b, riding);
+    this.parkedPrompt(rig, t, riding, camera);
+  }
+  /** Parked wheels have the same ground/tyre contacts until their pose changes; otherwise solve the pose again. */
+  private settleBike(rig: Rig, b: Bike, t: Presented, ride: Ride, riding: boolean, alpha: number): void {
+    const contacts = this.bikeContacts(rig, b, t, ride),
+      { drawn, solve, xR, rR, rF } = contacts;
+    let { gR, gF, pitch } = contacts;
+    // Toy feel: lean into the turn while riding.
+    // Kickstand folds up while riding and is down when parked (`kickstand` node of the rebuilt model; absent on the old one).
+    // Knocked over by an infected (sim `fallen`): the frame tips onto its side over ~0.35 s and lies there, kickstand up.
+    const fallen = riding ? undefined : b.fallen,
+      fall = fallen ? Math.min(1, Math.max(0, (this.world.tick + alpha - fallen.at) / FALL_TICKS)) : 0;
+    rig.kick = riding || fallen ? lerp(rig.kick, 1, 0.2) : 0;
+    if (rig.kickstand) rig.kickstand.rotation.z = (rig.kick * Math.PI) / 2;
+    rig.leanAngle = riding ? ride.lean : fallen ? fallen.side * FALL_ANGLE * fall * fall : 0;
+    // Rolled about the tyre contact line, the wide tyre's shoulder dips below the road: lift the frame by that dip
+    // (no pedal bob: the wheels stay on the ground and the rider's own ride clip carries the stroke).
+    const lift = Math.max(
+      hubAbove(rig.profiles[0], rR, rig.leanAngle) - rR * Math.cos(rig.leanAngle),
+      hubAbove(rig.profiles[1], rF, rig.leanAngle) - rF * Math.cos(rig.leanAngle),
+    );
+    rig.lean.rotation.x = rig.leanAngle;
+    rig.lean.rotation.z = pitch;
+    rig.lean.position.y = lift;
+    if (fallen) this.lieOnGround(rig, t, fallen, fall);
+    else rig.fallKey = '';
+    // Settle on what is drawn: the posed tyres (steer, lean and pitch together) against the drawn ground under them
+    // (a second pass absorbs the shift of the contacts that the re-pitch causes).
+    if (drawn && !fallen)
+      for (let pass = 0; pass < 2; pass++) {
+        rig.root.updateMatrixWorld(true);
+        const cR = this.clearance(rig.wheelR, rig.rings[0]),
+          cF = this.clearance(rig.wheelF, rig.rings[1]);
+        if (cR === null || cF === null || Math.max(Math.abs(cR), Math.abs(cF)) < 5e-4) break;
+        gR -= cR;
+        gF -= cF;
+        pitch = solve(gR, gF);
+        rig.root.position.y = gR + rR - xR * Math.sin(pitch) - rR * Math.cos(pitch);
+        rig.lean.rotation.z = pitch;
       }
-      rig.last = { x: t.x, z: t.z };
-      if (rig.wheelF) {
-        rig.wheelF.rotation.z = -rig.wheelAngle / (WHEEL_R.F * SCALE);
-        rig.wheelF.rotation.y = -steering;
+    if (riding && b.motorbike && b.squashBumpAt !== undefined) {
+      const age = (this.world.tick + alpha - b.squashBumpAt) / 18;
+      if (age >= 0 && age < 1) {
+        const bump = Math.sin(Math.PI * age);
+        rig.root.position.y += 0.12 * bump;
+        rig.lean.rotation.z += 0.08 * Math.sin(2 * Math.PI * age);
       }
-      if (rig.wheelR) rig.wheelR.rotation.z = -rig.wheelAngle / (WHEEL_R.R * SCALE);
-      if (rig.wheelSide) rig.wheelSide.rotation.z = -rig.wheelAngle / (0.34 * SCALE);
-      if (rig.handlebar) rig.handlebar.rotation.y = -steering;
-      if (rig.crank) {
-        rig.crank.rotation.z = -ride.pedal;
-        for (const p of rig.pedals) p.rotation.z = ride.pedal;
-      }
-      // Toy feel: lean into the turn while riding.
-      // Kickstand folds up while riding and is down when parked (`kickstand` node of the rebuilt model; absent on the old one).
-      // Knocked over by an infected (sim `fallen`): the frame tips onto its side over ~0.35 s and lies there, kickstand up.
-      const fallen = riding ? undefined : b.fallen,
-        fall = fallen ? Math.min(1, Math.max(0, (this.world.tick + alpha - fallen.at) / FALL_TICKS)) : 0;
-      rig.kick = riding || fallen ? lerp(rig.kick, 1, 0.2) : 0;
-      if (rig.kickstand) rig.kickstand.rotation.z = (rig.kick * Math.PI) / 2;
-      rig.leanAngle = riding ? ride.lean : fallen ? fallen.side * FALL_ANGLE * fall * fall : 0;
-      // Rolled about the tyre contact line, the wide tyre's shoulder dips below the road: lift the frame by that dip
-      // (no pedal bob: the wheels stay on the ground and the rider's own ride clip carries the stroke).
-      const lift = Math.max(
-        hubAbove(rig.profiles[0], rR, rig.leanAngle) - rR * Math.cos(rig.leanAngle),
-        hubAbove(rig.profiles[1], rF, rig.leanAngle) - rF * Math.cos(rig.leanAngle),
-      );
-      rig.lean.rotation.x = rig.leanAngle;
-      rig.lean.rotation.z = pitch;
-      rig.lean.position.y = lift;
-      if (fallen) this.lieOnGround(rig, t, fallen, fall);
-      else rig.fallKey = '';
-      // Settle on what is drawn: the posed tyres (steer, lean and pitch together) against the drawn ground under them
-      // (a second pass absorbs the shift of the contacts that the re-pitch causes).
-      if (drawn && !fallen)
-        for (let pass = 0; pass < 2; pass++) {
-          rig.root.updateMatrixWorld(true);
-          const cR = this.clearance(rig.wheelR, rig.rings[0]),
-            cF = this.clearance(rig.wheelF, rig.rings[1]);
-          if (cR === null || cF === null || Math.max(Math.abs(cR), Math.abs(cF)) < 5e-4) break;
-          gR -= cR;
-          gF -= cF;
-          pitch = solve(gR, gF);
-          rig.root.position.y = gR + rR - xR * Math.sin(pitch) - rR * Math.cos(pitch);
-          rig.lean.rotation.z = pitch;
-        }
-      if (riding && b.motorbike && b.squashBumpAt !== undefined) {
-        const age = (this.world.tick + alpha - b.squashBumpAt) / 18;
-        if (age >= 0 && age < 1) {
-          const bump = Math.sin(Math.PI * age);
-          rig.root.position.y += 0.12 * bump;
-          rig.lean.rotation.z += 0.08 * Math.sin(2 * Math.PI * age);
-        }
-      }
-      this.parkedPose =
-        !riding && !fallen
-          ? {
-              x: t.x,
-              y: t.y,
-              z: t.z,
-              yaw: t.yaw,
-              steer: ride.steer,
-              pedal: ride.pedal,
-              speed: ride.speed,
-              ground: this.world.districts,
-              sampler: this.ground,
-            }
-          : null;
     }
+    this.parkedPose =
+      !riding && !fallen
+        ? {
+            x: t.x,
+            y: t.y,
+            z: t.z,
+            yaw: t.yaw,
+            steer: ride.steer,
+            pedal: ride.pedal,
+            speed: ride.speed,
+            ground: this.world.districts,
+            sampler: this.ground,
+          }
+        : null;
+  }
+  /** Each wheel rests on the drawn ground under its own contact point; the frame pitches between them. Spins wheels and cranks. */
+  private bikeContacts(rig: Rig, b: Bike, t: Presented, ride: Ride) {
+    rig.model.position.x = b.mounted ? rig.offset : 0;
+    // Each wheel rests on the paving under its own contact point (kerbs, crosswalk slabs): the frame pitches between them.
+    const districts = this.world.districts,
+      fx = Math.cos(t.yaw),
+      fz = -Math.sin(t.yaw);
+    const xR = rig.model.position.x + bicycleGeometry.rearWheel,
+      xF = rig.model.position.x + bicycleGeometry.frontWheel;
+    // Heights are the drawn ground (asphalt tops out 5 cm above the layout's paving 0), not the sim plane.
+    const drawn = !!districts || !!this.ground,
+      rR = WHEEL_R.R * SCALE,
+      rF = WHEEL_R.F * SCALE;
+    const steering = (ride.steer * bicycleHandling.maxSteering) / (1 + ride.speed / campaignTuning.bicycle.speedMs),
+      sx = Math.cos(t.yaw - steering),
+      sz = -Math.sin(t.yaw - steering);
+    const lean = b.mounted ? ride.lean : 0,
+      [halfR, halfF] = rig.halfWidths;
+    // Pitching the frame swings each hub along the heading by R * sin(pitch) (1.7 cm on a kerb): sample under the pitched hubs.
+    // Hubs at ground + radius: (xF - xR) sin(p) + (rF - rR) cos(p) = gF - gR + rF - rR.
+    const k = Math.hypot(xF - xR, rF - rR),
+      solve = (rear: number, front: number) =>
+        Math.asin(Math.max(-1, Math.min(1, (front - rear + rF - rR) / k))) - Math.atan2(rF - rR, xF - xR);
+    let gR = Math.max(0, t.y),
+      gF = gR,
+      pitch = 0;
+    if (drawn)
+      for (let pass = 0; pass < 2; pass++) {
+        const c = Math.cos(pitch),
+          s = Math.sin(pitch),
+          hR = xR * c - rR * s,
+          hF = xF * c - rF * s;
+        gR = this.contact(t.x + fx * hR, t.z + fz * hR, fx, fz, rR, halfR, lean);
+        gF = this.contact(t.x + fx * hF, t.z + fz * hF, sx, sz, rF, halfF, lean);
+        pitch = solve(gR, gF);
+      }
+    rig.root.visible = true;
+    rig.root.position.set(t.x, gR + rR - xR * Math.sin(pitch) - rR * Math.cos(pitch), t.z);
+    rig.root.rotation.y = t.yaw;
+    if (rig.last) {
+      const d = Math.hypot(t.x - rig.last.x, t.z - rig.last.z);
+      rig.wheelAngle += d;
+    }
+    rig.last = { x: t.x, z: t.z };
+    if (rig.wheelF) {
+      rig.wheelF.rotation.z = -rig.wheelAngle / (WHEEL_R.F * SCALE);
+      rig.wheelF.rotation.y = -steering;
+    }
+    if (rig.wheelR) rig.wheelR.rotation.z = -rig.wheelAngle / (WHEEL_R.R * SCALE);
+    if (rig.wheelSide) rig.wheelSide.rotation.z = -rig.wheelAngle / (0.34 * SCALE);
+    if (rig.handlebar) rig.handlebar.rotation.y = -steering;
+    if (rig.crank) {
+      rig.crank.rotation.z = -ride.pedal;
+      for (const p of rig.pedals) p.rotation.z = ride.pedal;
+    }
+    return { drawn, solve, gR, gF, pitch, xR, rR, rF };
+  }
+  /** Exhaust puff, headlight and the parcel dropping into the cargo box. */
+  private bikeExtras(rig: Rig, b: Bike, riding: boolean): void {
     // Parcel in the cargo box: she carries it (sim `survivor.carrying`) and is riding; it drops in over ~0.35 s.
     const exhaust = rig.exhaustPuff;
     if (exhaust) {
@@ -685,6 +713,8 @@ export class BicycleView extends Group {
       rig.parcel.position.set(rig.top.x + rig.model.position.x, rig.top.y + (1 - e) * 0.7, rig.top.z);
       rig.parcel.scale.setScalar(0.6 + 0.4 * e);
     }
+  }
+  private parkedPrompt(rig: Rig, t: Presented, riding: boolean, camera: Camera | undefined): void {
     // Parked bike: floating teal glint (readable from the start) and a ride prompt when close.
     const player = this.world.entities.get(1)?.transform,
       dist = player ? Math.hypot(player.x - t.x, player.z - t.z) : Infinity;

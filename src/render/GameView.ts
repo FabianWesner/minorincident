@@ -46,7 +46,7 @@ import {
 import type { Lifecycle } from '../core/Lifecycle';
 import { lerp } from '../core/maths';
 import type { SimWorld } from '../sim/world/SimWorld';
-import type { Transform } from '../sim/world/types';
+import type { EntitySnapshot, Transform } from '../sim/world/types';
 import { MeshGridMaterial } from './MeshGridMaterial';
 import type { PhysicsWireframe } from './PhysicsWireframe';
 import { View, playerSteers } from './View';
@@ -333,29 +333,7 @@ export class GameView implements Lifecycle {
     this.update(1);
   }
   async load(): Promise<void> {
-    // The crossing survey views span hundreds of metres, including portrait framing.
-    this.camera.far = this.world.districts?.districts.some(d => !!d.layout.terrainChunks?.length) ? 1600 : 600;
-    this.camera.updateProjectionMatrix();
-    const districts = this.world.districts?.composition.districts
-      .map(d => `${d.id}:${d.origin.join(',')}`)
-      .sort()
-      .join('|');
-    const districtKey = districts ? `${districts}|departure:${this.config().lighting.skylineBackdrop}` : undefined;
-    this.reset(districtKey);
-    this.resourceDistricts = districtKey ?? '';
-    this.cellarBounds.set(0, 0, 0, 0);
-    if (this.config().lighting.indoorGrade)
-      for (const district of this.world.districts?.districts ?? []) {
-        const bounds = district.layout.placements.find(p => p.assetId === 'int.basement-cellar')?.visualAabb;
-        if (bounds)
-          this.cellarBounds.set(
-            (bounds.min[0] + bounds.max[0]) / 2 + district.origin[0],
-            (bounds.min[2] + bounds.max[2]) / 2 + district.origin[1],
-            (bounds.max[0] - bounds.min[0]) / 2,
-            (bounds.max[2] - bounds.min[2]) / 2,
-          );
-      }
-    this.cellarBlend = this.inCellar() ? 1 : 0;
+    this.prepareLoad();
     // A live handover keeps its frame budget while assets and batches assemble.
     // A cold menu load has no live scene to update: use the foreground policy.
     const cooperative = this.config().loading.cooperativeLoad && this.frozenUpdates;
@@ -365,215 +343,20 @@ export class GameView implements Lifecycle {
     this.view.reset(player?.transform ?? { x: 0, z: 0 }, true);
     for (const type of ['checkpoint.restored', 'player.respawned'] as const)
       this.cameraStops.push(this.world.events.on(type, () => this.snapCamera()));
-    let actors: Promise<unknown> | null = null;
-    if (this.world.districts) {
-      ({ actors } = await this.loadDistrictScene(player));
-    } else if (this.world.player) {
-      this.renderer.shadowMap.enabled = true;
-      this.lighting = new Lighting(
-        this.scene,
-        this.look,
-        this.renderer,
-        (this.environment ??= new Environment(this.renderer)),
-        this.config().lighting.skylineBackdrop,
-      );
-      this.materials = new Materials(this.lighting, this.renderer);
-      const ground = new Mesh(
-        new PlaneGeometry(this.world.combat?.definition.ground.width ?? 100, this.world.combat?.definition.ground.depth ?? 100),
-        this.materials.get('sidewalk'),
-      );
-      ground.rotation.x = -Math.PI / 2;
-      ground.receiveShadow = true;
-      this.meshes.push(ground);
-      this.scene.add(ground);
-      if (this.qa?.labScene(this.world.scenario) === 'overlay') {
-        this.labView = this.qa.lookdev(this.materials, this.occlusion, false);
-        this.scene.add(this.labView);
-      }
-      // Isolated survivor labs use the production composite too: courier scene
-      // alpha carries grade protection and must be consumed before presentation.
-      this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
-      this.character = new CharacterView();
-      await this.character.init(
-        this.materials,
-        Boolean(this.world.combat),
-        this.quality === 'low',
-        'survivor',
-        false,
-        false,
-        this.world.scenario === 'survivor' ? player?.survivor?.variant : undefined,
-      );
-      this.scene.add(this.character);
-    } else if (this.qa?.labScene(this.world.scenario) === 'full') {
-      this.renderer.shadowMap.enabled = true;
-      this.lighting = new Lighting(this.scene, this.look, this.renderer, (this.environment ??= new Environment(this.renderer)));
-      this.materials = new Materials(this.lighting, this.renderer);
-      this.labView = this.qa.lookdev(this.materials, this.occlusion);
-      this.scene.add(this.labView);
-      this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
-    } else {
-      const ground = new Mesh(new PlaneGeometry(100, 100), new MeshGridMaterial());
-      ground.rotation.x = -Math.PI / 2;
-      this.cube = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicNodeMaterial({ color: '#ed935c' }));
-      this.meshes.push(ground, this.cube);
-      this.scene.add(...this.meshes);
-    }
+    // The actors' load stays pending (wrapped: an awaited promise would adopt it) until assembleActors.
+    const { actors } = await this.loadBaseScene(player);
     if (this.character) {
       this.contactShadows = new ContactShadows(this.world);
       this.scene.add(this.contactShadows);
     }
     await this.addLevelViews('early');
-    if (player) {
-      // Hollow, paired chevrons read as a small game-world pin. They sit just
-      // above the courier and render over bodies, but only while a body volume
-      // crosses the camera view to her. Scale with camera distance to hold a
-      // steady screen size across zooms.
-      const chevron = new Shape();
-      chevron.moveTo(-0.5, 0.34);
-      chevron.lineTo(-0.35, 0.5);
-      chevron.lineTo(0, 0.15);
-      chevron.lineTo(0.35, 0.5);
-      chevron.lineTo(0.5, 0.34);
-      chevron.lineTo(0, -0.16);
-      chevron.closePath();
-      // The silhouette stays light and narrow; the backing gives it separation
-      // from bright hair, lamps and pale clothing without a filled badge.
-      const geometry = new ShapeGeometry(chevron);
-      this.courierMark = new Group();
-      this.courierMark.name = 'courier-occlusion-pin';
-      const backing = new Mesh(geometry, new MeshBasicNodeMaterial({ color: '#173b38', depthWrite: false, depthTest: false }));
-      backing.scale.setScalar(1.28);
-      backing.renderOrder = 1001;
-      this.courierMark.add(backing);
-      const face = new Mesh(geometry, new MeshBasicNodeMaterial({ color: '#58d6bd', depthWrite: false, depthTest: false }));
-      face.scale.setScalar(0.88);
-      face.renderOrder = 1002;
-      this.courierMark.add(face);
-      this.courierMark.visible = false;
-      this.scene.add(this.courierMark);
-      const material = new MeshBasicNodeMaterial({ color: '#64ffce', depthWrite: false, depthTest: false });
-      material.name = 'keep_moveMarker';
-      this.destination = new Mesh(new RingGeometry(0.22, 0.32, 32), material);
-      this.destination.renderOrder = 10;
-      this.destination.rotation.x = -Math.PI / 2;
-      this.destination.visible = false;
-      this.meshes.push(this.destination);
-      this.scene.add(this.destination);
-    }
+    if (player) this.addCourierMarkers();
     let t = performance.now();
-    await (actors ?? this.startActors(Promise.resolve()));
-    if (this.npcs) this.scene.add(this.npcs);
-    if (this.entityAssets) this.scene.add(this.entityAssets);
-    if (this.actions) {
-      this.actions.update();
-      this.scene.add(this.actions);
-    }
-    if (this.world.missions) {
-      this.marker = new ObjectiveMarker(this.world);
-      this.scene.add(this.marker); /* Survivors are found by their sounds; the search spots keep their trigger but draw no ring. */
-    }
-    if (this.crowd) this.scene.add(this.crowd);
-    if (this.vehicles) this.scene.add(this.vehicles);
-    if (this.bicycle) this.scene.add(this.bicycle);
-    await this.addLevelViews('actors');
+    await this.assembleActors(actors);
     t = loadMeasure('view:actors', t);
-    if (this.world.combat && this.materials) this.createVfx(this.materials);
-    if (this.qa?.labScene(this.world.scenario) === 'composite')
-      this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
-    if (this.qa?.physicsDebug) {
-      this.wireframe = this.qa.wireframe(this.world.physics);
-      this.scene.add(this.wireframe.lines);
-    }
-    this.lighting?.applyLook();
-    this.materials?.applyLook();
-    this.postFx?.applyLook();
-    this.districts?.applyLook();
-    this.lighting?.setQuality(this.quality);
-    this.districts?.setQuality(this.quality);
-    this.crowd?.setQuality(this.quality);
-    // The shutter first appears at level completion; include its hidden surface
-    // in the same loading warm-up as the rest of the story scene.
-    this.updateEnding();
-    // Warm the level's actual surface graph, including haze/ash/rain, rather
-    // than clear weather. A daylight fire adds the field bit to that graph;
-    // compiling field-only here left haze + field shaders cold at fallback.
-    if (!this.weather && this.lighting && this.world.weather) {
-      this.weather = new WeatherView(this.world, this.lighting);
-      this.scene.add(this.weather);
-      this.weather.update(this.view, this.quality, this.vfxSettings.flashReduction ?? false);
-    }
-    // Native soft-particle depth samplers must compile with the actual MSAA target
-    // bound. The first update below warms those programs in their render context.
-    this.districts?.updateLods(this.view);
-    this.crowd?.update(this.view);
-    // Resolve the authored interaction radius before warming its buffers.
-    // The first gameplay sync must not replace the torus that was just warmed.
-    this.marker?.update();
-    // Instantiate resident companions/escorts before warming. The companion
-    // owns courier-depth materials that differ from its asset prototype, and
-    // the first update can also request an escort model.
-    this.npcs?.update(this.camera);
-    await Promise.all([this.crowd?.ready(), this.npcs?.ready(), this.districts?.ready()]);
-    // Staged crowd plan otherwise starts five seconds into play. Each
-    // newly streamed corpse page builds a WebGPU material graph on the main
-    // thread during the opening fight. Prepare the same plan before the full
-    // loading draw, which warms its living and corpse pages together.
-    if (this.config().loading.crowdStreamAtLoad) {
-      this.crowd?.startStreaming();
-      await this.crowd?.ready();
-    }
-    this.npcs?.update(this.camera);
-    // The resident mounted gun used to load only in update()/screenshotReady(),
-    // after the full warm-up. Its white vertex-colour mesh then linked on first
-    // camera entry (especially low WebGL). Include it in the same loading pass.
-    await this.syncMountedGun();
-    this.mountedGunView?.update();
-    // One loading scope owns every prewarm restoration: each runs once (a failed acquisition releases the earlier ones,
-    // warm-up setup errors and the foreground tail go through the same call).
-    const prewarmed: {
-      occupants?: () => void;
-      crash?: () => void;
-      corgi?: () => void;
-      held?: () => void;
-      medkits?: () => void;
-      gates?: () => void;
-      vehicleDebris?: () => void;
-      debris?: () => void;
-    } = {};
-    const restorePrewarmed = (): void => {
-      const { gates, occupants, crash, corgi, held, medkits, vehicleDebris, debris } = prewarmed;
-      for (const key of Object.keys(prewarmed) as (keyof typeof prewarmed)[]) delete prewarmed[key];
-      gates?.();
-      occupants?.();
-      crash?.();
-      corgi?.();
-      held?.();
-      medkits?.();
-      vehicleDebris?.();
-      debris?.();
-    };
-    let corgiPrewarmed = false;
-    try {
-      await this.entityAssets?.prewarmVehicles();
-      prewarmed.occupants = await this.vehicles?.prewarmOccupants();
-      prewarmed.crash = await this.vehicles?.prewarmCrash();
-      // Put the rigid prototype in front of the loading camera, clear of the
-      // boarding vehicle/ground that would otherwise hide its first fragments.
-      const corgiFocus = this.camera.getWorldDirection(new Vector3()).multiplyScalar(12).add(this.camera.position);
-      prewarmed.vehicleDebris = this.vehicles?.prewarmDebris(corgiFocus);
-      if (this.world.destruction) prewarmed.debris = this.interactions?.prewarmDebris(corgiFocus);
-      if (this.world.destruction && this.config().loading.prewarmDestruction)
-        await this.districts?.prewarmDestruction(this.world.destruction);
-      prewarmed.corgi = this.npcs?.prewarmCorgi(corgiFocus);
-      corgiPrewarmed = !!prewarmed.corgi;
-      // Issued and racked weapons the courier is not holding yet: their held (courier-fill) materials.
-      prewarmed.held = this.actions?.prewarmHeld(this.camera.getWorldDirection(new Vector3()).multiplyScalar(10).add(this.camera.position));
-      prewarmed.medkits = this.config().loading.prewarmMedkits ? await this.interactions?.prewarmMedkits(corgiFocus) : undefined;
-      prewarmed.gates = this.config().loading.prewarmGates ? await this.interactions?.prewarmServiceGates() : undefined;
-    } catch (error) {
-      restorePrewarmed();
-      throw error;
-    }
+    this.applyLoadedLook();
+    await this.warmResidents();
+    const { restorePrewarmed, corgiPrewarmed } = await this.prewarmHidden();
     for (const view of this.levelViewList) view.prewarm?.();
     t = loadMeasure('view:lod-ready', t);
     const warm = async (): Promise<void> => {
@@ -630,6 +413,249 @@ export class GameView implements Lifecycle {
     }
     finish();
   }
+  /** Camera range, district resources and the cellar grade bounds for the level being loaded. */
+  private prepareLoad(): void {
+    // The crossing survey views span hundreds of metres, including portrait framing.
+    this.camera.far = this.world.districts?.districts.some(d => !!d.layout.terrainChunks?.length) ? 1600 : 600;
+    this.camera.updateProjectionMatrix();
+    const districts = this.world.districts?.composition.districts
+      .map(d => `${d.id}:${d.origin.join(',')}`)
+      .sort()
+      .join('|');
+    const districtKey = districts ? `${districts}|departure:${this.config().lighting.skylineBackdrop}` : undefined;
+    this.reset(districtKey);
+    this.resourceDistricts = districtKey ?? '';
+    this.cellarBounds.set(0, 0, 0, 0);
+    if (this.config().lighting.indoorGrade)
+      for (const district of this.world.districts?.districts ?? []) {
+        const bounds = district.layout.placements.find(p => p.assetId === 'int.basement-cellar')?.visualAabb;
+        if (bounds)
+          this.cellarBounds.set(
+            (bounds.min[0] + bounds.max[0]) / 2 + district.origin[0],
+            (bounds.min[2] + bounds.max[2]) / 2 + district.origin[1],
+            (bounds.max[0] - bounds.min[0]) / 2,
+            (bounds.max[2] - bounds.min[2]) / 2,
+          );
+      }
+    this.cellarBlend = this.inCellar() ? 1 : 0;
+  }
+  /** Districts, an isolated survivor/lab scene or the empty grid; returns the district actors' load when it started one. */
+  private async loadBaseScene(player: EntitySnapshot | undefined): Promise<{ actors: Promise<unknown> | null }> {
+    let actors: Promise<unknown> | null = null;
+    if (this.world.districts) {
+      ({ actors } = await this.loadDistrictScene(player));
+    } else if (this.world.player) {
+      this.renderer.shadowMap.enabled = true;
+      this.lighting = new Lighting(
+        this.scene,
+        this.look,
+        this.renderer,
+        (this.environment ??= new Environment(this.renderer)),
+        this.config().lighting.skylineBackdrop,
+      );
+      this.materials = new Materials(this.lighting, this.renderer);
+      const ground = new Mesh(
+        new PlaneGeometry(this.world.combat?.definition.ground.width ?? 100, this.world.combat?.definition.ground.depth ?? 100),
+        this.materials.get('sidewalk'),
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      this.meshes.push(ground);
+      this.scene.add(ground);
+      if (this.qa?.labScene(this.world.scenario) === 'overlay') {
+        this.labView = this.qa.lookdev(this.materials, this.occlusion, false);
+        this.scene.add(this.labView);
+      }
+      // Isolated survivor labs use the production composite too: courier scene
+      // alpha carries grade protection and must be consumed before presentation.
+      this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
+      this.character = new CharacterView();
+      await this.character.init(
+        this.materials,
+        Boolean(this.world.combat),
+        this.quality === 'low',
+        'survivor',
+        false,
+        false,
+        this.world.scenario === 'survivor' ? player?.survivor?.variant : undefined,
+      );
+      this.scene.add(this.character);
+    } else if (this.qa?.labScene(this.world.scenario) === 'full') {
+      this.renderer.shadowMap.enabled = true;
+      this.lighting = new Lighting(this.scene, this.look, this.renderer, (this.environment ??= new Environment(this.renderer)));
+      this.materials = new Materials(this.lighting, this.renderer);
+      this.labView = this.qa.lookdev(this.materials, this.occlusion);
+      this.scene.add(this.labView);
+      this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
+    } else {
+      const ground = new Mesh(new PlaneGeometry(100, 100), new MeshGridMaterial());
+      ground.rotation.x = -Math.PI / 2;
+      this.cube = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicNodeMaterial({ color: '#ed935c' }));
+      this.meshes.push(ground, this.cube);
+      this.scene.add(...this.meshes);
+    }
+    return { actors };
+  }
+  /** Hollow, paired chevrons read as a small game-world pin. They sit just
+   * above the courier and render over bodies, but only while a body volume
+   * crosses the camera view to her. Scale with camera distance to hold a
+   * steady screen size across zooms. Also the move-destination ring. */
+  private addCourierMarkers(): void {
+    const chevron = new Shape();
+    chevron.moveTo(-0.5, 0.34);
+    chevron.lineTo(-0.35, 0.5);
+    chevron.lineTo(0, 0.15);
+    chevron.lineTo(0.35, 0.5);
+    chevron.lineTo(0.5, 0.34);
+    chevron.lineTo(0, -0.16);
+    chevron.closePath();
+    // The silhouette stays light and narrow; the backing gives it separation
+    // from bright hair, lamps and pale clothing without a filled badge.
+    const geometry = new ShapeGeometry(chevron);
+    this.courierMark = new Group();
+    this.courierMark.name = 'courier-occlusion-pin';
+    const backing = new Mesh(geometry, new MeshBasicNodeMaterial({ color: '#173b38', depthWrite: false, depthTest: false }));
+    backing.scale.setScalar(1.28);
+    backing.renderOrder = 1001;
+    this.courierMark.add(backing);
+    const face = new Mesh(geometry, new MeshBasicNodeMaterial({ color: '#58d6bd', depthWrite: false, depthTest: false }));
+    face.scale.setScalar(0.88);
+    face.renderOrder = 1002;
+    this.courierMark.add(face);
+    this.courierMark.visible = false;
+    this.scene.add(this.courierMark);
+    const material = new MeshBasicNodeMaterial({ color: '#64ffce', depthWrite: false, depthTest: false });
+    material.name = 'keep_moveMarker';
+    this.destination = new Mesh(new RingGeometry(0.22, 0.32, 32), material);
+    this.destination.renderOrder = 10;
+    this.destination.rotation.x = -Math.PI / 2;
+    this.destination.visible = false;
+    this.meshes.push(this.destination);
+    this.scene.add(this.destination);
+  }
+  /** Waits for the actor views and adds them in the established scene order. */
+  private async assembleActors(actors: Promise<unknown> | null): Promise<void> {
+    await (actors ?? this.startActors(Promise.resolve()));
+    if (this.npcs) this.scene.add(this.npcs);
+    if (this.entityAssets) this.scene.add(this.entityAssets);
+    if (this.actions) {
+      this.actions.update();
+      this.scene.add(this.actions);
+    }
+    if (this.world.missions) {
+      this.marker = new ObjectiveMarker(this.world);
+      this.scene.add(this.marker); /* Survivors are found by their sounds; the search spots keep their trigger but draw no ring. */
+    }
+    if (this.crowd) this.scene.add(this.crowd);
+    if (this.vehicles) this.scene.add(this.vehicles);
+    if (this.bicycle) this.scene.add(this.bicycle);
+    await this.addLevelViews('actors');
+  }
+  private applyLoadedLook(): void {
+    if (this.world.combat && this.materials) this.createVfx(this.materials);
+    if (this.qa?.labScene(this.world.scenario) === 'composite')
+      this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
+    if (this.qa?.physicsDebug) {
+      this.wireframe = this.qa.wireframe(this.world.physics);
+      this.scene.add(this.wireframe.lines);
+    }
+    this.lighting?.applyLook();
+    this.materials?.applyLook();
+    this.postFx?.applyLook();
+    this.districts?.applyLook();
+    this.lighting?.setQuality(this.quality);
+    this.districts?.setQuality(this.quality);
+    this.crowd?.setQuality(this.quality);
+    // The shutter first appears at level completion; include its hidden surface
+    // in the same loading warm-up as the rest of the story scene.
+    this.updateEnding();
+    // Warm the level's actual surface graph, including haze/ash/rain, rather
+    // than clear weather. A daylight fire adds the field bit to that graph;
+    // compiling field-only here left haze + field shaders cold at fallback.
+    if (!this.weather && this.lighting && this.world.weather) {
+      this.weather = new WeatherView(this.world, this.lighting);
+      this.scene.add(this.weather);
+      this.weather.update(this.view, this.quality, this.vfxSettings.flashReduction ?? false);
+    }
+  }
+  /** First LOD/crowd/NPC/mounted-gun sync before the warm-up, so warmed buffers are the ones play uses. */
+  private async warmResidents(): Promise<void> {
+    // Native soft-particle depth samplers must compile with the actual MSAA target
+    // bound. The first update below warms those programs in their render context.
+    this.districts?.updateLods(this.view);
+    this.crowd?.update(this.view);
+    // Resolve the authored interaction radius before warming its buffers.
+    // The first gameplay sync must not replace the torus that was just warmed.
+    this.marker?.update();
+    // Instantiate resident companions/escorts before warming. The companion
+    // owns courier-depth materials that differ from its asset prototype, and
+    // the first update can also request an escort model.
+    this.npcs?.update(this.camera);
+    await Promise.all([this.crowd?.ready(), this.npcs?.ready(), this.districts?.ready()]);
+    // Staged crowd plan otherwise starts five seconds into play. Each
+    // newly streamed corpse page builds a WebGPU material graph on the main
+    // thread during the opening fight. Prepare the same plan before the full
+    // loading draw, which warms its living and corpse pages together.
+    if (this.config().loading.crowdStreamAtLoad) {
+      this.crowd?.startStreaming();
+      await this.crowd?.ready();
+    }
+    this.npcs?.update(this.camera);
+    // The resident mounted gun used to load only in update()/screenshotReady(),
+    // after the full warm-up. Its white vertex-colour mesh then linked on first
+    // camera entry (especially low WebGL). Include it in the same loading pass.
+    await this.syncMountedGun();
+    this.mountedGunView?.update();
+  }
+  private async prewarmHidden(): Promise<{ restorePrewarmed: () => void; corgiPrewarmed: boolean }> {
+    // One loading scope owns every prewarm restoration: each runs once (a failed acquisition releases the earlier ones,
+    // warm-up setup errors and the foreground tail go through the same call).
+    const prewarmed: {
+      occupants?: () => void;
+      crash?: () => void;
+      corgi?: () => void;
+      held?: () => void;
+      medkits?: () => void;
+      gates?: () => void;
+      vehicleDebris?: () => void;
+      debris?: () => void;
+    } = {};
+    const restorePrewarmed = (): void => {
+      const { gates, occupants, crash, corgi, held, medkits, vehicleDebris, debris } = prewarmed;
+      for (const key of Object.keys(prewarmed) as (keyof typeof prewarmed)[]) delete prewarmed[key];
+      gates?.();
+      occupants?.();
+      crash?.();
+      corgi?.();
+      held?.();
+      medkits?.();
+      vehicleDebris?.();
+      debris?.();
+    };
+    let corgiPrewarmed = false;
+    try {
+      await this.entityAssets?.prewarmVehicles();
+      prewarmed.occupants = await this.vehicles?.prewarmOccupants();
+      prewarmed.crash = await this.vehicles?.prewarmCrash();
+      // Put the rigid prototype in front of the loading camera, clear of the
+      // boarding vehicle/ground that would otherwise hide its first fragments.
+      const corgiFocus = this.camera.getWorldDirection(new Vector3()).multiplyScalar(12).add(this.camera.position);
+      prewarmed.vehicleDebris = this.vehicles?.prewarmDebris(corgiFocus);
+      if (this.world.destruction) prewarmed.debris = this.interactions?.prewarmDebris(corgiFocus);
+      if (this.world.destruction && this.config().loading.prewarmDestruction)
+        await this.districts?.prewarmDestruction(this.world.destruction);
+      prewarmed.corgi = this.npcs?.prewarmCorgi(corgiFocus);
+      corgiPrewarmed = !!prewarmed.corgi;
+      // Issued and racked weapons the courier is not holding yet: their held (courier-fill) materials.
+      prewarmed.held = this.actions?.prewarmHeld(this.camera.getWorldDirection(new Vector3()).multiplyScalar(10).add(this.camera.position));
+      prewarmed.medkits = this.config().loading.prewarmMedkits ? await this.interactions?.prewarmMedkits(corgiFocus) : undefined;
+      prewarmed.gates = this.config().loading.prewarmGates ? await this.interactions?.prewarmServiceGates() : undefined;
+    } catch (error) {
+      restorePrewarmed();
+      throw error;
+    }
+    return { restorePrewarmed, corgiPrewarmed };
+  }
   /** Actor views are independent of each other and of the districts: create them and start their
    * loads concurrently (one network wave, not six); load() adds them in the established scene order. */
   private accessories: CrowdAccessories | null = null;
@@ -656,34 +682,7 @@ export class GameView implements Lifecycle {
   /** District levels: shared lighting/materials/assets, the district views (with decay variants), the courier and
    * the actor loads, which start concurrently; the caller awaits the actors later, in the established scene order. */
   private async loadDistrictScene(player: ReturnType<SimWorld['entities']['get']>): Promise<{ actors: Promise<unknown> }> {
-    this.renderer.shadowMap.enabled = true;
-    if (!this.districtResources) {
-      const lighting = new Lighting(
-          this.scene,
-          this.look,
-          this.renderer,
-          (this.environment ??= new Environment(this.renderer)),
-          this.config().lighting.skylineBackdrop,
-        ),
-        materials = new Materials(lighting, this.renderer),
-        registry = new DistrictAssets(materials, this.renderer),
-        phase = materials.wind;
-      this.districtResources = { lighting, materials, registry, phase, grassMaterial: Grass.material(materials, phase) };
-    }
-    const shared = this.districtResources;
-    this.lighting = shared.lighting;
-    this.materials = shared.materials;
-    this.scene.add(
-      this.lighting.sun,
-      this.lighting.sun.target,
-      this.lighting.hemisphere,
-      this.lighting.spot,
-      this.lighting.spot.target,
-      this.lighting.practicalEffects,
-    );
-    this.lighting.set(this.world.districts!.composition.timeOfDay);
-    this.lighting.lamps.state = this.world.lightPower;
-    this.lighting.lamps.update();
+    const shared = this.installDistrictLighting();
     // Share D-GROVE (E20), another level plays the same outbreak town style on D-CORRIDOR (E21): the same instancing
     // path, spawn focus and close-view warm-up.
     const grove = this.config().district.townInstancing;
@@ -691,7 +690,7 @@ export class GameView implements Lifecycle {
     const t = performance.now();
     this.districts = new DistrictView(
       this.world.districts!,
-      this.materials,
+      this.materials!,
       shared.registry,
       shared.phase,
       shared.grassMaterial,
@@ -720,7 +719,7 @@ export class GameView implements Lifecycle {
       : [];
     // E19: the first level is played as the courier (white cap, orange tee, teal bag); same rig/animations.
     const character = this.character.init(
-      this.materials,
+      this.materials!,
       Boolean(this.world.combat),
       this.quality === 'low',
       isLevelId(this.world.districts!.composition.id) || this.world.districts!.composition.scene?.courier ? 'courier' : 'survivor',
@@ -745,42 +744,80 @@ export class GameView implements Lifecycle {
       this.districts.swapSlot = () => this.swapSlot();
     }
     loadMeasure('view:districts+character', t);
-    if (grove) {
-      this.preparedDistrictViews.set(this.world.districts!, this.districts);
-      for (const variant of variants) {
-        variant.visible = false;
-        this.preparedDistrictViews.set(variant.world, variant);
-        this.scene.add(variant);
-      }
-      // WebGL warms the spawn's close-view LOD0 before play (ANGLE specializes first draws).
-      // The rest of the route and its unused LOD1 tier stream after the mission begins.
-      if (this.config().loading.routeLodPrepare || this.quality === 'low') {
-        // Phone node builds exceed the frame budget even when compiled asynchronously.
-        // Keep its smaller LODs resident and warm them while loading, like the route.
-        const route = performance.now();
-        await Promise.all(
-          [this.districts, ...variants].map(view => view.prepare(this.view.cameraTarget, () => false, this.config().loading.routeLodCap)),
-        );
-        loadMeasure('view:route-lods', route);
-      } else {
-        if (this.quality === 'high' && this.renderer.selectedBackend === 'webgl') {
-          const p = performance.now();
-          await Promise.all(
-            [this.districts, ...variants].map(view => view.prepare(this.view.cameraTarget, () => false, lodPolicy.lod1From)),
-          );
-          loadMeasure('view:hero-lod0', p);
-        }
-        this.pendingPreparation = { shared, instanceCapacity };
-      }
-    }
+    if (grove) await this.prepareDistrictViews(variants, shared, instanceCapacity);
     this.scene.add(this.districts);
-    this.lighting.field.setStatic(layoutLights(this.world.districts!));
-    this.lighting.practicalEffects.install(this.world.districts!);
+    this.lighting!.field.setStatic(layoutLights(this.world.districts!));
+    this.lighting!.practicalEffects.install(this.world.districts!);
     this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look, this.config().lighting.indoorGrade);
     this.dofEnabled = viewConfigOf(this.world).lighting.dof;
     this.postFx.setDof(this.dofEnabled);
     this.scene.add(this.character);
     return { actors };
+  }
+  /** The shared district lighting/materials/assets (created once per resource key) installed into the scene. */
+  private installDistrictLighting(): NonNullable<GameView['districtResources']> {
+    this.renderer.shadowMap.enabled = true;
+    if (!this.districtResources) {
+      const lighting = new Lighting(
+          this.scene,
+          this.look,
+          this.renderer,
+          (this.environment ??= new Environment(this.renderer)),
+          this.config().lighting.skylineBackdrop,
+        ),
+        materials = new Materials(lighting, this.renderer),
+        registry = new DistrictAssets(materials, this.renderer),
+        phase = materials.wind;
+      this.districtResources = { lighting, materials, registry, phase, grassMaterial: Grass.material(materials, phase) };
+    }
+    const shared = this.districtResources;
+    this.lighting = shared.lighting;
+    this.materials = shared.materials;
+    this.scene.add(
+      this.lighting.sun,
+      this.lighting.sun.target,
+      this.lighting.hemisphere,
+      this.lighting.spot,
+      this.lighting.spot.target,
+      this.lighting.practicalEffects,
+    );
+    this.lighting.set(this.world.districts!.composition.timeOfDay);
+    this.lighting.lamps.state = this.world.lightPower;
+    this.lighting.lamps.update();
+    return shared;
+  }
+  /** Town instancing: register the prepared variants and warm the spawn's route LODs (or defer them to preparation). */
+  private async prepareDistrictViews(
+    variants: DistrictView[],
+    shared: NonNullable<GameView['districtResources']>,
+    instanceCapacity: number | undefined,
+  ): Promise<void> {
+    this.preparedDistrictViews.set(this.world.districts!, this.districts!);
+    for (const variant of variants) {
+      variant.visible = false;
+      this.preparedDistrictViews.set(variant.world, variant);
+      this.scene.add(variant);
+    }
+    // WebGL warms the spawn's close-view LOD0 before play (ANGLE specializes first draws).
+    // The rest of the route and its unused LOD1 tier stream after the mission begins.
+    if (this.config().loading.routeLodPrepare || this.quality === 'low') {
+      // Phone node builds exceed the frame budget even when compiled asynchronously.
+      // Keep its smaller LODs resident and warm them while loading, like the route.
+      const route = performance.now();
+      await Promise.all(
+        [this.districts!, ...variants].map(view => view.prepare(this.view.cameraTarget, () => false, this.config().loading.routeLodCap)),
+      );
+      loadMeasure('view:route-lods', route);
+    } else {
+      if (this.quality === 'high' && this.renderer.selectedBackend === 'webgl') {
+        const p = performance.now();
+        await Promise.all(
+          [this.districts!, ...variants].map(view => view.prepare(this.view.cameraTarget, () => false, lodPolicy.lod1From)),
+        );
+        loadMeasure('view:hero-lod0', p);
+      }
+      this.pendingPreparation = { shared, instanceCapacity };
+    }
   }
   /** Combat scenes: vehicle feedback, the effect system with its presentation hooks and the lab accident. */
   private createVfx(materials: Materials): void {
@@ -2196,6 +2233,14 @@ export class GameView implements Lifecycle {
       loadGate.setPaced(true);
       loadGate.background = true;
     } else loadGate.setPaced(false);
+    this.disposeActorViews();
+    this.disposeDistrictViews();
+    this.disposeCharacterViews();
+    this.releaseLighting(retain);
+    this.clearSceneMeshes();
+    this.renderer.releaseLevelCaches();
+  }
+  private disposeActorViews(): void {
     this.contactShadows?.removeFromParent();
     this.contactShadows?.dispose();
     this.contactShadows = null;
@@ -2260,6 +2305,8 @@ export class GameView implements Lifecycle {
       this.bicycle.dispose();
       this.bicycle = null;
     }
+  }
+  private disposeDistrictViews(): void {
     if (this.postFx) {
       this.postFx.dispose();
       this.retiredPostFx = this.postFx.diagnostics();
@@ -2278,6 +2325,8 @@ export class GameView implements Lifecycle {
     this.districts = null;
     this.courier.reset();
     pickBodies.reset();
+  }
+  private disposeCharacterViews(): void {
     if (this.healthBars) {
       this.healthBars.removeFromParent();
       this.healthBars.dispose();
@@ -2318,6 +2367,9 @@ export class GameView implements Lifecycle {
       this.labView.dispose();
       this.labView = null;
     }
+  }
+  /** Level materials/lighting go; the shared district resources stay when the next level uses the same districts. */
+  private releaseLighting(retain: boolean): void {
     if (this.materials !== this.districtResources?.materials) this.materials?.dispose();
     this.materials = null;
     if (this.lighting === this.districtResources?.lighting)
@@ -2342,6 +2394,8 @@ export class GameView implements Lifecycle {
       this.districtResources = null;
       this.resourceDistricts = '';
     }
+  }
+  private clearSceneMeshes(): void {
     this.occlusion.reset();
     this.scene.fog = null;
     this.scene.backgroundNode = null;
@@ -2370,7 +2424,6 @@ export class GameView implements Lifecycle {
       this.wireframe.dispose();
       this.wireframe = null;
     }
-    this.renderer.releaseLevelCaches();
   }
   /** Newly spawned E11 objects are loaded before screenshot/shader readiness resolves. */
   async synchronizeInteractions(): Promise<void> {

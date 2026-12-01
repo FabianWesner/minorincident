@@ -57,6 +57,97 @@ function warmCandidates<T extends Object3D>(leaves: T[]): T[] {
     return true;
   });
 }
+/** Draw (or compile) one leaf as a visible representative in front of the camera, then restore it exactly. */
+function drawRepresentative<T>(
+  camera: Camera,
+  source: <U>(run: () => U) => U,
+  object: Mesh | Sprite | LineSegments,
+  count: number,
+  run: () => T,
+): T {
+  const visible = object.visible,
+    culled = object.frustumCulled,
+    automatic = object.matrixAutoUpdate;
+  const matrix = object.matrix.clone(),
+    worldMatrix = object.matrixWorld.clone();
+  const instanced = object instanceof InstancedMesh,
+    originalCount = instanced ? object.count : 0;
+  const matrices = instanced
+    ? Array.from({ length: Math.min(2, object.instanceMatrix.count) }, (_, i) => {
+        const matrix = new Matrix4();
+        object.getMatrixAt(i, matrix);
+        return matrix;
+      })
+    : [];
+  const focus = camera.getWorldDirection(new Vector3()).multiplyScalar(20).add(camera.position);
+  object.visible = true;
+  object.frustumCulled = false;
+  if (instanced) {
+    object.count = count;
+    const local = object.worldToLocal(focus);
+    matrices.forEach((_, i) => object.setMatrixAt(i, new Matrix4().makeTranslation(local.x + i * 0.3, local.y, local.z)));
+    object.instanceMatrix.needsUpdate = true;
+  } else {
+    if (!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
+    const center = object.geometry.boundingSphere!.center.clone().applyMatrix4(object.matrix);
+    const local = object.parent ? object.parent.worldToLocal(focus) : focus;
+    object.matrixAutoUpdate = false;
+    object.matrix.elements[12] += local.x - center.x;
+    object.matrix.elements[13] += local.y - center.y;
+    object.matrix.elements[14] += local.z - center.z;
+    object.updateMatrixWorld(true);
+  }
+  try {
+    return source(run);
+  } finally {
+    object.visible = visible;
+    object.frustumCulled = culled;
+    object.matrixAutoUpdate = automatic;
+    object.matrix.copy(matrix);
+    object.matrixWorld.copy(worldMatrix);
+    object.matrixWorldNeedsUpdate = true;
+    if (instanced) {
+      object.count = originalCount;
+      matrices.forEach((matrix, i) => object.setMatrixAt(i, matrix));
+      object.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
+function incrementalLeaves(root: Object3D): (Mesh | Sprite | LineSegments)[] {
+  const leaves: (Mesh | Sprite | LineSegments)[] = [];
+  root.traverse(object => {
+    if (
+      !object.userData.preventPreRender &&
+      (object instanceof Mesh || object instanceof Sprite || object instanceof LineSegments) &&
+      object.geometry.hasAttribute('position')
+    )
+      leaves.push(object);
+  });
+  return leaves;
+}
+/** Capture one leaf's light graph as a foreground compile without the scene background, then restore the gameplay source.
+ * r186 caches the light hash by info.calls, but compileAsync does not advance it. It also queues the background before the
+ * requested leaf; omit that unrelated item so this leaf builds before the first await. */
+function captureForeground<T>(
+  renderer: Renderer,
+  scene: Scene,
+  foreground: boolean,
+  background: Scene['background'],
+  backgroundNode: Scene['backgroundNode'],
+  run: () => T,
+): T {
+  try {
+    (renderer.info as unknown as { calls: number }).calls++;
+    scene.background = null;
+    scene.backgroundNode = null;
+    renderer.foregroundCompile = true;
+    return run();
+  } finally {
+    renderer.foregroundCompile = foreground;
+    scene.background = background;
+    scene.backgroundNode = backgroundNode;
+  }
+}
 /** Spread an alternate light graph across playable frames. Compilation captures
  * one leaf synchronously, then waits for its asynchronous GPU link. New graphs
  * execute the same HDR pass in isolated ordinary/instanced draws before use.
@@ -70,69 +161,14 @@ export function incrementalPreRender(
   source: <T>(run: () => T) => T,
   root: Object3D = scene,
 ) {
-  let leaves: (Mesh | Sprite | LineSegments)[] = [];
-  root.traverse(object => {
-    if (
-      !object.userData.preventPreRender &&
-      (object instanceof Mesh || object instanceof Sprite || object instanceof LineSegments) &&
-      object.geometry.hasAttribute('position')
-    )
-      leaves.push(object);
-  });
+  let leaves = incrementalLeaves(root);
   leaves = warmCandidates(leaves);
   let index = 0,
     phase: 'compile' | 'waiting' | 'draw' = 'compile',
     instances = 1,
     error: unknown;
-  const representative = <T>(object: Mesh | Sprite | LineSegments, count: number, run: () => T): T => {
-    const visible = object.visible,
-      culled = object.frustumCulled,
-      automatic = object.matrixAutoUpdate;
-    const matrix = object.matrix.clone(),
-      worldMatrix = object.matrixWorld.clone();
-    const instanced = object instanceof InstancedMesh,
-      originalCount = instanced ? object.count : 0;
-    const matrices = instanced
-      ? Array.from({ length: Math.min(2, object.instanceMatrix.count) }, (_, i) => {
-          const matrix = new Matrix4();
-          object.getMatrixAt(i, matrix);
-          return matrix;
-        })
-      : [];
-    const focus = camera.getWorldDirection(new Vector3()).multiplyScalar(20).add(camera.position);
-    object.visible = true;
-    object.frustumCulled = false;
-    if (instanced) {
-      object.count = count;
-      const local = object.worldToLocal(focus);
-      matrices.forEach((_, i) => object.setMatrixAt(i, new Matrix4().makeTranslation(local.x + i * 0.3, local.y, local.z)));
-      object.instanceMatrix.needsUpdate = true;
-    } else {
-      if (!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
-      const center = object.geometry.boundingSphere!.center.clone().applyMatrix4(object.matrix);
-      const local = object.parent ? object.parent.worldToLocal(focus) : focus;
-      object.matrixAutoUpdate = false;
-      object.matrix.elements[12] += local.x - center.x;
-      object.matrix.elements[13] += local.y - center.y;
-      object.matrix.elements[14] += local.z - center.z;
-      object.updateMatrixWorld(true);
-    }
-    try {
-      return source(run);
-    } finally {
-      object.visible = visible;
-      object.frustumCulled = culled;
-      object.matrixAutoUpdate = automatic;
-      object.matrix.copy(matrix);
-      object.matrixWorld.copy(worldMatrix);
-      object.matrixWorldNeedsUpdate = true;
-      if (instanced) {
-        object.count = originalCount;
-        matrices.forEach((matrix, i) => object.setMatrixAt(i, matrix));
-        object.instanceMatrix.needsUpdate = true;
-      }
-    }
-  };
+  const representative = <T>(object: Mesh | Sprite | LineSegments, count: number, run: () => T): T =>
+    drawRepresentative(camera, source, object, count, run);
   return {
     get done() {
       return index >= leaves.length;
@@ -164,22 +200,9 @@ export function incrementalPreRender(
           foreground = renderer.foregroundCompile;
         const background = scene.background,
           backgroundNode = scene.backgroundNode;
-        let pending: Promise<void>;
-        try {
-          // Capture this leaf's light graph before restoring the gameplay source.
-          // r186 caches the light hash by info.calls, but compileAsync does not
-          // advance it. It also queues the background before the requested leaf;
-          // omit that unrelated item so this leaf builds before the first await.
-          (renderer.info as unknown as { calls: number }).calls++;
-          scene.background = null;
-          scene.backgroundNode = null;
-          renderer.foregroundCompile = true;
-          pending = representative(object, 1, () => compile(object));
-        } finally {
-          renderer.foregroundCompile = foreground;
-          scene.background = background;
-          scene.backgroundNode = backgroundNode;
-        }
+        const pending = captureForeground(renderer, scene, foreground, background, backgroundNode, () =>
+          representative(object, 1, () => compile(object)),
+        );
         const changed = renderer.nodeBuilds !== before;
         phase = 'waiting';
         void pending.then(
@@ -225,6 +248,69 @@ export function incrementalPreRender(
     },
   };
 }
+/** Compile disjoint leaf lanes concurrently (one lane when cooperative); every leaf is visible again afterwards. */
+async function compileInLanes(
+  renderer: Renderer,
+  leaves: Object3D[],
+  candidates: Object3D[],
+  lanes: number,
+  compile: (partitions: CompilePartitions) => Promise<unknown>,
+  background: boolean,
+  cooperative: boolean,
+): Promise<void> {
+  const partitions = Array.from({ length: lanes }, (_, lane) => () => {
+    leaves.forEach(leaf => {
+      leaf.visible = false;
+    });
+    candidates.forEach((leaf, i) => {
+      leaf.visible = i % lanes === lane;
+    });
+  });
+  // Compile foreground WebGPU pipelines asynchronously before drawing on every level.
+  // Synchronous creation defers compilation to Dawn's GPU-process command flush,
+  // blocking later queue writes/fences. Disjoint lanes retain the actual HDR context.
+  // Background node builds keep Three's cooperative yielding.
+  const compilationStart = performance.now(),
+    foregroundCompile = renderer.foregroundCompile;
+  try {
+    // The card still owns the frame budget. Use Three's yielding
+    // node builds serially instead of stacking six complete graphs in a task.
+    renderer.foregroundCompile = !background && !cooperative;
+    if (renderer.selectedBackend === 'webgl' || !background) await compile(partitions);
+    else if (background) await compile([() => {}]);
+  } finally {
+    renderer.foregroundCompile = foregroundCompile;
+    for (const leaf of leaves) leaf.visible = true;
+  }
+  performance.measure('L1 shader compilation', { start: compilationStart, end: performance.now() });
+}
+/** WebGL batches drawn alone (preRenderSolo); one corpse page per shared layout when sharedCorpseSolo. */
+function soloLeaves(renderer: Renderer, saved: Staged[], sharedCorpseSolo: boolean): Staged[] {
+  const soloLayouts = new Set<string>();
+  return renderer.selectedBackend === 'webgl'
+    ? saved.filter(
+        ({ object }) =>
+          object instanceof InstancedMesh &&
+          object.userData.preRenderSolo &&
+          (!sharedCorpseSolo ||
+            !object.name.startsWith('corpses:') ||
+            (!soloLayouts.has(layoutKey(object)) && !!soloLayouts.add(layoutKey(object)))),
+      )
+    : [];
+}
+/** Leaves per warm-up draw: WebGPU draws at most 64 leaves per frame behind the card, so cold atlases
+ * do not accumulate in a single draw. WebGL retains its measured batching. */
+function warmUpChunk(renderer: Renderer, cooperative: boolean, background: boolean, budgetedWarmUp: boolean): number {
+  return cooperative
+    ? 16
+    : background
+      ? renderer.selectedBackend === 'webgl'
+        ? 64
+        : 16
+      : renderer.selectedBackend === 'webgpu' && budgetedWarmUp
+        ? 64
+        : 1024;
+}
 export async function preRender(
   renderer: Renderer,
   scene: Scene,
@@ -249,55 +335,12 @@ export async function preRender(
     if (!background && !cooperative) await renderer.prepareWarmRender(render);
     else render();
   };
-  const saved: {
-    object: Object3D;
-    visible: boolean;
-    culled: boolean;
-    castShadow: boolean;
-    count?: number;
-    matrices?: Matrix4[];
-    position?: Vector3;
-  }[] = [];
+  const saved: Staged[] = [];
   scene.updateMatrixWorld(true);
   const focus = camera.getWorldDirection(new Vector3()).multiplyScalar(20).add(camera.position);
   const size = renderer.getSize(new Vector2());
   try {
-    scene.traverse(object => {
-      // Hidden geometry needs warming; hidden lights must retain the gameplay
-      // light list. Enabling the inactive hero spot warmed the wrong node cache
-      // for every daylight batch, leaving distant objects cold on first use.
-      if (object.userData.preventPreRender || object instanceof Light) return;
-      // Reserved hero slots have no vertices until their streamed model arrives.
-      if ((object instanceof Mesh || object instanceof LineSegments) && !object.geometry.hasAttribute('position')) return;
-      const matrices =
-        object instanceof InstancedMesh
-          ? Array.from({ length: Math.min(2, object.instanceMatrix.count) }, (_, i) => {
-              const matrix = new Matrix4();
-              object.getMatrixAt(i, matrix);
-              return matrix;
-            })
-          : undefined;
-      saved.push({
-        ...(object instanceof LineSegments ? { position: object.position.clone() } : {}),
-        object,
-        visible: object.visible,
-        culled: object.frustumCulled,
-        castShadow: object.castShadow,
-        ...(object instanceof InstancedMesh ? { count: object.count, matrices } : {}),
-      });
-      object.visible = true;
-      if (object.userData.preRenderCastShadow) object.castShadow = true;
-      if (object instanceof LineSegments) object.position.copy(object.parent ? object.parent.worldToLocal(focus.clone()) : focus);
-      if (object instanceof Mesh || object instanceof Sprite || object instanceof LineSegments) object.frustumCulled = false;
-      if (object instanceof InstancedMesh) {
-        // Metal can defer pipeline work until vertices actually cover pixels. Empty batches
-        // at the origin are outside the loading camera: draw one representative in front of it.
-        object.count = 1;
-        const p = object.worldToLocal(focus.clone());
-        for (let i = 0; i < matrices!.length; i++) object.setMatrixAt(i, new Matrix4().makeTranslation(p.x + i * 0.2, p.y, p.z));
-        object.instanceMatrix.needsUpdate = true;
-      }
-    });
+    stageAll(scene, focus, saved);
     renderer.setSize(warmUpSize, warmUpSize, false);
     const start = performance.now();
     // Each partition shows only its share of leaves while three collects that call's render list
@@ -321,103 +364,23 @@ export async function preRender(
     // bufferData can flush native WebGL links queued by compileAsync. Upload
     // resident geometry first, like the pose atlases below. Three's attribute
     // cache retains the normal version tracking and geometry disposal owners.
-    if (renderer.selectedBackend === 'webgl' && !background && !cooperative) {
-      const attributes = (renderer as unknown as { _attributes: { update(attribute: unknown, type: number): void } })._attributes;
-      const uploaded = new Set<unknown>();
-      const upload = (
-        attribute: import('three').BufferAttribute | import('three').InterleavedBufferAttribute | null | undefined,
-        type: number,
-      ): void => {
-        if (!attribute?.count || uploaded.has(attribute)) return;
-        uploaded.add(attribute);
-        attributes.update(attribute, type);
-      };
-      for (const leaf of leaves)
-        if (leaf instanceof Mesh || leaf instanceof Sprite || leaf instanceof LineSegments) {
-          for (const attribute of Object.values(leaf.geometry.attributes as import('three').BufferGeometry['attributes']))
-            upload(attribute, AttributeType.VERTEX);
-          upload(leaf.geometry.index, AttributeType.INDEX);
-          if (leaf instanceof InstancedMesh) {
-            upload(leaf.instanceMatrix, AttributeType.VERTEX);
-            upload(leaf.instanceColor, AttributeType.VERTEX);
-          }
-        }
-    }
+    if (renderer.selectedBackend === 'webgl' && !background && !cooperative) uploadResidentGeometry(renderer, leaves);
     // Shared pose materials change their texture in onBeforeRender. Explicitly
     // warm every batch's atlas before compilation, rather than only the last binding.
     // Upload before linking: a first texSubImage2D otherwise flushes queued native
     // pipeline compilation and blocks the renderer. Live/background loading keeps
     // its 4 MiB paint budget; cold foreground loading has an opaque card.
-    if (pause) {
-      const textures = new Set<Texture>(leaves.flatMap(leaf => leaf.userData.preRenderTextures ?? []));
-      let bytes = 0;
-      for (const texture of textures) {
-        const image = texture.image as { data?: { byteLength: number }; width?: number; height?: number };
-        const size = image.data?.byteLength ?? (image.width ?? 0) * (image.height ?? 0) * 4;
-        if ((background || cooperative) && bytes && bytes + size > textureUploadBudget) {
-          await pause();
-          bytes = 0;
-        }
-        renderer.initTexture(texture);
-        bytes += size;
-      }
-      if (textures.size && (background || cooperative)) await pause();
-      performance.measure('Texture atlas upload', { start, end: performance.now() });
-    }
+    if (pause) await uploadAtlases(renderer, leaves, pause, background || cooperative, start);
     progress?.(0, 1);
-    const lanes = cooperative ? 1 : foregroundLanes;
-    const partitions = Array.from({ length: lanes }, (_, lane) => () => {
-      leaves.forEach(leaf => {
-        leaf.visible = false;
-      });
-      candidates.forEach((leaf, i) => {
-        leaf.visible = i % lanes === lane;
-      });
-    });
-    // Compile foreground WebGPU pipelines asynchronously before drawing on every level.
-    // Synchronous creation defers compilation to Dawn's GPU-process command flush,
-    // blocking later queue writes/fences. Disjoint lanes retain the actual HDR context.
-    // Background node builds keep Three's cooperative yielding.
-    const compilationStart = performance.now(),
-      foregroundCompile = renderer.foregroundCompile;
-    try {
-      // The card still owns the frame budget. Use Three's yielding
-      // node builds serially instead of stacking six complete graphs in a task.
-      renderer.foregroundCompile = !background && !cooperative;
-      if (renderer.selectedBackend === 'webgl' || !background) await compile(partitions);
-      else if (background) await compile([() => {}]);
-    } finally {
-      renderer.foregroundCompile = foregroundCompile;
-      for (const leaf of leaves) leaf.visible = true;
-    }
-    performance.measure('L1 shader compilation', { start: compilationStart, end: performance.now() });
+    await compileInLanes(renderer, leaves, candidates, cooperative ? 1 : foregroundLanes, compile, background, cooperative);
     // Background (menu-time) warm-up: draw the leaves in small groups, one group per gate slot, so
     // node builds and pipeline creation never form one long task; the full draw below is then cheap.
     // Corpse pages of one palette share their frozen material and exact vertex layout, so the first solo page already
     // specialised the driver program for the rest (sharedCorpseSolo). Their normal draw still covers every page.
-    const soloLayouts = new Set<string>();
-    const solo =
-      renderer.selectedBackend === 'webgl'
-        ? saved.filter(
-            ({ object }) =>
-              object instanceof InstancedMesh &&
-              object.userData.preRenderSolo &&
-              (!sharedCorpseSolo ||
-                !object.name.startsWith('corpses:') ||
-                (!soloLayouts.has(layoutKey(object)) && !!soloLayouts.add(layoutKey(object)))),
-          )
-        : [];
+    const solo = soloLeaves(renderer, saved, sharedCorpseSolo);
     // WebGPU draws at most 64 leaves per frame behind the card, so cold atlases
     // do not accumulate in a single draw. WebGL retains its measured batching.
-    const chunk = cooperative
-        ? 16
-        : background
-          ? renderer.selectedBackend === 'webgl'
-            ? 64
-            : 16
-          : renderer.selectedBackend === 'webgpu' && budgetedWarmUp
-            ? 64
-            : 1024,
+    const chunk = warmUpChunk(renderer, cooperative, background, budgetedWarmUp),
       soloChunk = cooperative ? 8 : 64,
       chunks = pause ? Math.ceil(leaves.length / chunk) : 0,
       total = chunks + Math.ceil(solo.length / soloChunk) * 2 + 3;
@@ -458,56 +421,167 @@ export async function preRender(
     // postponing native specialization until the first infected becomes visible.
     // WebGPU pipelines are complete at creation (no lazy driver specialization): measured 0 new
     // pipelines but seconds of frame pacing in these solo draws, so they run on WebGL only.
-    if (solo.length) {
-      for (const { object } of saved)
-        if (object instanceof Mesh || object instanceof Sprite || object instanceof LineSegments) object.visible = false;
-      // Sixty-four separated actors fit an 8x8 grid in the 128px target.
-      // Each still executes the ordinary and instanced driver paths, but shares the GPU fence
-      // and presented frame with its neighbors instead of paying two frames per actor.
-      const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0),
-        up = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-      const halfWidth = 20 / Math.abs(camera.projectionMatrix.elements[0]),
-        halfHeight = 20 / Math.abs(camera.projectionMatrix.elements[5]);
-      // Each actor retains the old 16px cell coverage, including narrow meshes.
-      const scale = 0.5 * Math.min(1, halfWidth * 0.125, halfHeight * 0.125);
-      for (let from = 0; from < solo.length; from += soloChunk) {
-        const group = solo.slice(from, from + soloChunk);
-        group.forEach(({ object, matrices }, i) => {
-          object.visible = true;
-          const center = focus
-            .clone()
-            .addScaledVector(right, ((i % 8) * 0.25 - 0.875 + 1 / warmUpSize) * halfWidth)
-            .addScaledVector(up, (Math.floor(i / 8) * 0.25 - 0.875 + 1 / warmUpSize) * halfHeight);
-          const mesh = object as InstancedMesh;
-          for (let instance = 0; instance < matrices!.length; instance++) {
-            const local = object.worldToLocal(center.clone().addScaledVector(right, instance * scale * 0.4));
-            mesh.setMatrixAt(instance, new Matrix4().makeScale(scale, scale, scale).setPosition(local));
-          }
-          mesh.instanceMatrix.needsUpdate = true;
-        });
-        for (const instanced of [false, true]) {
-          for (const { object, matrices } of group) (object as InstancedMesh).count = instanced ? matrices!.length : 1;
-          await prepareDraw();
-          await renderer.finishWarmUp();
-          progress?.(++completed, total);
-        }
-        for (const { object } of group) object.visible = false;
-      }
-    }
+    if (solo.length)
+      await drawSolo(renderer, camera, focus, saved, solo, soloChunk, async () => {
+        await prepareDraw();
+        await renderer.finishWarmUp();
+        progress?.(++completed, total);
+      });
     performance.measure('L1 warm-up solo draws', { start: phase, end: performance.now() });
     performance.measure('L1 driver warm-up', { start: draw, end: performance.now() });
   } finally {
-    for (const { object, visible, culled, castShadow, count, matrices, position } of saved) {
-      object.visible = visible;
-      object.frustumCulled = culled;
-      object.castShadow = castShadow;
-      if (position) object.position.copy(position);
-      if (object instanceof InstancedMesh && count !== undefined) {
-        object.count = count;
-        matrices!.forEach((matrix, i) => object.setMatrixAt(i, matrix));
-        object.instanceMatrix.needsUpdate = true;
+    restoreStaged(saved);
+    renderer.setSize(size.x, size.y, false);
+  }
+}
+/** A warmed object's gameplay state, restored after the warm-up. */
+interface Staged {
+  object: Object3D;
+  visible: boolean;
+  culled: boolean;
+  castShadow: boolean;
+  count?: number;
+  matrices?: Matrix4[];
+  position?: Vector3;
+}
+/** Show every warmable object in front of the loading camera (instanced batches as one representative). */
+function stageAll(scene: Scene, focus: Vector3, saved: Staged[]): void {
+  scene.traverse(object => {
+    // Hidden geometry needs warming; hidden lights must retain the gameplay
+    // light list. Enabling the inactive hero spot warmed the wrong node cache
+    // for every daylight batch, leaving distant objects cold on first use.
+    if (object.userData.preventPreRender || object instanceof Light) return;
+    // Reserved hero slots have no vertices until their streamed model arrives.
+    if ((object instanceof Mesh || object instanceof LineSegments) && !object.geometry.hasAttribute('position')) return;
+    const matrices =
+      object instanceof InstancedMesh
+        ? Array.from({ length: Math.min(2, object.instanceMatrix.count) }, (_, i) => {
+            const matrix = new Matrix4();
+            object.getMatrixAt(i, matrix);
+            return matrix;
+          })
+        : undefined;
+    saved.push({
+      ...(object instanceof LineSegments ? { position: object.position.clone() } : {}),
+      object,
+      visible: object.visible,
+      culled: object.frustumCulled,
+      castShadow: object.castShadow,
+      ...(object instanceof InstancedMesh ? { count: object.count, matrices } : {}),
+    });
+    object.visible = true;
+    if (object.userData.preRenderCastShadow) object.castShadow = true;
+    if (object instanceof LineSegments) object.position.copy(object.parent ? object.parent.worldToLocal(focus.clone()) : focus);
+    if (object instanceof Mesh || object instanceof Sprite || object instanceof LineSegments) object.frustumCulled = false;
+    if (object instanceof InstancedMesh) {
+      // Metal can defer pipeline work until vertices actually cover pixels. Empty batches
+      // at the origin are outside the loading camera: draw one representative in front of it.
+      object.count = 1;
+      const p = object.worldToLocal(focus.clone());
+      for (let i = 0; i < matrices!.length; i++) object.setMatrixAt(i, new Matrix4().makeTranslation(p.x + i * 0.2, p.y, p.z));
+      object.instanceMatrix.needsUpdate = true;
+    }
+  });
+}
+/** bufferData can flush native WebGL links queued by compileAsync: upload resident geometry first. */
+function uploadResidentGeometry(renderer: Renderer, leaves: Object3D[]): void {
+  const attributes = (renderer as unknown as { _attributes: { update(attribute: unknown, type: number): void } })._attributes;
+  const uploaded = new Set<unknown>();
+  const upload = (
+    attribute: import('three').BufferAttribute | import('three').InterleavedBufferAttribute | null | undefined,
+    type: number,
+  ): void => {
+    if (!attribute?.count || uploaded.has(attribute)) return;
+    uploaded.add(attribute);
+    attributes.update(attribute, type);
+  };
+  for (const leaf of leaves)
+    if (leaf instanceof Mesh || leaf instanceof Sprite || leaf instanceof LineSegments) {
+      for (const attribute of Object.values(leaf.geometry.attributes as import('three').BufferGeometry['attributes']))
+        upload(attribute, AttributeType.VERTEX);
+      upload(leaf.geometry.index, AttributeType.INDEX);
+      if (leaf instanceof InstancedMesh) {
+        upload(leaf.instanceMatrix, AttributeType.VERTEX);
+        upload(leaf.instanceColor, AttributeType.VERTEX);
       }
     }
-    renderer.setSize(size.x, size.y, false);
+}
+/** Explicit pose-atlas uploads; live/background loading pauses every 4 MiB. */
+async function uploadAtlases(
+  renderer: Renderer,
+  leaves: Object3D[],
+  pause: () => Promise<void>,
+  paced: boolean,
+  start: number,
+): Promise<void> {
+  const textures = new Set<Texture>(leaves.flatMap(leaf => leaf.userData.preRenderTextures ?? []));
+  let bytes = 0;
+  for (const texture of textures) {
+    const image = texture.image as { data?: { byteLength: number }; width?: number; height?: number };
+    const size = image.data?.byteLength ?? (image.width ?? 0) * (image.height ?? 0) * 4;
+    if (paced && bytes && bytes + size > textureUploadBudget) {
+      await pause();
+      bytes = 0;
+    }
+    renderer.initTexture(texture);
+    bytes += size;
+  }
+  if (textures.size && paced) await pause();
+  performance.measure('Texture atlas upload', { start, end: performance.now() });
+}
+/** Animated batches drawn alone (8x8 grid of separated actors), ordinary then instanced driver path. */
+async function drawSolo(
+  renderer: Renderer,
+  camera: Camera,
+  focus: Vector3,
+  saved: Staged[],
+  solo: Staged[],
+  soloChunk: number,
+  drawAndCount: () => Promise<void>,
+): Promise<void> {
+  for (const { object } of saved)
+    if (object instanceof Mesh || object instanceof Sprite || object instanceof LineSegments) object.visible = false;
+  // Sixty-four separated actors fit an 8x8 grid in the 128px target.
+  // Each still executes the ordinary and instanced driver paths, but shares the GPU fence
+  // and presented frame with its neighbors instead of paying two frames per actor.
+  const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0),
+    up = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  const halfWidth = 20 / Math.abs(camera.projectionMatrix.elements[0]),
+    halfHeight = 20 / Math.abs(camera.projectionMatrix.elements[5]);
+  // Each actor retains the old 16px cell coverage, including narrow meshes.
+  const scale = 0.5 * Math.min(1, halfWidth * 0.125, halfHeight * 0.125);
+  for (let from = 0; from < solo.length; from += soloChunk) {
+    const group = solo.slice(from, from + soloChunk);
+    group.forEach(({ object, matrices }, i) => {
+      object.visible = true;
+      const center = focus
+        .clone()
+        .addScaledVector(right, ((i % 8) * 0.25 - 0.875 + 1 / warmUpSize) * halfWidth)
+        .addScaledVector(up, (Math.floor(i / 8) * 0.25 - 0.875 + 1 / warmUpSize) * halfHeight);
+      const mesh = object as InstancedMesh;
+      for (let instance = 0; instance < matrices!.length; instance++) {
+        const local = object.worldToLocal(center.clone().addScaledVector(right, instance * scale * 0.4));
+        mesh.setMatrixAt(instance, new Matrix4().makeScale(scale, scale, scale).setPosition(local));
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+    for (const instanced of [false, true]) {
+      for (const { object, matrices } of group) (object as InstancedMesh).count = instanced ? matrices!.length : 1;
+      await drawAndCount();
+    }
+    for (const { object } of group) object.visible = false;
+  }
+}
+function restoreStaged(saved: Staged[]): void {
+  for (const { object, visible, culled, castShadow, count, matrices, position } of saved) {
+    object.visible = visible;
+    object.frustumCulled = culled;
+    object.castShadow = castShadow;
+    if (position) object.position.copy(position);
+    if (object instanceof InstancedMesh && count !== undefined) {
+      object.count = count;
+      matrices!.forEach((matrix, i) => object.setMatrixAt(i, matrix));
+      object.instanceMatrix.needsUpdate = true;
+    }
   }
 }

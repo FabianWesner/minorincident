@@ -21,6 +21,90 @@ import type { Materials } from '../../../render/Materials';
 import type { SimWorld } from '../../../sim/world/SimWorld';
 import { l9Of } from '../access';
 
+type Fixed = (mat: Material, p: number[], s: number[], angle?: number, yaw?: number) => void;
+type Box = (parent: Group, mat: Material, p: number[], s: number[], angle?: number) => Mesh;
+/** One jump's dressing inputs (materials and the plate's surface line). */
+interface RampKit {
+  fixed: Fixed;
+  ramp: (typeof cfg.ramps)[number];
+  index: number;
+  along: (u: number) => number;
+  surface: (u: number) => number;
+  top: Material;
+  earth: Material;
+  grass: Material;
+  rubble: Material;
+  rust: Material;
+  slab: Material;
+  glass: Material;
+  tyre: Material;
+  carPaint: Material[];
+}
+function earthRamp({ fixed, ramp, along, surface, top, earth, grass, rubble }: RampKit): void {
+  // Grassy shoulders, a worn dirt lane and a few stones: an earth bank the APC drives up.
+  for (const side of [-1, 1]) {
+    fixed(grass, [ramp.x, 0.75, ramp.z + side * 4.1], [12.2, 0.22, 1.5], 0.18);
+    fixed(earth, [ramp.x, 0.3, ramp.z + side * 4.1], [12, 0.5, 1.4], 0.18);
+    for (const u of [-4, 0, 3.5])
+      fixed(rubble, [along(u), surface(u) - 0.05, ramp.z + side * (3.2 + (u > 0 ? 0.1 : 0))], [0.55, 0.4, 0.5], 0.35 * side);
+  }
+  fixed(earth, [ramp.x, 1.23 + 0.17, ramp.z], [11.6, 0.05, 3.4], 0.18);
+  // Landing: an earth mound with a grass cap.
+  fixed(earth, [ramp.x + 12, 0.25, ramp.z], [6, 0.5, 6.4]);
+  fixed(top, [ramp.x + 12, 0.53, ramp.z], [6.2, 0.1, 6.6]);
+  for (const [dx, dz, size] of [
+    [10.3, 3, 0.7],
+    [13.2, -2.8, 0.6],
+    [11.5, -3.1, 0.5],
+  ] as const)
+    fixed(rubble, [ramp.x + dx, 0.62, ramp.z + dz], [size, size * 0.8, size], dx);
+}
+function slabRamp({ fixed, ramp, along, surface, slab, rubble, rust }: RampKit): void {
+  // A broken overpass span: spalled dark edges, transverse cracks and rebar sticking out of the lip.
+  for (const side of [-1, 1]) fixed(rubble, [ramp.x, 1.23 + 0.17, ramp.z + side * 3.15], [12, 0.06, 0.5], 0.18);
+  for (const u of [-4.2, -1.1, 2.3, 4.7])
+    fixed(rubble, [along(u), surface(u) + 0.01, ramp.z + (u > 0 ? 0.3 : -0.4)], [0.14, 0.04, 5.6], 0.18);
+  for (let i = 0; i < 6; i++)
+    fixed(
+      rust,
+      [along(6) + 0.55, surface(6) + 0.12 + (i % 2) * 0.08, ramp.z - 2.75 + i * 1.1],
+      [1.3, 0.06, 0.06],
+      0.18 + (0.25 * (i % 3)) / 2,
+    );
+  fixed(slab, [ramp.x + 12, 0.25, ramp.z], [6, 0.5, 6.4]);
+  for (const [dx, dz, w, h, a] of [
+    [10.2, -1.6, 2.2, 0.35, 0.3],
+    [13.0, 1.7, 2.4, 0.4, -0.25],
+    [12.1, -0.2, 1.6, 0.3, 0.5],
+  ] as const) {
+    fixed(rubble, [ramp.x + dx, 0.62 + h / 2 - 0.1, ramp.z + dz], [w, h, w * 0.8], a, dx);
+  }
+  for (let i = 0; i < 5; i++)
+    fixed(rust, [ramp.x + 9.8 + i * 0.9, 0.85 + (i % 2) * 0.15, ramp.z - 2.4 + i * 1.2], [1.1, 0.06, 0.06], 0.6 - i * 0.25);
+}
+function wreckRamp({ fixed, ramp, index, along, surface, carPaint, glass, rubble, tyre }: RampKit): void {
+  // Crushed-car pile: the surface is a patchwork of flattened roofs, wheels poke out at the sides.
+  for (const u of [-4, 0, 4])
+    for (const [i, zc] of [-2.2, 0, 2.2].entries()) {
+      const paint = carPaint[(index * 2 + Math.round(u / 4) + 1 + i * 2) % carPaint.length];
+      fixed(paint, [along(u), surface(u) + 0.015, ramp.z + zc], [3.9, 0.05, 2.0], 0.18, (u + zc) * 0.02);
+      fixed(glass, [along(u) + 0.3, surface(u) + 0.05, ramp.z + zc], [1.6, 0.03, 1.5], 0.18, (u + zc) * 0.02);
+      fixed(rubble, [along(u) - 0.8, surface(u) + 0.05, ramp.z + zc], [0.1, 0.04, 1.9], 0.18);
+    }
+  for (const side of [-1, 1])
+    for (const u of [-4.2, -1.4, 1.4, 4.2]) fixed(tyre, [along(u), surface(u) - 0.75, ramp.z + side * 3.28], [0.85, 0.85, 0.3], 0.18);
+  // Landing: one layer of crushed car bodies (the landing block is 0.5 m high so a floored APC lands on it cleanly).
+  for (const [layer, y] of [[0, 0.27]] as const)
+    for (const zc of layer ? [-1.6, 1.6] : [-2.2, 0, 2.2])
+      fixed(
+        carPaint[(index + layer * 3 + Math.round(zc) + 4) % carPaint.length],
+        [ramp.x + 12, y, ramp.z + zc],
+        [layer ? 5.1 : 5.9, 0.5, layer ? 2.6 : 2.0],
+        0,
+        zc * 0.06,
+      );
+  fixed(glass, [ramp.x + 12.2, 0.53, ramp.z - 1.6], [1.6, 0.03, 1.5]);
+}
 /** The road furniture and animated bridge/rack read the same native mission state. */
 export class L9Props extends Group {
   private readonly geometry = new BoxGeometry(1, 1, 1);
@@ -73,10 +157,18 @@ export class L9Props extends Group {
     fixed(river, [516, -4.6, 0], [10, 0.08, 180]);
     for (let i = 0; i < 10; i++)
       fixed(fuel, [cfg.tanker.x - 1.5 * i, 0.055, cfg.tanker.z + Math.sin(i) * 0.4], [2, 0.035, 0.45 + (i % 3) * 0.3]);
-    // Physical ramp plates and their broken landing obstacles are authored together with the Rapier boxes in
-    // LevelNineDriving.rebuild. Each jump is dressed as what it is (a flat grey slab read as one for all five):
-    // a broken overpass span with spalled edges, cracks and rebar; grass-topped earth banks (embankment, creek bank, ditch);
-    // a pile of crushed cars. Colliders are unchanged; every added box stays inside the plate / landing-block volume.
+    this.dressRamps(materials, fixed, concrete, paint);
+    this.dressCourse(fixed, { paint, red, white, wood, metal });
+    this.buildGates(red, white);
+    this.buildBridge(box, concrete, metal);
+    this.buildRack(box, metal, canvas);
+    this.instanceStatic(staticBoxes);
+  }
+  // Physical ramp plates and their broken landing obstacles are authored together with the Rapier boxes in
+  // LevelNineDriving.rebuild. Each jump is dressed as what it is (a flat grey slab read as one for all five):
+  // a broken overpass span with spalled edges, cracks and rebar; grass-topped earth banks (embankment, creek bank, ditch);
+  // a pile of crushed cars. Colliders are unchanged; every added box stays inside the plate / landing-block volume.
+  private dressRamps(materials: Materials, fixed: Fixed, concrete: Material, paint: Material): void {
     const earth = materials.fromColor('l9-ramp-earth', new Color('#5a4630'), 0, true);
     const grass = materials.fromColor('l9-ramp-grass', new Color('#4f6c39'), 0, true);
     const dry = materials.fromColor('l9-ramp-dry-grass', new Color('#7b7343'), 0, true);
@@ -109,73 +201,20 @@ export class L9Props extends Group {
           mat = kind === 'earth' ? earth : kind === 'wrecks' ? carPaint[(index + Math.round((u + 5) / 2)) % carPaint.length] : rubble;
         fixed(mat, [along(u), h / 2, ramp.z], [2.04, h, 6.5]);
       }
-      if (kind === 'earth') {
-        // Grassy shoulders, a worn dirt lane and a few stones: an earth bank the APC drives up.
-        for (const side of [-1, 1]) {
-          fixed(grass, [ramp.x, 0.75, ramp.z + side * 4.1], [12.2, 0.22, 1.5], 0.18);
-          fixed(earth, [ramp.x, 0.3, ramp.z + side * 4.1], [12, 0.5, 1.4], 0.18);
-          for (const u of [-4, 0, 3.5])
-            fixed(rubble, [along(u), surface(u) - 0.05, ramp.z + side * (3.2 + (u > 0 ? 0.1 : 0))], [0.55, 0.4, 0.5], 0.35 * side);
-        }
-        fixed(earth, [ramp.x, 1.23 + 0.17, ramp.z], [11.6, 0.05, 3.4], 0.18);
-        // Landing: an earth mound with a grass cap.
-        fixed(earth, [ramp.x + 12, 0.25, ramp.z], [6, 0.5, 6.4]);
-        fixed(top, [ramp.x + 12, 0.53, ramp.z], [6.2, 0.1, 6.6]);
-        for (const [dx, dz, size] of [
-          [10.3, 3, 0.7],
-          [13.2, -2.8, 0.6],
-          [11.5, -3.1, 0.5],
-        ] as const)
-          fixed(rubble, [ramp.x + dx, 0.62, ramp.z + dz], [size, size * 0.8, size], dx);
-      } else if (kind === 'slab') {
-        // A broken overpass span: spalled dark edges, transverse cracks and rebar sticking out of the lip.
-        for (const side of [-1, 1]) fixed(rubble, [ramp.x, 1.23 + 0.17, ramp.z + side * 3.15], [12, 0.06, 0.5], 0.18);
-        for (const u of [-4.2, -1.1, 2.3, 4.7])
-          fixed(rubble, [along(u), surface(u) + 0.01, ramp.z + (u > 0 ? 0.3 : -0.4)], [0.14, 0.04, 5.6], 0.18);
-        for (let i = 0; i < 6; i++)
-          fixed(
-            rust,
-            [along(6) + 0.55, surface(6) + 0.12 + (i % 2) * 0.08, ramp.z - 2.75 + i * 1.1],
-            [1.3, 0.06, 0.06],
-            0.18 + (0.25 * (i % 3)) / 2,
-          );
-        fixed(slab, [ramp.x + 12, 0.25, ramp.z], [6, 0.5, 6.4]);
-        for (const [dx, dz, w, h, a] of [
-          [10.2, -1.6, 2.2, 0.35, 0.3],
-          [13.0, 1.7, 2.4, 0.4, -0.25],
-          [12.1, -0.2, 1.6, 0.3, 0.5],
-        ] as const) {
-          fixed(rubble, [ramp.x + dx, 0.62 + h / 2 - 0.1, ramp.z + dz], [w, h, w * 0.8], a, dx);
-        }
-        for (let i = 0; i < 5; i++)
-          fixed(rust, [ramp.x + 9.8 + i * 0.9, 0.85 + (i % 2) * 0.15, ramp.z - 2.4 + i * 1.2], [1.1, 0.06, 0.06], 0.6 - i * 0.25);
-      } else {
-        // Crushed-car pile: the surface is a patchwork of flattened roofs, wheels poke out at the sides.
-        for (const u of [-4, 0, 4])
-          for (const [i, zc] of [-2.2, 0, 2.2].entries()) {
-            const paint = carPaint[(index * 2 + Math.round(u / 4) + 1 + i * 2) % carPaint.length];
-            fixed(paint, [along(u), surface(u) + 0.015, ramp.z + zc], [3.9, 0.05, 2.0], 0.18, (u + zc) * 0.02);
-            fixed(glass, [along(u) + 0.3, surface(u) + 0.05, ramp.z + zc], [1.6, 0.03, 1.5], 0.18, (u + zc) * 0.02);
-            fixed(rubble, [along(u) - 0.8, surface(u) + 0.05, ramp.z + zc], [0.1, 0.04, 1.9], 0.18);
-          }
-        for (const side of [-1, 1])
-          for (const u of [-4.2, -1.4, 1.4, 4.2]) fixed(tyre, [along(u), surface(u) - 0.75, ramp.z + side * 3.28], [0.85, 0.85, 0.3], 0.18);
-        // Landing: one layer of crushed car bodies (the landing block is 0.5 m high so a floored APC lands on it cleanly).
-        for (const [layer, y] of [[0, 0.27]] as const)
-          for (const zc of layer ? [-1.6, 1.6] : [-2.2, 0, 2.2])
-            fixed(
-              carPaint[(index + layer * 3 + Math.round(zc) + 4) % carPaint.length],
-              [ramp.x + 12, y, ramp.z + zc],
-              [layer ? 5.1 : 5.9, 0.5, layer ? 2.6 : 2.0],
-              0,
-              zc * 0.06,
-            );
-        fixed(glass, [ramp.x + 12.2, 0.53, ramp.z - 1.6], [1.6, 0.03, 1.5]);
-      }
+      const kit: RampKit = { fixed, ramp, index, along, surface, top, earth, grass, rubble, rust, slab, glass, tyre, carPaint };
+      if (kind === 'earth') earthRamp(kit);
+      else if (kind === 'slab') slabRamp(kit);
+      else wreckRamp(kit);
       for (const side of [-1, 1])
         for (let i = 0; i < 6; i++) fixed(paint, [ramp.x - 10 + i * 1.5, 0.08, ramp.z + side * 3.6], [0.7, 0.04, 0.2]);
       this.sign('RAMP  /  DETOUR', ramp.x - 13, ramp.z + 7, paint);
     }
+  }
+  /** Boost strips, the repair bay, road signs, bridgehead sandbags and floodlight masts. */
+  private dressCourse(
+    fixed: Fixed,
+    { paint, red, white, wood, metal }: Record<'paint' | 'red' | 'white' | 'wood' | 'metal', Material>,
+  ): void {
     // Boost strips: orange bars across the lane and a roadside board.
     for (const b of cfg.boosts) {
       for (let i = 0; i < 4; i++) fixed(red, [b.x - 3 + i * 2, 0.07, b.z], [0.7, 0.04, 9]);
@@ -201,6 +240,9 @@ export class L9Props extends Group {
         fixed(metal, [x, 3.5, z], [0.18, 7, 0.18]);
         fixed(white, [x, 6.8, z], [1.3, 0.35, 0.4]);
       }
+  }
+  /** Striped barrier gates (instanced red/white stripes). */
+  private buildGates(red: Material, white: Material): void {
     for (const [parent, spacing, y, sx, sy] of [
       [this.gate, 1, 1.1, 0.3, 1.4],
       [this.bridgeGate, 1.8, 0.9, 0.5, 1.8],
@@ -223,8 +265,10 @@ export class L9Props extends Group {
     this.gate.position.x = cfg.gate.x;
     this.bridgeGate.position.x = cfg.bridgeGate.x;
     this.add(this.gate, this.bridgeGate);
-    // The baked terrain has a gap at x=508..524. The bridge sections must
-    // occupy that gap, otherwise the road hides them when they drop.
+  }
+  // The baked terrain has a gap at x=508..524. The bridge sections must
+  // occupy that gap, otherwise the road hides them when they drop.
+  private buildBridge(box: Box, concrete: Material, metal: Material): void {
     for (let i = 0; i < 4; i++) {
       const span = new Group();
       span.position.set(508 + i * 4, 0.05, 0);
@@ -233,7 +277,9 @@ export class L9Props extends Group {
       this.bridge.push(span);
       this.add(span);
     }
-    // The same rack stays on the hull before the impact, then tumbles out.
+  }
+  // The same rack stays on the hull before the impact, then tumbles out.
+  private buildRack(box: Box, metal: Material, canvas: Material): void {
     for (const z of [-0.65, 0.65]) box(this.rack, metal, [0, 0.4, z], [0.15, 1.2, 0.12]);
     for (const y of [0, 0.8]) box(this.rack, metal, [0, y, 0], [0.15, 0.12, 1.5]);
     const duffel = new Mesh(this.bagGeometry, canvas);
@@ -249,6 +295,9 @@ export class L9Props extends Group {
       this.rack.add(handle);
     }
     this.add(this.rack);
+  }
+  /** One instanced batch per material for every fixed box. */
+  private instanceStatic(staticBoxes: Map<Material, { p: number[]; s: number[]; angle: number; yaw: number }[]>): void {
     for (const [mat, boxes] of staticBoxes) {
       const mesh = new InstancedMesh(this.geometry, mat, boxes.length);
       boxes.forEach((b, i) => {

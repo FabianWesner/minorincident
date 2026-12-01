@@ -624,22 +624,8 @@ export class DistrictView extends Group {
         : entry.id === 'veg.corn-block'
           ? 'lod0'
           : pickLod(detailDistance, entry.bands[index], policy);
-      if (!this.low && entry.id !== 'veg.corn-block' && !foliage && worldAssets[entry.id].category === 'prop') {
-        const size = worldAssets[entry.id].dimensions;
-        const extent = Math.max(size.x * ref.scale.x, size.y * ref.scale.y, size.z * ref.scale.z);
-        this.viewPoint.copy(this.bounds.center).applyMatrix4(view.lodCamera.matrixWorldInverse);
-        const pixels =
-          (extent * view.lodCamera.projectionMatrix.elements[5] * view.viewportHeight) / (2 * Math.max(0.1, -this.viewPoint.z));
-        const screenBand =
-          entry.id === 'prop.sandbag-pallet'
-            ? pixels > 112
-              ? 'lod0'
-              : pixels > 24
-                ? 'lod1'
-                : 'lod2'
-            : propLod(pixels, entry.bands[index]);
-        if (screenBand > band) band = screenBand;
-      }
+      if (!this.low && entry.id !== 'veg.corn-block' && !foliage && worldAssets[entry.id].category === 'prop')
+        band = this.screenSizedBand(entry, ref, index, band, view);
       if (this.overview) band = 'lod2';
       entry.bands[index] = band;
       const selected = band === 'lod2' ? far : band === 'lod1' ? near : hero;
@@ -656,6 +642,20 @@ export class DistrictView extends Group {
     this.syncPartition(entry, hero, selectedRefs.hero);
     this.syncPartition(entry, near, selectedRefs.near);
     this.syncPartition(entry, far, selectedRefs.far);
+    this.requestTiers(entry, prefetchNear, prefetchHero);
+  }
+  /** Props also bound detail by projected size: never a coarser band than their on-screen pixels allow. */
+  private screenSizedBand(entry: LodBatch, ref: Object3D, index: number, band: Lod, view: View): Lod {
+    const size = worldAssets[entry.id].dimensions;
+    const extent = Math.max(size.x * ref.scale.x, size.y * ref.scale.y, size.z * ref.scale.z);
+    this.viewPoint.copy(this.bounds.center).applyMatrix4(view.lodCamera.matrixWorldInverse);
+    const pixels = (extent * view.lodCamera.projectionMatrix.elements[5] * view.viewportHeight) / (2 * Math.max(0.1, -this.viewPoint.z));
+    const screenBand =
+      entry.id === 'prop.sandbag-pallet' ? (pixels > 112 ? 'lod0' : pixels > 24 ? 'lod1' : 'lod2') : propLod(pixels, entry.bands[index]);
+    return screenBand > band ? screenBand : band;
+  }
+  private requestTiers(entry: LodBatch, prefetchNear: boolean, prefetchHero: boolean): void {
+    const { hero, near } = entry;
     // A placement in view whose LOD1 has not arrived is drawn from the LOD2 placeholder: fetch the tier now (the background prepare()
     // walks the level nearest-first from the spawn and can be far behind a fast walker).
     if (
