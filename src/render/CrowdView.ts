@@ -142,8 +142,8 @@ export const denseNearLod1 = 40;
 /** Upright human archetypes: their LOD band uses at least the standing height (crawlers stay low to the ground). */
 const standingHumans = new Set(humanInfected.filter(def => def.id !== 'infected.crawler').map(def => def.id));
 const megaCycleRate = 2.2;
-function tierGait(b: { speed?: number; tier?: string; l1?: { tier: string } }): 'infected-frail' | 'infected-lurch' | 'infected-sprint' {
-  const tier = b.l1?.tier ?? b.tier,
+function tierGait(b: { speed?: number; tier?: string; human?: { tier: string } }): 'infected-frail' | 'infected-lurch' | 'infected-sprint' {
+  const tier = b.human?.tier ?? b.tier,
     speed = b.speed ?? 5;
   if (tier === 'frail' || tier === 'athletic' || tier === 'average')
     return tier === 'frail' ? 'infected-frail' : tier === 'athletic' ? 'infected-sprint' : 'infected-lurch';
@@ -1548,7 +1548,7 @@ export class CrowdView extends Group {
         motion.speed > 2
           ? mega
             ? 'infected-sprint'
-            : tierGait(b as { speed?: number; tier?: string; l1?: { tier: string } })
+            : tierGait(b as { speed?: number; tier?: string; human?: { tier: string } })
           : motion.speed > 0.06
             ? mega
               ? 'infected-lurch'
