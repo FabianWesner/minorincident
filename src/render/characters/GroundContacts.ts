@@ -145,30 +145,7 @@ export class GroundContacts {
       }
       foot.phase = p;
     }
-    // Bend support knees enough to reach long, low-cadence strides. Restore comes
-    // from the mixer each frame, so this correction cannot accumulate.
-    let lowering = 0,
-      minimumRaise = -Infinity;
-    for (const foot of this.feet) {
-      this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld);
-      const dx = foot.target.x - this.joint.x,
-        dz = foot.target.z - this.joint.z,
-        reach = foot.reach * this.scale.y;
-      const height = Math.sqrt(Math.max(0.01, reach * reach - dx * dx - dz * dz));
-      lowering = Math.max(lowering, this.joint.y - foot.target.y - height);
-      // Retargeted body clips can have unequal loaded leg segments. Keep the
-      // pelvis outside their inner reach sphere, just like detailed footwork.
-      const a = foot.ik.middle.position.length() * this.scale.y,
-        b = foot.ik.end.position.length() * this.scale.y;
-      const inner = Math.sqrt(a * a + b * b + 2 * a * b * Math.cos((5 * Math.PI) / 6));
-      minimumRaise = Math.max(minimumRaise, foot.target.y + Math.sqrt(Math.max(0, inner * inner - dx * dx - dz * dz)) - this.joint.y);
-    }
-    this.lowering = style?.pelvisHeight === undefined ? Math.min(0.15, lowering / this.scale.y, -minimumRaise / this.scale.y) * weight : 0;
-    // The caller refreshed the rig above. Only lowering changes its parent matrices.
-    if (this.lowering !== 0) {
-      rig.hip.position.y -= this.lowering;
-      rig.hip.updateMatrixWorld(true);
-    }
+    this.lowerPelvis(weight, style);
     this.pole.copy(this.forward);
     for (const foot of this.feet) {
       const support = foot.release < 0 ? stance : foot.release;
@@ -191,6 +168,33 @@ export class GroundContacts {
       if (foot.phase > support)
         foot.rotation.slerp(this.frame, Math.max(0, Math.min(1, ((foot.phase - support) / (1 - support) - 0.18) / 0.5)));
       foot.ik.solve(foot.target, this.pole, foot.rotation, weight, true);
+    }
+  }
+  /** Bend support knees enough to reach long, low-cadence strides. Restore comes
+   * from the mixer each frame, so this correction cannot accumulate. */
+  private lowerPelvis(weight: number, style: { maxLift?: number; pelvisHeight?: number } | undefined): void {
+    const rig = this.rig;
+    let lowering = 0,
+      minimumRaise = -Infinity;
+    for (const foot of this.feet) {
+      this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld);
+      const dx = foot.target.x - this.joint.x,
+        dz = foot.target.z - this.joint.z,
+        reach = foot.reach * this.scale.y;
+      const height = Math.sqrt(Math.max(0.01, reach * reach - dx * dx - dz * dz));
+      lowering = Math.max(lowering, this.joint.y - foot.target.y - height);
+      // Retargeted body clips can have unequal loaded leg segments. Keep the
+      // pelvis outside their inner reach sphere, just like detailed footwork.
+      const a = foot.ik.middle.position.length() * this.scale.y,
+        b = foot.ik.end.position.length() * this.scale.y;
+      const inner = Math.sqrt(a * a + b * b + 2 * a * b * Math.cos((5 * Math.PI) / 6));
+      minimumRaise = Math.max(minimumRaise, foot.target.y + Math.sqrt(Math.max(0, inner * inner - dx * dx - dz * dz)) - this.joint.y);
+    }
+    this.lowering = style?.pelvisHeight === undefined ? Math.min(0.15, lowering / this.scale.y, -minimumRaise / this.scale.y) * weight : 0;
+    // The caller refreshed the rig above. Only lowering changes its parent matrices.
+    if (this.lowering !== 0) {
+      rig.hip.position.y -= this.lowering;
+      rig.hip.updateMatrixWorld(true);
     }
   }
 }
