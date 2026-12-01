@@ -215,7 +215,7 @@ export function emergeResident(
   }
   walk /= house.speedMs ?? emergeSpeedMs;
   const until = tick + Math.ceil(walk * 60) + 60;
-  // Stunned = no AI at all (InfectedSystem.updateL1); `emerging` = no body separation (it would snap the body onto
+  // Stunned = no AI at all (updateHuman in ai/infected/humanBrain.ts); `emerging` = no body separation (it would snap the body onto
   // the nearest nav cell and reset its height): the scripted walk owns the body until the doorstep.
   if (e.combat) e.combat.staggerUntil = tick + 2;
   e.emerging = true;
