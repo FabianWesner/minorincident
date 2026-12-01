@@ -288,11 +288,10 @@ export function moveNpc(
       if (pocket && !(memory.routelessSince! <= tick)) memory.routelessSince = tick; // first failure, or a restored earlier tick
       const trail = pocket && tick - memory.routelessSince! >= 120 ? npcs.companion.trailPoint(e) : null;
       if (!trail) {
-        if (!backingOff) {
-          // A goal that keeps failing waits longer (up to a second).
-          const strikes = failed && sameGoal ? failed.strikes + 1 : 0;
-          memory.failed = { x: target.x, z: target.z, until: retryAt(e, tick, strikes), strikes };
-        }
+        // An immediate (unqueued) route solve backs off at the cap at once: formation slots move every tick, so a goal
+        // rarely fails twice in the same place, and a soldier sent to a post behind a closed barricade would rerun a
+        // 1600-expansion search every quarter second.
+        if (!backingOff) memory.failed = { x: target.x, z: target.z, until: retryAt(e, tick, 2) };
         return false;
       }
       npcs.waypoint.x = trail.x;

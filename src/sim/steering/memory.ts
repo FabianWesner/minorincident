@@ -9,8 +9,8 @@ type Point = { x: number; z: number };
 export interface NpcRouteMemory {
   /** Last walk-out search (repeated only after the body moved 0.1 m or 30 ticks passed): where it stood and the exit. */
   escape?: { x: number; z: number; tick: number; to: Point | null };
-  /** A failed route to (x, z): no new search before `until`; `strikes` failures in a row double the back-off. */
-  failed?: { x: number; z: number; until: number; strikes: number };
+  /** A failed route to (x, z): no new search for that goal before `until`. */
+  failed?: { x: number; z: number; until: number };
   /** First tick of a companion's current run of failed route searches (the trail walk starts after 120 ticks). */
   routelessSince?: number;
 }
