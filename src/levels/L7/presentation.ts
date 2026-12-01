@@ -4,6 +4,7 @@ import { survivorName } from '../../sim/missions/survivorName';
 
 export const levelSevenPresentation: LevelPresentation = {
   view: {
+    companionFill: 4,
     followersAreEvacuees: true,
     fullShaderWarmUp: true,
     groveInstancing: true,

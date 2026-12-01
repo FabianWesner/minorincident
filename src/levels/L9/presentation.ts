@@ -3,7 +3,13 @@ import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l9Course } from './data';
 
 export const levelNinePresentation: LevelPresentation = {
-  view: { talkingPassengers: true, wideRailCrossings: true, hidesProgressionPanel: true, missionShaderWarmUp: true },
+  view: {
+    ambientDogsAnyCoat: true,
+    talkingPassengers: true,
+    wideRailCrossings: true,
+    hidesProgressionPanel: true,
+    missionShaderWarmUp: true,
+  },
   cameraPose: world => world.missions?.l9?.cameraPose() ?? null,
   // One fixed destination for each driving sub-objective; it changes only when the evacuation stage completes.
   markerAnchor: mission => {
@@ -58,4 +64,16 @@ export const levelNinePresentation: LevelPresentation = {
     );
   },
   crashVehicleId: world => world.missions?.l9?.state.carId,
+  // Weapons stay stowed for the whole forced-crash ending.
+  scriptedCrash: world => {
+    const phase = String(world.missions?.l9?.state.phase);
+    return {
+      stowed: ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase),
+      downed: ['fall', 'impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase),
+    };
+  },
+  vehicleRamWarning: (world, vehicleId) => {
+    const bus = world.missions?.l9?.driving.state;
+    return bus?.busId === vehicleId && (bus.busRamAt ?? 0) > world.tick;
+  },
 };

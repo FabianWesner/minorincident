@@ -6,7 +6,14 @@ import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l5 as l5Rescue, l5Survivors } from './data';
 
 export const levelFivePresentation: LevelPresentation = {
-  view: { fullShaderWarmUp: true, groveInstancing: true, cellarGrade: true, prewarmMedkits: true, pacedLoadHigh: true },
+  view: {
+    onboardingLessons: [7, 8],
+    fullShaderWarmUp: true,
+    groveInstancing: true,
+    cellarGrade: true,
+    prewarmMedkits: true,
+    pacedLoadHigh: true,
+  },
   cellar: world => world.scenario === 'L5' && world.missions?.state.l5?.phase === 'cellar',
   gloom: world => world.missions?.state.l5?.gloom,
   occlusion: (world, at) => {

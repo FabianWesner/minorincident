@@ -1,3 +1,4 @@
+import { levelPresentations } from '../sim/missions/levelPresentation';
 import type { Game } from '../Game';
 import {
   revealCards,
@@ -218,7 +219,7 @@ export class CampaignUI {
     }
     const back = this.button(ending ? 'Skip credits' : 'Main menu', () => {
       if (ending) {
-        this.game.world.missions?.l10?.epilogue.skip();
+        for (const p of levelPresentations(this.game.world)) p.skipCredits?.(this.game.world);
         this.game.clock.resume();
       } else this.showMenu({ status: 'ok', save });
     });

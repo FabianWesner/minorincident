@@ -4,6 +4,8 @@ import { l3EvacuationText } from './LevelThreeCollapse';
 
 export const levelThreePresentation: LevelPresentation = {
   view: {
+    livingMissileTrails: true,
+    onboardingLessons: [7, 8],
     trackerDeadline: true,
     fullShaderWarmUp: true,
     groveInstancing: true,

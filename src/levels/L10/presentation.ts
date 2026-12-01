@@ -28,6 +28,9 @@ const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
 
 export const levelTenPresentation: LevelPresentation = {
   view: {
+    cornField: true,
+    mountedGunShield: true,
+    openingPickup: 'weapon.machete',
     consoleSteps: true,
     minimapDiscoveries: true,
     fullShaderWarmUp: true,
@@ -142,4 +145,6 @@ export const levelTenPresentation: LevelPresentation = {
     return seat && { x: seat.x, z: seat.z, y: l10Closing.seatY, yaw: l10Closing.seatYaw };
   },
   closingPose: (world, e) => l10ClosingPose(world, e),
+  cureSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
+  skipCredits: world => world.missions?.l10?.epilogue.skip(),
 };

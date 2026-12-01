@@ -106,6 +106,34 @@ export interface LevelViewConfig {
   readonly talkingPassengers: boolean;
   /** Rail-crossing kits are widened to the crossing roads (keyed by scenario). */
   readonly wideRailCrossings: boolean;
+  /** Corpse piles prefer free ground over stacking (keyed by scenario). */
+  readonly flatCorpsePiles: boolean;
+  /** The corn field bends around movers (keyed by scenario). */
+  readonly cornField: boolean;
+  /** The mounted gun carries its shield plate (keyed by scenario). */
+  readonly mountedGunShield: boolean;
+  /** Entering the story vehicle starts with a walk to the door (keyed by mission state id). */
+  readonly walkToStoryVehicle: boolean;
+  /** NPC group matrices are updated by hand (keyed by scenario). */
+  readonly staticNpcMatrices: boolean;
+  /** Ambient walkers can bring dogs of any coat after loading (keyed by scenario). */
+  readonly ambientDogsAnyCoat: boolean;
+  /** The adult escort model loads only when an adult escort exists (keyed by scenario). */
+  readonly adultEscortOnDemand: boolean;
+  /** Melee weapon models stay as prototypes for the story props (keyed by scenario). */
+  readonly meleePrototypes: boolean;
+  /** Infected melee splash uses the short 1 m reach (keyed by mission). */
+  readonly closeMeleeVfx: boolean;
+  /** Thrown bodies of Alpha missiles draw trails (keyed by scenario). */
+  readonly livingMissileTrails: boolean;
+  /** Companion figure fill at night (moon bounce) and its own material key; undefined = none. */
+  readonly companionFill?: number;
+  /** A pickup that appears with the opening encounter: its held and ground models load with the level. */
+  readonly openingPickup?: string;
+  /** Onboarding lesson range [first, last) shown in this level; undefined = none. */
+  readonly onboardingLessons?: readonly [number, number];
+  /** The guided first level: lessons complete from its steps and each prompt times out (keyed by mission). */
+  readonly guidedOnboarding: boolean;
   /** Foreground compile lanes by backend; undefined = the default. */
   readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
 }
@@ -139,6 +167,17 @@ export const defaultViewConfig: LevelViewConfig = {
   groundFocus: false,
   markerInStoryShots: false,
   metroSeeThrough: false,
+  guidedOnboarding: false,
+  livingMissileTrails: false,
+  closeMeleeVfx: false,
+  meleePrototypes: false,
+  adultEscortOnDemand: false,
+  ambientDogsAnyCoat: false,
+  staticNpcMatrices: false,
+  walkToStoryVehicle: false,
+  mountedGunShield: false,
+  cornField: false,
+  flatCorpsePiles: false,
   wideRailCrossings: false,
   talkingPassengers: false,
   followersAreEvacuees: false,
@@ -364,6 +403,22 @@ export interface LevelPresentation {
   scriptedSeatVehicle?(world: SimWorld): number | undefined;
   /** Assets of set-piece vehicles that enter later (their models and reveal materials are prepared at load). */
   futureVehicleAssets?(world: SimWorld): readonly string[];
+
+  // ---- Effects, props and onboarding ----
+  /** The cure front is spreading over the level (corpses stay off the cured ground). */
+  cureSpreading?(world: SimWorld): boolean;
+  /** The courier's view is a scripted crash ending: weapons stowed; `downed`: she lies on the ground. */
+  scriptedCrash?(world: SimWorld): { stowed: boolean; downed: boolean } | undefined;
+  /** Weapons issued by the story without a pickup (loaded and warmed at load). */
+  issuedWeapons?(world: SimWorld): readonly string[];
+  /** A vehicle telegraphs a ram the HUD warns about. */
+  vehicleRamWarning?(world: SimWorld, vehicleId: number): boolean;
+  /** The onboarding death card: where the courier returns to. */
+  respawnPlace?(world: SimWorld): string | undefined;
+  /** Onboarding lessons the level completes from its own steps (pickup/interact/evade). */
+  completedLessons?(world: SimWorld): readonly string[];
+  /** Skip the credits of the epilogue. */
+  skipCredits?(world: SimWorld): void;
 
   // ---- Objective guidance (mission-bound: looked up by the mission id) ----
   /** The objective line for the active step (fallback = the step text); undefined = the step text. */

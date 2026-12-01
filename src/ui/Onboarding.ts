@@ -1,5 +1,6 @@
 // Pattern from folio-2025 InputFlag.js / World/Intro.js (Bruno Simon, MIT, 41046b5):
 // persistent prompt identity and active input-mode glyphs. Completion uses sim events.
+import { levelViewConfig, presented } from '../sim/missions/levelPresentation';
 import type { Bindings } from '../input/Bindings';
 import type { InputFrame, Scheme } from '../input/InputFrame';
 import type { SimWorld } from '../sim/world/SimWorld';
@@ -133,27 +134,23 @@ export class Onboarding {
   }
   update(scheme: Scheme, playing: boolean): void {
     const level = this.world.missions?.def.id ?? this.world.scenario;
-    if (!playing || !level || !/^L[1-6]$/.test(level)) {
+    if (!playing || !level || !levelViewConfig(level).onboardingLessons) {
       setHidden(this.element, true);
       return;
     }
-    const l1 = this.world.missions?.def.l1 ? this.world.missions : null;
-    if (l1) {
+    // The guided first level completes lessons from its own steps and times each prompt out.
+    const l1 = levelViewConfig(this.world.missions?.def.id).guidedOnboarding;
+    const respawn = presented(this.world, p => p.respawnPlace?.(this.world));
+    if (respawn !== undefined) {
       const player = this.world.entities.get(1)!;
       if (player.health.current <= 0) {
         setHidden(this.element, false);
         attribute(this.element, 'data-action', 'respawn');
-        text(
-          this.element,
-          `You died · Returning to ${l1.state.checkpoint === 'bat' ? 'the garage' : l1.state.checkpoint === 'accident' ? 'the facility' : 'the morning'}…`,
-        );
+        text(this.element, `You died · Returning to ${respawn}…`);
         return;
       }
-      if (l1.state.steps.weapon?.status === 'completed') {
-        this.completed.add('pickup');
-        this.completed.add('interact');
-      }
-      if (this.current === 'evade' && l1.state.steps.escape?.status === 'completed') this.completed.add('evade');
+      for (const lesson of presented(this.world, p => p.completedLessons?.(this.world)) ?? [])
+        if (lesson !== 'evade' || this.current === 'evade') this.completed.add(lesson as (typeof lessons)[number]);
     }
     if (this.current === 'vehicle' && this.world.tick - this.startTick >= 180) this.completed.add('vehicle');
     if (this.current && this.completed.has(this.current)) {
@@ -161,8 +158,7 @@ export class Onboarding {
       this.startTick = this.world.tick;
     }
     if (!this.current) {
-      const first = level === 'L1' ? 0 : level === 'L2' ? 5 : 7,
-        last = level === 'L1' ? 7 : level === 'L2' ? 7 : 8;
+      const [first, last] = levelViewConfig(level).onboardingLessons!;
       for (let i = first; i < last; i++) {
         const lesson = lessons[i];
         if (this.seen.has(lesson) || this.completed.has(lesson)) continue;

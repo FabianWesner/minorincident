@@ -9,6 +9,9 @@ const clock = (ticks: number) => {
 
 export const levelFourPresentation: LevelPresentation = {
   view: {
+    flatCorpsePiles: true,
+    staticNpcMatrices: true,
+    onboardingLessons: [7, 8],
     fullFrameCinematics: true,
     fullShaderWarmUp: true,
     groveInstancing: true,
@@ -68,4 +71,6 @@ export const levelFourPresentation: LevelPresentation = {
   },
   // The tank and the helicopter enter during the war.
   futureVehicleAssets: world => (world.scenario === 'L4' ? [l4.tank.asset, l4.heli.asset] : []),
+  // The quartermaster issues the machine gun on the alarm tick (no pickup entity).
+  issuedWeapons: world => (world.missions?.l4 ? [l4.machineGun.id] : []),
 };

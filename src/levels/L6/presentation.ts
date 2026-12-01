@@ -13,6 +13,8 @@ const clock = (ticks: number) => {
 
 export const levelSixPresentation: LevelPresentation = {
   view: {
+    companionFill: 8,
+    onboardingLessons: [7, 8],
     fullShaderWarmUp: true,
     groveInstancing: true,
     headlamp: true,

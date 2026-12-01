@@ -3,6 +3,11 @@ import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 
 export const levelOnePresentation: LevelPresentation = {
   view: {
+    guidedOnboarding: true,
+    meleePrototypes: true,
+    adultEscortOnDemand: true,
+    closeMeleeVfx: true,
+    onboardingLessons: [0, 7],
     showsEmptyWeaponPanel: true,
     showsLastCompletedStep: true,
     fullShaderWarmUp: true,
@@ -27,4 +32,17 @@ export const levelOnePresentation: LevelPresentation = {
     mission.def.l1
       ? { title: 'Delivery complete. Outbreak: not contained.', detail: 'The fire station shutter holds, for now.', button: 'Continue' }
       : undefined,
+  respawnPlace: world => {
+    const mission = world.missions;
+    if (!mission?.def.l1) return undefined;
+    return mission.state.checkpoint === 'bat' ? 'the garage' : mission.state.checkpoint === 'accident' ? 'the facility' : 'the morning';
+  },
+  completedLessons: world => {
+    const mission = world.missions;
+    if (!mission?.def.l1) return [];
+    return [
+      ...(mission.state.steps.weapon?.status === 'completed' ? ['pickup', 'interact'] : []),
+      ...(mission.state.steps.escape?.status === 'completed' ? ['evade'] : []),
+    ];
+  },
 };
