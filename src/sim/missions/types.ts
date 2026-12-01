@@ -65,6 +65,8 @@ export interface ObjectiveDef {
   fail: { trigger: Trigger; reason: FailReason }[];
   timer?: number;
   optional?: boolean;
+  /** An optional interaction that still wears its ground ring (a pickup the level points out). */
+  ring?: boolean;
   /** False for objectives without a destination (combat, waiting, free exploration). Keeps their HUD text. */
   waypoint?: boolean;
   /** Alternative paths share a choice ID; completing one cancels its siblings. */

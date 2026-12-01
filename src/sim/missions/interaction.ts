@@ -28,7 +28,7 @@ export function activeInteractions(mission: InteractiveMission): ActiveInteracti
       out.push({
         step: { ...step, complete: trigger },
         trigger,
-        ring: !step.optional || (step.id === 'axe' && step.complete.kind === 'interact' && step.complete.anchor === 'l2-axe-rack'),
+        ring: !step.optional || !!step.ring,
       });
   }
   return out;

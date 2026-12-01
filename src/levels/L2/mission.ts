@@ -104,6 +104,7 @@ export function levelTwoMission(resolve: (district: DistrictId, name: string) =>
     { kind: 'start' },
   );
   axe.optional = true;
+  axe.ring = true;
   axe.onComplete = [
     { kind: 'grant', item: 'axe' },
     { kind: 'checkpoint', id: 'axe' },
