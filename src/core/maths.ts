@@ -1,5 +1,5 @@
 // Small numeric helpers shared by the simulation and the views. `lerp` adapted from folio-2025 by Bruno Simon (MIT).
-import { dHypot, dCos, dSin } from './deterministicMath';
+import { dHypot } from './deterministicMath';
 type Ground = { readonly x: number; readonly z: number };
 
 /** World-ground vector (metres) on the simulation's X/Z plane. */
@@ -32,24 +32,4 @@ export function ticks(seconds: number): number {
  */
 export function ticksCeil(seconds: number, tolerance = 0): number {
   return Math.ceil(seconds * TICKS_PER_SECOND - tolerance);
-}
-
-/**
- * First point on expanding rings around `at` that `accept` takes. Radii run from `from` to `to` (inclusive) in `step`;
- * each ring has `rays` evenly spaced samples starting on +x (a ring of radius 0 is the single point `at`).
- * The sample order and floating-point maths are fixed, so callers stay deterministic.
- */
-export function ringSearch(
-  at: Ground,
-  ring: { from: number; to: number; step: number; rays?: number },
-  accept: (p: { x: number; z: number }) => boolean,
-): { x: number; z: number } | undefined {
-  const rays = ring.rays ?? 16,
-    half = rays / 2;
-  for (let r = ring.from; r <= ring.to; r += ring.step)
-    for (let k = 0; k < (r ? rays : 1); k++) {
-      const p = { x: at.x + dCos((k * Math.PI) / half) * r, z: at.z + dSin((k * Math.PI) / half) * r };
-      if (accept(p)) return p;
-    }
-  return undefined;
 }

@@ -49,11 +49,12 @@ import type { L4State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
-import { dist, ringSearch, ticks } from '../../core/maths';
+import { dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnMedkits } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { steerRoute } from '../../sim/steering/steer';
+import { findClear } from '../../sim/steering/findClear';
 
 const NAV_CONVOY = 900_500,
   NAV_GATE = 900_520;
@@ -403,7 +404,7 @@ export class LevelFourWar {
   }
   private snap(p: Point, r = 0.4): Point {
     const nav = this.infected.nav;
-    return ringSearch(p, { from: 0, to: 6, step: 0.5 }, q => nav.clear(q.x, q.z, Math.max(r, 0.36))) ?? { x: p.x, z: p.z };
+    return findClear(p, { from: 0, to: 6, step: 0.5 }, q => nav.clear(q.x, q.z, Math.max(r, 0.36))) ?? { x: p.x, z: p.z };
   }
   private doors(): { name: string; x: number; z: number }[] {
     return Object.keys(this.mission.def.anchors)

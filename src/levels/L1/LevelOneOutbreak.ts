@@ -13,6 +13,7 @@ import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './door
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
+import { findClear } from '../../sim/steering/findClear';
 
 /** Story-only numbers; spec section 3 beats 4 to 6. Everything systemic lives in the C/D lanes. */
 const story = {
@@ -577,23 +578,23 @@ export class LevelOneOutbreak {
     const { world } = this.mission,
       ai = world.infected!,
       outbreak = world.npcs?.civilians.outbreak;
-    for (let r = 0; r <= story.exitSearchM; r += 0.5)
-      for (let k = 0; k < 8; k++) {
-        const p = { x: at.x + dCos((k * Math.PI) / 4) * r, z: at.z + dSin((k * Math.PI) / 4) * r };
-        if (
-          !ai.nav.clear(p.x, p.z, 0.45) ||
-          ai.active.some(o => o.health.current > 0 && dHypot(o.transform.x - p.x, o.transform.z - p.z) < 0.9)
-        )
-          continue;
-        if (!outbreak) return ai.spawn('infected.runner', p, { variant });
-        const id = outbreak.spawnPedestrian(p, {
-          role: story.techRole,
-          model: story.staffModels[(this.l1.exitIds.length - 1) % story.staffModels.length],
-          tint: story.staffTints[(this.l1.exitIds.length - 1) % story.staffTints.length],
-        });
-        outbreak.turnNow(world.entities.get(id)!);
-        return id;
-      }
+    const p = findClear(
+      at,
+      { from: 0, to: story.exitSearchM, step: 0.5, rays: 8 },
+      q =>
+        ai.nav.clear(q.x, q.z, 0.45) &&
+        !ai.active.some(o => o.health.current > 0 && dHypot(o.transform.x - q.x, o.transform.z - q.z) < 0.9),
+    );
+    if (p) {
+      if (!outbreak) return ai.spawn('infected.runner', p, { variant });
+      const id = outbreak.spawnPedestrian(p, {
+        role: story.techRole,
+        model: story.staffModels[(this.l1.exitIds.length - 1) % story.staffModels.length],
+        tint: story.staffTints[(this.l1.exitIds.length - 1) % story.staffTints.length],
+      });
+      outbreak.turnNow(world.entities.get(id)!);
+      return id;
+    }
     return 0;
   }
   /** The technician turns as infected #1: same entity id and look (lane D `turnNow`). */

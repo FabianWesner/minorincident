@@ -1,8 +1,8 @@
 import type { SimWorld } from './SimWorld';
 import type { EntitySnapshot } from './types';
 import type { WalkGrid } from './WalkGrid';
-import { ringSearch } from '../../core/maths';
 import { dCos, dSin } from '../../core/deterministicMath';
+import { findClear } from '../steering/findClear';
 
 /** Largest climb between two adjacent nav cells that still counts as walkable (kerbs, ramp lips); any drop is a one-way fall. */
 export const stepUpM = 0.7;
@@ -132,7 +132,7 @@ export class TrapRescue {
     const d = this.world.districts;
     if (!d || !this.can.length) return at;
     return (
-      ringSearch(
+      findClear(
         at,
         { from: 0, to: radius, step: 0.5 },
         p => this.world.infected!.nav.clear(p.x, p.z, clearance) && this.reachable(p.x, p.z),

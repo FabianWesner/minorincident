@@ -25,7 +25,7 @@ import {
   type HouseEmergence,
 } from '../../src/sim/outbreak/HouseEmergence';
 import { validateSave } from '../../src/sim/progression/Save';
-import { corpseDetour } from '../../src/sim/missions/missionHelpers';
+import { corpseDetour } from '../../src/sim/steering/corpseDetour';
 import { l7EncountersOf } from '../../src/levels/L7/services';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';

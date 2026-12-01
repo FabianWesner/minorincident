@@ -11,6 +11,7 @@ import { dist } from '../../core/maths';
 import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';
 import { worldFlag } from '../missions/worldFlags';
 import { steerRoute } from '../steering/steer';
+import { findClear } from '../steering/findClear';
 
 /**
  * E32 §5.4 / AC10: the one persistent Mega Alpha and its global pursuit.
@@ -216,18 +217,12 @@ export class MegaPursuit {
     if (this.world.rules.mega.profile.entersOffscreen && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
       const player = this.world.entities.get(1)!.transform;
       // An idle courier may still be at the trail origin. Enter from clear offscreen ground, never materialize beside her.
-      for (let i = 0; i < 16; i++) {
-        const angle = player.yaw + Math.PI + (i * Math.PI) / 8;
-        const candidate = { x: player.x + dCos(angle) * 75, z: player.z + dSin(angle) * 75 };
-        if (
-          this.resident(candidate.x, candidate.z) &&
-          this.grid.clear(candidate.x, candidate.z, this.radius) &&
-          !ai.director.inFrame(candidate, 1, true)
-        ) {
-          spot = candidate;
-          break;
-        }
-      }
+      spot =
+        findClear(
+          player,
+          { from: 75, to: 75, step: 1, startAngle: player.yaw + Math.PI },
+          c => this.resident(c.x, c.z) && this.grid.clear(c.x, c.z, this.radius) && !ai.director.inFrame(c, 1, true),
+        ) ?? spot;
     }
     const resident = this.resident(spot.x, spot.z);
     const place = resident ? this.clearNear(spot) : this.world.chunks ? this.coarseClearNear(spot) : spot;
@@ -751,13 +746,7 @@ export class MegaPursuit {
     const grid = this.coarseGridAt(p),
       visible = (q: { x: number; z: number }) => this.world.infected!.director.inFrame(q, 1, true);
     if (grid.clear(p.x, p.z, this.radius)) return p;
-    for (let d = 0.5; d <= 32; d += 0.5)
-      for (let k = 0; k < 32; k++) {
-        const angle = (k * Math.PI) / 16,
-          q = { x: p.x + dCos(angle) * d, z: p.z + dSin(angle) * d };
-        if (grid.clear(q.x, q.z, this.radius) && !visible(q)) return q;
-      }
-    return null;
+    return findClear(p, { from: 0.5, to: 32, step: 0.5, rays: 32 }, q => grid.clear(q.x, q.z, this.radius) && !visible(q)) ?? null;
   }
   /** A bounded grid from district colliders keeps nonresident route joins out of unloaded buildings. */
   private coarseNavigate(e: EntitySnapshot, budget: number, farHidden: boolean): void {
@@ -990,14 +979,7 @@ export class MegaPursuit {
       nav.clear(x, z, r) &&
       this.world.solids.clear({ x, z, y: 0.7 + (this.world.districts?.groundHeight(x, z) ?? 0) }, r, this.state.id || undefined, false, 0);
     if (clear(p.x, p.z)) return { x: p.x, z: p.z };
-    for (let d = 0.5; d <= range; d += 0.5)
-      for (let k = 0; k < 24; k++) {
-        const a = (k * Math.PI) / 12,
-          x = p.x + dCos(a) * d,
-          z = p.z + dSin(a) * d;
-        if (clear(x, z)) return { x, z };
-      }
-    return null;
+    return findClear(p, { from: 0.5, to: range, step: 0.5, rays: 24 }, q => clear(q.x, q.z)) ?? null;
   }
   /** Introduction point: the route node closest to `startBehindM` route-metres from the player's node; else straight behind her. */
   private behind(): { x: number; z: number } {
