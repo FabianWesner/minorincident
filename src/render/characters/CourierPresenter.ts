@@ -128,10 +128,7 @@ export class CourierPresenter {
       !!input.strafe && !carPose && riding === undefined,
     );
     if (seat) character.position.set(seat.x, seat.y, seat.z);
-    const cureCollected = presentedAny(this.world, p => p.cureCanisterCarried?.(this.world));
-    character.showCure(
-      !!cureCollected && !!this.world.missions?.state?.states['cure-carried'] && !this.world.missions?.state?.states['cure-installed'],
-    );
+    character.showCure(presentedAny(this.world, p => p.carriesStoryProp?.(this.world)));
     if (character.skinActive) character.glanceAt(this.threat(current));
     // Riding: the pelvis sits on the saddle, measured from the bike's `seat` node every frame (any heading, lean or turn).
     if (character.skinActive) character.applyRideContacts(riding !== undefined ? bicycle?.riderContacts() : undefined);

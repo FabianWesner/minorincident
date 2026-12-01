@@ -1,10 +1,10 @@
 import { Mesh, Vector3, type Object3D, type BufferGeometry } from 'three/webgpu';
-import type { DistrictLayout } from '../../content/districts/types';
+import type { DistrictLayout } from '../../../content/districts/types';
 
 /** The inherited lake wall was merged into a palette mesh by the W0 bake, so
  * hiding a node by its collider id cannot remove its triangles. Cut only that
  * declared removed solid from the private W6 geometry; other levels retain it. */
-export function removeL7LakeWall(root: Object3D, layout: DistrictLayout, removed: readonly string[]): BufferGeometry[] {
+export function removeLakeWall(root: Object3D, layout: DistrictLayout, removed: readonly string[]): BufferGeometry[] {
   const wall = layout.colliders.find(c => c.id.startsWith('dressing:lake-wall:') && removed.includes(c.id));
   if (!wall) return [];
   const { min, max } = wall.aabb,

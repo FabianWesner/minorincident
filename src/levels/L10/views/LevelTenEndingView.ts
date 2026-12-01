@@ -20,7 +20,7 @@ import { epiloguePull } from '../LevelTenEpilogue';
 import type { SimWorld } from '../../../sim/world/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import type { View } from '../../../render/View';
-import { cureDust } from '../../../render/CureDust';
+import { groundTide } from '../../../render/GroundTide';
 import { cameraFraming } from '../../../data/cameraFraming';
 import { GlowPuffs } from '../../../render/CureGlow';
 import { l10Closing } from '../closing';
@@ -548,8 +548,8 @@ export class LevelTenEndingView extends Group {
         },
         cut,
       );
-      cureDust.origin.value.set(this.position.x + wall - 2000, this.position.z + away);
-      cureDust.radius.value = shot < 5 ? 2000 : 2400;
+      groundTide.origin.value.set(this.position.x + wall - 2000, this.position.z + away);
+      groundTide.radius.value = shot < 5 ? 2000 : 2400;
     } else {
       const back = this.montage;
       if (back) {
@@ -748,6 +748,6 @@ export class LevelTenEndingView extends Group {
     this.glow.dispose();
     this.removeFromParent();
     void this.registry.dispose();
-    cureDust.radius.value = -1;
+    groundTide.radius.value = -1;
   }
 }

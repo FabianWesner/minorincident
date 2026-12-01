@@ -1,4 +1,5 @@
 import { groundDepth, groundLayers } from '../GroundLayers';
+import { loadedArts } from '../districtArt';
 import { levelViewConfig, presented, presentedAny, type SmokePlume } from '../../sim/missions/levelPresentation';
 // Fireball: TSL noise-dissolved spheres with a fire gradient, adapted from Bruno Simon folio-2025 World/Fireballs.js (MIT, 41046b5).
 // Roll kick by distance and bullet time ramp: adapted from folio-2025 Explosions.js and Time.js bulletTime (MIT, 41046b5).
@@ -216,7 +217,8 @@ export class Blasts extends Group {
   }
   private bullet = { scale: 1, remaining: 0, progress: 0 };
   private flames4Hz = -1;
-  private readonly cureAmbient: boolean;
+  /** The district's accent fires were burning before the courier arrived (DistrictArt.burningOnArrival). */
+  private readonly burningOnArrival: boolean;
   private readonly smokeCamera = new Vector3(Infinity, Infinity, Infinity);
   private glowCount = 0;
   /** Latest flamethrower discharge; a short hold bridges discrete sim attacks into one visible jet. */
@@ -246,7 +248,7 @@ export class Blasts extends Group {
     private readonly host: BlastHost,
   ) {
     super();
-    this.cureAmbient = !!world.districts?.districts.some(d => d.id === 'D-CURE');
+    this.burningOnArrival = loadedArts(world.districts).some(art => art.burningOnArrival);
     this.name = 'e27-blasts';
     this.rng = new Rng(world.seed, 'blasts');
     this.mistRng = new Rng(world.seed, 'blasts-cure-mist');
@@ -1118,12 +1120,12 @@ export class Blasts extends Group {
   }
   /** A zoom/camera snap must reframe persistent smoke and fire before the first presented image. */
   refreshStreetCamera(): void {
-    if (!levelViewConfig(this.world.scenario).smokePlumes && !this.cureAmbient) return;
+    if (!levelViewConfig(this.world.scenario).smokePlumes && !this.burningOnArrival) return;
     const camera = this.host.camera?.();
     if (!camera || camera.position.distanceToSquared(this.smokeCamera) < 1) return;
     this.smokeCamera.copy(camera.position);
     camera.updateMatrixWorld();
-    if (this.cureAmbient) {
+    if (this.burningOnArrival) {
       this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       if (!this.fireColumns.size) this.syncSources(this.time);
       for (const column of this.fireColumns.values()) if (column.ambient?.car) this.emit(column, 0);
@@ -1210,7 +1212,7 @@ export class Blasts extends Group {
     }
     // The wreck was already burning off camera: show smoke on its first visible
     // frame instead of waiting for the next emission interval. Pool caps stay fixed.
-    if (this.cureAmbient && c.ambient?.car && !c.visible) c.acc = Math.max(2, c.acc);
+    if (this.burningOnArrival && c.ambient?.car && !c.visible) c.acc = Math.max(2, c.acc);
     c.visible = true;
     c.acc += c.rate * seconds;
     for (; c.acc >= 1; c.acc--) {
@@ -1607,7 +1609,7 @@ export class Blasts extends Group {
         const landmark = f.radius >= 2,
           debris = !!f.life && !f.car && f.radius < 1;
         c = {
-          born: this.cureAmbient && f.car ? now - 2 : now,
+          born: this.burningOnArrival && f.car ? now - 2 : now,
           x: f.x,
           z: f.z,
           ground: this.world.districts?.groundHeight(f.x, f.z) ?? 0,
@@ -1615,7 +1617,7 @@ export class Blasts extends Group {
           rate: (f.car || landmark ? 3 : debris ? 1 : 1.8) * (low ? 0.5 : 1),
           size: f.car ? 1.8 : debris ? 0.65 : Math.max(1.2, f.radius * 1.15),
           heat: 1,
-          acc: this.cureAmbient ? 1 : this.rng.next(),
+          acc: this.burningOnArrival ? 1 : this.rng.next(),
           shade: f.car ? 0.07 : 0.1,
           cloud: 0,
           ambient: f,
@@ -1926,7 +1928,7 @@ export class Blasts extends Group {
   }
   reset(): void {
     this.clearFlameJet();
-    if (this.cureAmbient) {
+    if (this.burningOnArrival) {
       this.smokeCamera.set(Infinity, Infinity, Infinity);
       this.flames4Hz = -1;
     }

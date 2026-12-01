@@ -51,6 +51,15 @@ export interface LevelView {
   load?(): Promise<void>;
   /** Once per presented frame, at the view's stage. */
   update?(alpha: number): void;
+  /** District set pieces (posed placements, hidden story props, machinery) each frame, before the district LODs
+   *  partition. */
+  scenery?(): void;
+  /** The final lighting write of the frame, after the weather restored the authored key (`weatherDrawn`). */
+  lighting?(courier: { x: number; z: number } | undefined, weatherDrawn: boolean): void;
+  /** After a weather power change: true = the level runs its own circuits (otherwise the district blacks out). */
+  power?(): boolean;
+  /** Once while loading, after the district LODs are ready (prewarm the level's own district states). */
+  prewarm?(): void;
   /** Story-beat sync: at load (warm-up) and in the camera phase of every frame. */
   story?(): void;
   /** The level's camera behaviour (encounter scale and pulls, scripted framings); the frame resets scale, free zoom,
@@ -72,7 +81,6 @@ export type LevelViewFactory = (host: LevelViewHost, stage: 'early' | 'actors') 
 export interface DistrictOverview extends Object3D {
   /** Asset ids of the district art still drawn while the overview shows. */
   readonly landmarks: ReadonlySet<string>;
-  setCureTide(x: number, z: number, radius: number): void;
   dispose(): void;
 }
 

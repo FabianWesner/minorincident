@@ -1,4 +1,4 @@
-import { cureDust } from './CureDust';
+import { groundTide } from './GroundTide';
 import type { LevelView, LevelViewHost, LevelViewRegistry, LevelViews } from './levelView';
 import { isLevelId } from '../sim/missions/levelRegistry';
 import { levelPresentations, levelViewConfig, presented, presentedAny, type LevelViewConfig } from '../sim/missions/levelPresentation';
@@ -87,8 +87,7 @@ import { courierForegroundWanted, courierPinWanted, bodiesOccludeCourier, megaOc
 import { courierXray } from './characters/courierDepth';
 import { RevealSubject } from './game/RevealSubject';
 import {
-  applyCureLighting,
-  applyMetroSeeThrough,
+  applySolidReveal,
   applyPowerChange,
   backdropHaze,
   fireShutterClosed,
@@ -99,9 +98,7 @@ import {
   scriptedSeat,
   syncArmyBoom,
   syncCanopyThinning,
-  syncCureProps,
   syncDistrictDoors,
-  syncL10SetPieces,
 } from './game/levelFrame';
 
 /** Presentation composition: E01 fixture or E02 lookdev, with state flowing only from sim to view. */
@@ -208,10 +205,6 @@ export class GameView implements Lifecycle {
   }
   private generation = 0;
   private npcs: NpcView | null = null;
-  /** Scene Lab drives the same authored metro leaf as the mission clock. */
-  metroShutter(closed: number): void {
-    this.districts?.updateMetroShutter(closed);
-  }
   get propUploads(): number {
     return this.fixtureProps?.uploads ?? this.districts?.propUploads ?? 0;
   }
@@ -582,7 +575,7 @@ export class GameView implements Lifecycle {
       restorePrewarmed();
       throw error;
     }
-    if (this.config().prewarmServiceGates) this.districts?.metroPower(true, false);
+    for (const view of this.levelViewList) view.prewarm?.();
     t = loadMeasure('view:lod-ready', t);
     const warm = async (): Promise<void> => {
       try {
@@ -1200,12 +1193,10 @@ export class GameView implements Lifecycle {
       root,
     );
   }
-  /** Story-beat sync of the level views (bay shutter, ending) and the cure front's dust, panorama and dawn. */
+  /** Story-beat sync of the level views (bay shutter, ending); the frame resets the ground tide, panorama and overview first. */
   private updateEnding(): void {
-    const front = this.world.missions?.state.cureFront;
-    cureDust.radius.value = front?.radius ?? -1;
-    if (front) cureDust.origin.value.set(front.fronts[0].x, front.fronts[0].z);
-    cureDust.cinematic.value = 0;
+    groundTide.radius.value = -1;
+    groundTide.cinematic.value = 0;
     if (this.districts) this.districts.overview = false;
     if (this.lighting) this.lighting.panorama = false;
     for (const view of this.levelViewList) view.story?.();
@@ -1693,8 +1684,6 @@ export class GameView implements Lifecycle {
   private syncMission(): void {
     const mission = this.world.missions,
       cinematic = mission?.state.cinematic;
-    const zooExit = presented(this.world, p => p.zooExit?.(this.world));
-    if (zooExit !== undefined) this.districts?.zooExit(zooExit);
     if (cinematic && this.cinematicId !== cinematic.id) {
       this.cinematicId = cinematic.id;
       const pose = mission!.def.cinematics[cinematic.id],
@@ -1800,7 +1789,6 @@ export class GameView implements Lifecycle {
     this.bicycle?.update(this.camera, alpha); // Sample one bike frame for its saddle, lean and rider.
     if (this.character && current && survivor) {
       this.courier.present(this.character, survivor, this.bicycle, this.vfx, carPose, alpha, this.camera.aspect);
-      syncCureProps(this.world, this.districts);
     }
     if (this.character && carPose) {
       this.character.position.set(carPose.x, carPose.y, carPose.z);
@@ -1897,13 +1885,13 @@ export class GameView implements Lifecycle {
     this.fixtureProps?.update();
     if (this.world.hazards?.fieldFire) this.districts?.syncFieldFire(this.world.hazards.fieldFire.cells);
     if (this.world.hazards?.vegetationFire) this.districts?.syncVegetationFire(this.world.hazards.vegetationFire.objects);
-    syncL10SetPieces(this.world, this.districts);
+    for (const view of this.levelViewList) view.scenery?.();
     if (this.world.props) this.districts?.syncProps(this.world.props.items);
     if (this.world.destruction) this.districts?.syncDestruction(this.world.destruction);
     if ((this.world.weather?.powerRevision ?? 0) !== this.weatherPowerRevision) {
       this.weatherPowerRevision = this.world.weather!.powerRevision;
       if (this.world.districts) this.lighting?.field.setStatic(layoutLights(this.world.districts));
-      applyPowerChange(this.world, this.districts);
+      applyPowerChange(this.levelViewList, this.districts);
     }
     if (this.lighting) this.lighting.backdropHaze.value = backdropHaze(this.world);
     this.lighting?.update(this.view);
@@ -1913,8 +1901,8 @@ export class GameView implements Lifecycle {
       this.scene.add(this.weather);
     }
     this.weather?.update(this.view, this.quality, this.vfxSettings.flashReduction ?? false);
-    // Weather restores the authored night key each frame; the cure's dawn is the final lighting write.
-    applyCureLighting(this.world, this.lighting, !!this.weather, current);
+    // Weather restores the authored night key each frame; a level's lighting is the final write.
+    for (const view of this.levelViewList) view.lighting?.(current, !!this.weather);
     const drivenCar = this.world.vehicles?.cars.get(this.world.vehicles.active ?? -1);
     this.districts?.updateLods(this.view, drivenCar?.physics.body.linvel() ?? walkVelocity);
     this.districts?.cull(this.view, this.quality);
@@ -1922,7 +1910,7 @@ export class GameView implements Lifecycle {
   /** See-through cut, hull reveal and foliage thinning around the courier. */
   private updateOcclusion(current: Transform | undefined): void {
     let subject: Box3 | undefined, revealCompanion: { x: number; y: number; z: number } | undefined;
-    applyMetroSeeThrough(this.world, current);
+    applySolidReveal(this.world, current);
     if (current) {
       const objective = levelOcclusion(this.world, this.districts, current);
       revealCompanion = this.reveal.update(this.world, {

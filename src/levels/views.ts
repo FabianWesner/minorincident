@@ -10,6 +10,9 @@ import { nightExitArt } from './L7/views/accents';
 import { crossingArt } from './L9/views/accents';
 import { cureArt } from './L10/views/accents';
 import { subwayArt } from './L6/views/accents';
+import { groveArt } from './L1/views/art';
+import { fairStageArt } from './L5/views/stageDressing';
+import { zooArt } from './L8/views/art';
 import { levelOneViews } from './L1/views';
 import { levelTwoViews } from './L2/views';
 import { levelThreeViews } from './L3/views';
@@ -38,4 +41,7 @@ registerDistrictArt([
   ['D-CROSSING', crossingArt],
   ['D-CURE', cureArt],
   ['D-SUBWAY', subwayArt],
+  ['D-GROVE', groveArt],
+  ['D-FAIR', fairStageArt],
+  ['D-ZOO', zooArt],
 ]);

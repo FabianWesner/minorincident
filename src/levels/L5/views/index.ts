@@ -5,6 +5,29 @@
  */
 import { Vector3 } from 'three/webgpu';
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
+import type { DistrictView } from '../../../render/DistrictView';
+
+/** The metro entrance shutter (0 open .. 1 closed): the authored half-open leaf rises to 1.9 m clearance, then its bar
+ * lowers onto the platform. Cached per placement so a late-streamed canopy still receives the current pose. */
+export function poseMetroShutter(districts: DistrictView, closed: number): void {
+  closed = Math.max(0, Math.min(1, closed));
+  districts.eachPlacement('bld.metro-entrance', (ref, groups) => {
+    if (ref.userData.metroShutterClosed === closed) return;
+    ref.userData.metroShutterClosed = closed;
+    for (const group of groups) group.slide('shutter', 0.7 - 1.9 * closed, ref);
+  });
+}
+
+/** The shutter lowers over two seconds once the group is through. */
+class MetroShutter implements LevelView {
+  constructor(private readonly host: LevelViewHost) {}
+  scenery(): void {
+    const shutterAt = this.host.world.missions?.state.l5?.shutterAt,
+      districts = this.host.districts();
+    if (districts) poseMetroShutter(districts, shutterAt ? (this.host.world.tick - shutterAt) / 120 : 0);
+  }
+  dispose(): void {}
+}
 
 class MetroFinaleCamera implements LevelView {
   private focus: Vector3 | null = null;
@@ -68,5 +91,6 @@ class MetroFinaleCamera implements LevelView {
 }
 
 export const levelFiveViews: LevelViews = {
-  create: (host, stage) => (stage === 'actors' && host.world.scenario === 'L5' ? [new MetroFinaleCamera(host)] : []),
+  create: (host, stage) =>
+    stage === 'actors' && host.world.scenario === 'L5' ? [new MetroShutter(host), new MetroFinaleCamera(host)] : [],
 };

@@ -16,8 +16,6 @@ import { l10EncountersOf } from './services';
 import { l10Of } from './access';
 import { dHypot } from '../../core/deterministicMath';
 
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
-
 const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
   'L10.voss-intro': 'voss',
   'L10.voss-sample': 'voss',
@@ -131,23 +129,12 @@ export const levelTenPresentation: LevelPresentation = {
       return l10Framing(x, z, !!state && (!!state.states['cure-installed'] || !!state.epilogue), wide);
     };
   },
-  cureCanisterCarried: world => world.missions?.state?.id === 'L10' && world.missions.state.items.includes('cure-canister'),
-  cureDispersal: world => (world.missions?.state.id === 'L10' ? !!world.missions.state.states['cure-released'] : undefined),
-  cureSetPieces: world => {
-    if (world.scenario !== 'L10' || !l10EncountersOf(world)) return undefined;
-    const start = l10EncountersOf(world)!.state.billboardFallAt,
-      hospital = l10EncountersOf(world)!.state.hospitalOpenAt;
-    return {
-      billboard: start === undefined ? 0 : clamp01((world.tick - start) / 60),
-      hospital: hospital === undefined ? 0 : clamp01((world.tick - hospital) / 30),
-    };
+  carriesStoryProp: world => {
+    const state = world.missions?.state;
+    return (
+      state?.id === 'L10' && state.items.includes('cure-canister') && !!state.states['cure-carried'] && !state.states['cure-installed']
+    );
   },
-  roadDust: (world, at) =>
-    world.scenario === 'L10'
-      ? world.missions?.state.cureFront
-        ? 0
-        : Math.max(0, Math.min(1, (at.x - 2880) / 120, (3650 - at.x) / 120))
-      : undefined,
   occlusion: (world, at) =>
     world.scenario === 'L10'
       ? { wholeBuildings: true, keepWhole: at.x >= 2990 && at.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth' }

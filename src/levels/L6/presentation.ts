@@ -40,7 +40,6 @@ export const levelSixPresentation: LevelPresentation = {
     prewarmServiceGates: true,
     routeLodPrepare: true,
     soloPreRender: true,
-    metroSeeThrough: true,
     crowd: {
       castOnly: true,
       heroTiers: true,
@@ -65,10 +64,6 @@ export const levelSixPresentation: LevelPresentation = {
           status: () => (l6GateIsCurrent(world.missions, id) ? l6Of(world.missions)?.gateStatus(id) : undefined),
         }
       : undefined;
-  },
-  metroPower: world => {
-    const metro = world.missions?.state.l6;
-    return metro ? { main: metro.mainPower, emergency: metro.emergency } : undefined;
   },
   metro: world => {
     const metro = world.missions?.state.l6;

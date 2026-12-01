@@ -105,17 +105,6 @@ export const levelEightPresentation: LevelPresentation = {
     const arena = l8BossArenas.find(a => dHypot(at.x - a.centre.x, at.z - a.centre.z) < a.radius + 2);
     return arena ? { x: arena.centre.x, z: arena.centre.z, radius: arena.radius } : undefined;
   },
-  // The breached east perimeter gate (L8 only) and the escape gate once the chase starts.
-  zooExit: world => {
-    const departure = l8Of(world.missions)?.state;
-    const escapeOpen = departure?.departureFrom ? Math.min(1, (world.tick - departure.chaseAt) / 90) : 0;
-    if (world.scenario === 'L8') {
-      const gateBreakAt = departure?.perimeterGateBreaks?.[3];
-      const breachOpen = gateBreakAt === null || gateBreakAt === undefined ? 0 : Math.max(0, Math.min(1, (world.tick - gateBreakAt) / 90));
-      return Math.max(breachOpen, escapeOpen);
-    }
-    return departure ? escapeOpen : undefined;
-  },
   objectiveResting: mission => sanctuaryResting(mission),
   objectiveText: (mission, fallback) => {
     if (!mission.def.l8) return undefined;

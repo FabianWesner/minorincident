@@ -27,7 +27,6 @@ export const levelFivePresentation: LevelPresentation = {
     cellarGrade: true,
     prewarmMedkits: true,
     pacedLoadHigh: true,
-    stageDressing: { cellarYard: true, metroStairwell: true },
     // The small fixed cast (hidden survivors, lookout, wanderers) bakes its close models before the shader warm-up;
     // the shielded subway responder joins the streamed cast plan.
     crowd: {
@@ -55,11 +54,6 @@ export const levelFivePresentation: LevelPresentation = {
     const keepWhole = l5 && (step || l5.shutterAt) && !(l5.metroAt && !l5.shutterAt) ? 'bld.metro-entrance' : null;
     const reveal = anchor && !l5?.shutterAt && dHypot(anchor.x - at.x, anchor.z - at.z) <= 35 ? anchor : undefined;
     return { keepWhole, reveal };
-  },
-  metroShutter: world => {
-    if (world.scenario !== 'L5') return undefined;
-    const shutterAt = world.missions?.state.l5?.shutterAt;
-    return Math.min(1, Math.max(0, shutterAt ? (world.tick - shutterAt) / 120 : 0));
   },
   // Sam hides in the bus: its interior light blinks until she is found.
   lights: world => {

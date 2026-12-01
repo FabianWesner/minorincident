@@ -95,6 +95,7 @@ import { Walker } from '../bot/Walker';
 import { l5Of } from '../../levels/L5/access';
 import { l9Of } from '../../levels/L9/access';
 import { l10Of } from '../../levels/L10/access';
+import { poseMetroShutter } from '../../levels/L5/views';
 
 const assets = new Map((manifest as AssetDef[]).map(a => [a.id, a]));
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -388,7 +389,7 @@ export class SceneLab {
     this.clicks.length = 0;
     this.placeholders = { frames: 0, firstFrame: -1, assets: new Set() };
     const built = (this.built = buildScene(spec, assets, source));
-    this.game.view.labProbes().districts?.setDispersalActive(!!spec.dispersal?.active);
+    this.game.view.labProbes().districts?.setMachineryActive(!!spec.dispersal?.active);
     if (spec.armyBoom && !spec.armyBoom.closed)
       for (const p of built.layout.placements) if (p.assetId === 'kit.army-checkpoint') p.boomOpen = true;
     for (const p of built.placements) {
@@ -1665,7 +1666,8 @@ export class SceneLab {
     if ('metroShutter' in fx) {
       const closed = Math.max(0, Math.min(1, fx.metroShutter)),
         dy = -1.9 * (closed - this.metroClosed);
-      this.game.view.metroShutter(closed);
+      const districts = this.game.view.labProbes().districts;
+      if (districts) poseMetroShutter(districts, closed);
       for (const set of this.staticSets ?? [])
         if (set.id.endsWith('/shutter')) {
           for (let i = 1; i < set.tris.length; i += 3) set.tris[i] += dy;
@@ -2356,7 +2358,7 @@ export class SceneLab {
     const puffs = this.game.view.effectPerf()?.blasts.puffs ?? 0;
     if (state.cureFront) stats.mistPuffs = Math.max(stats.mistPuffs, puffs);
     if (puffs > (this.game.quality.tier === 'low' ? 120 : 400)) stats.smokeOverBudget++;
-    const fan = this.game.view.labProbes().districts?.dispersalProbe();
+    const fan = this.game.view.labProbes().districts?.machineryProbe();
     if (
       fan?.active &&
       stats.last &&

@@ -33,7 +33,6 @@ import { seeThrough } from './SeeThrough';
 import { terrainPrefetchSeconds } from '../sim/world/TerrainChunks';
 import type { NightAccents } from './NightAccents';
 import { buildDistrict, DistrictParts, freezeBatch, type DressingEntry, type LodBatch } from './district/DistrictBuild';
-import { poseZooExitGate } from './district/zooExitGate';
 import { DistrictOcclusion } from './district/DistrictOcclusion';
 import type { DistrictOverview, LevelViews } from './levelView';
 import { districtArts } from './districtArt';
@@ -331,51 +330,30 @@ export class DistrictView extends Group {
           for (const group of [entry.hero, entry.near, entry.far]) group.pose('gateArm', (Math.PI / 2) * open, ref, 'x');
         }
   }
-  /** Tilt the authored billboard around its feet as the encounter opens. */
-  updateCureBillboard(fall: number): void {
+  /** Visit every placement of an asset with its three LOD groups (a level view poses its set pieces through this; cache
+   * the applied pose on `ref.userData` so a late-streamed placement still receives it). A visit that moves the
+   * placement itself returns true: its batch is recomposed. */
+  eachPlacement(assetId: string, visit: (ref: Object3D, groups: readonly InstancedGroup[], index: number) => boolean | void): void {
     for (const entry of this.lodBatches)
-      if (entry.id === 'prop.l10-cure-billboard')
-        for (const ref of entry.refs) {
-          if (ref.userData.placementId !== 'D-CURE/l10-setpiece-billboard-frame' || ref.userData.cureBillboardFall === fall) continue;
-          ref.userData.cureBillboardFall = fall;
-          ref.rotation.z = (Math.PI / 2) * fall;
-          ref.updateMatrix();
-          this.dirtyEntries.add(entry);
-        }
+      if (entry.id === assetId)
+        for (const [index, ref] of entry.refs.entries())
+          if (visit(ref, [entry.hero, entry.near, entry.far], index)) this.dirtyEntries.add(entry);
   }
-  /** The warning effigies sway gently from the gantry at a deterministic simulation phase. */
-  updateCureEffigies(tick: number): void {
-    for (const entry of this.lodBatches)
-      if (entry.id === 'prop.l10-warning-effigy')
-        for (const [i, ref] of entry.refs.entries()) {
-          const sway = Math.sin(tick / 90 + i * 1.7) * 0.08;
-          for (const group of [entry.hero, entry.near, entry.far]) group.pose('swing', sway, ref, 'z');
-        }
+  private readonly hiddenAssets = new Set<string>();
+  /** Hide or show every placement of an asset (a story prop the courier carried away). */
+  hideAsset(assetId: string, hidden: boolean): void {
+    if (this.hiddenAssets.has(assetId) === hidden) return;
+    if (hidden) this.hiddenAssets.add(assetId);
+    else this.hiddenAssets.delete(assetId);
+    for (const entry of this.lodBatches) if (entry.id === assetId) this.dirtyEntries.add(entry);
   }
-  /** Open each tent entrance at the hospital encounter, including streamed LODs. */
-  updateCureHospital(open: number): void {
-    for (const entry of this.lodBatches)
-      if (entry.id === 'prop.l10-field-tent')
-        for (const ref of entry.refs) {
-          if (ref.userData.cureHospitalOpen === open) continue;
-          ref.userData.cureHospitalOpen = open;
-          for (const group of [entry.hero, entry.near, entry.far]) {
-            group.pose('flapL', (-Math.PI / 2) * open, ref);
-            group.pose('flapR', (Math.PI / 2) * open, ref);
-          }
-        }
+  /** Parts a district art kept while building (DistrictArtBuild.keep), by key. */
+  artParts(key: string): readonly Object3D[] {
+    return this.parts.artParts.get(key) ?? [];
   }
-  /** A level raises the authored half-open leaf to 1.9 m clearance, then lowers its bar onto the platform. */
-  updateMetroShutter(closed: number): void {
-    closed = Math.max(0, Math.min(1, closed));
-    for (const entry of this.lodBatches)
-      if (entry.id === 'bld.metro-entrance')
-        for (const ref of entry.refs) {
-          // Cache per placement so a late-streamed canopy still receives the current pose.
-          if (ref.userData.metroShutterClosed === closed) continue;
-          ref.userData.metroShutterClosed = closed;
-          for (const group of [entry.hero, entry.near, entry.far]) group.slide('shutter', 0.7 - 1.9 * closed, ref);
-        }
+  /** The level's whole-district overview model (LevelViews.overview), once built. */
+  get overviewModel(): DistrictOverview | undefined {
+    return this.overviewView;
   }
   /** Openness of every doored placement (Scene Lab door gate). */
   doorState(): { assetId: string; position: [number, number, number]; open: number }[] {
@@ -413,19 +391,12 @@ export class DistrictView extends Group {
   private spinActive = false;
   private spinLevel = 0;
   private readonly spinAngles = new Map<string, number>();
-  private cureCollected = false;
-  /** The pedestal contains the terminal canister; consumed story props never remain beside the carried copy. */
-  setCureCollected(collected: boolean): void {
-    if (this.cureCollected === collected) return;
-    this.cureCollected = collected;
-    for (const entry of this.lodBatches) if (entry.id === 'prop.cure-canister-pedestal') this.dirtyEntries.add(entry);
-  }
-  /** Dispersal running (finale) or idle: fans, turbine rotors and valve wheels pick their rate from this. */
-  setDispersalActive(on: boolean): void {
+  /** Machinery running (a level's finale) or idle: fans, turbine rotors and valve wheels pick their rate from this. */
+  setMachineryActive(on: boolean): void {
     this.spinActive = on;
   }
   /** Scene Lab reads the same rotation nodes that are written to the rendered batches. */
-  dispersalProbe() {
+  machineryProbe() {
     return { active: this.spinActive, level: this.spinLevel, angles: Object.fromEntries(this.spinAngles) };
   }
   /** One shared angle per rotation node, written only into that node's split batch (no extra draw calls per placement). */
@@ -447,9 +418,6 @@ export class DistrictView extends Group {
   private lodPrefetchMetres = 0;
   /** Ending panorama: retain the coarse whole-level terrain and a bounded set of LOD2 landmarks. */
   overview = false;
-  setOverviewCureTide(x: number, z: number, radius: number): void {
-    this.overviewView?.setCureTide(x, z, radius);
-  }
   /** Static matrices are repartitioned only when the camera moves; far props use LOD2. */
   updateLods(view: View, velocity: { x: number; z: number } = { x: 0, z: 0 }): void {
     if (this.overviewView) this.overviewView.visible = this.overview;
@@ -462,9 +430,9 @@ export class DistrictView extends Group {
     if (this.parts.accents) this.parts.accents.visible = !this.overview;
     if (this.parts.ambient) this.parts.ambient.visible = !this.overview;
     if (this.parts.stepEdges) this.parts.stepEdges.visible = !this.overview;
-    if (this.parts.cureDecals) this.parts.cureDecals.visible = !this.overview;
+    if (this.parts.decals) this.parts.decals.visible = !this.overview;
     for (const grass of this.grass) grass.visible = !this.overview;
-    this.parts.cureDecals?.update(view.cameraTarget, this.low, !this.shelterRoofVisible);
+    this.parts.decals?.update(view.cameraTarget, this.low, !this.shelterRoofVisible);
     this.lodPrefetchMetres = Math.hypot(velocity.x, velocity.z) * terrainPrefetchSeconds;
     if (this.parts.terrain) {
       this.parts.terrain.visible = !this.overview;
@@ -584,7 +552,7 @@ export class DistrictView extends Group {
     for (const ref of refs) {
       if (this.overview) continue;
       if (ref.userData.interiorHidden || ref.userData.destructed || (this.low && ref.userData.highOnly)) continue;
-      if (this.low && ref.userData.farmScatter !== undefined && ref.userData.farmScatter % 2) continue;
+      if (this.low && ref.userData.scatter !== undefined && ref.userData.scatter % 2) continue;
       this.bounds.center.copy(center).applyMatrix4(ref.matrix);
       this.bounds.center.x += origin[0];
       this.bounds.center.z += origin[1];
@@ -614,8 +582,8 @@ export class DistrictView extends Group {
         if (!this.overviewView?.landmarks.has(entry.id)) continue;
       }
       if (ref.userData.interiorHidden || ref.userData.destructed || (this.low && ref.userData.highOnly)) continue;
-      if (this.low && ref.userData.farmScatter !== undefined && ref.userData.farmScatter % 2) continue;
-      if (entry.id === 'prop.cure-canister-pedestal' && this.cureCollected) continue;
+      if (this.low && ref.userData.scatter !== undefined && ref.userData.scatter % 2) continue;
+      if (this.hiddenAssets.has(entry.id)) continue;
       if (foliage && index >= Math.ceil(refs.length * this.materials.look.values.foliageDensity)) continue;
       const x = ref.position.x + origin[0],
         z = ref.position.z + origin[1];
@@ -1060,9 +1028,6 @@ export class DistrictView extends Group {
       .filter(e => e.id === 'kit.market-doors')
       .flatMap(e => e.refs.map(ref => ({ pose: ref.userData.marketDoorPose ?? null, leaves: e.hero.doors })));
   }
-  zooExit(openness: number): void {
-    poseZooExitGate(this.parts.zooGateLeaves, openness);
-  }
   /** The exit streams in late; every new placement must receive its current pose. */
   northgate(closed: boolean): void {
     for (const e of this.lodBatches)
@@ -1073,29 +1038,29 @@ export class DistrictView extends Group {
           for (const b of [e.hero, e.near, e.far]) b.pose('exitGate', closed ? 0 : Math.PI * 0.55, ref);
         }
   }
-  private readonly metroMaterials = new Map<string, { material: Material; power: { value: number } }>();
-  /** One resident shader per light group; power changes only its uniform. */
-  metroPower(main: boolean, emergency: boolean): void {
+  private readonly circuitMaterials = new Map<string, { material: Material; power: { value: number } }>();
+  /** Power circuits by asset (a level running its own mains and emergency lights): lit windows of every asset follow
+   * `on(assetId)`. One resident shader per light group; power changes only its uniform. */
+  powerCircuits(on: (assetId: string) => boolean): void {
     for (const entry of this.lodBatches) {
-      const on =
-        entry.id === 'prop.emergency-light' ? emergency : entry.id === 'kit.shelter-camp' || entry.id === 'util.radio' ? true : main;
-      entry.lit = on;
-      let state = this.metroMaterials.get(entry.id);
+      const lit = on(entry.id);
+      entry.lit = lit;
+      let state = this.circuitMaterials.get(entry.id);
       for (const batch of [entry.hero, entry.near, entry.far])
         batch.traverse(node => {
           if (!(node instanceof Mesh) || node.name !== 'window-light') return;
           if (!state) {
-            const power = uniform(on ? 1 : 0),
+            const power = uniform(lit ? 1 : 0),
               base = this.materials.sample(attribute('_palette', 'float'));
             const glow = base.div(luminance(base).max(0.001)).mul(2).mul(power);
             const material = this.materials.shaded(base.mul(power.oneMinus().mul(0.08)), glow).seeThrough();
             material.name = 'emi_static-windows';
             state = { material, power };
-            this.metroMaterials.set(entry.id, state);
+            this.circuitMaterials.set(entry.id, state);
           }
           if (node.material !== state.material) node.material = state.material;
         });
-      if (state) state.power.value = on ? 1 : 0;
+      if (state) state.power.value = lit ? 1 : 0;
     }
   }
   /** Scripted weather blackout reuses the authored unpowered asset variants. */
@@ -1244,8 +1209,8 @@ export class DistrictView extends Group {
   dispose(): void {
     this.overviewView?.dispose();
     this.disposed = true;
-    for (const { material } of this.metroMaterials.values()) material.dispose();
-    this.metroMaterials.clear();
+    for (const { material } of this.circuitMaterials.values()) material.dispose();
+    this.circuitMaterials.clear();
     this.foliage.dispose();
     this.destructionView.dispose();
     this.destructionSources.clear();

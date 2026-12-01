@@ -32,7 +32,6 @@ export const levelFourPresentation: LevelPresentation = {
     cellarGrade: true,
     revealPrewarm: true,
     sharedCrowdRegistry: true,
-    stageDressing: { cellarYard: true, metroStairwell: false },
     crowd: {
       castOnly: true,
       heroTiers: true,

@@ -275,6 +275,10 @@ export const cureArt: DistrictArt = {
   aprons: cureAprons,
   surfaces: cureEvacuationLane,
   decals: cureVignetteDecals,
+  decalAtlas: '/assets/decals/l10-stories.png',
+  burningOnArrival: true,
+  // The farm field's decor alternates on LOW.
+  scatterIndex: id => (id.startsWith('decor-cure-farm-field-') ? Number(id.split('-').at(-1)) : undefined),
   // The farm barn's roof keeps its roof decals; the complex mast's beam is the landmark seen from the hangar exit.
   decalShelter: 'l10-find-farm-barn',
   searchlight: { placement: 'l10-setpiece-complex-searchlight', landmarkX: [2700, 4020] },

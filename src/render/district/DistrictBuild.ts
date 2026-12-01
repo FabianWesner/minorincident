@@ -55,12 +55,9 @@ import { heightSteps } from '../../sim/world/HeightSteps';
 import { HeightStepEdges } from '../HeightStepEdges';
 import { batchPerimeterPosts, type PerimeterBox } from '../PerimeterPosts';
 import { NightAccents, nightAccents } from '../NightAccents';
-import { fairhavenDressing } from './FairhavenDressing';
 import { interiorLiner, linedBuildings } from './InteriorLiner';
-import { zooExitGate } from './zooExitGate';
-import { removeL7LakeWall } from './l7LakeWall';
-import { CureVignetteDecals } from './CureVignetteDecals';
-import { districtArt, districtArts } from '../districtArt';
+import { DistrictDecals } from './DistrictDecals';
+import { artsOf, districtArt, districtArts, type DistrictArtBuild } from '../districtArt';
 
 const crownTokens = new Map<string, [PaletteToken, PaletteToken]>(
   Object.values(worldAssets).flatMap(asset =>
@@ -117,7 +114,8 @@ export class DistrictParts {
   /** The drawn ground (baked roads, paving, lawns) for tyre contacts: see GroundField. */
   readonly ground = new GroundField();
   readonly mergedLayout: Mesh[] = [];
-  readonly zooGateLeaves: Group[] = [];
+  /** Parts a district art kept for the level views to pose (DistrictArtBuild.keep), by key. */
+  readonly artParts = new Map<string, Object3D[]>();
   readonly ownedGeometry: BufferGeometry[] = [];
   readonly perimeterPosts: InstancedMesh[] = [];
   readonly ownedMaterials: Material[] = [];
@@ -135,7 +133,7 @@ export class DistrictParts {
   ambient?: AmbientLife;
   /** Night accents (studs, flares, lanterns, blinkers); render-only. */
   accents?: NightAccents;
-  cureDecals?: CureVignetteDecals;
+  decals?: DistrictDecals;
   terrain?: TerrainView;
   stepEdges?: HeightStepEdges;
   terrainHorizon?: Group;
@@ -147,7 +145,7 @@ export class DistrictParts {
     this.stepEdges?.dispose();
     this.ambient?.dispose();
     this.accents?.dispose();
-    this.cureDecals?.dispose();
+    this.decals?.dispose();
     for (const b of this.batches) b.dispose();
     for (const b of this.dressingBatches) b.dispose();
     this.dressingBatches.length = 0;
@@ -196,10 +194,10 @@ export async function buildDistrict(
         number,
       ],
     }));
-    if (rows.length) {
-      parts.cureDecals = await CureVignetteDecals.load(rows);
-      parts.cureDecals.update(focus ?? { x: deps.world.playerStart[0], z: deps.world.playerStart[1] }, deps.low());
-      deps.view.add(parts.cureDecals);
+    if (rows.length && art.decalAtlas) {
+      parts.decals = await DistrictDecals.load(rows, art.decalAtlas);
+      parts.decals.update(focus ?? { x: deps.world.playerStart[0], z: deps.world.playerStart[1] }, deps.low());
+      deps.view.add(parts.decals);
     }
   }
   const config = levelViewConfig(deps.world.composition.id);
@@ -229,12 +227,18 @@ export async function buildDistrict(
     deps.view.add(parts.accents);
   }
   // Backdrop reaches beyond the camera far plane; it is scenery outside the bounded town.
-  // D-CROSSING: the collapsed-road gully (x 508..524, z -90..90, floor 5.5 m down) must not be covered by it.
-  const gully = deps.world.composition.districts.find(d => d.id === 'D-CROSSING');
+  // A district art's sunken stretch (DistrictArt.backdropHole) must not be covered by it.
+  const gully = deps.world.composition.districts.flatMap(d =>
+    artsOf(d.id).flatMap(art => (art.backdropHole ? [{ d, hole: art.backdropHole }] : [])),
+  )[0];
   let terrain: BufferGeometry = new PlaneGeometry(2400, 2400);
   if (gully) {
     const outer = new Shape([new Vector2(-1200, -1200), new Vector2(1200, -1200), new Vector2(1200, 1200), new Vector2(-1200, 1200)]);
-    const [x0, x1, z0, z1] = [508 + gully.origin[0], 524 + gully.origin[0], -90 + gully.origin[1], 90 + gully.origin[1]];
+    const {
+      d: hole,
+      hole: [hx0, hx1, hz0, hz1],
+    } = gully;
+    const [x0, x1, z0, z1] = [hx0 + hole.origin[0], hx1 + hole.origin[0], hz0 + hole.origin[1], hz1 + hole.origin[1]];
     // The mesh is rotated -90 degrees about X, which maps shape y to world -z.
     outer.holes.push(new Path([new Vector2(x0, -z1), new Vector2(x0, -z0), new Vector2(x1, -z0), new Vector2(x1, -z1)]));
     terrain = new ShapeGeometry(outer);
@@ -419,29 +423,25 @@ export async function buildDistrict(
                   ),
                 ),
             );
+      const arts = artsOf(d.id);
+      const build: DistrictArtBuild = {
+        world: deps.world,
+        district: d,
+        materials: deps.materials,
+        ownedMaterials: parts.ownedMaterials,
+        keep: (key, part) => {
+          if (!parts.artParts.has(key)) parts.artParts.set(key, []);
+          parts.artParts.get(key)!.push(part);
+        },
+      };
       for (const scene of scenes) {
         const clone = cloneLayoutGeometry(scene);
-        if (d.id === 'D-FAIR' && deps.world.composition.tier === 6)
-          parts.ownedGeometry.push(...removeL7LakeWall(clone, d.layout, d.decay.removed));
-        if (d.id === 'D-ZOO') {
-          const gate = zooExitGate(clone);
-          parts.zooGateLeaves.push(...gate.leaves);
-          parts.ownedGeometry.push(...gate.geometry);
-        }
+        for (const art of arts) if (art.bakedLayout) parts.ownedGeometry.push(...art.bakedLayout(clone, build));
         // Baked layout nodes never move; avoid recomposing every hidden placement marker each frame.
         clone.traverse(o => {
           o.updateMatrix();
           o.matrixAutoUpdate = false;
         });
-        // The Grove back alleys were baked in the near-black UI token and read as a hole in the ground next to the
-        // fences (shadowed they went pure black). Draw that ground like asphalt; the baked GLB stays unchanged.
-        if (d.id === 'D-GROVE') {
-          const alley = deps.materials.world('asphalt').seeThrough();
-          clone.traverse(o => {
-            if (o instanceof Mesh && typeof o.userData.assetId !== 'string' && (o.material as { token?: string }).token === 'uiDark')
-              o.material = alley;
-          });
-        }
         clone.traverse(o => {
           if (d.decay.removed.includes(o.name)) o.visible = false;
         });
@@ -464,16 +464,7 @@ export async function buildDistrict(
         });
         freezeLayout(groundLayer);
       }
-      if (d.id === 'D-FAIR')
-        parts.ownedGeometry.push(
-          ...fairhavenDressing(
-            root,
-            d.layout,
-            levelViewConfig(deps.world.composition.timeOfDay).stageDressing,
-            deps.materials,
-            parts.ownedMaterials,
-          ),
-        );
+      for (const art of arts) if (art.dressing) parts.ownedGeometry.push(...art.dressing(root, build));
       if (d.layout.terrainChunks?.length && scenes.length) {
         parts.terrain = new TerrainView(
           layoutTerrainChunks(d.layout, d.origin),
@@ -541,7 +532,7 @@ export async function buildDistrict(
       // A level that keeps the baked Grove markers draws its few runtime frontage edits (levels/L1/layout.ts) on top:
       // the added hedge rows, and the courier van turned into its passage.
       const frontageEdits = levelViewConfig(deps.world.composition.id).runtimeFrontageEdits;
-      if (frontageEdits && d.id === 'D-GROVE')
+      if (frontageEdits)
         for (const p of d.decay.placements) {
           if (p.assetId === 'veh.courier-van') {
             for (const [key, refs] of references)
@@ -614,7 +605,8 @@ export async function buildDistrict(
               anchorsFor(p.assetId),
             );
           if (p.tint) reference.userData.tint = p.tint;
-          if (p.id.startsWith('decor-cure-farm-field-')) reference.userData.farmScatter = Number(p.id.split('-').at(-1));
+          const scatter = arts.reduce<number | undefined>((index, art) => index ?? art.scatterIndex?.(p.id), undefined);
+          if (scatter !== undefined) reference.userData.scatter = scatter;
           if (!references.has(key)) references.set(key, []);
           references.get(key)!.push(reference);
         }

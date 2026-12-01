@@ -7,17 +7,11 @@ import { levelViewConfig, presented, presentedAny } from '../../sim/missions/lev
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { DistrictView } from '../DistrictView';
-import type { Lighting } from '../Lighting';
 import { seeThrough } from '../SeeThrough';
+import { loadedArts } from '../districtArt';
+import type { LevelView } from '../levelView';
 
 type Point = { x: number; z: number };
-
-/** The carried cure canister and the released dispersal on the district art. */
-export function syncCureProps(world: SimWorld, districts: DistrictView | null): void {
-  districts?.setCureCollected(presentedAny(world, p => p.cureCanisterCarried?.(world)));
-  const dispersal = presented(world, p => p.cureDispersal?.(world));
-  if (dispersal !== undefined) districts?.setDispersalActive(dispersal);
-}
 
 /** The courier stands behind the closed fire-station shutter. */
 export function fireShutterClosed(world: SimWorld): boolean {
@@ -30,20 +24,9 @@ export function objectiveMarkerShot(world: SimWorld, storyShot: boolean, encount
   return levelViewConfig(world.scenario).markerInStoryShots ? { hidden: false, scale: encounterScale } : { hidden: storyShot, scale: 1 };
 }
 
-/** District set pieces driven by their trigger time: cure effigies, the falling billboard and the opening hospital. */
-export function syncL10SetPieces(world: SimWorld, districts: DistrictView | null): void {
-  const pieces = presented(world, p => p.cureSetPieces?.(world));
-  if (!pieces) return;
-  districts?.updateCureEffigies(world.tick);
-  districts?.updateCureBillboard(pieces.billboard);
-  districts?.updateCureHospital(pieces.hospital);
-}
-
-/** After a power change: a metro runs on its own main/emergency circuits, every other level blacks out. */
-export function applyPowerChange(world: SimWorld, districts: DistrictView | null): void {
-  const metro = presented(world, p => p.metroPower?.(world));
-  if (metro) districts?.metroPower(metro.main, metro.emergency);
-  else districts?.blackout();
+/** After a power change: a level view that runs its own circuits switches them, otherwise the district blacks out. */
+export function applyPowerChange(views: readonly LevelView[], districts: DistrictView | null): void {
+  if (!views.some(view => view.power?.())) districts?.blackout();
 }
 
 /** Distant backdrop haze (the departure cinematic). */
@@ -51,23 +34,13 @@ export function backdropHaze(world: SimWorld): number {
   return presented(world, p => p.backdropHaze?.(world) || undefined) ?? 0;
 }
 
-/** Road dust and the released cure's dawn. Runs after the weather so the dawn is the final lighting write. */
-export function applyCureLighting(world: SimWorld, lighting: Lighting | null, weatherDrawn: boolean, current: Transform | undefined): void {
-  const cureFront = world.missions?.state.cureFront;
-  if (weatherDrawn && current) {
-    const dust = presented(world, p => p.roadDust?.(world, current));
-    if (dust !== undefined) lighting?.cureRoadDust(dust);
-  }
-  if (cureFront) lighting?.cureDawn(cureFront.elapsed / (8 * 60));
-}
-
-/** A metro reveals with the clean cut and keeps its track rails whole; the shelter uses the ordinary noise feather
- * so the courier reveal has no hard elliptical edge. */
-export function applyMetroSeeThrough(world: SimWorld, current: Transform | undefined): void {
-  const metro = levelViewConfig(world.scenario).metroSeeThrough || !!world.districts?.composition.districts.some(d => d.id === 'D-SUBWAY');
-  const shelter = metro && !!current && current.x < 30;
-  seeThrough.solidSilhouette.value = metro && !shelter ? 1 : 0;
-  seeThrough.keepBand.value = metro ? 0.42 : 0.22;
+/** A district art with a solid reveal (DistrictArt.solidReveal) cuts with the clean silhouette and keeps a wide band,
+ * except west of its plain-cut line; every other world uses the ordinary noise feather. */
+export function applySolidReveal(world: SimWorld, current: Transform | undefined): void {
+  const solid = loadedArts(world.districts).find(art => art.solidReveal)?.solidReveal;
+  const plain = !!solid && !!current && current.x < solid.plainBelowX;
+  seeThrough.solidSilhouette.value = solid && !plain ? 1 : 0;
+  seeThrough.keepBand.value = solid ? 0.42 : 0.22;
 }
 
 /** The courier sits in the scripted story vehicle. */
@@ -109,13 +82,11 @@ export function syncArmyBoom(world: SimWorld, districts: DistrictView | null): v
   if (boom !== undefined) districts?.updateArmyBoom(boom);
 }
 
-/** Market doors and the rescue cutaway, then the metro shutter (after the door bodies are synced). */
+/** Market doors and the rescue cutaway (after the door bodies are synced). */
 export function syncDistrictDoors(world: SimWorld, districts: DistrictView | null): void {
   const market = presented(world, p => p.marketDoors?.(world));
   if (market && districts) {
     districts.marketDoors(market.open);
     districts.occlusion.marketRescueCutaway = market.rescueCutaway;
   }
-  const shutter = presented(world, p => p.metroShutter?.(world));
-  if (shutter !== undefined) districts?.updateMetroShutter(shutter);
 }

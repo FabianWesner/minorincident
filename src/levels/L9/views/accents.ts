@@ -389,4 +389,6 @@ export const crossingArt: DistrictArt = {
       d.decay.placements.filter(p => !d.decay.removed.includes(p.id)),
       d.origin as P2,
     ),
+  // The collapsed-road gully (floor 5.5 m down) stays open in the backdrop.
+  backdropHole: [508, 524, -90, 90],
 };

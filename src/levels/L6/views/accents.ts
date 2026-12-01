@@ -84,4 +84,9 @@ export function subwayAccents(origin: P2 = [0, 0]): AccentSet {
 }
 
 /** D-SUBWAY: the retreat route's flares, camp lanterns and street fires. */
-export const subwayArt: DistrictArt = { accents: (_world, d) => subwayAccents(d.origin as P2) };
+export const subwayArt: DistrictArt = {
+  accents: (_world, d) => subwayAccents(d.origin as P2),
+  // The metro reveals with the clean cut and keeps its track rails whole; the shelter (west of x 30) keeps the ordinary
+  // feathered cut so the courier reveal has no hard elliptical edge.
+  solidReveal: { plainBelowX: 30 },
+};

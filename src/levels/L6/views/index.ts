@@ -113,11 +113,36 @@ class LevelSixHatches extends Group {
   }
 }
 
+/** The metro runs on its own circuits: emergency lights on the emergency circuit, the shelter camp and its radio always
+ * lit, everything else on mains. A power change switches them instead of blacking the district out; the level loads
+ * on mains. */
+class LevelSixPower implements LevelView {
+  constructor(private readonly host: LevelViewHost) {}
+  private apply(main: boolean, emergency: boolean): void {
+    this.host
+      .districts()
+      ?.powerCircuits(id => (id === 'prop.emergency-light' ? emergency : id === 'kit.shelter-camp' || id === 'util.radio' ? true : main));
+  }
+  power(): boolean {
+    const metro = this.host.world.missions?.state.l6;
+    if (!metro) return false;
+    this.apply(metro.mainPower, metro.emergency);
+    return true;
+  }
+  prewarm(): void {
+    if (this.host.world.scenario === 'L6') this.apply(true, false);
+  }
+  dispose(): void {}
+}
+
 export const levelSixViews: LevelViews = {
   create: (host: LevelViewHost, stage) => {
-    if (stage !== 'actors' || host.world.scenario !== 'L6' || !host.materials) return [];
-    const hatches = new LevelSixHatches(host.world, host.materials);
-    const view: LevelView = { object: hatches, update: () => hatches.update(), dispose: () => hatches.dispose() };
-    return [view];
+    if (stage !== 'actors') return [];
+    const views: LevelView[] = [new LevelSixPower(host)];
+    if (host.world.scenario === 'L6' && host.materials) {
+      const hatches = new LevelSixHatches(host.world, host.materials);
+      views.push({ object: hatches, update: () => hatches.update(), dispose: () => hatches.dispose() });
+    }
+    return views;
   },
 };

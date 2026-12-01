@@ -228,8 +228,6 @@ export interface LevelViewConfig {
   readonly groundFocus: boolean;
   /** The objective marker stays in story shots and scales with the encounter framing. */
   readonly markerInStoryShots: boolean;
-  /** The metro reveal: solid silhouette cut and wide keep band. */
-  readonly metroSeeThrough: boolean;
   /** The courier model carries the cure props (keyed by mission state id). */
   readonly cureCourier?: boolean;
   /** Mission cinematics keep the full battlefield frame (keyed by mission). */
@@ -321,8 +319,6 @@ export interface LevelViewConfig {
   };
   /** Persistent smoke columns east of `fromX` (authored plumes chosen by their projected stems). */
   readonly smokePlumes?: { readonly fromX: number; readonly plumes: readonly SmokePlume[] };
-  /** Hand-built stage dressing: the paved cellar service yard and the metro stairwell courses (keyed by time-of-day preset). */
-  readonly stageDressing: { readonly cellarYard: boolean; readonly metroStairwell: boolean };
   /** Low ground-fog sources near the courier until the cure is released. */
   readonly groundFog: readonly (readonly [number, number])[];
   /** Crowd choices (CrowdView, CivilianCrowd). */
@@ -411,7 +407,6 @@ export const defaultViewConfig: LevelViewConfig = {
   revealRadiusM: 3.2,
   groundFocus: false,
   markerInStoryShots: false,
-  metroSeeThrough: false,
   mergedSlabShadows: false,
   lowBatchShadowsOff: false,
   decayReferences: false,
@@ -444,7 +439,6 @@ export const defaultViewConfig: LevelViewConfig = {
   hidesProgressionPanel: false,
   fullFrameCinematics: false,
   groundFog: [],
-  stageDressing: { cellarYard: false, metroStairwell: false },
   crowd: defaultCrowdConfig,
   audio: defaultAudioConfig,
 };
@@ -551,24 +545,16 @@ export interface LevelPresentation {
   // ---- District art and occlusion (GameView frame) ----
   /** The courier is inside the cellar (indoor grade). */
   cellar?(world: SimWorld): boolean;
-  /** The courier carries the cure canister. */
-  cureCanisterCarried?(world: SimWorld): boolean;
-  /** The released cure's dispersal is active (undefined = the level has no dispersal). */
-  cureDispersal?(world: SimWorld): boolean | undefined;
-  /** District set pieces driven by time since their trigger: billboard fall and hospital opening (0..1). */
-  cureSetPieces?(world: SimWorld): { billboard: number; hospital: number } | undefined;
+  /** The courier carries the level's story prop in her hands (the courier model shows it). */
+  carriesStoryProp?(world: SimWorld): boolean;
   /** The courier stands behind the closed fire-station shutter. */
   courierBehindShutter?(world: SimWorld): boolean;
   /** The courier climbs down from the story vehicle (x-ray her through its hull). */
   scriptedDismount?(world: SimWorld, courier: EntitySnapshot | undefined): boolean;
-  /** Metro power circuits (undefined: a power change blacks the district out). */
-  metroPower?(world: SimWorld): { main: boolean; emergency: boolean } | undefined;
   /** The metro: headlamp worn/on and the Northgate gate state. */
   metro?(world: SimWorld): { flashlight: boolean; gateClosed: boolean } | undefined;
   /** Distant backdrop haze 0..1. */
   backdropHaze?(world: SimWorld): number;
-  /** Road dust 0..1 at the courier's position (undefined: no dust in this level). */
-  roadDust?(world: SimWorld, at: Point): number | undefined;
   /** Occlusion exceptions near the courier. */
   occlusion?(world: SimWorld, at: Point): LevelOcclusion | undefined;
   /** The arena whose canopy thins while the courier stands inside it. */
@@ -577,10 +563,6 @@ export interface LevelPresentation {
   armyBoom?(world: SimWorld): number | undefined;
   /** The market doors and the rescue cutaway of the market interior. */
   marketDoors?(world: SimWorld): { open: boolean; rescueCutaway: boolean } | undefined;
-  /** The metro shutter progress 0..1. */
-  metroShutter?(world: SimWorld): number | undefined;
-  /** The zoo exit gate opening 0..1. */
-  zooExit?(world: SimWorld): number | undefined;
   /** Story gloom target of the sunset grade (1 = none). */
   gloom?(world: SimWorld): number | undefined;
   /** The held rifle carries a lit torch. */

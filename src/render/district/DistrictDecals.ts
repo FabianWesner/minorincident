@@ -12,25 +12,26 @@ import {
 } from 'three/webgpu';
 import { attribute, texture, uv } from 'three/tsl';
 import { groundDepth, groundLayers } from '../GroundLayers';
-import type { DistrictDecal as CureVignetteDecal } from '../districtArt';
+import type { DistrictDecal } from '../districtArt';
 
-/** One atlas and one instanced draw for wall paint and spent casings. No per-frame text, actors, lights or new physics. */
-export class CureVignetteDecals extends Group {
+/** A district's decals (DistrictArt.decals): one atlas and one instanced draw for wall paint and spent casings. No per-frame
+ * text, actors, lights or new physics. */
+export class DistrictDecals extends Group {
   private readonly mesh: InstancedMesh;
   private readonly cells: InstancedBufferAttribute;
   private readonly transform = new Object3D();
   private focus = [Infinity, Infinity];
   private low = false;
-  private barnDestroyed = false;
+  private shelterDestroyed = false;
   private shown: string[] = [];
   private readonly roofs: Mesh[] = [];
-  static async load(rows: readonly CureVignetteDecal[]): Promise<CureVignetteDecals> {
-    const atlas = await new TextureLoader().loadAsync('/assets/decals/l10-stories.png');
+  static async load(rows: readonly DistrictDecal[], atlasUrl: string): Promise<DistrictDecals> {
+    const atlas = await new TextureLoader().loadAsync(atlasUrl);
     atlas.colorSpace = SRGBColorSpace;
-    return new CureVignetteDecals(rows, atlas);
+    return new DistrictDecals(rows, atlas);
   }
   constructor(
-    private readonly rows: readonly CureVignetteDecal[],
+    private readonly rows: readonly DistrictDecal[],
     private readonly atlas: Texture,
   ) {
     super();
@@ -57,18 +58,18 @@ export class CureVignetteDecals extends Group {
       this.add(roof);
     }
   }
-  update(focus: { x: number; z: number }, low: boolean, barnDestroyed = false): void {
-    if (low === this.low && barnDestroyed === this.barnDestroyed && Math.hypot(focus.x - this.focus[0], focus.z - this.focus[1]) < 3)
+  update(focus: { x: number; z: number }, low: boolean, shelterDestroyed = false): void {
+    if (low === this.low && shelterDestroyed === this.shelterDestroyed && Math.hypot(focus.x - this.focus[0], focus.z - this.focus[1]) < 3)
       return;
     this.focus = [focus.x, focus.z];
     this.low = low;
-    this.barnDestroyed = barnDestroyed;
+    this.shelterDestroyed = shelterDestroyed;
     this.shown = [];
     for (const roof of this.roofs)
-      roof.visible = !barnDestroyed && Math.hypot(roof.position.x - focus.x, roof.position.z - focus.z) < (low ? 60 : 90);
+      roof.visible = !shelterDestroyed && Math.hypot(roof.position.x - focus.x, roof.position.z - focus.z) < (low ? 60 : 90);
     let index = 0;
     for (const row of this.rows) {
-      if (row.roof && barnDestroyed) continue;
+      if (row.roof && shelterDestroyed) continue;
       if ((low && row.highOnly) || Math.hypot(row.position[0] - focus.x, row.position[2] - focus.z) > (low ? 60 : 90)) continue;
       this.transform.position.fromArray(row.position);
       this.transform.rotation.set(row.ground ? -Math.PI / 2 : 0, row.yaw, 0, 'YXZ');
