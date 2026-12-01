@@ -1,3 +1,4 @@
+import type { EntitySnapshot } from '../../sim/world/types';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import { crossing, crossingRouteLength } from '../../content/districts/crossing';
 import type { Point } from '../../content/districts/types';
@@ -112,43 +113,7 @@ export class LevelNineBot {
     this.previousPosition = { x: car.transform.x, z: car.transform.z };
     if (l9.state.phase !== 'driving') return f;
     const driving = l9.driving.state;
-    if (l9.driving.hatch) {
-      f.brake = true;
-      f.selectedWeaponKey = 4;
-      const origin = w.entities.get(1)!.transform;
-      const humans = [
-        origin,
-        ...driving.roster
-          .map(id => w.entities.get(id))
-          .filter(e => e?.civilian && !e.hidden && !e.passengerOf && e.health.current > 0 && !e.infected)
-          .map(e => e!.transform),
-      ];
-      const risk = (p: { x: number; z: number }) => Math.min(...humans.map(h => dHypot(p.x - h.x, p.z - h.z)));
-      // A climbing body will bite the courier even after the hatch closes.
-      // Clear those visible hull attackers before covering the walking crew.
-      const target = w
-        .infected!.active.filter(
-          e =>
-            !e.hidden &&
-            !e.infected?.hidden &&
-            (e.health.current > 0 || (downed(e) && risk(e.transform) >= 8)) &&
-            e.id !== driving.megaId &&
-            dHypot(e.transform.x - origin.x, e.transform.z - origin.z) < 40,
-        )
-        .sort((a, b) => Number(b.attachedTo === car.id) - Number(a.attachedTo === car.id) || risk(a.transform) - risk(b.transform))[0];
-      if (target) {
-        const dx = target.transform.x - origin.x,
-          dz = target.transform.z - origin.z,
-          length = dHypot(dx, dz) || 1;
-        f.selectedWeaponKey = length < 8 ? 3 : 4;
-        /* no launcher in L9: MG at range, shotgun close */ f.aim = { x: dx / length, z: dz / length };
-        f.aimPoint = { x: target.transform.x, z: target.transform.z };
-        f.aimSource = 'keyboard';
-        f.activeAttack = true;
-        f.left = { down: true, held: true, up: false };
-      }
-      return f;
-    }
+    if (l9.driving.hatch) return this.coverFromHatch(f, car, driving);
     // A slow reverse is not a new block: counting it chained 90-tick reverses forever (--zero crept backwards 200 m).
     if (!l9.driving.holding(car.id) && car.vehicle!.speed < 1 && w.tick >= this.reverseUntil) this.blockedAt ??= w.tick;
     else this.blockedAt = null;
@@ -208,87 +173,16 @@ export class LevelNineBot {
     // Begin the same side approach one vehicle length earlier so every route
     // can reach the evac point without taking repeated stationary hull attacks.
     if (p.x > l9Course.gate.x - 55 && Math.abs(p.z) < 35 && !driving.evacuationDone) {
-      if (driving.gateClosed && p.x < l9Course.gate.x + 4) target = [l9Course.gate.x + 6, l9Course.gate.sideZ];
-      else target = [l9Course.evacuation.x, l9Course.evacuation.z + l9Course.evacuation.radius - 2];
-      const distance = dHypot(target[0] - p.x, target[1] - p.z);
-      // Ease in: at the old .6 x distance the floor-speed APC (11 m/s, bus ramming behind) orbited the bay at full lock and
-      // slipped round the end of the bridge-gate wall (seed 1). Arrive at <= 0.35 x distance m/s.
-      if (
-        target[0] === l9Course.evacuation.x &&
-        (distance < l9Course.evacuation.radius - 1 || car.vehicle!.speed > Math.max(2, distance * 0.35))
-      ) {
-        f.brake = true;
-        return f;
-      }
-      // Overshot the bay (a fast floor-speed arrival, r32-l9fun --zero): back straight into it instead of a turn-in-place
-      // between the bridge gate and the trucks, where the horde boarded the circling hull for minutes.
-      if (
-        target[0] === l9Course.evacuation.x &&
-        p.x > l9Course.evacuation.x + 3 &&
-        p.x < 471 &&
-        dCos(p.yaw) > 0.3 &&
-        car.vehicle!.speed < 4
-      ) {
-        const back = dAtan2(
-          dSin(-dAtan2(p.z - target[1], p.x - target[0]) - p.yaw),
-          dCos(-dAtan2(p.z - target[1], p.x - target[0]) - p.yaw),
-        );
-        f.drive = { throttle: -0.7, steer: Math.max(-1, Math.min(1, -back * 2)) };
-        return f;
-      }
+      const bay = this.approachBay(f, car, driving);
+      target = bay.target;
+      if (bay.frame) return bay.frame;
     }
     // Read nearby moving heavy bodies, just as the driver reads solid road
     // furniture. Ploughing into the same brute after every restart is not a
     // completion policy for the revised stop-on-impact mechanic.
     if (this.avoid && (w.tick >= this.avoid.until || dHypot(this.avoid.x - p.x, this.avoid.z - p.z) < 4)) this.avoid = null;
     if (driving.evacuationDone) this.avoid = null;
-    if (!this.avoid && !driving.evacuationDone && !recoveringRoute) {
-      const c = dCos(p.yaw),
-        s = dSin(p.yaw);
-      const heavy =
-        p.x < 405
-          ? w.infected!.active.find(e => {
-              const dx = e.transform.x - p.x,
-                dz = e.transform.z - p.z,
-                ahead = dx * c - dz * s;
-              return (
-                !e.hidden &&
-                !e.infected?.hidden &&
-                e.health.current > 0 &&
-                ['infected.brute', 'infected.armored', 'infected.riot', 'infected.elephant'].includes(e.archetype) &&
-                ahead > 4 &&
-                ahead < 25 &&
-                Math.abs(dx * s + dz * c) < 6
-              );
-            })
-          : undefined;
-      const bus = driving.busStoppedAt !== null ? w.entities.get(driving.busId) : undefined;
-      const dx = (bus?.transform.x ?? p.x) - p.x,
-        dz = (bus?.transform.z ?? p.z) - p.z;
-      const ahead = dx * c - dz * s;
-      // A thrown concrete block is a wall: read it like a brute. Light debris is ploughed through.
-      const block =
-        p.x < 405
-          ? w.vehicles!.obstacles.items.find(o => {
-              const ox = o.entity.transform.x - p.x,
-                oz = o.entity.transform.z - p.z,
-                oa = ox * c - oz * s;
-              return !o.light && !o.broken && !o.airborne && oa > 4 && oa < 22 && Math.abs(ox * s + oz * c) < 4.5;
-            })?.entity
-          : undefined;
-      // The leaking tanker sits in the overpass landing lane: pass it (near miss) instead of parking on it.
-      const tanker = driving.tankerExploded ? undefined : w.entities.get(driving.tankerId);
-      const tx = (tanker?.transform.x ?? p.x) - p.x,
-        tz = (tanker?.transform.z ?? p.z) - p.z,
-        tAhead = tx * c - tz * s;
-      const fuel = tanker && tAhead > 2 && tAhead < 26 && Math.abs(tx * s + tz * c) < 6 ? tanker : undefined;
-      const blocker = heavy ?? block ?? fuel ?? (bus && ahead > 3 && ahead < 24 && Math.abs(dx * s + dz * c) < 6 ? bus : undefined);
-      if (blocker) {
-        const side = (blocker.transform.x - p.x) * s + (blocker.transform.z - p.z) * c >= 0 ? -1 : 1,
-          clearance = blocker === bus || blocker === fuel ? 6 : 4.5;
-        this.avoid = { x: blocker.transform.x + s * side * clearance, z: blocker.transform.z + c * side * clearance, until: w.tick + 240 };
-      }
-    }
+    if (!this.avoid && !driving.evacuationDone && !recoveringRoute) this.avoidBlocker(p, driving);
     if (this.avoid) target = [this.avoid.x, this.avoid.z];
     const dx = target[0] - p.x,
       dz = target[1] - p.z,
@@ -302,4 +196,125 @@ export class LevelNineBot {
     this.lastSteer = f.drive.steer;
     return f;
   }
+  /** Read a heavy body, a thrown block, the leaking tanker or the stopped bus ahead and steer around it for four seconds. */
+  private avoidBlocker(p: EntitySnapshot['transform'], driving: L9DrivingState): void {
+    const w = this.w;
+    const c = dCos(p.yaw),
+      s = dSin(p.yaw);
+    const heavy =
+      p.x < 405
+        ? w.infected!.active.find(e => {
+            const dx = e.transform.x - p.x,
+              dz = e.transform.z - p.z,
+              ahead = dx * c - dz * s;
+            return (
+              !e.hidden &&
+              !e.infected?.hidden &&
+              e.health.current > 0 &&
+              ['infected.brute', 'infected.armored', 'infected.riot', 'infected.elephant'].includes(e.archetype) &&
+              ahead > 4 &&
+              ahead < 25 &&
+              Math.abs(dx * s + dz * c) < 6
+            );
+          })
+        : undefined;
+    const bus = driving.busStoppedAt !== null ? w.entities.get(driving.busId) : undefined;
+    const dx = (bus?.transform.x ?? p.x) - p.x,
+      dz = (bus?.transform.z ?? p.z) - p.z;
+    const ahead = dx * c - dz * s;
+    // A thrown concrete block is a wall: read it like a brute. Light debris is ploughed through.
+    const block =
+      p.x < 405
+        ? w.vehicles!.obstacles.items.find(o => {
+            const ox = o.entity.transform.x - p.x,
+              oz = o.entity.transform.z - p.z,
+              oa = ox * c - oz * s;
+            return !o.light && !o.broken && !o.airborne && oa > 4 && oa < 22 && Math.abs(ox * s + oz * c) < 4.5;
+          })?.entity
+        : undefined;
+    // The leaking tanker sits in the overpass landing lane: pass it (near miss) instead of parking on it.
+    const tanker = driving.tankerExploded ? undefined : w.entities.get(driving.tankerId);
+    const tx = (tanker?.transform.x ?? p.x) - p.x,
+      tz = (tanker?.transform.z ?? p.z) - p.z,
+      tAhead = tx * c - tz * s;
+    const fuel = tanker && tAhead > 2 && tAhead < 26 && Math.abs(tx * s + tz * c) < 6 ? tanker : undefined;
+    const blocker = heavy ?? block ?? fuel ?? (bus && ahead > 3 && ahead < 24 && Math.abs(dx * s + dz * c) < 6 ? bus : undefined);
+    if (blocker) {
+      const side = (blocker.transform.x - p.x) * s + (blocker.transform.z - p.z) * c >= 0 ? -1 : 1,
+        clearance = blocker === bus || blocker === fuel ? 6 : 4.5;
+      this.avoid = { x: blocker.transform.x + s * side * clearance, z: blocker.transform.z + c * side * clearance, until: w.tick + 240 };
+    }
+  }
+  /** From the hatch: brake and shoot (MG at range, shotgun close), hull climbers first, then whatever threatens the walking crew. */
+  private coverFromHatch(f: InputFrame, car: EntitySnapshot, driving: L9DrivingState): InputFrame {
+    const w = this.w;
+    f.brake = true;
+    f.selectedWeaponKey = 4;
+    const origin = w.entities.get(1)!.transform;
+    const humans = [
+      origin,
+      ...driving.roster
+        .map(id => w.entities.get(id))
+        .filter(e => e?.civilian && !e.hidden && !e.passengerOf && e.health.current > 0 && !e.infected)
+        .map(e => e!.transform),
+    ];
+    const risk = (p: { x: number; z: number }) => Math.min(...humans.map(h => dHypot(p.x - h.x, p.z - h.z)));
+    // A climbing body will bite the courier even after the hatch closes.
+    // Clear those visible hull attackers before covering the walking crew.
+    const target = w
+      .infected!.active.filter(
+        e =>
+          !e.hidden &&
+          !e.infected?.hidden &&
+          (e.health.current > 0 || (downed(e) && risk(e.transform) >= 8)) &&
+          e.id !== driving.megaId &&
+          dHypot(e.transform.x - origin.x, e.transform.z - origin.z) < 40,
+      )
+      .sort((a, b) => Number(b.attachedTo === car.id) - Number(a.attachedTo === car.id) || risk(a.transform) - risk(b.transform))[0];
+    if (target) {
+      const dx = target.transform.x - origin.x,
+        dz = target.transform.z - origin.z,
+        length = dHypot(dx, dz) || 1;
+      f.selectedWeaponKey = length < 8 ? 3 : 4;
+      /* no launcher in L9: MG at range, shotgun close */ f.aim = { x: dx / length, z: dz / length };
+      f.aimPoint = { x: target.transform.x, z: target.transform.z };
+      f.aimSource = 'keyboard';
+      f.activeAttack = true;
+      f.left = { down: true, held: true, up: false };
+    }
+    return f;
+  }
+  /** The evacuation bay: round the closed gate's side, then ease into the bay (braking inside, backing in after an overshoot). */
+  private approachBay(f: InputFrame, car: EntitySnapshot, driving: L9DrivingState): { target: Point; frame?: InputFrame } {
+    const p = car.transform;
+    let target: Point;
+    if (driving.gateClosed && p.x < l9Course.gate.x + 4) target = [l9Course.gate.x + 6, l9Course.gate.sideZ];
+    else target = [l9Course.evacuation.x, l9Course.evacuation.z + l9Course.evacuation.radius - 2];
+    const distance = dHypot(target[0] - p.x, target[1] - p.z);
+    // Ease in: at the old .6 x distance the floor-speed APC (11 m/s, bus ramming behind) orbited the bay at full lock and
+    // slipped round the end of the bridge-gate wall (seed 1). Arrive at <= 0.35 x distance m/s.
+    if (
+      target[0] === l9Course.evacuation.x &&
+      (distance < l9Course.evacuation.radius - 1 || car.vehicle!.speed > Math.max(2, distance * 0.35))
+    ) {
+      f.brake = true;
+      return { target, frame: f };
+    }
+    // Overshot the bay (a fast floor-speed arrival, r32-l9fun --zero): back straight into it instead of a turn-in-place
+    // between the bridge gate and the trucks, where the horde boarded the circling hull for minutes.
+    if (
+      target[0] === l9Course.evacuation.x &&
+      p.x > l9Course.evacuation.x + 3 &&
+      p.x < 471 &&
+      dCos(p.yaw) > 0.3 &&
+      car.vehicle!.speed < 4
+    ) {
+      const back = dAtan2(dSin(-dAtan2(p.z - target[1], p.x - target[0]) - p.yaw), dCos(-dAtan2(p.z - target[1], p.x - target[0]) - p.yaw));
+      f.drive = { throttle: -0.7, steer: Math.max(-1, Math.min(1, -back * 2)) };
+      return { target, frame: f };
+    }
+    return { target: target! };
+  }
 }
+
+type L9DrivingState = NonNullable<ReturnType<typeof l9Of>>['driving']['state'];
