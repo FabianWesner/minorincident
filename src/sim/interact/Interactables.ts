@@ -66,6 +66,8 @@ export class Interactables {
   readonly walls: CoverWall[] = [];
   private readonly authoredWalls = new Map<number, CoverWall>();
   private readonly blockers = new Map<number, { wall: CoverWall; handle: number }>();
+  /** Devices reachable from any point along their wall's face (`block(..., { faceReach: true })`), not only near their centre. */
+  private readonly faceReach = new Set<number>();
   private interactHeld = false;
   constructor(private readonly world: SimWorld) {
     world.events.on('player.damaged', e => {
@@ -120,6 +122,7 @@ export class Interactables {
       },
     });
     this.world.spatial.set(entity.id, pos.x, pos.z);
+    this.faceReach.delete(entity.id);
     if (isDoor(kind)) this.block(entity.id, { ...pos, y: 0.7, halfX: opts.halfX ?? 0.5, halfY: 0.7, halfZ: opts.halfZ ?? 0.15 });
     return entity.id;
   }
@@ -144,9 +147,11 @@ export class Interactables {
     if (!c || !['door', 'gate'].includes(c.kind) || c.open) throw new Error('Door must be closed');
     c.barricaded = on;
   }
-  block(id: number, wall: CoverWall): void {
+  /** `faceReach`: a long barrier (a roadblock across a road) opens from any point along its face. */
+  block(id: number, wall: CoverWall, options: { faceReach?: boolean } = {}): void {
     wall = { ...wall, entityId: id };
     this.authoredWalls.set(id, wall);
+    if (options.faceReach) this.faceReach.add(id);
     if (this.blockers.has(id)) return;
     const handle = this.world.physics.addBlocker(wall);
     this.blockers.set(id, { wall, handle });
@@ -225,9 +230,9 @@ export class Interactables {
           c.progress = 0;
         }
       }
-      const wall = e.archetype === 'device.l10-roadblock' ? this.authoredWalls.get(e.id) : undefined;
-      // A long roadblock can be opened from any point along its face, so the
+      // A long barrier can be opened from any point along its face, so the
       // player need not cross traffic to reach a tiny central interaction ring.
+      const wall = this.faceReach.has(e.id) ? this.authoredWalls.get(e.id) : undefined;
       const dx = Math.max(0, Math.abs(e.transform.x - p.transform.x) - (wall?.halfX ?? 0));
       const dz = Math.max(0, Math.abs(e.transform.z - p.transform.z) - (wall?.halfZ ?? 0));
       const distance = dx ** 2 + dz ** 2;
