@@ -105,6 +105,7 @@ export class Outbreak {
       const p = event.position ?? (event.anchor ? options.anchors?.[event.anchor] : undefined);
       if (p) this.hear(p);
     };
+    // Read at construction: a world whose scenario (world.level) is set later hears none of its level's noise events.
     this.offs.push(...world.rules.outbreak.noiseEvents.map(type => world.events.on(type, hear)));
     this.offs.push(
       world.events.on('ally.attack', event => {

@@ -97,3 +97,22 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   PracticalEffects searchlight id (2), DistrictView barn id (1), Lighting.cureRoadDust preset (1), DistrictBuild
   `l1-` placement prefix (1). Not in the rule yet: src/data (dialogue 162, audioCues ~85, timeOfDay preset keys,
   placedLights, checkpointNames) - data tables keyed by level still to move into the packages.
+
+## Lane X outcome (last level knowledge in shared code, 2026-12-01)
+- `level/no-level-id-literal` 28 -> 0 and the rule now covers src/data (0 there too). Audio: `LevelAudio`
+  (src/audio/levelAudio.ts) per package in `LN/views/audio.ts`, installed by src/levels/audio.ts (own sprite banks, event
+  cues of the level's own events, reactions to its events and lines); shared `eventCues` hold shared events only; pursuit
+  heartbeat / scare cues are `AudioViewConfig` members; `SoundArc.beds`. Render: `DistrictArt.decalShelter` / `.searchlight`,
+  `runtimeFrontageEdits` is an id prefix, `LevelPresentation.speakerHoldsStoryClip` / `speakerPointing`.
+- Data tables: dialogue -> `LN/dialogue.ts` (`LevelPackage.dialogue`, copied in by `registerLevels`); checkpoint names ->
+  `view.checkpointNames`; placed-light tweaks -> `Placement.lightAnchor` and `rules.world.anchorPowerGroups`; time-of-day
+  presets renamed for their look (`subway`, `moonlit-crossing`, `night-run`, `zoo-night`; specs/scenes updated).
+- tsconfig.sim.json excludes the level views (and src/levels/audio.ts); sim modules may not import `views` (lint).
+- L1 aftermath asks every package's `layout.displacedBlocked` (`heldByLaterSetPiece`, src/sim/district/continuity.ts)
+  instead of importing L2. New ratchet `level/no-cross-package-import`: 5 open, all D-FAIR town history (L5/data + L5/layout
+  -> L4/data + L4/layout; L7/layout -> L5/data + L5/layout): the W4 -> W5 -> W6 layout chain should move to
+  src/content/districts (one "Fairhaven over time" module the three packages read).
+- T2 note 5 documented, not changed: Toys (car-alarm arming event) and Outbreak (noise events) subscribe to the rule's
+  events at construction, so a Scene Lab spec must set the scenario before the world builds them. A lazy read (subscribe to
+  every package's events, check `world.rules` when one fires) is behaviour-neutral but adds bus listeners, which the
+  full-state fingerprint counts (`listeners`); do it at the wave-3 re-baseline if a spec needs it.

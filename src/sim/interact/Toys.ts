@@ -104,6 +104,7 @@ export class Toys {
     world.events.on('interact.completed', e => {
       if (e.type === 'interact.completed') this.completed(e.id);
     });
+    // Read at construction: a world whose scenario (world.level) is set later keeps its alarms dormant.
     const arm = world.rules.props.alarmsArmOn;
     if (arm) world.events.on(arm, () => this.armAlarms());
     // Kicking or attacking a parked alarm car (player attack, car within reach and in front) sets it off like interacting.
