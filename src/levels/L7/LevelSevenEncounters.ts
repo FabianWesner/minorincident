@@ -5,7 +5,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { l7Encounters, l7Rocket } from './data';
 import { policeAllies } from '../../data/allyRoster';
-import { alphaMixFor } from '../../data/alphaTypes';
+import { level7Rules } from './rules';
 import { infectedHumanBite } from '../../data/infected';
 import { corpseDetour, formationSlot, leaderHeading, requireClearPoint, snapToClear } from '../../sim/missions/missionHelpers';
 import { NavGrid } from '../../sim/ai/NavGrid';
@@ -236,7 +236,7 @@ export class LevelSevenEncounters {
   /** Alpha slots in encounter order (opening street = Brute, 2nd street = Screamer, 4th street = Thrower, then the two final-corridor Alphas Brute + Thrower) take the shared L7 mix (Brute, Thrower, Screamer). */
   private alphaType(group: number, i: number) {
     const first = l7Encounters.firstStreetGroup,
-      mix = alphaMixFor('L7');
+      mix = level7Rules.infected.alphaMix!;
     const slot = group === l7Encounters.finalGroup ? 3 + i : group === first ? 0 : group === first + 1 ? 2 : 1;
     return mix[slot % mix.length]!;
   }

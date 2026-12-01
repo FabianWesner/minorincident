@@ -3,7 +3,8 @@ import { levelRules } from '../../sim/missions/levelRules';
 import { l7Departure } from './data';
 
 export const level7Rules = levelRules({
-  world: { reservesCarriedIds: true, playerSupportWhenDisabled: true, districtWallThicknessM: 0.35 },
+  weather: { timeline: [{ tick: 0, kind: 'ash' }] },
+  world: { actorEpoch: 18, reservesCarriedIds: true, playerSupportWhenDisabled: true, districtWallThicknessM: 0.35 },
   followers: {
     tracking: 'companion-only',
     brakeTracking: false,
@@ -16,5 +17,11 @@ export const level7Rules = levelRules({
   // Packs answer reports only within 35 m and otherwise hold their authored road lanes.
   outbreak: { knockedFollowersWait: true },
   allies: { runsWithLeader: true, closeThreatPriority: true },
-  infected: { shotHearingM: 35, sightingKeepsFocus: 'always', alphaHpScale: 1.5, pocketEscape: true },
+  infected: {
+    alphaMix: ['brute', 'thrower', 'screamer'],
+    shotHearingM: 35,
+    sightingKeepsFocus: 'always',
+    alphaHpScale: 1.5,
+    pocketEscape: true,
+  },
 });

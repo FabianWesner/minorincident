@@ -1,5 +1,6 @@
 import { angleDelta } from '../../sim/locomotion/MotionResponse';
 import { alphaTypeFor } from '../../data/alphaTypes';
+import { level4Rules } from './rules';
 import type { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
 import type { Combat } from '../../sim/combat/Combat';
 import { survivor } from '../../data/survivor';
@@ -1796,7 +1797,7 @@ export class LevelFourWar {
     // Street-north encounter leader: an Alpha outside the war's alphaIds (no war job), brute/armoured/thrower by the L4 mix.
     const lead = archetype === 'infected.alpha';
     const id = lead
-        ? ai.spawn(archetype, at, { state: 'idle', alphaType: alphaTypeFor('L4', seed), yaw: -Math.PI / 2 })
+        ? ai.spawn(archetype, at, { state: 'idle', alphaType: alphaTypeFor(level4Rules.infected.alphaMix, seed), yaw: -Math.PI / 2 })
         : ai.spawn(archetype, at),
       e = world.entities.get(id)!;
     if (lead && e.combat) e.combat.allyResist = l4.alphas.allyResist;

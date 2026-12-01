@@ -13,7 +13,7 @@ import { isCorgiModel } from '../../npc/storyProtection';
 import { motionResponse } from '../../locomotion/MotionResponse';
 import { INFECTED_TOUGHNESS, infectedDef, l1SpeedTier } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
-import { alphaTypeFor, alphaTypes, hasAlphaMix } from '../../../data/alphaTypes';
+import { alphaTypeFor, alphaTypes } from '../../../data/alphaTypes';
 import type { InfectedSpawn, InfectedState } from '../types';
 export type { InfectedSpawn } from '../types';
 import { initHumanBrain, type HumanBrainContext } from './humanBrain';
@@ -314,8 +314,9 @@ function initRecord(
 }
 /** Alpha type, cure region and the visible model (dogs by seed, runners by the least crowded model nearby). */
 function assignLook(sys: PoolContext, entity: EntitySnapshot, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
-  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset && (opts.alphaType || hasAlphaMix(sys.world.scenario))) {
-    const alphaType = opts.alphaType ?? alphaTypeFor(sys.world.scenario ?? undefined, entity.id);
+  const alphaMix = sys.world.rules.infected.alphaMix;
+  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset && (opts.alphaType || alphaMix)) {
+    const alphaType = opts.alphaType ?? alphaTypeFor(alphaMix, entity.id);
     entity.infected!.alphaType = alphaType;
     if (!opts.variant) entity.infected!.variant = alphaTypes[alphaType].look;
   }

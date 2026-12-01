@@ -19,7 +19,8 @@ import { clickable } from '../../src/input/ClickPick';
 import { campaignTuning } from '../../src/data/campaignTuning';
 import { megaAlpha } from '../../src/data/megaAlpha';
 import { installMegaPursuit } from '../../src/sim/ai/MegaPursuit';
-import { alphaMixFor, alphaTypeFor, alphaTypes } from '../../src/data/alphaTypes';
+import { alphaTypeFor, alphaTypes, type AlphaType } from '../../src/data/alphaTypes';
+import { levelPackages } from '../../src/levels/registry';
 import { l3 } from '../../src/levels/L3/data';
 import { l6HatchAlphas } from '../../src/levels/L6/data';
 import { PropSystem } from '../../src/sim/interact/PropSystem';
@@ -71,16 +72,18 @@ const [lowS, highS] = infectedRecovery.downS;
 async function alphaTypeContracts() {
   const firstWorld = worlds.length;
   try {
-    expect(alphaTypeFor('L1', 18)).toBe('brute');
-    expect(alphaTypeFor('L2', 18)).toBe('brute');
-    expect(alphaTypeFor('L5', 92)).not.toBe(alphaTypeFor('L5', 99));
-    expect([75, 76, 137, 173].map(id => alphaTypeFor('L7', id))).toEqual(expect.arrayContaining(['brute', 'thrower', 'screamer']));
-    // r42: the authored route Alphas read the shared mix (L7 slots include the Screamer; L3 data and L6 hatch fronts use mix types).
-    expect(alphaMixFor('L7')).toEqual(expect.arrayContaining(['brute', 'thrower', 'screamer']));
-    for (const a of l3.density.alphas) expect(alphaMixFor('L3')).toContain(a.type);
-    for (const type of Object.values(l6HatchAlphas)) expect(alphaMixFor('L6')).toContain(type);
-    for (const level of ['L3', 'L4', 'L5', 'L6', 'L7', 'L9', 'L10']) {
-      const present = new Set(Array.from({ length: 80 }, (_, id) => alphaTypeFor(level, id)));
+    const mix = (level: keyof typeof levelPackages): readonly AlphaType[] | null => levelPackages[level].rules.infected.alphaMix;
+    expect(mix('L1')).toBeNull();
+    expect(alphaTypeFor(mix('L1'), 18)).toBe('brute');
+    expect(alphaTypeFor(mix('L2'), 18)).toBe('brute');
+    expect(alphaTypeFor(mix('L5'), 92)).not.toBe(alphaTypeFor(mix('L5'), 99));
+    expect([75, 76, 137, 173].map(id => alphaTypeFor(mix('L7'), id))).toEqual(expect.arrayContaining(['brute', 'thrower', 'screamer']));
+    // r42: the authored route Alphas read the level's mix (L7 slots include the Screamer; L3 data and L6 hatch fronts use mix types).
+    expect(mix('L7')).toEqual(expect.arrayContaining(['brute', 'thrower', 'screamer']));
+    for (const a of l3.density.alphas) expect(mix('L3')).toContain(a.type);
+    for (const type of Object.values(l6HatchAlphas)) expect(mix('L6')).toContain(type);
+    for (const level of ['L3', 'L4', 'L5', 'L6', 'L7', 'L9', 'L10'] as const) {
+      const present = new Set(Array.from({ length: 80 }, (_, id) => alphaTypeFor(mix(level), id)));
       expect(present.size, level).toBeGreaterThan(1);
     }
     expect(alphaTypes.brute.moves).toEqual(expect.arrayContaining(['alpha.charge', 'alpha.ground-slam', 'alpha.grab-human']));

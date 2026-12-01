@@ -80,7 +80,7 @@ export class WeatherSystem {
     readonly seed: number,
   ) {
     this.rng = new Rng(seed, 'weather');
-    this.timeline = weatherTimelines[world.scenario ?? ''] ?? [{ tick: 0, kind: 'clear' }];
+    this.timeline = weatherTimelines[world.scenario ?? ''] ?? world.rules.weather.timeline ?? [{ tick: 0, kind: 'clear' }];
     this.configure();
   }
   setOverride(kind: WeatherKind | null, intensity = 1): void {
