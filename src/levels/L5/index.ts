@@ -10,6 +10,7 @@ import { LevelFiveAftermath } from './LevelFiveAftermath';
 import { levelFiveLayouts } from './layout';
 import { levelFiveMission } from './mission';
 import './compat';
+import { levelFivePresentation } from './presentation';
 
 export class L5Controller implements LevelController {
   readonly id = 'L5';
@@ -37,6 +38,7 @@ export class L5Controller implements LevelController {
 }
 
 export const levelFive: LevelPackage = {
+  presentation: levelFivePresentation,
   id: 'L5',
   rules: level5Rules,
   hooks: level5Hooks,

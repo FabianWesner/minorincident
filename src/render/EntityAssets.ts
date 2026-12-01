@@ -1,4 +1,4 @@
-import { l4 } from '../levels/L4/data';
+import { levelViewConfig, presented } from '../sim/missions/levelPresentation';
 import { PaletteMaterial } from './PaletteMaterial';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { modelLod } from './lodPolicy';
@@ -6,6 +6,7 @@ import { Box3, Group, Matrix4, Mesh, Vector3, type Object3D, type BufferGeometry
 import { AssetRegistry } from '../assets/registry';
 import { staticBatch } from '../assets/staticBatch';
 import { VehicleOccupant } from './characters/VehicleOccupant';
+import { OccupantStore } from './characters/OccupantStore';
 import { speakingNpc } from './npc/talkingNpc';
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import type { Materials } from './Materials';
@@ -62,7 +63,7 @@ interface ActorRecord {
 /** Widen the authored 4.3 m crossing for L9's lanes. Translate the outer
  * signal assemblies intact and expand the deck between them. Geometry is
  * cloned because the registry shares its source between instances. */
-function widenL9Crossing(model: Object3D, width: number): BufferGeometry[] {
+function widenRailCrossing(model: Object3D, width: number): BufferGeometry[] {
   model.updateMatrixWorld(true);
   const rootInverse = new Matrix4().copy(model.matrixWorld).invert(),
     p = new Vector3(),
@@ -111,13 +112,10 @@ export class EntityAssets extends Group {
   private readonly geometries = new Set<BufferGeometry>();
   private readonly materials = new Set<Material>();
   private readonly pending = new EntityCache<Promise<void>>(this.epoch);
-  /** Owner key: the passenger's asset, so a reused id with another look rebuilds its copy. */
-  private readonly passengers = new EntityCache<VehicleOccupant>(this.epoch, copy => {
-    copy.removeFromParent();
-    copy.dispose();
-  });
-  private readonly passengerLoads = new EntityCache<Promise<void>>(this.epoch);
-  private readonly passengerSeats = new EntityCache<Group>(this.epoch);
+  /** Coach passengers; the asset is the owner key, so a reused id with another look rebuilds its copy. */
+  private readonly passengers = new OccupantStore(this.epoch, (actorId, asset) =>
+    VehicleOccupant.load(this.registry, actorId, asset, this.shading!),
+  );
   private companion?: Object3D;
   private disposed = false;
   constructor(
@@ -190,25 +188,24 @@ export class EntityAssets extends Group {
       }
     // L4 introduces these set pieces during the war. Retain their source
     // geometry and exact reveal materials before their simulation actors exist.
-    if (this.world.scenario === 'L4')
-      for (const asset of [l4.tank.asset, l4.heli.asset]) {
-        const copies = new Map<PaletteMaterial, PaletteMaterial>();
-        this.preparedVehicleCopies.set(asset, copies);
-        for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
-          const model = await this.actorModel(asset, lod);
-          model.userData.assetId = asset;
-          model.visible = false;
-          this.add(model);
-          this.futureVehicles.push({
-            model,
-            lod,
-            copies,
-            reveal: this.revealModel(model, copies),
-            bounds: new Box3().setFromObject(model),
-            wheels: [],
-          });
-        }
+    for (const asset of presented(this.world, p => p.futureVehicleAssets?.(this.world)) ?? []) {
+      const copies = new Map<PaletteMaterial, PaletteMaterial>();
+      this.preparedVehicleCopies.set(asset, copies);
+      for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
+        const model = await this.actorModel(asset, lod);
+        model.userData.assetId = asset;
+        model.visible = false;
+        this.add(model);
+        this.futureVehicles.push({
+          model,
+          lod,
+          copies,
+          reveal: this.revealModel(model, copies),
+          bounds: new Box3().setFromObject(model),
+          wheels: [],
+        });
       }
+    }
   }
   get hasVehicles(): boolean {
     return this.vehicleVariants.size > 0 || this.futureVehicles.length > 0;
@@ -291,8 +288,8 @@ export class EntityAssets extends Group {
       }
       const load = this.actorModel(id, lod)
         .then(model => {
-          if (entity.archetype === 'kit.rail-crossing' && this.world.scenario === 'L9') {
-            for (const geometry of widenL9Crossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
+          if (entity.archetype === 'kit.rail-crossing' && levelViewConfig(this.world.scenario).wideRailCrossings) {
+            for (const geometry of widenRailCrossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
           }
           const current = this.world.entities.get(entity.id);
           if (!this.disposed && current && this.assetFor(current) === id) {
@@ -356,15 +353,8 @@ export class EntityAssets extends Group {
     await this.readyPassengers();
   }
   /** Scripted coaches carry story rosters rather than Vehicles passenger records. */
-  private busRoster(id: number, prewarm = false): number[] {
-    const departure = this.world.l7Departure?.state;
-    if (departure?.busId === id)
-      return prewarm
-        ? (this.world.l7Encounters?.state.roster.filter(r => r.status === 'following').map(r => r.id) ?? [])
-        : departure.boarded;
-    const convoy = this.world.missions?.state.l4;
-    const buses = convoy?.convoyIds.filter((_, index) => l4.convoy.vehicles[index].asset === 'veh.evac-bus') ?? [];
-    return convoy && buses.includes(id) ? convoy.evacueeIds.filter((_, index) => index % buses.length === buses.indexOf(id)) : [];
+  private busRoster(id: number, prewarm = false): readonly number[] {
+    return presented(this.world, p => p.coachRoster?.(this.world, id, prewarm)) ?? [];
   }
   private async readyPassengers(): Promise<void> {
     if (!this.shading) return;
@@ -372,26 +362,16 @@ export class EntityAssets extends Group {
       if (record.model.userData.assetId !== 'veh.evac-bus') continue;
       for (const actorId of this.busRoster(id, true)) {
         const entity = this.world.entities.get(actorId);
-        if (!entity || this.passengerLoads.has(actorId)) continue;
+        if (!entity || this.passengers.loading(actorId)) continue;
         const asset = entity.escort?.child ? 'npc.brother' : (entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.civilian-man-a');
         if (this.passengers.has(actorId, asset)) continue;
-        this.passengerLoads.set(
-          actorId,
-          VehicleOccupant.load(this.registry, actorId, asset, this.shading)
-            .then(copy => {
-              if (this.disposed) {
-                copy.dispose();
-                return;
-              }
-              copy.name = `evac-passenger-${actorId}`;
-              copy.visible = false;
-              this.passengers.set(actorId, copy, asset);
-            })
-            .finally(() => this.passengerLoads.delete(actorId)),
-        );
+        this.passengers.request(actorId, asset, copy => {
+          copy.name = `evac-passenger-${actorId}`;
+          copy.visible = false;
+        });
       }
     }
-    await Promise.all(this.passengerLoads.values());
+    await this.passengers.ready();
   }
   private updatePassengers(): void {
     for (const copy of this.passengers.values()) copy.visible = false;
@@ -402,11 +382,7 @@ export class EntityAssets extends Group {
         const entity = this.world.entities.get(actorId),
           copy = this.passengers.get(actorId);
         if (!copy || !entity?.hidden || entity.health.current <= 0) continue;
-        let seat = this.passengerSeats.get(actorId);
-        if (!seat) {
-          seat = new Group();
-          this.passengerSeats.set(actorId, seat);
-        }
+        const seat = this.passengers.seat(actorId);
         // The authored coach has six rows of four cushions at FLOOR + .5.
         // Larger carried campaign groups keep every copy inside the cabin.
         // Fill the near window first: one person aboard must already read as
@@ -420,8 +396,9 @@ export class EntityAssets extends Group {
         seat.position.set(x, 1.64, z);
         if (seat.parent !== record.model) record.model.add(seat);
         if (copy.parent !== record.model) record.model.add(copy);
-        if (changed || this.world.scenario === 'L9') copy.pose(seat, undefined, 0.85);
-        if (this.world.scenario === 'L9') copy.speak(speakingNpc(this.world, actorId) ? this.world.tick / 60 : undefined);
+        const talking = levelViewConfig(this.world.scenario).talkingPassengers;
+        if (changed || talking) copy.pose(seat, undefined, 0.85);
+        if (talking) copy.speak(speakingNpc(this.world, actorId) ? this.world.tick / 60 : undefined);
         copy.visible = true;
       }
     }
@@ -584,8 +561,7 @@ export class EntityAssets extends Group {
   private playerVehicle(): number | undefined {
     const passengerOf = this.world.entities.get(1)?.passengerOf;
     if (passengerOf !== undefined && this.records.has(passengerOf)) return passengerOf;
-    const state = this.world.missions?.state.l4;
-    return state?.seated ? state.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)] : undefined;
+    return presented(this.world, p => p.scriptedSeatVehicle?.(this.world));
   }
   probeVisibility(courier: boolean, environment: boolean): void {
     const ridden = this.playerVehicle();
@@ -621,9 +597,7 @@ export class EntityAssets extends Group {
     this.vehicleVariants.clear();
     this.futureVehicles.length = 0;
     this.preparedVehicleCopies.clear();
-    for (const copy of this.passengers.values()) copy.dispose();
-    this.passengers.clear();
-    this.passengerSeats.clear();
+    this.passengers.dispose();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.materials) material.dispose();
     this.geometries.clear();

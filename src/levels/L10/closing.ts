@@ -1,5 +1,5 @@
 import type { SimWorld } from '../../sim/world/SimWorld';
-import { finale } from '../../levels/L10/data/finale';
+import { finale } from './data/finale';
 import type { EntitySnapshot } from '../../sim/world/types';
 
 type Point = { x: number; z: number };

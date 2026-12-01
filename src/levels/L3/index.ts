@@ -10,6 +10,7 @@ import { LevelThreeCollapse } from './LevelThreeCollapse';
 import { levelThreeLayouts } from './layout';
 import { levelThreeMission } from './mission';
 import './compat';
+import { levelThreePresentation } from './presentation';
 
 export class L3Controller implements LevelController {
   readonly id = 'L3';
@@ -36,6 +37,7 @@ export class L3Controller implements LevelController {
 }
 
 export const levelThree: LevelPackage = {
+  presentation: levelThreePresentation,
   id: 'L3',
   rules: level3Rules,
   hooks: level3Hooks,

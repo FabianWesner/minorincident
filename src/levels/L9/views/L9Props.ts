@@ -14,11 +14,11 @@ import {
   Vector3,
   type Material,
 } from 'three/webgpu';
-import { AssetRegistry } from '../assets/registry';
-import { catalog } from '../data/actions/catalog';
-import { l9Course as cfg } from '../levels/L9/data';
-import type { Materials } from './Materials';
-import type { SimWorld } from '../sim/world/SimWorld';
+import { AssetRegistry } from '../../../assets/registry';
+import { catalog } from '../../../data/actions/catalog';
+import { l9Course as cfg } from '../data';
+import type { Materials } from '../../../render/Materials';
+import type { SimWorld } from '../../../sim/world/SimWorld';
 
 /** The road furniture and animated bridge/rack read the same native mission state. */
 export class L9Props extends Group {

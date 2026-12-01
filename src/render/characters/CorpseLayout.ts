@@ -1,3 +1,4 @@
+import { levelViewConfig, presentedAny } from '../../sim/missions/levelPresentation';
 import { SpatialHash } from '../../sim/spatial/SpatialHash';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -364,7 +365,7 @@ export class CorpseLayout {
       this.deferred.delete(e.id);
       return { ...e.transform, y: e.transform.y - 0.7 };
     }
-    const epilogue = this.world.missions?.def.id === 'L10' && !!this.world.missions.state.cureFront;
+    const epilogue = presentedAny(this.world, p => p.cureSpreading?.(this.world));
     if (epilogue !== this.epilogue) {
       this.epilogue = epilogue;
       this.search = undefined;
@@ -668,10 +669,11 @@ export class CorpseLayout {
     // L4 prefers a genuinely ground-level footprint before accepting a pile.
     // A 45 cm root lift still added enough body height to produce visibly
     // tall stacks in the L4 plaza; keep searching outward for free ground.
-    const mound = feet + (this.world.scenario === 'L4' ? 0.05 : 0.45);
+    const flat = levelViewConfig(this.world.scenario).flatCorpsePiles;
+    const mound = feet + (flat ? 0.05 : 0.45);
     // Reuse the same bounded candidate count, but let the L4 war spread bodies
     // across more reachable floor before accepting another vertical layer.
-    const ringSpacing = this.world.scenario === 'L4' ? 0.6 : 0.3;
+    const ringSpacing = flat ? 0.6 : 0.3;
     for (let ring = 0; ring <= (epilogue ? 22 : startsOnVehicle ? 30 : 20); ring++) {
       if (ring > (epilogue ? 10 : 5) && !startsOnVehicle && best && best.y <= mound) break;
       const distance = epilogue ? ring * 0.4 : startsOnVehicle || ring <= 5 ? ring * 0.2 : 1 + (ring - 5) * ringSpacing,

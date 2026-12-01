@@ -10,12 +10,12 @@ import {
   Shape,
   ShapeGeometry,
 } from 'three/webgpu';
-import { l3Dressing } from '../levels/L3/layout';
-import { L3_GATES } from '../levels/L3/LevelThreeCollapse';
-import type { SimWorld } from '../sim/world/SimWorld';
-import type { Materials } from './Materials';
-import { AssetRegistry } from '../assets/registry';
-import { VehicleOccupant } from './characters/VehicleOccupant';
+import { l3Dressing } from '../layout';
+import { L3_GATES } from '../LevelThreeCollapse';
+import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { Materials } from '../../../render/Materials';
+import { AssetRegistry } from '../../../assets/registry';
+import { VehicleOccupant } from '../../../render/characters/VehicleOccupant';
 
 type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number };
 /**

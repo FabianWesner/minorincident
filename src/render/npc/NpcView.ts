@@ -31,7 +31,7 @@ import { QuadrupedAnimator } from '../characters/QuadrupedAnimator';
 import { CorgiTongue, markCorgiTongue } from '../characters/CorgiTongue';
 import { MotionPresentation } from '../characters/MotionPresentation';
 import { MotionPhase } from '../characters/MotionPhase';
-import { l10Closing, l10ClosingPose } from '../characters/l10Closing';
+import { levelViewConfig, presented as levelPresented } from '../../sim/missions/levelPresentation';
 import { NpcAnimator } from '../characters/NpcAnimator';
 import { civilianHeight, fitCivilianHeight } from './figureHeight';
 import { attribute, style, text } from '../../ui/dom';
@@ -92,7 +92,7 @@ export class NpcView extends Group {
     this.name = 'npcs';
     this.civilians = new CivilianCrowd(world, materials, accessories, warmCrowd, crowdRegistry);
     this.add(this.civilians);
-    if (world.scenario === 'L4') this.matrixAutoUpdate = false;
+    if (levelViewConfig(world.scenario).staticNpcMatrices) this.matrixAutoUpdate = false;
     this.cars = new InstancedMesh(new BoxGeometry(4, 1.2, 1.6), materials.unique('survivorRed'), 32);
     this.cars.count = 0;
     this.cars.castShadow = this.cars.receiveShadow = true;
@@ -127,7 +127,7 @@ export class NpcView extends Group {
     // The attached companion owns its courier-depth graphs; the raw asset
     // prototype retains ordinary world depth for ambient pets.
     const companion = [...this.heroes].find(([id]) => this.world.entities.get(id)?.companion)?.[1].root ?? this.dog;
-    const models = this.world.scenario === 'L9' ? [companion, ...this.pets.values()] : [companion];
+    const models = levelViewConfig(this.world.scenario).ambientDogsAnyCoat ? [companion, ...this.pets.values()] : [companion];
     const copies = models.map((model, i) => {
       const root = model.getObjectByName('skin_body') ? cloneSkeleton(model) : model.clone(true);
       root.position.copy(at);
@@ -149,9 +149,12 @@ export class NpcView extends Group {
       [...this.world.entities.iterate()].flatMap(e => (e.civilian?.pet === 'dog' ? [e.civilian.model ?? 'amb.dog'] : [])),
     );
     // L9 replenishes its ambient walkers after loading; their pets can use any coat.
-    if (this.world.scenario === 'L9') for (const coat of dogCoats) pets.add(`amb.dog${coat ? `.${coat}` : ''}`);
+    if (levelViewConfig(this.world.scenario).ambientDogsAnyCoat) for (const coat of dogCoats) pets.add(`amb.dog${coat ? `.${coat}` : ''}`);
     await Promise.all([...pets].map(model => this.loadPet(model)));
-    if (this.world.scenario !== 'L1' || [...this.world.entities.iterate()].some(e => e.escort && !e.escort.child))
+    if (
+      !levelViewConfig(this.world.scenario).adultEscortOnDemand ||
+      [...this.world.entities.iterate()].some(e => e.escort && !e.escort.child)
+    )
       await this.loadHuman('npc.civilian-man-a');
     this.child = (await this.registry.loadAsset('npc.brother', 'lod1')) as Group;
     fitCivilianHeight(this.child, 'npc.brother');
@@ -166,8 +169,9 @@ export class NpcView extends Group {
           const material = old as import('../PaletteMaterial').PaletteMaterial;
           material.movingFigure.value = 1;
           livingStencil(material);
-          if (this.world.scenario === 'L7' || this.world.scenario === 'L6') {
-            material.figureFill.value = this.world.scenario === 'L6' ? 8 : 4;
+          const fill = levelViewConfig(this.world.scenario).companionFill;
+          if (fill !== undefined) {
+            material.figureFill.value = fill;
             material.figureRim.value = 0.5;
             material.companion.value = 1;
           }
@@ -186,12 +190,13 @@ export class NpcView extends Group {
       if (this.dogSource === 'placeholder') for (const m of Array.isArray(old) ? old : [old]) m.dispose();
       node.castShadow = node.receiveShadow = true;
     });
-    if (this.world.scenario === 'L7' || this.world.scenario === 'L6') {
-      const material = this.materials.fromVertexColors(`npc:${this.world.scenario.toLowerCase()}-corgi`);
+    const companionFill = levelViewConfig(this.world.scenario).companionFill;
+    if (companionFill !== undefined) {
+      const material = this.materials.fromVertexColors(`npc:${this.world.scenario!.toLowerCase()}-corgi`);
       material.movingFigure.value = 1;
       livingStencil(material);
       // Continuous moon bounce keeps the companion legible beyond the courier/lamp pools.
-      material.figureFill.value = this.world.scenario === 'L6' ? 8 : 4;
+      material.figureFill.value = companionFill;
       material.figureRim.value = 0.5;
       material.companion.value = 1;
       material.userData.sharedPalette = true;
@@ -376,7 +381,7 @@ export class NpcView extends Group {
       hero.root.position.set(presented.x, presented.y - (e.escort || e.civilian?.pet === 'dog' ? 0.7 : 0.3), presented.z);
       hero.root.rotation.set(0, presented.yaw, 0);
       if (e.companion?.riding && this.sidecarSeat?.(this.point)) hero.root.position.copy(this.point);
-      const closingCast = l10ClosingPose(this.world, e);
+      const closingCast = levelPresented(this.world, p => p.closingPose?.(this.world, e));
       if (closingCast) {
         hero.root.position.set(closingCast.x, closingCast.y - 0.7, closingCast.z);
         hero.root.rotation.y = closingCast.yaw;
@@ -391,7 +396,7 @@ export class NpcView extends Group {
       }
       const closing = e.companion && this.world.missions?.state.epilogue && this.world.missions.state.counters['epilogue-ticks'] >= 45 * 60;
       if (closing) {
-        const seat = l10Closing.seat(this.world)!;
+        const seat = levelPresented(this.world, p => p.closingSeat?.(this.world))!;
         const returnTime =
           this.world.missions!.state.epilogue!.phase === 'thanks' ? this.world.missions!.state.epilogue!.phaseTicks / 60 : 6;
         // Settle beside the seated courier, facing her; the head is aligned to her near knee below.
@@ -428,7 +433,7 @@ export class NpcView extends Group {
       else hero.humanAnimator!.update(time, closingCast ? 0 : motion.speed, distance, down);
       if (closing && hero.head) {
         // Presentation-only contact: place the corgi's animated head on the courier's near knee.
-        const seat = l10Closing.seat(this.world)!;
+        const seat = levelPresented(this.world, p => p.closingSeat?.(this.world))!;
         hero.head.userData.closingRestY ??= hero.head.position.y;
         hero.head.position.y = hero.head.userData.closingRestY as number;
         hero.head.userData.closingRestPitch ??= hero.head.rotation.z;

@@ -1,0 +1,91 @@
+/**
+ * Level 6 presentation: the metro's own power circuits, the courier's headlamp, Northgate closing behind the escort,
+ * the entry-door warning lights underground and the closing night cinematic that frames the courier where she stopped.
+ */
+import type { LevelPresentation } from '../../sim/missions/levelPresentation';
+import { l6Doors, l6Entries } from './data';
+import { LevelSixSubway } from './LevelSixSubway';
+
+const clock = (ticks: number) => {
+  const seconds = Math.max(0, Math.ceil(ticks / 60));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
+export const levelSixPresentation: LevelPresentation = {
+  view: {
+    decayReferences: true,
+    scriptedCloudFog: true,
+    companionFill: 8,
+    onboardingLessons: [7, 8],
+    fullShaderWarmUp: true,
+    groveInstancing: true,
+    headlamp: true,
+    prewarmServiceGates: true,
+    routeLodPrepare: true,
+    soloPreRender: true,
+    metroSeeThrough: true,
+  },
+  metroPower: world => {
+    const metro = world.missions?.state.l6;
+    return metro ? { main: metro.mainPower, emergency: metro.emergency } : undefined;
+  },
+  metro: world => {
+    const metro = world.missions?.state.l6;
+    return metro ? { flashlight: !!metro.flashlight, gateClosed: metro.gateAt > 0 } : undefined;
+  },
+  // Escaped residents are hidden; the courier may stop anywhere beyond the stairs.
+  cinematicFollowsCourier: (world, id) => world.missions?.def.id === 'L6' && id === 'night',
+  lights: (world, preset) =>
+    world.missions?.state.l6 && preset === 'L6-subway'
+      ? l6Entries.map(entry => {
+          const door = l6Doors[entry.door];
+          return {
+            type: 'point' as const,
+            color: entry.door % 2 ? 'light_neon_blue' : 'light_siren_red',
+            intensity: 2,
+            range: 2.3,
+            flicker: 'damaged',
+            position: [door.x, 2.4, door.z] as [number, number, number],
+            direction: [0, -1, 0] as [number, number, number],
+          };
+        })
+      : [],
+  objectiveText: (mission, fallback) => {
+    const override = LevelSixSubway.text(mission);
+    if (override) return override;
+    const s = mission.state,
+      w = mission.world;
+    if (!s.l6) return undefined;
+    const l6 = s.l6;
+    if (l6.phase === 'shelter') return `${fallback} · rest while you can`;
+    if (l6.phase === 'first' || l6.phase === 'fails') return `${fallback} · Retreat in ${clock(l6.breach2At + 900 - w.tick)}`;
+    if (l6.phase === 'retreat') {
+      const p = w.entities.get(1)!.transform;
+      const gate = l6.gates.find(
+        g => !g.closedAt && Math.hypot(p.x - LevelSixSubway.gateWait(g.x).x, p.z - LevelSixSubway.gateWait(g.x).z) < 5,
+      );
+      if (gate) return `${fallback} · ${mission.l6!.gateStatus(gate.id)}`;
+    }
+    if (l6.phase === 'exit') {
+      const total = l6.survivors.filter(r => r.status === 'out' || r.status === 'following').length;
+      return `${fallback} · ${l6.survivors.filter(r => r.status === 'out').length}/${total} out`;
+    }
+    return undefined;
+  },
+  regroupTarget: mission => LevelSixSubway.regroupTarget(mission),
+  say: world => world.missions?.state.l6?.say,
+  alarm: world => world.missions?.state.l6?.alarm,
+  survivorPanel: world => {
+    const target = LevelSixSubway.regroupTarget(world.missions);
+    return target ? { kind: 'wait', target } : undefined;
+  },
+  resultCard: mission =>
+    mission.def.l6
+      ? {
+          title: 'Night. Still alive.',
+          detail: 'The group is out of the tunnels. Above, Fairhaven burns.',
+          button: 'Continue',
+          campaignEnd: true,
+        }
+      : undefined,
+};

@@ -1,5 +1,7 @@
 import { Group, Mesh, MeshBasicNodeMaterial, TorusGeometry, ConeGeometry } from 'three/webgpu';
-import { markerAnchor, objectiveRingRadius } from '../sim/missions/markerAnchor';
+import { objectiveRingRadius } from '../sim/missions/markerAnchor';
+import { objectiveView } from '../sim/missions/objectiveView';
+import { missionPresentation, presentedAny } from '../sim/missions/levelPresentation';
 import type { SimWorld } from '../sim/world/SimWorld';
 /** Resolve the marker on its walkable layer, including paving/roof edges, rather than an obsolete authored street height. */
 export function markerSurfaceY(world: SimWorld, anchor: { x: number; z: number; y?: number }): number {
@@ -38,26 +40,23 @@ export class ObjectiveMarker extends Group {
     this.add(this.ring, this.arrow);
   }
   // G-08: no ring or ground cue moves with the player and nothing steers the route; only fixed destination markers.
-  // The L3 corridor steer ('l3-route') only guides the HUD arrow; the world ring stays at the army checkpoint.
-  // L5 search spots are unmarked (found by sound); this marker draws the single current objective.
+  // This marker draws the single current objective at the ring anchor of the objective view.
   update(_storyShot?: boolean, zoomScale = 1): void {
     const mission = this.world.missions,
-      reached = !!mission?.state.l3?.crossedAt,
-      anchor = reached || mission?.state.marker === 'l3-route' ? mission!.def.anchors['l3-zone'] : markerAnchor(mission);
-    const cellarDoorTarget =
-      mission?.def.id === 'L4' &&
-      mission.state.steps.hide?.status === 'active' &&
-      !!anchor &&
-      Math.hypot(anchor.x - mission.def.anchors['l4-cellar-door'].x, anchor.z - mission.def.anchors['l4-cellar-door'].z) < 0.01;
-    // The final L4 waypoint sits in the storefront entrance; keep its ring visible through the shell at the door.
-    this.ringMaterial.depthTest = !cellarDoorTarget;
-    const metroDone = !!mission?.state.l5?.shutterAt;
+      presentation = missionPresentation(mission),
+      { anchor, reached } = objectiveView(mission, undefined).ring;
+    this.ringMaterial.depthTest = !(mission && anchor && presentation?.ringThroughWalls?.(mission, anchor));
+    const metroDone = !!(mission && presentation?.markerDone?.(mission));
     this.material.color.set(reached ? '#71e8a3' : '#ffcf77');
     this.ringMaterial.color.copy(this.material.color);
     this.arrow.visible = !reached;
     // Camera pull-backs retain the active waypoint, so guidance survives the reveal.
     this.visible =
-      !this.world.storyLock && !this.world.l7Departure?.cinematic && mission?.state.phase === 'playing' && !metroDone && !!anchor;
+      !this.world.storyLock &&
+      !presentedAny(this.world, p => p.cinematic?.(this.world)) &&
+      mission?.state.phase === 'playing' &&
+      !metroDone &&
+      !!anchor;
     this.scale.setScalar(Math.max(1, zoomScale));
     // The trigger uses the anchor radius (2 m by default, with authored
     // exceptions such as the 1.4 m L4 cellar). Keep the visible outer edge

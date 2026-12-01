@@ -1,0 +1,150 @@
+/**
+ * Level 10 presentation: the wider road framing, the cure canister and its dispersal, the district set pieces
+ * (billboard, hospital), the road dust, the quarantine gantry / zoo tunnel kept whole and the rifle torch.
+ */
+import type { LevelPresentation } from '../../sim/missions/levelPresentation';
+import { l10Framing, l10RoadFraming } from './cameraFraming';
+import { cureFinaleText } from './LevelTenFinale';
+import { cureWeaponPickups } from './encounters';
+import { checkpointName } from '../../data/checkpointNames';
+import { cureHangar } from './data/story';
+import { l10Closing, l10ClosingPose } from './closing';
+
+const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+
+const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
+  'L10.voss-intro': 'voss',
+  'L10.voss-sample': 'voss',
+  'L10.voss-cure': 'voss',
+  'L10.voss-delivery': 'voss',
+  'L10.voss-prototype': 'voss',
+  'L10.voss-stay': 'voss',
+  'L10.ruiz': 'ruiz',
+  'L10.sam-coming': 'sam',
+  'L10.sam-coming.reyes': 'sam',
+  'L10.sam-delivery': 'sam',
+  'L10.sam-delivery.reyes': 'sam',
+};
+
+export const levelTenPresentation: LevelPresentation = {
+  view: {
+    cornField: true,
+    mountedGunShield: true,
+    openingPickup: 'weapon.machete',
+    consoleSteps: true,
+    minimapDiscoveries: true,
+    fullShaderWarmUp: true,
+    crowdStreamAtLoad: true,
+    prewarmDestruction: true,
+    prewarmMedkits: true,
+    skipPlayWarmup: true,
+    revealRadiusM: 18,
+    compileLanes: { webgpu: 24, webgl: 12 },
+    cureCourier: true,
+  },
+  // Wider road camera; QA builds pass `l10cam=<scale>,<fovDeg>` to compare framings.
+  cameraFraming: (world, override) => {
+    if (world.scenario !== 'L10') return null;
+    const wide = override
+      ? { scale: override.scale ?? l10RoadFraming.scale, fovDeg: override.fovDeg ?? l10RoadFraming.fovDeg }
+      : l10RoadFraming;
+    return (x, z) => {
+      const state = world.missions?.state;
+      return l10Framing(x, z, !!state && (!!state.states['cure-installed'] || !!state.epilogue), wide);
+    };
+  },
+  cureCanisterCarried: world => world.missions?.state?.id === 'L10' && world.missions.state.items.includes('cure-canister'),
+  cureDispersal: world => (world.missions?.state.id === 'L10' ? !!world.missions.state.states['cure-released'] : undefined),
+  cureSetPieces: world => {
+    if (world.scenario !== 'L10' || !world.l10Encounters) return undefined;
+    const start = world.l10Encounters.state.billboardFallAt,
+      hospital = world.l10Encounters.state.hospitalOpenAt;
+    return {
+      billboard: start === undefined ? 0 : clamp01((world.tick - start) / 60),
+      hospital: hospital === undefined ? 0 : clamp01((world.tick - hospital) / 30),
+    };
+  },
+  roadDust: (world, at) =>
+    world.scenario === 'L10'
+      ? world.missions?.state.cureFront
+        ? 0
+        : Math.max(0, Math.min(1, (at.x - 2880) / 120, (3650 - at.x) / 120))
+      : undefined,
+  occlusion: (world, at) =>
+    world.scenario === 'L10'
+      ? { wholeBuildings: true, keepWhole: at.x >= 2990 && at.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth' }
+      : undefined,
+  // The rifle carries a torch until the cure is released.
+  rifleTorch: world => world.scenario === 'L10' && !world.missions?.state.states['cure-released'],
+  markerAnchor: mission => {
+    if (mission.def.id !== 'L10') return undefined;
+    if (mission.state.steps.mega?.status === 'active') return mission.def.anchors['cure-console'] ?? null;
+    const marker = mission.state.marker;
+    if (!marker) return undefined;
+    const farm = mission.state.steps.farmstead?.status === 'active',
+      courierX = mission.world?.entities.get(1)?.transform.x;
+    const restricted = mission.state.steps['restricted-zone']?.status === 'active';
+    // A find she has already walked past (the route runs east) no longer pulls the ring back behind her; guidance
+    // moves on to the next find ahead, then to the step's own destination.
+    const next = (farm ? cureWeaponPickups.slice(0, 4) : restricted ? cureWeaponPickups.slice(4) : []).find(
+      p =>
+        !mission.state.states[`found-${p.id}`] &&
+        !(courierX !== undefined && (mission.def.anchors[p.anchor]?.x ?? Infinity) < courierX - 15),
+    );
+    if (next && mission.def.anchors[next.anchor]) return mission.def.anchors[next.anchor];
+    // The Mega is a combat target, not a destination: the ring stays at the dispersal console.
+    if (marker === 'cure-mega') return mission.def.anchors['cure-console'] ?? null;
+    return undefined;
+  },
+  objectiveText: mission => cureFinaleText(mission) ?? undefined,
+  // The Mega's own bar once it can be hurt (cure installed).
+  bossBar: world =>
+    world.scenario === 'L10' && world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released']
+      ? world.megaPursuit?.entity()
+      : null,
+  survivorPanel: world => (world.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
+  roadblockGates: world => Object.values(world.l10Encounters?.state.roadblockGates ?? {}),
+  checkpointToast: (world, id) => (world.scenario === 'L10' ? `Checkpoint — ${checkpointName('L10', id)}` : undefined),
+  speakingNpc: (world, id) => {
+    const subtitle = world.missions?.state.subtitle;
+    if (world.scenario !== 'L10' || !subtitle) return false;
+    const speaker = subtitle.until > world.tick ? inPersonSpeaker[subtitle.id] : undefined;
+    if (!speaker) return false;
+    return world.missions!.state.actors[`hangar-${speaker}`] === id;
+  },
+  castMember: (world, id) => {
+    if (world.scenario !== 'L10') return false;
+    const actors = world.missions?.state.actors;
+    return !!actors && ['voss', 'ruiz', 'researcher', 'sam', 'guard-west', 'guard-east'].some(key => actors[`hangar-${key}`] === id);
+  },
+  // Keep the hangar speakers in the exchange across adjacent lines.
+  joiningConversation: (world, id) => {
+    const state = world.missions?.state;
+    if (world.scenario !== 'L10' || !state) return false;
+    const player = world.entities.get(1)?.transform;
+    if (
+      state.actors['hangar-voss'] === id &&
+      state.steps['research-hangar']?.status === 'active' &&
+      player &&
+      Math.hypot(player.x - cureHangar.entrance.x, player.z - cureHangar.entrance.z) < 18
+    )
+      return true;
+    if (state.steps.research?.status !== 'active') return false;
+    const line = state.counters['hangar-line'];
+    return (
+      (state.actors['hangar-voss'] === id && line >= 0 && line <= 8) ||
+      (state.actors['hangar-ruiz'] === id && line >= 4 && line <= 5) ||
+      (state.actors['hangar-sam'] === id && line >= 6 && line <= 9)
+    );
+  },
+  pursuitBoss: world => (world.scenario === 'L10' ? world.megaPursuit?.entity() : null),
+  bossBarsLocked: world => world.scenario === 'L10' && !world.missions?.state.states['cure-installed'],
+  // She sits on the platform steps facing the sunrise (east).
+  closingSeat: world => {
+    const seat = l10Closing.seat(world);
+    return seat && { x: seat.x, z: seat.z, y: l10Closing.seatY, yaw: l10Closing.seatYaw };
+  },
+  closingPose: (world, e) => l10ClosingPose(world, e),
+  cureSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
+  skipCredits: world => world.missions?.l10?.epilogue.skip(),
+};

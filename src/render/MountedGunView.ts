@@ -1,3 +1,4 @@
+import { levelViewConfig } from '../sim/missions/levelPresentation';
 import { BoxGeometry, Color, Mesh, Group, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { AssetRegistry } from '../assets/registry';
 import type { SimWorld } from '../sim/world/SimWorld';
@@ -37,7 +38,7 @@ export class MountedGunView extends Group {
       if (this.disposed) return;
       // Streaming may bring the gun into residency after the level's loading
       // warm-up. Keep it hidden until its gameplay HDR programs are ready too.
-      if (this.world.scenario === 'L10') {
+      if (levelViewConfig(this.world.scenario).mountedGunShield) {
         const shield = new Mesh(
           (this.shieldGeometry = new BoxGeometry(0.12, 1.1, 1.6)),
           this.materials.fromColor('minigun:shield', new Color('#657764')),

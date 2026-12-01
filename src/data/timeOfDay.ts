@@ -33,6 +33,18 @@ export interface TimeOfDayPreset {
   lampInsects?: boolean;
   /** Visible low-beam cones and dust motes in the driven vehicle's headlights (L9 night drive). */
   headlightBeams?: boolean;
+  /** The sunset grade fades with the story's gloom target (LevelPresentation.gloom). */
+  storyGloom?: boolean;
+  /** City night: health bars use their night gain. */
+  cityNight?: boolean;
+  /** The look file authors this preset's sun, fog and sky (they override the preset values). */
+  authoredLook?: boolean;
+  /** Night threat grade on infected. */
+  nightThreat?: boolean;
+  /** The shadow light list stays fixed when promoted lights come and go (no program rebuilds). */
+  stableShadows?: boolean;
+  /** Another preset's reflection environment to prepare at load (the preset the level changes to in play). */
+  prewarmEnvironment?: string;
 }
 const golden: TimeOfDayPreset = {
   sun: '#ffdb9a',
@@ -48,6 +60,7 @@ const golden: TimeOfDayPreset = {
 };
 const presets = {
   L1: {
+    authoredLook: true,
     sun: worldLook.sun,
     intensity: worldLook.sunIntensity,
     polar: 0.78,
@@ -170,6 +183,8 @@ const presets = {
   golden,
   // E23 sunset (PO: dark red, orange, increasingly gloomy): the sun sits on the horizon (polar 1.48 rad, hue ~19 deg) at 0.65x L4 (the low sun leaves roofs and ground in core shadow, so the shadow tint is bright: dusky rose beneath the ash, never black) and the level fades it further (gloom ramp); red-to-violet sky, long shadows, fires carry the image.
   L5: {
+    stableShadows: true,
+    storyGloom: true,
     sun: '#ff7a38',
     intensity: 0.85,
     polar: 1.48,
@@ -202,6 +217,9 @@ const presets = {
     ambient: { leaf: 70, dust: 24, bird: 0, glow: 2.4, rise: true },
   },
   'L6-subway': {
+    prewarmEnvironment: 'L6',
+    stableShadows: true,
+    nightThreat: true,
     sun: '#9fb4ff',
     intensity: 0,
     polar: 1.55,
@@ -233,6 +251,9 @@ const presets = {
   },
   // Shared Northgate air keeps the L6 exit -> L7 handover continuous; W6 fires/ash supply the ruined-city contrast.
   L6: {
+    stableShadows: true,
+    nightThreat: true,
+    cityNight: true,
     sun: '#9fb4ff',
     intensity: 0.38,
     polar: 1.55,
@@ -267,6 +288,8 @@ const presets = {
   },
   /** Open crossing: retain the journey's moonlight, with air clear enough for 150 m sight lines. `roadLift`: E31-AC16 night route read (the asphalt road is a pale moonlit band, 3:1 against the verge). */
   'L9-crossing': {
+    stableShadows: true,
+    nightThreat: true,
     sun: '#c6d3f2',
     intensity: 0.6,
     polar: 1.12,
@@ -325,6 +348,8 @@ const presets = {
   // look-l9b recipe (orchestrator 10-20: "pale purple road fills a third of every frame, lane stripes glow"): dark moonlit base,
   // neutral grey asphalt (roadNeutral) with a silver lift sized by the AC16 numbers, deep-blue grade, warm practicals carry the frame.
   'L10-night': {
+    stableShadows: true,
+    nightThreat: true,
     sun: '#c6d3f2',
     intensity: 0.38,
     polar: 1.02,
@@ -369,6 +394,8 @@ const presets = {
   },
   /** E30 intact zoo at night: cool moonlight, powered warm practicals; no mandatory blackout. */
   'L8-zoo': {
+    stableShadows: true,
+    nightThreat: true,
     sun: '#afc5ed',
     intensity: 0.38,
     polar: 1.55,
@@ -404,6 +431,7 @@ const presets = {
   },
   /** Night segments without fires (L4 blackout blocks, scripted night beats): moonlight only, practicals carry the scene. */
   night: {
+    nightThreat: true,
     sun: '#8fa6ff',
     intensity: 0.2,
     polar: 0.7,

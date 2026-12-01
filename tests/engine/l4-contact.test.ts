@@ -29,6 +29,7 @@ import {
 import { bossHitFlashChip, bossHitFlashExposed } from '../../src/render/vfx/Vfx';
 import { bossHitFlashTicks, hitFlashTicks } from '../../src/render/CrowdView';
 import { pickBodies } from '../../src/render/characters/PickBodies';
+import { viewProbes } from '../../src/render/viewProbes';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
 import { respawnAtCheckpoint } from '../../src/sim/missions/Respawn';
 import { markerAnchor } from '../../src/sim/missions/markerAnchor';
@@ -105,7 +106,8 @@ function checkCompactFollowerOverlap(): void {
   const hero = new Box3(new Vector3(499.3, 0, 499.3), new Vector3(500.7, 2, 500.7));
   const bounds = vi.spyOn(pickBodies, 'bounds').mockImplementation((id, out) => (id === 16 ? out.copy(body) : null));
   const top = vi.spyOn(pickBodies, 'top').mockImplementation(id => (id === 16 ? new Vector3(500, 1, 500).project(camera).y : null));
-  vi.stubGlobal('location', { search: '?test=1' });
+  // The bar probe (snapshot().bars) is a QA observer slot, filled by src/debug/viewProbes in QA builds.
+  viewProbes.healthBars = true;
   const bars = new HealthBars(world, out => {
     out.copy(hero);
     return true;
@@ -136,7 +138,7 @@ function checkCompactFollowerOverlap(): void {
     bars.dispose();
     bounds.mockRestore();
     top.mockRestore();
-    vi.unstubAllGlobals();
+    viewProbes.healthBars = false;
   }
 }
 

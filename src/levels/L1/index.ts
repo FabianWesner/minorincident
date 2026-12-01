@@ -10,6 +10,7 @@ import { LevelOneOutbreak } from './LevelOneOutbreak';
 import { levelOneLayouts } from './layout';
 import { levelOneMission } from './mission';
 import './compat';
+import { levelOnePresentation } from './presentation';
 
 export class L1Controller implements LevelController {
   readonly id = 'L1';
@@ -50,6 +51,7 @@ export class L1Controller implements LevelController {
 }
 
 export const levelOne: LevelPackage = {
+  presentation: levelOnePresentation,
   id: 'L1',
   rules: level1Rules,
   hooks: level1Hooks,

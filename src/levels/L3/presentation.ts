@@ -1,0 +1,50 @@
+/** Level 3 presentation: the army barrier boom and the corridor view switches. */
+import type { LevelPresentation } from '../../sim/missions/levelPresentation';
+import { l3EvacuationText } from './LevelThreeCollapse';
+
+export const levelThreePresentation: LevelPresentation = {
+  view: {
+    lowBatchShadowsOff: true,
+    mergedSlabShadows: true,
+    decayReferences: true,
+    livingMissileTrails: true,
+    onboardingLessons: [7, 8],
+    trackerDeadline: true,
+    fullShaderWarmUp: true,
+    groveInstancing: true,
+    pacedLoadHigh: true,
+    soloPreRender: true,
+    // The pulled-back framing of the station attack and the army rescue is gameplay: the marker stays and grows with it.
+    markerInStoryShots: true,
+  },
+  armyBoom: world => {
+    const at = world.missions?.state.l3?.barrierClosedAt;
+    if (!world.missions?.state.l3) return undefined;
+    return at ? Math.max(0, 1 - (world.tick - at) / 42) : 1;
+  },
+  objectiveText: mission => l3EvacuationText(mission) ?? undefined,
+  // The HUD distance stays measured to the active step's own anchor while the route marker follows the corridor.
+  distanceAnchor: (mission, active) => (mission.def.l3 ? (mission.def.anchors[active.anchor] ?? null) : undefined),
+  // The world ring stays at the army checkpoint (the corridor steer 'l3-route' only guides the HUD arrow) and turns
+  // green once the group crossed.
+  ringAnchor: mission => {
+    const reached = !!mission.state.l3?.crossedAt;
+    return reached || mission.state.marker === 'l3-route' ? { anchor: mission.def.anchors['l3-zone'], reached } : undefined;
+  },
+  // The sergeant is the first squad officer, spawned at the armory briefing post.
+  speakingNpc: (world, id) => {
+    const state = world.missions?.state;
+    return (
+      world.scenario === 'L3' &&
+      (state?.subtitle?.id === 'L3.sergeant' || state?.subtitle?.id === 'L3.handgun') &&
+      state.l3?.squadIds[0] === id
+    );
+  },
+  // The station sergeant can approach during the narrated opening before his line.
+  approachingBriefing: (world, id) => {
+    const state = world.missions?.state;
+    return world.scenario === 'L3' && state?.l3?.phase === 'yard' && state.subtitle?.id === 'L3.briefing' && state.l3.squadIds[0] === id;
+  },
+  // The squad uses the follower bars ("show a health bar for 'my' police officers").
+  allyBarIds: world => world.missions?.state.l3?.squadIds,
+};

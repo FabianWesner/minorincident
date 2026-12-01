@@ -1,34 +1,13 @@
-import { Rng } from '../core/Rng';
-import { l1v2 } from '../levels/L1/data';
+import { Rng } from '../../../core/Rng';
+import { l1v2 } from '../data';
+import type { ArcFrame, ArcPlay, SoundArc } from '../../../audio/soundArc';
 
-export interface ArcPlay {
-  cue: string;
-  gain?: number;
-  rate?: number;
-  lowpass?: number;
-  range?: [number, number];
-  ring?: boolean;
-  /** Seeded placement relative to the listener, filled from `range`. */
-  bearing?: number;
-  distance?: number;
-}
-export interface ArcFrame {
-  phase: 'calm' | 'accident' | 'chaos';
-  calmGain: number;
-  chaosGain: number;
-  /** Fire-station interior: ambience is muffled. */
-  muffled: boolean;
-  /** Cues due this update, in order. `range` = [min, max] metres around the listener (omitted: non-spatial). */
-  plays: ArcPlay[];
-  /** True on the frame the ringing starts (service applies the low-pass dip). */
-  ringing: boolean;
-}
 const dbGain = (db: number): number => 10 ** (db / 20);
 const sound = l1v2.sound;
 
 /** Pure sound-arc logic (specs/epic-19 5.12). Driven by audio time, the L1 accident events and the live infected
  * count; the AudioService maps its output onto buses and loops. No Web Audio here, so it is unit-testable. */
-export class L1ArcDirector {
+export class L1ArcDirector implements SoundArc {
   phase: ArcFrame['phase'] = 'calm';
   private blastAt: number | null = null;
   private screamsAt: number | null = null;
