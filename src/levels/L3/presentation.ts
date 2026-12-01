@@ -1,6 +1,8 @@
 /** Level 3 presentation: the army barrier boom and the corridor view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l3EvacuationText } from './LevelThreeCollapse';
+import { l3CivilianModels } from '../../data/npcs';
+import { l3SmokePlumes } from './data';
 
 export const levelThreePresentation: LevelPresentation = {
   view: {
@@ -16,6 +18,16 @@ export const levelThreePresentation: LevelPresentation = {
     soloPreRender: true,
     // The pulled-back framing of the station attack and the army rescue is gameplay: the marker stays and grows with it.
     markerInStoryShots: true,
+    // Wreck smoke columns stand along the streets east of the station.
+    smokePlumes: { fromX: -126, plumes: l3SmokePlumes },
+    crowd: {
+      castOnly: true,
+      heroTiers: true,
+      // Every cast member freezes in the far corpse tier: stage the whole authored cast before the loading draw.
+      civilianCorpseLod: { low: 'lod2', high: 'lod2' },
+      civilianModels: l3CivilianModels,
+      corpseTierModels: l3CivilianModels,
+    },
   },
   armyBoom: world => {
     const at = world.missions?.state.l3?.barrierClosedAt;

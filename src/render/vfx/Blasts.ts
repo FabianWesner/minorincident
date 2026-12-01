@@ -1,6 +1,5 @@
 import { groundDepth, groundLayers } from '../GroundLayers';
-import { cureReached } from '../../levels/L10/CureFront';
-import { epiloguePull } from '../../levels/L10/LevelTenEpilogue';
+import { levelViewConfig, presented, presentedAny, type SmokePlume } from '../../sim/missions/levelPresentation';
 // Fireball: TSL noise-dissolved spheres with a fire gradient, adapted from Bruno Simon folio-2025 World/Fireballs.js (MIT, 41046b5).
 // Roll kick by distance and bullet time ramp: adapted from folio-2025 Explosions.js and Time.js bulletTime (MIT, 41046b5).
 import {
@@ -59,7 +58,6 @@ import { seeThrough, seeThroughHole } from '../SeeThrough';
 import { FxPool, groundShape, particleShape } from './FxPool';
 import type { LightField } from '../LightField';
 import { nightAccents, type AccentFire } from '../NightAccents';
-import { l3SmokePlumes } from '../../levels/L3/data';
 import { EntityCache } from '../EntityCache';
 
 type Blast = Extract<GameEvent, { type: 'explosion' }>;
@@ -1120,7 +1118,7 @@ export class Blasts extends Group {
   }
   /** A zoom/camera snap must reframe persistent smoke and fire before the first presented image. */
   refreshStreetCamera(): void {
-    if (this.world.scenario !== 'L3' && !this.cureAmbient) return;
+    if (!levelViewConfig(this.world.scenario).smokePlumes && !this.cureAmbient) return;
     const camera = this.host.camera?.();
     if (!camera || camera.position.distanceToSquared(this.smokeCamera) < 1) return;
     this.smokeCamera.copy(camera.position);
@@ -1143,17 +1141,12 @@ export class Blasts extends Group {
     const weather = this.world.weather;
     if (weather && (weather.kind === 'wind' || weather.kind === 'haze' || weather.kind === 'thunderstorm'))
       this.windNode.value.set(weather.wind.x, 0, weather.wind.z);
-    if (this.world.scenario === 'L10' && now >= this.farmFogNext && !this.world.missions?.state.states['cure-released']) {
+    const groundFog = levelViewConfig(this.world.scenario).groundFog;
+    if (groundFog.length && now >= this.farmFogNext && !this.world.missions?.state.states['cure-released']) {
       this.farmFogNext = now + (this.quality === 'low' ? 2.4 : 1.2);
       const player = this.world.entities.get(1)?.transform;
       // Cool, low fog uses the existing smoke pool, with at most five live puffs and no extra particle capacity.
-      for (const [x, z] of [
-        [600, -18],
-        [702, 48],
-        [875, -28],
-        [1032, 42],
-        [1164, -40],
-      ])
+      for (const [x, z] of groundFog)
         if (player && Math.hypot(x - player.x, z - player.z) < 35 && this.sourceVisible(x, z, 8)) {
           this.puff(x, 0.25, z, 0.18, 0.015, 0.07, 5, 3.5, 6, -3, 0.3, now);
           break;
@@ -1346,13 +1339,13 @@ export class Blasts extends Group {
     // The playable cure spread keeps its deliberately sparse low-tier mist, so bodies
     // remain legible. Title and credits get denser coverage after gameplay has ended.
     const count = this.quality === 'low' ? (ending === 'title' || ending === 'credits' ? 16 : 8) : 24;
-    const pull = epiloguePull(this.world.missions!.state.counters['epilogue-ticks'] ?? 0);
+    const pull = presented(this.world, p => p.epiloguePull?.(this.world)) ?? 0;
     for (let i = 0; i < count; i++) {
       const angle = this.mistRng.next() * Math.PI * 2,
         distance = Math.sqrt(this.mistRng.next()) * Math.max(1, Math.min(48 + 96 * pull, front.radius));
       const x = focus.x + Math.cos(angle) * distance,
         z = focus.z + Math.sin(angle) * distance;
-      if (!cureReached(front, { x, z }) || !this.sourceVisible(x, z, 6)) continue;
+      if (!presentedAny(this.world, p => p.cureReached?.(this.world, { x, z })) || !this.sourceVisible(x, z, 6)) continue;
       const ground = this.world.districts?.groundHeight(x, z) ?? 0;
       this.puff(x, ground + 0.3, z, 0.3, 0.08, 0.15, 3, 2.2 + 6 * pull, 4 + 12 * pull, -2, 0.75, now);
     }
@@ -1365,7 +1358,9 @@ export class Blasts extends Group {
       clouds = new Set<number>(),
       low = this.quality === 'low';
     const player = this.world.entities.get(1);
-    if (this.world.scenario === 'L3' && player && player.transform.x >= -126) {
+    const smoke = levelViewConfig(this.world.scenario).smokePlumes;
+    if (smoke && player && player.transform.x >= smoke.fromX) {
+      const plumes = smoke.plumes;
       // Choose authored columns by their actual projected stems: a fixed
       // world offset clipped them at close zoom while the camera followed.
       const focus = player.transform,
@@ -1373,7 +1368,7 @@ export class Blasts extends Group {
       const cameraX = camera ? camera.position.x - focus.x : 1,
         cameraZ = camera ? camera.position.z - focus.z : 1;
       const cameraDistance = Math.hypot(cameraX, cameraZ) || 1;
-      const nearby: { i: number; plume: (typeof l3SmokePlumes)[number] }[] = [];
+      const nearby: { i: number; plume: SmokePlume }[] = [];
       for (const side of [-1, 1]) {
         // Keep a selected source while its stem remains in its side of the
         // frame. Replacing it at every camera sample repeatedly seeded six
@@ -1383,7 +1378,7 @@ export class Blasts extends Group {
           for (const [key, column] of this.cloudColumns) {
             if (!column.street) continue;
             const i = -2_000_000 - key,
-              plume = l3SmokePlumes[i];
+              plume = plumes[i];
             if (!plume || (plume.x - focus.x) ** 2 + (plume.z - focus.z) ** 2 > 400) continue;
             const ground = this.world.districts?.groundHeight(plume.x, plume.z) ?? 0;
             this.sourcePoint.set(plume.x, ground + plume.baseY + 1, plume.z).project(camera);
@@ -1396,12 +1391,12 @@ export class Blasts extends Group {
             break;
           }
         if (retained >= 0) {
-          nearby.push({ i: retained, plume: l3SmokePlumes[retained] });
+          nearby.push({ i: retained, plume: plumes[retained] });
           continue;
         }
         let nearest = -1,
           score = Infinity;
-        for (const [i, plume] of l3SmokePlumes.entries()) {
+        for (const [i, plume] of plumes.entries()) {
           const dx = plume.x - focus.x,
             dz = plume.z - focus.z;
           if (dx * dx + dz * dz > 196) continue;
@@ -1434,7 +1429,7 @@ export class Blasts extends Group {
             nearest = i;
           }
         }
-        if (nearest >= 0) nearby.push({ i: nearest, plume: l3SmokePlumes[nearest] });
+        if (nearest >= 0) nearby.push({ i: nearest, plume: plumes[nearest] });
       }
       for (const { i, plume } of nearby) {
         const key = -2_000_000 - i;

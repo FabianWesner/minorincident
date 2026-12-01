@@ -72,6 +72,7 @@ import { characterNodes } from '../../src/data/survivor';
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
 import { AlphaMoves } from '../../src/render/characters/AlphaMoves';
 import { AnimalMoves } from '../../src/render/characters/AnimalMoves';
+import { l8FlamingoLanding } from '../../src/levels/L8/data/bosses';
 import { InfectedMoves } from '../../src/render/characters/InfectedMoves';
 import { airborneFootTrack, footVerticalStepMaxCm, summarizeMotion } from '../../src/debug/scenelab/motion';
 import { LimbIK } from '../../src/render/characters/LimbIK';
@@ -100,7 +101,7 @@ import { resolveRig, disposeCharacter } from '../../src/render/characters/rig';
 import { heroineStandingHeight } from '../../src/render/npc/figureHeight';
 import { CorpseLayout } from '../../src/render/characters/CorpseLayout';
 import { Vfx } from '../../src/render/vfx/Vfx';
-import { EntityCache } from '../../src/render/EntityCache';
+import { EntityCache, fixedEpoch } from '../../src/render/EntityCache';
 
 async function checkWarmPipelineDraws(): Promise<void> {
   {
@@ -533,7 +534,7 @@ function checkOrdinaryInfectedPresentation(): void {
   expect(dogs.dogPhase).toBeCloseTo(0.4);
   dogs.sample(recoveringDog, 140, 0, 0);
   expect(dogs.dogPhase).toBeGreaterThan(0.4);
-  const flamingos = new AnimalMoves(),
+  const flamingos = new AnimalMoves(fixedEpoch, l8FlamingoLanding),
     flamingo = { ...entity('chase'), archetype: 'infected.flamingo' };
   expect(flamingos.sample(flamingo, 129, 1.2, 0)).toBeUndefined();
   expect(flamingos.lift).toBe(0);
@@ -1952,6 +1953,20 @@ test('LOD selection: authored distance bands with hysteresis; game-camera-size c
   epoch++;
   expect(cache.has(8)).toBe(false);
   expect(dropped).toEqual([7, 8]);
+  // A set over a value held for another owner releases it; the same owner (or the caller's delete/clear) does not.
+  cache.set(9, 'gate', 'l6.service-gate').set(9, 'gate-2', 'l6.service-gate');
+  expect(dropped).toEqual([7, 8]);
+  cache.set(9, 'crate', 'prop.crates');
+  expect(dropped).toEqual([7, 8, 9]);
+  // delete and clear first apply a pending epoch: the stale values are released, not silently forgotten.
+  cache.set(10, 'wreck');
+  epoch++;
+  cache.delete(9);
+  expect(dropped).toEqual([7, 8, 9, 9, 10]);
+  cache.set(11, 'bus');
+  epoch++;
+  cache.clear();
+  expect(dropped).toEqual([7, 8, 9, 9, 10, 11]);
 });
 
 test('materials: palette program keys match Three through weather and node changes; uniforms share a render group per material only', () => {

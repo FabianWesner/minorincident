@@ -9,7 +9,7 @@ import type { AudioGraph, GraphVoice, PlayOptions } from './AudioGraph';
 import { surfaceAt, zoneAt, dbGain } from './acoustics';
 import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
-import { l5 } from '../levels/L5/data';
+import { levelViewConfig, presented } from '../sim/missions/levelPresentation';
 import { humanInfected } from '../data/infected';
 import type { SoundArc } from './soundArc';
 import type { BaseAlarm } from './BaseAlarm';
@@ -22,7 +22,8 @@ export interface AudioEventHost {
   readonly alarm: BaseAlarm;
   arc(): SoundArc | null;
   level(): string;
-  l5Music(): boolean;
+  /** A story-gated score (audio.storyGatedScore) is playing. */
+  storyScore(): boolean;
   readonly settings: { tinnitus: boolean };
   available(): boolean;
   offscreen(position: SoundPosition): boolean;
@@ -146,7 +147,8 @@ export class AudioEventMapper {
       // positional range. Its authored battle pulse must remain audible.
       for (let shot = 0; shot < 3; shot++)
         this.host.play('action.weapon.army-mg', { time: t + shot * 0.12, gain: 0.32, lowpass: 750, dry: true, priority: 110 });
-      const barred = this.host.world.missions?.state.l4?.barredAt ?? event.tick;
+      const world = this.host.world,
+        barred = presented(world, p => p.cellarBarredAt?.(world)) ?? event.tick;
       if (Math.floor((event.tick - barred) / 75) % 3 === 0)
         this.host.play('explosion.boom', { gain: 0.22, lowpass: 500, dry: true, priority: 110 });
       return;
@@ -172,7 +174,7 @@ export class AudioEventMapper {
         position: event.position,
         gain: sound.gain,
         rate: sound.rate,
-        distanceCutoffM: l5.survivors.cueMaxM,
+        distanceCutoffM: presented(this.host.world, p => p.view?.audio?.signOfLifeRangeM),
         dry: true,
       });
       this.host.caption(event.text, event.position, 4);
@@ -471,7 +473,7 @@ export class AudioEventMapper {
         this.host.play('dialogue.radio', { position, lowpass: event.inCar ? 2400 : 20000 }, source);
         return;
       }
-      const warped = event.level === 'L6' && ['jukebox', 'ice-cream'].includes(event.kind);
+      const warped = levelViewConfig(event.level).audio.warpedDiegetics.includes(event.kind);
       this.host.loop(
         key,
         `diegetic.${event.kind}${warped ? '.warped' : ''}`,
@@ -495,7 +497,8 @@ export class AudioEventMapper {
       }
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
       this.host.graph.duck('radio', t, duration);
-      this.host.play('dialogue.radio', { position, gain: this.host.level() === 'L5' ? dbGain(l5.audio.quietDb) : 1 });
+      const quietDb = levelViewConfig(this.host.level()).audio.quietDb;
+      this.host.play('dialogue.radio', { position, gain: quietDb !== undefined ? dbGain(quietDb) : 1 });
       this.host.caption(event.text, position, duration);
       return;
     }
@@ -666,7 +669,7 @@ export class AudioEventMapper {
       return;
     }
     const id = eventCues[event.type];
-    if (this.host.level() === 'L5' && id.startsWith('stinger.') && !this.host.l5Music()) return;
+    if (levelViewConfig(this.host.level()).audio.storyGatedScore && id.startsWith('stinger.') && !this.host.storyScore()) return;
     if (id !== 'ui.tick') this.host.play(id, { position }, source);
     // l4-collapse: each lost line escalates the score (the elite stinger over the combat bed).
     if (event.type === 'l4.beat') this.host.stinger('elite', this.host.level());

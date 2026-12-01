@@ -9,8 +9,7 @@ import {
   talkClip,
   zooGateGuard,
 } from './talkingNpc';
-import { presented as levelPresented } from '../../sim/missions/levelPresentation';
-import { cureHangar } from '../../levels/L10/data/story';
+import { presented as levelPresented, presentedAny, levelViewConfig } from '../../sim/missions/levelPresentation';
 import {
   resolveCrowdAppearance,
   markCrowdAppearance,
@@ -29,7 +28,6 @@ import { corpseLayout, corpsePose, corpsePoses } from '../characters/CorpseLayou
 import { CrowdFootwork, CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { InfectedMoves, getUpSpan } from '../characters/InfectedMoves';
 import { infectedDefinitions } from '../../data/infected';
-import { l6CastModels } from '../../levels/L6/data';
 import { GaitPhase } from '../characters/GaitPhase';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
 import {
@@ -49,7 +47,7 @@ import {
 import type { Materials } from '../Materials';
 import { civilianMaterial } from './CivilianMaterial';
 import { AssetRegistry } from '../../assets/registry';
-import { l1Pedestrians, coreCivilianModels, l3CivilianModels, l1CivilianModels } from '../../data/npcs';
+import { coreCivilianModels } from '../../data/npcs';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { framesPerClip, civilianClips } from '../characters/bakeInfected';
 import { loadGate } from '../../assets/loadGate';
@@ -213,17 +211,19 @@ class CivilianBatch extends Group {
   ) {
     super();
     this.registry = sharedRegistry;
-    if (world.scenario === 'L4') {
+    const config = levelViewConfig(world.scenario);
+    if (config.staticNpcMatrices) {
       this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
       this.corpses.matrixAutoUpdate = this.corpses.matrixWorldAutoUpdate = false;
     }
-    // L7 has a strict infected pool plus at most 35 incoming survivors. Size
-    // every model's mutable pose rows for that population instead of 350.
-    this.capacity = world.scenario === 'L7' ? (world.infected!.director.tier === 'low' ? 100 : 200) + 35 : 350;
-    // L4 bodies retain the detailed clothing/body surface on both qualities;
-    // the low far mesh reads as triangular camouflage at the close zoom.
-    // Freeze this choice so quality changes cannot duplicate settled bodies.
-    this.corpseLod = world.scenario === 'L3' || (world.scenario === 'L7' && world.infected!.director.tier === 'low') ? 'lod2' : 'lod1';
+    // A level with a strict population sizes every model's mutable pose rows for it. The capacity is read only where
+    // the level sets one (the director tier exists there).
+    const tier = () => (world.infected!.director.tier === 'low' ? 'low' : 'high');
+    const { civilianCapacity: capacity, civilianCorpseLod: corpseLod } = config.crowd;
+    this.capacity = capacity.low === capacity.high ? capacity.high : capacity[tier()];
+    // Settled bodies retain the detailed clothing/body surface unless the level freezes them far;
+    // freeze this choice so quality changes cannot duplicate settled bodies.
+    this.corpseLod = corpseLod.low === corpseLod.high ? corpseLod.high : corpseLod[tier()];
     // The fields are consumed together. One stream avoids three WebGPU writes
     // per visible model while retaining every float and attribute location.
     const data = new InstancedInterleavedBuffer(new Float32Array(this.capacity * 9), 9, 1).setUsage(StreamDrawUsage);
@@ -433,19 +433,14 @@ class CivilianBatch extends Group {
         }
         const distance = Math.max(2.25, Math.min(3, length));
         let goal = speaking || joining ? { x: player.x + (dx / length) * distance, z: player.z + (dz / length) * distance } : e.transform;
-        if (
-          this.world.scenario === 'L10' &&
-          this.world.missions?.state.actors['hangar-voss'] === e.id &&
-          (speaking || joining) &&
-          length > 3
-        ) {
+        const clearOf = speaking || joining ? levelPresented(this.world, p => p.speakerClearOf?.(this.world, e.id)) : undefined;
+        if (clearOf && length > 3) {
           // Keep the handoff props from masking her when the courier stands beside the canister.
           for (const angle of [0, 0.8, -0.8, 1.4, -1.4]) {
             const cos = Math.cos(angle),
               sin = Math.sin(angle);
             const candidate = { x: player.x + ((dx * cos - dz * sin) / length) * 3, z: player.z + ((dx * sin + dz * cos) / length) * 3 };
-            if ([cureHangar.canister, cureHangar.terminal].some(prop => Math.hypot(candidate.x - prop.x, candidate.z - prop.z) < 2.2))
-              continue;
+            if (clearOf.some(prop => Math.hypot(candidate.x - prop.x, candidate.z - prop.z) < 2.2)) continue;
             if (this.world.infected?.nav.clear(candidate.x, candidate.z, 0.35) === false) continue;
             goal = candidate;
             break;
@@ -484,13 +479,7 @@ class CivilianBatch extends Group {
         }
       }
       // The researcher and guards occasionally take a short, clear step to a nearby work spot and back.
-      const actors = this.world.missions?.state.actors;
-      const working =
-        !conversation &&
-        c?.state === 'calm' &&
-        this.world.scenario === 'L10' &&
-        !!actors &&
-        [actors['hangar-researcher'], actors['hangar-guard-west'], actors['hangar-guard-east']].includes(e.id);
+      const working = !conversation && c?.state === 'calm' && presentedAny(this.world, p => p.workSpotActor?.(this.world, e.id));
       const cycle = (((this.world.tick / 60 + idleOffset(e.id) * 4) % 18) + 18) % 18;
       const excursion = cycle < 2 ? cycle * 0.5 : cycle < 8 ? 1 : cycle < 10 ? (10 - cycle) * 0.5 : 0;
       const direction = e.id % 2 ? 1 : -1;
@@ -552,7 +541,7 @@ class CivilianBatch extends Group {
           ? 'lod1'
           : this.visibility.band(
               e.id,
-              this.world.scenario !== 'L4' && (e.health?.current ?? 1) <= 0 ? pixels * 0.55 : pixels,
+              !levelViewConfig(this.world.scenario).crowd.humanCorpseDetail && (e.health?.current ?? 1) <= 0 ? pixels * 0.55 : pixels,
               this.model,
             )) !== this.lod
       )
@@ -655,7 +644,7 @@ class CivilianBatch extends Group {
           (c.state === 'calm' && (!performing || activity?.activity === 'chat' || (activity?.activity === 'stand' && elapsed >= 0.6)))) &&
         !c.ally &&
         !activity?.prop &&
-        (['L4', 'L5', 'L7'].includes(this.world.districts?.composition.timeOfDay ?? this.world.scenario ?? '') ||
+        (levelViewConfig(this.world.districts?.composition.timeOfDay ?? this.world.scenario).crowd.waitingIdles ||
           hangarCastMember(this.world, e.id))
       )
         clip = waitingIdle(e.id, e.appearance?.handProp, c.state === 'hide' || c.state === 'flee');
@@ -746,7 +735,7 @@ class CivilianBatch extends Group {
       const authoredCane = this.model === 'npc.mr-okafor.aftermath' && !!this.bakedClip.binds;
       const carried = e.appearance?.handProp ?? (authoredCane ? 'cane' : undefined);
       const allyProp = c.ally?.weapon === 'hmg' ? 'rifle' : c.ally?.weapon;
-      const weaponFirst = this.world.scenario === 'L6' && !!c.ally?.gun ? allyProp : undefined;
+      const weaponFirst = levelViewConfig(this.world.scenario).crowd.alliesShowGuns && !!c.ally?.gun ? allyProp : undefined;
       const handProp =
         (c.story ? c.story.prop : activity?.prop) ??
         weaponFirst ??
@@ -885,8 +874,13 @@ class CivilianBatch extends Group {
         const aiming = c.story?.clip === 'shoot' || (!!firing && firing.until >= this.world.tick);
         const age = firing ? this.world.tick - (firing.until - 24) : Infinity;
         const recoil = hold && age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.025 : 0;
-        // L4 off duty: a soldier who is not engaged carries the rifle muzzle down.
-        const relaxed = !aiming && c.ally?.role === 'soldier' && !c.ally.engaged && !c.ally.targetId && !!this.world.missions?.def.l4;
+        // Off duty: a soldier who is not engaged carries the rifle muzzle down.
+        const relaxed =
+          !aiming &&
+          c.ally?.role === 'soldier' &&
+          !c.ally.engaged &&
+          !c.ally.targetId &&
+          levelViewConfig(this.world.missions?.def.id).crowd.relaxedSoldiers;
         // A carried pistol leaves the arm to the clip; only the drawn prop is turned below (see pistolCarry).
         pistolAtSide = handProp === 'pistol' && !aiming && !target;
         if (!pistolAtSide)
@@ -1060,7 +1054,8 @@ class CivilianBatch extends Group {
       t = tick / 60 + e.id * 0.71,
       near = !this.distant || !!b.roar || (b.state !== 'dead' && !heavy && !strides[clip]);
     const moving = !!strides[clip] && motion.speed > 0.06;
-    const lurchScale = this.world.scenario === 'L10' && e.archetype === 'infected.runner' ? 0.35 : 1;
+    const gait = e.archetype === 'infected.runner' ? levelViewConfig(this.world.scenario).crowd.runnerGait : undefined,
+      lurchScale = gait ? gait.lurchScale : 1;
     const { layers, style } = this.moves.sample(
       e,
       b.state,
@@ -1072,7 +1067,7 @@ class CivilianBatch extends Group {
       moving ? clip : undefined,
       lurchScale,
     );
-    if (this.world.scenario === 'L10' && e.archetype === 'infected.runner' && moving && !heavy) layers.maxBodyLean = (38 * Math.PI) / 180;
+    if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
     // G-17: standing and walking infected never lean past the 42 degree acceptance limit (idle hunch read 45-52 degrees); attacks, crawlers and the dead keep their authored pose.
     if (!heavy && b.state !== 'dead' && b.state !== 'attack' && clip !== 'crawl' && !b.legLost)
       layers.maxBodyLean = Math.min(layers.maxBodyLean ?? Infinity, (40 * Math.PI) / 180);
@@ -1285,11 +1280,12 @@ export class CivilianCrowd extends Group {
     this.props = new RoutineProps(shading, this.epoch);
     this.add(this.props);
     this.shading = shading;
-    if (world.scenario === 'L4') this.matrixAutoUpdate = false;
+    const crowd = levelViewConfig(world.scenario).crowd;
+    if (levelViewConfig(world.scenario).staticNpcMatrices) this.matrixAutoUpdate = false;
     // Campaigns stage the visible cast below; isolated fixtures keep their full cast.
     const models = this.staged
       ? []
-      : world.scenario === 'L7'
+      : crowd.civilianModels === 'resident'
         ? [
             ...new Set(
               [...world.entities.iterate()].flatMap(e => {
@@ -1298,11 +1294,7 @@ export class CivilianCrowd extends Group {
               }),
             ),
           ]
-        : world.scenario === 'L6'
-          ? [...new Set([...l6CastModels, ...l1Pedestrians.models])]
-          : world.scenario === 'L3'
-            ? l3CivilianModels
-            : coreCivilianModels;
+        : (crowd.civilianModels ?? coreCivilianModels);
     for (const model of models) {
       this.known.add(model);
       if (!this.staged) this.farModels.add(model);
@@ -1415,7 +1407,7 @@ export class CivilianCrowd extends Group {
   private discover(): void {
     // Campaign people spawn at Begin. Their close tiers must be ready before
     // the card closes, including L2/L3 officers who first appear at mission start.
-    if (!this.staged && /^L[1-6]$/.test(this.world.scenario ?? '')) for (const model of this.known) this.loadHero(model);
+    if (!this.staged && levelViewConfig(this.world.scenario).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
     // Start the rest only after Begin, while the peaceful route gives the worker
     // queue time to finish before any lab exits or firefighter encounter. This also
     // covers models not represented by an entity until a story beat creates them.
@@ -1426,21 +1418,21 @@ export class CivilianCrowd extends Group {
         this.streamX = player.x;
         this.streamZ = player.z;
       }
-      const models = new Set([...(this.world.scenario === 'L1' ? l1CivilianModels : []), ...this.nearbyModels(64)]);
+      const models = new Set([...levelViewConfig(this.world.scenario).crowd.stagedModels, ...this.nearbyModels(64)]);
       for (const model of models) {
         this.loadModel(model);
         this.loadHero(model);
       }
       return;
     }
+    const crowd = levelViewConfig(this.world.scenario).crowd;
     for (const e of this.world.entities.iterate()) {
       const model = crowdModelOf(e);
       // L5's small, fixed cast includes the hidden survivors, lookout and wanderers.
       // Bake their close models before shader warm-up: meeting one during play must not parse/bake a rig.
       // L7's large escort uses the existing four visible hero slots. Warming
       // every follower's LOD0 also retained rigs that never reached the close band.
-      if (model && ((e.civilian?.survivor && this.world.scenario !== 'L7') || (this.world.scenario === 'L5' && !e.corpse)))
-        this.loadHero(model);
+      if (model && ((e.civilian?.survivor && crowd.heroSurvivors) || (crowd.heroWholeCast && !e.corpse))) this.loadHero(model);
       if (model) this.loadModel(model);
     }
   }
@@ -1508,20 +1500,21 @@ export class CivilianCrowd extends Group {
       // L3 freezes every cast member in the far corpse tier. Stage its complete
       // authored cast before the loading draw so streamed actors cannot first
       // create their frozen corpse material after play begins.
-      if (this.world.scenario === 'L3') for (const model of l3CivilianModels) this.loadTier(model, 'lod2');
-      if (this.world.scenario === 'L8') this.loadModel('npc.national-guard');
+      const crowd = levelViewConfig(this.world.scenario).crowd;
+      for (const model of crowd.corpseTierModels) this.loadTier(model, 'lod2');
+      for (const model of crowd.loadingModels) this.loadModel(model);
       // L7 opens in combat, with the launcher only a few steps away. Its
       // nearby escort/infected tiers (including frozen corpse pages) cannot
       // use the peaceful after-Begin queue: their graph builds overlap the
       // first pickup and rocket. Stage the same nearby set discover() streams.
-      if (this.world.scenario === 'L7')
+      if (crowd.nearbyCastAtLoad)
         for (const model of this.nearbyModels(64)) {
           this.loadModel(model);
           this.loadHero(model);
         }
       await this.ready();
     }
-    if (!this.staged && /^L[1-6]$/.test(this.world.scenario ?? '')) for (const model of this.known) this.loadHero(model);
+    if (!this.staged && levelViewConfig(this.world.scenario).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
     if (!this.staged)
       await Promise.all(
         this.batches.map(async b => {
@@ -1531,15 +1524,14 @@ export class CivilianCrowd extends Group {
       );
     // L4's fixed close cast uses the same loading barrier as L1/L6 preparation
     // in discover(); no first-use LOD0 bake/index/simplification during the war.
-    if (!this.staged && this.world.scenario === 'L4')
-      for (const model of [...l1Pedestrians.models, 'npc.national-guard']) this.loadHero(model);
+    if (!this.staged) for (const model of levelViewConfig(this.world.scenario).crowd.heroModels) this.loadHero(model);
     loadMeasure('view:civilian-crowd', started);
     this.update(1, this.staged ? camera : undefined);
   }
   update(alpha = 1, camera?: import('three').Camera, lodCamera = camera): void {
     // L4 people retain their model through infection. EntityStore revisions
     // cover births, replacement and checkpoint restore; live poses still update.
-    const membershipChanged = this.world.scenario !== 'L4' || this.figureRevision !== this.world.entities.revision;
+    const membershipChanged = !levelViewConfig(this.world.scenario).crowd.fixedCast || this.figureRevision !== this.world.entities.revision;
     for (const [id, position] of this.conversationPositions)
       if (!this.world.entities.get(id) || position.tick > this.world.tick) this.conversationPositions.delete(id);
     const player = this.world.entities.get(1)?.transform;
@@ -1594,7 +1586,7 @@ export class CivilianCrowd extends Group {
     // shooter needs no extra skeleton/footwork solve just to place its flash.
     if (
       this.low &&
-      this.world.scenario === 'L4' &&
+      levelViewConfig(this.world.scenario).crowd.lowCrowdBudget &&
       !this.visibility.visible(entity.transform.x, entity.transform.y + 0.2, entity.transform.z, 1.8)
     )
       return null;

@@ -586,7 +586,7 @@ export class Game {
         this.alarmWarmup = id === 'L4' && !this.alarmWarmed ? { composition, layouts, seed: opts?.seed ?? 1 } : null;
         const alarm = speculative ? undefined : this.warmAlarm();
         const l8 = id === 'L7' && !opts?.source ? this.prefetchL8() : undefined;
-        if (id === 'L7' && !speculative) this.audio.prefetchL7();
+        if (!speculative) this.audio.prefetchLevelBanks();
         if (id === 'L8') await transitionPaint();
         await this.view.load();
         await alarm;

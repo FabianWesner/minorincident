@@ -392,6 +392,8 @@ for (const [i, id] of [...new Set(ambienceTiers.flatMap(t => [...t.oneShots]))].
     { gain: id === 'dog' ? 0.2 : 0.35, caption: id === 'alarm' ? 'Car alarm' : id === 'scream' ? 'Distant scream' : undefined },
   );
 export const musicLevels = { L1: 120, L2: 120, L3: 128, L4: 96, L5: 120, L6: 120 } as const;
+/** The score key of worlds without their own score: they play the first level's banks and recordings. */
+export const defaultScoreLevel = 'L1';
 /** Levels whose layered stems (`music-<level>` bank) exist. L7-L9 play only their streamed score (no stems exist for them). */
 export const stemLevels: ReadonlySet<string> = new Set(Object.keys(musicLevels));
 /** Stem bank a level plays. L10 uses its streamed dark score and synthesized heartbeat. */

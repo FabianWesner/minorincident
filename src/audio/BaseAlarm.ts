@@ -1,11 +1,11 @@
-import { l4 } from '../levels/L4/data';
 import type { AudioCue } from '../data/audioCues';
+import type { BaseAlarmTuning } from '../sim/missions/levelPresentation';
 import type { GameEvent } from '../sim/world/types';
 import type { AudioGraph, GraphVoice } from './AudioGraph';
 import { klaxon } from './synthesis';
 
 /**
- * The L4 military base alarm (PO 2026-10-12): starts on the first turn ("contact"), loops over the battle for `holdS` seconds, then fades
+ * A military base alarm (PO 2026-10-12, tuning from the level's `audio.baseAlarm`): starts on the first turn ("contact"), loops over the battle for `holdS` seconds, then fades
  * out under the fight music. Three positional loudspeaker voices plus one quiet non-positional bed, all through the normal graph (bus mix,
  * voice limiter, occlusion). A synthesised cue: it has no sprite entry, its buffer is built once from `klaxon`.
  */
@@ -14,13 +14,17 @@ export class BaseAlarm {
   private voices: { voice: GraphVoice; base: number }[] = [];
   private startedAt = -1;
   private buffer: AudioBuffer | null = null;
-  private readonly cue: AudioCue;
+  private cue: AudioCue | null = null;
+  /** The tuning of the running alarm. */
+  private tuning: BaseAlarmTuning | null = null;
   constructor(
     private readonly graph: AudioGraph,
     private readonly caption: (text: string) => void = () => {},
-  ) {
-    const a = l4.alarm;
-    this.cue = {
+    /** The loaded level's alarm tuning; undefined = the level has no base alarm. */
+    private readonly tuningOf: () => BaseAlarmTuning | undefined = () => undefined,
+  ) {}
+  private cueFor(a: BaseAlarmTuning): AudioCue {
+    return (this.cue ??= {
       id: 'l4.klaxon',
       category: 'synth',
       offset: 0,
@@ -35,7 +39,7 @@ export class BaseAlarm {
       frequency: a.lowHz,
       shape: 'tone',
       initial: false,
-    };
+    });
   }
   get active(): boolean {
     return this.voices.length > 0;
@@ -48,8 +52,11 @@ export class BaseAlarm {
   }
   start(time: number): void {
     this.stop();
-    const a = l4.alarm,
-      ctx = this.graph.context;
+    const a = this.tuningOf();
+    if (!a) return;
+    const ctx = this.graph.context,
+      cue = this.cueFor(a);
+    this.tuning = a;
     this.buffer ??= (() => {
       const data = klaxon(ctx.sampleRate, a.periodS, a.lowHz, a.highHz),
         buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
@@ -59,7 +66,7 @@ export class BaseAlarm {
     this.startedAt = time;
     for (const [i, [x, z]] of a.speakers.entries()) {
       // A slightly different rate per speaker, so the loudspeakers beat against each other like real ones.
-      const voice = this.graph.play(this.cue, this.buffer, {
+      const voice = this.graph.play(cue, this.buffer, {
         position: { x, y: 6, z },
         gain: a.speakerGain,
         rate: 1 + i * 0.004,
@@ -68,21 +75,21 @@ export class BaseAlarm {
       });
       if (voice) {
         this.voices.push({ voice, base: voice.baseGain });
-        this.log.push({ cue: this.cue.id, time, positional: true });
+        this.log.push({ cue: cue.id, time, positional: true });
       }
     }
-    const bed = this.graph.play(this.cue, this.buffer, { gain: a.bedGain, loop: true, lowpass: 1500, time });
+    const bed = this.graph.play(cue, this.buffer, { gain: a.bedGain, loop: true, lowpass: 1500, time });
     if (bed) {
       this.voices.push({ voice: bed, base: bed.baseGain });
-      this.log.push({ cue: this.cue.id, time, positional: false });
+      this.log.push({ cue: cue.id, time, positional: false });
     }
-    if (this.voices.length) this.caption(this.cue.caption!);
+    if (this.voices.length) this.caption(cue.caption!);
   }
   /** Level 1 until `holdS`, then a linear fade to silence over `fadeS`, then the voices are released. */
   level(time: number): number {
-    if (this.startedAt < 0) return 0;
-    const a = l4.alarm,
-      t = time - this.startedAt;
+    const a = this.tuning;
+    if (this.startedAt < 0 || !a) return 0;
+    const t = time - this.startedAt;
     return t < a.holdS ? 1 : Math.max(0, 1 - (t - a.holdS) / a.fadeS);
   }
   update(time: number): void {

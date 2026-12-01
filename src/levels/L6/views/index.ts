@@ -1,0 +1,123 @@
+/**
+ * Level 6 views: the shelter's entry hatches (warned hatches rattle and swing open, a closed hatch shows its drop bar
+ * and jolts on every bash, a broken one hangs open) and the yellow guides at the service gates (the line across the
+ * tunnel and a ring under each crate that can brace it). Render only: they follow `state.l6`.
+ */
+import { BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, SphereGeometry } from 'three/webgpu';
+import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
+import type { Materials } from '../../../render/Materials';
+import type { SimWorld } from '../../../sim/world/SimWorld';
+import { l6, l6Doors, l6Entries } from '../data';
+
+class LevelSixHatches extends Group {
+  private readonly box = new BoxGeometry(1, 1, 1);
+  private readonly led = new SphereGeometry(0.06, 8, 6);
+  private readonly white = new MeshBasicNodeMaterial({ color: '#ffffff', depthTest: false, depthWrite: false, transparent: true });
+  private readonly teal = new MeshBasicNodeMaterial({ color: '#58ffe0', depthTest: false, depthWrite: false, transparent: true });
+  private readonly hatches: { door: number; leaf: Group; bar: Mesh }[] = [];
+  private readonly crateGuides: { id: string; ring: Mesh }[] = [];
+  private readonly gateGuides: { x: number; line: Mesh }[] = [];
+  constructor(
+    private readonly world: SimWorld,
+    materials: Materials,
+  ) {
+    super();
+    this.name = 'l6-hatches';
+    for (const entry of l6Entries) {
+      const source = l6Doors[entry.door],
+        hatch = new Group(),
+        leaf = new Group();
+      hatch.name = `l6-entry-${entry.door}`;
+      hatch.position.set(source.x, 0.6, source.z < 15 ? 11.65 : 18.35);
+      const backing = new Mesh(this.box, materials.get('uiDark'));
+      backing.scale.set(1.5, 1.9, 0.08);
+      backing.position.y = 0.95;
+      hatch.add(backing);
+      for (const x of [-0.7, 0.7]) {
+        const frame = new Mesh(this.box, materials.get('policeBlue'));
+        frame.scale.set(0.12, 2, 0.12);
+        frame.position.set(x, 1, 0);
+        hatch.add(frame);
+      }
+      for (let i = 0; i < 5; i++) {
+        const slat = new Mesh(this.box, materials.get('policeBlue'));
+        slat.scale.set(1.3, 0.12, 0.14);
+        slat.position.set(0, 0.25 + i * 0.35, 0);
+        leaf.add(slat);
+      }
+      const signal = new Mesh(this.led, entry.door % 2 ? this.teal : this.white);
+      signal.position.set(0.6, 2.1, 0);
+      hatch.add(signal, leaf);
+      // A yellow drop bar across the closed hatch reads as "locked" in the dark (albedo-lit by the emergency fill).
+      const bar = new Mesh(this.box, materials.get('schoolBusYellow'));
+      bar.scale.set(1.7, 0.16, 0.1);
+      bar.position.set(0, 1.05, source.z < 15 ? 0.12 : -0.12);
+      bar.visible = false;
+      hatch.add(bar);
+      this.hatches.push({ door: entry.door, leaf, bar });
+      this.add(hatch);
+    }
+    for (const prop of world.props?.items ?? [])
+      if (prop.assetId === 'prop.crates' && l6.gates.some(x => Math.abs(prop.pose.p[0] - x) < 5)) {
+        const ring = new Mesh(this.box, materials.get('schoolBusYellow'));
+        ring.scale.set(1.1, 0.012, 0.14);
+        ring.visible = false;
+        this.crateGuides.push({ id: prop.id, ring });
+        this.add(ring);
+      }
+    for (const x of l6.gates) {
+      const line = new Mesh(this.box, materials.get('schoolBusYellow'));
+      line.scale.set(0.12, 0.012, 2.2);
+      line.position.set(x, 0.64, 15);
+      line.visible = false;
+      this.gateGuides.push({ x, line });
+      this.add(line);
+    }
+  }
+  update(): void {
+    const player = this.world.entities.get(1),
+      state = this.world.missions?.state.l6,
+      tick = this.world.tick;
+    for (const guide of this.crateGuides) {
+      const prop = this.world.props?.items.find(p => p.id === guide.id);
+      const gate = prop && state?.gates.find(g => Math.abs(g.x - prop.home.p[0]) < 5);
+      const distance = prop && player ? Math.hypot(player.transform.x - prop.pose.p[0], player.transform.z - prop.pose.p[2]) : Infinity;
+      guide.ring.visible = !!prop && !!gate && !prop.braced && distance < 9;
+      if (prop && guide.ring.visible) guide.ring.position.set(prop.home.p[0], 0.615, prop.home.p[2]);
+    }
+    for (const guide of this.gateGuides)
+      guide.line.visible = !!player && Math.abs(player.transform.x - guide.x) < 9 && !!state?.gates.find(g => g.x === guide.x);
+    for (const hatch of this.hatches) {
+      const entry = state?.entries?.find(e => e.door === hatch.door);
+      const age = entry?.warnedAt ? tick - entry.warnedAt : -1,
+        hit = entry?.hitAt ? tick - entry.hitAt : 99;
+      hatch.bar.visible = !!entry?.closedAt && !entry.brokenAt;
+      hatch.leaf.rotation.x = entry?.brokenAt
+        ? -1.35
+        : entry?.closedAt
+          ? hit < 14
+            ? Math.sin(hit * 1.3) * 0.09 * (1 - hit / 14)
+            : 0
+          : age < 0
+            ? 0
+            : age < 120
+              ? Math.sin(age * 0.65) * 0.045
+              : -1.2;
+    }
+  }
+  dispose(): void {
+    this.box.dispose();
+    this.led.dispose();
+    this.white.dispose();
+    this.teal.dispose();
+  }
+}
+
+export const levelSixViews: LevelViews = {
+  create: (host: LevelViewHost, stage) => {
+    if (stage !== 'actors' || host.world.scenario !== 'L6' || !host.materials) return [];
+    const hatches = new LevelSixHatches(host.world, host.materials);
+    const view: LevelView = { object: hatches, update: () => hatches.update(), dispose: () => hatches.dispose() };
+    return [view];
+  },
+};

@@ -40,7 +40,7 @@ export class MusicDirector {
     readonly level: string,
     readonly epoch = 0,
   ) {
-    this.bar = 240 / (musicLevels[(level === 'L10' ? 'L6' : level) as keyof typeof musicLevels] ?? 120);
+    this.bar = 240 / (musicLevels[level as keyof typeof musicLevels] ?? 120);
   }
   update(time: number, input: MusicIntensity): void {
     if (input.danger !== undefined || input.minimum !== undefined) {
