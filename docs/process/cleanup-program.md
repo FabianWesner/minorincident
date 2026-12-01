@@ -60,6 +60,12 @@ forbidden in shared folders; `max-lines-per-function`; Prettier formatting.
 - L7-05 reach (bounded path 83 %): `step/corridor` minimum bounded-path reachable share 83.3 % < 90 % (passive policy). Surfaced on 2026-12-01 when the threat view adopted the bounded-path measurement (orchestrator decision); not a refactor regression.
 - Mac vs Linux sim divergence (L4 low / L5 high / L8 high complete bot) → wave 3 platform-identical math.
 
+## Wave 3 L (steering core): routing scratch aliasing (found by lane U, recorded by lane T2)
+`src/sim/ai/infected/routing.ts` exports the scratch points `waypoint` and `ringPoint`; the brains also pass them as the
+goal (`seek(…, waypoint)` for archetype pack slots, `steerHuman(…, ringPoint)` for human ring slots), and routing
+overwrites the same object mid-call while it steers, so the goal can change under the call. Fixing it (a copy of the goal
+or per-call scratch) changes behaviour: do it in the steering-core lane at the wave-3 re-baseline, not in a neutral lane.
+
 ## Wave-3 re-baseline: per-level bug-fix flags to make unconditional (review M4, lane T)
 These `LevelRules` switches only gate fixes that would be right everywhere; at the wave-3 re-baseline make each
 unconditional and delete the switch: `followers.corpseDetour`, `followers.corpsePathSearch`, `followers.sweptEscapeStep`,
@@ -73,13 +79,21 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
 - Moved out of src/levels: districts + compositions + fairhavenCellar -> src/content; loader, continuity, lawnFire,
   barrierJoints, groundCoverRoads, placementClearance, layouts -> src/sim/district; missions.ts ->
   src/sim/missions/campaignMission.ts. Lint selector: shared folders may not import anything under src/levels.
-- Open (counted by the ratchet, 3): `src/sim/world/DistrictWorld.ts` imports `src/levels/decor.ts` (per-district decor of
-  L6/L7/L10: becomes a `layout.decor` hook or district art); `src/sim/world/SimWorld.ts` imports
-  `src/levels/barricadeSlots.ts` (per-level rails + the L4 line: becomes a `layout` hook); `src/sim/district/continuity.ts`
-  imports L2 data (`clearOfL2Script`: belongs to the L2 package / progression lane V).
-- Open (M4, not done): `weather.nightExitFog` ('night-exit' anchor), `props.clearsGarageExit` ('garage-door'),
-  `mega.arenaLeashM` ('cure-console') still name anchors in shared code -> anchor names into the rule data;
-  `combat.megaArmour/megaAlwaysStaggers/megaStaggerFloorTicks/mountedGunShield` and `mega.finalePursuit` -> a Mega profile on
-  the Mega data; `world.npcTableLevel` -> the package passes its civilian table. `src/content/districts/staticCollision.ts`
-  imports L3/L5 level modules (content -> level dependency). `LevelCarryIn.aftermath` is still typed `L1Aftermath`
-  (now from src/sim/district/continuity, no package cycle).
+- Lane T2 closed the M4/M5 leftovers (see "Lane T2 outcome").
+
+## Lane T2 outcome (level-separation review leftovers, 2026-12-01)
+- M4: rules carry no level identity: `weather.fogZones`, `props.clearExitAnchor`, `mega.arena` / `mega.reducedGap` hold
+  anchor and state names as level data; `mega.profile` (`MegaProfile`/`megaProfiles` in src/data/megaAlpha.ts) replaces
+  the Mega combat flags and `finalePursuit`; the mounted gun shield is a `GunPlacement` property; `world.npcTable`
+  (`NpcTable` row) replaces `npcTableLevel`. M3: one `followers.speedClamp`; `routeFollowers: 'companion-and-squad'`
+  replaces `squad.routesSquad`; one binding note for `refugeDoors`.
+- M5: decor, barricade slots and the town aftermath live in the packages (`layout.decor/barricades/displacedBlocked`,
+  L2/continuity.ts); `TownAftermath` is the shared record; highway ramp / metro ingress kit geometry moved to
+  src/content/districts. no-restricted-syntax 3 -> 0.
+- Progression: rack size, unlocks, presets, keepsUnarmed, resumable/liveSave, crossing hand-over validation and the
+  transport record go through `LevelCampaign`; the survivor roster keeps identity only (hiding places in L5/data.ts).
+- New lint rule `level/no-level-id-literal` (shared folders, own ratchet): 105 -> 28. Open (28): AudioEventMapper (11)
+  and AudioService (10) level cue/event branches (need an audio presentation hook), CivilianCrowd subtitle ids (2),
+  PracticalEffects searchlight id (2), DistrictView barn id (1), Lighting.cureRoadDust preset (1), DistrictBuild
+  `l1-` placement prefix (1). Not in the rule yet: src/data (dialogue 162, audioCues ~85, timeOfDay preset keys,
+  placedLights, checkpointNames) - data tables keyed by level still to move into the packages.

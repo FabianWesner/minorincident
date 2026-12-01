@@ -1107,7 +1107,7 @@ async function apcBoarders(): Promise<void> {
     const boarder = world.entities.get(boarderId)!;
     boarder.attachedTo = id;
     car.entity.vehicle!.attached.push(boarderId);
-    world.vehicles!.destroyScripted(id, { x: 527.5, y: 0.72, z: 2.6, yaw: 0 }, true);
+    world.vehicles!.destroyScripted(id, { x: 527.5, y: 0.72, z: 2.6, yaw: 0 }, 'l9.bridge-collapse');
     expect(boarder.corpse, 'crash preserves the boarder as a corpse').toBe(true);
     expect(boarder.hidden, 'crash does not hide the corpse').toBe(false);
     expect(world.entities.get(boarderId), 'crash retains the same entity').toBe(boarder);

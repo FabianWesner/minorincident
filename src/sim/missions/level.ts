@@ -9,12 +9,13 @@ import type { EntitySnapshot } from '../world/types';
 import type { Anchor, FailReason, MissionCheckpoint, MissionDef, MissionResult, ObjectiveDef, Trigger } from './types';
 import type { DistrictId, DistrictLayout, Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
-import type { L1Aftermath } from '../district/continuity';
+import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
 import type { LevelPresentation } from './levelPresentation';
 import type { LevelWorldFlags } from './worldFlags';
 import type { NavGrid } from '../ai/NavGrid';
+import type { BarricadeSlot } from '../interact/Barricades';
 import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/types';
 
 type Vec2 = { x: number; z: number };
@@ -39,7 +40,7 @@ export interface SnapshotSeam {
 
 /** Inputs a level may need while the world assembles (the extra loadComposition arguments). */
 export interface LevelCarryIn {
-  aftermath: L1Aftermath | null;
+  aftermath: TownAftermath | null;
   carriedSurvivors?: readonly EntitySnapshot[];
   carriedCompanion?: EntitySnapshot;
 }
@@ -49,7 +50,7 @@ export interface LevelPackage {
   readonly id: LevelId;
   /** Per-level values that shared systems read through `world.rules` (the loaded level's, else the defaults). */
   readonly rules: LevelRules;
-  /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (L10 resolves D-CURE itself). */
+  /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (resolves D-CURE itself). */
   mission(resolve: (district: DistrictId, anchor: string) => Anchor, districts: DistrictWorld | null): MissionDef;
   /** World services that live without or before the Mission. Runs at its fixed point in loadComposition, puts its services into
    *  `world.levelServices` before constructing them (they find each other there) and registers its own sim.tick listeners in
@@ -166,6 +167,13 @@ export interface LevelLayoutHooks {
   fireBreak?(a: Vec2, b: Vec2): boolean;
   /** A pickup may not be placed here (scripted convoy stops and lanes). */
   pickupBlocked?(at: Vec2, radius: number): boolean;
+  /** Render-only decor this level authors for a district (`src/sim/district/decor.ts`); undefined = not this level's district.
+   *  Asked of every package, so sandbox compositions of the district get it too. */
+  decor?(districtId: DistrictId, placements: readonly Placement[]): Placement[] | undefined;
+  /** Barricade slots of the assembled districts (building rails, defence lines). */
+  barricades?(world: DistrictWorld): BarricadeSlot[];
+  /** A carried-in displaced prop may not stay here (a level set piece); it is left out. */
+  displacedBlocked?(at: Vec2): boolean;
 }
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
@@ -180,6 +188,8 @@ export interface LevelInfectedHooks {
   retreatLunge?(world: SimWorld, tier: 'high' | 'low'): boolean;
   /** A scripted beat in which nobody starts a new swing at the courier. */
   swingsHeld?(world: SimWorld): boolean;
+  /** The pursuer is the actor of a level-staged stunt this tick (its special-move presentation; the pursuit keeps its route). */
+  stagedStunt?(world: SimWorld, e: EntitySnapshot): boolean;
   /** A level-staged special attack: hits and stuns never cancel it, and a hit never interrupts its windup. */
   authoredSpecial?(world: SimWorld, attack: { attackId: number; move: string }): boolean;
   /** A following squad member: the infected also land melee hits on him, and a bite costs his shown health first. */
@@ -290,11 +300,26 @@ export type ActorPoint =
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
-  /** loadComposition arguments from the campaign save (L2 aftermath, L7/L8 carried survivors, L8 companion). */
+  /** Racks per side at this level's start. */
+  readonly rackSize: number;
+  /** Actions the first completion of this level unlocks for good (part of the shared reward flow). */
+  readonly unlocks?: readonly string[];
+  /** A deliberately unarmed save (fists and kick only) stays unarmed at this level's start instead of taking its arsenal. */
+  readonly keepsUnarmed?: boolean;
+  /** The structurally valid campaign at this level's normal boundary (QA presets, debug level-list starts); `previous`
+   *  keeps the actually arriving group. Without it a start uses a new campaign. */
+  preset?(previous?: CampaignSave | null): CampaignSave;
+  /** The save holds a mid-level resume point of this level (the menu offers to resume it). */
+  resumable?(save: CampaignSave): boolean;
+  /** While the live campaign plays this level and the game saves: refresh the level's resume record. */
+  liveSave?(save: CampaignSave, world: SimWorld, live: { readonly atCheckpoint: boolean; cameraZoom(): number }): void;
+  /** Whole-save validation this level owns beyond its own record (a committed hand-over); false rejects the save. */
+  validSave?(save: CampaignSave): boolean;
+  /** loadComposition arguments from the campaign save (aftermath, carried survivors, companion). */
   carryIn?(campaign: CampaignSave | null | undefined): LevelCarryIn;
-  /** Called after the campaign is applied and before the mission graph loads (L7 prepares its encounters; begin() prepares again). */
+  /** Called after the campaign is applied and before the mission graph loads (prepares its encounters; begin() prepares again). */
   onLoaded?(world: SimWorld): void;
-  /** Starts with an empty rack (L1). */
+  /** Starts with an empty rack. */
   readonly startsUnarmed?: boolean;
   /** Entity ids the level keeps free while it spawns its own cast (a carried transport restored later). */
   reservedIds?(campaign: CampaignSave | undefined): number[] | undefined;

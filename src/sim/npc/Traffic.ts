@@ -2,7 +2,7 @@ import { actorRadius } from '../world/SolidRegistry';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';
-/** Kinematic ambient lanes and L5 convoy. Collision prediction uses braking distance, without Rapier cars. */
+/** Kinematic ambient lanes and convoy. Collision prediction uses braking distance, without Rapier cars. */
 export class Traffic {
   private readonly target = { x: 0, z: 0 };
   private readonly cars: EntitySnapshot[] = [];
@@ -135,8 +135,8 @@ export class Traffic {
         e.transform.x += this.target.x * move;
         e.transform.z += this.target.z * move;
         e.transform.yaw = -Math.atan2(dz, dx);
-        // L3+ player cars may hit ambient cars; reaction is cosmetic kinematic knockback/HP.
-        if (this.world.npcs!.civilians.level >= 3)
+        // Where the table allows it, player cars may hit ambient cars; reaction is cosmetic kinematic knockback/HP.
+        if (this.world.npcs!.civilians.table.carsHitTraffic)
           for (const car of this.world.vehicles?.cars.values() ?? [])
             if (
               Math.hypot(car.entity.transform.x - e.transform.x, car.entity.transform.z - e.transform.z) < 3 &&

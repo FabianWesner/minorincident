@@ -127,7 +127,7 @@ export class PracticalEffects extends Group {
   update(power: LightPower | null, practical: number, focus: { x: number; z: number }, low: boolean, insects = false, seconds = 0): void {
     let beams = 0,
       reflections = 0;
-    // The L10 complex beacon sweeps over the approach instead of pointing like a parked work lamp.
+    // The complex beacon sweeps over the approach instead of pointing like a parked work lamp.
     for (const light of this.lights) {
       const base = this.sweepingBeams.get(light.id);
       if (!base) continue;

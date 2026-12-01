@@ -2,6 +2,7 @@
  * Level 6 "Subway" package: mission graph, campaign policy and the Mission adapter around the L6 controller
  * (LevelSixSubway).
  */
+import { level6Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level6Rules } from './rules';
@@ -52,5 +53,11 @@ export const levelSix: LevelPackage = {
   hooks: level6Hooks,
   mission: resolve => levelSixMission(resolve),
   createController: (mission: Mission) => (mission.def.l6 ? new L6Controller(new LevelSixSubway(mission), mission) : null),
-  campaign: { directHandover: true },
+  campaign: {
+    rackSize: 3,
+    /** A deliberately unarmed save (the fists-only challenge) stays unarmed at the level boundary. */
+    keepsUnarmed: true,
+    preset: level6Preset,
+    directHandover: true,
+  },
 };

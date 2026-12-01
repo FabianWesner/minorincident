@@ -21,7 +21,7 @@ import { AttributeType } from 'three/src/renderers/common/Constants.js';
  * and compiles shadow and soft-particle programs in their actual HDR/MSAA context. */
 /** Compile lanes (WebGL): three's compileAsync awaits each object's program in turn, so one call
  * serializes every link. Concurrent calls over disjoint leaf sets let ANGLE's
- * KHR_parallel_shader_compile work on several programs (L1: 7.4 s -> 2.3 s under load). */
+ * KHR_parallel_shader_compile work on several programs (7.4 s -> 2.3 s under load). */
 export const compileLanes = 6;
 export const warmUpSize = 128;
 export const textureUploadBudget = 4 * 1024 * 1024;
@@ -381,7 +381,7 @@ export async function preRender(
     const compilationStart = performance.now(),
       foregroundCompile = renderer.foregroundCompile;
     try {
-      // The L7 -> L8 card still owns the frame budget. Use Three's yielding
+      // The card still owns the frame budget. Use Three's yielding
       // node builds serially instead of stacking six complete graphs in a task.
       renderer.foregroundCompile = !background && !cooperative;
       if (renderer.selectedBackend === 'webgl' || !background) await compile(partitions);
@@ -407,7 +407,7 @@ export async function preRender(
                 (!soloLayouts.has(layoutKey(object)) && !!soloLayouts.add(layoutKey(object)))),
           )
         : [];
-    // L3 WebGPU draws at most 64 leaves per frame behind the card, so cold atlases
+    // WebGPU draws at most 64 leaves per frame behind the card, so cold atlases
     // do not accumulate in a single draw. WebGL retains its measured batching.
     const chunk = cooperative
         ? 16

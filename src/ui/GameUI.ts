@@ -5,7 +5,7 @@ import { levelIds } from '../sim/missions/level';
 import { levelPackage } from '../sim/missions/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json';
 import type { Game } from '../Game';
-import { debugCampaign, newCampaign, type CampaignSave, type Difficulty, type Level } from '../sim/progression/Campaign';
+import { debugCampaign, newCampaign, resumableLevel, type CampaignSave, type Difficulty, type Level } from '../sim/progression/Campaign';
 import { campaignLoadout } from '../sim/progression/apply';
 import { defaultBindings, type Action } from '../data/bindings';
 import { Hud } from './Hud';
@@ -28,8 +28,7 @@ const levelTitles = [
   'The Crossing',
   'The Cure',
 ];
-const resumeLevel = (save: CampaignSave | null): number | null =>
-  save?.cureResume ? 10 : save?.l9Crash && !save.crossingHandover ? 9 : null;
+const resumeLevel = (save: CampaignSave | null): number | null => (save ? resumableLevel(save) : null);
 
 type Screen = 'title' | 'character' | 'levels' | 'pause' | 'settings' | 'credits' | 'upgrades' | 'rack' | 'loading' | null;
 export class GameUI {

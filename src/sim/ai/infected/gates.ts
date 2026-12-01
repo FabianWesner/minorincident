@@ -27,7 +27,7 @@ export type GatesContext = Pick<InfectedSystem, 'alphaSupport' | 'director' | 'h
   SpecialLifecycleContext &
   SpecialsContext;
 
-/** Phase 1: civilian holds, death, rising, attachment and the L10 cure release leave no brain tick. */
+/** Phase 1: civilian holds, death, rising, attachment and the cure release leave no brain tick. */
 export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
   if (sys.world.npcs?.civilians.holds(e.id)) {
     e.combat!.attacking = false;
@@ -59,9 +59,9 @@ export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedStat
 }
 /** Phase 2: the Mega Alpha's proximity notice and global pursuit, then barricade vaults for everyone. */
 export function pursuitOrVault(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
-  // The temporary L10 overpass stunt uses the Mega's special-move presentation,
+  // A level-staged stunt uses the Mega's special-move presentation,
   // but MegaPursuit must continue owning the real actor's route and identity.
-  if (b.pursuit && sys.world.missions?.state.actors['l10-overpass-stunt'] === e.id) {
+  if (b.pursuit && sys.world.hooks.infected?.stagedStunt?.(sys.world, e)) {
     updateSpecial(sys, e);
     e.combat!.attacking = false;
     return true;

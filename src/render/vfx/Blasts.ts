@@ -63,7 +63,7 @@ import { EntityCache } from '../EntityCache';
 type Blast = Extract<GameEvent, { type: 'explosion' }>;
 interface Column {
   visible?: boolean;
-  /** Moving source (L9 floor APC): extra puffs per metre driven, short-lived low trail puffs. */ trail?: number;
+  /** Moving source (floor APC): extra puffs per metre driven, short-lived low trail puffs. */ trail?: number;
   /** Blast plume: buoyant, front-loaded, dense dark column. */ plume?: boolean;
   street?: boolean;
   lawn?: boolean;
@@ -80,7 +80,7 @@ interface Column {
   shade: number;
   cloud: number;
   light?: { remove(): void } | null;
-  /** Render-only accent fire (L9 night accents): no entity behind it. */ ambient?: AccentFire;
+  /** Render-only accent fire (night accents): no entity behind it. */ ambient?: AccentFire;
 }
 interface Glow {
   ground?: number;
@@ -182,7 +182,7 @@ export class Blasts extends Group {
   private readonly columnShadows: InstancedMesh;
   readonly scorch = new FxPool(64, 'ground');
   private readonly rng: Rng;
-  /** Cure mist draws from its own stream: the shared one is consumed by every visible fire column, so adding ambient fires changed the mist (L10 title scene peak 12 -> 7 puffs). */
+  /** Cure mist draws from its own stream: the shared one is consumed by every visible fire column, so adding ambient fires changed the mist (title scene peak 12 -> 7 puffs). */
   private readonly mistRng: Rng;
   private fbCursor = 0;
   private puffCursor = 0;
@@ -210,7 +210,7 @@ export class Blasts extends Group {
   private flashAt = -1;
   /** Closeness of the blast being spawned to the courier (0 beyond 5.5 m, 1 within 1.5 m); dims its lobes (fbStyle.w). */
   private closeness = 0;
-  /** vqa-fix-3 P1: a rocket bursting at the courier's feet must not white her out (L10 console charge, L7 point-blank). */
+  /** A rocket bursting at the courier's feet must not white her out (console charge, point-blank). */
   static pointBlank(focus: { x: number; z: number } | undefined | null, x: number, z: number): number {
     return focus ? Math.max(0, Math.min(1, 1 - (Math.hypot(focus.x - x, focus.z - z) - 1.5) / 4)) : 0;
   }
@@ -1182,7 +1182,7 @@ export class Blasts extends Group {
       c.x = e.transform.x - Math.cos(yaw) * 2 + Math.sin(yaw) * 1.65;
       c.z = e.transform.z + Math.sin(yaw) * 2 + Math.cos(yaw) * 1.65;
       c.ground = e.transform.y + 0.1;
-      // A driving hull spaced its puffs 2 m apart (scattered round dots, QA L9-Q1): emit per metre so the trail stays continuous.
+      // A driving hull spaced its puffs 2 m apart (scattered round dots): emit per metre so the trail stays continuous.
       const rate = c.rate;
       c.rate += Math.abs(e.vehicle?.speed ?? 0) * (c.trail ?? 0);
       this.emit(c, seconds);
@@ -1594,7 +1594,7 @@ export class Blasts extends Group {
       }
       if (!low || Math.floor(now * 4) % 2 === 0) this.embers(now, c, 2, low);
     }
-    // L9 night accents: authored render-only fires (farm brush fires, burning wrecks, the city edge) share the flame/smoke/ember path.
+    // Night accents: authored render-only fires (farm brush fires, burning wrecks, the city edge) share the flame/smoke/ember path.
     const accents = nightAccents(this.world.districts).fires;
     for (let i = 0; i < accents.length; i++) {
       const f = accents[i],

@@ -57,8 +57,8 @@ export class Companion {
     this.world.solids.admit(e, 'companion.spawn');
     return e.id;
   }
-  /** L1 v2 (D-GROVE): the corgi cannot be hurt, has no courage bar, and warns instead of fighting (spec 5.8). */
-  /** Tests and scenarios without a D-GROVE district can force the L1 v2 behaviour. */
+  /** (D-GROVE): the corgi cannot be hurt, has no courage bar, and warns instead of fighting (spec 5.8). */
+  /** Tests and scenarios without a D-GROVE district can force the behaviour. */
   forceSafe: boolean | null = null;
   get safe(): boolean {
     return this.forceSafe ?? this.world.districts?.districts.some(d => d.id === 'D-GROVE' || d.id === 'D-CORRIDOR') === true;
@@ -206,14 +206,14 @@ export class Companion {
         !pickup.collected &&
         !((pickup.kind === 'medkit' || pickup.kind === 'soda') && player.health.current >= player.health.max)
       );
-    // Q-300 (PO 10-31 "Like unlimited weapons"): the L5 street firearms belong to the survivors and stay where they lie;
+    // Q-300 (PO 10-31 "Like unlimited weapons"): the street firearms belong to the survivors and stay where they lie;
     // fetching them dropped each one under the courier's feet, where she can't take it and the next follower grabbed it.
     return pickup.armed && !pickup.interactTicks && !pickup.retain && !pickup.survivorOnly;
   }
   /** Loot has no collision body. Choose a clear resting spot instead of holding a warning pose inside a medkit or the courier. */
   private clearRestingSpot(e: EntitySnapshot, player: EntitySnapshot): boolean {
     const w = this.world;
-    // The arrival formations in L7/L8 need this clearance; other levels retain their established idle following.
+    // The arrival formations need this clearance; other levels retain their established idle following.
     if (!w.rules.companion.clearRestingSpot) return false;
     const p = player.transform,
       radius = actorRadius(e);
@@ -417,7 +417,7 @@ export class Companion {
         const threshold = this.world.hooks.companion?.goal?.(this.world, 'threshold', player, e) ?? null;
         const velocity = player.survivor?.velocity,
           playerSpeed = Math.hypot(velocity?.x ?? 0, velocity?.z ?? 0);
-        // Park beside an L5 escort, including at stops. Following the courier's
+        // Park beside an escort, including at stops. Following the courier's
         // centre leaves the dog in the survivors' lane at the next start.
         const escort =
           rules.contactYield &&
@@ -464,7 +464,7 @@ export class Companion {
         // While the player rides, the corgi's speed cap rises to 7.5 m/s (a short 15 % catch-up when it falls > 4 m behind) and it runs alongside (spec 5.10).
         else if (c.following) {
           // Lead by the response time: waiting for the courier to be far away before accelerating loses her at a run.
-          // Brief l3-polish (the corgi ran inside the horde pack on the L3 ramp): with infected at its heels it runs at the courier's
+          // With infected at its heels it runs at the courier's
           // side, a little ahead, instead of trailing into the pursuers behind her.
           // A pet in front must walk on, rather than stop within its usual follow band
           // and seal the departing courier's physical route.
@@ -504,7 +504,7 @@ export class Companion {
           }
           const followPace =
             phase && distance < phase.paceWithinM ? phase.paceMs : Math.max(rules.minPaceMs, playerSpeed + Math.max(0, distance - 2) * 3);
-          // A separated L8 dog can need a long detour around the zoo's fixed
+          // A separated dog can need a long detour around the zoo's fixed
           // fences; the ordinary short search otherwise leaves it stationary.
           const budget = rules.farRouteBudget !== null && distance > 6 ? rules.farRouteBudget : 1600;
           // On the breached zoo escort the dog trots the courier's trail at her shoulder in short bursts: it
@@ -617,7 +617,7 @@ export class Companion {
         if (!ai.nav.clear(at.x, at.z, radius) || !ai.director.offscreen(at, at.y - 0.3)) continue;
         const path: number[] = [],
           from = ai.nav.nearestCell(at.x, at.z, radius);
-        // In L10 the visible railings are also hard scene boundaries. Catch-up may walk a route around one,
+        // the visible railings are also hard scene boundaries. Catch-up may walk a route around one,
         // but an unseen relocation must not place the corgi on the other side of the barrier.
         if (
           w.rules.companion.rejoinNeedsSight

@@ -5,6 +5,9 @@
  */
 import type { LevelPackage, LevelSimHooks } from './level';
 import type { CoverWall } from '../combat/HitQuery';
+import { megaProfiles, type MegaProfile } from '../../data/megaAlpha';
+import type { NpcTable } from '../../data/npcs';
+import type { GameEvent } from '../world/types';
 
 /** How followers' tracking response is chosen while they follow the courier. */
 export type FollowerTracking =
@@ -34,14 +37,14 @@ export interface LevelRules {
   readonly world: {
     /** Reserve the ids of survivors carried in from the previous level. */
     readonly reservesCarriedIds: boolean;
-    /** Keep the L1 aftermath (props, toys) passed in by the campaign. */
+    /** Keep the aftermath (props, toys) passed in by the campaign. */
     readonly keepsAftermath: boolean;
     /** The courier's ground support stays active while her locomotion is disabled. */
     readonly playerSupportWhenDisabled: boolean;
     /** No ambient civilian population: quality changes only set the director tier. */
     readonly noAmbientCast: boolean;
-    /** Level number of the civilian density/cap tables (NPC install); null = no ambient NPC tables. */
-    readonly npcTableLevel: number | null;
+    /** The civilian density/cap table row of this level (NPC install); null = no ambient NPC tables. */
+    readonly npcTable: NpcTable | null;
     /** A level without ambient NPCs still gets the NPC systems and a safe corgi: 'unarmed' starts with fists only and
      *  spawns the dog; 'carried' brings the previous level's dog (or spawns one); 'restored' lets the level restore it. */
     readonly safeCompanionCast: 'unarmed' | 'carried' | 'restored' | null;
@@ -78,9 +81,7 @@ export interface LevelRules {
     readonly tracking: FollowerTracking;
     /** Braking actors keep their tracking response (false = the default braking response). */
     readonly brakeTracking: boolean;
-    /** Follow speed clamp including crowd separation, bound to the loaded mission (wins over `speedClamp`); null = none. */
-    readonly missionSpeedClamp: FollowerSpeedClamp | null;
-    /** Follow speed clamp including crowd separation, bound to the loaded scenario; null = none. */
+    /** Follow speed clamp including crowd separation; null = none. */
     readonly speedClamp: FollowerSpeedClamp | null;
     /** Group nature: resting followers look around and fidget, set off on a personal beat and sway while walking. */
     readonly groupNature: boolean;
@@ -95,9 +96,10 @@ export interface LevelRules {
     readonly swayM: number;
     /** A brisk follower walks its slot without sway. */
     readonly briskSkipsSway: boolean;
-    /** Which bodies route on the body-clear corner routing ('companion' or also follow-mode survivors); bound to the scenario. */
-    readonly routeFollowers: 'none' | 'companion' | 'companion-and-followers';
-    /** The companion looks further along the reverse flow field (scenario-bound). */
+    /** Which bodies route on the body-clear corner routing: the companion, also follow-mode survivors, or the squad (allies
+     *  following the courier and the companion, who also take the flow waypoint and the squad catch-up cap). */
+    readonly routeFollowers: 'none' | 'companion' | 'companion-and-followers' | 'companion-and-squad';
+    /** The companion looks further along the reverse flow field. */
     readonly companionFlowWaypoint: boolean;
     /** Armed escort followers fight only inside the shared escort combat state (a distant target alone never takes over
      *  their movement) and stop fleeing once it ends. Bound to the loaded mission. */
@@ -109,10 +111,8 @@ export interface LevelRules {
     /** A body without a crowd-grid cell may take one swept half-metre step to find one. */
     readonly sweptEscapeStep: boolean;
   };
-  /** Mission-bound follower rules (bound to the loaded mission). */
+  /** Allies following the courier as a squad (`followers.routeFollowers: 'companion-and-squad'`). */
   readonly squad: {
-    /** Allies following the courier and the companion use the body-clear route and flow waypoint, and the squad catch-up cap. */
-    readonly routesSquad: boolean;
     /** A squad member behind its slot gets at most this much headroom over the courier's pace (m/s); null = none. */
     readonly catchUpCapMs: number | null;
     /** The retreating squad aims while its feet follow the courier. */
@@ -139,30 +139,37 @@ export interface LevelRules {
   };
   /** Body contact and crowd separation (CharacterSeparation). */
   readonly contact: {
-    /** Bodies emerging from cover are fixed in separation and keep their spacing (L4 refuge rises). */
+    /** Bodies emerging from cover are fixed in separation and keep their spacing (refuge rises). */
     readonly emergingSolid: boolean;
     /** Followers walking in a column behind the moving courier never shove each other backwards. */
     readonly column: boolean;
   };
   /** Weather (WeatherSystem). */
   readonly weather: {
-    /** Fog within 20 m of the 'night-exit' anchor (the exterior is story-position based: no snow/rain in the tunnel). */
-    readonly nightExitFog: boolean;
+    /** Fog while the courier is within `radiusM` of a mission anchor (story-position weather: no snow/rain inside). */
+    readonly fogZones: readonly { readonly anchor: string; readonly radiusM: number }[];
   };
   /** Pushable props and barricades (PropSystem, Barricades). */
   readonly props: {
     /** Level assembly rejects displaced furniture on roads (composition-bound). */
     readonly rejectsDisplacedOnRoads: boolean;
-    /** A displaced prop is returned out of the 'garage-door' exit strip (composition-bound). */
-    readonly clearsGarageExit: boolean;
+    /** A displaced prop is returned home out of the exit strip in front of this district anchor (composition-bound); null = none. */
+    readonly clearExitAnchor: string | null;
     /** A saved pushable whose placement id is unknown (regenerated route dressing) is kept at its saved pose. */
     readonly keepsUnknownPushables: boolean;
     /** Barricade group the infected vault like low wire (with `wireClimbers`); null = none. */
     readonly wireGroup: string | null;
     /** Infected archetypes that climb the wire group. */
     readonly wireClimbers: readonly string[];
-    /** The courier may build barricades (mission-bound; worlds without a level always may). */
+    /** The courier may build barricades (worlds without a level always may). */
     readonly playerBarricades: boolean;
+    /** Archetype of the level's service gates: a barricade leaf drawn open or shut, braced by low props (a quarter of its
+     *  height), attacked by the human brain when it blocks a remembered pursuit; null = none. */
+    readonly serviceGate: string | null;
+    /** The story event that arms the parked car alarms (they stay dormant until then); null = only `armAlarms()`. */
+    readonly alarmsArmOn: GameEvent['type'] | null;
+    /** Barricade slots authored on raised ground: the entity stands at `y` and its slab occupies that band. */
+    readonly raisedSlots: readonly { readonly slot: string; readonly y: number }[];
   };
   /** Combat (Damage). */
   readonly combat: {
@@ -173,22 +180,15 @@ export interface LevelRules {
       readonly batFinisher: number;
       readonly finisherFromBase: number;
     } | null;
-    /** The Mega's phase-2 armour reduces all damage but from behind during its weak window. */
-    readonly megaArmour: boolean;
-    /** The mounted gun's shield and deck protect the gunner. */
-    readonly mountedGunShield: boolean;
-    /** Every damaging hit staggers the Mega. */
-    readonly megaAlwaysStaggers: boolean;
-    /** Minimum Mega stagger (ticks). */
-    readonly megaStaggerFloorTicks: number;
   };
   /** The campaign Mega Alpha (MegaPursuit, AlphaSupportMoves). */
   readonly mega: {
-    /** The finale pursuit: a first-sighting surge, the courier's progression speed, entry from clear off-screen ground
-     *  behind her on the trail, a rage phase, and a 500 m respawn gap (300 m once the cure is installed). */
-    readonly finalePursuit: boolean;
-    /** Radius (m) of the arena disc round the mission's 'cure-console' anchor that holds the Mega in phase 3; null = none. */
-    readonly arenaLeashM: number | null;
+    /** How this level's Mega fights and pursues (`megaProfiles` in src/data/megaAlpha.ts). */
+    readonly profile: MegaProfile;
+    /** The arena disc (`radiusM` round the mission anchor `anchor`) that holds the Mega in phase 3; null = none. */
+    readonly arena: { readonly anchor: string; readonly radiusM: number } | null;
+    /** A trail-profile respawn gap shrinks to `gapM` once this mission state is set; null = never. */
+    readonly reducedGap: { readonly state: string; readonly gapM: number } | null;
   };
   /** Infected navigation and brains (InfectedSystem and src/sim/ai/infected). */
   readonly infected: {
@@ -205,7 +205,7 @@ export interface LevelRules {
     readonly concealedSightM: number | null;
     /** The spawn director starts strict (downed bodies keep their slot). */
     readonly strictDirector: boolean;
-    /** A campaign whose infection is cleared cures the infected of this world (scenario- and mission-bound). */
+    /** A campaign whose infection is cleared cures the infected of this world. */
     readonly clearedInfectionCures: boolean;
     /** A* expansion budget per tick for the infected routes. */
     readonly routeBudget: number;
@@ -250,7 +250,7 @@ export interface LevelRules {
     readonly pressMarksArmyApproach: boolean;
     /** The human brain on the high tier resolves bite contact reached during its move. */
     readonly contactBiteOnMove: boolean;
-    /** Infected chasing a standing courier take ring slots round her (mission-bound). */
+    /** Infected chasing a standing courier take ring slots round her. */
     readonly courierRingSlots: boolean;
     /** A body without a visible cell walks out to the nearest open cell before it routes. */
     readonly pocketEscape: boolean;
@@ -258,8 +258,6 @@ export interface LevelRules {
     readonly yieldsFailedRoutes: boolean;
     /** Human routes start on a full-radius cell, keep that start cell and advance only to a visible next cell. */
     readonly strictHumanRoutes: boolean;
-    /** Barricade archetype the human brain attacks when it stands between it and a remembered pursuit (mission-bound). */
-    readonly gateBreaker: string | null;
     /** Native archetypes that share the outbreak contact hold on civilians. */
     readonly nativeContactArchetypes: readonly string[];
     /** Pounce telegraph range (m). */
@@ -269,7 +267,7 @@ export interface LevelRules {
   };
   /** Vehicles (Vehicles). */
   readonly vehicles: {
-    /** Off the asphalt of this district a damage-floor vehicle is capped at `topSpeedMs` (scenario-bound); null = no cap. */
+    /** Off the asphalt of this district a damage-floor vehicle is capped at `topSpeedMs`; null = no cap. */
     readonly offRoad: { readonly district: string; readonly topSpeedMs: number } | null;
   };
   /** Civilians in the outbreak (Outbreak). */
@@ -281,15 +279,17 @@ export interface LevelRules {
     /** A cowering civilian stands up once no threat is near (cleanup phase). */
     readonly clearsStaleCower: boolean;
     /** Refuge doors: door refuges are reached exactly and close behind a sheltering civilian; edge refuges shelter instead of
-     *  escaping (mission-bound for the edge rule). */
+     *  escaping. */
     readonly refugeDoors: boolean;
+    /** Story events (with a position or anchor) the outbreak's infected hear (a blast, screams). */
+    readonly noiseEvents: readonly GameEvent['type'][];
     /** Panic spreads among people who can see a fleeing runner. */
     readonly contagiousPanic: boolean;
     /** A knocked-down following survivor waits until it is up again. */
     readonly knockedFollowersWait: boolean;
     /** Calm civilians pick up a carried weapon (armed survivors). */
     readonly armsSurvivors: boolean;
-    /** Monkeys climb, groom and scatter in their enclosure (mission-bound): they climb on arriving at waypoint `climbWaypoint`
+    /** Monkeys climb, groom and scatter in their enclosure: they climb on arriving at waypoint `climbWaypoint`
      *  and face `climbFacing` while up; null = no activities. */
     readonly animalActivities: { readonly climbWaypoint: number; readonly climbFacing: { readonly x: number; readonly z: number } } | null;
     /** A turn at a full cap never takes a downed body's slot. */
@@ -301,25 +301,25 @@ export interface LevelRules {
   readonly allies: {
     /** Following officers fight as an escort squad: guns stay up while travelling, they engage only within engageM, regroup
      *  past maxM, run with the moving leader at full pace, weight threats near the leader, and a grabbed officer needs a
-     *  teammate's rescue (mission-bound). */
+     *  teammate's rescue. */
     readonly escortSquad: boolean;
-    /** Followers run with a moving leader and keep their formation behind its travel direction (scenario-bound). */
+    /** Followers run with a moving leader and keep their formation behind its travel direction. */
     readonly runsWithLeader: boolean;
-    /** Followers track the courier's actual step while calm (scenario-bound). */
+    /** Followers track the courier's actual step while calm. */
     readonly tracksCourierStep: boolean;
-    /** A narrow resting deck: a slow leader on it spreads the squad over clear spots (scenario-bound); null = none. */
+    /** A narrow resting deck: a slow leader on it spreads the squad over clear spots; null = none. */
     readonly restingDeck: { readonly x0: number; readonly x1: number; readonly spots: readonly { x: number; z: number }[] } | null;
-    /** The defended perimeter: a downed Alpha inside can be finished by a near soldier and Alphas inside rank higher (mission-bound). */
+    /** The defended perimeter: a downed Alpha inside can be finished by a near soldier and Alphas inside rank higher. */
     readonly perimeter: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number } | null;
-    /** Armed civilians guard only their own patch or haven (mission-bound). */
+    /** Armed civilians guard only their own patch or haven. */
     readonly civiliansGuardHaven: boolean;
-    /** A fallback run order ends at its post even while firing (mission-bound). */
+    /** A fallback run order ends at its post even while firing. */
     readonly releasesRunAtPost: boolean;
-    /** Soldiers guard a resting compound east of `minX`: bodies inside it rank `coverM` closer (mission-bound); null = none. */
+    /** Soldiers guard a resting compound east of `minX`: bodies inside it rank `coverM` closer; null = none. */
     readonly compound: { readonly minX: number; readonly coverM: number } | null;
-    /** A ally column moves following retreating guards (the controller's columnStep; mission-bound). */
+    /** A ally column moves following retreating guards (the controller's columnStep). */
     readonly column: boolean;
-    /** Soldiers rank any infected close to them or the courier above Alphas (scenario-bound). */
+    /** Soldiers rank any infected close to them or the courier above Alphas. */
     readonly closeThreatPriority: boolean;
   };
   /** Death and respawn (Respawn, checkpointSeams). */
@@ -346,7 +346,7 @@ export const defaultLevelRules: LevelRules = {
     keepsAftermath: false,
     playerSupportWhenDisabled: false,
     noAmbientCast: false,
-    npcTableLevel: null,
+    npcTable: null,
     safeCompanionCast: null,
     districtWallThicknessM: 0.08,
   },
@@ -361,7 +361,6 @@ export const defaultLevelRules: LevelRules = {
   followers: {
     tracking: 'temperament',
     brakeTracking: true,
-    missionSpeedClamp: null,
     speedClamp: null,
     groupNature: true,
     rejectedMomentumStep: null,
@@ -376,7 +375,7 @@ export const defaultLevelRules: LevelRules = {
     corpsePathSearch: false,
     sweptEscapeStep: false,
   },
-  squad: { routesSquad: false, catchUpCapMs: null, aimsWhileFollowing: false },
+  squad: { catchUpCapMs: null, aimsWhileFollowing: false },
   companion: {
     contactYield: false,
     yieldTicks: 60,
@@ -388,17 +387,20 @@ export const defaultLevelRules: LevelRules = {
     rejoinNeedsSight: false,
   },
   contact: { emergingSolid: false, column: false },
-  weather: { nightExitFog: false },
+  weather: { fogZones: [] },
   props: {
     rejectsDisplacedOnRoads: false,
-    clearsGarageExit: false,
+    clearExitAnchor: null,
     keepsUnknownPushables: false,
     wireGroup: null,
     wireClimbers: [],
     playerBarricades: false,
+    serviceGate: null,
+    alarmsArmOn: null,
+    raisedSlots: [],
   },
-  combat: { playerMelee: null, megaArmour: false, mountedGunShield: false, megaAlwaysStaggers: false, megaStaggerFloorTicks: 1 },
-  mega: { finalePursuit: false, arenaLeashM: null },
+  combat: { playerMelee: null },
+  mega: { profile: megaProfiles.roaming, arena: null, reducedGap: null },
   infected: {
     infectedOnlyWalls: null,
     admissionClearanceM: null,
@@ -430,7 +432,6 @@ export const defaultLevelRules: LevelRules = {
     pocketEscape: false,
     yieldsFailedRoutes: false,
     strictHumanRoutes: false,
-    gateBreaker: null,
     nativeContactArchetypes: [],
     pounceRangeM: 4,
     releasesOutrunChasers: false,
@@ -441,6 +442,7 @@ export const defaultLevelRules: LevelRules = {
     nativeInfectedModels: false,
     clearsStaleCower: false,
     refugeDoors: false,
+    noiseEvents: [],
     contagiousPanic: false,
     knockedFollowersWait: false,
     armsSurvivors: false,

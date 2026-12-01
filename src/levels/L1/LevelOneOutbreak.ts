@@ -1,7 +1,7 @@
 import { Rng } from '../../core/Rng';
 import { l1v2 } from './data';
 import { campaignTuning } from '../../data/campaignTuning';
-import { type L1AccidentEventName } from '../../sim/outbreak/types';
+import type { L1AccidentEventName } from './events';
 import { installL1Outbreak } from '../../sim/outbreak/install';
 import type { Mission } from '../../sim/missions/Mission';
 import type { L1State } from './state';

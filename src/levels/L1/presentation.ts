@@ -20,6 +20,7 @@ export const levelOnePresentation: LevelPresentation = {
     labAccident: {
       flickerS: l1v2.accident.eventAtS.blast - l1v2.accident.eventAtS.flicker,
       blastShakeS: l1v2.accident.blastShakeS,
+      events: { flicker: 'l1.flicker', blast: 'l1.blast', smoke: 'l1.smoke', exit: 'l1.infectedExit' },
     },
     crowd: { castOnly: true, heroTiers: true, stagedModels: l1CivilianModels },
     audio: { extractionStinger: 'l1.outro.sting' },

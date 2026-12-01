@@ -1,4 +1,5 @@
-import type { Placement, StaticCollider } from '../../content/districts/types';
+/** Compound colliders of the metro stair-shaft kit (collision id l5.metro-ingress). */
+import type { Placement, StaticCollider } from './types';
 
 /** Compound supports for the authored metro stair shaft: side/rear walls block,
  * treads carry feet. The old aggregate footprint filled the entire open shaft. The side plinths stand above the 1.2 m landing

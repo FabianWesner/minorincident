@@ -2,6 +2,7 @@
  * Level 2 "The Failed Rescue" package: mission graph, layout preparation (with the L1 aftermath), campaign policy and
  * the Mission adapter around the L2 set-piece controller (LevelTwoRescue).
  */
+import { level2Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level2Rules } from './rules';
@@ -47,5 +48,10 @@ export const levelTwo: LevelPackage = {
   hooks: level2Hooks,
   mission: resolve => levelTwoMission(resolve),
   createController: (mission: Mission) => (mission.def.l2 ? new L2Controller(new LevelTwoRescue(mission), mission) : null),
-  campaign: { carryIn: campaign => ({ aftermath: campaign?.world?.L1 ?? null }) },
+  campaign: {
+    rackSize: 2,
+    unlocks: ['weapon.molotov'],
+    preset: level2Preset,
+    carryIn: campaign => ({ aftermath: campaign?.world?.L1 ?? null }),
+  },
 };

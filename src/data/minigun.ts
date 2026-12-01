@@ -36,4 +36,5 @@ export interface GunPlacement {
   z: number;
   /** Deck height under the gun (0 on the ground). */ y: number;
   /** Rest yaw in degrees (scene-spec convention, 0 faces +x). */ yaw: number;
+  /** A rotating shield plate covers the gunner's forward hemisphere and the raised deck blocks ground melee. */ shielded?: boolean;
 }

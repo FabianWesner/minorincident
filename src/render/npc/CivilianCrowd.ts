@@ -87,12 +87,12 @@ const finishedPose = (e: EntitySnapshot) => ({ ...e.transform, y: e.transform.y 
 // Cache prepared CPU geometry, including LOD simplification; each scene owns a clone.
 const preparedCrowds = new Map<string, PreparedCivilian>();
 // Retain at most the twelve core models' two common tiers. Different campaign casts
-// must not accumulate pose atlases across repeated L1/L6 loads.
+// must not accumulate pose atlases across repeated loads.
 const preparedCrowdLimit = coreCivilianModels.length * 2;
 const noFigures: readonly EntitySnapshot[] = [];
 type Clip = (typeof civilianClips)[number];
 type ConversationPosition = { x: number; z: number; tick: number; distance: number; speed: number; yaw: number };
-/** Models drawn from the first frame. Any other id found on an entity (`appearance.asset` or `civilian.model`, e.g. the L5/L6 aftermath and shelter skins) gets its lod1/lod2 batches on first sight, so new NPC ids need no code edit. */
+/** Models drawn from the first frame. Any other id found on an entity (`appearance.asset` or `civilian.model`, e.g. the aftermath and shelter skins) gets its lod1/lod2 batches on first sight, so new NPC ids need no code edit. */
 /** The crowd model an entity draws with, or null when it is no crowd figure. */
 export function crowdModelOf(e: EntitySnapshot): string | null {
   if (e.escort || e.civilian?.zooAnimal || e.civilian?.pet || e.appearance?.asset === 'inf.common-worker') return null;
@@ -397,7 +397,7 @@ class CivilianBatch extends Group {
       }
       if ((speaking || joining) && !conversation) {
         let start = e.transform;
-        // The L3 sergeant's briefing walk starts at his real post and walks in; only the zoo gate guard may still start beside the courier.
+        // The sergeant's briefing walk starts at his real post and walks in; only the zoo gate guard may still start beside the courier.
         if (gateGuard && !armoryBriefing && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)) {
           const player = this.world.entities.get(1)!.transform,
             dx = e.transform.x - player.x,
@@ -534,7 +534,7 @@ class CivilianBatch extends Group {
       // Conservative animated bounds retain limbs, falling bodies and interpolated motion.
       if (shotId === undefined && !this.visibility.visible(drawTransform.x, drawTransform.y + 0.2, drawTransform.z, 1.8)) continue;
       const pixels = this.visibility.pixels(drawTransform.x, drawTransform.y, drawTransform.z, e.civilian?.adult === false ? 1.3 : 1.8);
-      // L4 downed figures keep the same projected detail band as their living
+      // Downed figures keep the same projected detail band as their living
       // neighbours; halving their size estimate made close bodies look shredded.
       if (
         (shotId !== undefined && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)
@@ -740,7 +740,7 @@ class CivilianBatch extends Group {
         (c.story ? c.story.prop : activity?.prop) ??
         weaponFirst ??
         (carried ? (carried as CivilianProp) : c.ally?.role === 'officer' ? 'pistol' : c.ally?.gun ? 'rifle' : undefined);
-      // A gun is only held in an upright pose. Seated, lying (the L6 'rest' routine), cowering
+      // A gun is only held in an upright pose. Seated, lying (the 'rest' routine), cowering
       // and downed bodies stow it: the aim layer squares the torso to the barrel and twisted a lying survivor around a vertical rifle.
       const stowed =
         !!handProp &&
@@ -1239,7 +1239,7 @@ export class CivilianCrowd extends Group {
     this.footwork.cap = this.low ? 4 : 48;
   }
   /** E18 low tier: at most this many crowd figures draw near detail (LOD1, ~7k triangles) per frame; the rest the far LOD2.
-   * The L3 5x hordes otherwise put 70+ LOD1 figures in a phone frame (546k > 500k triangles; 36 still peaked there, 16 measured 481k). */
+   * The 5x hordes otherwise put 70+ LOD1 figures in a phone frame (546k > 500k triangles; 36 still peaked there, 16 measured 481k). */
   static readonly lowNearBudget = 16;
   private readonly ranked: { id: number; score: number }[] = [];
   private budgetNear(): void {
@@ -1303,7 +1303,7 @@ export class CivilianCrowd extends Group {
     this.batches = models.flatMap(model => [this.batch(model, 'lod1'), this.batch(model, 'lod2')]);
     if (this.batches.length) this.add(...this.batches);
   }
-  /** Campaign casts stream through the same visible-first path as L1. Scene Lab
+  /** Campaign casts stream through the same visible-first path as the first level. Scene Lab
    * keeps its complete fixture barrier so capture readiness remains deterministic. */
   private get staged(): boolean {
     return /^L(?:[1-9]|10)$/.test(this.world.scenario ?? '') && !!this.world.missions;
@@ -1406,7 +1406,7 @@ export class CivilianCrowd extends Group {
   /** Registers lod1/lod2 batches for model ids first seen on an entity (data-driven, once per id). */
   private discover(): void {
     // Campaign people spawn at Begin. Their close tiers must be ready before
-    // the card closes, including L2/L3 officers who first appear at mission start.
+    // the card closes, including officers who first appear at mission start.
     if (!this.staged && levelViewConfig(this.world.scenario).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
     // Start the rest only after Begin, while the peaceful route gives the worker
     // queue time to finish before any lab exits or firefighter encounter. This also
@@ -1428,9 +1428,9 @@ export class CivilianCrowd extends Group {
     const crowd = levelViewConfig(this.world.scenario).crowd;
     for (const e of this.world.entities.iterate()) {
       const model = crowdModelOf(e);
-      // L5's small, fixed cast includes the hidden survivors, lookout and wanderers.
+      // Small, fixed cast includes the hidden survivors, lookout and wanderers.
       // Bake their close models before shader warm-up: meeting one during play must not parse/bake a rig.
-      // L7's large escort uses the existing four visible hero slots. Warming
+      // Large escort uses the existing four visible hero slots. Warming
       // every follower's LOD0 also retained rigs that never reached the close band.
       if (model && ((e.civilian?.survivor && crowd.heroSurvivors) || (crowd.heroWholeCast && !e.corpse))) this.loadHero(model);
       if (model) this.loadModel(model);
@@ -1497,13 +1497,13 @@ export class CivilianCrowd extends Group {
       this.visibility.begin(camera, typeof innerHeight === 'number' ? innerHeight : 900);
       this.selectHeroes(camera);
       this.stageInitial();
-      // L3 freezes every cast member in the far corpse tier. Stage its complete
+      // A level freezes every cast member in the far corpse tier. Stage its complete
       // authored cast before the loading draw so streamed actors cannot first
       // create their frozen corpse material after play begins.
       const crowd = levelViewConfig(this.world.scenario).crowd;
       for (const model of crowd.corpseTierModels) this.loadTier(model, 'lod2');
       for (const model of crowd.loadingModels) this.loadModel(model);
-      // L7 opens in combat, with the launcher only a few steps away. Its
+      // A level opens in combat, with the launcher only a few steps away. Its
       // nearby escort/infected tiers (including frozen corpse pages) cannot
       // use the peaceful after-Begin queue: their graph builds overlap the
       // first pickup and rocket. Stage the same nearby set discover() streams.
@@ -1522,14 +1522,14 @@ export class CivilianCrowd extends Group {
           this.resident(b.model, b.lod);
         }),
       );
-    // L4's fixed close cast uses the same loading barrier as L1/L6 preparation
+    // Fixed close cast uses the same loading barrier as level preparation
     // in discover(); no first-use LOD0 bake/index/simplification during the war.
     if (!this.staged) for (const model of levelViewConfig(this.world.scenario).crowd.heroModels) this.loadHero(model);
     loadMeasure('view:civilian-crowd', started);
     this.update(1, this.staged ? camera : undefined);
   }
   update(alpha = 1, camera?: import('three').Camera, lodCamera = camera): void {
-    // L4 people retain their model through infection. EntityStore revisions
+    // People retain their model through infection. EntityStore revisions
     // cover births, replacement and checkpoint restore; live poses still update.
     const membershipChanged = !levelViewConfig(this.world.scenario).crowd.fixedCast || this.figureRevision !== this.world.entities.revision;
     for (const [id, position] of this.conversationPositions)
@@ -1546,7 +1546,7 @@ export class CivilianCrowd extends Group {
     for (const [id, pose] of this.props.aiming)
       if (pose.until < this.world.tick || !this.world.entities.get(id)) this.props.aiming.delete(id);
     {
-      // Each human belongs to one model (every scenario: the L3/L4 5x hordes made the per-batch full scan the view cost). All its LOD batches share this frame's
+      // Each human belongs to one model (every scenario: the 5x hordes made the per-batch full scan the view cost). All its LOD batches share this frame's
       // list instead of rescanning every prop, light and other crowd model.
       if (membershipChanged) {
         for (const list of this.figures.values()) list.length = 0;
@@ -1582,7 +1582,7 @@ export class CivilianCrowd extends Group {
     this.aimGun(id, direction);
     const entity = this.world.entities.get(id);
     if (!entity) return null;
-    // Firing and hearing remain simulation events. A fully off-screen L4
+    // Firing and hearing remain simulation events. A fully off-screen
     // shooter needs no extra skeleton/footwork solve just to place its flash.
     if (
       this.low &&

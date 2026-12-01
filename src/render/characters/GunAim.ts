@@ -32,7 +32,7 @@ export const longGunHolds: Record<string, LongGunHold> = {
   'wpn.rocket-launcher': { scale: 0.8, support: [0.31, -0.02, -0.045], stance: 0.8, protract: 1.2, reach: 0.5, drop: 0.05, lateral: 0.18 },
   'wpn.smg': { scale: 0.65, support: [0.34, 0.13, -0.04], stance: 0.4, protract: 1.2, reach: 0.65, drop: 0.09, lateral: 0.05 },
 };
-/** The gunner on the L10 mounted minigun: right hand on the right spade grip, the support hand on the left one (axes of the support offset
+/** The gunner on the mounted minigun: right hand on the right spade grip, the support hand on the left one (axes of the support offset
  * are the right-hand socket's), body square to the aim. Tuned in the Scene Lab close-ups of `l10-minigun-gunner`. */
 export const mountedGunHold: LongGunHold = { scale: 1, support: [0, 0, -0.34], stance: 0, reach: 0.5, drop: 0.12, lateral: 0.17 };
 /** Same authored grips as the courier, rotated from +X into crowd prop +Z. */

@@ -1,8 +1,10 @@
 /** Level 6 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
 import type { LevelSimHooks } from '../../sim/missions/level';
 import { l6Of } from './access';
+import { subwayDistrictDecor } from './decor';
 
 export const level6Hooks: LevelSimHooks = {
+  layout: { decor: district => subwayDistrictDecor(district) },
   drivesActor: (world, e, point) => point === 'follower' && !!l6Of(world.missions)?.follower(e),
   followers: {
     navigation: (world, e) => l6Of(world.missions)?.navigationFor(e),

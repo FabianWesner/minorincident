@@ -16,6 +16,8 @@ const clock = (ticks: number) => {
 
 export const levelSixPresentation: LevelPresentation = {
   view: {
+    /** The entry hatch is drawn by the hatch view; its close prompt has no body of its own. */
+    bodilessArchetypes: ['l6.entry-switch'],
     decayReferences: true,
     scriptedCloudFog: true,
     companionFill: 8,

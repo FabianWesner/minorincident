@@ -1,5 +1,5 @@
-import { metroIngressColliders } from '../../levels/L5/metro';
-import { highwayColliders } from '../../levels/L3/highway';
+import { metroIngressColliders } from './metroIngress';
+import { highwayColliders } from './highwayRamp';
 import { staticCollision } from '../../assets/staticCollision';
 import { worldAssets } from '../../assets/worldDefinitions';
 import physicsAssets from '../../data/physicsAssets';
@@ -13,7 +13,7 @@ import type { Placement, StaticCollider, Aabb } from './types';
 const extraSupports: Record<string, { min: [number, number, number]; max: [number, number, number] }[]> = {
   'bld.fire-station': [{ min: [-4.8, 0.37, -5.125], max: [1.5, 0.53, 3.325] }],
 };
-/** L10 finale platform (`kit.dispersal-platform`, tools/blender/sslib/minigun_cure.py): the baked boxes stop at 1.65 m and miss the 3 m deck,
+/** Finale platform (`kit.dispersal-platform`, tools/blender/sslib/minigun_cure.py): the baked boxes stop at 1.65 m and miss the 3 m deck,
  * so nobody could climb the stair or stand on the deck. Authored in the asset frame instead: the deck top (3.08 m) and the 15 stair
  * treads (top 2.9 m down to 0.1 m, 0.28 m run, 1.3 m wide, +X end) are walkable supports, the four columns and the deck rails are solid. */
 const platformDeck: Aabb = { min: [-4, 2.92, -2], max: [4, 3.08, 2] };
@@ -56,7 +56,7 @@ export function placementColliders(placements: Placement[], fallback: StaticColl
       if (p.assetId === 'kit.highway-onramp' && p.lightGroup === 'l3-highway') return highwayColliders(p);
       if (p.collisionId === 'l5.metro-ingress') return metroIngressColliders(p);
       if (p.assetId === 'prop.flower') return [];
-      // Render-only decor has no collider; `decorSolid` decor (L10 crossing scenes) blocks the courier as a physics static only.
+      // Render-only decor has no collider; `decorSolid` decor (crossing scenes) blocks the courier as a physics static only.
       if (p.decor && !p.decorSolid && !p.l10Solid) return [];
       const platform = p.assetId === 'kit.dispersal-platform' && !p.collisionId;
       const shape = platform

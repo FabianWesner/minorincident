@@ -90,7 +90,7 @@ export class AudioEventMapper {
   get complete(): boolean {
     return this.completed;
   }
-  /** The L1 arc left its calm phase. */
+  /** The arc left its calm phase. */
   markIncident(): void {
     this.incidentSeen = true;
   }
@@ -158,7 +158,7 @@ export class AudioEventMapper {
       this.host.play('door.wood', { position: event.position, gain: 1, lowpass: 1800, priority: 110 });
       return;
     }
-    if (event.type === 'l5.wait') {
+    if (event.type === 'survivor.wait') {
       this.host.play('civilian.hey', { position, gain: 0.7, rate: 0.9 }, source);
       return;
     }
@@ -658,13 +658,13 @@ export class AudioEventMapper {
       return;
     }
     if (event.type === 'objective.started' && event.id !== 'breakfast') {
-      // L1 v2 opens with a calm morning: its objectives are not an incident until the arc leaves calm.
+      // A level opens with a calm morning: its objectives are not an incident until the arc leaves calm.
       if (!this.host.arc() || this.host.arc()?.phase !== 'calm') this.incidentSeen = true;
       this.host.musicIntensity({ alerted: event.id === 'store-fight' ? 10 : 0 });
       if (event.id === 'escape') this.host.stinger('elite', this.host.level());
     }
     if (event.type === 'pickup.collected' && 'actionId' in event) {
-      // A weapon or ability: its own fanfare replaces the generic pickup tick and the old L1 score stinger (they never stack). The silent L5 city keeps the quiet tick.
+      // A weapon or ability: its own fanfare replaces the generic pickup tick and the old score stinger (they never stack). The silent city keeps the quiet tick.
       this.host.pickupFanfare(event.actionId);
       return;
     }

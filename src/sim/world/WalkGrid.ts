@@ -183,7 +183,7 @@ export function bakeWalkGrid(districts: WalkGridDistrict[], seed: number, cellSi
       maxX = Math.max(...xs),
       minZ = Math.min(...zs),
       maxZ = Math.max(...zs);
-    // Rectangle layouts (including L10's 8.88 million cells) need no polygon test. Other outlines retain it.
+    // Rectangle layouts (including 8.88 million cells) need no polygon test. Other outlines retain it.
     const rectangle =
       bounds.length >= 4 &&
       bounds.length <= 5 &&
@@ -199,7 +199,7 @@ export function bakeWalkGrid(districts: WalkGridDistrict[], seed: number, cellSi
     const z0 = Math.max(0, Math.ceil((minZ + d.origin[1] - min[1]) / cellSize - 0.5)),
       z1 = Math.min(nav.height, Math.ceil((maxZ + d.origin[1] - min[1]) / cellSize - 0.5));
     if (districts.length === 1 && rectangle && !excluded.length) {
-      // One rectangular district can fill open rows and rasterize its collider boxes directly. L10 otherwise
+      // One rectangular district can fill open rows and rasterize its collider boxes directly. A huge layout otherwise
       // queried an empty spatial bucket for most of its 8.88M cells. Multi-district unions keep the general path.
       for (let z = z0; z < z1; z++) nav.cells.fill(1, z * nav.width + x0, z * nav.width + x1);
       for (const a of d.colliders) {

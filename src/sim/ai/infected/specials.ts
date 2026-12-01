@@ -515,7 +515,7 @@ export function playerPinned(sys: SpecialsContext): boolean {
   }
   return false;
 }
-/** L8 lion pins accept discrete struggle presses even while knockdown blocks attacks. */
+/** Lion pins accept discrete struggle presses even while knockdown blocks attacks. */
 export function struggleLion(sys: SpecialsContext, pressed: boolean): boolean {
   const lion = sys.active.find(
     e =>

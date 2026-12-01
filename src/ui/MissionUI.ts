@@ -15,9 +15,6 @@ import { checkpointName } from '../data/checkpointNames';
 
 /** Identify in-person speakers when the authored line omits their name. */
 function captionText(world: SimWorld, id: string, text: string): string {
-  if (id === 'L2.captain') return `Captain: ${text}`;
-  if (id === 'L3.sergeant' || id === 'L3.handgun') return `Sergeant: ${text}`;
-  if (['L2.call', 'L2.dispatch', 'L2.radio', 'L3.dispatch', 'L3.alone', 'L8.broadcast'].includes(id)) return `Radio: ${text}`;
   return presented(world, p => p.caption?.(world, id, text)) ?? text;
 }
 
@@ -164,7 +161,7 @@ export class MissionUI {
       playing = state.phase === 'playing';
     const cinematic = state.cinematic ? mission.def.cinematics[state.cinematic.id] : null;
     this.root.classList.toggle('is-cinematic', !!cinematic);
-    // L4's short tactical cuts keep the full battlefield visible.
+    // Short tactical cuts keep the full battlefield visible.
     this.root.classList.toggle('is-full-frame', !!cinematic && levelViewConfig(mission.def.id).fullFrameCinematics);
     setHidden(this.subtitle, !cinematic && (!state.subtitle || !playing));
     this.text(this.subtitle, cinematic?.caption ?? (state.subtitle ? captionText(this.world, state.subtitle.id, state.subtitle.text) : ''));
@@ -260,7 +257,7 @@ export class MissionUI {
         let dx = this.point.x * cx,
           dy = -this.point.y * cy;
         // Beyond the far plane is still in front of the camera. Reversing it
-        // like a behind-camera target sent long-range L7 guidance into HUD panels.
+        // like a behind-camera target sent long-range guidance into HUD panels.
         if (behind) {
           dx = -dx;
           dy = -dy;

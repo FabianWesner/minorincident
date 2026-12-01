@@ -2,6 +2,7 @@
  * Level 9 crash package: mission graph, campaign policy and the Mission adapter around the L9 controller
  * (LevelNineCrash).
  */
+import { level9Preset } from './preset';
 import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level9Rules } from './rules';
@@ -10,6 +11,8 @@ import { LevelNineCrash } from './LevelNineCrash';
 import { levelNineMission } from './mission';
 import { commitCrossingHandover } from './crossingHandover';
 import { l9CrashRecord } from './save';
+import { validCrossingHandover } from './handoverSave';
+import { l9Of } from './access';
 import { levelNinePresentation } from './presentation';
 
 export class L9Controller implements LevelController {
@@ -70,6 +73,8 @@ export const levelNine: LevelPackage = {
   mission: resolve => levelNineMission(resolve),
   createController: (mission: Mission) => (mission.def.l9 ? new L9Controller(new LevelNineCrash(mission), mission) : null),
   campaign: {
+    rackSize: 4,
+    preset: level9Preset,
     /** The L8 transport (APC + occupants) is restored only after the crossing's props and lamps exist. */
     reservedIds: campaign =>
       campaign?.transport ? [campaign.transport.vehicle.id, ...campaign.transport.occupants.map(e => e.id)] : undefined,
@@ -79,5 +84,12 @@ export const levelNine: LevelPackage = {
     },
     directHandover: true,
     saveRecord: l9CrashRecord,
+    validSave: validCrossingHandover,
+    resumable: save => !!save.l9Crash && !save.crossingHandover,
+    /** The live crash record while the courier is alive and the crossing is not committed yet. */
+    liveSave(save, world) {
+      const crash = l9Of(world.missions);
+      if ((world.entities.get(1)?.health.current ?? 0) > 0 && crash && !save.crossingHandover) save.l9Crash = crash.save();
+    },
   },
 };

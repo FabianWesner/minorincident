@@ -133,7 +133,7 @@ export function validateLayout(layout: DistrictLayout, manifest: Record<string, 
       layout.roads.edges.some(e => e.points.slice(1).some((b, i) => laneOverlap(p.visualAabb, e.points[i], b, e.laneWidth / 2)))
     )
       errors.push(`road lane overlap ${p.id}`);
-    // kit.crossing-crash is the L9 collapsed-road section: it must sit on the road by definition.
+    // kit.crossing-crash is the collapsed-road section: it must sit on the road by definition.
     if (p.allowRoad && !['veh.wreck', 'prop.traffic-cone', 'kit.crossing-crash', 'prop.jersey-barrier'].includes(p.assetId))
       errors.push(`illegal road exception ${p.id}`);
   }

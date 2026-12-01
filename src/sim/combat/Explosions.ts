@@ -13,7 +13,7 @@ interface BlastOptions {
   sourceId?: number;
   /** Upgrade-resolved radius (throwables); defaults to the def radius. */
   radius?: number;
-  /** Authored below-ground set pieces (L9 gully): presentation origin, simulation ground is still flat. */
+  /** Authored below-ground set pieces (gully): presentation origin, simulation ground is still flat. */
   height?: number;
   /** Safe story blasts keep the visual wreck fire without spawning damaging ground fires. */
   fires?: boolean;

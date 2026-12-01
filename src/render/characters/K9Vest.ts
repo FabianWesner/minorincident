@@ -69,7 +69,7 @@ export class K9Vest extends Group {
       const mesh = new InstancedMesh(node.geometry, node.material, 1);
       mesh.count = 0;
       mesh.frustumCulled = false;
-      mesh.name = 'l8-k9-vest';
+      mesh.name = 'k9-vest';
       this.meshes.push(mesh);
       this.add(mesh);
     });

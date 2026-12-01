@@ -326,7 +326,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
             active: audio.alarm.active,
             scheduled: structuredClone(audio.alarm.log.slice(-4)),
             voices: [...audio.graph.active.values()]
-              .filter(voice => voice.cue === 'l4.klaxon')
+              .filter(voice => voice.cue === 'base.klaxon')
               .map(voice => ({ id: voice.id, cue: voice.cue, gain: voice.gain.gain.value, loop: voice.source.loop })),
           });
         return handled;

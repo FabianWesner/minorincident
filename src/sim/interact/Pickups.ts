@@ -41,7 +41,7 @@ export class Pickups {
    * Reservation lives on the pickup so checkpoint restores cannot leave a stale external claim. */
   seekSurvivorMedkit(survivor: EntitySnapshot): boolean {
     const distance = (a: EntitySnapshot, b: EntitySnapshot) => Math.hypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
-    // PO 2026-11-28 (L3 screenshot: "This one police man with almost no health should pickup the aid kit"): a following
+    // PO 2026-11-28 (screenshot: "This one police man with almost no health should pickup the aid kit"): a following
     // squad member below half health also walks to a nearby safe medkit, like a following survivor below 70 %.
     // PO 2026-11-28 ("Let's have this for all survivors and all levels. They pick up aid kits; BUT they are not used
     // then, so the heroine can always also take them (once)"): every following survivor or ally may heal once per kit;

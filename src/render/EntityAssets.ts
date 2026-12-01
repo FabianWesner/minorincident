@@ -36,7 +36,7 @@ const actorAssets: Record<string, string> = {
   'defend.convoy': 'veh.military-truck',
   'defend.heli': 'veh.helicopter',
 };
-/** Last two tick poses of a scripted rigid actor; the drawn pose lerps between them like the camera does (a moving L4 convoy bus judders against the interpolated camera otherwise). */
+/** Last two tick poses of a scripted rigid actor; the drawn pose lerps between them like the camera does (a moving convoy bus judders against the interpolated camera otherwise). */
 interface Pose {
   tick: number;
   px: number;
@@ -60,7 +60,7 @@ interface ActorRecord {
   pose?: Pose;
   wheels: { node: Object3D; radius: number; spin: number; steer: number; front: boolean }[];
 }
-/** Widen the authored 4.3 m crossing for L9's lanes. Translate the outer
+/** Widen the authored 4.3 m crossing for the lanes. Translate the outer
  * signal assemblies intact and expand the deck between them. Geometry is
  * cloned because the registry shares its source between instances. */
 function widenRailCrossing(model: Object3D, width: number): BufferGeometry[] {
@@ -107,7 +107,7 @@ export class EntityAssets extends Group {
   private readonly preparedVehicleCopies = new Map<string, Map<PaletteMaterial, PaletteMaterial>>();
   private view?: View;
   private readonly prototypes = new Map<string, Promise<Group>>();
-  // L4's late glass/crater and actor LODs use the same static feature graphs.
+  // Late glass/crater and actor LODs use the same static feature graphs.
   private readonly materialGraphs = new Map<string, Material>();
   private readonly geometries = new Set<BufferGeometry>();
   private readonly materials = new Set<Material>();
@@ -186,7 +186,7 @@ export class EntityAssets extends Group {
         record.model.visible = true;
         this.records.set(id, record);
       }
-    // L4 introduces these set pieces during the war. Retain their source
+    // A level introduces these set pieces during the war. Retain their source
     // geometry and exact reveal materials before their simulation actors exist.
     for (const asset of presented(this.world, p => p.futureVehicleAssets?.(this.world)) ?? []) {
       const copies = new Map<PaletteMaterial, PaletteMaterial>();
@@ -528,7 +528,7 @@ export class EntityAssets extends Group {
       );
       model.rotation.y = pose.pyaw + Math.atan2(Math.sin(pose.yaw - pose.pyaw), Math.cos(pose.yaw - pose.pyaw)) * a;
       model.visible = !entity.hidden && (entity.kind !== 'obstacle' || entity.health.current > 0);
-      // Phone tier: scripted set pieces (L4 convoy, tank, glass) beyond the light/camera reach are not drawn at all.
+      // Phone tier: scripted set pieces (convoy, tank, glass) beyond the light/camera reach are not drawn at all.
       if (this.low && entity.kind === 'setpiece' && model.visible) {
         const t = this.view?.cameraTarget ?? player0;
         if (t && Math.hypot(entity.transform.x - t.x, entity.transform.z - t.z) > 48) model.visible = false;

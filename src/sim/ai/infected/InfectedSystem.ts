@@ -229,7 +229,7 @@ export class InfectedSystem {
   get infectedNav(): NavGrid {
     return this.grids.infected;
   }
-  /** L6 may seal crowd-only service-lane edges for infected while keeping the escort grid open. */
+  /** May seal crowd-only service-lane edges for infected while keeping the escort grid open. */
   setInfectedWalls(walls: readonly NonNullable<ScenarioDefinition['walls']>[number][]): void {
     const nav = this.nav;
     const admission = (this.grids.admission = new NavGrid(nav.ground, walls, nav.clearance, nav.center, nav.mask, nav.cellSize));
@@ -237,7 +237,7 @@ export class InfectedSystem {
     this.navigation = new DistrictNavigation({ ...this.definition, walls: [...walls] }, admission);
     this.grids.applyWorldBlockers(this.world, 'infected');
   }
-  /** A closable L6 hatch changes infected routing/collision but leaves the friendly escort floor connected. */
+  /** A closable hatch changes infected routing/collision but leaves the friendly escort floor connected. */
   setInfectedBlocker(id: number, wall: NonNullable<ScenarioDefinition['walls']>[number], blocked: boolean): void {
     this.grids.setBlocker(id, wall, blocked, 'infected');
     for (const entity of this.active) {
@@ -416,7 +416,7 @@ export class InfectedSystem {
   playerPinned(): boolean {
     return playerPinned(this);
   }
-  /** L8 lion pins accept discrete struggle presses even while knockdown blocks attacks. */
+  /** Lion pins accept discrete struggle presses even while knockdown blocks attacks. */
   struggleLion(pressed: boolean): boolean {
     return struggleLion(this, pressed);
   }
@@ -444,7 +444,7 @@ export class InfectedSystem {
   nextAttackId(): number {
     return ++this.sequence;
   }
-  /** L8 telegraphs share the monotonic infected attack identity and normal VFX event contract. */
+  /** Telegraphs share the monotonic infected attack identity and normal VFX event contract. */
   arenaAttackId(): number {
     return this.nextAttackId();
   }

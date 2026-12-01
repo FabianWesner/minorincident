@@ -238,7 +238,7 @@ export class DistrictAssets {
         this.batchMaterials.add(child.material as Material);
       }
       // Batched light-bearing dressing keeps the world's existing player cutaway.
-      if (child.material instanceof PaletteMaterial && child.material.userData.batchFeatures !== 'l10-corn') child.material.seeThrough();
+      if (child.material instanceof PaletteMaterial && child.material.userData.batchFeatures !== 'corn-field') child.material.seeThrough();
     }
   }
   /** Start download, parse and batching of a placement prototype before its layout GLB arrives. */

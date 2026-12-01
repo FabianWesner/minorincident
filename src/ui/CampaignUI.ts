@@ -147,10 +147,10 @@ export class CampaignUI {
       this.credits(save);
       return;
     }
-    // Finishing level N continues with N+1, not with the furthest unlocked level (replays and L2-completed saves).
+    // Finishing level N continues with N+1, not with the furthest unlocked level (replays and saves that completed an earlier level).
     void this.game.continueCampaign(save, nextLevelAfter(level) ?? undefined);
   }
-  /** The end of the campaign: shown after the last level (L10) and whenever the next level is not built yet. */
+  /** The end of the campaign: shown after the last level and whenever the next level is not built yet. */
   credits(save: CampaignSave, ending = false): void {
     clearTimeout(this.creditsTimer);
     this.screen('Credits');

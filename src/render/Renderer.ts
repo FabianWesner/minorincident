@@ -35,7 +35,7 @@ type RenderObjects = { get(...args: unknown[]): unknown };
 const paletteVariantCaches = new WeakSet<RenderObjects>();
 /** Three r186 otherwise retires a warmed daylight graph when warming its fire graph.
  * Keep one render object per cached palette output; normal level/context disposal owns them all.
- * FIX-04: replacing the daylight object after fire warm-up leaves L2's window
+ * FIX-04: replacing the daylight object after fire warm-up leaves window
  * pane instance bindings stale, drawing a unit cube at the phone camera focus. */
 export function installPaletteVariantCache(objects: RenderObjects): void {
   if (paletteVariantCaches.has(objects)) return;
@@ -62,7 +62,7 @@ export function installPaletteVariantCache(objects: RenderObjects): void {
     // rather than applying a static shader key to captured buffer nodes.
     if (object.userData.staticInstanceAttributes) object.isInstancedMesh = !staticAttributes;
     // A lamp promotion changes Three's mutable LightsNode and retires
-    // its warmed render objects. Keep each prewarmed L10 source in its own
+    // its warmed render objects. Keep each prewarmed source in its own
     // existing pass cache, including background and non-palette materials.
     const shadowVariant = (scene as Scene).userData.shadowVariant;
     const output = material instanceof PaletteMaterial ? material.outputNode : null;
@@ -162,7 +162,7 @@ export function installTextureBindingIdentity(bindings: { _createBindings(groups
 
 // Load lane: three emits small instance-matrix arrays (and bone/range arrays) as per-object uniform
 // buffers named after the node id ('NodeBuffer_<id>'), so every InstancedMesh below the uniform limit
-// compiled its own shader module and pipeline (L1 v2: 21 civilian batches x 2 passes = 42 of 130
+// compiled its own shader module and pipeline (v2: 21 civilian batches x 2 passes = 42 of 130
 // pipelines). Report no uniform-buffer room to node builders: three then takes its attribute
 // (instancing) / texture (bones) paths, whose shader text is shared by every object of a material.
 (NodeBuilder.prototype as unknown as { getUniformBufferLimit(): number }).getUniformBufferLimit = () => 0;

@@ -8,7 +8,7 @@ import type { Point } from '../npc/types';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 
-/** The shared L5 follower combat state: a visible threat near the follower or courier. */
+/** The shared follower combat state: a visible threat near the follower or courier. */
 export function followerInCombat(world: SimWorld, follower: EntitySnapshot): boolean {
   const player = world.entities.get(1);
   if (!player) return false;
@@ -88,7 +88,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const d = dist(me, p);
   if (d > f.waitCallM && tick >= s.waitAt) {
     s.waitAt = tick + ticks(f.waitEveryS);
-    world.events.emit({ type: 'l5.wait', tick, id: e.id });
+    world.events.emit({ type: 'survivor.wait', tick, id: e.id });
   }
   // Slot: three columns behind a moving courier, within 2-5 m of a resting courier.
   const v = player.survivor?.velocity ?? { x: 0, z: 0 },
@@ -132,7 +132,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
       // into the column, so a capped catch-up never loses ground to steering.
       const ex = target.x - me.x,
         ez = target.z - me.z,
-        cap = paceSpeed * l5CatchUp(behind);
+        cap = paceSpeed * escortCatchUp(behind);
       // A follower left in front of a courier who turned back towards it steps
       // out of her lane on its own side at once; easing towards a slot across
       // her line kept it pinned in front of her body for over a second.
@@ -169,7 +169,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
             ? lead
             : target;
       // Large corpses are physical bodies but are absent from the route grid.
-      // Reuse L7's swept local detour before the calm stride enters one.
+      // Reuse swept local detour before the calm stride enters one.
       goal = aroundCorpse(world, e, goal);
       // Track her already smooth pace without the crowd response lag: a
       // critically damped 6/s response trails a starting courier by 1-1.5 m,
@@ -204,7 +204,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     const toGoal = dist(me, goal),
       normalSpeed = speed > 0.8 || d > f.maxM || toGoal > 3 ? f.runMs : f.walkMs;
     const speedMs = catchingUp
-      ? Math.max(normalSpeed, speed * l5CatchUp(behind))
+      ? Math.max(normalSpeed, speed * escortCatchUp(behind))
       : !inCombat && speed > 0.2
         ? Math.max(normalSpeed, speed)
         : normalSpeed;
@@ -223,7 +223,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   return true;
 }
 
-/** Keep the L7 swept legs until reached; recomputing an arc every tick can orbit the body. */
+/** Keep the swept legs until reached; recomputing an arc every tick can orbit the body. */
 function aroundCorpse(world: SimWorld, e: EntitySnapshot, goal: Point): Point {
   if (!world.rules.followers.corpseDetour) return goal;
   const s = e.civilian!.survivor!;
@@ -232,8 +232,8 @@ function aroundCorpse(world: SimWorld, e: EntitySnapshot, goal: Point): Point {
   return s.corpseRoute?.[0] ?? goal;
 }
 
-/** L5-08 catch-up: 1.05x the courier inside the 2-5 m band; past 4.3 m behind (a detour or corner left it at the
+/** Escort catch-up: 1.05x the courier inside the 2-5 m band; past 4.3 m behind (a detour or corner left it at the
  * band edge) 1.2x, so an out-of-band run closes inside the PO's 2 s tolerance (a 1.05x close of 1 m took ~4.4 s). */
-export function l5CatchUp(behind: number): number {
+export function escortCatchUp(behind: number): number {
   return behind > 4.3 ? 1.2 : 1.05;
 }

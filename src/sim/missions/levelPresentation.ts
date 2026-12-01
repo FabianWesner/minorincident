@@ -11,7 +11,7 @@
  * by the id each view site used before (scenario, composition id or mission id).
  */
 import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot } from '../world/types';
+import type { EntitySnapshot, GameEvent } from '../world/types';
 import type { Anchor } from './types';
 import type { Mission } from './Mission';
 import { levelPackage } from './levelRegistry';
@@ -107,6 +107,8 @@ export interface CrowdViewConfig {
 
 /** The base alarm a level sounds at its first turn (synthesised klaxon, positional loudspeakers plus a bed). */
 export interface BaseAlarmTuning {
+  /** The event that starts it. */
+  readonly trigger: GameEvent['type'];
   readonly holdS: number;
   readonly fadeS: number;
   readonly periodS: number;
@@ -256,8 +258,8 @@ export interface LevelViewConfig {
   readonly flatCorpsePiles: boolean;
   /** The corn field bends around movers (keyed by scenario). */
   readonly cornField: boolean;
-  /** The mounted gun carries its shield plate (keyed by scenario). */
-  readonly mountedGunShield: boolean;
+  /** Interactable archetypes drawn by a level view of their own: the shared interaction view gives them no body (keyed by scenario). */
+  readonly bodilessArchetypes: readonly string[];
   /** Entering the story vehicle starts with a walk to the door (keyed by mission state id). */
   readonly walkToStoryVehicle: boolean;
   /** NPC group matrices are updated by hand (keyed by scenario). */
@@ -299,7 +301,17 @@ export interface LevelViewConfig {
   /** The flock boss's landing pad of an arena slot (the flight descends toward it; keyed by scenario or mission). */
   readonly flockLanding?: (slot: number) => Point;
   /** Lab accident timing (flicker to blast and the blast shake, seconds); undefined = no lab accident effects. */
-  readonly labAccident?: { readonly flickerS: number; readonly blastShakeS: number };
+  readonly labAccident?: {
+    readonly flickerS: number;
+    readonly blastShakeS: number;
+    /** The story events that drive the FX: light flicker, blast, smoke, infected exit. */
+    readonly events: {
+      readonly flicker: GameEvent['type'];
+      readonly blast: GameEvent['type'];
+      readonly smoke: GameEvent['type'];
+      readonly exit: GameEvent['type'];
+    };
+  };
   /** Persistent smoke columns east of `fromX` (authored plumes chosen by their projected stems). */
   readonly smokePlumes?: { readonly fromX: number; readonly plumes: readonly SmokePlume[] };
   /** Hand-built stage dressing: the paved cellar service yard and the metro stairwell courses (keyed by time-of-day preset). */
@@ -408,8 +420,8 @@ export const defaultViewConfig: LevelViewConfig = {
   ambientDogsAnyCoat: false,
   staticNpcMatrices: false,
   walkToStoryVehicle: false,
-  mountedGunShield: false,
   cornField: false,
+  bodilessArchetypes: [],
   flatCorpsePiles: false,
   wideRailCrossings: false,
   talkingPassengers: false,

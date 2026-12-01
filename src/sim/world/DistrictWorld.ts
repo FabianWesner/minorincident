@@ -1,7 +1,7 @@
 import { clearGroundCoverFromRoads } from '../district/groundCoverRoads';
 import { wreckRoofHeight } from '../../content/districts/wreckRoofHeight';
 import { closeBarrierJoints } from '../district/barrierJoints';
-import { districtDecor } from '../../levels/decor';
+import { districtDecor } from '../district/decor';
 import { isWorldTier } from '../../content/districts/types';
 import type { DistrictLayout, LevelComposition, Point, Aabb, Placement } from '../../content/districts/types';
 import { districtGameplay } from '../../content/districts/index';
@@ -63,7 +63,7 @@ export class DistrictWorld {
     this.districts = composition.districts.map(d => {
       const source = layouts.find(l => l.district === d.id);
       if (!source) throw new Error(`Missing layout: ${d.id}`);
-      // look-l6-l9: render-only decor joins the placements (no collider, pushable or nav footprint; Scene Lab adds its own crop).
+      // Render-only decor joins the placements (no collider, pushable or nav footprint; Scene Lab adds its own crop).
       const layout = clearGroundCoverFromRoads({
         ...source,
         placements: [
@@ -190,7 +190,7 @@ export class DistrictWorld {
     const thickness = rulesOf(this.level).world.districtWallThicknessM;
     for (const { a, b, count } of edges.values())
       if (count === 1) {
-        // Sample both verges: a boundary at y=0 passed below L7's 3.9 m
+        // Sample both verges: a boundary at y=0 passed below a 3.9 m
         // Northgate terrace. Merge equal-height runs so flat city edges retain
         // their existing small collider/draw count.
         const dx = b[0] - a[0],
@@ -215,7 +215,7 @@ export class DistrictWorld {
             max: [Math.max(p[0], q[0]) + thickness, high, Math.max(p[1], q[1]) + thickness],
           };
           // Rapier's capsule sweep loses precision against kilometre-long,
-          // centimetre-thin boxes (L10 south edge). Keep physical spans bounded.
+          // centimetre-thin boxes (south edge). Keep physical spans bounded.
           if (run && Math.abs(run.max[1] - high) < 0.001 && Math.max(run.max[0] - run.min[0], run.max[2] - run.min[2]) < 62) {
             for (const axis of [0, 2]) {
               run.min[axis] = Math.min(run.min[axis], piece.min[axis]);

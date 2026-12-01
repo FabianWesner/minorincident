@@ -1,4 +1,5 @@
-import type { Aabb, Placement, StaticCollider } from '../../content/districts/types';
+/** Geometry of the S-shaped highway on-ramp kit (kit.highway-onramp): its centreline, compound colliders and rail joints. */
+import type { Aabb, Placement, StaticCollider } from './types';
 /** The existing S-ramp's authored centreline (assets/kit.highway-onramp/build.py), in game space. */
 export function highwayPoint(p: Placement, t: number, offset = 0): [number, number, number] {
   const slope = ((-4.3 * 2 * Math.PI) / 24) * Math.cos(2 * Math.PI * t),
@@ -11,7 +12,7 @@ export function highwayPoint(p: Placement, t: number, offset = 0): [number, numb
     p.position[2] - x * Math.sin(p.yaw) + z * Math.cos(p.yaw),
   ];
 }
-/** Fine support strips and continuous jersey rails replace the old ground-level pier footprints on L3's traversed ramps. */
+/** Fine support strips and continuous jersey rails replace the old ground-level pier footprints on the traversed ramps. */
 const deckCells = 10;
 const cellIndex = (o0: number) => Math.round((o0 + 2.31) / (4.62 / deckCells));
 /** Half-width (in t) of the tight inner bend round each S apex (t 0.25 / 0.75): the inner rail radius stays under ~2 m there. */
@@ -48,7 +49,7 @@ export function highwayColliders(p: Placement): StaticCollider[] {
           minTier: p.minTier,
           maxTier: p.maxTier,
         });
-        // fix65-a (L3-13): at each S-bend apex the inner Jersey rail winds round a 0.8 m radius and its straight segments fan
+        // fix65-a: at each S-bend apex the inner Jersey rail winds round a 0.8 m radius and its straight segments fan
         // open, so a body on the last deck cell stood over the fan and read as hanging past the broken inner edge. Those
         // apex cells keep their support but also carry a rail-height nav blocker, holding walkers ~1 m off the inner rail.
         const apex = Math.abs(a + 0.5 / 120 - 0.25) < apexHalfT ? 1 : Math.abs(a + 0.5 / 120 - 0.75) < apexHalfT ? -1 : 0;

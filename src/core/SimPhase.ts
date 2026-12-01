@@ -7,26 +7,26 @@
  *   chunks           -0.5   ChunkResidency: stream district chunks around the player
  *   debugDriver      -0.25  Scene Lab scripted drivers (debug only)
  *   input             0     light power; story lock and controls resolve the input frame; vehicle pre-physics;
- *                           combat intent; L4 convoy remembers actor positions
+ *                           combat intent; a convoy remembers actor positions
  *   intent            1     player pre-physics (or the cube fixture); AgentMotion remembers positions and brakes
- *                           forced actors; L10 encounter pressure (default order)
- *   l7Reservations    1.9   L7 encounters reserve director slots before the AI spawns
- *   megaPursuit       1.95  L10 Mega Alpha global pursuit
+ *                           forced actors; encounter pressure (default order)
+ *   l7Reservations    1.9   Encounters reserve director slots before the AI spawns
+ *   megaPursuit       1.95  Mega Alpha global pursuit
  *   ai                2     combat effect listeners; infected AI; NPCs; prop pre-physics; explosion impulses
  *   physics           3     Rapier step; prop post-physics
  *   knockback         3.9   knockback slides
  *   combat            4     vehicle post-physics, player transform sync, combat resolution, mounted gun; respawn checks
- *   l10Encounters     4.9   L10 encounter director
+ *   l10Encounters     4.9   Encounter director
  *   missions          5     hazards, pickups, barricades, interactables; Mission.update; explosions;
- *                           L7 encounters and departure; toys; trap rescue
+ *                           Encounters and departure; toys; trap rescue
  *   destruction       5.1   destruction damage and debris
  *   agentResponse     5.5   AgentMotion: steering response filter for actors that did not move this tick
  *   cleanup           6     player post-physics; character separation; outbreak dressing
- *   convoyConstrain   6.25  L4 convoy rejects unsafe actor steps near the parked vehicles
+ *   convoyConstrain   6.25  Convoy rejects unsafe actor steps near the parked vehicles
  *   followerClamp     6.5   AgentMotion: follow-speed clamp after separation
  *   facing            6.6   AgentMotion: facing (part of the body footprint, before the contact commit)
  *   solidsCommit      6.75  SolidRegistry contact transaction (rolls back illegal overlaps)
- *   motionPublish     7     AgentMotion publishes final velocity and speed; L7 departure clears guards
+ *   motionPublish     7     AgentMotion publishes final velocity and speed; a departure clears guards
  */
 export const SimPhase = { input: 0, intent: 1, ai: 2, physics: 3, combat: 4, missions: 5, cleanup: 6 } as const;
 

@@ -57,18 +57,18 @@ interface WreckBox {
 }
 export interface VehicleState {
   apcContacts?: { sequence: number; infected: Record<number, APCContact>; obstacles?: Record<number, APCObstacleContact> };
-  /** L9 boarders retain their climb and next bite across saves/checkpoints. */
+  /** Boarders retain their climb and next bite across saves/checkpoints. */
   apcBoarders?: Record<number, { startedAt: number; nextHit: number; side?: number }>;
-  /** L9 stall hatch fairness. While `boardSpacing` > 0 the next infected may only climb aboard `boardSpacing` ticks after the previous one (`nextBoardAt`). */
+  /** Stall hatch fairness. While `boardSpacing` > 0 the next infected may only climb aboard `boardSpacing` ticks after the previous one (`nextBoardAt`). */
   boardSpacing?: number;
   nextBoardAt?: number;
   /** Legacy serialized diagnostic field; player drive code no longer applies impact stalls. */
   impactStallUntil?: number;
   /** Short momentum protection after a vehicle rams infected, while forward throttle stays held. */
   ramImpactUntil?: number;
-  /** L9 mission policy: durability clamps to 0 but the vehicle stays driveable at a capped speed, cannot be exited and is never destroyed by E09. Persisted with the entity. */
+  /** Mission policy: durability clamps to 0 but the vehicle stays driveable at a capped speed, cannot be exited and is never destroyed by E09. Persisted with the entity. */
   floor?: boolean;
-  /** PO 2026-11-25 (L9 hatch holds: "I cannot move. I can just stay there and shoot"): while set, a floor vehicle can be left with E. */
+  /** PO 2026-11-25 (hatch holds: "I cannot move. I can just stay there and shoot"): while set, a floor vehicle can be left with E. */
   exitOpen?: boolean;
   scripted?: boolean;
   scriptedExplosionEmitted?: boolean;
@@ -120,7 +120,7 @@ export class Vehicles {
   readonly obstacles: Obstacles;
   /** Authored multi-collider wrecks by logical id; level setup re-registers them, they are not part of the save. */
   readonly wrecks = new Map<number, readonly WreckBox[]>();
-  /** L1 v2 courier bicycle (lane F); inert until `bicycle.spawn`. */
+  /** Courier bicycle (lane F); inert until `bicycle.spawn`. */
   readonly bicycle: Bicycle;
   private readonly infectedNeighbors: number[] = [];
   private readonly hullAttackers: EntitySnapshot[] = [];
@@ -161,7 +161,7 @@ export class Vehicles {
     this.world.solids.register(entity);
     return entity.id;
   }
-  /** A car can be driven while it has durability, or at the L9 floor. */
+  /** A car can be driven while it has durability, or at the floor. */
   private operable(car: Car): boolean {
     return car.entity.vehicle!.damage !== 'exploded' && (car.entity.health.current > 0 || !!car.entity.vehicle!.floor);
   }
@@ -170,7 +170,7 @@ export class Vehicles {
     if (this.world.tick - (car.bumpAt ?? -Infinity) < 12) return;
     car.bumpAt = this.world.tick;
   }
-  /** L9 mission vehicle: 0 HP is a capped-speed floor, not a breakdown. Re-applying after a checkpoint restore replays no cue. */
+  /** Mission vehicle: 0 HP is a capped-speed floor, not a breakdown. Re-applying after a checkpoint restore replays no cue. */
   setFloorPolicy(id: number, on = true): void {
     const car = this.cars.get(id);
     if (!car) throw new Error(`Unknown vehicle ${id}`);
@@ -298,7 +298,7 @@ export class Vehicles {
         if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0)) this.noise(car);
         // Recovery reverses on the opposite lock to the held steer (a three-point turn), so it adds to the turn the driver asks for
         // instead of undoing it; with right held the old fixed lock swung the nose straight back into the wall.
-        // The handbrake (Space, the L9 shake-off hint) no longer locks the rear wheels of the recovery reverse.
+        // The handbrake (Space, the shake-off hint) no longer locks the rear wheels of the recovery reverse.
         if (state.recoveringUntil > this.world.tick && !drive.brake) {
           drive.steer = drive.throttle > 0 && drive.steer > 0.1 ? -0.6 : 0.6;
           drive.throttle = -0.8;
@@ -376,8 +376,10 @@ export class Vehicles {
       this.world.physics.playerBody!.setNextKinematicTranslation(pose);
     }
   }
-  /** Authored finale only: safe placement was validated by the mission before detaching the driver. */
-  destroyScripted(id: number, safe: EntitySnapshot['transform'], deferExplosion = false): void {
+  /** Authored finale only: safe placement was validated by the mission before detaching the driver. With `deferredKill` (the
+   *  action id of the scripted cause) the explosion is deferred and the attached riders die of that cause at once. */
+  destroyScripted(id: number, safe: EntitySnapshot['transform'], deferredKill: string | null = null): void {
+    const deferExplosion = deferredKill !== null;
     const car = this.cars.get(id)!,
       state = car.entity.vehicle!;
     if (state.damage === 'exploded') return;
@@ -396,7 +398,7 @@ export class Vehicles {
         if (e.health.current > 0)
           this.world.combat?.damage.apply({
             attackId: this.world.tick,
-            actionId: 'l9.bridge-collapse',
+            actionId: deferredKill!,
             sourceId: id,
             targetId: e.id,
             origin: e.transform,
@@ -424,7 +426,7 @@ export class Vehicles {
     car.entity.health.current = 0;
     if (!deferExplosion) this.explodeScripted(id);
   }
-  /** The L9 wreck burns during the escape and bursts only after the courier clears it. */
+  /** The wreck burns during the escape and bursts only after the courier clears it. */
   explodeScripted(id: number): void {
     const car = this.cars.get(id)!,
       state = car.entity.vehicle!;
@@ -439,7 +441,7 @@ export class Vehicles {
     });
   }
   /**
-   * l9-evac-redesign (PO 2026-11-30: "I also cannot re-enter the car easily"): the mission APCs (L8 escape, L9 crossing) take E from
+   * The mission APCs (escape, crossing) take E from
    * anywhere within `hullEntryM` of the hull, on either side or at either end, so a soldier, corpse, prop or the wall beside the door
    * never blocks getting back in. Standing still at the door still boards on its own.
    */
@@ -494,7 +496,7 @@ export class Vehicles {
   }
   private leave(car: Car): void {
     const player = this.world.entities.get(1)!;
-    // Scripted poses (notably L9's crawl) own the full rig until explicitly
+    // Scripted poses (notably crawl) own the full rig until explicitly
     // cleared. Never carry one through a vehicle exit into on-foot locomotion.
     this.world.player?.resetPose(this.world.tick);
     delete player.passengerOf;
@@ -832,7 +834,7 @@ export class Vehicles {
     for (const id of this.infectedNeighbors) {
       if (!this.operable(car)) break;
       const target = this.world.entities.get(id)!;
-      // A body in flight (thrown, or an L9 leaper mid-pounce) is not on the road: no ram, contact or grab until it lands.
+      // A body in flight (thrown, or a leaper mid-pounce) is not on the road: no ram, contact or grab until it lands.
       if (
         target.kind !== 'infected' ||
         target.hidden ||
@@ -1033,7 +1035,7 @@ export class Vehicles {
       }
     }
   }
-  /** L9: obstacle and wreck contact onsets cost 10 durability each, with the infected separation rule; aliases of one wreck bill once. */
+  /** Obstacle and wreck contact onsets cost 10 durability each, with the infected separation rule; aliases of one wreck bill once. */
   private floorContacts(car: Car): void {
     const p = car.entity.transform,
       def = car.physics.def,

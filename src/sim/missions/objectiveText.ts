@@ -1,7 +1,7 @@
 import type { Mission } from './Mission';
 import { missionPresentation } from './levelPresentation';
 
-/** The courier rests at a staging point (the L8 plaza calm): the trackers show no distance. */
+/** The courier rests at a staging point (the plaza calm): the trackers show no distance. */
 export function objectiveResting(mission: Mission): boolean {
   return !!missionPresentation(mission)?.objectiveResting?.(mission);
 }

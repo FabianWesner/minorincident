@@ -1,4 +1,4 @@
-// L9 night drive (E31 art direction addendum): the warm and glinting light points along the crossing.
+// Night drive (E31 art direction addendum): the warm and glinting light points along the crossing.
 // Render-only: nothing here has gameplay state, collision or damage. Pools reuse the E25 light field (statics),
 // fires reuse the E27 persistent-flame path (Blasts), so this file only places them and draws the small emitters.
 import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
@@ -115,7 +115,7 @@ const sizes: Record<Accent['kind'], [number, number, number]> = {
   beacon: [0.22, 0.22, 0.22],
 };
 
-/** Two instanced emitter draws: reflective studs and self-lit lamps. L6 storm lanterns add one shared frame draw.
+/** Two instanced emitter draws: reflective studs and self-lit lamps. Storm lanterns add one shared frame draw.
  * HDR glass pulses with its light-field pool; all frame instances/materials exist before loading warm-up. */
 export class NightAccents extends Group {
   private readonly studs?: InstancedMesh;

@@ -10,6 +10,7 @@ import { applyFarmLandscape } from './farmLayout';
 import { cure } from './district';
 import { cureCrossingLines } from './crossingStories';
 import { cureEvacuationLane } from './vignettes';
+import { cureDistrictDecor } from './decor';
 
 /** Authored road lanes a vegetation fire never crosses. */
 const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
@@ -59,6 +60,7 @@ export const level10Hooks: LevelSimHooks = {
     },
     fireSurfaces: (districtId, placements) => (districtId === 'D-CURE' ? cureEvacuationLane(placements) : undefined),
     fireBreak: crossesRoad,
+    decor: cureDistrictDecor,
   },
   /** The hangar crew. */
   protects(world, e, how, playing) {
@@ -78,6 +80,8 @@ export const level10Hooks: LevelSimHooks = {
   infected: {
     /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
     swingsHeld: world => !!world.missions?.state.states['mega-reveal-active'],
+    /** The overpass stunt actor (the Mega's special-move presentation while its pursuit keeps the route). */
+    stagedStunt: (world, e) => world.missions?.state.actors['l10-overpass-stunt'] === e.id,
     /** The staged overpass grab-throw: hits and stuns never cancel it. */
     authoredSpecial(world, attack) {
       const s = world.missions?.state;

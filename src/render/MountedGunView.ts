@@ -1,11 +1,10 @@
-import { levelViewConfig } from '../sim/missions/levelPresentation';
 import { BoxGeometry, Color, Mesh, Group, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { AssetRegistry } from '../assets/registry';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Materials } from './Materials';
 
 /**
- * E32 §5.7 L10-S6: draws the manned rotary minigun (`wpn.minigun-mounted`) where `world.mountedGun` stands. The base stays put, the
+ * E32 §5.7: draws the manned rotary minigun (`wpn.minigun-mounted`) where `world.mountedGun` stands. The base stays put, the
  * `yawNode` node turns to the aim, the `barrels` node spins with the sim's barrel angle, and the `heatGlow` sleeves show while the gun
  * is hot or locked. A level that installs a mounted gun must not also place `wpn.minigun-mounted` as a static prop.
  */
@@ -38,7 +37,7 @@ export class MountedGunView extends Group {
       if (this.disposed) return;
       // Streaming may bring the gun into residency after the level's loading
       // warm-up. Keep it hidden until its gameplay HDR programs are ready too.
-      if (levelViewConfig(this.world.scenario).mountedGunShield) {
+      if (this.world.mountedGun?.placement.shielded) {
         const shield = new Mesh(
           (this.shieldGeometry = new BoxGeometry(0.12, 1.1, 1.6)),
           this.materials.fromColor('minigun:shield', new Color('#657764')),

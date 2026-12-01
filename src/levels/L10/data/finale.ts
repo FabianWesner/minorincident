@@ -124,5 +124,5 @@ export const finale = {
 /** The finale gun in world metres: `origin` is the console's world position (D4 maps the local frame with one offset). */
 export function finaleGunPlacement(origin: { x: number; z: number } = { x: 0, z: 0 }): GunPlacement {
   const { at, deckHeight, yaw } = finale.gun;
-  return { x: origin.x + at[0], z: origin.z + at[1], y: deckHeight, yaw };
+  return { x: origin.x + at[0], z: origin.z + at[1], y: deckHeight, yaw, shielded: true };
 }

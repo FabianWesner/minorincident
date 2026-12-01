@@ -12,13 +12,11 @@ import { hooksOf, rulesOf } from '../missions/levelRules';
 /** Minimal campaign integration: assemble navigation from the loaded, decayed district colliders. */
 export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySnapshot): void {
   const districts = world.districts!;
-  // L1 v2 (D-GROVE): systems + corgi only; `installL1Outbreak` adds the pedestrians (lane D).
-  // L2 also plays on D-GROVE: keep the level for the per-level density/cap tables (E08-AC11 fixture: L2 = 40).
-  // L3 (D-CORRIDOR) runs the same outbreak rules: systems + corgi, its controller adds the people.
+  // Outbreak districts: systems + corgi only; the level's controller adds the people (its table row still sets the turn chain).
   const rules = rulesOf(districts.level).world;
   if (districts.districts.some(d => isOutbreakDistrict(d.id))) {
     installNpcSystems(world);
-    if (rules.npcTableLevel !== null) world.npcs!.civilians.level = rules.npcTableLevel;
+    if (rules.npcTable !== null) world.npcs!.civilians.table = rules.npcTable;
     world.npcs!.companion.spawn();
     return;
   }
@@ -46,10 +44,10 @@ export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySn
     }
     return;
   }
-  if (rules.npcTableLevel === null) return;
+  if (rules.npcTable === null) return;
   installNpcSystems(world);
   const { min, max } = districts.nav;
-  world.npcs!.configure(rules.npcTableLevel);
+  world.npcs!.configure(rules.npcTable);
   world.npcs!.companion.spawn();
   // W0/W1 ambient traffic is authored only on collision-safe street lanes.
   if (districts.composition.tier <= 1) {

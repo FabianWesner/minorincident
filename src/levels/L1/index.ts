@@ -60,6 +60,9 @@ export const levelOne: LevelPackage = {
   mission: resolve => levelOneMission(resolve),
   createController: (mission: Mission) => (mission.def.l1 ? new L1Controller(new LevelOneOutbreak(mission)) : null),
   campaign: {
+    rackSize: 1,
+    /** The baseball bat found in the garage is the permanent unlock, not a choice. */
+    unlocks: ['weapon.bat'],
     startsUnarmed: true,
     /** What the run left behind in the town, for L2. */
     recordCompletion: (save, _result, world) => {

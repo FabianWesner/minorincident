@@ -3,7 +3,7 @@ import { cloneData } from '../../core/clone';
 import { levelIds, type SnapshotSeam } from './level';
 
 /**
- * Optional interfaces of the L1 v2 systems that other lanes own (F: bicycle and toys, D: outbreak overlay).
+ * Optional interfaces of the systems that other lanes own (F: bicycle and toys, D: outbreak overlay).
  * The mission only needs them to snapshot/restore through checkpoints and to infect the technician in place;
  * every member is optional, so the mission runs with any of them missing (mocks in tests, absent before the merge).
  * Lanes attach their object to the world under these names (`world.bicycle`, `world.toys`, `world.outbreak`).
@@ -62,7 +62,7 @@ export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | u
     const snapshot = structuredClone(saved[name]);
     if (name === 'megaPursuit') {
       const ready = world.missions?.state.checkpoint === 'cure-disperse-ready';
-      // L10 restores the Mega's exact checkpoint alive/dead state. Other
+      // A level restores the Mega's exact checkpoint alive/dead state. Other
       // pursuits keep their existing post-checkpoint kill persistence rule.
       world.megaPursuit!.restore(snapshot, respawn && !ready, world.rules.respawn.megaKillPersistsAcrossRetry && (respawn || !ready));
     } else seam.restore(snapshot);

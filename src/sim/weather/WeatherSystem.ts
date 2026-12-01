@@ -109,13 +109,20 @@ export class WeatherSystem {
         key = candidate;
       }
     let kind = key.kind;
-    // L6 exterior is story-position based: no snow/rain leaks into the tunnel.
-    const exitFog = this.world.rules.weather.nightExitFog;
-    const district = exitFog && !this.override ? this.world.districts?.districts.find(d => d.layout.anchors['night-exit']) : null;
-    const localExit = district?.layout.anchors['night-exit'];
-    const exit = localExit && district ? [localExit.position[0] + district.origin[0], localExit.position[2] + district.origin[1]] : null;
+    // Story-position fog: no snow/rain leaks into an interior the courier walks through.
     const player = this.world.entities.get(1)?.transform;
-    if (exitFog && exit && player && Math.hypot(player.x - exit[0], player.z - exit[1]) < 20) kind = 'fog';
+    if (!this.override && player)
+      for (const zone of this.world.rules.weather.fogZones) {
+        const district = this.world.districts?.districts.find(d => d.layout.anchors[zone.anchor]);
+        const local = district?.layout.anchors[zone.anchor];
+        if (
+          local &&
+          district &&
+          Math.hypot(player.x - (local.position[0] + district.origin[0]), player.z - (local.position[2] + district.origin[1])) <
+            zone.radiusM
+        )
+          kind = 'fog';
+      }
     this.kind = this.override ?? kind;
     const duration = (key.blend ?? 0) * 60;
     const t = this.override || kind !== key.kind || !duration ? 1 : Math.min(1, Math.max(0, (this.world.tick - key.tick) / duration));
@@ -136,7 +143,7 @@ export class WeatherSystem {
     // Ash continues drifting as dusk fog rolls in.
     if (to.flakes && this.kind === 'fog') this.ash = 1;
     // Six scalar blends retain live transitions without allocating two modifier
-    // objects and a key array on every tick of the persistent L7 weather.
+    // objects and a key array on every tick of the persistent weather.
     this.modifiers.noiseRadius = mix(from.rain ? 0.8 : 1, to.rain ? 0.8 : 1);
     this.modifiers.fireDuration = mix(from.rain ? 0.6 : 1, to.rain ? 0.6 : 1);
     this.modifiers.fireSpread = mix(from.rain ? 0.6 : from.wind > 0.3 ? 1.4 : 1, to.rain ? 0.6 : to.wind > 0.3 ? 1.4 : 1);

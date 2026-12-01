@@ -40,7 +40,7 @@ export const levelFourPresentation: LevelPresentation = {
       waitingIdles: true,
       relaxedSoldiers: true,
     },
-    audio: { baseAlarm: l4.alarm, busRadio: l4.radio },
+    audio: { baseAlarm: { ...l4.alarm, trigger: 'l4.firstTurn' }, busRadio: l4.radio },
   },
   ridesAsPassenger: world => !!world.missions?.state.l4?.seated,
   // The convoy bus plays its radio from the ride until the outbreak alarm (the first turn leaves the plaza phase).

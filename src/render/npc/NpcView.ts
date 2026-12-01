@@ -148,7 +148,7 @@ export class NpcView extends Group {
     const pets = new Set(
       [...this.world.entities.iterate()].flatMap(e => (e.civilian?.pet === 'dog' ? [e.civilian.model ?? 'amb.dog'] : [])),
     );
-    // L9 replenishes its ambient walkers after loading; their pets can use any coat.
+    // A level replenishes its ambient walkers after loading; their pets can use any coat.
     if (levelViewConfig(this.world.scenario).ambientDogsAnyCoat) for (const coat of dogCoats) pets.add(`amb.dog${coat ? `.${coat}` : ''}`);
     await Promise.all([...pets].map(model => this.loadPet(model)));
     if (

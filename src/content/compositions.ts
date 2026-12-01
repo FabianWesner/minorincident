@@ -33,7 +33,7 @@ export const compositions: Record<string, LevelComposition> = Object.fromEntries
     {
       id: `L${i + 1}`,
       tier: i as LevelComposition['tier'],
-      // E25 level moods (specs/06 §2): L1 morning, L2 midday, L3 afternoon (below), L4 golden hour, L5 dusk, L6 night.
+      // E25 level moods (specs/06 §2): morning, midday, afternoon (below), golden hour, dusk, night.
       timeOfDay: (['L1', 'L2', 'L1', 'L4', 'L5', 'L6'] as const)[i],
       districts: districts.map(id => ({ id, origin: districtOrigins[id] })),
     },
@@ -47,7 +47,7 @@ for (const id of districtIds)
     timeOfDay: 'L1',
     districts: [{ id, origin: [0, 0] }],
   };
-/** L1 v2: D-GROVE alone, centred on the origin. `L1` is the campaign level id (NPC/combat install keys on it), `D-GROVE` the isolated probe. */
+/** D-GROVE alone, centred on the origin. `L1` is the campaign level id (NPC/combat install keys on it), `D-GROVE` the isolated probe. */
 compositions[groveDistrictId] = {
   id: groveDistrictId,
   tier: 0,
@@ -145,7 +145,7 @@ compositions.L5 = {
   ],
 };
 compositions[fairDistrictId] = { id: fairDistrictId, tier: 3, timeOfDay: 'L4', districts: [{ id: fairDistrictId, origin: [0, 0] }] };
-/** E25 `night-street` / perf: L1's town (W0, all blocks powered) at night. */
+/** E25 `night-street` / perf: the town (W0, all blocks powered) at night. */
 compositions['night-street'] = { ...compositions[groveDistrictId], id: 'night-street', timeOfDay: 'night' };
 /** The retired M1 map (diner, hardware store, gas forecourt): kept only for its geometry/physics regression suites. */
 compositions['L1-M1'] = {
@@ -176,7 +176,7 @@ compositions.L6 = {
 };
 compositions['D-SUBWAY'] = { ...compositions.L6, id: 'D-SUBWAY' };
 
-/** L7-D1: retained Fairhaven W6, shared Northgate exit; D2 adds corridor/bus. */
+/** Retained Fairhaven W6, shared Northgate exit; D2 adds corridor/bus. */
 compositions.L7 = {
   id: 'L7',
   tier: 6,
@@ -184,7 +184,7 @@ compositions.L7 = {
   districts: [{ id: fairDistrictId, origin: [0, 0], overrides: { spawns: [{ anchor: 'l7-night-exit' }] } }],
 };
 
-/** Isolated L9-D1 greybox; mission registration belongs to the systems/encounter lanes. */
+/** Isolated greybox; mission registration belongs to the systems/encounter lanes. */
 compositions['D-CROSSING'] = { id: 'D-CROSSING', tier: 0, timeOfDay: 'L9-crossing', districts: [{ id: 'D-CROSSING', origin: [0, 0] }] };
 
 /** E30 sanctuary uses the intact zoo and its powered night lights. */
@@ -192,7 +192,7 @@ compositions.L8 = { id: 'L8', tier: 0, timeOfDay: 'L8-zoo', districts: [{ id: 'D
 /** The zoo's transport arrives before any crossing population is installed. */
 compositions.L9 = { ...compositions['D-CROSSING'], id: 'L9' };
 
-/** L10-D1: same global crawl-end, now continuing into the streamed cure district. */
+/** Same global crawl-end, now continuing into the streamed cure district. */
 compositions['D-CURE'] = { id: 'D-CURE', tier: 0, timeOfDay: 'L10-night', districts: [{ id: 'D-CURE', origin: [0, 0] }] };
 compositions.L10 = { ...compositions['D-CURE'], id: 'L10' };
 

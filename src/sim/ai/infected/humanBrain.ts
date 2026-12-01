@@ -170,7 +170,8 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
       place(sys, e);
     }
   }
-  const serviceGate = sys.world.entities.get(b.targetId)?.archetype === 'l6.service-gate';
+  const gateArchetype = sys.world.rules.props.serviceGate,
+    serviceGate = gateArchetype !== null && sys.world.entities.get(b.targetId)?.archetype === gateArchetype;
   if (!(tick >= b.until && (clearLastAttacker(), resolve(sys, e)))) return;
   // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
   // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
@@ -202,7 +203,7 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
  */
 function attackMetroGate(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
   const metroApproach = brain.mode === 'attracted' && brain.hasGoal,
-    gate = sys.world.rules.infected.gateBreaker;
+    gate = sys.world.rules.props.serviceGate;
   if (!(gate && (brain.seenTick > 0 || metroApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
     return false;
   const obstacle = sys.world.barricades!.attackTarget(
@@ -336,7 +337,7 @@ function chaseCourier(
   }
 }
 
-/** L4: around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */
+/** Around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */
 function takeRingSlot(sys: HumanBrainContext, e: EntitySnapshot, brain: HumanBrain, target: HumanTarget, distance: number): boolean {
   let ahead = 0;
   const d2 = distance * distance;

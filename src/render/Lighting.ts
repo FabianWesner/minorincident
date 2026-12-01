@@ -52,7 +52,7 @@ const stableSunShadow = Fn(({ depthTexture, shadowCoord, shadow, depthLayer }: S
   return filtered;
 });
 
-// L10 retains both light nodes so a lamp promotion changes uniforms rather than every material graph.
+// A level retains both light nodes so a lamp promotion changes uniforms rather than every material graph.
 // Skip the inactive map's taps, preserving the exact active sun/spot filters and one refreshed shadow map.
 const activeShadowFilter = (filter: (inputs: ShadowFilterInputs) => Node<'float'>) =>
   Fn(({ depthTexture, shadowCoord, shadow, depthLayer }: ShadowFilterInputs) => {
@@ -64,8 +64,8 @@ const activeShadowFilter = (filter: (inputs: ShadowFilterInputs) => Node<'float'
     });
     return visibility;
   });
-// L9 keeps the moon and the APC headlight in every material graph, so each graph carries both
-// filters. Cheaper kernels for L9 only: the moon uses 4 hardware-compared taps at +-1 texel (bilinear compare, so the
+// A level keeps the moon and the APC headlight in every material graph, so each graph carries both
+// filters. Cheaper kernels for the night-crossing look only: the moon uses 4 hardware-compared taps at +-1 texel (bilinear compare, so the
 // same +-2 texel penumbra as the 3x3 grid), the 512 px headlight map one tap. Saves ~0.3 s of load-time shader compile.
 const quadSunShadow = Fn(({ depthTexture, shadowCoord, shadow, depthLayer }: ShadowFilterInputs) => {
   const step = reference('radius', 'float', shadow)
@@ -113,7 +113,7 @@ export class Lighting {
   readonly fogRadialEnd;
   readonly radialFog;
   readonly backdropFog;
-  /** L7's low departure shot exposes the skyline: far ground haze and sky must meet in the same colour. */
+  /** Low departure shot exposes the skyline: far ground haze and sky must meet in the same colour. */
   readonly backdropHaze = uniform(0).setGroup(renderGroup);
   private readonly ground = new Plane(new Vector3(0, 1, 0), 0);
   private readonly ray = new Ray();
@@ -125,7 +125,7 @@ export class Lighting {
   readonly hazeFar = uniform(60).setGroup(renderGroup);
   readonly fogNear = uniform(55);
   readonly fogFar = uniform(140);
-  /** L10's high camera needs clear air down to the whole-level ground plane. */
+  /** High camera needs clear air down to the whole-level ground plane. */
   panorama = false;
   readonly bounce;
   readonly fogA = this.fogColorA;
@@ -146,12 +146,12 @@ export class Lighting {
   private shadowFade = 1;
   private quality: QualityTier = 'high';
   /** Night readability (specs/06 §2): the player's feet (xyz) for the hero rim, and the preset rim weight. */
-  /** L6 darkness is part of the existing palette output, never an extra pass. */
+  /** Darkness is part of the existing palette output, never an extra pass. */
   readonly subwayDarkness = uniform(0).setGroup(renderGroup);
   /** Night infected bodies retain their colours below the bounded red eye emitter. */
   readonly nightThreat = uniform(0).setGroup(renderGroup);
   readonly headlampOn = uniform(0).setGroup(renderGroup);
-  /** Dim emergency fill (albedo x colour) so no walkable L6 surface reads pure black outside the headlamp cone. */
+  /** Dim emergency fill (albedo x colour) so no walkable surface reads pure black outside the headlamp cone. */
   readonly subwayFill = uniform(new Color(0.05, 0.065, 0.08)).setGroup(renderGroup);
   readonly headlampAim = uniform(new Vector2(1, 0)).setGroup(renderGroup);
   readonly hero = uniform(new Vector3(0, -100, 0));
@@ -270,7 +270,7 @@ export class Lighting {
   setQuality(tier: QualityTier): void {
     this.quality = tier;
     this.field.setQuality(tier);
-    // Never flip castShadow at runtime (see spotShadowOff); the low L6 tier only zeroes the spot shadow.
+    // Never flip castShadow at runtime (see spotShadowOff); the low tier only zeroes the spot shadow.
     this.setShadowSource(this.spotSource);
     const size = qualityBudgets[tier].shadowSize;
     if (this.sun.shadow.mapSize.x === size) return;
@@ -292,21 +292,21 @@ export class Lighting {
     this.heroLight = null;
     this.promotionChanges = 0;
     this.heroTime = -1;
-    this.spot.visible = name === 'L6-subway';
+    this.spot.visible = !!timeOfDay[name].underground;
     this.sun.visible = !this.spot.visible;
     this.worldPaletteEnabled.value = Number(!!timeOfDay[name].authoredLook);
     this.preset = name;
     const p = timeOfDay[name];
     this.corpseRim.value = p.corpseRim ?? 0;
     (this.sun.shadow as typeof this.sun.shadow & { filterNode: typeof stableSunShadow }).filterNode =
-      name === 'L9-crossing' ? l9SunShadow : name === 'L10-night' ? activeSunShadow : stableSunShadow;
+      p.shadowFilter === 'crossing' ? l9SunShadow : p.shadowFilter === 'active' ? activeSunShadow : stableSunShadow;
     (this.spot.shadow as typeof this.spot.shadow & { filterNode: typeof stableSunShadow }).filterNode =
-      name === 'L9-crossing' ? l9SpotShadow : name === 'L10-night' ? activeSpotShadow : stableSunShadow;
+      p.shadowFilter === 'crossing' ? l9SpotShadow : p.shadowFilter === 'active' ? activeSpotShadow : stableSunShadow;
     this.look.setPreset(p.look ?? {});
     this.roadLiftColor.value.set(p.roadColor ?? '#86a8c0');
     if (this.environment) {
       this.environmentNode.value = this.environment.get(name).texture;
-      // The L6 exit changes the reflection preset in play. Generate its PMREM behind
+      // The exit changes the reflection preset in play. Generate its PMREM behind
       // the loading card, before a synchronous GPU submission can stall the exit frame.
       const prewarm = timeOfDay[name].prewarmEnvironment;
       if (prewarm) this.environment.get(prewarm as TimeOfDay);
@@ -336,28 +336,28 @@ export class Lighting {
       this.scene.fog.near = p.fogNear;
       this.scene.fog.far = p.fogFar;
     } else this.scene.fog = new Fog(p.fog, p.fogNear, p.fogFar);
-    this.subwayDarkness.value = name === 'L6-subway' ? 1 : 0;
+    this.subwayDarkness.value = timeOfDay[name].underground ? 1 : 0;
     this.nightThreat.value = timeOfDay[name].nightThreat ? 1 : 0;
     this.applyLook();
-    this.setShadowSource(name === 'L6-subway');
+    this.setShadowSource(!!timeOfDay[name].underground);
   }
   /** Keep both night shadow graphs resident. A light-list change retires Three's render
    * objects (and their last-used programs), so compiling both lists at load is insufficient.
    * The inactive light contributes neither illumination nor shadow and does not redraw its map. */
   /**
-   * L6 at low quality draws no spot shadow. This used to be `spot.castShadow = false`, but with the spot
+   * At low quality draws no spot shadow. This used to be `spot.castShadow = false`, but with the spot
    * in the stable light list a quality switch flipped castShadow at runtime: three disposes the light's ShadowNode
    * (shadowMap = null) while cached material graphs still run its updateBefore, so updateShadow threw on
    * `shadowMap.depthTexture` every frame (WebGL2 view blank, WebGPU validation errors). castShadow stays true; the low
    * tier only zeroes the shadow weight and stops refreshing the map, both plain uniforms/flags.
    */
   private spotShadowOff(): boolean {
-    return this.preset === 'L6-subway' && this.quality === 'low';
+    return !!timeOfDay[this.preset].underground && this.quality === 'low';
   }
   private spotSource = false;
   private setShadowSource(spot: boolean): void {
     this.spotSource = spot;
-    // L9-crossing: the driven APC's headlight is the promoted shadow spot; when its lights die at the
+    // Crossing: the driven APC's headlight is the promoted shadow spot; when its lights die at the
     // durability floor the list flipped back to the moon and rebuilt ~110 programs (5.4 s frame at the first boarder wave).
     const stable = !!timeOfDay[this.preset].stableShadows;
     delete this.scene.userData.shadowVariant;
@@ -387,7 +387,7 @@ export class Lighting {
       this.setShadowSource(source);
     }
   }
-  /** The L5 gloom ramp (quantised to 0.5 % so a slow fade does not re-apply the look every frame). */
+  /** The gloom ramp (quantised to 0.5 % so a slow fade does not re-apply the look every frame). */
   setGloom(factor: number): void {
     const next = Math.round(Math.max(0, Math.min(1, factor)) * 200) / 200;
     if (next === this.gloom) return;
@@ -395,7 +395,7 @@ export class Lighting {
     this.applyLook();
   }
   private readonly dawnColor = new Color();
-  /** Blend the existing golden preset into the L10 road fog without changing its night key. */
+  /** Blend the existing golden preset into the road fog without changing its night key. */
   cureRoadDust(amount: number): void {
     const t = Math.max(0, Math.min(1, amount)),
       night = timeOfDay['L10-night'],
@@ -431,7 +431,7 @@ export class Lighting {
       this.scene.fog.far = this.fogFar.value;
     }
   }
-  /** Release-relative dawn: uniform/light changes only, retaining the warmed L10 shader and shadow graphs. */
+  /** Release-relative dawn: uniform/light changes only, retaining the warmed shader and shadow graphs. */
   cureDawn(amount: number): void {
     const t = Math.max(0, Math.min(1, amount)),
       p = timeOfDay[this.preset],
@@ -619,7 +619,7 @@ export class Lighting {
       this.shadowDirection.set(source.x - focus.x, Math.max(0.5, (source.y ?? 3) - focus.y), source.z - focus.z).normalize();
     } else this.shadowDirection.copy(this.direction.value);
     this.spot.intensity = source ? 0.001 : 0;
-    this.setShadowSource(this.preset === 'L6-subway' || !!source);
+    this.setShadowSource(!!timeOfDay[this.preset].underground || !!source);
     this.practicalEffects.update(
       this.lamps.state,
       this.field.strength.value,

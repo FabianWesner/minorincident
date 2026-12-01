@@ -14,7 +14,7 @@ export function crowdSurroundsCourier(at: { x: number; z: number }, figures: Ite
 
 /**
  * When the courier draws in the near-camera depth slice (CharacterView.setForeground): she then clears every blocker,
- * including nearer people, the corgi and props. Boss contact, L7's packed following group and corpse piles use this treatment.
+ * including nearer people, the corgi and props. Boss contact, a packed following group and corpse piles use this treatment.
  * Building and roof blockers are handled by the placement cut (SeeThrough), which keeps nearer actors in front of her.
  */
 /** A nearby Mega only triggers the foreground slice when its body actually crosses the camera-to-courier view segment. */

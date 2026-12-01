@@ -1,12 +1,11 @@
 // Adapted from Bruno Simon folio-2025 Objects.js (MIT): sleeping dynamic bodies, sync only while awake, reset when fallen.
-import { clearOfL2Script } from '../district/continuity';
 import { overlapsRoad } from '../../content/districts/validate';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { pushableProps } from '../../data/pushableProps';
 import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { SimWorld } from '../world/SimWorld';
-import { rulesOf } from '../missions/levelRules';
+import { hooksOf, rulesOf } from '../missions/levelRules';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
 export interface PropPose {
@@ -93,8 +92,8 @@ export class PropSystem {
             box[k][2] += dz;
           }
           if (overlapsRoad(d.layout, box)) poses.delete(id);
-          // Keep the existing road reset; crews also clear old belongings from the other rescue set pieces.
-          else if (!clearOfL2Script({ x: savedPose.p[0], z: savedPose.p[2] })) continue;
+          // Keep the existing road reset; crews also clear old belongings from the level's set pieces.
+          else if (hooksOf(districts.level).layout?.displacedBlocked?.({ x: savedPose.p[0], z: savedPose.p[2] })) continue;
         }
         this.spawn(placement, d.origin, poses.get(id), id);
       }
@@ -563,9 +562,10 @@ export class PropSystem {
    * The authored home is outside this strip; returning a displaced prop there also repairs old checkpoints. */
   private clearGarageExit(item: PushProp): void {
     const districts = this.world.districts;
-    if (!districts || !rulesOf(districts.level).props.clearsGarageExit) return;
+    const anchor = districts && rulesOf(districts.level).props.clearExitAnchor;
+    if (!districts || !anchor) return;
     const district = districts.districts[0],
-      door = district.layout.anchors['garage-door']?.position;
+      door = district.layout.anchors[anchor]?.position;
     if (!door) return;
     const x = door[0] + district.origin[0],
       z = door[2] + district.origin[1] - 2;
@@ -620,7 +620,7 @@ export class PropSystem {
       this.updateNavigation();
       return;
     }
-    // L9's regenerated route dressing changed placement IDs. Preserve a
+    // Regenerated route dressing changed placement IDs. Preserve a
     // streamed prop from an older campaign save at its saved pose and with
     // its entity identity, rather than failing the whole checkpoint load.
     if (this.world.rules.props.keepsUnknownPushables && entity && pushableProps[entity.archetype]) {

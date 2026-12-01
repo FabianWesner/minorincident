@@ -25,7 +25,7 @@ export class BaseAlarm {
   ) {}
   private cueFor(a: BaseAlarmTuning): AudioCue {
     return (this.cue ??= {
-      id: 'l4.klaxon',
+      id: 'base.klaxon',
       category: 'synth',
       offset: 0,
       duration: a.periodS,
@@ -46,7 +46,7 @@ export class BaseAlarm {
   }
   /** The contact event starts it; returns true when the event was the alarm trigger. */
   onEvent(event: GameEvent, time: number): boolean {
-    if (event.type !== 'l4.firstTurn') return false;
+    if (event.type !== this.tuningOf()?.trigger) return false;
     this.start(time);
     return true;
   }
@@ -85,7 +85,7 @@ export class BaseAlarm {
     }
     if (this.voices.length) this.caption(cue.caption!);
   }
-  /** Level 1 until `holdS`, then a linear fade to silence over `fadeS`, then the voices are released. */
+  /** Full level until `holdS`, then a linear fade to silence over `fadeS`, then the voices are released. */
   level(time: number): number {
     const a = this.tuning;
     if (this.startedAt < 0 || !a) return 0;

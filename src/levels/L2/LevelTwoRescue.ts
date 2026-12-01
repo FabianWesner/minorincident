@@ -6,7 +6,7 @@ import { allyState } from '../../sim/outbreak/Allies';
 import { seatAnchor } from '../../sim/npc/seats';
 import { groundAgent } from '../../sim/locomotion/AgentMotion';
 import { l2Dressing } from './layout';
-import { clearOfL2Script } from '../../sim/district/continuity';
+import { clearOfL2Script } from './continuity';
 import type { Mission } from '../../sim/missions/Mission';
 import { emitBlocker, relocatePlayer, setWall, snapToClear } from '../../sim/missions/missionHelpers';
 import type { L2State } from './state';

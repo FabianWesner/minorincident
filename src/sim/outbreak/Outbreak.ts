@@ -39,10 +39,10 @@ export interface Refuge {
 interface OutbreakOptions {
   /** Refuge doors and map edges a fleeing pedestrian runs to (anchors `refuge-door-*`, `edge-in-*`). */
   refuges: Refuge[];
-  /** Named positions for anchor-only accident events (`l1.blast` at `lab-door`, ...). */
+  /** Named positions for anchor-only noise events (a blast at `lab-door`, ...). */
   anchors?: Record<string, Vec2>;
   tier?: 'high' | 'low';
-  /** A refuge a person cannot get to (L4: the solid military perimeter between them) is skipped when choosing where to flee. */
+  /** A refuge a person cannot get to (the solid military perimeter between them) is skipped when choosing where to flee. */
   reachable?: (from: Vec2, refuge: Refuge) => boolean;
 }
 export interface PedestrianOptions {
@@ -68,7 +68,7 @@ export interface PedestrianOptions {
 const TURNED_ALLY_HP: Readonly<Record<string, number>> = { soldier: 1.5, officer: 1.25 };
 
 /**
- * L1 v2 pedestrians and systemic outbreak (specs/epic-19 sections 5.1, 5.7, 5.9). Replaces the E08 civilian lifecycle
+ * Pedestrians and systemic outbreak (specs/epic-19 sections 5.1, 5.7, 5.9). Replaces the E08 civilian lifecycle
  * when installed (`world.npcs.civilians.outbreak`): routines, notice (sight cone + hearing), startle, flight to
  * refuges, 1.0 s grab with rescue window, bite, and the 3 s transformation that turns the SAME entity into an
  * infected with the same asset, tint and accessories. Lane C's infected AI chases and reaches humans; this class
@@ -105,7 +105,7 @@ export class Outbreak {
       const p = event.position ?? (event.anchor ? options.anchors?.[event.anchor] : undefined);
       if (p) this.hear(p);
     };
-    this.offs.push(world.events.on('l1.blast', hear), world.events.on('l1.screams', hear));
+    this.offs.push(...world.rules.outbreak.noiseEvents.map(type => world.events.on(type, hear)));
     this.offs.push(
       world.events.on('ally.attack', event => {
         if (event.type !== 'ally.attack' || !event.from || !event.to || event.role === 'firefighter') return;
@@ -133,7 +133,7 @@ export class Outbreak {
         if (event.type === 'outbreak.bite' && !this.emitting) this.externalBite(event);
       }),
     );
-    // Lane C's L1 brain grabs on contact and owns the 1.0 s hold and the rescue; the victim only mirrors it here.
+    // Lane C's brain grabs on contact and owns the 1.0 s hold and the rescue; the victim only mirrors it here.
     this.offs.push(
       world.events.on('civilian.grabbed', event => {
         if (event.type === 'civilian.grabbed' && !this.emitting && this.aiBites()) this.grabbedBy(event.targetId, event.sourceId);
@@ -146,7 +146,7 @@ export class Outbreak {
       }),
     );
   }
-  /** True when lane C's L1 infected brain is active (D-GROVE): it grabs, holds, rescues and emits `outbreak.bite`. */
+  /** True when lane C's infected brain is active (D-GROVE): it grabs, holds, rescues and emits `outbreak.bite`. */
   aiBites(): boolean {
     return !!this.world.infected?.humanPerception;
   }
@@ -183,7 +183,7 @@ export class Outbreak {
   private range([min, max]: readonly [number, number]): number {
     return min + this.rng.next() * (max - min);
   }
-  /** A scream or blast; pedestrians within 12 m notice it (infected never hear in L1). */
+  /** A scream or blast; pedestrians within 12 m notice it (infected never hear). */
   hear(position: Vec2): void {
     this.heard.push({ x: position.x, z: position.z, tick: this.world.tick });
   }
@@ -209,7 +209,7 @@ export class Outbreak {
     return leastCrowdedModel(models, counts, Math.floor(this.rng.next() * 0x100000000));
   }
 
-  /** One L1 pedestrian with a seeded look, speeds and a calm routine. Returns the entity id.
+  /** One pedestrian with a seeded look, speeds and a calm routine. Returns the entity id.
    * `admit = false` hands placement to the alarm caller in this same synchronous transaction. */
   spawnPedestrian(position: Point, options: PedestrianOptions = {}, admit = true): number {
     const civilians = this.world.npcs!.civilians;
@@ -282,7 +282,7 @@ export class Outbreak {
     return tint;
   }
   /**
-   * Every L1 infected is somebody: lab exits, house residents (and a pooled record reused under a new id) get a
+   * Every infected is somebody: lab exits, house residents (and a pooled record reused under a new id) get a
    * pedestrian look (random civilian model, free tint) so they render with the turned treatment, never the old runner.
    * Runs in the AI phase and again at cleanup, so spawns from later phases are dressed before the frame renders.
    */
@@ -623,7 +623,7 @@ export class Outbreak {
   /**
    * PO 2026-10-13 ("queued civilians standing frozen in a line during the fight"): a gunfight within `gunfireM` startles a calm,
    * unarmed person like a seen infected (they drop what they carry and flee from what is being shot at). Scripted people (story
-   * beats, the L2 haven waiters, survivors) keep their beats.
+   * beats, the haven waiters, survivors) keep their beats.
    */
   private hearGunfire(e: EntitySnapshot): void {
     const c = e.civilian!;
@@ -643,7 +643,7 @@ export class Outbreak {
     c.l1!.noticed = this.world.tick;
     this.dropProp(e);
     // Hide nearby rather than run for the map edge: a few metres away from what is being shot at, then crouch there. They stay in
-    // the fight's world (still biteable), which keeps the war's victims around the player (L4 balance).
+    // the fight's world (still biteable), which keeps the war's victims around the player (balance).
     const dx = e.transform.x - shot.tx,
       dz = e.transform.z - shot.tz,
       d = Math.hypot(dx, dz) || 1,
@@ -665,7 +665,7 @@ export class Outbreak {
     return this.world.combat?.query.visible(a, b, ignoreId) ?? true;
   }
 
-  /** Public for scripted beats: a calm pedestrian panics now and flees from `threat` (L2 rescued people after the burst out). */
+  /** Public for scripted beats: a calm pedestrian panics now and flees from `threat` (rescued people after the burst out). */
   panic(e: EntitySnapshot, threat: Vec2): void {
     const c = e.civilian;
     if (!c?.l1 || c.state !== 'calm' || e.infection) return;
@@ -1068,7 +1068,7 @@ export class Outbreak {
     else this.kill(e);
   }
   /**
-   * PO 2026-11-29: a fatal hit by an infected (Alpha melee, special knockdowns, the L3 officer's last hit) turns the
+   * PO 2026-11-29: a fatal hit by an infected (Alpha melee, special knockdowns, the officer's last hit) turns the
    * human like a bite instead of leaving a dead body. Returns true when the victim is (now) turning; the caller then
    * must not finish it. Health stays at 1 during the 3 s so damage and rescue code do not treat it as dead.
    */
@@ -1243,7 +1243,7 @@ export class Outbreak {
       e.health.current = e.health.max;
     }
     Object.assign(e.transform, at);
-    // Lane C's L1 brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
+    // Lane C's brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
     if (!c.zooAnimal && !e.infected!.human)
       e.infected!.speed = campaignTuning.speedTiers[inf.tier].baseMs * (1 + (this.rng.next() * 2 - 1) * campaignTuning.speedTiers.jitter);
     delete e.civilian;

@@ -1,7 +1,7 @@
 import { anchor, type DistrictGameplay } from './types';
 /**
- * D-GROVE (L1 v2): gameplay-only data on the L0 skeleton layout. Lane A refines the layout; lane E wires objectives and
- * interactions through the L1 mission (src/levels/missions.ts), so this table only carries the static markers.
+ * D-GROVE: gameplay-only data on the skeleton layout. Lane A refines the layout; lane E wires objectives and
+ * interactions through the mission (src/levels/missions.ts), so this table only carries the static markers.
  */
 export const gameplay: DistrictGameplay = {
   id: 'D-GROVE',

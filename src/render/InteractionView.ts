@@ -33,7 +33,7 @@ import { isDoor } from '../sim/interact/Interactables';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import './interaction.css';
-import { presented, presentedAny } from '../sim/missions/levelPresentation';
+import { levelViewConfig, presented, presentedAny } from '../sim/missions/levelPresentation';
 import { EntityCache } from './EntityCache';
 const assetIds: Record<string, string> = {
   'hazard.propane': 'haz.propane-tank',
@@ -189,7 +189,7 @@ export class InteractionView extends Group {
       for (const mesh of meshes) mesh.removeFromParent();
     };
   }
-  /** Warm every service-gate detail tier before L6 begins; later swaps use the registry's cached prototypes. */
+  /** Warm every service-gate detail tier before the level begins; later swaps use the registry's cached prototypes. */
   async prewarmServiceGates(): Promise<() => void> {
     const lods: AssetQuality[] = this.low ? ['lod1', 'lod2'] : ['lod0', 'lod1', 'lod2'];
     const models = await Promise.all(lods.map(lod => this.registry.loadAsset('prop.service-gate', lod)));
@@ -202,10 +202,10 @@ export class InteractionView extends Group {
       for (const model of models) model.removeFromParent();
     };
   }
-  /** L5's bus-side and L10's roadside medkits change detail on approach. Warm the
+  /** Bus-side and roadside medkits change detail on approach. Warm the
    * actual cached prototypes and cover pixels, so Metal finishes their first draw at load. */
   async prewarmMedkits(at: Vector3): Promise<() => void> {
-    // L10 creates its distant kits only when their chunks become resident.
+    // A level creates its distant kits only when their chunks become resident.
     const lods: AssetQuality[] = this.low ? ['lod1', 'lod2'] : ['lod0', 'lod1', 'lod2'];
     const models = await Promise.all(lods.map(lod => this.asset('pick.medkit', lod)));
     models.forEach((model, i) => {
@@ -238,8 +238,8 @@ export class InteractionView extends Group {
     const owner = interactionOwner(e);
     const held = this.objects.get(e.id, owner);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
-    // L4 military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
-    if (e.barricade?.slot.groupId === 'l4-wall') return;
+    // Military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
+    if (e.barricade?.slot.groupId === this.world.rules.props.wireGroup) return;
     const distance = Math.hypot(e.transform.x - this.view.cameraTarget.x, e.transform.z - this.view.cameraTarget.z);
     const heldLod = held?.userData.lod as AssetQuality | undefined;
     const lod = !this.assetId(e) ? 'lod0' : modelLod(distance, heldLod, this.low);
@@ -248,10 +248,10 @@ export class InteractionView extends Group {
       if (!this.disposed) {
         // Moving gate leaves are loaded outside DistrictAssets' static occluder batches.
         // Give their palette materials the same bounded cut, without changing shared pickup/ground materials.
-        // The L6 service gate keeps its own undissolved steel-mesh copies (prepareGate, #30).
+        // The service gate keeps its own undissolved steel-mesh copies (prepareGate, #30).
         if (
           this.world.toys?.gateIds.includes(e.id) ||
-          (e.archetype !== 'l6.service-gate' && e.interactable?.kind === 'gate') ||
+          (!this.serviceGateArchetype(e) && e.interactable?.kind === 'gate') ||
           e.interactable?.kind === 'door' ||
           e.interactable?.kind === 'car-door' ||
           e.archetype === 'prop.fence'
@@ -292,11 +292,11 @@ export class InteractionView extends Group {
         this.objects.set(e.id, object, owner);
         object.position.set(
           e.transform.x,
-          e.archetype === 'l6.service-gate' ? e.transform.y : e.pickup && 'kind' in e.pickup ? e.transform.y - 0.3 : 0,
+          this.serviceGateArchetype(e) ? e.transform.y : e.pickup && 'kind' in e.pickup ? e.transform.y - 0.3 : 0,
           e.transform.z,
         );
         object.rotation.y = e.transform.yaw;
-        if (e.archetype === 'l6.service-gate') {
+        if (this.serviceGateArchetype(e)) {
           const leaf = object.getObjectByName('gate');
           if (leaf) leaf.rotation.y = e.barricade?.intact ? 0 : -Math.PI / 2;
         }
@@ -314,7 +314,7 @@ export class InteractionView extends Group {
       ? 'acc.headlamp'
       : e.barricade?.slot.sandbag
         ? 'prop.sandbag-pallet'
-        : e.archetype === 'l6.service-gate'
+        : this.serviceGateArchetype(e)
           ? 'prop.service-gate'
           : pickup?.kind === 'item' && pickup.item?.startsWith('key.')
             ? 'util.keys'
@@ -322,7 +322,7 @@ export class InteractionView extends Group {
               ? 'util.batteries'
               : assetIds[e.archetype];
   }
-  /** L1 v2 toys: gameplay-shaped code art (hinged gate leaf, dumpster, car-alarm LED + beacons, car-wash foam curtain and brushes). */
+  /** Toys: gameplay-shaped code art (hinged gate leaf, dumpster, car-alarm LED + beacons, car-wash foam curtain and brushes). */
   private toyObject(e: EntitySnapshot): Group {
     const g = new Group(),
       kind = e.toy?.kind ?? 'gate',
@@ -442,7 +442,7 @@ export class InteractionView extends Group {
         foam.traverse(c => {
           if (c.name === 'brush') c.rotation.y += 0.3;
         });
-    } else if (!e.toy && e.interactable && e.archetype !== 'l6.service-gate') {
+    } else if (!e.toy && e.interactable && !this.serviceGateArchetype(e)) {
       const hinge = object.getObjectByName('gate');
       if (hinge) hinge.rotation.y += ((e.interactable.open ? -Math.PI / 2 : 0) - hinge.rotation.y) * 0.25;
     }
@@ -470,16 +470,20 @@ export class InteractionView extends Group {
       );
     return (await this.prototypes.get(key)!).clone(true);
   }
+  /** The level's service-gate leaf (`LevelRules.props.serviceGate`). */
+  private serviceGateArchetype(e: EntitySnapshot): boolean {
+    const gate = this.world.rules.props.serviceGate;
+    return gate !== null && e.archetype === gate;
+  }
   private async create(e: EntitySnapshot, lod: AssetQuality): Promise<Object3D> {
-    if (e.archetype === 'l6.service-gate') {
+    if (this.serviceGateArchetype(e)) {
       const model = await this.registry.loadAsset('prop.service-gate', lod);
       this.prepareGate(model);
       return model;
     }
     if (e.interactable?.kind === 'switch' && this.world.missions?.state.actors['arena-gate-switch'] === e.id)
       return this.arenaSwitchObject();
-    // The entry hatch itself is drawn by entryHatches; its close prompt has no body of its own.
-    if (e.archetype === 'l6.entry-switch') return new Group();
+    if (e.archetype && levelViewConfig(this.world.scenario).bodilessArchetypes.includes(e.archetype)) return new Group();
     if (e.barricade) {
       const object = this.barricadeObject(e);
       if (e.barricade.slot.sandbag) {
@@ -675,13 +679,9 @@ export class InteractionView extends Group {
       const object = this.objects.get(e.id);
       if (object) {
         const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
-        object.position.set(
-          e.transform.x,
-          e.archetype === 'l6.service-gate' ? e.transform.y : pickup ? e.transform.y - 0.3 : 0,
-          e.transform.z,
-        );
+        object.position.set(e.transform.x, this.serviceGateArchetype(e) ? e.transform.y : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
         object.rotation.y = e.transform.yaw;
-        if (e.archetype === 'l6.service-gate') {
+        if (this.serviceGateArchetype(e)) {
           const leaf = object.getObjectByName('gate');
           if (leaf) leaf.rotation.y = e.barricade?.intact ? 0 : -Math.PI / 2;
         }
@@ -689,7 +689,7 @@ export class InteractionView extends Group {
         if (e.hazard?.kind === 'toxic') object.visible &&= this.world.tick < e.hazard.activeUntil;
         if (e.interactable?.open && !this.world.toys?.gateIds.includes(e.id)) object.rotation.y += Math.PI / 2;
         this.animateToy(e, object);
-        if (e.barricade && e.archetype !== 'l6.service-gate') {
+        if (e.barricade && !this.serviceGateArchetype(e)) {
           const b = e.barricade,
             s = b.slot;
           object.rotation.y = -Math.atan2(s.b.z - s.a.z, s.b.x - s.a.x);
@@ -708,13 +708,13 @@ export class InteractionView extends Group {
           if (b.intact && age < 12) object.position.x += Math.sin(age * 2) * 0.045 * (1 - age / 12);
         }
       }
-      const gateState = e.archetype === 'l6.service-gate' ? this.serviceGate(e.id) : undefined;
+      const gateState = this.serviceGateArchetype(e) ? this.serviceGate(e.id) : undefined;
       if (
         player &&
         e.interactable &&
-        (e.archetype !== 'l6.service-gate' || !!gateState?.closed || l6GateIsCurrent(this.world.missions, e.id)) &&
+        (!this.serviceGateArchetype(e) || !!gateState?.closed || l6GateIsCurrent(this.world.missions, e.id)) &&
         (!e.barricade || this.world.barricades!.playerBuildable(e)) &&
-        (e.interactable.enabled || e.archetype === 'l6.service-gate' || (e.barricade && !e.barricade.intact)) &&
+        (e.interactable.enabled || this.serviceGateArchetype(e) || (e.barricade && !e.barricade.intact)) &&
         (!e.interactable.completed || (e.interactable.instant && isDoor(e.interactable.kind)))
       ) {
         const d = (e.transform.x - player.transform.x) ** 2 + (e.transform.z - player.transform.z) ** 2;
@@ -728,7 +728,7 @@ export class InteractionView extends Group {
         }
       }
     }
-    const serviceGate = selected?.archetype === 'l6.service-gate' && this.serviceGate(selected.id);
+    const serviceGate = !!selected && this.serviceGateArchetype(selected) && this.serviceGate(selected.id);
     const stand = serviceGate && !serviceGate.closed ? serviceGate.stand : selected?.transform;
     const inRange =
       !!selected &&
@@ -754,7 +754,7 @@ export class InteractionView extends Group {
       // Leave the survivor's head/torso clear when they stand just behind the device.
       this.projection.set(selected.transform.x, 2.8, selected.transform.z).project(camera);
       const b = selected.barricade;
-      const service = selected.archetype === 'l6.service-gate';
+      const service = this.serviceGateArchetype(selected);
       const label = service ? 'Block the tunnel' : b && !b.intact ? `${c.label} · ${Math.round(b.coverage * 100)}% coverage` : c.label;
       const gate = this.serviceGate(selected.id);
       const currentGate = !!gate && l6GateIsCurrent(this.world.missions, selected.id);
@@ -823,7 +823,7 @@ export class InteractionView extends Group {
         x: Math.max(left + 8, Math.min(right - 8 - width, x - width / 2)),
         y: Math.max(top + 8, Math.min(bottom - 8 - height, y - height)),
       };
-      // Desktop too: near the top-left the projected prompt landed on the vitals card (s125 L1 car alarm).
+      // Desktop too: near the top-left the projected prompt landed on the vitals card (s125 car alarm).
       {
         const obstacles: PromptRect[] = [
           ...document.querySelectorAll<HTMLElement>(

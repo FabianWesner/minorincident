@@ -24,7 +24,7 @@ export function fireShutterClosed(world: SimWorld): boolean {
   return presentedAny(world, p => p.courierBehindShutter?.(world));
 }
 
-/** The objective marker hides in story shots, except where the level's pulled-back framing is gameplay (L3 station
+/** The objective marker hides in story shots, except where the level's pulled-back framing is gameplay (station
  * attack, army rescue): there the ring grows with the pull-back instead. */
 export function objectiveMarkerShot(world: SimWorld, storyShot: boolean, encounterScale: number): { hidden: boolean; scale: number } {
   return levelViewConfig(world.scenario).markerInStoryShots ? { hidden: false, scale: encounterScale } : { hidden: storyShot, scale: 1 };
@@ -61,7 +61,7 @@ export function applyCureLighting(world: SimWorld, lighting: Lighting | null, we
   if (cureFront) lighting?.cureDawn(cureFront.elapsed / (8 * 60));
 }
 
-/** A metro reveals with the clean cut and keeps its track rails whole; the L6 shelter uses the ordinary noise feather
+/** A metro reveals with the clean cut and keeps its track rails whole; the shelter uses the ordinary noise feather
  * so the courier reveal has no hard elliptical edge. */
 export function applyMetroSeeThrough(world: SimWorld, current: Transform | undefined): void {
   const metro = levelViewConfig(world.scenario).metroSeeThrough || !!world.districts?.composition.districts.some(d => d.id === 'D-SUBWAY');

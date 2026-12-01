@@ -2,6 +2,7 @@
  * Level 5 "Aftermath" package: mission graph, layout preparation, campaign policy and the Mission adapter around the
  * L5 controller (LevelFiveAftermath).
  */
+import { level5Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level5Rules } from './rules';
@@ -49,6 +50,8 @@ export const levelFive: LevelPackage = {
   mission: resolve => levelFiveMission(resolve),
   createController: (mission: Mission) => (mission.def.l5 ? new L5Controller(new LevelFiveAftermath(mission), mission) : null),
   campaign: {
+    rackSize: 3,
+    preset: level5Preset,
     /** The survivors who reached the Metro station, the station's occupants and the rescued people, handed over to L6. */
     recordCompletion: (save, result) => {
       save.survivors = [...(result.survivors ?? [])];

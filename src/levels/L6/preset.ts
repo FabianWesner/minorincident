@@ -1,0 +1,12 @@
+/** Level 6's campaign preset (`LevelCampaign.preset`). */
+import { armedRun } from '../../sim/progression/Campaign';
+
+/** The campaign at the start of this level: the five survivors handed over, and the basement shotgun the ordinary route of the
+ *  previous level collects. */
+export function level6Preset() {
+  const save = armedRun(5);
+  save.survivors = ['dale', 'rosa', 'okafor', 'mia', 'sam'];
+  if (!save.ownedActions.includes('weapon.shotgun')) save.ownedActions.push('weapon.shotgun');
+  save.racks.RIGHT.push('weapon.shotgun');
+  return save;
+}

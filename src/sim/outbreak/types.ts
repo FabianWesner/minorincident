@@ -1,5 +1,5 @@
 /**
- * L1 v2 outbreak contracts (specs/epic-19, section 5). Types only: lane C (infected AI), D (civilians/outbreak),
+ * Outbreak contracts (specs/epic-19, section 5). Types only: lane C (infected AI), D (civilians/outbreak),
  * E (mission), F (toys/companions) and H (audio/VFX) build against these without importing each other.
  * Positions are world metres on the XZ plane; yaw is radians; time is sim ticks unless named `...S`.
  */
@@ -101,15 +101,5 @@ export interface NoBikeZone {
   polygon: Vec2[];
 }
 
-/** Accident sequence events of beat 5 (section 3); emitted by lane E in this order, consumed by H (FX, sound). */
-export type L1AccidentEventName = 'l1.flicker' | 'l1.blast' | 'l1.ringing' | 'l1.smoke' | 'l1.screams' | 'l1.infectedExit';
-interface L1AccidentEvent {
-  tick: number;
-  type: L1AccidentEventName;
-  /** Anchor or position the effect is centred on (lab-smoke-vent, lab-exit-window, ...). */
-  anchor?: string;
-  position?: Vec2;
-}
-
 /** Union merged into the shared GameEvent type. */
-export type OutbreakEvent = BiteEvent | DistractionEvent | CivilianEscapedEvent | InfectionEvent | L1AccidentEvent;
+export type OutbreakEvent = BiteEvent | DistractionEvent | CivilianEscapedEvent | InfectionEvent;

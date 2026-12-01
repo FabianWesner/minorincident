@@ -4,8 +4,8 @@
  * layout, no soldiers or civilian crowds, scattered infected, five hidden survivors and the Metro as the destination.
  * Times in seconds, speeds in m/s. Every number is read by the L5 controller, the survivor follower, bots and tests.
  */
-import { l4PhotoSpots } from '../L4/data';
-import { survivorFollow, survivorRoster } from '../../data/survivorRoster';
+import { l4ConvoyStations, l4PhotoSpots, l4Route, l4RoutePose } from '../L4/data';
+import { survivorFollow, survivorRoster, type RosterSurvivor } from '../../data/survivorRoster';
 
 type P = readonly [number, number];
 
@@ -80,9 +80,74 @@ export const l5SearchRunner = { at: [-37, 24] as P, delayS: 38 };
 /** The L4 end loadout (specs/epic-23 AC12): axe and bat on the left, the machine gun, the handgun and the kick on the right. */
 export const l5Loadout = { left: ['weapon.fire-axe', 'weapon.bat'], right: ['weapon.army-mg', 'weapon.handgun', 'weapon.kick'] } as const;
 
-/** The campaign survivor roster (src/data/survivorRoster.ts) under its L5 names. */
-export type { RosterSurvivor as L5Survivor, SurvivorCover as L5Cover } from '../../data/survivorRoster';
-export const l5Survivors = survivorRoster;
+/** How a hiding place hides its survivor. */
+export type L5Cover = 'inside' | 'behind';
+/** A roster survivor and the hiding place this level puts them in (spec 5.3). */
+export interface L5Survivor extends RosterSurvivor {
+  /** Hiding place. */
+  place: string;
+  cover: L5Cover;
+  /** Where the survivor is hidden (inside the building or vehicle: out of sight and out of reach) and where the player stands to find them. */
+  hideAt: P;
+  ringAt: P;
+  /** Reachable discovery anchor: the sound, interaction and reveal all use ringAt. */
+  prompt: string;
+  outAt: P;
+  /** Sign of life: what the player hears within 25 m (subtitle) and the line the survivor says when found. */
+  cue: { id: string; text: string };
+  found: string;
+}
+/** Dale hides in the cab of the second convoy truck, where the war's column parked on the plaza (now a wreck): out of sight of every street. */
+const column = l4Route(),
+  truck = l4RoutePose(column, l4ConvoyStations(column.length).end[3]);
+const hiding: Record<RosterSurvivor['key'], Omit<L5Survivor, keyof RosterSurvivor | 'outAt'>> = {
+  dale: {
+    place: 'the cab of a wrecked military truck on the plaza',
+    cover: 'behind',
+    hideAt: [truck.x, truck.z],
+    ringAt: [truck.x, truck.z - 3.1],
+    prompt: 'Hold still or press E: open the truck cab',
+    cue: { id: 'L5.cue.dale', text: 'Someone is banging on metal, close by.' },
+    found: "You… you're real. Take me with you.",
+  },
+  rosa: {
+    place: 'the pharmacy back room',
+    cover: 'inside',
+    hideAt: [58, 36.8],
+    ringAt: [58, 41.3],
+    prompt: 'Hold still 1s or press E: open the pharmacy door',
+    cue: { id: 'L5.cue.rosa', text: 'Knocking from inside the pharmacy.' },
+    found: "You're real. I have not seen anyone in hours. Take me with you.",
+  },
+  okafor: {
+    place: 'the church vestry',
+    cover: 'inside',
+    hideAt: [-38, -2.7],
+    ringAt: [-33.5, -2.7],
+    prompt: 'Hold still or press E: open the vestry door',
+    cue: { id: 'L5.cue.okafor', text: 'A voice, softly praying, from the church.' },
+    found: 'Bless you, child. Please, take me with you.',
+  },
+  mia: {
+    place: 'the apartment stairwell above Harbor Street',
+    cover: 'inside',
+    hideAt: [-31.8699, -49.2],
+    ringAt: [-30.3699, -44.4],
+    prompt: 'Hold still or press E: call up the stairwell',
+    cue: { id: 'L5.cue.mia', text: 'A radio crackles above Harbor Street.' },
+    found: "Is it over? Please say it's over. Take me with you.",
+  },
+  sam: {
+    place: 'a wrecked bus on Lakeshore Avenue',
+    cover: 'behind',
+    hideAt: [-45, 46.3],
+    ringAt: [-45, 50],
+    prompt: 'Hold still 1s or press E: pry open the bus door',
+    cue: { id: 'L5.cue.sam', text: 'A flashlight blinks inside the wrecked bus on Lakeshore Avenue.' },
+    found: 'Thank God. I lost my rifle in the fighting. Take me with you.',
+  },
+};
+export const l5Survivors: readonly L5Survivor[] = survivorRoster.map(s => ({ ...s, ...hiding[s.key], outAt: hiding[s.key].ringAt }));
 
 /** Named world points authored into the L5 layout copy (the cellar anchors come from the layout's own cellar placement). */
 export const l5Anchors: Record<string, P> = {

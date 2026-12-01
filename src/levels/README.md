@@ -13,16 +13,18 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 |---|---|---|
 | A number or switch of a shared system | `rules.ts` | `LevelRules` (`src/sim/missions/levelRules.ts`), read as `world.rules` |
 | A decision inside a shared system | `hooks.ts` | `LevelSimHooks` (`src/sim/missions/level.ts`), read as `world.hooks` |
+| The level's own story events on the shared bus | `events.ts` | `LevelEventMap` augmentation (`src/sim/missions/events.ts`) |
 | The mission lifecycle, checkpoints, its own vehicles and interactions | `index.ts` (`LNController`) | `LevelController` |
 | The story input lock and the population policy (level cap, strict, downedExcluded) as functions of level state | `index.ts` (`LNController.worldFlags`) | `LevelWorldFlags` (`src/sim/missions/worldFlags.ts`), applied by Mission after begin/restore/resume and by the level where its state changes them; slot reservations go through `world.infected.population` (`PopulationBudget`) |
-| Campaign policy (carry-in, reserved ids, save normalization, what a completion records, rack hand-over, the level's own save records, resume codec) | `index.ts` (`campaign`) | `LevelCampaign` (src/sim/progression never imports a level) |
+| Campaign policy (rack size, unlocks, preset, carry-in, reserved ids, save normalization, what a completion records, rack hand-over, the level's own save records and validation, resume codec and live resume record) | `index.ts` (`campaign`, `preset.ts`) | `LevelCampaign` (src/sim/progression never imports a level) |
 | What a shared view may ask (captions, camera, markers, view switches) | `presentation.ts` | `LevelPresentation` (`src/sim/missions/levelPresentation.ts`) |
 | Level render pieces, night accents, aprons, decals | `views/` | `LevelViews` (`src/render/levelView.ts`), `DistrictArt` (`src/render/districtArt.ts`) |
 
 Shared code finds a level only through the world's one binding, `world.level` (`SimWorld`; it follows `world.scenario`,
 and a sandbox world takes the package of the level mission loaded into it). While the world assembles, `DistrictWorld.level`
 is the composition's package. Shared code never branches on a level id and never imports anything under `src/levels`
-(ESLint `no-restricted-syntax`, counted by the lint ratchet). A package reaches its own state through typed accessors:
+(ESLint `no-restricted-syntax`, and `level/no-level-id-literal` for level-prefixed string ids such as `'l6.service-gate'`;
+both counted by the lint ratchet). A package reaches its own state through typed accessors:
 `lNOf(world.missions)` (`LN/access.ts`, the story object its controller wraps) and the world services of L7/L10
 (`l7EncountersOf(world)`, `l7DepartureOf(world)`, `l10EncountersOf(world)` in `LN/services.ts`).
 
@@ -30,12 +32,12 @@ is the composition's package. Shared code never branches on a level id and never
 
 | Concept | Members | Asked by |
 |---|---|---|
-| `layout` | `prepare` (geometry, destructible stock, carried-in aftermath), `district`, `replacedPlacements`, `contains`, `fireSurfaces`, `fireBreak`, `pickupBlocked` | SimWorld.loadComposition, DistrictWorld, npc/install, Hazards, PickupPlacement |
+| `layout` | `prepare` (geometry, destructible stock, carried-in aftermath), `district`, `replacedPlacements`, `contains`, `fireSurfaces`, `fireBreak`, `pickupBlocked`, `decor` (render-only district decor, asked of every package), `barricades`, `displacedBlocked` | SimWorld.loadComposition, DistrictWorld, sim/district/decor, npc/install, Hazards, PickupPlacement, PropSystem |
 | `sight` | `concealedAt`, `blocked` | Perception, infected perception, InfectedSystem path cost, Companion, SimWorld noise |
 | `admitSpawn(stage)` | `'request'` validate, `'queue'` defer, `'make'` validate an Alpha | SpawnDirector, infected pool |
 | `drivesActor(point)` | `'infected'`, `'human-brain'`, `'follower'`, `'companion-boarding'`, `'companion'`, `'pose'`, `'respawn'` | InfectedSystem, humanBrain, Survivors, Companion, AgentMotion, Respawn |
 | `protects(how)` | `'untargeted'` (infected ignore the actor), `'stays-human'` (story protection) | Perception, outbreak/humans, npc/storyProtection |
-| `infected` | `beforeTick`, `scriptedLeg`, `scriptArrivalM`, `retreatLunge`, `swingsHeld`, `authoredSpecial`, `squadMember`, `woundsFollower`, `turnReserve`, `armyRetreating`, `pressAtChasePace`, `crowdSlotsSuspended`, `alphaWave` | src/sim/ai, Outbreak |
+| `infected` | `beforeTick`, `stagedStunt`, `scriptedLeg`, `scriptArrivalM`, `retreatLunge`, `swingsHeld`, `authoredSpecial`, `squadMember`, `woundsFollower`, `turnReserve`, `armyRetreating`, `pressAtChasePace`, `crowdSlotsSuspended`, `alphaWave` | src/sim/ai, Outbreak |
 | `companion` | `goal(kind: lookout/threshold/shoulder)`, `lookoutNav`, `phase`, `flowCatchup` | Companion, Npcs |
 | `followers` | `defence`, `ingress`, `navigation`, `crossesNavOnly`, `columnStep` | npc/defence, Survivors, Npcs, SolidRegistry, Allies |
 | `civilians` | `step(point)`, `strugglesFree`, `enclosuresOpen`, `turnsInPlace`, `shelterResident` | Outbreak, Allies |

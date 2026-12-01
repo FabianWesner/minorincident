@@ -69,3 +69,49 @@ export const megaAlpha = {
   /** E32 §5.5 proximity audio bands; the PO 2026-11-08 minimap uses the real actor position. */
   bands: { distantM: 200, nearM: 80 },
 } as const;
+
+/** How a level's Mega Alpha fights and pursues. The level picks a profile (`LevelRules.mega.profile`); `megaAlpha` holds the shared numbers. */
+export interface MegaProfile {
+  /** Phase-2 armour reduces all damage but from behind during its weak window. */
+  readonly armour: boolean;
+  /** Every damaging hit staggers it. */
+  readonly alwaysStaggers: boolean;
+  /** Minimum stagger (ticks). */
+  readonly staggerFloorTicks: number;
+  /** Until it has been on screen once it travels `firstSightingSurge` times faster. */
+  readonly surgesUntilSighted: boolean;
+  /** Its cruise scales with the courier's progression speed. */
+  readonly matchesProgressionSpeed: boolean;
+  /** An introduction inside the frame enters from clear off-screen ground behind the courier instead. */
+  readonly entersOffscreen: boolean;
+  /** Phase 2 is a rage phase for its support moves. */
+  readonly ragePhase: boolean;
+  /** It follows the ordered trail (west to east): it starts `walkStartBehindM` behind on the trail and a restore keeps at least
+   *  `respawnGapM` (never less than the shared gap) behind the courier along it; null = it roams the route graph. */
+  readonly trail: { readonly respawnGapM: number } | null;
+}
+
+export const megaProfiles = {
+  /** The roaming stalker: plain cruise, ordinary staggers, no armour. */
+  roaming: {
+    armour: false,
+    alwaysStaggers: false,
+    staggerFloorTicks: 1,
+    surgesUntilSighted: false,
+    matchesProgressionSpeed: false,
+    entersOffscreen: false,
+    ragePhase: false,
+    trail: null,
+  },
+  /** The armoured trail pursuer: every behaviour above, a 0.5 s stagger floor and a 500 m respawn gap. */
+  armouredTrail: {
+    armour: true,
+    alwaysStaggers: true,
+    staggerFloorTicks: 30,
+    surgesUntilSighted: true,
+    matchesProgressionSpeed: true,
+    entersOffscreen: true,
+    ragePhase: true,
+    trail: { respawnGapM: 500 },
+  },
+} as const satisfies Record<string, MegaProfile>;

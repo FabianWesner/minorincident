@@ -51,7 +51,7 @@ export class Hud {
   private readonly health = this.bar('health');
   private readonly durability = this.bar('durability');
   private readonly durabilityPanel = node('div', 'vehicle-durability');
-  /** E32 L10-S6 mounted minigun: normalized heat bar, lock-out state and the mount prompt. */
+  /** E32 mounted minigun: normalized heat bar, lock-out state and the mount prompt. */
   private readonly heat = this.bar('heat');
   private readonly heatPanel = node('div', 'minigun-heat');
   private readonly companion = node('span', 'corgi-state');
@@ -98,7 +98,7 @@ export class Hud {
   private readonly shieldBlock = node('div', 'shield-block', 'SHIELD STRAIN · CHIP');
   private shieldBlockUntil = -1;
   private readonly bark = node('div', 'corgi-bark', 'Woof!');
-  /** Screen-wide boss bar for the L10 Mega fight (name, health, phase). */
+  /** Screen-wide boss bar for the Mega fight (name, health, phase). */
   private readonly bossBar = node('div', 'mega-boss-bar');
   private readonly bossName = document.createElement('span');
   private readonly bossFill = document.createElement('i');
@@ -106,7 +106,7 @@ export class Hud {
   private civilianBarkUntil = -1;
   /** E19 story beat line above the speaker (one at a time, follows the speaker). */
   private readonly storyBubble = node('div', 'story-bubble', '');
-  /** L5 sign-of-life subtitle, projected at its source or clamped to the view edge. */
+  /** Sign-of-life subtitle, projected at its source or clamped to the view edge. */
   private readonly survivorCue = node('div', 'survivor-world-cue', '');
   private readonly survivorCueArrow = node('span', 'survivor-cue-arrow', '›');
   private readonly survivorCueLine = node('span', 'survivor-cue-line');
@@ -559,7 +559,7 @@ export class Hud {
       this.onboarding.update(this.game.input.scheme, visible);
     }
   }
-  /** L8 APC armour bar while the escape vehicle is in play. */
+  /** APC armour bar while the escape vehicle is in play. */
   private updateApcDurability(world: SimWorld): void {
     const driven = world.vehicles?.active != null ? world.vehicles.cars.get(world.vehicles.active)?.entity : undefined;
     const escapeApc = escapeVehicle(world);
@@ -623,7 +623,7 @@ export class Hud {
     setHidden(this.vehicleHint, !action);
     if (action) text(this.vehicleHint, `${key} · ${action}`);
   }
-  /** Minimap pins (threats, discoveries, player, objective, home), the L8 arena outline and the corgi status. */
+  /** Minimap pins (threats, discoveries, player, objective, home), the arena outline and the corgi status. */
   private updateMinimap(world: SimWorld, mission: Mission | null | undefined, player: EntitySnapshot): ObjectiveView {
     let corgi = null,
       pinCount = 0,
@@ -709,7 +709,7 @@ export class Hud {
     if (home) this.place(this.homePin, home.x, home.z, px, pz, true);
     return objective;
   }
-  /** Objective tracker line: active step, deadline, distance, ring prompt and optional steps; L10 finale action. */
+  /** Objective tracker line: active step, deadline, distance, ring prompt and optional steps; finale action. */
   private updateTracker(mission: Mission | null | undefined, view: ObjectiveView): void {
     const objective = view.active,
       done = view.done;
@@ -1019,7 +1019,7 @@ export class Hud {
       style(w, '--progress', String(shown.progress));
     }
   }
-  /** Interaction ring prompt: device progress, L10 roadblock dismount and back-on-the-bike cues. */
+  /** Interaction ring prompt: device progress, roadblock dismount and back-on-the-bike cues. */
   private updateInteractionPrompt(world: SimWorld, player: EntitySnapshot): void {
     const id = world.interactables?.activeId,
       device = id != null ? world.entities.get(id)?.interactable : null;
@@ -1249,7 +1249,7 @@ export class Hud {
     const source = alarm && 'id' in alarm ? this.game.world.entities.get(alarm.id) : undefined;
     const cue = regroup
       ? {
-          key: `l6-regroup-${regroup.id}`,
+          key: `regroup-${regroup.id}`,
           until: Number.MAX_SAFE_INTEGER,
           ...regroup.transform,
           text: `Rejoin ${survivorName(regroup)} · ${Math.ceil(Math.hypot(regroup.transform.x - px, regroup.transform.z - pz))} m`,
@@ -1351,7 +1351,7 @@ export class Hud {
     attribute(this.cuePin, 'data-survivor', target.id);
     text(this.cueText, ` · ${target.name} · ${distance} m`);
   }
-  /** Story bubble from the mission state (L1/L2/L6): fades in over 10 ticks, out over 15 after its reading time. */
+  /** Story bubble from the mission state: fades in over 10 ticks, out over 15 after its reading time. */
   private updateStory(): void {
     const world = this.game.world,
       say = presented(world, p => p.say?.(world)),

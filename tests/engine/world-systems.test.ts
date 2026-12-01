@@ -611,7 +611,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
 
   const { DistrictWorld } = await import('../../src/sim/world/DistrictWorld');
   const { compositions } = await import('../../src/content/compositions');
-  const { districtDecor } = await import('../../src/levels/decor');
+  const { districtDecor } = await import('../../src/sim/district/decor');
   const layout = (await import('../../public/assets/layouts/D-SUBWAY.layout.json')).default;
   const build = (skip: boolean) => {
     const copy = structuredClone(layout) as unknown as { geometryHash: string };
