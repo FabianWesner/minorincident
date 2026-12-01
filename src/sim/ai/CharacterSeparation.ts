@@ -79,7 +79,7 @@ export function installCharacterSeparation(world: SimWorld): void {
     categories: Body[] = [],
     reaches: number[][] = [];
   let narrowQueue = false;
-  /** L5: the moving courier's heading while her calm column walks with her. */
+  /** The moving courier's heading while her calm column walks with her. */
   let column: { x: number; z: number } | undefined;
   let active: (typeof bodies)[number] | undefined;
   let activeReach: number[] = [];
@@ -317,7 +317,7 @@ export function installCharacterSeparation(world: SimWorld): void {
         let sx = (distance ? dx / distance : Math.cos(angle)) * shift,
           sz = (distance ? dz / distance : Math.sin(angle)) * shift;
         if (column && e.civilian?.survivor?.briskAt === world.tick && other.civilian?.survivor?.briskAt === world.tick) {
-          // L5 calm column: two followers walking with the courier
+          // Calm column: two followers walking with the courier
           // never shove each other backwards; the rear one sidesteps while the
           // front one takes the forward share, so nobody loses ground to spacing.
           const back = sx * column.x + sz * column.z;
@@ -331,10 +331,10 @@ export function installCharacterSeparation(world: SimWorld): void {
         body.z = p.z;
       };
       // Keep the authored three passes for ordinary groups, friendly queues and
-      // L1 pursuit trains. Large classic crowds use one (two at a driven hull).
+      // Pursuit trains. Large classic crowds use one (two at a driven hull).
       for (let pass = 0; pass < 3; pass++)
         for (const body of bodies) {
-          // The timed L9 evacuation escort must not be pinned or reversed by the
+          // The timed evacuation escort must not be pinned or reversed by the
           // crowd it is crossing. Infected brains still attack and damage it.
           if (hooks.contact?.separationExempt?.(world, body.entity)) continue;
           // Match the crowded pack's single correction pass during the truck walk;
@@ -387,7 +387,7 @@ export function installCharacterSeparation(world: SimWorld): void {
             !e.infectionRise &&
             e.archetype !== 'infected.crow'
           ) {
-            // Dead bodies and anything above the 2 m separation cut-off (L3 highway ramp/deck) are not separated, but still stand on
+            // Dead bodies and anything above the 2 m separation cut-off (highway ramp/deck) are not separated, but still stand on
             // the support under them: a body that ends past the deck edge drops to the street, one on the ramp follows its slope, and none
             // keeps a stale height (PO: "Dead Zombies fliying"). `supportBelow` ignores a deck above the body.
             const { x, z } = e.transform;

@@ -53,16 +53,16 @@ export class SpawnDirector {
         count += e.archetype === 'infected.crow' ? e.infected!.birds * 0.25 : 1;
     return count;
   }
-  /** L1 streets / E21: a downed infected that will get up keeps its slot, so recoveries cannot push the level past its cap. */
+  /** Streets / E21: a downed infected that will get up keeps its slot, so recoveries cannot push the level past its cap. */
   strict = false;
   /**
-   * L4-04 amendment (2026-11-02): the low tier excludes downed/recoverable bodies from its living cap (to retain
+   * Amendment: the low tier excludes downed/recoverable bodies from its living cap (to retain
    * ≥60 living at first breach). Get-ups stay bounded by admission — `recoveryRoom()` — so a rising body never
    * pushes living infected or characters past the tier caps. The high tier keeps strict reserved slots (false).
    */
   downedExcluded = false;
   /** A rising body under `downedExcluded` is an admission: it needs a free living slot (count + pending turns below
-   * the cap; `clampReserved` keeps reservations consistent once it rises) and the character headroom of L4-04's caps. */
+   * the cap; `clampReserved` keeps reservations consistent once it rises) and the character headroom of those caps. */
   recoveryRoom(): boolean {
     if (this.count + this.pendingTurns >= this.cap) return false;
     // Leave one low-tier character slot uncommitted so another same-tick
