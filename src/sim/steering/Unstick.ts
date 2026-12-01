@@ -21,9 +21,10 @@ type Point = { x: number; z: number };
 /**
  * Why the actor is stuck. `no-cell`: no visible grid cell to start a route from. `no-route`: the route search failed
  * (the exit must lie outside its explored pocket). `no-progress`: the stuck detector fired (the exit must lie at least
- * 1.5 m away, else the body walks back into the same spot).
+ * 1.5 m away, else the body walks back into the same spot). `no-goal`: a wanderer sees no open goal (it stands in a
+ * slot narrower than the nav clearance): it walks at least 2.5 m out, so the next goal pick starts in the open.
  */
-export type StuckReason = 'no-cell' | 'no-route' | 'no-progress';
+export type StuckReason = 'no-cell' | 'no-route' | 'no-progress' | 'no-goal';
 
 /** What Unstick may do for one actor. */
 export interface UnstickPolicy {
@@ -39,6 +40,7 @@ const windows: Record<StuckReason, { range: number; minRange: number }> = {
   'no-cell': { range: 8, minRange: 0 },
   'no-route': { range: 8, minRange: 0 },
   'no-progress': { range: 6, minRange: 1.5 },
+  'no-goal': { range: 8, minRange: 2.5 },
 };
 
 const sweptSteps = [
