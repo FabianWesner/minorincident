@@ -167,24 +167,36 @@ export class L2RescueProps extends Group {
             this.sparks.setMatrixAt(sp++, this.m4);
           }
     }
-    // Halligan bars: from each heaving firefighter's hands to the chain at their door.
+    const b = forcing ? this.halliganBars(s, tick) : 0;
+    this.marketSmoke(s, tick);
+    this.frames.count = f;
+    this.chains.count = c;
+    this.locks.count = 2;
+    this.sparks.count = sp;
+    this.bars.count = b;
+    for (const m of [this.frames, this.chains, this.locks, this.sparks, this.bars]) m.instanceMatrix.needsUpdate = true;
+  }
+  /** Halligan bars: from each heaving firefighter's hands to the chain at their door; returns the bar count. */
+  private halliganBars(s: NonNullable<NonNullable<SimWorld['missions']>['state']['l2']>, tick: number): number {
     let b = 0;
-    if (forcing)
-      for (const id of s.crewIds) {
-        const e = this.world.entities.get(id);
-        if (!e || e.hidden || e.civilian?.story?.clip !== 'ff-pry') continue;
-        const door = e.transform.x > -52 ? DOORS[0] : DOORS[1],
-          fx = Math.cos(e.transform.yaw),
-          fz = -Math.sin(e.transform.yaw);
-        const reach = 0.45 + 0.1 * Math.sin(((tick - e.civilian.story.start) / 60 / 0.9) * Math.PI * 2);
-        const hands = new Vector3(e.transform.x + fx * reach, 1.02, e.transform.z + fz * reach);
-        const chain =
-          door.axis === 'z'
-            ? new Vector3(door.face + 0.2, CHAIN_Y, door.centre + (e.transform.z - door.centre) * 0.25)
-            : new Vector3(door.centre + (e.transform.x - door.centre) * 0.25, CHAIN_Y, door.face + 0.2);
-        this.segment(this.bars, b++, hands, chain, 0.05);
-      }
-    // Smoke from a side street behind the market, from the ride on: two shades of rising, growing puffs.
+    for (const id of s.crewIds) {
+      const e = this.world.entities.get(id);
+      if (!e || e.hidden || e.civilian?.story?.clip !== 'ff-pry') continue;
+      const door = e.transform.x > -52 ? DOORS[0] : DOORS[1],
+        fx = Math.cos(e.transform.yaw),
+        fz = -Math.sin(e.transform.yaw);
+      const reach = 0.45 + 0.1 * Math.sin(((tick - e.civilian.story.start) / 60 / 0.9) * Math.PI * 2);
+      const hands = new Vector3(e.transform.x + fx * reach, 1.02, e.transform.z + fz * reach);
+      const chain =
+        door.axis === 'z'
+          ? new Vector3(door.face + 0.2, CHAIN_Y, door.centre + (e.transform.z - door.centre) * 0.25)
+          : new Vector3(door.centre + (e.transform.x - door.centre) * 0.25, CHAIN_Y, door.face + 0.2);
+      this.segment(this.bars, b++, hands, chain, 0.05);
+    }
+    return b;
+  }
+  /** Smoke from a side street behind the market, from the ride on: two shades of rising, growing puffs. */
+  private marketSmoke(s: NonNullable<NonNullable<SimWorld['missions']>['state']['l2']>, tick: number): void {
     const smokeOn = s.departAt > 0 || s.arrivedAt > 0,
       [sx, sz] = l2.rescue.danger.smoke;
     for (const [m, mesh] of this.smoke.entries()) {
@@ -202,12 +214,6 @@ export class L2RescueProps extends Group {
       mesh.count = n;
       mesh.instanceMatrix.needsUpdate = true;
     }
-    this.frames.count = f;
-    this.chains.count = c;
-    this.locks.count = 2;
-    this.sparks.count = sp;
-    this.bars.count = b;
-    for (const m of [this.frames, this.chains, this.locks, this.sparks, this.bars]) m.instanceMatrix.needsUpdate = true;
   }
   dispose(): void {
     this.box.dispose();
