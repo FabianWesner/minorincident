@@ -158,7 +158,7 @@ export class AudioEventMapper {
       this.host.play('door.wood', { position: event.position, gain: 1, lowpass: 1800, priority: 110 });
       return;
     }
-    if (event.type === 'l5.wait') {
+    if (event.type === 'survivor.wait') {
       this.host.play('civilian.hey', { position, gain: 0.7, rate: 0.9 }, source);
       return;
     }

@@ -329,7 +329,7 @@ export class LevelNineCrash {
         this.mission.setState('crash-impacted', true);
         const safe = this.anchor(s.safeAnchor);
         safe.y += survivor.height / 2 + 0.02;
-        w.vehicles!.destroyScripted(s.carId, safe, true);
+        w.vehicles!.destroyScripted(s.carId, safe, 'l9.bridge-collapse');
         stopEngine(w, s.carId);
         for (const passenger of car.vehicle!.passengers ?? []) {
           const e = w.entities.get(passenger.id);

@@ -376,8 +376,10 @@ export class Vehicles {
       this.world.physics.playerBody!.setNextKinematicTranslation(pose);
     }
   }
-  /** Authored finale only: safe placement was validated by the mission before detaching the driver. */
-  destroyScripted(id: number, safe: EntitySnapshot['transform'], deferExplosion = false): void {
+  /** Authored finale only: safe placement was validated by the mission before detaching the driver. With `deferredKill` (the
+   *  action id of the scripted cause) the explosion is deferred and the attached riders die of that cause at once. */
+  destroyScripted(id: number, safe: EntitySnapshot['transform'], deferredKill: string | null = null): void {
+    const deferExplosion = deferredKill !== null;
     const car = this.cars.get(id)!,
       state = car.entity.vehicle!;
     if (state.damage === 'exploded') return;
@@ -396,7 +398,7 @@ export class Vehicles {
         if (e.health.current > 0)
           this.world.combat?.damage.apply({
             attackId: this.world.tick,
-            actionId: 'l9.bridge-collapse',
+            actionId: deferredKill!,
             sourceId: id,
             targetId: e.id,
             origin: e.transform,

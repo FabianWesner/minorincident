@@ -37,6 +37,12 @@ export interface TimeOfDayPreset {
   headlightBeams?: boolean;
   /** The sunset grade fades with the story's gloom target (LevelPresentation.gloom). */
   storyGloom?: boolean;
+  /** Underground: the spot lamp replaces the sun (its own shadow source, off on the low tier) and the emergency-darkness grade applies. */
+  underground?: boolean;
+  /** Shadow filter: 'crossing' (soft open-ground moonlight), 'active' (moving-light night); default the stable filter. */
+  shadowFilter?: 'crossing' | 'active';
+  /** Grass keeps the live look value on every palette sheet. */
+  liveGrass?: boolean;
   /** City night: health bars use their night gain. */
   cityNight?: boolean;
   /** The look file authors this preset's sun, fog and sky (they override the preset values). */
@@ -220,6 +226,7 @@ const presets = {
     ambient: { leaf: 70, dust: 24, bird: 0, glow: 2.4, rise: true },
   },
   'L6-subway': {
+    underground: true,
     prewarmEnvironment: 'L6',
     stableShadows: true,
     nightThreat: true,
@@ -291,6 +298,7 @@ const presets = {
   },
   /** Open crossing: retain the journey's moonlight, with air clear enough for 150 m sight lines. `roadLift`: E31-AC16 night route read (the asphalt road is a pale moonlit band, 3:1 against the verge). */
   'L9-crossing': {
+    shadowFilter: 'crossing',
     stableShadows: true,
     nightThreat: true,
     sun: '#c6d3f2',
@@ -351,6 +359,8 @@ const presets = {
   // look-l9b recipe (orchestrator 10-20: "pale purple road fills a third of every frame, lane stripes glow"): dark moonlit base,
   // neutral grey asphalt (roadNeutral) with a silver lift sized by the AC16 numbers, deep-blue grade, warm practicals carry the frame.
   'L10-night': {
+    shadowFilter: 'active',
+    liveGrass: true,
     stableShadows: true,
     nightThreat: true,
     sun: '#c6d3f2',

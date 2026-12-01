@@ -25,7 +25,7 @@ export class BaseAlarm {
   ) {}
   private cueFor(a: BaseAlarmTuning): AudioCue {
     return (this.cue ??= {
-      id: 'l4.klaxon',
+      id: 'base.klaxon',
       category: 'synth',
       offset: 0,
       duration: a.periodS,
@@ -46,7 +46,7 @@ export class BaseAlarm {
   }
   /** The contact event starts it; returns true when the event was the alarm trigger. */
   onEvent(event: GameEvent, time: number): boolean {
-    if (event.type !== 'l4.firstTurn') return false;
+    if (event.type !== this.tuningOf()?.trigger) return false;
     this.start(time);
     return true;
   }

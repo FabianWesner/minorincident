@@ -7,7 +7,7 @@ import type { EntitySnapshot } from '../world/types';
 /** Serialized toy component (dumpster, car alarm, car wash). Gates are plain `interactable` devices. */
 export interface ToyState {
   kind: 'dumpster' | 'car-alarm' | 'carwash';
-  /** Car alarms stay dormant (no prompt) until the outbreak starts (`l1.blast`) or `armAlarms()`. */
+  /** Car alarms stay dormant (no prompt) until the level's arming event (`LevelRules.props.alarmsArmOn`) or `armAlarms()`. */
   locked?: boolean;
   /** Alarm or wash running until this tick. */
   until: number;
@@ -104,7 +104,8 @@ export class Toys {
     world.events.on('interact.completed', e => {
       if (e.type === 'interact.completed') this.completed(e.id);
     });
-    world.events.on('l1.blast', () => this.armAlarms());
+    const arm = world.rules.props.alarmsArmOn;
+    if (arm) world.events.on(arm, () => this.armAlarms());
     // Kicking or attacking a parked alarm car (player attack, car within reach and in front) sets it off like interacting.
     world.events.on('combat.attack', e => {
       if (e.type !== 'combat.attack' || e.sourceId !== 1) return;

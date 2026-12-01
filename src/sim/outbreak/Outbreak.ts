@@ -42,7 +42,7 @@ export interface Refuge {
 interface OutbreakOptions {
   /** Refuge doors and map edges a fleeing pedestrian runs to (anchors `refuge-door-*`, `edge-in-*`). */
   refuges: Refuge[];
-  /** Named positions for anchor-only accident events (`l1.blast` at `lab-door`, ...). */
+  /** Named positions for anchor-only noise events (a blast at `lab-door`, ...). */
   anchors?: Record<string, Vec2>;
   tier?: 'high' | 'low';
   /** A refuge a person cannot get to (L4: the solid military perimeter between them) is skipped when choosing where to flee. */
@@ -108,7 +108,7 @@ export class Outbreak {
       const p = event.position ?? (event.anchor ? options.anchors?.[event.anchor] : undefined);
       if (p) this.hear(p);
     };
-    this.offs.push(world.events.on('l1.blast', hear), world.events.on('l1.screams', hear));
+    this.offs.push(...world.rules.outbreak.noiseEvents.map(type => world.events.on(type, hear)));
     this.offs.push(
       world.events.on('ally.attack', event => {
         if (event.type !== 'ally.attack' || !event.from || !event.to || event.role === 'firefighter') return;

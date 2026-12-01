@@ -115,7 +115,8 @@ export class Barricades {
       { radius: 1.6, holdTime: slot.boardUp ? 2 : 1.5, instant: !slot.boardUp, label: slot.boardUp ? 'Board up' : 'Brace' },
     );
     const e = this.world.entities.get(id)!;
-    if (slot.id === 'l6-night-exit') e.transform.y = 3.9;
+    const raised = this.world.rules.props.raisedSlots.find(r => r.slot === slot.id);
+    if (raised) e.transform.y = raised.y;
     e.health = { current: 0, max: 200 };
     e.barricade = { slot: structuredClone(slot), coverage: 0, props: [], intact: false, hitTick: -60, breaks: 0 };
     e.combat = {
@@ -154,10 +155,9 @@ export class Barricades {
   private wall(e: EntitySnapshot): CoverWall {
     const s = e.barricade!.slot,
       depth = s.depth ?? 0.7;
-    // The L6 night exit is authored on the raised Northgate landing. Its gate
-    // leaf is drawn at the entity's elevated pose, so its physical slab must
+    // A raised slot's leaf is drawn at the entity's elevated pose, so its physical slab must
     // occupy that same vertical band instead of sealing only ground level.
-    const y = s.id === 'l6-night-exit' ? e.transform.y : s.height / 2;
+    const y = this.world.rules.props.raisedSlots.some(r => r.slot === s.id) ? e.transform.y : s.height / 2;
     return {
       x: e.transform.x,
       z: e.transform.z,
@@ -189,7 +189,7 @@ export class Barricades {
       const center = x * nx + z * nz,
         a = Math.max(0, center - half),
         b = Math.min(width, center + half);
-      if (a < b && p.half[1] * 2 >= s.height * (e.archetype === 'l6.service-gate' ? 0.25 : 0.8)) {
+      if (a < b && p.half[1] * 2 >= s.height * (e.archetype === this.world.rules.props.serviceGate ? 0.25 : 0.8)) {
         intervals.push([a, b]);
         items.push(p);
       }
@@ -255,7 +255,7 @@ export class Barricades {
   braceServiceGate(id: number): void {
     const e = this.world.entities.get(id),
       b = e?.barricade;
-    if (!e || !b?.intact || e.archetype !== 'l6.service-gate') return;
+    if (!e || !b?.intact || e.archetype !== this.world.rules.props.serviceGate) return;
     const items = this.candidates(e).items;
     for (const p of items) {
       b.props.push(p.id);

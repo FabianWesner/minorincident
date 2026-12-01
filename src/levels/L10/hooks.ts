@@ -80,6 +80,8 @@ export const level10Hooks: LevelSimHooks = {
   infected: {
     /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
     swingsHeld: world => !!world.missions?.state.states['mega-reveal-active'],
+    /** The overpass stunt actor (the Mega's special-move presentation while its pursuit keeps the route). */
+    stagedStunt: (world, e) => world.missions?.state.actors['l10-overpass-stunt'] === e.id,
     /** The staged overpass grab-throw: hits and stuns never cancel it. */
     authoredSpecial(world, attack) {
       const s = world.missions?.state;

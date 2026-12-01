@@ -5,7 +5,7 @@ import type { GameEvent } from '../../sim/world/types';
 import type { FxPool } from './FxPool';
 import { Quaternion } from 'three/webgpu';
 import { SmokeColumn } from './labAccidentSmoke';
-import type { Vec2, L1AccidentEventName } from '../../sim/outbreak/types';
+import type { Vec2 } from '../../sim/outbreak/types';
 
 /** Beat 5 of Level 1 v2: a contained pressure blast inside the facility, not a cinematic explosion (design
  * "Sound and atmosphere"). Reuses the shared Vfx particle pool, which PreRenderer already warms, so no new
@@ -78,17 +78,18 @@ export class LabAccidentFx {
   ) {
     this.rng = new Rng(world.seed, 'lab-accident');
     this.column = new SmokeColumn();
-    for (const type of ['l1.flicker', 'l1.blast', 'l1.smoke', 'l1.infectedExit'] as L1AccidentEventName[])
-      this.stops.push(world.events.on(type, this.receive as (e: GameEvent) => void));
+    const { flicker, blast, smoke, exit } = timing.events;
+    for (const type of [flicker, blast, smoke, exit]) this.stops.push(world.events.on(type, this.receive as (e: GameEvent) => void));
   }
   private at(event: { anchor?: string; position?: Vec2 }, fallback: string): Vec2 {
     return event.position ?? (event.anchor ? this.anchor(event.anchor) : undefined) ?? this.anchor(fallback) ?? { x: 0, z: 0 };
   }
   readonly receive = (event: { type: string; anchor?: string; position?: Vec2 }): void => {
-    if (event.type === 'l1.flicker') this.startFlicker();
-    else if (event.type === 'l1.blast') this.blast(this.at(event, 'lab-exit-window'));
-    else if (event.type === 'l1.smoke') this.startSmoke(event);
-    else if (event.type === 'l1.infectedExit') this.puff(this.at(event, 'lab-exit-front'));
+    const events = this.timing.events;
+    if (event.type === events.flicker) this.startFlicker();
+    else if (event.type === events.blast) this.blast(this.at(event, 'lab-exit-window'));
+    else if (event.type === events.smoke) this.startSmoke(event);
+    else if (event.type === events.exit) this.puff(this.at(event, 'lab-exit-front'));
   };
   /** Irregular dips of the window light for ~1.5 s. Reduced flashing: slow, shallow dips only (no strobe). */
   private startFlicker(): void {

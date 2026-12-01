@@ -24,6 +24,26 @@ const noLevelLogic = [
   },
 ];
 
+// Level-prefixed ids ('l6.service-gate', 'L10-night', `l4.klaxon`) in shared code are level identity the selectors above
+// cannot see. Its own rule id gives it its own ratchet count (tools/qa/lint-baseline.json).
+const LEVEL_ID = /^l(?:[1-9]|10)[.-]/i;
+const levelIds = {
+  rules: {
+    'no-level-id-literal': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const report = (node, text) =>
+          LEVEL_ID.test(text) &&
+          context.report({ node, message: `Level id '${text}' in shared code: move it into the level package (data, rules or a hook).` });
+        return {
+          Literal: node => typeof node.value === 'string' && report(node, node.value),
+          TemplateElement: node => report(node, node.value.cooked ?? ''),
+        };
+      },
+    },
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -83,10 +103,14 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
   },
   {
+    files: ['src/sim/**/*.ts', 'src/core/**/*.ts', 'src/physics/**/*.ts', 'src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
+    ignores: ['src/sim/missions/level.ts'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-level-id-literal': 'warn' },
+  },
+  {
     // Shared data never imports a level package or level data (levels provide their values or own the data).
     files: ['src/data/**/*.ts'],
-    // Open (review M6): Dale's hiding spot in the shared roster is derived from the L4 convoy route.
-    ignores: ['src/data/survivorRoster.ts'],
     rules: {
       'no-restricted-syntax': [
         'warn',

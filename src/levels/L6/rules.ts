@@ -8,13 +8,12 @@ export const level6Rules = levelRules({
   respawn: { keepsFocus: true },
   world: { npcTable: npcTable(6) },
   weather: { fogZones: [{ anchor: 'night-exit', radiusM: 20 }] },
-  props: { playerBarricades: true },
+  props: { playerBarricades: true, serviceGate: 'l6.service-gate', raisedSlots: [{ slot: 'l6-night-exit', y: 3.9 }] },
   allies: { column: true },
   infected: {
     sightingKeepsFocus: 'same-target',
     arrivalHold: 'always',
     arrivalsKeepDestination: true,
     pressHoldsTarget: true,
-    gateBreaker: 'l6.service-gate',
   },
 });

@@ -681,7 +681,7 @@ export const eventCues = {
   'l5.cue': 'ui.tick',
   'l5.found': 'ui.pickup',
   'l5.lost': 'ui.tick',
-  'l5.wait': 'ui.tick',
+  'survivor.wait': 'ui.tick',
   'l1.flicker': 'l1.flicker.buzz',
   'l1.blast': 'l1.blast',
   'l1.ringing': 'l1.ringing',

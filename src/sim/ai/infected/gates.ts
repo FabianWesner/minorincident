@@ -59,9 +59,9 @@ export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedStat
 }
 /** Phase 2: the Mega Alpha's proximity notice and global pursuit, then barricade vaults for everyone. */
 export function pursuitOrVault(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
-  // The temporary L10 overpass stunt uses the Mega's special-move presentation,
+  // A level-staged stunt uses the Mega's special-move presentation,
   // but MegaPursuit must continue owning the real actor's route and identity.
-  if (b.pursuit && sys.world.missions?.state.actors['l10-overpass-stunt'] === e.id) {
+  if (b.pursuit && sys.world.hooks.infected?.stagedStunt?.(sys.world, e)) {
     updateSpecial(sys, e);
     e.combat!.attacking = false;
     return true;

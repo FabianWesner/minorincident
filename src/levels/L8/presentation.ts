@@ -56,6 +56,8 @@ function zooSoldier(world: SimWorld, line: string, until: number): number {
 }
 
 export const levelEightPresentation: LevelPresentation = {
+  /** The broadcast is a radio line. */
+  caption: (_world, id, text) => (id === 'L8.broadcast' ? `Radio: ${text}` : undefined),
   view: {
     decayReferences: true,
     hidesTrackerWithoutObjective: true,

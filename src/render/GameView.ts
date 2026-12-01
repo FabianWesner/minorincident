@@ -2111,9 +2111,8 @@ export class GameView implements Lifecycle {
     let flashlight: ReturnType<typeof footprint> | null = null;
     const field = lighting.field,
       hero = this.character?.visible && this.world.entities.get(1) ? this.character.position : null;
-    // L6 keeps its mission state on the exterior apron after selecting the shared
-    // L6 night key. Only the underground preset owns the emergency-darkness grade.
-    lighting.subwayDarkness.value = lighting.preset === 'L6-subway' ? 1 : 0;
+    // Only the underground preset owns the emergency-darkness grade (the mission may continue on an exterior preset).
+    lighting.subwayDarkness.value = timeOfDayPresets[lighting.preset].underground ? 1 : 0;
     const loadout = this.world.combat?.runner.loadout;
     // The L10 rifle carries a torch whose
     // beam leaves the drawn lens along the barrel, under the existing L10 gate.

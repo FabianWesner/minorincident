@@ -1249,7 +1249,7 @@ export class Hud {
     const source = alarm && 'id' in alarm ? this.game.world.entities.get(alarm.id) : undefined;
     const cue = regroup
       ? {
-          key: `l6-regroup-${regroup.id}`,
+          key: `regroup-${regroup.id}`,
           until: Number.MAX_SAFE_INTEGER,
           ...regroup.transform,
           text: `Rejoin ${survivorName(regroup)} · ${Math.ceil(Math.hypot(regroup.transform.x - px, regroup.transform.z - pz))} m`,

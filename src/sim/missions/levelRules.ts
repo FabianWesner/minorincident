@@ -7,6 +7,7 @@ import type { LevelPackage, LevelSimHooks } from './level';
 import type { CoverWall } from '../combat/HitQuery';
 import { megaProfiles, type MegaProfile } from '../../data/megaAlpha';
 import type { NpcTable } from '../../data/npcs';
+import type { GameEvent } from '../world/types';
 
 /** How followers' tracking response is chosen while they follow the courier. */
 export type FollowerTracking =
@@ -162,6 +163,13 @@ export interface LevelRules {
     readonly wireClimbers: readonly string[];
     /** The courier may build barricades (worlds without a level always may). */
     readonly playerBarricades: boolean;
+    /** Archetype of the level's service gates: a barricade leaf drawn open or shut, braced by low props (a quarter of its
+     *  height), attacked by the human brain when it blocks a remembered pursuit; null = none. */
+    readonly serviceGate: string | null;
+    /** The story event that arms the parked car alarms (they stay dormant until then); null = only `armAlarms()`. */
+    readonly alarmsArmOn: GameEvent['type'] | null;
+    /** Barricade slots authored on raised ground: the entity stands at `y` and its slab occupies that band. */
+    readonly raisedSlots: readonly { readonly slot: string; readonly y: number }[];
   };
   /** Combat (Damage). */
   readonly combat: {
@@ -250,8 +258,6 @@ export interface LevelRules {
     readonly yieldsFailedRoutes: boolean;
     /** Human routes start on a full-radius cell, keep that start cell and advance only to a visible next cell. */
     readonly strictHumanRoutes: boolean;
-    /** Barricade archetype the human brain attacks when it stands between it and a remembered pursuit. */
-    readonly gateBreaker: string | null;
     /** Native archetypes that share the outbreak contact hold on civilians. */
     readonly nativeContactArchetypes: readonly string[];
     /** Pounce telegraph range (m). */
@@ -275,6 +281,8 @@ export interface LevelRules {
     /** Refuge doors: door refuges are reached exactly and close behind a sheltering civilian; edge refuges shelter instead of
      *  escaping. */
     readonly refugeDoors: boolean;
+    /** Story events (with a position or anchor) the outbreak's infected hear (a blast, screams). */
+    readonly noiseEvents: readonly GameEvent['type'][];
     /** Panic spreads among people who can see a fleeing runner. */
     readonly contagiousPanic: boolean;
     /** A knocked-down following survivor waits until it is up again. */
@@ -387,6 +395,9 @@ export const defaultLevelRules: LevelRules = {
     wireGroup: null,
     wireClimbers: [],
     playerBarricades: false,
+    serviceGate: null,
+    alarmsArmOn: null,
+    raisedSlots: [],
   },
   combat: { playerMelee: null },
   mega: { profile: megaProfiles.roaming, arena: null, reducedGap: null },
@@ -421,7 +432,6 @@ export const defaultLevelRules: LevelRules = {
     pocketEscape: false,
     yieldsFailedRoutes: false,
     strictHumanRoutes: false,
-    gateBreaker: null,
     nativeContactArchetypes: [],
     pounceRangeM: 4,
     releasesOutrunChasers: false,
@@ -432,6 +442,7 @@ export const defaultLevelRules: LevelRules = {
     nativeInfectedModels: false,
     clearsStaleCower: false,
     refugeDoors: false,
+    noiseEvents: [],
     contagiousPanic: false,
     knockedFollowersWait: false,
     armsSurvivors: false,

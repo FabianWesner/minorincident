@@ -17,6 +17,7 @@ import { attribute, color, mix, positionGeometry, positionLocal, sin, uniform, v
 import { palette, paletteTokens, type PaletteToken } from '../data/palette';
 import { surfaceDetail } from './SurfaceDetail';
 import { worldPalette, worldPaletteKeys } from '../data/worldLook';
+import { timeOfDay } from '../data/timeOfDay';
 import { PaletteMaterial } from './PaletteMaterial';
 import type { Lighting } from './Lighting';
 
@@ -66,7 +67,7 @@ export class Materials {
       paletteTokens.forEach((token, i) => {
         const key = worldPaletteKeys[token as keyof typeof worldPaletteKeys];
         const value =
-          this.lighting.preset === 'L10-night' && token === 'grass'
+          timeOfDay[this.lighting.preset].liveGrass && token === 'grass'
             ? this.look.values.grass
             : sheet && key && (this.look.has(key) || this.look.palette[token] === palette[token])
               ? this.look.values[key]

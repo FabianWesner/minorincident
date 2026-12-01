@@ -88,7 +88,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const d = dist(me, p);
   if (d > f.waitCallM && tick >= s.waitAt) {
     s.waitAt = tick + ticks(f.waitEveryS);
-    world.events.emit({ type: 'l5.wait', tick, id: e.id });
+    world.events.emit({ type: 'survivor.wait', tick, id: e.id });
   }
   // Slot: three columns behind a moving courier, within 2-5 m of a resting courier.
   const v = player.survivor?.velocity ?? { x: 0, z: 0 },

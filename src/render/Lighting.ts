@@ -292,16 +292,16 @@ export class Lighting {
     this.heroLight = null;
     this.promotionChanges = 0;
     this.heroTime = -1;
-    this.spot.visible = name === 'L6-subway';
+    this.spot.visible = !!timeOfDay[name].underground;
     this.sun.visible = !this.spot.visible;
     this.worldPaletteEnabled.value = Number(!!timeOfDay[name].authoredLook);
     this.preset = name;
     const p = timeOfDay[name];
     this.corpseRim.value = p.corpseRim ?? 0;
     (this.sun.shadow as typeof this.sun.shadow & { filterNode: typeof stableSunShadow }).filterNode =
-      name === 'L9-crossing' ? l9SunShadow : name === 'L10-night' ? activeSunShadow : stableSunShadow;
+      p.shadowFilter === 'crossing' ? l9SunShadow : p.shadowFilter === 'active' ? activeSunShadow : stableSunShadow;
     (this.spot.shadow as typeof this.spot.shadow & { filterNode: typeof stableSunShadow }).filterNode =
-      name === 'L9-crossing' ? l9SpotShadow : name === 'L10-night' ? activeSpotShadow : stableSunShadow;
+      p.shadowFilter === 'crossing' ? l9SpotShadow : p.shadowFilter === 'active' ? activeSpotShadow : stableSunShadow;
     this.look.setPreset(p.look ?? {});
     this.roadLiftColor.value.set(p.roadColor ?? '#86a8c0');
     if (this.environment) {
@@ -336,10 +336,10 @@ export class Lighting {
       this.scene.fog.near = p.fogNear;
       this.scene.fog.far = p.fogFar;
     } else this.scene.fog = new Fog(p.fog, p.fogNear, p.fogFar);
-    this.subwayDarkness.value = name === 'L6-subway' ? 1 : 0;
+    this.subwayDarkness.value = timeOfDay[name].underground ? 1 : 0;
     this.nightThreat.value = timeOfDay[name].nightThreat ? 1 : 0;
     this.applyLook();
-    this.setShadowSource(name === 'L6-subway');
+    this.setShadowSource(!!timeOfDay[name].underground);
   }
   /** Keep both night shadow graphs resident. A light-list change retires Three's render
    * objects (and their last-used programs), so compiling both lists at load is insufficient.
@@ -352,7 +352,7 @@ export class Lighting {
    * tier only zeroes the shadow weight and stops refreshing the map, both plain uniforms/flags.
    */
   private spotShadowOff(): boolean {
-    return this.preset === 'L6-subway' && this.quality === 'low';
+    return !!timeOfDay[this.preset].underground && this.quality === 'low';
   }
   private spotSource = false;
   private setShadowSource(spot: boolean): void {
@@ -619,7 +619,7 @@ export class Lighting {
       this.shadowDirection.set(source.x - focus.x, Math.max(0.5, (source.y ?? 3) - focus.y), source.z - focus.z).normalize();
     } else this.shadowDirection.copy(this.direction.value);
     this.spot.intensity = source ? 0.001 : 0;
-    this.setShadowSource(this.preset === 'L6-subway' || !!source);
+    this.setShadowSource(!!timeOfDay[this.preset].underground || !!source);
     this.practicalEffects.update(
       this.lamps.state,
       this.field.strength.value,

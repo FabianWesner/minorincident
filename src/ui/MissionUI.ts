@@ -15,9 +15,6 @@ import { checkpointName } from '../data/checkpointNames';
 
 /** Identify in-person speakers when the authored line omits their name. */
 function captionText(world: SimWorld, id: string, text: string): string {
-  if (id === 'L2.captain') return `Captain: ${text}`;
-  if (id === 'L3.sergeant' || id === 'L3.handgun') return `Sergeant: ${text}`;
-  if (['L2.call', 'L2.dispatch', 'L2.radio', 'L3.dispatch', 'L3.alone', 'L8.broadcast'].includes(id)) return `Radio: ${text}`;
   return presented(world, p => p.caption?.(world, id, text)) ?? text;
 }
 

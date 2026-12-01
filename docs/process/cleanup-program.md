@@ -59,6 +59,12 @@ forbidden in shared folders; `max-lines-per-function`; Prettier formatting.
 - qa:threat: L4-07 first attack 10.33 s (LOW standing courier), L8 SLOW_FOLLOWER 356/392 → follower controller (wave 4 M) / tier unification.
 - Mac vs Linux sim divergence (L4 low / L5 high / L8 high complete bot) → wave 3 platform-identical math.
 
+## Wave 3 L (steering core): routing scratch aliasing (found by lane U, recorded by lane T2)
+`src/sim/ai/infected/routing.ts` exports the scratch points `waypoint` and `ringPoint`; the brains also pass them as the
+goal (`seek(…, waypoint)` for archetype pack slots, `steerHuman(…, ringPoint)` for human ring slots), and routing
+overwrites the same object mid-call while it steers, so the goal can change under the call. Fixing it (a copy of the goal
+or per-call scratch) changes behaviour: do it in the steering-core lane at the wave-3 re-baseline, not in a neutral lane.
+
 ## Wave-3 re-baseline: per-level bug-fix flags to make unconditional (review M4, lane T)
 These `LevelRules` switches only gate fixes that would be right everywhere; at the wave-3 re-baseline make each
 unconditional and delete the switch: `followers.corpseDetour`, `followers.corpsePathSearch`, `followers.sweptEscapeStep`,

@@ -5,6 +5,13 @@ import { l3CivilianModels } from '../../data/npcs';
 import { l3SmokePlumes } from './data';
 
 export const levelThreePresentation: LevelPresentation = {
+  /** In-person and radio speakers the authored lines omit. */
+  caption: (_world, id, text) =>
+    id === 'L3.sergeant' || id === 'L3.handgun'
+      ? `Sergeant: ${text}`
+      : id === 'L3.dispatch' || id === 'L3.alone'
+        ? `Radio: ${text}`
+        : undefined,
   view: {
     lowBatchShadowsOff: true,
     mergedSlabShadows: true,

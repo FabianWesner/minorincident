@@ -214,6 +214,6 @@ export function cornMaterial(materials: Materials) {
   material.alphaTest = 0.1;
   material.alphaToCoverage = true;
   material.name = 'pal_l10-dry-corn';
-  material.userData.batchFeatures = 'l10-corn';
+  material.userData.batchFeatures = 'corn-field';
   return material;
 }
