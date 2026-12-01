@@ -100,6 +100,8 @@ export interface LevelViewConfig {
   readonly consoleSteps: boolean;
   /** The minimap marks optional discoveries (keyed by scenario). */
   readonly minimapDiscoveries: boolean;
+  /** Follower bars draw as evacuees (keyed by scenario). */
+  readonly followersAreEvacuees: boolean;
   /** Foreground compile lanes by backend; undefined = the default. */
   readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
 }
@@ -133,6 +135,7 @@ export const defaultViewConfig: LevelViewConfig = {
   groundFocus: false,
   markerInStoryShots: false,
   metroSeeThrough: false,
+  followersAreEvacuees: false,
   minimapDiscoveries: false,
   consoleSteps: false,
   trackerDeadline: false,
@@ -315,6 +318,30 @@ export interface LevelPresentation {
   roadblockGates?(world: SimWorld): readonly number[];
   /** A roadside checkpoint toast names the checkpoint. */
   checkpointToast?(world: SimWorld, id: string): string | undefined;
+
+  // ---- Speaking actors (NPC and crowd views) ----
+  /** The actor speaks the current in-person subtitle line (called only while a subtitle runs). */
+  speakingNpc?(world: SimWorld, id: number): boolean;
+  /** The gate guard staged while the opening briefing is visible. */
+  gateGuard?(world: SimWorld, id: number): boolean;
+  /** A member of a scripted cast that keeps its own staging. */
+  castMember?(world: SimWorld, id: number): boolean;
+  /** The actor walks over to join a scripted conversation. */
+  joiningConversation?(world: SimWorld, id: number): boolean;
+  /** A briefing officer walks up during the narrated opening before his line. */
+  approachingBriefing?(world: SimWorld, id: number): boolean;
+
+  // ---- Bars and the closing shot ----
+  /** The pursuit boss whose weak spot marker shows. */
+  pursuitBoss?(world: SimWorld): EntitySnapshot | null | undefined;
+  /** Boss bars stay hidden (the boss cannot be hurt yet). */
+  bossBarsLocked?(world: SimWorld): boolean;
+  /** Allies that use the follower bars. */
+  allyBarIds?(world: SimWorld): readonly number[] | undefined;
+  /** The courier's seat in the closing shot. */
+  closingSeat?(world: SimWorld): { x: number; z: number; y: number; yaw: number } | undefined;
+  /** A cast member's staged pose in the closing shot. */
+  closingPose?(world: SimWorld, e: EntitySnapshot): EntitySnapshot['transform'] | undefined;
 
   // ---- Objective guidance (mission-bound: looked up by the mission id) ----
   /** The objective line for the active step (fallback = the step text); undefined = the step text. */

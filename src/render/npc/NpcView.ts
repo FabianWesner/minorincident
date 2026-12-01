@@ -31,7 +31,7 @@ import { QuadrupedAnimator } from '../characters/QuadrupedAnimator';
 import { CorgiTongue, markCorgiTongue } from '../characters/CorgiTongue';
 import { MotionPresentation } from '../characters/MotionPresentation';
 import { MotionPhase } from '../characters/MotionPhase';
-import { l10Closing, l10ClosingPose } from '../../levels/L10/closing';
+import { presented as levelPresented } from '../../sim/missions/levelPresentation';
 import { NpcAnimator } from '../characters/NpcAnimator';
 import { civilianHeight, fitCivilianHeight } from './figureHeight';
 import { attribute, style, text } from '../../ui/dom';
@@ -376,7 +376,7 @@ export class NpcView extends Group {
       hero.root.position.set(presented.x, presented.y - (e.escort || e.civilian?.pet === 'dog' ? 0.7 : 0.3), presented.z);
       hero.root.rotation.set(0, presented.yaw, 0);
       if (e.companion?.riding && this.sidecarSeat?.(this.point)) hero.root.position.copy(this.point);
-      const closingCast = l10ClosingPose(this.world, e);
+      const closingCast = levelPresented(this.world, p => p.closingPose?.(this.world, e));
       if (closingCast) {
         hero.root.position.set(closingCast.x, closingCast.y - 0.7, closingCast.z);
         hero.root.rotation.y = closingCast.yaw;
@@ -391,7 +391,7 @@ export class NpcView extends Group {
       }
       const closing = e.companion && this.world.missions?.state.epilogue && this.world.missions.state.counters['epilogue-ticks'] >= 45 * 60;
       if (closing) {
-        const seat = l10Closing.seat(this.world)!;
+        const seat = levelPresented(this.world, p => p.closingSeat?.(this.world))!;
         const returnTime =
           this.world.missions!.state.epilogue!.phase === 'thanks' ? this.world.missions!.state.epilogue!.phaseTicks / 60 : 6;
         // Settle beside the seated courier, facing her; the head is aligned to her near knee below.
@@ -428,7 +428,7 @@ export class NpcView extends Group {
       else hero.humanAnimator!.update(time, closingCast ? 0 : motion.speed, distance, down);
       if (closing && hero.head) {
         // Presentation-only contact: place the corgi's animated head on the courier's near knee.
-        const seat = l10Closing.seat(this.world)!;
+        const seat = levelPresented(this.world, p => p.closingSeat?.(this.world))!;
         hero.head.userData.closingRestY ??= hero.head.position.y;
         hero.head.position.y = hero.head.userData.closingRestY as number;
         hero.head.userData.closingRestPitch ??= hero.head.rotation.z;

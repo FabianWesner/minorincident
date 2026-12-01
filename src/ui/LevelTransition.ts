@@ -1,3 +1,4 @@
+import { levelIds } from '../sim/missions/level';
 import { DefaultLoadingManager } from 'three/webgpu';
 import { dialogue } from '../data/dialogue';
 import { button, node } from './dom';
@@ -25,7 +26,7 @@ export class LevelTransition {
   private readonly retry = button('transition-retry', 'Try again', () => {
     this.retryLoad(this.level);
   });
-  private level = 'L1';
+  private level: string = levelIds[0];
   private readonly progress = node('progress', 'transition-progress');
   private loadedBefore = 0;
   private stage = 0.2;

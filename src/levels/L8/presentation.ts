@@ -2,6 +2,7 @@
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l8BossArenas, l8Route } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
+import type { SimWorld } from '../../sim/world/SimWorld';
 
 /** Beat 1: the courier has arrived at the plaza and the calm runs until the (hidden) tunnel breach; "0 m" told the
  * player nothing. Only once Nadia's tour has ended: her route crosses the plaza ring on the way to the lion. */
@@ -16,6 +17,41 @@ function sanctuaryResting(mission: Mission): boolean {
   const plaza = mission.def.anchors['central-plaza'],
     p = mission.world.entities.get(1)?.transform;
   return !!plaza && !!p && Math.hypot(p.x - plaza.x, p.z - plaza.z) <= (plaza.radius ?? 6);
+}
+
+const soldierSpeakers = new WeakMap<SimWorld, { line: string; until: number; at: number; id: number }>();
+const keeperLines = [
+  'L8.nadia-path',
+  'L8.nadia-lion',
+  'L8.nadia-elephant',
+  'L8.nadia-elephant-pass',
+  'L8.nadia-flamingo-pass',
+  'L8.nadia-zebra-pass',
+  'L8.nadia-gorilla-pass',
+  'L8.nadia-safe',
+  'L8.nadia-gate-breach',
+];
+
+/** Choose one living guard for a generic soldier line and retain that identity for its duration. */
+function zooSoldier(world: SimWorld, line: string, until: number): number {
+  const previous = soldierSpeakers.get(world);
+  if (previous?.line === line && previous.until === until && world.tick >= previous.at) return previous.id;
+  const zoo = world.missions?.l8?.state,
+    player = world.entities.get(1)?.transform;
+  const guards =
+    zoo && player
+      ? [...zoo.guards, zoo.reyesId, zoo.haleId]
+          .flatMap(id => {
+            const actor = world.entities.get(id);
+            return actor?.civilian && !actor.hidden && actor.health.current > 0 && !actor.infection && !actor.infected
+              ? [{ id, distance: Math.hypot(actor.transform.x - player.x, actor.transform.z - player.z) }]
+              : [];
+          })
+          .sort((a, b) => a.distance - b.distance || a.id - b.id)
+      : [];
+  const id = guards[0]?.id ?? 0;
+  soldierSpeakers.set(world, { line, until, at: world.tick, id });
+  return id;
 }
 
 export const levelEightPresentation: LevelPresentation = {
@@ -93,5 +129,25 @@ export const levelEightPresentation: LevelPresentation = {
     return mission?.def.l8 && (mission.state.steps.depart?.status === 'active' || mission.l8!.boarding())
       ? { kind: 'none', clear: true }
       : undefined;
+  },
+  speakingNpc: (world, id) => {
+    const mission = world.missions,
+      subtitle = mission?.state.subtitle;
+    if (world.scenario !== 'L8' || !subtitle) return false;
+    const zoo = mission?.l8?.state;
+    if (subtitle.id === 'L8.gate-soldier' || (subtitle.id.startsWith('L8.route-') && subtitle.id.endsWith('.soldier')))
+      return zooSoldier(world, subtitle.id, subtitle.until) === id;
+    if (keeperLines.includes(subtitle.id)) return zoo?.keeperId === id;
+    if (subtitle.id === 'L8.hale-greeting' || subtitle.id === 'L8.hale-breach' || subtitle.id === 'L8.hale-dying')
+      return zoo?.haleId === id;
+    if (subtitle.id.startsWith('L8.route-') && !subtitle.id.endsWith('.soldier')) return zoo?.keeperId === id;
+    return false;
+  },
+  // The gate guard is staged while the opening briefing is visible.
+  gateGuard: (world, id) => {
+    const state = world.missions?.state;
+    if (world.scenario !== 'L8' || !state) return false;
+    if (state.phase === 'briefing') return zooSoldier(world, 'L8.gate-soldier', 0) === id;
+    return state.subtitle?.id === 'L8.gate-soldier' && zooSoldier(world, state.subtitle.id, state.subtitle.until) === id;
   },
 };

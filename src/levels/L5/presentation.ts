@@ -106,4 +106,11 @@ export const levelFivePresentation: LevelPresentation = {
       prompt,
     };
   },
+  speakingNpc: (world, id) => {
+    const state = world.missions?.state,
+      line = state?.subtitle?.id;
+    if (world.scenario !== 'L5' || !line?.startsWith('L5.found.')) return false;
+    const key = line.slice('L5.found.'.length);
+    return state?.l5?.survivors.some(row => row.key === key && row.id === id) ?? false;
+  },
 };

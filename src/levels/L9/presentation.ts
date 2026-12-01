@@ -41,4 +41,20 @@ export const levelNinePresentation: LevelPresentation = {
             : undefined;
     return name ? `${name}: ${text}` : text;
   },
+  speakingNpc: (world, id) => {
+    const subtitle = world.missions?.state.subtitle;
+    if (world.scenario !== 'L9' || !subtitle) return false;
+    const driving = world.missions?.l9?.driving.state;
+    if (['L9.briefing', 'L9.mega-drive', 'L9.stall.sam', 'L9.sam-stays'].includes(subtitle.id)) return driving?.samId === id;
+    const key = ['L9.mega-what', 'L9.clingers'].includes(subtitle.id)
+      ? 'mia'
+      : ['L9.bus.dale', 'L9.bus.dale-beat'].includes(subtitle.id)
+        ? 'dale'
+        : subtitle.id === 'L9.okafor'
+          ? 'okafor'
+          : undefined;
+    return (
+      !!key && (driving?.roster.some(actorId => actorId === id && world.entities.get(actorId)?.civilian?.survivor?.key === key) ?? false)
+    );
+  },
 };

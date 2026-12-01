@@ -52,4 +52,6 @@ export const levelFourPresentation: LevelPresentation = {
       return `${fallback} · ${clock(s.l4.barredAt + l4.cellar.battleAfterBarredS * 60 - w.tick)} remaining`;
     return undefined;
   },
+  speakingNpc: (world, id) =>
+    world.scenario === 'L4' && world.missions?.state.subtitle?.id === 'L4.gun' && world.missions.state.l4?.qmId === id,
 };

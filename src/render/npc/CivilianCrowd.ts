@@ -9,7 +9,7 @@ import {
   talkClip,
   zooGateGuard,
 } from './talkingNpc';
-import { l10ClosingPose } from '../../levels/L10/closing';
+import { presented as levelPresented } from '../../sim/missions/levelPresentation';
 import { cureHangar } from '../../levels/L10/data/story';
 import {
   resolveCrowdAppearance,
@@ -379,7 +379,7 @@ class CivilianBatch extends Group {
       const c = e.civilian;
       const model = crowdModelOf(e);
       if (model !== this.model) continue;
-      const closingPose = l10ClosingPose(this.world, e);
+      const closingPose = levelPresented(this.world, p => p.closingPose?.(this.world, e));
       const lineSpeaker = !!c && speakingNpc(this.world, e.id);
       const bubbleLine = !!c && bubbleSpeaker(this.world, e.id);
       // Hale gives the keys while injured; keep that authored pose and location.

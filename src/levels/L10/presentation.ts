@@ -7,8 +7,24 @@ import { l10Framing, l10RoadFraming } from './cameraFraming';
 import { cureFinaleText } from './LevelTenFinale';
 import { cureWeaponPickups } from './encounters';
 import { checkpointName } from '../../data/checkpointNames';
+import { cureHangar } from './data/story';
+import { l10Closing, l10ClosingPose } from './closing';
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+
+const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
+  'L10.voss-intro': 'voss',
+  'L10.voss-sample': 'voss',
+  'L10.voss-cure': 'voss',
+  'L10.voss-delivery': 'voss',
+  'L10.voss-prototype': 'voss',
+  'L10.voss-stay': 'voss',
+  'L10.ruiz': 'ruiz',
+  'L10.sam-coming': 'sam',
+  'L10.sam-coming.reyes': 'sam',
+  'L10.sam-delivery': 'sam',
+  'L10.sam-delivery.reyes': 'sam',
+};
 
 export const levelTenPresentation: LevelPresentation = {
   view: {
@@ -86,4 +102,44 @@ export const levelTenPresentation: LevelPresentation = {
   survivorPanel: world => (world.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
   roadblockGates: world => Object.values(world.l10Encounters?.state.roadblockGates ?? {}),
   checkpointToast: (world, id) => (world.scenario === 'L10' ? `Checkpoint — ${checkpointName('L10', id)}` : undefined),
+  speakingNpc: (world, id) => {
+    const subtitle = world.missions?.state.subtitle;
+    if (world.scenario !== 'L10' || !subtitle) return false;
+    const speaker = subtitle.until > world.tick ? inPersonSpeaker[subtitle.id] : undefined;
+    if (!speaker) return false;
+    return world.missions!.state.actors[`hangar-${speaker}`] === id;
+  },
+  castMember: (world, id) => {
+    if (world.scenario !== 'L10') return false;
+    const actors = world.missions?.state.actors;
+    return !!actors && ['voss', 'ruiz', 'researcher', 'sam', 'guard-west', 'guard-east'].some(key => actors[`hangar-${key}`] === id);
+  },
+  // Keep the hangar speakers in the exchange across adjacent lines.
+  joiningConversation: (world, id) => {
+    const state = world.missions?.state;
+    if (world.scenario !== 'L10' || !state) return false;
+    const player = world.entities.get(1)?.transform;
+    if (
+      state.actors['hangar-voss'] === id &&
+      state.steps['research-hangar']?.status === 'active' &&
+      player &&
+      Math.hypot(player.x - cureHangar.entrance.x, player.z - cureHangar.entrance.z) < 18
+    )
+      return true;
+    if (state.steps.research?.status !== 'active') return false;
+    const line = state.counters['hangar-line'];
+    return (
+      (state.actors['hangar-voss'] === id && line >= 0 && line <= 8) ||
+      (state.actors['hangar-ruiz'] === id && line >= 4 && line <= 5) ||
+      (state.actors['hangar-sam'] === id && line >= 6 && line <= 9)
+    );
+  },
+  pursuitBoss: world => (world.scenario === 'L10' ? world.megaPursuit?.entity() : null),
+  bossBarsLocked: world => world.scenario === 'L10' && !world.missions?.state.states['cure-installed'],
+  // She sits on the platform steps facing the sunrise (east).
+  closingSeat: world => {
+    const seat = l10Closing.seat(world);
+    return seat && { x: seat.x, z: seat.z, y: l10Closing.seatY, yaw: l10Closing.seatYaw };
+  },
+  closingPose: (world, e) => l10ClosingPose(world, e),
 };

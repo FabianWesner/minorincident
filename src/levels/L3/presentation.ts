@@ -26,4 +26,20 @@ export const levelThreePresentation: LevelPresentation = {
     const reached = !!mission.state.l3?.crossedAt;
     return reached || mission.state.marker === 'l3-route' ? { anchor: mission.def.anchors['l3-zone'], reached } : undefined;
   },
+  // The sergeant is the first squad officer, spawned at the armory briefing post.
+  speakingNpc: (world, id) => {
+    const state = world.missions?.state;
+    return (
+      world.scenario === 'L3' &&
+      (state?.subtitle?.id === 'L3.sergeant' || state?.subtitle?.id === 'L3.handgun') &&
+      state.l3?.squadIds[0] === id
+    );
+  },
+  // The station sergeant can approach during the narrated opening before his line.
+  approachingBriefing: (world, id) => {
+    const state = world.missions?.state;
+    return world.scenario === 'L3' && state?.l3?.phase === 'yard' && state.subtitle?.id === 'L3.briefing' && state.l3.squadIds[0] === id;
+  },
+  // The squad uses the follower bars ("show a health bar for 'my' police officers").
+  allyBarIds: world => world.missions?.state.l3?.squadIds,
 };
