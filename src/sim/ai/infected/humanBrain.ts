@@ -2,6 +2,8 @@
  * Human brain: the vision/search brain every walking human infected uses in all levels (spec epic-19 5.2-5.4).
  * Speed tiers, herd turns, chase and the per-tick state machine. Perception, sight and herd cues are in awareness.ts,
  * search/wander/lures in humanSearch.ts, bites in bites.ts, steering in routing.ts.
+ * Context (`HumanBrainContext`): active, director, hearing, hooks, humanPerception, humanRng, infectedNav, rules,
+ * speedTiers, world; plus what awareness.ts, bites.ts, bodies.ts, humanSearch.ts, melee.ts, routing.ts need.
  */
 import { infectedContactDistance } from '../CharacterSeparation';
 import { infectedDef, l1ReactionS, l1TierSpeed, type InfectedSpeedTier } from '../../../data/infected';
@@ -14,14 +16,25 @@ import { Status } from '../../combat/Status';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { courierStill, perceive, sight, startSearch } from './awareness';
-import { windup, lungeStartRange, lungeRangeM, resolve, clearLastAttacker, lastAttackerWas } from './melee';
-import { place } from './bodies';
-import { attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
-import { startBite, updateBite, endBite } from './bites';
-import { steerHuman, seek, ringPoint } from './routing';
+import { courierStill, perceive, sight, startSearch, type AwarenessContext } from './awareness';
+import { windup, lungeStartRange, lungeRangeM, resolve, clearLastAttacker, lastAttackerWas, type MeleeContext } from './melee';
+import { place, type BodiesContext } from './bodies';
+import { attractedHuman, searchHuman, wanderHuman, look, goTo, type HumanSearchContext } from './humanSearch';
+import { startBite, updateBite, endBite, type BitesContext } from './bites';
+import { steerHuman, seek, ringPoint, type RoutingContext } from './routing';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
+
+export type HumanBrainContext = Pick<
+  InfectedSystem,
+  'active' | 'director' | 'hearing' | 'hooks' | 'humanPerception' | 'humanRng' | 'infectedNav' | 'rules' | 'speedTiers' | 'world'
+> &
+  AwarenessContext &
+  BitesContext &
+  BodiesContext &
+  HumanSearchContext &
+  MeleeContext &
+  RoutingContext;
 
 /** Per-tier golden-ratio sequences (seeded start, spawn count) that spread the human brain's speed jitter. */
 export class SpeedTiers {
@@ -29,7 +42,7 @@ export class SpeedTiers {
   readonly count = { frail: 0, average: 0, athletic: 0 };
 }
 /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
-export function configureHumanBrain(sys: InfectedSystem, humans?: HumanTargetQuery): Perception {
+export function configureHumanBrain(sys: HumanBrainContext, humans?: HumanTargetQuery): Perception {
   if (!sys.humanPerception) {
     sys.humanPerception = sys.hearing;
     sys.humanRng = new Rng(sys.world.seed, 'infected-l1');
@@ -38,7 +51,7 @@ export function configureHumanBrain(sys: InfectedSystem, humans?: HumanTargetQue
   if (humans) sys.humanPerception.humans = humans;
   return sys.humanPerception;
 }
-export function initHumanBrain(sys: InfectedSystem, e: EntitySnapshot, tier: InfectedSpeedTier): void {
+export function initHumanBrain(sys: HumanBrainContext, e: EntitySnapshot, tier: InfectedSpeedTier): void {
   // Per-tier golden-ratio sequence from a seeded start: jitter is uniform over the run, fixed per entity, and
   // infected of one tier spawned together never share a speed (no synchronized group).
   const u = (sys.speedTiers.start[tier] + sys.speedTiers.count[tier]++ * 0.6180339887498949) % 1,
@@ -115,7 +128,7 @@ export function initHumanBrain(sys: InfectedSystem, e: EntitySnapshot, tier: Inf
   e.infected!.speed = brain.runSpeed;
   e.infected!.state = 'wander';
 }
-export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
+export function updateHuman(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const tick = sys.world.tick;
   if (Status.stunned(e, tick)) {
     if (brain.mode === 'bite') endBite(sys, e, b, brain, false);
@@ -146,7 +159,7 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
 }
 
 /** Attack state: a lunge keeps closing during its visible warning; a resolved strike cools down (a missed lunge also pauses). */
-function updateHumanAttack(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
+function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const tick = sys.world.tick;
   // Keep the approach moving during a visible warning. Planted windups
   // give a moving courier a free head start on every attack cycle.
@@ -187,7 +200,7 @@ function updateHumanAttack(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
  * Metro gates stop a remembered pursuit or an assigned entrance approach. Use the last sighting/assigned point, never
  * a hidden human's live position. True when the gate owns this tick.
  */
-function attackMetroGate(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
+function attackMetroGate(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
   const metroApproach = brain.mode === 'attracted' && brain.hasGoal,
     gate = sys.world.rules.infected.gateBreaker;
   if (!(gate && (brain.seenTick > 0 || metroApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
@@ -206,7 +219,7 @@ function attackMetroGate(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
   place(sys, e);
   return true;
 }
-export function herdTurn(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
+export function herdTurn(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const tick = sys.world.tick,
     delta = Math.atan2(Math.sin(brain.cueYaw - e.transform.yaw), Math.cos(brain.cueYaw - e.transform.yaw)),
     step = 10 / 60;
@@ -222,7 +235,7 @@ export function herdTurn(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
     fz = -Math.sin(brain.cueYaw);
   goTo(sys, e.id, { x: e.transform.x + fx * run, z: e.transform.z + fz * run }, tick + ticks(2 + rng.next()), 0);
 }
-export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
+export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const target = sys.humanPerception!.humans.get(brain.targetId);
   if (!target) {
     startSearch(sys, b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
@@ -277,7 +290,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
 
 /** Chasing the courier: strike in lunge range with sight, hold at arm's reach, take a ring slot, else close in. */
 function chaseCourier(
-  sys: InfectedSystem,
+  sys: HumanBrainContext,
   e: EntitySnapshot,
   b: InfectedState,
   brain: HumanBrain,
@@ -324,7 +337,7 @@ function chaseCourier(
 }
 
 /** L4: around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */
-function takeRingSlot(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain, target: HumanTarget, distance: number): boolean {
+function takeRingSlot(sys: HumanBrainContext, e: EntitySnapshot, brain: HumanBrain, target: HumanTarget, distance: number): boolean {
   let ahead = 0;
   const d2 = distance * distance;
   for (const o of sys.active)

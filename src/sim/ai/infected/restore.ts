@@ -1,12 +1,15 @@
 /**
  * Checkpoint restore: rebases the absolute special-move timers of a restored infected by `delta` ticks.
+ * Context (`RestoreContext`): sequence.
  */
 import type { InfectedSpecialMove } from '../../../data/infected';
 import type { InfectedState } from '../types';
 import type { InfectedSystem } from './InfectedSystem';
 
+export type RestoreContext = Pick<InfectedSystem, 'sequence'>;
+
 /** Rebase serialized timers when a checkpoint is restored at a later world tick. */
-export function restoreSpecialTimers(sys: InfectedSystem, b: InfectedState, delta: number): void {
+export function restoreSpecialTimers(sys: RestoreContext, b: InfectedState, delta: number): void {
   if (b.arenaBoss?.scavengeProgress) b.arenaBoss.scavengeProgress.at += delta;
   if (b.arenaBoss?.approachProgress) b.arenaBoss.approachProgress.at += delta;
   if (b.arenaBoss?.motionProgress) b.arenaBoss.motionProgress.at += delta;

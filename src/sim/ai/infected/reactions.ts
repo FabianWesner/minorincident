@@ -1,6 +1,8 @@
 /**
  * Reactions between the world and both brains: hits that provoke, noise, authored pursuit orders, the approach-party
  * notice and the archetype target pick (Alpha acquisition, territory leash).
+ * Context (`ReactionsContext`): active, approachParty, director, hearing, humanPerception, rules, world; plus what
+ * archetypeBrain.ts, awareness.ts, bodies.ts, humanSearch.ts, routing.ts, specialLifecycle.ts need.
  */
 import { isCorgi } from '../../npc/storyProtection';
 import { campaignTuning } from '../../../data/campaignTuning';
@@ -9,17 +11,28 @@ import { Status } from '../../combat/Status';
 import { SCRIPTED_WALKER_NOTICE_M } from '../../outbreak/HouseEmergence';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { alert, alerted, partyMember, provokerOf } from './awareness';
-import { roarTelegraph } from './archetypeBrain';
-import { place } from './bodies';
-import { rush, press } from './humanSearch';
-import { cancelSpecial } from './specialLifecycle';
-import { seek } from './routing';
+import { alert, alerted, partyMember, provokerOf, type AwarenessContext } from './awareness';
+import { roarTelegraph, type ArchetypeBrainContext } from './archetypeBrain';
+import { place, type BodiesContext } from './bodies';
+import { rush, press, type HumanSearchContext } from './humanSearch';
+import { cancelSpecial, type SpecialLifecycleContext } from './specialLifecycle';
+import { seek, type RoutingContext } from './routing';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
+
+export type ReactionsContext = Pick<
+  InfectedSystem,
+  'active' | 'approachParty' | 'director' | 'hearing' | 'humanPerception' | 'rules' | 'world'
+> &
+  ArchetypeBrainContext &
+  AwarenessContext &
+  BodiesContext &
+  HumanSearchContext &
+  RoutingContext &
+  SpecialLifecycleContext;
 /** Hits wake the victim even out of sight. The vision brain visits the hit-time shooter position once, then uses normal perception;
  * archetype brains pursue the shooter for 12 s after the last hit. Mega pursuit keeps its own orders. */
-export function provoke(sys: InfectedSystem, target: EntitySnapshot, sourceId: number): void {
+export function provoke(sys: ReactionsContext, target: EntitySnapshot, sourceId: number): void {
   const b = target.infected!,
     source = sys.world.entities.get(sourceId);
   if (!source || target.health.current <= 0 || b.pursuit || source.infected || !partyMember(source)) return;
@@ -37,7 +50,7 @@ export function provoke(sys: InfectedSystem, target: EntitySnapshot, sourceId: n
 }
 /** The shot human brain drops its survivor (or director focus), snaps toward the courier and chases her; a grab in contact is left to
  * finish/break off through the rescue rule (grabHits), after which `closest` prefers her through the focus bias. */
-export function engageCourier(sys: InfectedSystem, target: EntitySnapshot, brain: HumanBrain, courier: EntitySnapshot): boolean {
+export function engageCourier(sys: ReactionsContext, target: EntitySnapshot, brain: HumanBrain, courier: EntitySnapshot): boolean {
   const b = target.infected!,
     tick = sys.world.tick;
   // Only a close shot redirects; a far one keeps the level's authored flow and the 12 s provocation.
@@ -66,7 +79,13 @@ export function engageCourier(sys: InfectedSystem, target: EntitySnapshot, brain
   return true;
 }
 /** Hearing ignores facing; sight uses a 110° cone and collider line of sight. */
-export function hearNoise(sys: InfectedSystem, position: { x: number; z: number }, radius: number, loud = false, sourceId?: number): void {
+export function hearNoise(
+  sys: ReactionsContext,
+  position: { x: number; z: number },
+  radius: number,
+  loud = false,
+  sourceId?: number,
+): void {
   const source = sourceId === undefined ? undefined : sys.world.entities.get(sourceId);
   // A gunshot is an authored noise cue, even while a walker owns a script.
   // Investigate its heard position; sight/contact then chooses a live victim.
@@ -122,7 +141,7 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
     }
 }
 /** Mission-authored assaults can begin with actors outside perception range. Start an ordinary pursuit after their entrance route. */
-export function pursueTarget(sys: InfectedSystem, id: number, targetId: number, focusBiasM?: number, authoredAssault = false): boolean {
+export function pursueTarget(sys: ReactionsContext, id: number, targetId: number, focusBiasM?: number, authoredAssault = false): boolean {
   const e = sys.world.entities.get(id),
     target = sys.world.entities.get(targetId),
     b = e?.infected;
@@ -150,7 +169,7 @@ export function pursueTarget(sys: InfectedSystem, id: number, targetId: number, 
 }
 /** Authored travel never disables the ordinary senses. Only the courier's party
  * interrupts a set-piece approach; distant camp defenders keep their authored battle. */
-export function noticeDuringApproach(sys: InfectedSystem, e: EntitySnapshot, courier: EntitySnapshot): void {
+export function noticeDuringApproach(sys: ReactionsContext, e: EntitySnapshot, courier: EntitySnapshot): void {
   const b = e.infected!,
     brain = b.human;
   if (
@@ -194,7 +213,7 @@ export function noticeDuringApproach(sys: InfectedSystem, e: EntitySnapshot, cou
 }
 /** A scripted walker notices the courier close by; otherwise the nearest noticed party member (the corgi stands for its courier). */
 function approachNoticeTarget(
-  sys: InfectedSystem,
+  sys: ReactionsContext,
   e: EntitySnapshot,
   courier: EntitySnapshot,
   courierDistance: number,
@@ -229,7 +248,7 @@ function approachNoticeTarget(
   return target;
 }
 /** Drops the authored approach and chases the noticed target (the vision brain also clears its search and focus). */
-function chaseNoticed(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot): void {
+function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySnapshot): void {
   const b = e.infected!,
     brain = b.human;
   b.heardTargetId = target.id;
@@ -264,7 +283,7 @@ function chaseNoticed(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnap
   }
 }
 /** Phase 5: provocation by hits, the Alpha's sight/hearing acquisition and its territory leash. */
-export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
+export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): boolean {
   if (
     sys.rules.answersCourierShots &&
     sys.world.tick >= (b.l8ShotRefreshAt ?? 0) &&
@@ -289,7 +308,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
   return !!territory && leashToTerritory(sys, e, b, territory);
 }
 /** A courier shot nearby re-targets the body on her (at most once a second). */
-function answerCourierShot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): void {
+function answerCourierShot(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): void {
   b.l8ShotRefreshAt = sys.world.tick + 60;
   delete b.pressureTarget;
   if (b.human) {
@@ -301,7 +320,7 @@ function answerCourierShot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
   }
 }
 /** The Alpha's sight/hearing acquisition (authored sight also investigates or idles). True when it owns this tick. */
-function alphaAcquire(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
+function alphaAcquire(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): boolean {
   const authoredSight = sys.rules.alphaAuthoredSight;
   const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
   if (seen) {
@@ -338,7 +357,7 @@ function alphaAcquire(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState):
 }
 /** A target outside the territory cancels the pursuit and walks the body home. True when it owns this tick. */
 function leashToTerritory(
-  sys: InfectedSystem,
+  sys: ReactionsContext,
   e: EntitySnapshot,
   b: InfectedState,
   territory: NonNullable<InfectedState['territory']>,

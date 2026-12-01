@@ -1,6 +1,8 @@
 /**
  * Pool and spawn: prewarmed infected records, spawn validation and admission, release back to the pool and
  * settling dead bodies into corpses. Pooled records are reset in place (no allocation per spawn).
+ * Context (`PoolContext`): active, counters, director, hooks, humanPerception, humanSpawns, nav, perches, pool, rules,
+ * world; plus what awareness.ts, humanBrain.ts need.
  */
 import { cloneData } from '../../../core/clone';
 import { solidLargeCorpse } from '../../world/SolidRegistry';
@@ -14,9 +16,16 @@ import type { EntitySnapshot } from '../../world/types';
 import { alphaTypeFor, alphaTypes, hasAlphaMix } from '../../../data/alphaTypes';
 import type { InfectedSpawn, InfectedState } from '../types';
 export type { InfectedSpawn } from '../types';
-import { initHumanBrain } from './humanBrain';
-import { perceive } from './awareness';
+import { initHumanBrain, type HumanBrainContext } from './humanBrain';
+import { perceive, type AwarenessContext } from './awareness';
 import type { InfectedSystem } from './InfectedSystem';
+
+export type PoolContext = Pick<
+  InfectedSystem,
+  'active' | 'counters' | 'director' | 'hooks' | 'humanPerception' | 'humanSpawns' | 'nav' | 'perches' | 'pool' | 'rules' | 'world'
+> &
+  AwarenessContext &
+  HumanBrainContext;
 
 /** Runner/sprinter look tally around a new spawn (scratch, reset before each use). */
 const modelCounts = new Map<string, number>(regularInfectedModels.map(model => [model, 0]));
@@ -138,7 +147,7 @@ export function pooledInfected(): EntitySnapshot {
 }
 /** The director validates the same authored perch that spawn will use. */
 export function perchFor(
-  sys: InfectedSystem,
+  sys: PoolContext,
   id: string,
   position: { x: number; z: number },
   perched?: boolean,
@@ -158,7 +167,7 @@ export function perchFor(
 /** A conversion borrows the initialized record, then admits its existing
  * actor ID in Outbreak.rise; the temporary ID never needs a second position. */
 export function spawn(
-  sys: InfectedSystem,
+  sys: PoolContext,
   id: string,
   position: { x: number; y?: number; z: number },
   opts: InfectedSpawn = {},
@@ -199,7 +208,7 @@ export function spawn(
   return entity.id;
 }
 /** L3 counts successful human emergences (turned officers and civilians too): every Nth is a sprinter. */
-function checkSpawnSlot(sys: InfectedSystem, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
+function checkSpawnSlot(sys: PoolContext, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
   if (opts.yaw !== undefined && !Number.isFinite(opts.yaw)) throw new RangeError('Invalid infected facing');
   if (id === 'infected.crow' && opts.birds !== undefined && (!Number.isInteger(opts.birds) || opts.birds < 1 || opts.birds > 20))
     throw new RangeError('A flock contains 1–20 birds');
@@ -210,7 +219,7 @@ function checkSpawnSlot(sys: InfectedSystem, id: string, position: { x: number; 
 }
 /** Sets the archetype, health, pose, combat and brain fields of a freshly reset pool record. */
 function initRecord(
-  sys: InfectedSystem,
+  sys: PoolContext,
   entity: EntitySnapshot,
   id: string,
   position: { x: number; y?: number; z: number },
@@ -292,13 +301,7 @@ function initRecord(
   else delete entity.infected!.human;
 }
 /** Alpha type, cure region and the visible model (dogs by seed, runners by the least crowded model nearby). */
-function assignLook(
-  sys: InfectedSystem,
-  entity: EntitySnapshot,
-  id: string,
-  position: { x: number; z: number },
-  opts: InfectedSpawn,
-): void {
+function assignLook(sys: PoolContext, entity: EntitySnapshot, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
   if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset && (opts.alphaType || hasAlphaMix(sys.world.scenario))) {
     const alphaType = opts.alphaType ?? alphaTypeFor(sys.world.scenario ?? undefined, entity.id);
     entity.infected!.alphaType = alphaType;
@@ -324,7 +327,7 @@ function assignLook(
     entity.infected!.variant = leastCrowdedModel(regularInfectedModels, counts, entity.id);
   }
 }
-export function release(sys: InfectedSystem, entity: EntitySnapshot): void {
+export function release(sys: PoolContext, entity: EntitySnapshot): void {
   const index = sys.active.indexOf(entity);
   if (index < 0) return;
   sys.active.splice(index, 1);
@@ -334,7 +337,7 @@ export function release(sys: InfectedSystem, entity: EntitySnapshot): void {
   sys.counters.released++;
 }
 /** Keep the existing frozen death figure while returning its simulated slot to the replenishment pool. */
-export function settle(sys: InfectedSystem, entity: EntitySnapshot): void {
+export function settle(sys: PoolContext, entity: EntitySnapshot): void {
   // A recoverable body still owns a live timer and its concurrency slot.
   if (entity.infected!.recoverAt >= 0) return;
   // perf-w6: cloneData gives structuredClone's copy of this plain data (fallback for anything else).
@@ -361,7 +364,7 @@ export function settle(sys: InfectedSystem, entity: EntitySnapshot): void {
 }
 /** Once the death/explosion animation settles, keep a static identity record
  * and return the costly brain to the warm pool. Bodies live until level unload. */
-export function settleBodies(sys: InfectedSystem): void {
+export function settleBodies(sys: PoolContext): void {
   for (let i = sys.active.length - 1; i >= 0; i--) {
     const e = sys.active[i];
     if (e.health.current > 0 || e.infected!.recoverAt >= 0 || sys.world.tick - e.infected!.deadAt < 120) continue;

@@ -3,6 +3,7 @@
  * (`perceive`, `sight`, herd cues) and the search it starts on losing a target, provocation memory, alert state and
  * events, who counts as the courier's party, and whether the courier stands still. The vision/hearing model itself is
  * ../Perception.ts; the reactions to hits, noise and orders are in reactions.ts.
+ * Context (`AwarenessContext`): hooks, humanPerception, humanRng, infectedNav, rules, world.
  */
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget } from '../../outbreak/types';
@@ -13,11 +14,13 @@ import { hearingReactionTicks } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
+export type AwarenessContext = Pick<InfectedSystem, 'hooks' | 'humanPerception' | 'humanRng' | 'infectedNav' | 'rules' | 'world'>;
+
 // Herd-cue scratch (written before each read; no allocation in the hot path).
 const cueQuery = { x: 0, z: 0, r: 2 };
 const cueNeighbors: number[] = [];
 
-export function provokerOf(sys: InfectedSystem, b: InfectedState): EntitySnapshot | undefined {
+export function provokerOf(sys: AwarenessContext, b: InfectedState): EntitySnapshot | undefined {
   const p = b.provoked;
   if (!p) return undefined;
   const source = sys.world.entities.get(p.id);
@@ -27,13 +30,13 @@ export function provokerOf(sys: InfectedSystem, b: InfectedState): EntitySnapsho
   }
   return source;
 }
-export function alert(sys: InfectedSystem, entity: EntitySnapshot): void {
+export function alert(sys: AwarenessContext, entity: EntitySnapshot): void {
   if (entity.infected!.state === 'idle' || entity.infected!.state === 'wander') {
     entity.infected!.state = 'alerted';
     entity.infected!.until = sys.world.tick + 6;
   }
 }
-export function alerted(sys: InfectedSystem, e: EntitySnapshot, sourceId: number, cause: 'hearing' | 'sight' | 'noise'): void {
+export function alerted(sys: AwarenessContext, e: EntitySnapshot, sourceId: number, cause: 'hearing' | 'sight' | 'noise'): void {
   sys.world.events.emit({ type: 'ai.alerted', tick: sys.world.tick, sourceId, targetId: e.id, cause, position: { ...e.transform } });
 }
 export function partyMember(e: EntitySnapshot): boolean {
@@ -47,7 +50,7 @@ export function partyMember(e: EntitySnapshot): boolean {
 }
 
 /** Existing archetype vision: 110 degrees / 14 m, weather, light and smoke unchanged. */
-export function seesPlayer(sys: InfectedSystem, e: EntitySnapshot, player: EntitySnapshot): boolean {
+export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: EntitySnapshot): boolean {
   const dx = player.transform.x - e.transform.x,
     dz = player.transform.z - e.transform.z,
     distance = Math.hypot(dx, dz);
@@ -64,7 +67,7 @@ export function seesPlayer(sys: InfectedSystem, e: EntitySnapshot, player: Entit
   );
 }
 /** Re-evaluates the closest visible human (0.25 s cadence); losing every human while chasing starts a search. */
-export function perceive(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
+export function perceive(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   // Metro arrivals must enter the defence before selecting seated bystanders.
   // The courier and following party can still interrupt via noticeDuringApproach.
   const hold = sys.rules.arrivalHold;
@@ -91,7 +94,7 @@ export function perceive(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
  * the attacker's running direction (~0.3 s), then looks again; with no human in view it follows that heading for a
  * few seconds. Sight only: the cue is a visible attacker, so chains propagate naturally.
  */
-export function herdCue(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain): void {
+export function herdCue(sys: AwarenessContext, e: EntitySnapshot, brain: HumanBrain): void {
   // A visible victim may interrupt an approach; another infected's heading must not erase its authored destination.
   if (brain.mode === 'attracted' && brain.search.completeApproach) return;
   cueQuery.x = e.transform.x;
@@ -136,7 +139,7 @@ export function herdCue(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrai
     return;
   }
 }
-export function sight(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, seen: HumanTarget): boolean {
+export function sight(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, seen: HumanTarget): boolean {
   const tick = sys.world.tick,
     heard = !sys.humanPerception!.sees(e, seen.position);
   if (brain.mode === 'chase' && brain.targetId === seen.id) {
@@ -171,13 +174,13 @@ export function sight(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, 
   return true;
 }
 /** The courier moved less than 1 m/s this tick. */
-export function courierStill(sys: InfectedSystem): boolean {
+export function courierStill(sys: AwarenessContext): boolean {
   // AI runs before physics: use the controller's prepared step, not the previous pose.
   const step = sys.world.player?.locomotion.displacement;
   return !!step && Math.hypot(step.x, step.z) * 60 < 1;
 }
 export function startSearch(
-  sys: InfectedSystem,
+  sys: AwarenessContext,
   b: InfectedState,
   brain: HumanBrain,
   origin: { x: number; z: number },

@@ -1,6 +1,7 @@
 /**
  * Special-move lifecycle shared by the dispatcher (specials.ts), the physical resolvers (physical.ts) and body state
  * (bodies.ts): per-target hit bookkeeping, finish into recovery, cancel, and releasing a pin or a mega grab.
+ * Context (`SpecialLifecycleContext`): hooks, props, world.
  */
 import { megaAlpha } from '../../../data/megaAlpha';
 import { resetResponse } from '../../locomotion/MotionResponse';
@@ -8,14 +9,16 @@ import { infectedSpecialRecoveryTicks } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedSpecialAttack } from '../types';
 import type { InfectedSystem } from './InfectedSystem';
+
+export type SpecialLifecycleContext = Pick<InfectedSystem, 'hooks' | 'props' | 'world'>;
 /** Active resolvers call this before each target effect, never during the windup. */
-export function specialHit(sys: InfectedSystem, sourceId: number, targetId: number): boolean {
+export function specialHit(sys: SpecialLifecycleContext, sourceId: number, targetId: number): boolean {
   const a = sys.world.entities.get(sourceId)?.infected?.specialAttack;
   if (!a || a.stage !== 'active' || a.hitIds.includes(targetId)) return false;
   a.hitIds.push(targetId);
   return true;
 }
-export function finishSpecial(sys: InfectedSystem, sourceId: number): boolean {
+export function finishSpecial(sys: SpecialLifecycleContext, sourceId: number): boolean {
   const e = sys.world.entities.get(sourceId),
     b = e?.infected,
     a = b?.specialAttack;
@@ -41,7 +44,7 @@ export function finishSpecial(sys: InfectedSystem, sourceId: number): boolean {
   });
   return true;
 }
-export function cancelSpecial(sys: InfectedSystem, sourceId: number): void {
+export function cancelSpecial(sys: SpecialLifecycleContext, sourceId: number): void {
   const e = sys.world.entities.get(sourceId),
     b = e?.infected,
     a = b?.specialAttack;
@@ -70,7 +73,7 @@ export function cancelSpecial(sys: InfectedSystem, sourceId: number): void {
   } else delete b.specialAttack;
   e.combat!.attacking = false;
 }
-export function releasePin(sys: InfectedSystem, source: EntitySnapshot): void {
+export function releasePin(sys: SpecialLifecycleContext, source: EntitySnapshot): void {
   const b = source.infected!,
     target = sys.world.entities.get(b.heardTargetId || 1),
     until = b.grabUntil;
@@ -96,7 +99,7 @@ export function releasePin(sys: InfectedSystem, source: EntitySnapshot): void {
   if (target.combat?.staggerUntil === until) target.combat.staggerUntil = sys.world.tick;
   if (target.combat?.reaction?.until === until) delete target.combat.reaction;
 }
-export function releaseMegaGrab(sys: InfectedSystem, a: InfectedSpecialAttack): void {
+export function releaseMegaGrab(sys: SpecialLifecycleContext, a: InfectedSpecialAttack): void {
   if (a.grabbedId === undefined) return;
   const target = sys.world.entities.get(a.grabbedId);
   if (target?.survivor && target.survivor.knockdown?.until === a.grabReleaseTick) delete target.survivor.knockdown;

@@ -1,6 +1,8 @@
 /**
  * Melee strikes shared by both brains: windup, reach and lunge ranges, hit resolution against the courier,
  * followers, civilians and barricades.
+ * Context (`MeleeContext`): director, hooks, infectedNav, nextAttackId, rules, world; plus what bodies.ts, physical.ts
+ * need.
  */
 import { isCorgi } from '../../npc/storyProtection';
 import { moveAgent } from '../../locomotion/AgentMotion';
@@ -10,11 +12,15 @@ import { infectedDef } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
-import { place } from './bodies';
-import { physicalPropVisible } from './physical';
+import { place, type BodiesContext } from './bodies';
+import { physicalPropVisible, type PhysicalContext } from './physical';
 import { lungeActiveTicks, movingReachBudget } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
+
+export type MeleeContext = Pick<InfectedSystem, 'director' | 'hooks' | 'infectedNav' | 'nextAttackId' | 'rules' | 'world'> &
+  BodiesContext &
+  PhysicalContext;
 
 /** Id of the infected whose attack last reached `attackVictim` (the human brain's lunge-miss check). */
 let lastAttacker = 0;
@@ -24,7 +30,7 @@ export function clearLastAttacker(): void {
 export function lastAttackerWas(id: number): boolean {
   return lastAttacker === id;
 }
-export function victimOf(sys: InfectedSystem, e: EntitySnapshot): EntitySnapshot {
+export function victimOf(sys: MeleeContext, e: EntitySnapshot): EntitySnapshot {
   const b = e.infected!,
     pressure = b.pressureTarget;
   const assigned = pressure && sys.world.tick < pressure.until ? sys.world.entities.get(pressure.id) : undefined;
@@ -34,7 +40,7 @@ export function victimOf(sys: InfectedSystem, e: EntitySnapshot): EntitySnapshot
       : sys.world.entities.get(b.human?.targetId || b.heardTargetId || 1);
   return target && !isCorgi(target) ? target : sys.world.entities.get(1)!;
 }
-export function windup(sys: InfectedSystem, e: EntitySnapshot, target = victimOf(sys, e)): void {
+export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(sys, e)): void {
   const b = e.infected!,
     def = infectedDef(e.archetype);
   b.state = 'attack';
@@ -72,7 +78,7 @@ export function windup(sys: InfectedSystem, e: EntitySnapshot, target = victimOf
     target: { id: target.id, x: target.transform.x + vx * lead, z: target.transform.z + vz * lead },
   });
 }
-export function revivable(sys: InfectedSystem, e: EntitySnapshot): EntitySnapshot | undefined {
+export function revivable(sys: MeleeContext, e: EntitySnapshot): EntitySnapshot | undefined {
   for (const other of sys.world.entities.iterate())
     if (
       other.archetype === 'infected.runner' &&
@@ -89,7 +95,7 @@ export function capsMovingLunge(e: EntitySnapshot): boolean {
   return e.infected?.special === 'lunge';
 }
 /** Ordinary lunges must reach the live body; other attack families include their windup travel. */
-export function strikeRange(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot): number {
+export function strikeRange(sys: MeleeContext, e: EntitySnapshot, target: EntitySnapshot): number {
   const def = infectedDef(e.archetype),
     velocity = target.survivor?.velocity ?? target.motion?.velocity;
   const speed = Math.hypot(velocity?.x ?? 0, velocity?.z ?? 0);
@@ -103,7 +109,7 @@ export function strikeRange(sys: InfectedSystem, e: EntitySnapshot, target: Enti
   );
 }
 /** Start a reachable warning before the pursuer enters a moving courier's weapon ring. */
-export function lungeStartRange(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, base: number): number {
+export function lungeStartRange(sys: MeleeContext, e: EntitySnapshot, target: EntitySnapshot, base: number): number {
   const velocity = target.survivor?.velocity;
   if (!velocity || Math.hypot(velocity.x, velocity.z) < 0.2) return base;
   const dx = target.transform.x - e.transform.x,
@@ -125,7 +131,7 @@ export function lungeRangeM(): number {
   return campaignTuning.infected.lungeRangeM;
 }
 /** Resolves an attack at the end of its windup. False keeps the attack running (dives, lunges and charges in flight). */
-export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
+export function resolve(sys: MeleeContext, e: EntitySnapshot): boolean {
   const b = e.infected!,
     player = victimOf(sys, e),
     def = infectedDef(e.archetype);
@@ -168,7 +174,7 @@ export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
 }
 
 /** An attack aimed at a barricade or physics prop (`b.targetId`) hits it once when still in reach. */
-function strikeAssignedTarget(sys: InfectedSystem, e: EntitySnapshot, damage: number): void {
+function strikeAssignedTarget(sys: MeleeContext, e: EntitySnapshot, damage: number): void {
   const b = e.infected!;
   const target = sys.world.entities.get(b.targetId);
   b.targetId = 0;
@@ -205,7 +211,7 @@ function strikeAssignedTarget(sys: InfectedSystem, e: EntitySnapshot, damage: nu
 }
 
 /** A reviver raises one downed runner nearby when the director has room. True when it did. */
-function reviveDowned(sys: InfectedSystem, e: EntitySnapshot): boolean {
+function reviveDowned(sys: MeleeContext, e: EntitySnapshot): boolean {
   const downed = revivable(sys, e);
   if (!downed || sys.director.count + (sys.director.strict && !sys.director.downedExcluded ? 0 : 1) > sys.director.cap) return false;
   downed.health.current = downed.health.max;
@@ -222,7 +228,7 @@ function reviveDowned(sys: InfectedSystem, e: EntitySnapshot): boolean {
  * Moving strikes (grab, lunge, charge, pounce, cling, pin) travel one step toward the victim. Returns the attack's
  * result when it ends here, or undefined when the victim is in reach and the strike lands this tick.
  */
-function advanceStrike(sys: InfectedSystem, e: EntitySnapshot, player: EntitySnapshot): boolean | undefined {
+function advanceStrike(sys: MeleeContext, e: EntitySnapshot, player: EntitySnapshot): boolean | undefined {
   const b = e.infected!;
   const distance = Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
   if (b.special === 'lunge' && distance > 0.01 && lungeOvershot(e, player, distance)) return true;
@@ -260,7 +266,7 @@ function lungeOvershot(e: EntitySnapshot, player: EntitySnapshot, distance: numb
 }
 
 /** A charge its own packed crowd pushes back (two ticks) ends; the strike still lands when the victim is in reach. */
-function chargeHeldBack(sys: InfectedSystem, e: EntitySnapshot, step: number): boolean {
+function chargeHeldBack(sys: MeleeContext, e: EntitySnapshot, step: number): boolean {
   const b = e.infected!,
     last = b.chargeStep,
     tick = sys.world.tick;
@@ -275,7 +281,7 @@ function chargeHeldBack(sys: InfectedSystem, e: EntitySnapshot, step: number): b
 }
 
 /** The strike lands on a visible victim in reach; auras poison, grabbing families hold on. Always ends the attack. */
-function landStrike(sys: InfectedSystem, e: EntitySnapshot, player: EntitySnapshot, damage: number): boolean {
+function landStrike(sys: MeleeContext, e: EntitySnapshot, player: EntitySnapshot, damage: number): boolean {
   const b = e.infected!;
   if (
     Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) >
@@ -302,7 +308,7 @@ function landStrike(sys: InfectedSystem, e: EntitySnapshot, player: EntitySnapsh
   }
   return true;
 }
-export function attackVictim(sys: InfectedSystem, e: EntitySnapshot, damage: number): void {
+export function attackVictim(sys: MeleeContext, e: EntitySnapshot, damage: number): void {
   const b = e.infected!,
     targetId = victimOf(sys, e).id;
   lastAttacker = e.id;
@@ -348,7 +354,7 @@ export function attackVictim(sys: InfectedSystem, e: EntitySnapshot, damage: num
   });
 }
 /** Native humans (the level's `nativeContactArchetypes`) share the outbreak contact hold, rescue and turning rules. */
-export function nativeCivilianContact(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, distance: number): boolean {
+export function nativeCivilianContact(sys: MeleeContext, e: EntitySnapshot, target: EntitySnapshot, distance: number): boolean {
   const c = target.civilian;
   if (
     e.infected!.human ||
@@ -373,7 +379,7 @@ export function nativeCivilianContact(sys: InfectedSystem, e: EntitySnapshot, ta
   return true;
 }
 /** E26 uses the same authored attack damage when resolving barricades. */
-export function barricadeDamage(sys: InfectedSystem, sourceId: number, base: number): number {
+export function barricadeDamage(sys: MeleeContext, sourceId: number, base: number): number {
   return sys.world.entities.get(sourceId)?.archetype === 'infected.alpha'
     ? 100
     : base *
@@ -386,7 +392,7 @@ export function barricadeDamage(sys: InfectedSystem, sourceId: number, base: num
               : 1);
 }
 /** A normal melee hit on a following squad member (Damage ignores civilians): same damage as on the courier; the last hit kills. */
-export function hitSquadMember(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, amount: number): void {
+export function hitSquadMember(sys: MeleeContext, e: EntitySnapshot, target: EntitySnapshot, amount: number): void {
   const prev = target.health.current;
   target.health.current = Math.max(0, prev - amount);
   const amountDealt = prev - target.health.current;

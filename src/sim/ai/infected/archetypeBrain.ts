@@ -1,6 +1,8 @@
 /**
  * Archetype brain: alphas, heavies, animals and other non-human infected. Picks a target, chases it through `seek`,
  * and starts strikes and special moves.
+ * Context (`ArchetypeBrainContext`): alphaSupport, barricades, hearing, hooks, infectedNav, nextAttackId, props, rng,
+ * rules, world; plus what awareness.ts, bodies.ts, melee.ts, routing.ts, specials.ts need.
  */
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { infectedSpecialMoves, infectedDef, type InfectedSpecialMove } from '../../../data/infected';
@@ -11,7 +13,7 @@ import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes } from '../../../data/alphaTypes';
 import { updateFlock } from '../Flock';
 import type { InfectedState } from '../types';
-import { alert, alerted, seesPlayer } from './awareness';
+import { alert, alerted, seesPlayer, type AwarenessContext } from './awareness';
 import {
   victimOf,
   windup,
@@ -22,17 +24,28 @@ import {
   resolve,
   attackVictim,
   nativeCivilianContact,
+  type MeleeContext,
 } from './melee';
-import { place } from './bodies';
-import { startSpecial, tryZooSpecial } from './specials';
-import { seek, waypoint } from './routing';
+import { place, type BodiesContext } from './bodies';
+import { startSpecial, tryZooSpecial, type SpecialsContext } from './specials';
+import { seek, waypoint, type RoutingContext } from './routing';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
+
+export type ArchetypeBrainContext = Pick<
+  InfectedSystem,
+  'alphaSupport' | 'barricades' | 'hearing' | 'hooks' | 'infectedNav' | 'nextAttackId' | 'props' | 'rng' | 'rules' | 'world'
+> &
+  AwarenessContext &
+  BodiesContext &
+  MeleeContext &
+  RoutingContext &
+  SpecialsContext;
 
 /** Phase 7 (archetype brains): hearing, smoke, lures, clings, then the idle/wander → alerted → chase/attack state machine. */
 /** Stop point short of a lure (scratch, written before each read). */
 const lureTarget = { x: 0, z: 0 };
-export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): void {
+export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState): void {
   if (b.heardTargetId && !sys.hearing.humans.get(b.heardTargetId)) {
     b.heardTargetId = 0;
     b.grabUntil = 0;
@@ -83,7 +96,7 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
 }
 
 /** A region chaser the courier has outrun (and nobody pressures) goes back to wandering (`rules.releasesOutrunChasers`). */
-function releaseFarCureChaser(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
+function releaseFarCureChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   if (
     sys.rules.releasesOutrunChasers &&
     b.cureRegion &&
@@ -105,7 +118,7 @@ function releaseFarCureChaser(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
 }
 
 /** Smoke between body and victim drops the target; otherwise an idle body reacts to the closest heard human. */
-function senseSmokeAndHearing(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
+function senseSmokeAndHearing(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   // Smoke also cancels a windup or hearing reaction already in progress.
   const smoked = !b.pursuit && sys.world.combat!.effects.smokeBlocks(e.transform, player.transform);
   if (smoked && (b.state === 'chase' || b.state === 'attack' || b.state === 'alerted')) {
@@ -129,7 +142,7 @@ function senseSmokeAndHearing(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
 }
 
 /** A live noise lure pulls the body to a stop just short of it. Returns true when the lure owns this tick. */
-function followLure(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
+function followLure(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState): boolean {
   const lure = e.noiseTarget && sys.world.tick < e.noiseTarget.until ? sys.world.entities.get(e.noiseTarget.id) : undefined;
   if (!lure || b.state === 'migration' || Status.stunned(e, sys.world.tick)) return false;
   b.state = 'chase';
@@ -148,7 +161,7 @@ function followLure(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): b
 }
 
 /** A perched clinger drops when the victim comes close; a clinging one rides the victim. True ends the tick. */
-function updateCling(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot, distance: number): boolean {
+function updateCling(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot, distance: number): boolean {
   if (b.special === 'cling' && b.hidden) {
     if (distance > 5 || sys.world.inspectionGhost) return true;
     b.hidden = false;
@@ -171,7 +184,7 @@ function updateCling(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, p
 }
 
 /** Idle bodies start a short wander on a staggered four-second beat; both notice a visible player. */
-function idleOrWander(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
+function idleOrWander(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   if (!sys.world.inspectionGhost && seesPlayer(sys, e, player)) alert(sys, e);
   if (b.state === 'wander') {
     moveAgent(e, (b.dx * b.speed) / 2, (b.dz * b.speed) / 2, sys.infectedNav, sys.world.tick);
@@ -185,7 +198,7 @@ function idleOrWander(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, 
 }
 
 /** Attack state: a lunge tracks a visible player during its windup; a resolved strike chains a combo or cools down. */
-function updateAttack(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
+function updateAttack(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   if (sys.world.tick < b.until && b.special === 'lunge' && !b.targetId && sys.world.combat!.query.visible(e.transform, player.transform)) {
     seek(sys, e, player.transform);
     place(sys, e);
@@ -208,7 +221,7 @@ function updateAttack(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, 
 
 /** Chase: Alpha/zoo specials, barricade obstacles, then the strike window or the approach (pack pounces flank first). */
 export function chase(
-  sys: InfectedSystem,
+  sys: ArchetypeBrainContext,
   e: EntitySnapshot,
   b: InfectedState,
   player: EntitySnapshot,
@@ -264,7 +277,7 @@ export function chase(
 
 /** Starts the first eligible alpha special on a visible player, rotating the start of the eligible list every two seconds. */
 function tryAlphaSpecial(
-  sys: InfectedSystem,
+  sys: ArchetypeBrainContext,
   e: EntitySnapshot,
   b: InfectedState,
   player: EntitySnapshot,
@@ -303,7 +316,13 @@ function tryAlphaSpecial(
 }
 
 /** Off cooldown and in this move's distance band (throws also need an object to throw). */
-function alphaMoveFits(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, move: InfectedSpecialMove, distance: number): boolean {
+function alphaMoveFits(
+  sys: ArchetypeBrainContext,
+  e: EntitySnapshot,
+  b: InfectedState,
+  move: InfectedSpecialMove,
+  distance: number,
+): boolean {
   if (sys.world.tick + infectedSpecialMoves[move].windup < (b.specialCooldowns?.[move] ?? 0)) return false;
   if (move === 'alpha.charge') return distance > 2.5 && distance <= (b.pursuit ? 20 : 12);
   if (move === 'alpha.ground-slam') return distance <= 4;
@@ -317,7 +336,7 @@ function alphaMoveFits(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState,
 }
 
 /** A barricade (or a live non-barricade blocker within 2 m) in the way is vaulted, approached or hit. True ends the tick. */
-function attackObstacleInWay(sys: InfectedSystem, e: EntitySnapshot, player: EntitySnapshot): boolean {
+function attackObstacleInWay(sys: ArchetypeBrainContext, e: EntitySnapshot, player: EntitySnapshot): boolean {
   let obstacle = sys.world.barricades?.attackTarget(e, player.transform);
   for (const target of sys.barricades)
     if (
@@ -341,7 +360,7 @@ function attackObstacleInWay(sys: InfectedSystem, e: EntitySnapshot, player: Ent
 }
 
 /** Distance at which this body starts its strike or special telegraph. */
-function strikeStartRange(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): number {
+function strikeStartRange(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): number {
   let range = strikeRange(sys, e, player);
   // Crawlers telegraph the grab while closing the last leg; damage still needs the strike distance.
   if (b.special === 'grab') range += b.speed;
@@ -358,7 +377,7 @@ function strikeStartRange(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSta
   return range;
 }
 /** Authored Alpha jobs reuse the ordinary, telegraphed E26 strike rather than forcing another type's special. */
-export function attackObstacle(sys: InfectedSystem, sourceId: number, targetId: number): boolean {
+export function attackObstacle(sys: ArchetypeBrainContext, sourceId: number, targetId: number): boolean {
   const e = sys.world.entities.get(sourceId),
     b = e?.infected,
     target = sys.world.entities.get(targetId);
@@ -381,7 +400,7 @@ export function attackObstacle(sys: InfectedSystem, sourceId: number, targetId: 
   b.targetId = target.id;
   return true;
 }
-export function wanderDirection(sys: InfectedSystem, b: InfectedState): void {
+export function wanderDirection(sys: ArchetypeBrainContext, b: InfectedState): void {
   const angle = sys.rng.next() * Math.PI * 2;
   b.dx = Math.cos(angle);
   b.dz = Math.sin(angle);
@@ -392,7 +411,7 @@ export function turnToward(e: EntitySnapshot, target: { x: number; z: number }):
   const delta = Math.atan2(Math.sin(yaw - e.transform.yaw), Math.cos(yaw - e.transform.yaw));
   e.transform.yaw += Math.max(-hearingTurnRadS / 60, Math.min(hearingTurnRadS / 60, delta));
 }
-export function roarTelegraph(sys: InfectedSystem, e: EntitySnapshot): void {
+export function roarTelegraph(sys: ArchetypeBrainContext, e: EntitySnapshot): void {
   sys.world.events.emit({
     type: 'telegraph',
     tick: sys.world.tick,
