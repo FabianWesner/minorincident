@@ -14,6 +14,7 @@ import { draw } from '../../../core/Rng';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
 import { steerHuman, type RoutingContext } from '../../steering/route';
+import { tryEscape } from '../../steering/Unstick';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
@@ -184,13 +185,13 @@ export function wanderHuman(sys: HumanSearchContext, e: EntitySnapshot, brain: H
   if (!brain.hasGoal) {
     if (!(flow ? panicGoal(sys, e, brain) : wanderGoal(brain, rng, sys.infectedNav, e.transform, sys.panicFlow.crowdAt))) {
       // No open goal in view (standing in a slot narrower than the nav clearance): first walk out to the nearest open cell.
-      const cell = sys.infectedNav.escapeCell(e.transform, e.combat!.radius * 0.6, 8, null, 2.5);
-      if (cell < 0) {
+      const out = tryEscape(sys.world, e, sys.infectedNav, 'no-progress', { radius: e.combat!.radius * 0.6 });
+      if (!out) {
         brain.pauseUntil = tick + 30;
         return;
       }
-      brain.goalX = sys.infectedNav.x(cell);
-      brain.goalZ = sys.infectedNav.z(cell);
+      brain.goalX = out.x;
+      brain.goalZ = out.z;
       brain.hasGoal = true;
     }
     brain.search.legTicks = 0;

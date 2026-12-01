@@ -57,8 +57,11 @@ const transientEntityKeys = [
   'squashed',
   'corpseThrown',
   'corpseBlast',
+  'steering',
 ] as const satisfies readonly (keyof EntitySnapshot)[];
 const transientInfectedKeys = [
+  'wideStuck',
+  'wideFallbackUntil',
   'scripted',
   'clearingStreet',
   'breachApproach',

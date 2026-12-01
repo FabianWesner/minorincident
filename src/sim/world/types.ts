@@ -1,3 +1,4 @@
+import { npcRouteMemoryTicks } from '../steering/memory';
 import type { SurvivorState } from '../../data/survivor';
 import { tickFields } from '../../core/ticks';
 import { infectedSpecialTicks, infectedTimerTicks } from '../ai/types';
@@ -57,6 +58,8 @@ export interface EntitySnapshot {
   motion?: { velocity: { x: number; z: number }; speed: number; moving: boolean; distance: number };
   civilian?: import('../npc/types').Civilian;
   companion?: import('../npc/types').Companion;
+  /** Route memory of NPC steering (`steering/memory.ts`). */
+  steering?: import('../steering/memory').NpcRouteMemory;
   escort?: import('../npc/types').Escort;
   traffic?: import('../npc/types').Traffic;
   infected?: import('../ai/types').InfectedState;
@@ -465,6 +468,7 @@ export const retryEntityTicks = tickFields<EntitySnapshot>({ light: { obj: light
 export const npcEntityTicks = tickFields<EntitySnapshot>({
   civilian: { obj: civilianTicks },
   companion: { obj: companionTicks },
+  steering: { obj: npcRouteMemoryTicks },
   escort: { obj: escortTicks },
   infectionRise: { obj: infectionRiseTicks },
   infection: { obj: infectionTicks },

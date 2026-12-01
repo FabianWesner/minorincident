@@ -6,7 +6,7 @@
  * Context (`RoutingContext`): hooks, infectedNav, navigation, paths, rules, wideNav, world; plus what awareness.ts needs.
  */
 import { agentRng, keyed } from '../world/AgentKeys';
-import { onBeat, phaseOf, sideOf } from '../../core/agent';
+import { onBeat, sideOf } from '../../core/agent';
 import { moveAgent } from '../locomotion/AgentMotion';
 import { planSearch, type HumanBrain } from '../ai/Search';
 import type { EntitySnapshot } from '../world/types';
@@ -18,6 +18,7 @@ import { ticks } from '../../core/maths';
 import type { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { dHypot } from '../../core/deterministicMath';
 import { seekNav } from './grids';
+import { retryAt, tryEscape } from './Unstick';
 
 export type RoutingContext = Pick<InfectedSystem, 'hooks' | 'infectedNav' | 'navigation' | 'paths' | 'rules' | 'wideNav' | 'world'> &
   AwarenessContext;
@@ -166,7 +167,7 @@ function routeHuman(
     // A body beside a railing may have to step back to its starting
     // cell before rounding the first corner. A* omits that cell.
     if (done.status === 'found' && strict) b.path.unshift(done.from);
-    if (done.status !== 'found' || b.path.length < 2) brain.routeAt = tick + 15;
+    if (done.status !== 'found' || b.path.length < 2) brain.routeAt = retryAt(e, tick);
     if (done.status === 'failed') {
       noRoute(sys, e, brain, nav, survivor, false, done.search);
       if ((brain.escapeUntil ?? 0) > tick) return true;
@@ -183,7 +184,7 @@ function routeHuman(
   b.path.length = 0;
   b.pathIndex = 0;
   b.goal = to;
-  brain.routeAt = tick + 15;
+  brain.routeAt = retryAt(e, tick);
   noRoute(sys, e, brain, nav, survivor, true, null);
   return (brain.escapeUntil ?? 0) > tick;
 }
@@ -271,11 +272,10 @@ export function watchStuck(sys: RoutingContext, e: EntitySnapshot, brain: HumanB
   giveUp(sys, e, brain);
   // A starved route can leave every successive search probe behind the same fence.
   // First walk to a clear nearby point, using the existing pocket escape, before trying the next goal.
-  const nav = sys.navigation.grid(e.transform),
-    cell = nav.escapeCell(e.transform, e.combat!.radius, 6, null, 1.5);
-  if (cell >= 0) {
-    brain.escapeX = nav.x(cell);
-    brain.escapeZ = nav.z(cell);
+  const out = tryEscape(sys.world, e, sys.navigation.grid(e.transform), 'no-progress', { radius: e.combat!.radius });
+  if (out) {
+    brain.escapeX = out.x;
+    brain.escapeZ = out.z;
     brain.escapeUntil = tick + 120;
   }
 }
@@ -294,13 +294,13 @@ export function noRoute(
   explored: PathSearch | null,
 ): void {
   const tick = sys.world.tick;
-  brain.routeAt = tick + 30 + phaseOf(keyed(e), 15);
+  brain.routeAt = retryAt(e, tick, 1);
   if (slot || (explored?.size ?? 0) < 400) {
     // A body pressed against the gap posts still walks out (60 % radius for the reach test).
-    const cell = nav.escapeCell(e.transform, e.combat!.radius * 0.6, slot ? 8 : 6, slot ? null : explored);
-    if (cell >= 0) {
-      brain.escapeX = nav.x(cell);
-      brain.escapeZ = nav.z(cell);
+    const out = tryEscape(sys.world, e, nav, slot ? 'no-cell' : 'no-route', { radius: e.combat!.radius * 0.6, explored });
+    if (out) {
+      brain.escapeX = out.x;
+      brain.escapeZ = out.z;
       brain.escapeUntil = tick + 120;
       return;
     }
@@ -368,8 +368,6 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goalIn: { x: number
     b = e.infected!;
   const rules = sys.rules;
   const armyApproach = !!b.armyApproach || (rules.authoredApproach && !!b.breachApproach);
-  // Failed route requests back off (army approaches, roadblock levels) so they do not queue a new search every tick.
-  const yieldsFailedRoute = armyApproach || rules.yieldsFailedRoutes;
   if (b.pathGrid !== grid) {
     b.pathGrid = grid;
     b.goal = -1;
@@ -383,10 +381,10 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goalIn: { x: number
   watchWideStuck(sys, e, nav, target);
   const useFlow = seekUsesFlow(sys, e, nav, !!heightGoal, target, goal);
   if (!nav.visible(e.transform, target, e.combat!.radius)) {
-    const next = seekWaypoint(sys, e, nav, target, useFlow, armyApproach, yieldsFailedRoute);
+    const next = seekWaypoint(sys, e, nav, target, useFlow, armyApproach);
     if (next === undefined) return;
-    x = nav.x(next);
-    z = nav.z(next);
+    x = next.x;
+    z = next.z;
   }
   seekMove(sys, e, target, x, z, !!heightGoal, specialSpeed);
 }
@@ -454,8 +452,7 @@ function seekWaypoint(
   target: { x: number; z: number },
   useFlow: boolean,
   armyApproach: boolean,
-  yieldsFailedRoute: boolean,
-): number | undefined {
+): { x: number; z: number } | undefined {
   const b = e.infected!;
   const from = nav.nearestCell(e.transform.x, e.transform.z, e.combat!.radius),
     to0 = nav.nearestCell(target.x, target.z, armyApproach ? e.combat!.radius : undefined),
@@ -469,16 +466,17 @@ function seekWaypoint(
     // arrives (a body in the wall margin sees no cell, and dropping the route each tick would stand it still).
     if (!nav.visible(e.transform, waypoint, e.combat!.radius)) b.goal = -1;
   }
-  let next = from;
-  if (from < 0 && sys.rules.pocketEscape) {
-    // A body with no visible cell (a nav pocket) walks out to the nearest open cell, then routes normally.
-    const out = nav.escapeCell(e.transform, e.combat!.radius * 0.6, 6, null);
-    if (out < 0) return undefined;
-    next = out;
-  } else if (useFlow) next = nav.flowWaypoint(from, e.transform, e.combat!.radius);
-  else next = seekRoute(sys, e, nav, from, to, target, yieldsFailedRoute) ?? next;
+  const next = useFlow
+    ? from < 0
+      ? -1
+      : nav.flowWaypoint(from, e.transform, e.combat!.radius)
+    : (seekRoute(sys, e, nav, from, to, target) ?? from);
+  // A body with no visible cell (a nav pocket) and no cached route to walk walks out to the nearest open cell.
+  if (from < 0 && next < 0) return tryEscape(sys.world, e, nav, 'no-cell', { radius: e.combat!.radius * 0.6 }) ?? undefined;
   if (next < 0 || (useFlow && next === from)) return undefined;
-  return next;
+  waypoint.x = nav.x(next);
+  waypoint.z = nav.z(next);
+  return waypoint;
 }
 
 /** Route search and path following for one body; returns the next path cell, or undefined without a route. */
@@ -489,7 +487,6 @@ function seekRoute(
   from: number,
   to: number,
   target: { x: number; z: number },
-  yieldsFailedRoute: boolean,
 ): number | undefined {
   const b = e.infected!,
     wide = nav === sys.wideNav,
@@ -504,11 +501,11 @@ function seekRoute(
     if (stand >= 0) requestRoute(sys, e, 'wide', nav, done.from, stand, done.goal);
     else {
       adoptRoute(e, done);
-      // A distant failed request must not queue a new search every tick, just as pedestrian searches back off.
-      if (yieldsFailedRoute) b.pathRetryAt = tick + 15;
+      // A failed request must not queue a new search every tick (the one back-off, `Unstick.retryAt`).
+      b.pathRetryAt = retryAt(e, tick);
     }
   }
-  if ((b.goal !== to || b.pathIndex >= b.path.length) && !routeOpen(sys, e) && (!yieldsFailedRoute || tick >= (b.pathRetryAt ?? 0)))
+  if ((b.goal !== to || b.pathIndex >= b.path.length) && !routeOpen(sys, e) && tick >= (b.pathRetryAt ?? 0))
     requestRoute(sys, e, wide ? 'wide' : 'crowd', nav, from, to);
   if (b.pathIndex >= b.path.length) return undefined;
   while (b.pathIndex + 1 < b.path.length) {

@@ -1,6 +1,8 @@
 import type { SimWorld } from '../world/SimWorld';
 import { dist, ticks } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { goldenAngle } from '../../core/agent';
+import { keyed } from '../world/AgentKeys';
 
 /**
  * The one respawn path of every level (PO 2026-10-13: "After dying at the house where I got the baseball stick, I re-spawn at a totally
@@ -58,8 +60,9 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
     if (pushed) {
       world.hooks.respawn?.push?.(world, e);
       const k = d > 0.1 ? 1 / d : 0,
-        dx = k ? (e.transform.x - at.x) * k : dCos(e.id),
-        dz = k ? (e.transform.z - at.z) * k : dSin(e.id);
+        away = goldenAngle(keyed(e)),
+        dx = k ? (e.transform.x - at.x) * k : dCos(away),
+        dz = k ? (e.transform.z - at.z) * k : dSin(away);
       // Keep the outward direction when possible; beside walls or parked vehicles that entire ray can be blocked.
       // Try neighboring bearings too so cover never leaves a live or recovering body inside the clear ring.
       let moved = false;

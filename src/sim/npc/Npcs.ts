@@ -23,15 +23,8 @@ export class Npcs {
   readonly escorts: Escorts;
   readonly traffic: Traffic;
   private ambientTarget = 0;
-  /** Steering scratch and per-actor route memory, read and written by `moveNpc` (steering/steer.ts). */
+  /** Steering scratch of `moveNpc` (steering/steer.ts); the per-actor route memory lives on the entity (`steering`). */
   readonly waypoint = { x: 0, z: 0 };
-  /** Last walk-out search per follower: repeated only after the body moved or half a second passed (E18 sim budget). */
-  readonly escapes = new Map<number, { x: number; z: number; tick: number; cell: number; step?: Point }>();
-  /** A failed route search is retried after a second, not every tick (l4-collapse-2: a soldier sent to a post behind a closed
-   * barricade ran a 1600-expansion A* per tick, 3 ms of every war tick). */
-  readonly unreachable = new Map<number, { x: number; z: number; until: number }>();
-  /** First tick of a companion's current run of failed route searches. */
-  readonly routeless = new Map<number, number>();
   constructor(readonly world: SimWorld) {
     this.civilians = new Civilians(world);
     this.companion = new Companion(world);
