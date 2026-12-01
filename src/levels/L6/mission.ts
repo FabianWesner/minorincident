@@ -1,4 +1,4 @@
-import { dialogue } from '../../data/dialogue';
+import { levelSixDialogue as dialogue } from './dialogue';
 import { l6, l6PhotoSpots } from './data';
 import type { Anchor, MissionDef } from '../../sim/missions/types';
 import type { DistrictId } from '../../content/districts/types';

@@ -10,6 +10,7 @@ import { level4Hooks } from './hooks';
 import { LevelFourWar } from './LevelFourWar';
 import { levelFourMission } from './mission';
 import { levelFourPresentation } from './presentation';
+import { levelFourDialogue } from './dialogue';
 
 export class L4Controller implements LevelController {
   readonly id = 'L4';
@@ -47,6 +48,7 @@ export class L4Controller implements LevelController {
 }
 
 export const levelFour: LevelPackage = {
+  dialogue: levelFourDialogue,
   presentation: levelFourPresentation,
   id: 'L4',
   rules: level4Rules,

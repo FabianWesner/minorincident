@@ -1,4 +1,4 @@
-import { dialogue } from '../../data/dialogue';
+import { levelOneDialogue as dialogue } from './dialogue';
 import type { DistrictId } from '../../content/districts/types';
 import type { Anchor, MissionDef, ObjectiveDef, ObjectiveType, Trigger } from '../../sim/missions/types';
 

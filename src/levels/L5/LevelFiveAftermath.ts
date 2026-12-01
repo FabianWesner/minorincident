@@ -1,5 +1,5 @@
 import { action } from '../../data/actions/catalog';
-import { dialogue } from '../../data/dialogue';
+import { levelFiveDialogue as dialogue } from './dialogue';
 import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, l5Wanderers, l5WeaponPickup } from './data';
 import { l5Dressing } from './layout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';

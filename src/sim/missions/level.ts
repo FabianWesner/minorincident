@@ -64,6 +64,8 @@ export interface LevelPackage {
   readonly presentation?: LevelPresentation;
   /** The level's decisions inside the shared systems; read through `world.hooks`. */
   readonly hooks?: LevelSimHooks;
+  /** The level's subtitle lines by line id (`'LN.name'`), copied into the shared table (src/data/dialogue.ts) at registration. */
+  readonly dialogue?: Readonly<Record<string, string>>;
 }
 
 /** A level's record of a follower defending itself (shared follower self-defence, src/sim/npc/defence.ts). */

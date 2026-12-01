@@ -1,5 +1,5 @@
 import { l4AlphaEmergence, l4BreakableLine } from './layout';
-import { dialogue } from '../../data/dialogue';
+import { levelFourDialogue as dialogue } from './dialogue';
 import { l4, l4Anchors, l4CollapseGroups } from './data';
 import { l4BreachSides } from './perimeter';
 import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missions/types';

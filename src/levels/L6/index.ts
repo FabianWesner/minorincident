@@ -11,6 +11,7 @@ import { LevelSixSubway } from './LevelSixSubway';
 import { levelSixMission } from './mission';
 import { isCurrentOpenGate } from './gates';
 import { levelSixPresentation } from './presentation';
+import { levelSixDialogue } from './dialogue';
 
 export class L6Controller implements LevelController {
   readonly id = 'L6';
@@ -47,6 +48,7 @@ export class L6Controller implements LevelController {
 }
 
 export const levelSix: LevelPackage = {
+  dialogue: levelSixDialogue,
   presentation: levelSixPresentation,
   id: 'L6',
   rules: level6Rules,

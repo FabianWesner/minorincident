@@ -10,6 +10,7 @@ import { LevelOneOutbreak } from './LevelOneOutbreak';
 import { levelOneMission } from './mission';
 import { levelOnePresentation } from './presentation';
 import { captureL1Aftermath, l1AftermathRecord } from './aftermath';
+import { levelOneDialogue } from './dialogue';
 
 export class L1Controller implements LevelController {
   readonly id = 'L1';
@@ -53,6 +54,7 @@ export class L1Controller implements LevelController {
 }
 
 export const levelOne: LevelPackage = {
+  dialogue: levelOneDialogue,
   presentation: levelOnePresentation,
   id: 'L1',
   rules: level1Rules,

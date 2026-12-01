@@ -10,6 +10,7 @@ import { level2Hooks } from './hooks';
 import { LevelTwoRescue } from './LevelTwoRescue';
 import { levelTwoMission } from './mission';
 import { levelTwoPresentation } from './presentation';
+import { levelTwoDialogue } from './dialogue';
 
 export class L2Controller implements LevelController {
   readonly id = 'L2';
@@ -42,6 +43,7 @@ export class L2Controller implements LevelController {
 }
 
 export const levelTwo: LevelPackage = {
+  dialogue: levelTwoDialogue,
   presentation: levelTwoPresentation,
   id: 'L2',
   rules: level2Rules,

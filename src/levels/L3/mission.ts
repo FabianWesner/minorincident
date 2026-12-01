@@ -1,4 +1,4 @@
-import { dialogue } from '../../data/dialogue';
+import { levelThreeDialogue as dialogue } from './dialogue';
 import { l3, l3Anchors } from './data';
 import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missions/types';
 import type { DistrictId } from '../../content/districts/types';

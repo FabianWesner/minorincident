@@ -1,4 +1,4 @@
-import { dialogue } from '../../data/dialogue';
+import { levelTenDialogue as dialogue } from './dialogue';
 import type { Anchor, MissionDef, ObjectiveDef, ScriptAction, Trigger } from '../../sim/missions/types';
 import { cureWeaponPickups } from './encounters';
 

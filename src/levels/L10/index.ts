@@ -17,7 +17,6 @@ import { LevelTenFinale } from './LevelTenFinale';
 import { LevelTenEncounters } from './LevelTenEncounters';
 import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
 import { finaleGunPlacement } from './data/finale';
-import { dialogue } from '../../data/dialogue';
 import { TickSlot } from '../../core/SimPhase';
 import { curePursuitRoute } from './district';
 import { levelTenMission } from './mission';
@@ -25,6 +24,7 @@ import { l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
 import type { LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { levelTenDialogue } from './dialogue';
 
 /** Anchors from the loaded D-CURE district (the crash start falls back to D-CROSSING's crawl end). */
 function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undefined {
@@ -93,7 +93,7 @@ export class L10Controller implements LevelController {
   init(): void {
     const { world, state } = this.mission;
     if (world.progression?.campaign?.crossingHandover)
-      state.subtitle = { id: 'l10.arsenal-lost', text: dialogue['L10.crash'], until: world.tick + 480 };
+      state.subtitle = { id: 'l10.arsenal-lost', text: levelTenDialogue['L10.crash'], until: world.tick + 480 };
   }
   update(): void {
     this.level.update();
@@ -172,6 +172,7 @@ export class L10Controller implements LevelController {
 }
 
 export const levelTen: LevelPackage = {
+  dialogue: levelTenDialogue,
   presentation: levelTenPresentation,
   id: 'L10',
   rules: level10Rules,

@@ -1,4 +1,4 @@
-import { dialogue } from '../../data/dialogue';
+import { levelFiveDialogue as dialogue } from './dialogue';
 import { l5, l5Survivors } from './data';
 import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missions/types';
 import type { DistrictId } from '../../content/districts/types';

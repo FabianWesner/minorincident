@@ -14,6 +14,7 @@ import { l9CrashRecord } from './save';
 import { validCrossingHandover } from './handoverSave';
 import { l9Of } from './access';
 import { levelNinePresentation } from './presentation';
+import { levelNineDialogue } from './dialogue';
 
 export class L9Controller implements LevelController {
   readonly id = 'L9';
@@ -66,6 +67,7 @@ export class L9Controller implements LevelController {
 }
 
 export const levelNine: LevelPackage = {
+  dialogue: levelNineDialogue,
   presentation: levelNinePresentation,
   id: 'L9',
   rules: level9Rules,

@@ -1,0 +1,44 @@
+import { cureRecordingText } from '../../data/megaPresentation';
+
+/** Level 10's subtitle lines by stable line id (registered into the shared table with the package). */
+export const levelTenDialogue: Record<string, string> = {
+  'L10.research': cureRecordingText,
+  'L10.crash': 'Get away from the river. Find a way through the farms.',
+  'L10.briefing': 'Get away from the river. Find a way through the farms.',
+  'L10.mega-roar': 'Courier: “What is that thing?”',
+  'L10.mega-identity': 'Sam (radio): “That’s the Mega Alpha. It tracked the sample from the Annex — it won’t stop until it gets to you.”',
+  'L10.farmstead': "Sam (radio): “You alive? …Good. Don't stop moving. That thing doesn't sleep.”",
+  'L10.finale-0': 'Voss (radio): “Follow the light to the dispersal gate.”',
+  'L10.finale-1': 'Sam (radio): “They never came back for them.”',
+  'L10.finale-2': 'Private Reyes (radio): “Gate breached. The quarantine line is gone. Run.”',
+  'L10.finale-3': 'Courier: “It is. Late.”',
+  'L10.finale-4': 'Sam (radio): “Those fields are dry as tinder — light them up.”',
+  'L10.finale-5': 'Courier: “Convoy 7. They came from both sides.”',
+  'L10.finale-6': 'Courier: “It’s not chasing me. It’s herding me.”',
+  'L10.finale-7': 'Voss (radio, breaking up): “The road… collapsed… stay on the rim… [static]”',
+  'L10.sinkhole-warning': 'Voss (radio): “Road ahead is unstable. Keep moving.”',
+  'L10.finale-8': 'Medic recorder: “Triage is overrun. Seal the tents. Don’t wait.”',
+  'L10.finale-9': 'Voss (radio): “I see you. Run!”',
+  'L10.hide-gap': "Sam (radio): “It can't fit where you fit. Use that.”",
+  'L10.armory': "Sam (radio, breaking up): “…the hangar… they're still there… lights on…”",
+  'L10.hangar-handover':
+    "Sergeant Ruiz: “Your weapons came off the bridge wreck this morning. Cleaned them. Took the liberty — and one of ours.” Dr. Voss: “Prototype. Burns hot. Don't use it in the corn.” Sam: “I'm coming.” Dr. Voss: “You're bleeding into my floor. You're staying.” Sam: “Go finish your delivery.”",
+  'L10.release': 'Dr. Voss (radio): “Release it. Now.”',
+  'L10.voss-intro': `Dr. Elena Voss: "You're the courier. The one from the Annex."`,
+  'L10.voss-sample': `Voss: "The sample you carried that morning came from here. We sent it to the Annex for testing. The container failed. That's on us. Not on you."`,
+  'L10.courier-carried': `Courier: "I carried it."`,
+  'L10.voss-cure': `Voss: "Then carry this one."`,
+  'L10.epilogue-rosa': `Rosa: "Look — it's over."`,
+  'L10.epilogue-sam': 'Sam (radio): "Delivery confirmed. …Show-off."',
+  'L10.epilogue-sam.reyes': 'Private Reyes (radio): "Delivery confirmed. …Show-off."',
+  'L10.voss-delivery': `Voss: "It's airborne. It doesn't kill them — it brings them back. Whoever is still in there. The dispersal complex is two kilometres east. Plug it into the main console, hold it while it charges, and release it."`,
+  'L10.ruiz': `Sergeant Ruiz: "Your weapons came off the bridge wreck this morning. Cleaned them. Took the liberty — and one of ours."`,
+  'L10.voss-prototype': `Voss: "Prototype. Burns hot. Don't use it in the corn."`,
+  'L10.sam-coming': `Sam: "I'm coming."`,
+  'L10.voss-stay': `Voss: "You're bleeding into my floor. You're staying."`,
+  'L10.sam-delivery': `Sam: "Go finish your delivery."`,
+};
+
+// The script's continuity rule changes the speaker, preserving every spoken line.
+for (const id of ['L10.farmstead', 'L10.hide-gap', 'L10.armory', 'L10.sam-coming', 'L10.sam-delivery', 'L10.finale-1', 'L10.finale-4'])
+  levelTenDialogue[`${id}.reyes`] = levelTenDialogue[id].replace(/^Sam/, 'Private Reyes');

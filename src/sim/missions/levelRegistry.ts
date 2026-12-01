@@ -4,11 +4,13 @@
  * loud error, never a silent fall-back to default behaviour.
  */
 import { levelIds, type LevelId, type LevelPackage } from './level';
+import { dialogue } from '../../data/dialogue';
 
 let packages: Readonly<Record<LevelId, LevelPackage>> | null = null;
 
 export function registerLevels(all: Readonly<Record<LevelId, LevelPackage>>): void {
   packages = all;
+  for (const id of levelIds) Object.assign(dialogue, all[id].dialogue);
 }
 
 export function isLevelId(id: string | null | undefined): id is LevelId {

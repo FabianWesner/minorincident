@@ -7,7 +7,7 @@ import { deriveStoryLock, type LevelWorldFlags } from '../../sim/missions/worldF
 import { emptyEncounters, updateEncounters, type L9EncounterState } from './LevelNineEncounters';
 import { LevelNineDriving, type L9DrivingState } from './LevelNineDriving';
 import { l9Course } from './data';
-import { dialogue } from '../../data/dialogue';
+import { levelNineDialogue as dialogue } from './dialogue';
 
 export interface L9CrashState {
   phase: 'driving' | 'approach' | 'fall' | 'impact' | 'dazed' | 'rise' | 'mega-exit' | 'mega-roar' | 'mega-leap' | 'done';

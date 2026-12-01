@@ -15,6 +15,7 @@ import { levelEightPresentation } from './presentation';
 import { dropSanctuaryHeavy } from '../../sim/progression/Campaign';
 import { l8Of } from './access';
 import { recordL8Transport } from './transport';
+import { levelEightDialogue } from './dialogue';
 
 export class L8Controller implements LevelController {
   readonly id = 'L8';
@@ -89,6 +90,7 @@ export class L8Controller implements LevelController {
 }
 
 export const levelEight: LevelPackage = {
+  dialogue: levelEightDialogue,
   presentation: levelEightPresentation,
   id: 'L8',
   rules: level8Rules,
