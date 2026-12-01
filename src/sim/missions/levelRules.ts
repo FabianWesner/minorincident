@@ -11,18 +11,18 @@ import type { WeatherKey } from '../../data/weather';
 import type { NpcTable } from '../../data/npcs';
 import type { GameEvent } from '../world/types';
 
-/** How followers' tracking response is chosen while they follow the courier. */
-export type FollowerTracking =
-  /** Individual temperament; mission catch-up/boarding uses the shared follower response. */
-  | 'temperament'
-  /** Companion and brisk followers use the fast party response; calm followers keep their own. */
-  | 'brisk-boost'
-  /** The shared follower response while the courier moves (> 0.2 m/s); none while she stands. */
-  | 'leader-moving'
-  /** Only the companion uses the shared follower response. */
-  | 'companion-only'
-  /** Every follower always uses the shared follower response. */
-  | 'always';
+/** A follower's steering response: 'own' = the actor's ordinary response; 'shared' = the follower response; 'brisk' =
+ * the fast party response; 'temperament' = the ordinary response scaled by the follower's temperament;
+ * 'leader-moving' = the follower response while the courier moves (> 0.2 m/s), else its own. */
+export type TrackingResponse = 'own' | 'shared' | 'brisk' | 'temperament' | 'leader-moving';
+
+/** Tracking response per follower kind: the companion, a brisk survivor follower (calm travel tracking the courier's
+ * pace this tick) and a calm survivor follower. */
+export interface FollowerTracking {
+  readonly companion: TrackingResponse;
+  readonly brisk: TrackingResponse;
+  readonly calm: TrackingResponse;
+}
 
 /**
  * A follower's speed limit (crowd separation included). Calm followers out of combat may catch up with the moving
@@ -101,17 +101,11 @@ export interface LevelRules {
     /** Which bodies route on the body-clear corner routing: the companion, also follow-mode survivors, or the squad (allies
      *  following the courier and the companion, who also take the flow waypoint and the squad catch-up cap). */
     readonly routeFollowers: 'none' | 'companion' | 'companion-and-followers' | 'companion-and-squad';
-    /** The companion looks further along the reverse flow field. */
-    readonly companionFlowWaypoint: boolean;
     /** Armed escort followers fight only inside the shared escort combat state (a distant target alone never takes over
      *  their movement) and stop fleeing once it ends. Bound to the loaded mission. */
     readonly escortCombat: boolean;
     /** Followers keep a swept detour leg round a corpse until reached (recomputing an arc every tick orbits the body). */
     readonly corpseDetour: boolean;
-    /** Unused since F4 (the corpse detour always searches); deleted with the bug-fix flags in F8. */
-    readonly corpsePathSearch: boolean;
-    /** Unused since F4 (the swept escape step is unconditional); deleted with the bug-fix flags in F8. */
-    readonly sweptEscapeStep: boolean;
   };
   /** Allies following the courier as a squad (`followers.routeFollowers: 'companion-and-squad'`). */
   readonly squad: {
@@ -371,7 +365,7 @@ export const defaultLevelRules: LevelRules = {
   },
   director: { characterCaps: null, frameMarginM: 0, rocketZoomFrame: false },
   followers: {
-    tracking: 'temperament',
+    tracking: { companion: 'own', brisk: 'shared', calm: 'temperament' },
     brakeTracking: true,
     speedClamp: null,
     groupNature: true,
@@ -381,11 +375,8 @@ export const defaultLevelRules: LevelRules = {
     swayM: 0.28,
     briskSkipsSway: false,
     routeFollowers: 'none',
-    companionFlowWaypoint: false,
     escortCombat: false,
     corpseDetour: false,
-    corpsePathSearch: false,
-    sweptEscapeStep: false,
   },
   squad: { catchUpCapMs: null, aimsWhileFollowing: false },
   companion: {

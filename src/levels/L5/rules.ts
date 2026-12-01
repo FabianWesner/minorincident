@@ -12,7 +12,7 @@ export const level5Rules = levelRules({
   },
   perception: { closeAwarenessAll: true, hearingM: 6, hearingFloor: true },
   followers: {
-    tracking: 'brisk-boost',
+    tracking: { companion: 'brisk', brisk: 'brisk', calm: 'own' },
     speedClamp: { ms: l5.follow.runMs, catchUp: 'escort' },
     startDelayScale: 0.3,
     temperament: false,

@@ -4,7 +4,7 @@ import { npcTable } from '../../data/npcs';
 
 export const level6Rules = levelRules({
   perception: { playerPriorityM: -6 },
-  followers: { tracking: 'leader-moving' },
+  followers: { tracking: { companion: 'own', brisk: 'leader-moving', calm: 'leader-moving' } },
   respawn: { keepsFocus: true },
   world: { npcTable: npcTable(6), anchorPowerGroups: ['metro-main', 'metro-emergency', 'shelter-camp'] },
   weather: { timeline: [{ tick: 0, kind: 'none' }], fogZones: [{ anchor: 'night-exit', radiusM: 20 }] },

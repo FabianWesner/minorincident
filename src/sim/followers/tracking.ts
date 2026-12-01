@@ -5,6 +5,7 @@ import { motionLimits, type respond } from '../locomotion/MotionResponse';
 import { responseScale } from '../outbreak/groupNature';
 import type { Point } from '../npc/types';
 import type { SimWorld } from '../world/SimWorld';
+import type { TrackingResponse } from '../missions/levelRules';
 import type { EntitySnapshot } from '../world/types';
 import { escortCatchUp, followerInCombat } from './pace';
 
@@ -18,28 +19,32 @@ export const followerTracking = { acceleration: 12, jerk: 300, omega: 20 } as co
 // Brisk followers keep up with a courier who turns at 36 m/s²: a 12 m/s² follower loses
 // up to 3 m of its slot in every street corner, which a 1.05x catch-up cannot win back.
 const briskFollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } as const;
-/** Mission catch-up/boarding keeps its authored response. Ordinary following retains
- * individual temperament; it must not dilute an urgent controller's steering limits. */
+/** The steering response limits of follower `e` this tick (undefined = the actor's ordinary response), chosen by the
+ * level's tracking data for the companion and for brisk and calm survivor followers. */
 export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<typeof respond>[3] {
   const s = e.civilian?.survivor,
     rules = world.rules.followers,
-    policy = rules.tracking;
-  if (policy === 'companion-only') return e.companion ? followerTracking : undefined;
-  if (policy === 'brisk-boost' && (e.companion || s?.briskAt === world.tick)) return briskFollowerTracking;
-  if (s?.mode !== 'follow' || policy === 'brisk-boost') return undefined;
-  // The subway convoy keeps its authored column ramp and injury pacing, but
-  // while the courier walks the column's own corrections (escalator lane, dash
-  // turns) still need the shared escort response so a rear follower's resolved
-  // stride keeps the column pace (G-13 step/exit); stationary shelter holds and
-  // scripted walks keep the authored shared response.
-  if (policy === 'leader-moving') {
-    const leader = world.entities.get(1);
-    return leader && dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) > 0.2 ? followerTracking : undefined;
+    t = rules.tracking;
+  if (e.companion) return response(world, e, t.companion);
+  if (s?.mode !== 'follow') return undefined;
+  return response(world, e, s.briskAt === world.tick ? t.brisk : t.calm);
+}
+
+function response(world: SimWorld, e: EntitySnapshot, kind: TrackingResponse): Parameters<typeof respond>[3] {
+  switch (kind) {
+    case 'own':
+      return undefined;
+    case 'shared':
+      return followerTracking;
+    case 'brisk':
+      return briskFollowerTracking;
+    case 'leader-moving': {
+      const leader = world.entities.get(1);
+      return leader && dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) > 0.2 ? followerTracking : undefined;
+    }
+    case 'temperament':
+      return { ...motionLimits, acceleration: motionLimits.acceleration * responseScale(e, world.rules.followers.temperament) };
   }
-  // Moving loose slots need the same response as catch-up and boarding.
-  // Arrival heals the roster, so carried injury/temperament must not dilute that response.
-  if (s.briskAt === world.tick || policy === 'always') return followerTracking;
-  return { ...motionLimits, acceleration: motionLimits.acceleration * responseScale(e, rules.temperament) };
 }
 
 /** The follow-speed clamp after crowd separation (TickSlot.followerClamp) for one following survivor; `p` is its
