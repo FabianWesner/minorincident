@@ -438,10 +438,7 @@ test('dynamic blockers: a rebake after doors and carts open and close matches a 
       if (world.megaPursuit) grids.mega = world.megaPursuit.grid;
       states.push(
         Object.fromEntries(
-          Object.entries(grids).map(([k, g]) => [
-            k,
-            { cells: [...g.blocked], ids: [...g.blockers.keys()].sort((x, y) => x - y) },
-          ]),
+          Object.entries(grids).map(([k, g]) => [k, { cells: [...g.blocked], ids: [...g.blockers.keys()].sort((x, y) => x - y) }]),
         ),
       );
     }

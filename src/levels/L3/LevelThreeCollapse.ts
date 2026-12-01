@@ -518,16 +518,7 @@ export class LevelThreeCollapse {
       : ai.population.cap;
   }
   /** An infected comes out of a door: a pedestrian turned in place (same pipeline as L1/L2). Returns the id or 0 at the cap. */
-  emerge(
-    at: Point,
-    home?: Point,
-    running = false,
-    police = false,
-    s1 = false,
-    pressure = false,
-    cover = false,
-    announced = false,
-  ): number {
+  emerge(at: Point, home?: Point, running = false, police = false, s1 = false, pressure = false, cover = false, announced = false): number {
     const { world } = this.mission,
       ai = world.infected!,
       o = this.outbreak();

@@ -765,7 +765,11 @@ async function checkSeatedBodyFrame(): Promise<void> {
         scenario: 'L2',
       } as unknown as SimWorld;
       const rideView = new VehicleView(rideWorld, materials, {} as ConstructorParameters<typeof VehicleView>[2]);
-      rideView.records.set(9, { model: truck, parent: truckParent, bounds: new Box3(new Vector3(-4, 0, -1.3), new Vector3(4, 3, 1.3)) } as never);
+      rideView.records.set(9, {
+        model: truck,
+        parent: truckParent,
+        bounds: new Box3(new Vector3(-4, 0, -1.3), new Vector3(4, 3, 1.3)),
+      } as never);
       // Cut uniforms stay supplied so a reintroduced cut path fails on the assertion, not on a missing uniform.
       rideView.cars.set(9, {
         variants: new Map(),

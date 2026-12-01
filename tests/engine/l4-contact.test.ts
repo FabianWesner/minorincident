@@ -37,7 +37,6 @@ import { loadL4, runL4 } from '../../tools/sim-runner/l4Bots';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
 import type { EntitySnapshot } from '../../src/sim/world/types';
-import type { Refuge } from '../../src/sim/outbreak/Outbreak';
 import { obbHitsAabb } from '../qa/invariants/oracles';
 import { l4Of } from '../../src/levels/L4/access';
 import { l3Of } from '../../src/levels/L3/access';
