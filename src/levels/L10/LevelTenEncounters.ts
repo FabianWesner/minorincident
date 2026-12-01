@@ -408,6 +408,98 @@ export class LevelTenEncounters {
       chunks = w.chunks,
       mission = w.missions;
     if (!ai || !chunks || mission?.state.phase !== 'playing') return;
+    this.hospitalTents();
+    // The console's authored cohort owns its slots: ambient pressure — the resident director and the
+    // chunk stream's farthest-first excess trim — must not eat the wave the console announced. The s165
+    // pressure gate left the hold's ambient count at cap when the assault opened, so wave 0 admitted 5
+    // of its 7 slots and the late arrivals were trimmed before they could fight. Reserve every living
+    // assault member plus the slots the current wave still owes; the count cap then trims only ambient
+    // hunters around them, and the assault's own admission gate keeps cancelling its own reservation.
+    const assaultGroup = cureEncounters.find(group => group.assault);
+    const waveIndex = this.state.assaultWave ?? 0;
+    const livingAssault = Object.entries(this.state.spawned).filter(
+      ([key, id]) =>
+        key.startsWith('dispersal-assault:') &&
+        !key.startsWith('dispersal-assault:service:') &&
+        (w.entities.get(id)?.health.current ?? 0) > 0,
+    ).length;
+    // Service arrivals consume their director occupant slot, but do not reserve
+    // a second slot as though they were members of the authored station cohort.
+    const owedAssault = assaultGroup
+      ? cureEncounterSlots(assaultGroup).filter(slot => this.state.spawned[`${slot.key}:${waveIndex}`] === undefined).length
+      : 0;
+    const wantedReservation =
+      mission.state.states['cure-installed'] && !mission.state.states['cure-released'] ? livingAssault + owedAssault : 0;
+    ai.population.reserve('L10.assault', wantedReservation);
+    if (mission.state.states['cure-released']) {
+      if (this.state.finaleEntrySlot) {
+        ai.population.release('L10.finale-entry');
+        this.state.finaleEntrySlot = false;
+      }
+      return;
+    }
+    // Keep the finale assault clock alive from cure installation. The courier
+    // can kill the Mega or fight at the gun before she activates the console;
+    // that early route must not create a quiet pre-charge seam.
+    const assaultActive = !!mission.state.states['cure-installed'];
+    const chargeComplete = (mission.state.counters['charge-ticks'] ?? 0) >= 3600;
+    if (assaultActive && !chargeComplete) this.state.assaultTicks = (this.state.assaultTicks ?? 0) + 1;
+    const consoleAt = mission.def.anchors['cure-console'];
+    const courier = w.entities.get(1)!;
+    const assaultApproach =
+      !!mission.state.states['cure-installed'] &&
+      !!consoleAt &&
+      dHypot(courier.transform.x - consoleAt.x, courier.transform.z - consoleAt.z) <= finale.holdRadius - 20;
+    if (assaultActive || assaultApproach) this.runAssault(courier);
+    this.updateRoadblockClearance();
+    if (w.tick % 10 !== 0) return;
+    if (w.tick % 60 === 0 && !assaultActive) this.releaseLostStragglers();
+    const player = w.entities.get(1)!;
+    this.regionPickups(player, assaultActive);
+    updateFarmScares(w, (this.state.farmScares ??= {}));
+    const pendingScares = Object.values(this.state.farmScares).filter(s => s.actor === undefined).length;
+    this.admitCarried(Math.max(1, pendingScares));
+    this.roadsideUpkeep(player);
+    const released = (this.state.released ??= []),
+      lanes = (this.state.laneOffsets ??= {});
+    const pacedWaves = (this.state.pacedWave ??= {});
+    const c: GroupTick = { assaultActive, waveIndex, consoleAt, player, released, lanes, pacedWaves, pendingScares };
+    for (const group of [...cureEncounters, ...curePaceEncounters]) this.updateGroup(group, c);
+    // Paced waves keep tracking the courier's current position instead of the
+    // release-time spot they were pressed at: while she is still at the set
+    // piece's ground, every living member is re-sent at her live position, so
+    // a walking courier meets them as a fight and they never roam off to their
+    // search origins. Once she has moved on, the ordinary disengage rule owns
+    // the survivors again (the finale assault keeps its own authored pressure,
+    // and a member far behind her is left to that rule rather than re-sent).
+    if (!assaultActive && w.tick >= (this.state.pacedPress ?? 0)) {
+      this.state.pacedPress = w.tick + 300;
+      for (const group of [...cureEncounters, ...curePaceEncounters]) {
+        if (
+          !(pacedSetPieces as readonly string[]).includes(group.id) ||
+          !released.includes(group.id) ||
+          player.transform.x - group.at[0] > 60
+        )
+          continue;
+        for (const slot of cureEncounterSlots(group)) {
+          const id = this.state.spawned[`${slot.key}:0`];
+          const e = id === undefined || id === RETIRED_SLOT ? undefined : w.entities.get(id);
+          if (!e || e.health.current <= 0 || e.infected!.pursuit) continue;
+          const gateId = this.state.roadblockGates?.[group.id];
+          const closedGate = gateId !== undefined && !w.entities.get(gateId)?.interactable?.open;
+          if (!closedGate && e.transform.x < player.transform.x - 24) continue;
+          if (closedGate || dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 140)
+            ai.press(e.id, 1, w.tick + 600);
+        }
+      }
+    }
+  }
+  /** Hospital tent figures are admitted off camera and held at the entrance until the hospital beat. */
+  private hospitalTents(): void {
+    const w = this.world,
+      ai = w.infected!,
+      chunks = w.chunks!,
+      mission = w.missions!;
     // Admit the tent figures off camera through the director. The brief
     // emergence hold keeps their silhouettes at the entrance until the
     // hospital beat, then returns them to ordinary pursuit and combat.
@@ -453,165 +545,136 @@ export class LevelTenEncounters {
         if (actor.combat) actor.combat.staggerUntil = w.tick + 2;
       }
     }
-    // The console's authored cohort owns its slots: ambient pressure — the resident director and the
-    // chunk stream's farthest-first excess trim — must not eat the wave the console announced. The s165
-    // pressure gate left the hold's ambient count at cap when the assault opened, so wave 0 admitted 5
-    // of its 7 slots and the late arrivals were trimmed before they could fight. Reserve every living
-    // assault member plus the slots the current wave still owes; the count cap then trims only ambient
-    // hunters around them, and the assault's own admission gate keeps cancelling its own reservation.
-    const assaultGroup = cureEncounters.find(group => group.assault);
-    const waveIndex = this.state.assaultWave ?? 0;
-    const livingAssault = Object.entries(this.state.spawned).filter(
-      ([key, id]) =>
-        key.startsWith('dispersal-assault:') &&
-        !key.startsWith('dispersal-assault:service:') &&
-        (w.entities.get(id)?.health.current ?? 0) > 0,
-    ).length;
-    // Service arrivals consume their director occupant slot, but do not reserve
-    // a second slot as though they were members of the authored station cohort.
-    const owedAssault = assaultGroup
-      ? cureEncounterSlots(assaultGroup).filter(slot => this.state.spawned[`${slot.key}:${waveIndex}`] === undefined).length
-      : 0;
-    const wantedReservation =
-      mission.state.states['cure-installed'] && !mission.state.states['cure-released'] ? livingAssault + owedAssault : 0;
-    ai.population.reserve('L10.assault', wantedReservation);
-    if (mission.state.states['cure-released']) {
-      if (this.state.finaleEntrySlot) {
-        ai.population.release('L10.finale-entry');
-        this.state.finaleEntrySlot = false;
-      }
-      return;
+  }
+  /** The finale assault clock: waves escalate with the charge, are announced, and the finale entry is staged. */
+  private runAssault(courier: EntitySnapshot): void {
+    const w = this.world,
+      mission = w.missions!;
+    // Once the hold begins, wave escalation follows the charge clock even
+    // when an earlier cohort is still alive. Admission remains cap-bound.
+    const timedWave = Math.floor((this.state.assaultTicks ?? 0) / assaultWavePeriod);
+    this.state.assaultWave = Math.max(this.state.assaultWave ?? 0, timedWave);
+    this.state.nextAssaultAt = ((this.state.assaultWave ?? 0) + 1) * assaultWavePeriod;
+    const activeWave = this.state.assaultWave ?? 0;
+    if (this.state.assaultAnnouncedWave !== activeWave) {
+      this.state.assaultAnnouncedWave = activeWave;
+      w.events.emit({ type: 'mission.signal', tick: w.tick, name: `cure-assault-wave-${activeWave}` });
     }
-    // Keep the finale assault clock alive from cure installation. The courier
-    // can kill the Mega or fight at the gun before she activates the console;
-    // that early route must not create a quiet pre-charge seam.
-    const assaultActive = !!mission.state.states['cure-installed'];
-    const chargeComplete = (mission.state.counters['charge-ticks'] ?? 0) >= 3600;
-    if (assaultActive && !chargeComplete) this.state.assaultTicks = (this.state.assaultTicks ?? 0) + 1;
-    const consoleAt = mission.def.anchors['cure-console'];
-    const courier = w.entities.get(1)!;
-    const assaultApproach =
-      !!mission.state.states['cure-installed'] &&
-      !!consoleAt &&
-      dHypot(courier.transform.x - consoleAt.x, courier.transform.z - consoleAt.z) <= finale.holdRadius - 20;
-    if (assaultActive || assaultApproach) {
-      // Once the hold begins, wave escalation follows the charge clock even
-      // when an earlier cohort is still alive. Admission remains cap-bound.
-      const timedWave = Math.floor((this.state.assaultTicks ?? 0) / assaultWavePeriod);
-      this.state.assaultWave = Math.max(this.state.assaultWave ?? 0, timedWave);
-      this.state.nextAssaultAt = ((this.state.assaultWave ?? 0) + 1) * assaultWavePeriod;
-      const activeWave = this.state.assaultWave ?? 0;
-      if (this.state.assaultAnnouncedWave !== activeWave) {
-        this.state.assaultAnnouncedWave = activeWave;
-        w.events.emit({ type: 'mission.signal', tick: w.tick, name: `cure-assault-wave-${activeWave}` });
-      }
-      if (!this.state.finaleEntry) {
+    if (!this.state.finaleEntry) {
+      const district = w.districts!.districts.find(d => d.id === 'D-CURE')!;
+      const door = layoutHouseDoors(district.layout, district.origin).find(d => d.house === 'kit.zoo-tunnel-mouth:l10-service');
+      const c = mission.def.anchors['cure-console'];
+      const route = ['dispersal-stair-foot', 'dispersal-stair-top', 'dispersal-gun'].map(name => cure.anchors[name] as [number, number]);
+      if (door)
+        this.state.finaleEntry = {
+          ...door,
+          sx: c.x + finale.serviceEntry.spawn[0],
+          sz: c.z + finale.serviceEntry.spawn[1],
+          route,
+          ox: route[2][0],
+          oz: route[2][1],
+          next: 0,
+          ids: [],
+          finishRoute: true,
+          speedMs: 1.7,
+        };
+    }
+    this.finaleEntry(courier);
+  }
+  /** The staged finale entry: the cohort breaching through the entry while the courier holds the console. */
+  private finaleEntry(courier: EntitySnapshot): void {
+    const w = this.world,
+      ai = w.infected!,
+      chunks = w.chunks!,
+      mission = w.missions!;
+    const entry = this.state.finaleEntry;
+    if (!entry) return;
+    if (!this.state.assaultBreach && (mission.state.counters['charge-ticks'] ?? 0) >= 1800) {
+      this.state.assaultBreach = true;
+      w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'cure-assault-breach' });
+      w.events.emit({ type: 'vfx.effect', tick: w.tick, kind: 'smoke', position: { x: entry.x, y: 0, z: entry.z }, radius: 5 });
+    }
+    // The service breach admits one fighter every 1.5 s out of the courier's sight (see below).
+    // Admission
+    // uses the same reserved director slot and population cap as other arrivals.
+    if (w.tick >= (this.state.finaleEntryNext ?? 0)) {
+      if (!this.state.finaleEntrySlot) {
+        ai.population.reserve('L10.finale-entry', 1);
+        this.state.finaleEntrySlot = true;
+      } else if (ai.population.room('reserved') > Math.max(0, ai.population.reserved - 1) && ai.pool.length) {
+        const livingButchers = ai.active.filter(e => e.archetype === 'infected.butcher' && e.health.current > 0).length;
+        const heavyBreach = this.state.assaultBreach && livingButchers === 0;
+        const archetype = heavyBreach
+          ? 'infected.butcher'
+          : entry.ids.length % 2 === 1
+            ? 'infected.sprinter'
+            : entry.ids.length % 3 === 2
+              ? 'infected.firefighter'
+              : 'infected.runner';
+        // PO 2026-11-20 ("Zombies popping out of nowhere and directly attack me ... Aweful"): s189 admitted these
+        // 3 m from the courier in plain view. Arrivals now enter out of sight (director.safe: >= 18 m, offscreen or
+        // occluded, nav-clear) — the service tunnel mouth first, else a ring 22–30 m around her — and run in.
+        const ring = [0, 1, 2, 3, 4, 5, 6, 7].map(k => {
+          const angle = (((entry.ids.length * 3 + k) % 8) * Math.PI) / 4,
+            distance = 22 + (k % 3) * 4;
+          return { x: courier.transform.x + dCos(angle) * distance, z: courier.transform.z + dSin(angle) * distance };
+        });
+        // Spawn at the service threshold first, then its staged spawn point
+        // and nearby offscreen/occluded ring spots. The threshold is close
+        // enough to join the mounted-platform fight without appearing in
+        // the courier's sight.
+        const candidates = [{ x: entry.x, z: entry.z }, { x: entry.sx, z: entry.sz }, ...ring];
         const district = w.districts!.districts.find(d => d.id === 'D-CURE')!;
-        const door = layoutHouseDoors(district.layout, district.origin).find(d => d.house === 'kit.zoo-tunnel-mouth:l10-service');
-        const c = mission.def.anchors['cure-console'];
-        const route = ['dispersal-stair-foot', 'dispersal-stair-top', 'dispersal-gun'].map(name => cure.anchors[name] as [number, number]);
-        if (door)
-          this.state.finaleEntry = {
-            ...door,
-            sx: c.x + finale.serviceEntry.spawn[0],
-            sz: c.z + finale.serviceEntry.spawn[1],
-            route,
-            ox: route[2][0],
-            oz: route[2][1],
-            next: 0,
-            ids: [],
-            finishRoute: true,
-            speedMs: 1.7,
-          };
-      }
-      const entry = this.state.finaleEntry;
-      if (entry) {
-        if (!this.state.assaultBreach && (mission.state.counters['charge-ticks'] ?? 0) >= 1800) {
-          this.state.assaultBreach = true;
-          w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'cure-assault-breach' });
-          w.events.emit({ type: 'vfx.effect', tick: w.tick, kind: 'smoke', position: { x: entry.x, y: 0, z: entry.z }, radius: 5 });
-        }
-        // The service breach admits one fighter every 1.5 s out of the courier's sight (see below).
-        // Admission
-        // uses the same reserved director slot and population cap as other arrivals.
-        if (w.tick >= (this.state.finaleEntryNext ?? 0)) {
-          if (!this.state.finaleEntrySlot) {
-            ai.population.reserve('L10.finale-entry', 1);
-            this.state.finaleEntrySlot = true;
-          } else if (ai.population.room('reserved') > Math.max(0, ai.population.reserved - 1) && ai.pool.length) {
-            const livingButchers = ai.active.filter(e => e.archetype === 'infected.butcher' && e.health.current > 0).length;
-            const heavyBreach = this.state.assaultBreach && livingButchers === 0;
-            const archetype = heavyBreach
-              ? 'infected.butcher'
-              : entry.ids.length % 2 === 1
-                ? 'infected.sprinter'
-                : entry.ids.length % 3 === 2
-                  ? 'infected.firefighter'
-                  : 'infected.runner';
-            // PO 2026-11-20 ("Zombies popping out of nowhere and directly attack me ... Aweful"): s189 admitted these
-            // 3 m from the courier in plain view. Arrivals now enter out of sight (director.safe: >= 18 m, offscreen or
-            // occluded, nav-clear) — the service tunnel mouth first, else a ring 22–30 m around her — and run in.
-            const ring = [0, 1, 2, 3, 4, 5, 6, 7].map(k => {
-              const angle = (((entry.ids.length * 3 + k) % 8) * Math.PI) / 4,
-                distance = 22 + (k % 3) * 4;
-              return { x: courier.transform.x + dCos(angle) * distance, z: courier.transform.z + dSin(angle) * distance };
-            });
-            // Spawn at the service threshold first, then its staged spawn point
-            // and nearby offscreen/occluded ring spots. The threshold is close
-            // enough to join the mounted-platform fight without appearing in
-            // the courier's sight.
-            const candidates = [{ x: entry.x, z: entry.z }, { x: entry.sx, z: entry.sz }, ...ring];
-            const district = w.districts!.districts.find(d => d.id === 'D-CURE')!;
-            const radius = infectedDef(archetype).radius;
-            const tanks = district.layout.colliders.filter(c => c.id.startsWith('kit.dispersal-tank'));
-            // The tank's supports leave nav-clear islands under its body. A
-            // service arrival admitted there cannot leave the enclosed pocket.
-            const clearTank = (x: number, z: number) =>
-              !tanks.some(
-                c =>
-                  x + radius > c.aabb.min[0] + district.origin[0] &&
-                  x - radius < c.aabb.max[0] + district.origin[0] &&
-                  z + radius > c.aabb.min[2] + district.origin[1] &&
-                  z - radius < c.aabb.max[2] + district.origin[1],
-              );
-            const spot = candidates
-              .map(c =>
-                cureEncounterSpot(
-                  ai.nav,
-                  { ...c, archetype },
-                  (x, z) =>
-                    clearTank(x, z) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(archetype, { x, z }),
-                  9,
-                ),
-              )
-              .find(Boolean);
-            if (!spot) {
-              this.state.finaleEntryNext = w.tick + 30;
-            } else {
-              const { x, z } = spot;
-              const support = w.districts?.groundHeight(x, z) ?? 0;
-              const id = ai.spawn(archetype, { x, y: support + 0.7, z }, { state: 'chase' });
-              const actor = w.entities.get(id)!;
-              actor.transform.y = support + 0.7;
-              ai.pursueTarget(id, 1, undefined, true);
-              if (actor.infected?.human) {
-                actor.infected.human.mode = 'chase';
-                actor.infected.human.targetId = 1;
-                actor.infected.heardTargetId = 1;
-              }
-              actor.infected!.state = 'chase';
-              entry.ids.push(id);
-              this.state.finaleEntryNext = w.tick + 90;
-              this.state.spawned[`dispersal-assault:service:${entry.ids.length}:${this.state.assaultWave ?? 0}`] = id;
-            }
+        const radius = infectedDef(archetype).radius;
+        const tanks = district.layout.colliders.filter(c => c.id.startsWith('kit.dispersal-tank'));
+        // The tank's supports leave nav-clear islands under its body. A
+        // service arrival admitted there cannot leave the enclosed pocket.
+        const clearTank = (x: number, z: number) =>
+          !tanks.some(
+            c =>
+              x + radius > c.aabb.min[0] + district.origin[0] &&
+              x - radius < c.aabb.max[0] + district.origin[0] &&
+              z + radius > c.aabb.min[2] + district.origin[1] &&
+              z - radius < c.aabb.max[2] + district.origin[1],
+          );
+        const spot = candidates
+          .map(c =>
+            cureEncounterSpot(
+              ai.nav,
+              { ...c, archetype },
+              (x, z) => clearTank(x, z) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(archetype, { x, z }),
+              9,
+            ),
+          )
+          .find(Boolean);
+        if (!spot) {
+          this.state.finaleEntryNext = w.tick + 30;
+        } else {
+          const { x, z } = spot;
+          const support = w.districts?.groundHeight(x, z) ?? 0;
+          const id = ai.spawn(archetype, { x, y: support + 0.7, z }, { state: 'chase' });
+          const actor = w.entities.get(id)!;
+          actor.transform.y = support + 0.7;
+          ai.pursueTarget(id, 1, undefined, true);
+          if (actor.infected?.human) {
+            actor.infected.human.mode = 'chase';
+            actor.infected.human.targetId = 1;
+            actor.infected.heardTargetId = 1;
           }
+          actor.infected!.state = 'chase';
+          entry.ids.push(id);
+          this.state.finaleEntryNext = w.tick + 90;
+          this.state.spawned[`dispersal-assault:service:${entry.ids.length}:${this.state.assaultWave ?? 0}`] = id;
         }
       }
     }
-    this.updateRoadblockClearance();
-    if (w.tick % 10 !== 0) return;
-    if (w.tick % 60 === 0 && !assaultActive) this.releaseLostStragglers();
-    const player = w.entities.get(1)!;
+  }
+  /** The region crowd cap, the corgi toy, the story weapon finds and the convoy barrels and crates once their chunks load. */
+  private regionPickups(player: EntitySnapshot, assaultActive: boolean): void {
+    const w = this.world,
+      ai = w.infected!,
+      chunks = w.chunks!,
+      mission = w.missions!;
     const current =
       cure.regions.find(r => player.transform.x >= r.envelope[0][0] && player.transform.x <= r.envelope[1][0]) ?? cure.regions.at(-1)!;
     const depth = cure.threatDepth.find(r => r.region === current.id)!,
@@ -632,10 +695,12 @@ export class LevelTenEncounters {
       this.state.convoyBarrels = cureConvoyBarrels.map(([x, z]) => w.hazards!.spawn('barrel', { x, z }));
     if (!this.state.convoyCrates && cureConvoyCrates.every(([x, z]) => chunks.resident(x, z)))
       this.state.convoyCrates = cureConvoyCrates.map(([x, z]) => w.hazards!.spawn('crate', { x, z }));
-    updateFarmScares(w, (this.state.farmScares ??= {}));
-    const pendingScares = Object.values(this.state.farmScares).filter(s => s.actor === undefined).length;
-    this.admitCarried(Math.max(1, pendingScares));
-
+  }
+  /** Medkits, the roadblock cohorts re-sent at the courier and authored groups kept from idling ahead of her. */
+  private roadsideUpkeep(player: EntitySnapshot): void {
+    const w = this.world,
+      ai = w.infected!,
+      chunks = w.chunks!;
     for (const kit of cureMedkits) {
       if (this.state.medkits[kit.id] || !chunks.resident(...kit.at)) continue;
       this.state.medkits[kit.id] = w.pickups!.spawn('medkit', { x: kit.at[0], z: kit.at[1] });
@@ -685,334 +750,334 @@ export class LevelTenEncounters {
         dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 160
       )
         ai.pursueTarget(e.id, 1);
-    const released = (this.state.released ??= []),
-      lanes = (this.state.laneOffsets ??= {});
-    const pacedWaves = (this.state.pacedWave ??= {});
-    for (const group of [...cureEncounters, ...curePaceEncounters]) {
-      const assault = !!group.assault;
-      if (assaultActive && !assault) continue;
-      // The dispersal assault's opening wave paces itself on her arrival at the arena — the depot
-      // ambush's own rule. The wave admits once she reaches the cure installation's apron (within
-      // holdRadius - 20 of the console), so the cohort the console announces is already closing on her
-      // live position when the assault clock opens: the announcement's ≤20 s first-attack window then
-      // measures the fight she actually faces at any pace, instead of an approach race against the
-      // mounted platform gun that the s165 ambient gate no longer pads out. The apron release keeps
-      // the pre-announcement exposure short enough that the cohort meets her at the press itself —
-      // a longer lead time just feeds the roster to her approach fire one member at a time. Only the
-      // opening wave pre-stages; later waves keep the charge clock. The arrivals stay fair through
-      // the same director.safe spot search as every other admission (≥18 m from her, off-screen or
-      // occluded).
-      const assaultApproach =
-        assault &&
-        !assaultActive &&
-        waveIndex === 0 &&
-        !!consoleAt &&
-        dHypot(player.transform.x - consoleAt.x, player.transform.z - consoleAt.z) <= finale.holdRadius - 20;
-      if (assault && !assaultActive && !assaultApproach) continue;
-      const paced = !assault && (pacedSetPieces as readonly string[]).includes(group.id);
-      if (!assault && !released.includes(group.id)) {
-        // The corridor-line cohort sits beyond the quarantine-gate retry
-        // point. Admit it when the courier reaches the line, rather than
-        // streaming its Alpha into the 120 m approach window on every retry.
-        if (group.id === 'corridor-line' && player.transform.x < group.at[0] - 5) continue;
-        // `cure-complex` is the retry anchor at the edge of the dispersal
-        // arena. Keep its approach patrols dormant until the courier has left
-        // that forecourt; otherwise the checkpoint snapshot correctly drops
-        // nearby infected, but the encounter controller immediately recreates
-        // them on every retry.
-        if (
-          group.region === 'dispersal-complex' &&
-          group.id.startsWith('complex-approach') &&
-          dHypot(player.transform.x - cure.anchors['cure-complex'][0], player.transform.z - cure.anchors['cure-complex'][1]) < 130
-        )
-          continue;
-        const releaseRadius = group.setPiece === 'propaganda-billboard' ? 25 : group.setPiece === 'field-hospital' ? 60 : 35;
-        if (
-          group.setPiece
-            ? dHypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) > releaseRadius
-            : Math.abs(player.transform.x - group.at[0]) > 120
-        )
-          continue;
-        released.push(group.id);
-        // A field crossing meets the same once-only hunting group on its own
-        // lane. No group relocates after admission; a paced wave restages on
-        // the courier's current lane at its own gate below.
-        lanes[group.id] = this.lanePull(group, player, paced);
-      }
-      const roadblock = [
-        'setpiece-quarantine-gate',
-        'setpiece-burning-convoy',
-        'setpiece-dark-underpass',
-        'setpiece-field-hospital',
-      ].includes(group.id);
-      if (roadblock && released.includes(group.id)) {
-        const gates = (this.state.roadblockGates ??= {});
-        let gateId = gates[group.id];
-        if (gateId === undefined && chunks.resident(group.at[0], group.at[1])) {
-          // Span the road and the underpass rim detour with the same barrier.
-          const gateZ = group.id === 'setpiece-dark-underpass' ? 74 : 95;
-          const halfZ = roadblockHalfZ;
-          gateId = w.interactables!.spawn(
-            'gate',
-            { x: group.at[0], z: gateZ },
-            {
-              halfX: 0.2,
-              halfZ,
-              radius: 2,
-              label: 'Open roadblock',
-            },
-          );
-          w.entities.get(gateId)!.archetype = 'device.l10-roadblock';
-          // Roadblocks are encounter barriers, not early-use switches. Keep E
-          // available to dismount the rider until the safe-admitted cohort is cleared.
-          w.entities.get(gateId)!.interactable!.enabled = false;
-          w.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: gateZ, halfX: 0.2, halfY: 1.2, halfZ });
-          gates[group.id] = gateId;
-        }
-        const gate = gateId === undefined ? undefined : w.entities.get(gateId);
-        if (
-          gate &&
-          w.vehicles?.bicycle.riding &&
-          dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 36
-        )
-          (this.state.roadblockMountedApproach ??= {})[group.id] = true;
-        if (
-          gate &&
-          this.state.roadblockMountedApproach?.[group.id] &&
-          !w.vehicles?.bicycle.riding &&
-          dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 30
-        )
-          (this.state.roadblockDismounted ??= {})[group.id] = true;
-        // The admitted cohort is fixed once cleared; an unfilled slot must
-        // neither hold the gate nor spawn a new member after it opens.
-        if (gate?.interactable?.open) {
-          gate.interactable.enabled = false;
-          continue;
-        }
-        // The bike cannot shoot the gate cohort away before the required
-        // dismount. The visible barrier and HUD cue hold the lane until E.
-        if (roadblock && !this.state.roadblockDismounted?.[group.id]) continue;
-      }
-      // Let the cohort begin its safe offscreen approach first. The visible
-      // board falls only when the courier is near the actual sign, which sits
-      // offset from the encounter station.
-      if (
-        group.setPiece === 'propaganda-billboard' &&
-        released.includes(group.id) &&
-        this.state.billboardFallAt === undefined &&
-        dHypot(player.transform.x - 3086, player.transform.z - 92) <= 15
-      )
-        this.state.billboardFallAt = w.tick;
-      if (
-        group.setPiece === 'field-hospital' &&
-        released.includes(group.id) &&
-        this.state.hospitalOpenAt === undefined &&
-        dHypot(player.transform.x - 3502, player.transform.z - 95) <= 32
-      )
-        this.state.hospitalOpenAt = w.tick;
-      // The pre-staged opening wave can be spent on the approach. Before the
-      // charge clock starts, hand off to the next cohort only when that wave
-      // is empty; once charging, timed windows continue independently of it.
-      const clock = this.state.assaultTicks ?? 0;
-      if (
-        assault &&
-        !assaultActive &&
-        (this.state.assaultWave ?? 0) === 0 &&
-        this.state.nextAssaultAt === prechargeAssaultDelay &&
-        cureEncounterSlots(group).every(slot => this.state.spawned[`${slot.key}:0`] !== undefined) &&
-        !Object.entries(this.state.spawned).some(
-          ([key, id]) => key.startsWith('dispersal-assault:') && (w.entities.get(id)?.health.current ?? 0) > 0,
-        )
-      ) {
-        this.state.assaultWave = 1;
-        this.state.nextAssaultAt = prechargeAssaultDelay;
-      }
-      if (assault && !assaultActive && clock >= (this.state.nextAssaultAt ?? 0)) {
-        const living = Object.entries(this.state.spawned).filter(
-          ([key, id]) => key.startsWith('dispersal-assault:') && (w.entities.get(id)?.health.current ?? 0) > 0,
+  }
+  /** One authored or paced group: release, roadblock hold, set-piece beats, the assault clock, slots and admission. */
+  private updateGroup(group: L10Group, c: GroupTick): void {
+    const w = this.world;
+    const { assaultActive, waveIndex, consoleAt, player, released } = c;
+    const assault = !!group.assault;
+    if (assaultActive && !assault) return;
+    // The dispersal assault's opening wave paces itself on her arrival at the arena — the depot
+    // ambush's own rule. The wave admits once she reaches the cure installation's apron (within
+    // holdRadius - 20 of the console), so the cohort the console announces is already closing on her
+    // live position when the assault clock opens: the announcement's ≤20 s first-attack window then
+    // measures the fight she actually faces at any pace, instead of an approach race against the
+    // mounted platform gun that the s165 ambient gate no longer pads out. The apron release keeps
+    // the pre-announcement exposure short enough that the cohort meets her at the press itself —
+    // a longer lead time just feeds the roster to her approach fire one member at a time. Only the
+    // opening wave pre-stages; later waves keep the charge clock. The arrivals stay fair through
+    // the same director.safe spot search as every other admission (≥18 m from her, off-screen or
+    // occluded).
+    const assaultApproach =
+      assault &&
+      !assaultActive &&
+      waveIndex === 0 &&
+      !!consoleAt &&
+      dHypot(player.transform.x - consoleAt.x, player.transform.z - consoleAt.z) <= finale.holdRadius - 20;
+    if (assault && !assaultActive && !assaultApproach) return;
+    const paced = !assault && (pacedSetPieces as readonly string[]).includes(group.id);
+    if (!assault && !released.includes(group.id) && this.releaseGroup(group, c, paced)) return;
+    if (this.holdRoadblock(group, c)) return;
+    // Let the cohort begin its safe offscreen approach first. The visible
+    // board falls only when the courier is near the actual sign, which sits
+    // offset from the encounter station.
+    if (
+      group.setPiece === 'propaganda-billboard' &&
+      released.includes(group.id) &&
+      this.state.billboardFallAt === undefined &&
+      dHypot(player.transform.x - 3086, player.transform.z - 92) <= 15
+    )
+      this.state.billboardFallAt = w.tick;
+    if (
+      group.setPiece === 'field-hospital' &&
+      released.includes(group.id) &&
+      this.state.hospitalOpenAt === undefined &&
+      dHypot(player.transform.x - 3502, player.transform.z - 95) <= 32
+    )
+      this.state.hospitalOpenAt = w.tick;
+    const clock = this.advanceAssaultClock(group, c, assault);
+    if (assault && clock < (this.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) return;
+    if (assault && clock - ((this.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) >= 300) return;
+    const wave = assault ? (this.state.assaultWave ?? 0) : 0;
+    const slots = this.groupSlots(group, c, assault, paced, wave);
+    const admission = paced ? this.pacedAdmission(group, c, slots) : slots;
+    this.admitSlots(group, c, admission, assault, wave, clock);
+  }
+  /** Releases a group once the courier reaches it (corridor line, complex approach after the forecourt); true while it waits. */
+  private releaseGroup(group: L10Group, c: GroupTick, paced: boolean): boolean {
+    const { player, released, lanes } = c;
+    // The corridor-line cohort sits beyond the quarantine-gate retry
+    // point. Admit it when the courier reaches the line, rather than
+    // streaming its Alpha into the 120 m approach window on every retry.
+    if (group.id === 'corridor-line' && player.transform.x < group.at[0] - 5) return true;
+    // `cure-complex` is the retry anchor at the edge of the dispersal
+    // arena. Keep its approach patrols dormant until the courier has left
+    // that forecourt; otherwise the checkpoint snapshot correctly drops
+    // nearby infected, but the encounter controller immediately recreates
+    // them on every retry.
+    if (
+      group.region === 'dispersal-complex' &&
+      group.id.startsWith('complex-approach') &&
+      dHypot(player.transform.x - cure.anchors['cure-complex'][0], player.transform.z - cure.anchors['cure-complex'][1]) < 130
+    )
+      return true;
+    const releaseRadius = group.setPiece === 'propaganda-billboard' ? 25 : group.setPiece === 'field-hospital' ? 60 : 35;
+    if (
+      group.setPiece
+        ? dHypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) > releaseRadius
+        : Math.abs(player.transform.x - group.at[0]) > 120
+    )
+      return true;
+    released.push(group.id);
+    // A field crossing meets the same once-only hunting group on its own
+    // lane. No group relocates after admission; a paced wave restages on
+    // the courier's current lane at its own gate below.
+    lanes[group.id] = this.lanePull(group, player, paced);
+    return false;
+  }
+  /** A released roadblock spawns its gate; a mounted approach must dismount, and an opened gate ends the cohort (true: skip). */
+  private holdRoadblock(group: L10Group, c: GroupTick): boolean {
+    const w = this.world,
+      chunks = w.chunks!;
+    const { player, released } = c;
+    const roadblock = roadblockGroups.includes(group.id);
+    if (roadblock && released.includes(group.id)) {
+      const gates = (this.state.roadblockGates ??= {});
+      let gateId = gates[group.id];
+      if (gateId === undefined && chunks.resident(group.at[0], group.at[1])) {
+        // Span the road and the underpass rim detour with the same barrier.
+        const gateZ = group.id === 'setpiece-dark-underpass' ? 74 : 95;
+        const halfZ = roadblockHalfZ;
+        gateId = w.interactables!.spawn(
+          'gate',
+          { x: group.at[0], z: gateZ },
+          {
+            halfX: 0.2,
+            halfZ,
+            radius: 2,
+            label: 'Open roadblock',
+          },
         );
-        if (living.length) this.state.nextAssaultAt = clock + 480;
-        else {
-          this.state.assaultWave = (this.state.assaultWave ?? -1) + 1;
-          this.state.nextAssaultAt = clock + assaultWavePeriod;
-        }
+        w.entities.get(gateId)!.archetype = 'device.l10-roadblock';
+        // Roadblocks are encounter barriers, not early-use switches. Keep E
+        // available to dismount the rider until the safe-admitted cohort is cleared.
+        w.entities.get(gateId)!.interactable!.enabled = false;
+        w.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: gateZ, halfX: 0.2, halfY: 1.2, halfZ });
+        gates[group.id] = gateId;
       }
-      if (assault && clock < (this.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) continue;
-      if (assault && clock - ((this.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) >= 300) continue;
-      const wave = assault ? (this.state.assaultWave ?? 0) : 0;
-      let slots = cureEncounterSlots(group);
-      if (assault && wave > 0) {
-        const dogSlots = Math.min(3, wave);
-        const extraDogs = Array.from({ length: dogSlots }, (_, i) => {
-          const [dx, dz] = [
-            [-20, 0],
-            [0, -20],
-            [0, 20],
-          ][i];
-          return { key: `dispersal-assault:charge-dog:${i}`, archetype: 'infected.dog', x: consoleAt!.x + dx, z: consoleAt!.z + dz };
-        });
-        const breachBrute = this.state.assaultBreach
-          ? [{ key: 'dispersal-assault:breach-brute', archetype: 'infected.brute', x: consoleAt!.x - 20, z: consoleAt!.z }]
-          : [];
-        slots = [
-          ...breachBrute,
-          ...slots.filter(slot => slot.archetype === 'infected.dog'),
-          ...extraDogs,
-          ...slots.filter(slot => slot.archetype !== 'infected.dog'),
-        ];
-        // Cleared charge waves return faster infected in a larger share of
-        // the authored cap, and dogs lead the admission for a fast contact beat.
-        let ordinary = 0;
-        slots = slots.map(slot => {
-          if (slot.archetype === 'infected.dog' || slot.archetype === 'infected.alpha') return slot;
-          const rank = ordinary++;
-          const promoteEvery = wave >= 2 ? 2 : 3;
-          if (rank % promoteEvery !== 0) return slot;
-          return { ...slot, archetype: wave >= 2 ? 'infected.firefighter' : 'infected.sprinter' };
-        });
+      const gate = gateId === undefined ? undefined : w.entities.get(gateId);
+      if (gate && w.vehicles?.bicycle.riding && dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 36)
+        (this.state.roadblockMountedApproach ??= {})[group.id] = true;
+      if (
+        gate &&
+        this.state.roadblockMountedApproach?.[group.id] &&
+        !w.vehicles?.bicycle.riding &&
+        dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 30
+      )
+        (this.state.roadblockDismounted ??= {})[group.id] = true;
+      // The admitted cohort is fixed once cleared; an unfilled slot must
+      // neither hold the gate nor spawn a new member after it opens.
+      if (gate?.interactable?.open) {
+        gate.interactable.enabled = false;
+        return true;
       }
-      if (paced && group.id === 'depot-alpha') {
-        // The ambush's Alpha leads the yard: first across the gap while the
-        // courier still approaches, instead of trailing the last wave into
-        // whatever else the road has reached by then.
-        slots = [
-          ...slots.filter(slot => slot.archetype === 'infected.alpha'),
-          ...slots.filter(slot => slot.archetype !== 'infected.alpha'),
-        ];
-      }
-      let admission = slots;
-      if (paced) {
-        // The wave gate: the courier's own progress through the release band
-        // is the wave clock — each wave opens as she advances another equal
-        // share of it (or once the cohort is nearly cleared), so a running
-        // courier meets overlapping waves and a walking one meets them one
-        // bounded fight at a time. Every open wave restages on her current
-        // lane, so it arrives head-on in view rather than roaming back to the
-        // release-time spot. A courier who leaves the band dumps the remainder.
-        const index = pacedWaves[group.id] ?? 0;
-        const slice = slots.slice(index * pacedWaveSize, (index + 1) * pacedWaveSize);
-        admission = slice;
-        const admitted = (slot: { key: string }) => this.state.spawned[`${slot.key}:0`] !== undefined;
-        const living = slots.filter(slot => {
-          const id = this.state.spawned[`${slot.key}:0`];
-          return id !== undefined && id !== RETIRED_SLOT && (w.entities.get(id)?.health.current ?? 0) > 0;
-        }).length;
-        // The depot ambush runs on a tighter clock: its yard sits 60–120 m off
-        // her road, so the crossing itself paces the arrivals (as the s161
-        // full dump proved); holding its second wave for the far end of the
-        // band lets it spawn behind her and wander instead of fighting, which
-        // on seed 3 left the last fight two members short at the cap.
-        const band = group.setPiece ? 35 : 120;
-        const share = (group.id === 'depot-alpha' ? 120 : band * 2) / Math.ceil(slots.length / pacedWaveSize);
-        const reached = index === 0 || player.transform.x - (group.at[0] - band) >= index * share;
-        const outpaced = player.transform.x - group.at[0] > band;
-        if (!slice.length || (!outpaced && !(reached || living <= pacedWaveLiving))) admission = [];
-        else if (slice.every(admitted)) {
-          pacedWaves[group.id] = index + 1;
-          admission = [];
-        } else lanes[group.id] = this.lanePull(group, player, true);
-      }
-      for (const slot of admission) {
-        const key = `${slot.key}:${wave}`;
-        // Keep recoverable downs in the first-minute allowance: they can
-        // stand back up, and do not free a slot for a second opening actor.
-        if (
-          w.tick <= 3600 &&
-          (slot.archetype === 'infected.dog' ||
-            slot.archetype === 'infected.alpha' ||
-            ai.active.filter(e => !e.infected?.pursuit && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= 8)
-        )
-          continue;
-        slot.z += lanes[group.id] ?? 0;
-        // Keep one journey slot available before the next warning, otherwise
-        // old hunters fill the cap and every later authored ambush is starved.
-        const scareReserve = assault ? pendingScares : Math.max(1, pendingScares);
-        // L10-04 route budget: an authored cohort member defers (its stable slot waits) while the route already holds
-        // the budgeted number of ordinary infected. The assault (its apron-staged opening wave included) is the finale and keeps
-        // its own reserved crowd (L10-04: "finale is the only crowd fight"; L10-11 needs that opening fight at the console).
-        if (!assault && this.ordinaryAlive() >= cureRouteBudget - cureBeatHeadroom) continue;
-        // The apron-staged opening wave tops up to the final assault bound (22 living ordinary infected),
-        // counting the route stragglers who followed her in, so the finale never starts above its own crowd bound.
-        if (
-          assault &&
-          !mission.state.states['charge-active'] &&
-          ai.active.filter(e => !e.infected?.pursuit && e.health.current > 0).length >= 22
-        )
-          continue;
-        if (
-          this.state.spawned[key] ||
-          !ai.pool.length ||
-          ai.population.living >=
-            ai.population.cap -
-              ai.population.reserved +
-              (assault ? ai.population.held('L10.assault') : 0) -
-              ai.population.pendingTurns -
-              scareReserve
-        )
-          continue;
-        if (
-          slot.archetype === 'infected.dog' &&
-          ai.active.filter(e => e.archetype === slot.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >=
-            (assault ? 4 : 2)
-        )
-          continue;
-        if (
-          assault &&
-          slot.archetype === 'infected.brute' &&
-          ai.active.filter(e => e.archetype === slot.archetype && e.health.current > 0).length >= 2
-        )
-          continue;
-        if (
-          slot.archetype === 'infected.alpha' &&
-          ai.active.filter(
-            e => e.archetype === slot.archetype && !e.infected?.pursuit && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0),
-          ).length >= cureAlphaCap(group.region)
-        )
-          continue;
-        // A roadblock member admitted past its own shut barrier can never reach her, and the gate opens only once it is down
-        // (seed 2 low: one sprinter stood 8 m past the quarantine gate until the tick budget ran out).
-        const nearSide = (x: number) => !roadblock || x < group.at[0] - 1;
-        const at = cureEncounterSpot(
-          ai.nav,
-          slot,
-          (x, z) => nearSide(x) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(slot.archetype, { x, z }),
-          assault ? 129 : 33,
-        );
-        if (!at) continue;
-        const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, cureRegion: group.region });
-        this.state.spawned[key] = id;
-        if (assault) this.state.lastAssaultAdmission = clock;
-        ai.pursueTarget(id, 1, undefined, assault);
-        if (assault) break; // Bounded actor setup per director tick.
+      // The bike cannot shoot the gate cohort away before the required
+      // dismount. The visible barrier and HUD cue hold the lane until E.
+      if (roadblock && !this.state.roadblockDismounted?.[group.id]) return true;
+    }
+    return false;
+  }
+  /** The pre-staged opening wave hands off when empty; before charging, a cleared cohort advances the next wave. Returns the clock. */
+  private advanceAssaultClock(group: L10Group, c: GroupTick, assault: boolean): number {
+    const w = this.world;
+    const { assaultActive } = c;
+    // The pre-staged opening wave can be spent on the approach. Before the
+    // charge clock starts, hand off to the next cohort only when that wave
+    // is empty; once charging, timed windows continue independently of it.
+    const clock = this.state.assaultTicks ?? 0;
+    if (
+      assault &&
+      !assaultActive &&
+      (this.state.assaultWave ?? 0) === 0 &&
+      this.state.nextAssaultAt === prechargeAssaultDelay &&
+      cureEncounterSlots(group).every(slot => this.state.spawned[`${slot.key}:0`] !== undefined) &&
+      !Object.entries(this.state.spawned).some(
+        ([key, id]) => key.startsWith('dispersal-assault:') && (w.entities.get(id)?.health.current ?? 0) > 0,
+      )
+    ) {
+      this.state.assaultWave = 1;
+      this.state.nextAssaultAt = prechargeAssaultDelay;
+    }
+    if (assault && !assaultActive && clock >= (this.state.nextAssaultAt ?? 0)) {
+      const living = Object.entries(this.state.spawned).filter(
+        ([key, id]) => key.startsWith('dispersal-assault:') && (w.entities.get(id)?.health.current ?? 0) > 0,
+      );
+      if (living.length) this.state.nextAssaultAt = clock + 480;
+      else {
+        this.state.assaultWave = (this.state.assaultWave ?? -1) + 1;
+        this.state.nextAssaultAt = clock + assaultWavePeriod;
       }
     }
-    // Paced waves keep tracking the courier's current position instead of the
-    // release-time spot they were pressed at: while she is still at the set
-    // piece's ground, every living member is re-sent at her live position, so
-    // a walking courier meets them as a fight and they never roam off to their
-    // search origins. Once she has moved on, the ordinary disengage rule owns
-    // the survivors again (the finale assault keeps its own authored pressure,
-    // and a member far behind her is left to that rule rather than re-sent).
-    if (!assaultActive && w.tick >= (this.state.pacedPress ?? 0)) {
-      this.state.pacedPress = w.tick + 300;
-      for (const group of [...cureEncounters, ...curePaceEncounters]) {
-        if (
-          !(pacedSetPieces as readonly string[]).includes(group.id) ||
-          !released.includes(group.id) ||
-          player.transform.x - group.at[0] > 60
-        )
-          continue;
-        for (const slot of cureEncounterSlots(group)) {
-          const id = this.state.spawned[`${slot.key}:0`];
-          const e = id === undefined || id === RETIRED_SLOT ? undefined : w.entities.get(id);
-          if (!e || e.health.current <= 0 || e.infected!.pursuit) continue;
-          const gateId = this.state.roadblockGates?.[group.id];
-          const closedGate = gateId !== undefined && !w.entities.get(gateId)?.interactable?.open;
-          if (!closedGate && e.transform.x < player.transform.x - 24) continue;
-          if (closedGate || dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 140)
-            ai.press(e.id, 1, w.tick + 600);
-        }
-      }
+    return clock;
+  }
+  /** The slots of a group: charge waves add dogs and a breach brute and promote faster infected; the depot Alpha leads. */
+  private groupSlots(group: L10Group, c: GroupTick, assault: boolean, paced: boolean, wave: number): L10Slot[] {
+    const { consoleAt } = c;
+    let slots = cureEncounterSlots(group);
+    if (assault && wave > 0) {
+      const dogSlots = Math.min(3, wave);
+      const extraDogs = Array.from({ length: dogSlots }, (_, i) => {
+        const [dx, dz] = [
+          [-20, 0],
+          [0, -20],
+          [0, 20],
+        ][i];
+        return { key: `dispersal-assault:charge-dog:${i}`, archetype: 'infected.dog', x: consoleAt!.x + dx, z: consoleAt!.z + dz };
+      });
+      const breachBrute = this.state.assaultBreach
+        ? [{ key: 'dispersal-assault:breach-brute', archetype: 'infected.brute', x: consoleAt!.x - 20, z: consoleAt!.z }]
+        : [];
+      slots = [
+        ...breachBrute,
+        ...slots.filter(slot => slot.archetype === 'infected.dog'),
+        ...extraDogs,
+        ...slots.filter(slot => slot.archetype !== 'infected.dog'),
+      ];
+      // Cleared charge waves return faster infected in a larger share of
+      // the authored cap, and dogs lead the admission for a fast contact beat.
+      let ordinary = 0;
+      slots = slots.map(slot => {
+        if (slot.archetype === 'infected.dog' || slot.archetype === 'infected.alpha') return slot;
+        const rank = ordinary++;
+        const promoteEvery = wave >= 2 ? 2 : 3;
+        if (rank % promoteEvery !== 0) return slot;
+        return { ...slot, archetype: wave >= 2 ? 'infected.firefighter' : 'infected.sprinter' };
+      });
+    }
+    if (paced && group.id === 'depot-alpha') {
+      // The ambush's Alpha leads the yard: first across the gap while the
+      // courier still approaches, instead of trailing the last wave into
+      // whatever else the road has reached by then.
+      slots = [...slots.filter(slot => slot.archetype === 'infected.alpha'), ...slots.filter(slot => slot.archetype !== 'infected.alpha')];
+    }
+    return slots;
+  }
+  /** The paced wave gate: each wave opens as the courier advances through the release band (or the cohort is nearly cleared). */
+  private pacedAdmission(group: L10Group, c: GroupTick, slots: L10Slot[]): L10Slot[] {
+    const w = this.world;
+    const { player, lanes, pacedWaves } = c;
+    let admission = slots;
+    // The wave gate: the courier's own progress through the release band
+    // is the wave clock — each wave opens as she advances another equal
+    // share of it (or once the cohort is nearly cleared), so a running
+    // courier meets overlapping waves and a walking one meets them one
+    // bounded fight at a time. Every open wave restages on her current
+    // lane, so it arrives head-on in view rather than roaming back to the
+    // release-time spot. A courier who leaves the band dumps the remainder.
+    const index = pacedWaves[group.id] ?? 0;
+    const slice = slots.slice(index * pacedWaveSize, (index + 1) * pacedWaveSize);
+    admission = slice;
+    const admitted = (slot: { key: string }) => this.state.spawned[`${slot.key}:0`] !== undefined;
+    const living = slots.filter(slot => {
+      const id = this.state.spawned[`${slot.key}:0`];
+      return id !== undefined && id !== RETIRED_SLOT && (w.entities.get(id)?.health.current ?? 0) > 0;
+    }).length;
+    // The depot ambush runs on a tighter clock: its yard sits 60–120 m off
+    // her road, so the crossing itself paces the arrivals (as the s161
+    // full dump proved); holding its second wave for the far end of the
+    // band lets it spawn behind her and wander instead of fighting, which
+    // on seed 3 left the last fight two members short at the cap.
+    const band = group.setPiece ? 35 : 120;
+    const share = (group.id === 'depot-alpha' ? 120 : band * 2) / Math.ceil(slots.length / pacedWaveSize);
+    const reached = index === 0 || player.transform.x - (group.at[0] - band) >= index * share;
+    const outpaced = player.transform.x - group.at[0] > band;
+    if (!slice.length || (!outpaced && !(reached || living <= pacedWaveLiving))) admission = [];
+    else if (slice.every(admitted)) {
+      pacedWaves[group.id] = index + 1;
+      admission = [];
+    } else lanes[group.id] = this.lanePull(group, player, true);
+    return admission;
+  }
+  /** Admits each slot within the opening allowance, the route budget, the assault bound, the cap and the dog limit. */
+  private admitSlots(group: L10Group, c: GroupTick, admission: L10Slot[], assault: boolean, wave: number, clock: number): void {
+    const roadblock = roadblockGroups.includes(group.id);
+    const w = this.world,
+      ai = w.infected!,
+      chunks = w.chunks!,
+      mission = w.missions!;
+    const { lanes, pendingScares } = c;
+    for (const slot of admission) {
+      const key = `${slot.key}:${wave}`;
+      // Keep recoverable downs in the first-minute allowance: they can
+      // stand back up, and do not free a slot for a second opening actor.
+      if (
+        w.tick <= 3600 &&
+        (slot.archetype === 'infected.dog' ||
+          slot.archetype === 'infected.alpha' ||
+          ai.active.filter(e => !e.infected?.pursuit && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= 8)
+      )
+        continue;
+      slot.z += lanes[group.id] ?? 0;
+      // Keep one journey slot available before the next warning, otherwise
+      // old hunters fill the cap and every later authored ambush is starved.
+      const scareReserve = assault ? pendingScares : Math.max(1, pendingScares);
+      // L10-04 route budget: an authored cohort member defers (its stable slot waits) while the route already holds
+      // the budgeted number of ordinary infected. The assault (its apron-staged opening wave included) is the finale and keeps
+      // its own reserved crowd (L10-04: "finale is the only crowd fight"; L10-11 needs that opening fight at the console).
+      if (!assault && this.ordinaryAlive() >= cureRouteBudget - cureBeatHeadroom) continue;
+      // The apron-staged opening wave tops up to the final assault bound (22 living ordinary infected),
+      // counting the route stragglers who followed her in, so the finale never starts above its own crowd bound.
+      if (
+        assault &&
+        !mission.state.states['charge-active'] &&
+        ai.active.filter(e => !e.infected?.pursuit && e.health.current > 0).length >= 22
+      )
+        continue;
+      if (
+        this.state.spawned[key] ||
+        !ai.pool.length ||
+        ai.population.living >=
+          ai.population.cap -
+            ai.population.reserved +
+            (assault ? ai.population.held('L10.assault') : 0) -
+            ai.population.pendingTurns -
+            scareReserve
+      )
+        continue;
+      if (
+        slot.archetype === 'infected.dog' &&
+        ai.active.filter(e => e.archetype === slot.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >=
+          (assault ? 4 : 2)
+      )
+        continue;
+      if (
+        assault &&
+        slot.archetype === 'infected.brute' &&
+        ai.active.filter(e => e.archetype === slot.archetype && e.health.current > 0).length >= 2
+      )
+        continue;
+      if (
+        slot.archetype === 'infected.alpha' &&
+        ai.active.filter(
+          e => e.archetype === slot.archetype && !e.infected?.pursuit && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0),
+        ).length >= cureAlphaCap(group.region)
+      )
+        continue;
+      // A roadblock member admitted past its own shut barrier can never reach her, and the gate opens only once it is down
+      // (seed 2 low: one sprinter stood 8 m past the quarantine gate until the tick budget ran out).
+      const nearSide = (x: number) => !roadblock || x < group.at[0] - 1;
+      const at = cureEncounterSpot(
+        ai.nav,
+        slot,
+        (x, z) => nearSide(x) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(slot.archetype, { x, z }),
+        assault ? 129 : 33,
+      );
+      if (!at) continue;
+      const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, cureRegion: group.region });
+      this.state.spawned[key] = id;
+      if (assault) this.state.lastAssaultAdmission = clock;
+      ai.pursueTarget(id, 1, undefined, assault);
+      if (assault) break; // Bounded actor setup per director tick.
     }
   }
   /** The lane a group's members stage on: the courier's current lane, pulled whole for paced waves and capped for one-shot pace groups. */
@@ -1025,12 +1090,7 @@ export class LevelTenEncounters {
     // depot ambush is the exception: its yard sits 60–90 m off her road, so
     // its cohort crosses that gap as a chase instead of teleporting onto her
     // lane together with its Alpha.
-    const roadblock = [
-      'setpiece-quarantine-gate',
-      'setpiece-burning-convoy',
-      'setpiece-dark-underpass',
-      'setpiece-field-hospital',
-    ].includes(group.id);
+    const roadblock = roadblockGroups.includes(group.id);
     const capped = paced
       ? group.id === 'depot-alpha' || roadblock
       : group.id === 'farmhouse-defense' || group.id === 'shed-field-crossing' || group.id === 'depot-alpha';
@@ -1149,3 +1209,25 @@ export const testInternals = (target: LevelTenEncounters) =>
     releaseLostStragglers: LevelTenEncounters['releaseLostStragglers'];
     admitCarried: LevelTenEncounters['admitCarried'];
   };
+
+type L10Anchor = NonNullable<SimWorld['missions']>['def']['anchors'][string];
+type L10Group = (typeof cureEncounters)[number] | (typeof curePaceEncounters)[number];
+type L10Slot = ReturnType<typeof cureEncounterSlots>[number];
+/** The per-tick state the group steps share (`LevelTenEncounters.update`). */
+interface GroupTick {
+  assaultActive: boolean;
+  waveIndex: number;
+  consoleAt: L10Anchor | undefined;
+  player: EntitySnapshot;
+  released: string[];
+  lanes: Record<string, number>;
+  pacedWaves: Record<string, number>;
+  pendingScares: number;
+}
+/** The set-piece roadblocks: a closed gate holds the lane until the cohort is down. */
+const roadblockGroups: readonly string[] = [
+  'setpiece-quarantine-gate',
+  'setpiece-burning-convoy',
+  'setpiece-dark-underpass',
+  'setpiece-field-hospital',
+];

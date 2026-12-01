@@ -392,6 +392,22 @@ export default tseslint.config(
     rules: { 'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }] },
   },
   {
+    // The simulation, level, content and data folders hold the 100-line limit (cleanup S6). The exceptions are files
+    // concurrent lanes own at the time of S6 (F5: followers, Npcs, the L7 encounters, steering; X3: time of day, music,
+    // interactables); they stay on the repo-wide warning until their owners split them.
+    files: ['src/sim/**/*.ts', 'src/levels/**/*.ts', 'src/content/**/*.ts', 'src/data/**/*.ts'],
+    ignores: [
+      'src/sim/followers/**',
+      'src/sim/npc/Npcs.ts',
+      'src/levels/L7/LevelSevenEncounters.ts',
+      'src/sim/steering/**',
+      'src/data/timeOfDay*',
+      'src/data/music*',
+      'src/sim/interact/Interactables.ts',
+    ],
+    rules: { 'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }] },
+  },
+  {
     // The infected package holds the 80-line target (no function over 80 lines).
     files: ['src/sim/ai/infected/**/*.ts'],
     rules: { 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }] },

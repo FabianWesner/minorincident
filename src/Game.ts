@@ -409,16 +409,7 @@ export class Game {
     speculative = false,
   ): Promise<void> {
     // The player picked a level while one loads behind the menus: finish it at full speed.
-    if (!speculative) {
-      this.transition.begin(id);
-      if (this.completedAt?.target !== id) this.completedAt = null;
-      this.clock.pause();
-      this.preloadForeground = true;
-      this.view.background = false;
-      loadGate.background = false;
-      // Still loading or warming: release the pacing; LOD0 streaming (after load) keeps its pacing.
-      if (this.speculativeRunning || this.view.warming) loadGate.setPaced(false);
-    }
+    if (!speculative) this.takeLoadForeground(id);
     const load = this.levelQueue.then(async () => {
       if (!speculative) {
         this.transition.begin(id);
@@ -443,28 +434,7 @@ export class Game {
         !performanceScenario &&
         this.world.missions?.def.id === id
       ) {
-        this.speculative = null;
-        this.noteLevelStart(id, opts);
-        if (this.campaign) {
-          this.applyCampaign();
-          if (levelPackage(id)?.campaign.startsUnarmed) this.world.combat?.clearLoadout();
-          this.watchCampaign();
-        }
-        this.quality.startLevel();
-        this.applyQuality();
-        this.view.missionHidden = false;
-        await this.view.prepareCharacterVariant();
-        await this.warmUp();
-        await this.audio.load();
-        this.ui.loaded();
-        await this.ui.prepareHud();
-        await this.view.renderer.prepareWarmRender(() => {
-          this.view.unfreeze();
-          this.view.update(1);
-        });
-        await this.view.renderer.finishWarmUp();
-        await transitionPaint();
-        this.firstLevelFrame(id);
+        await this.enterPreparedLevel(id, opts);
         return;
       }
       this.speculative = null;
@@ -477,118 +447,9 @@ export class Game {
       this.loading = true;
       this.restoredWhilePaused = false;
       try {
-        const prepared = this.preparedNext?.id === id && !opts?.source && !opts?.tier && (opts?.seed ?? 1) === 1 ? this.preparedNext : null;
-        this.preparedNext = null;
-        if (opts?.progression) this.campaign = preset(opts.progression, this.campaign);
-        if (liveResume && !this.campaign) this.campaign = preset(`${id}-default` as ProgressionPreset);
-        if (!speculative && !(opts?.checkpoint && this.levelStart?.id === id)) this.noteLevelStart(id, opts, !!performanceScenario);
-        if (opts?.checkpoint && this.world.missions?.def.id === id) {
-          this.world.missions.loadCheckpoint(opts.checkpoint);
-          // Restoring can reveal different actors/LODs. A GPU fence does not
-          // wait for their queued asset loads; settle them behind the card.
-          await this.view.ready();
-          this.view.renderer.nextNodeFrame();
-          this.view.update(1);
-          await this.view.renderer.finishWarmUp();
-          await transitionPaint();
-          this.transition.finish();
-          return;
-        }
-        if (!speculative) this.campaignUI.reset();
-        // Keep the current picture (title backdrop) on screen while the level loads and warms up.
-        if (speculative) this.view.freeze();
-        const start = performance.now();
-        const { composition, layouts } =
-          opts?.source ??
-          prepared?.source ??
-          (await loadLayouts(id, opts?.tier, async url => {
-            const r = await fetch(assetUrl(url));
-            if (!r.ok) throw new Error(`Layout request failed: ${url}`);
-            return r.json();
-          }));
-        const data = loadMeasure('level:layouts', start);
-        if (!speculative) this.transition.update(0.1, 'Building the neighborhood…');
-        const cosmetic = this.world.entities.get(1)?.survivor;
-        const audioWait = performance.now();
-        await this.audioLoad;
-        loadMeasure('level:boot-audio-wait', audioWait);
-        this.audio.reset();
-        if (!speculative) this.ui.reset();
-        this.view.missionHidden = speculative;
-        this.view.background = speculative && !this.preloadForeground;
-        if (this.driver instanceof LevelOneBot) this.driver.dispose();
-        this.driver = null;
-        this.input.reset();
-        this.view.reset(
-          composition.districts
-            .map(d => `${d.id}:${d.origin.join(',')}`)
-            .sort()
-            .join('|'),
-        );
-        this.world.reset();
-        this.clock.reset();
-        if (heavy) await transitionPaint();
-        const worldStart = performance.now();
-        const carry = level?.campaign.carryIn?.(this.campaign) ?? { aftermath: null };
-        this.world.loadComposition(
-          composition,
-          layouts,
-          opts?.seed ?? 1,
-          carry.aftermath,
-          carry.carriedSurvivors,
-          carry.carriedCompanion,
-          reservedCampaignIds(id, this.campaign ?? undefined),
-          prepared?.district,
-        );
-        const missionStart = loadMeasure('level:world+nav', worldStart);
-        if (heavy) await transitionPaint();
-        const quality = this.campaign?.settings.quality ?? this.params.get('quality');
-        // Restore the carried tier before assets and pipelines warm up. ui.loaded()
-        // reapplies these settings after loading; a tier change there leaves the
-        // actual gameplay graph cold (low warmed with the high-tier moon).
-        if (quality === 'low' || quality === 'high' || quality === 'auto') this.quality.set(quality);
-        if (cosmetic) this.world.player!.select(cosmetic.variant, cosmetic.gearTier);
-        if (level) {
-          this.world.combat ??= new Combat(this.world, {
-            name: id,
-            survivor: true,
-            combat: true,
-            ground: { width: 100, depth: 100 },
-            player: { ...this.world.entities.get(1)!.transform },
-          });
-          if (this.campaign) this.applyCampaign();
-          else if (!level.campaign.startsUnarmed) {
-            // Direct QA starts have no save: use the level's boundary rack instead of Combat's sandbox weapons.
-            const { size, LEFT, RIGHT } = campaignLoadout(preset(`${id}-default` as ProgressionPreset), Number(id.slice(1)));
-            this.world.combat.rackCapacity = size;
-            this.world.combat.setLoadout(LEFT, RIGHT);
-          }
-          if (level.campaign.startsUnarmed) this.world.combat.clearLoadout();
-          const campaign = resolveCampaignMission(level.id, this.world.districts!);
-          const mission = this.world.loadMission(campaign);
-          if (opts?.checkpoint) mission.loadCheckpoint(opts.checkpoint);
-        }
-        if (level?.campaign.onLoaded) {
-          level.campaign.onLoaded(this.world);
-          this.world.missions!.begin();
-        }
-        opts?.setup?.(this.world);
-        if (this.campaign && !liveResume) this.watchCampaign();
-        this.quality.startLevel();
-        this.applyQuality();
-        if (performanceScenario) installPerformanceLevel(this.world, this.quality.tier, performanceScenario);
-        this.world.missions?.prepare();
-        // Restore actors/chunks before asset loading and shader warmup see the resident population.
-        if (level?.campaign.autoBegin === 'world') this.world.missions?.begin();
-        if (liveResume && this.campaign?.cureResume && !opts?.checkpoint) this.world.missions?.loadResume(this.campaign.cureResume);
-        const physicsStart = loadMeasure('level:mission+cast', missionStart);
-        this.world.physics.prepare();
-        loadMeasure('level:physics-prepare', physicsStart);
-        if (!speculative) {
-          this.transition.update(0.2, 'Loading assets…');
-          this.transition.watchAssets();
-        }
-        const sim = loadMeasure('level:sim', data);
+        const loaded = await this.loadLevelSim(id, opts, performanceScenario, speculative, level, heavy, liveResume);
+        if (!loaded) return;
+        const { start, data, sim, composition, layouts } = loaded;
         const warmup = level?.shell?.warmup;
         this.pendingWarmup = warmup && !this.warmed.has(id) ? { id, run: warmup, composition, layouts, seed: opts?.seed ?? 1 } : null;
         const warming = speculative ? undefined : this.warmUp();
@@ -605,35 +466,9 @@ export class Game {
         if (speculative) {
           this.speculative = { id, seed: opts?.seed ?? 1 };
           this.clock.pause();
-        } else {
-          this.transition.update(0.95, 'Preparing sound…');
-          const audio = performance.now();
-          await this.audio.load();
-          loadMeasure('level:audio', audio);
-          this.ui.loaded();
-          const hud = performance.now();
-          await this.ui.prepareHud();
-          loadMeasure('level:hud', hud);
-        }
+        } else await this.loadLevelSound();
         if (preparing) await preparing;
-        if (performanceScenario && performanceLevels[performanceScenario].spot)
-          this.view.preset(performanceLevels[performanceScenario].spot);
-        if (level?.campaign.autoBegin === 'view') this.world.missions?.begin();
-        // QA fixtures (tests/fixtures/saves/qa): resume a captured mission snapshot at an arbitrary point (arenas). A level with a
-        // live resume record restores that one instead.
-        if (opts?.resume && !liveResume && this.world.missions) {
-          this.world.missions.begin();
-          this.world.missions.loadResume(opts.resume);
-        }
-        if (liveResume && this.campaign?.cureResume?.cameraZoom !== undefined && !opts?.checkpoint) {
-          this.view.advance(0); // Apply the restored held weapon's cap before restoring its zoom.
-          this.view.view.zoom(Math.log(this.campaign.cureResume.cameraZoom / this.view.view.getState().targetZoom), true);
-          this.view.advance(0);
-        }
-        if (liveResume && this.campaign) {
-          this.watchCampaign();
-          this.saveCampaign();
-        }
+        this.settleLoadedLevel(opts, performanceScenario, level, liveResume);
         if (!speculative) {
           await this.view.renderer.prepareWarmRender(() => {
             this.view.unfreeze();
@@ -657,6 +492,206 @@ export class Game {
     });
     this.levelQueue = load.catch(() => {});
     return load;
+  }
+  /** The foreground load's sound banks and HUD, measured. */
+  private async loadLevelSound(): Promise<void> {
+    this.transition.update(0.95, 'Preparing sound…');
+    const audio = performance.now();
+    await this.audio.load();
+    loadMeasure('level:audio', audio);
+    this.ui.loaded();
+    const hud = performance.now();
+    await this.ui.prepareHud();
+    loadMeasure('level:hud', hud);
+  }
+  /** The player picked a level while one loads behind the menus: finish it at full speed (no background pacing). */
+  private takeLoadForeground(id: string): void {
+    this.transition.begin(id);
+    if (this.completedAt?.target !== id) this.completedAt = null;
+    this.clock.pause();
+    this.preloadForeground = true;
+    this.view.background = false;
+    loadGate.background = false;
+    // Still loading or warming: release the pacing; LOD0 streaming (after load) keeps its pacing.
+    if (this.speculativeRunning || this.view.warming) loadGate.setPaced(false);
+  }
+  /** After the view loads: the performance spot, a view-time begin, QA resume snapshots, the restored zoom and the live resume save. */
+  private settleLoadedLevel(
+    opts: Parameters<Game['loadLevel']>[1],
+    performanceScenario: string | undefined,
+    level: ReturnType<typeof levelPackage>,
+    liveResume: boolean,
+  ): void {
+    if (performanceScenario && performanceLevels[performanceScenario].spot) this.view.preset(performanceLevels[performanceScenario].spot);
+    if (level?.campaign.autoBegin === 'view') this.world.missions?.begin();
+    // QA fixtures (tests/fixtures/saves/qa): resume a captured mission snapshot at an arbitrary point (arenas). A level with a
+    // live resume record restores that one instead.
+    if (opts?.resume && !liveResume && this.world.missions) {
+      this.world.missions.begin();
+      this.world.missions.loadResume(opts.resume);
+    }
+    if (liveResume && this.campaign?.cureResume?.cameraZoom !== undefined && !opts?.checkpoint) {
+      this.view.advance(0); // Apply the restored held weapon's cap before restoring its zoom.
+      this.view.view.zoom(Math.log(this.campaign.cureResume.cameraZoom / this.view.view.getState().targetZoom), true);
+      this.view.advance(0);
+    }
+    if (liveResume && this.campaign) {
+      this.watchCampaign();
+      this.saveCampaign();
+    }
+  }
+  /** A level already loaded behind the menus only needs the campaign, audio and UI steps it skipped. */
+  private async enterPreparedLevel(id: string, opts: Parameters<Game['loadLevel']>[1]): Promise<void> {
+    this.speculative = null;
+    this.noteLevelStart(id, opts);
+    if (this.campaign) {
+      this.applyCampaign();
+      if (levelPackage(id)?.campaign.startsUnarmed) this.world.combat?.clearLoadout();
+      this.watchCampaign();
+    }
+    this.quality.startLevel();
+    this.applyQuality();
+    this.view.missionHidden = false;
+    await this.view.prepareCharacterVariant();
+    await this.warmUp();
+    await this.audio.load();
+    this.ui.loaded();
+    await this.ui.prepareHud();
+    await this.view.renderer.prepareWarmRender(() => {
+      this.view.unfreeze();
+      this.view.update(1);
+    });
+    await this.view.renderer.finishWarmUp();
+    await transitionPaint();
+    this.firstLevelFrame(id);
+  }
+  /** Layouts, the world and its mission, quality and physics for a level load; null when a same-level checkpoint restore finished it. */
+  private async loadLevelSim(
+    id: string,
+    opts: Parameters<Game['loadLevel']>[1],
+    performanceScenario: string | undefined,
+    speculative: boolean,
+    level: ReturnType<typeof levelPackage>,
+    heavy: boolean,
+    liveResume: boolean,
+  ) {
+    const prepared = this.preparedNext?.id === id && !opts?.source && !opts?.tier && (opts?.seed ?? 1) === 1 ? this.preparedNext : null;
+    this.preparedNext = null;
+    if (opts?.progression) this.campaign = preset(opts.progression, this.campaign);
+    if (liveResume && !this.campaign) this.campaign = preset(`${id}-default` as ProgressionPreset);
+    if (!speculative && !(opts?.checkpoint && this.levelStart?.id === id)) this.noteLevelStart(id, opts, !!performanceScenario);
+    if (opts?.checkpoint && this.world.missions?.def.id === id) {
+      this.world.missions.loadCheckpoint(opts.checkpoint);
+      // Restoring can reveal different actors/LODs. A GPU fence does not
+      // wait for their queued asset loads; settle them behind the card.
+      await this.view.ready();
+      this.view.renderer.nextNodeFrame();
+      this.view.update(1);
+      await this.view.renderer.finishWarmUp();
+      await transitionPaint();
+      this.transition.finish();
+      return null;
+    }
+    if (!speculative) this.campaignUI.reset();
+    // Keep the current picture (title backdrop) on screen while the level loads and warms up.
+    if (speculative) this.view.freeze();
+    const start = performance.now();
+    const { composition, layouts } =
+      opts?.source ??
+      prepared?.source ??
+      (await loadLayouts(id, opts?.tier, async url => {
+        const r = await fetch(assetUrl(url));
+        if (!r.ok) throw new Error(`Layout request failed: ${url}`);
+        return r.json();
+      }));
+    const data = loadMeasure('level:layouts', start);
+    if (!speculative) this.transition.update(0.1, 'Building the neighborhood…');
+    const cosmetic = this.world.entities.get(1)?.survivor;
+    const audioWait = performance.now();
+    await this.audioLoad;
+    loadMeasure('level:boot-audio-wait', audioWait);
+    this.audio.reset();
+    if (!speculative) this.ui.reset();
+    this.view.missionHidden = speculative;
+    this.view.background = speculative && !this.preloadForeground;
+    if (this.driver instanceof LevelOneBot) this.driver.dispose();
+    this.driver = null;
+    this.input.reset();
+    this.view.reset(
+      composition.districts
+        .map(d => `${d.id}:${d.origin.join(',')}`)
+        .sort()
+        .join('|'),
+    );
+    this.world.reset();
+    this.clock.reset();
+    if (heavy) await transitionPaint();
+    const worldStart = performance.now();
+    const carry = level?.campaign.carryIn?.(this.campaign) ?? { aftermath: null };
+    this.world.loadComposition(
+      composition,
+      layouts,
+      opts?.seed ?? 1,
+      carry.aftermath,
+      carry.carriedSurvivors,
+      carry.carriedCompanion,
+      reservedCampaignIds(id, this.campaign ?? undefined),
+      prepared?.district,
+    );
+    const missionStart = loadMeasure('level:world+nav', worldStart);
+    if (heavy) await transitionPaint();
+    const quality = this.campaign?.settings.quality ?? this.params.get('quality');
+    // Restore the carried tier before assets and pipelines warm up. ui.loaded()
+    // reapplies these settings after loading; a tier change there leaves the
+    // actual gameplay graph cold (low warmed with the high-tier moon).
+    if (quality === 'low' || quality === 'high' || quality === 'auto') this.quality.set(quality);
+    if (cosmetic) this.world.player!.select(cosmetic.variant, cosmetic.gearTier);
+    this.loadLevelMission(id, level, opts);
+    opts?.setup?.(this.world);
+    if (this.campaign && !liveResume) this.watchCampaign();
+    this.quality.startLevel();
+    this.applyQuality();
+    if (performanceScenario) installPerformanceLevel(this.world, this.quality.tier, performanceScenario);
+    this.world.missions?.prepare();
+    // Restore actors/chunks before asset loading and shader warmup see the resident population.
+    if (level?.campaign.autoBegin === 'world') this.world.missions?.begin();
+    if (liveResume && this.campaign?.cureResume && !opts?.checkpoint) this.world.missions?.loadResume(this.campaign.cureResume);
+    const physicsStart = loadMeasure('level:mission+cast', missionStart);
+    this.world.physics.prepare();
+    loadMeasure('level:physics-prepare', physicsStart);
+    if (!speculative) {
+      this.transition.update(0.2, 'Loading assets…');
+      this.transition.watchAssets();
+    }
+    const sim = loadMeasure('level:sim', data);
+    return { start, data, sim, composition, layouts };
+  }
+  /** The level package's combat, campaign rack (or its boundary rack) and mission, then its onLoaded hook. */
+  private loadLevelMission(id: string, level: ReturnType<typeof levelPackage>, opts: Parameters<Game['loadLevel']>[1]): void {
+    if (level) {
+      this.world.combat ??= new Combat(this.world, {
+        name: id,
+        survivor: true,
+        combat: true,
+        ground: { width: 100, depth: 100 },
+        player: { ...this.world.entities.get(1)!.transform },
+      });
+      if (this.campaign) this.applyCampaign();
+      else if (!level.campaign.startsUnarmed) {
+        // Direct QA starts have no save: use the level's boundary rack instead of Combat's sandbox weapons.
+        const { size, LEFT, RIGHT } = campaignLoadout(preset(`${id}-default` as ProgressionPreset), Number(id.slice(1)));
+        this.world.combat.rackCapacity = size;
+        this.world.combat.setLoadout(LEFT, RIGHT);
+      }
+      if (level.campaign.startsUnarmed) this.world.combat.clearLoadout();
+      const campaign = resolveCampaignMission(level.id, this.world.districts!);
+      const mission = this.world.loadMission(campaign);
+      if (opts?.checkpoint) mission.loadCheckpoint(opts.checkpoint);
+    }
+    if (level?.campaign.onLoaded) {
+      level.campaign.onLoaded(this.world);
+      this.world.missions!.begin();
+    }
   }
   private firstLevelFrame(id: string): void {
     if (this.completedAt?.target === id) loadMeasure(`transition:${id}:complete-to-first-frame`, this.completedAt.at);
