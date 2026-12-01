@@ -7,6 +7,7 @@ import { isMega } from '../../data/megaPresentation';
 import { finale as arena } from '../../levels/L10/data/finale';
 import { cureCorgiToy, cureEscapeGaps } from '../../levels/L10/data/story';
 import { cureWeaponPickups } from '../../levels/L10/encounters';
+import { l10EncountersOf } from '../../levels/L10/services';
 
 /** The existing L10 sim policy, available to browser diagnostics through bot.start. */
 export class LevelTenBot {
@@ -179,7 +180,7 @@ export class LevelTenBot {
       return f;
     }
     if (bike && bikeEntity?.bicycle?.motorbike && p.x >= 2780 && p.x < 3750 && !finale) {
-      const gates = Object.entries(w.l10Encounters?.state.roadblockGates ?? {})
+      const gates = Object.entries(l10EncountersOf(w)?.state.roadblockGates ?? {})
         .map(([group, id]) => ({ group, entity: w.entities.get(id) }))
         .filter(g => !!g.entity?.interactable)
         .sort((a, b) => Math.abs(a.entity!.transform.x - p.x) - Math.abs(b.entity!.transform.x - p.x));
@@ -192,7 +193,7 @@ export class LevelTenBot {
         f.interact = true;
         return f;
       }
-      const fightingThisGate = !!closedGate && !!w.l10Encounters?.state.roadblockDismounted?.[closedGate.group];
+      const fightingThisGate = !!closedGate && !!l10EncountersOf(w)?.state.roadblockDismounted?.[closedGate.group];
       if (!bike.riding && closedGate && fightingThisGate) {
         const side = Math.floor(tick / 180) % 2 ? -10 : 10;
         // A cohort member that hangs back (the nurse) beyond the 30 m scan keeps the barrier shut; a player walks up to it.

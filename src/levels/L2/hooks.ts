@@ -1,22 +1,41 @@
-/** Level 2 behaviour at the shared systems' hook points (LevelSimHooks in src/sim/missions/level.ts). */
+/** Level 2 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
 import type { LevelSimHooks } from '../../sim/missions/level';
 import { vehicleDef } from '../../data/vehicles';
 import { overlaps, type Hull } from '../../sim/interact/PickupPlacement';
+import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l2TruckPath } from './data';
+import { levelTwoLayouts } from './layout';
+import { l2Of } from './access';
 
 const truck = vehicleDef('vehicle.fire-engine');
-/** The fire engine's drive lane and its parking spot. */
 const truckLane: Hull[] = l2TruckPath
   .filter((_, i) => i % 4 === 0)
   .map(p => ({ x: p.x, z: p.z, yaw: p.yaw, length: truck.length, width: truck.width }));
 truckLane.push({ ...l2TruckPath.at(-1)!, length: truck.length, width: truck.width });
 
 export const level2Hooks: LevelSimHooks = {
-  pickupBlocked: (at, radius) => truckLane.some(h => overlaps(at, h, radius + 0.3)),
-  companionBoarding: (world, e) => !!world.missions?.l2?.boardCompanion(e),
+  layout: {
+    /** The L1 aftermath (props, toys) carries into the same neighbourhood. */
+    prepare: (layouts, aftermath) => markDestructible(levelTwoLayouts(layouts, aftermath), neighbourhoodStock()),
+    pickupBlocked: (at, radius) => truckLane.some(h => overlaps(at, h, radius + 0.3)),
+  },
+  drivesActor: (world, e, point) => point === 'companion-boarding' && !!l2Of(world.missions)?.boardCompanion(e),
   /** The truck crew (the driver is part of it) and the trapped civilians until the doors open. */
-  storyProtected(world, e, playing) {
+  protects(world, e, how, playing) {
     const l2 = world.missions?.state.l2;
-    return playing && !!l2 && !l2.doorsOpenAt && (l2.crewIds.includes(e.id) || l2.trappedIds.includes(e.id));
+    return how === 'stays-human' && playing && !!l2 && !l2.doorsOpenAt && (l2.crewIds.includes(e.id) || l2.trappedIds.includes(e.id));
+  },
+  infected: {
+    /** Two of the authored rescue arrivals stay reserved for firefighter conversions during the rescue window (other
+     *  pedestrians cannot take that headroom first); the firefighters themselves may use every slot. */
+    turnReserve(world, victim, reserved) {
+      if (!l2Of(world.missions)) return reserved;
+      const l2 = world.missions!.state.l2;
+      const rescueTurns = !!l2?.doorsOpenAt && world.tick - l2.doorsOpenAt <= 90 * 60;
+      if (!rescueTurns) return reserved;
+      if (l2!.crewIds.includes(victim.id)) return 0;
+      const crewTurns = l2!.crewIds.filter(id => !!world.entities.get(id)?.infected).length;
+      return reserved + Math.max(0, 2 - crewTurns);
+    },
   },
 };

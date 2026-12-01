@@ -39,7 +39,7 @@ try {
         a.cheats.god(true); g.driver = null; g.ui.show(null); g.input.release(); g.world.clearInput();
         window.__pathWalk = { path: [], goal: -1, pathIndex: 0 };
         return { tick: a.tick(), backend: a.perf().backend, quality: a.getState().render.quality,
-          roster: [...g.world.missions.l8.state.roster], apc: { ...g.world.missions.def.anchors.exit } };
+          roster: [...g.world.missions.controller.level.state.roster], apc: { ...g.world.missions.def.anchors.exit } };
       }, { campaign, tier });
 
       await page.mouse.click(640, 360);
@@ -51,7 +51,7 @@ try {
           const next = { x: goal.x, z: goal.z };
           w.infected.nav.steer(p.transform, goal, window.__pathWalk, .45, next, Infinity, true);
           return { tick: w.tick, phase: m.state.phase, position: { ...p.transform }, hp: p.health.current, next,
-            marker: m.state.marker, anchor: { ...m.def.anchors.exit }, camera: window.__SS__.getState().render.camera, figures: window.__SCENE__.game.view.crowdFigures().map(f => ({id:f.id,clip:f.clip,phase:f.phase,drawn:f.drawn})), activities:[...w.entities.iterate()].filter(e=>e.civilian&&!e.hidden&&e.health.current>0).map(e=>({id:e.id,archetype:e.archetype,species:e.civilian.zooAnimal,position:{...e.transform},state:e.civilian.state,survivor:!!e.civilian.survivor,role:e.civilian.ally?.role,activity:e.civilian.schedule?.[e.civilian.scheduleStep??0],activityUntil:e.civilian.activityUntil})), breached:!!m.l8.state.breachedAt };
+            marker: m.state.marker, anchor: { ...m.def.anchors.exit }, camera: window.__SS__.getState().render.camera, figures: window.__SCENE__.game.view.crowdFigures().map(f => ({id:f.id,clip:f.clip,phase:f.phase,drawn:f.drawn})), activities:[...w.entities.iterate()].filter(e=>e.civilian&&!e.hidden&&e.health.current>0).map(e=>({id:e.id,archetype:e.archetype,species:e.civilian.zooAnimal,position:{...e.transform},state:e.civilian.state,survivor:!!e.civilian.survivor,role:e.civilian.ally?.role,activity:e.civilian.schedule?.[e.civilian.scheduleStep??0],activityUntil:e.civilian.activityUntil})), breached:!!m.controller.level.state.breachedAt };
         }, goal);
         samples.push({ ...sample, goalIndex: at });
         if (sample.tick >= 3594) break;

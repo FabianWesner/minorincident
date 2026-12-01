@@ -19,6 +19,7 @@ import { catalog } from '../../../data/actions/catalog';
 import { l9Course as cfg } from '../data';
 import type { Materials } from '../../../render/Materials';
 import type { SimWorld } from '../../../sim/world/SimWorld';
+import { l9Of } from '../access';
 
 /** The road furniture and animated bridge/rack read the same native mission state. */
 export class L9Props extends Group {
@@ -320,7 +321,7 @@ export class L9Props extends Group {
     }
   }
   update(alpha = 1): void {
-    const crash = this.world.missions?.l9,
+    const crash = l9Of(this.world.missions),
       s = crash?.state,
       driving = s?.driving;
     if (!s || !driving) return;

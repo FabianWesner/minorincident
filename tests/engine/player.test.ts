@@ -1,4 +1,6 @@
 // Courier locomotion and health: one kinematic controller and one health/respawn model for every level.
+import { l7Services } from '../../src/levels/L7/services';
+import { l10Services } from '../../src/levels/L10/services';
 import { afterEach, expect, test } from 'vitest';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { survivor } from '../../src/data/survivor';
@@ -325,9 +327,8 @@ async function slopeWorld(level: 'L3' | 'L5' | 'L6' | 'L7' | 'L10', quality: 'lo
     composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
     1,
   );
-  world.l7Encounters = null;
-  world.l7Departure = null;
-  world.l10Encounters = null;
+  if (world.levelServices.L7) Object.assign(l7Services(world), { encounters: null, departure: null });
+  if (world.levelServices.L10) l10Services(world).encounters = null;
   world.infected!.director.setTier(quality);
   world.npcs!.setQuality(quality);
   // setQuality also enables ambient spawning. Keep this collider fixture empty;

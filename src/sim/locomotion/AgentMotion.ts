@@ -1,7 +1,6 @@
 import { deterministicAtan2 } from '../../core/deterministicMath';
 import { actorRadius, courierFollower, solidLargeCorpse } from '../world/SolidRegistry';
 import { civicAllies } from '../../data/allyRoster';
-import { missionHooks, missionRules, worldHooks, worldRules } from '../missions/levelRules';
 import { FIXED_DT } from '../../core/Clock';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
 import type { NavGrid } from '../ai/NavGrid';
@@ -24,7 +23,7 @@ const l5FollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } 
  * individual temperament; it must not dilute an urgent controller's steering limits. */
 export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<typeof respond>[3] {
   const s = e.civilian?.survivor,
-    rules = worldRules(world).followers,
+    rules = world.rules.followers,
     policy = rules.tracking;
   if (policy === 'companion-only') return e.companion ? followerTracking : undefined;
   if (policy === 'brisk-boost' && (e.companion || s?.briskAt === world.tick)) return l5FollowerTracking;
@@ -120,7 +119,7 @@ function stepSupport(world: SimWorld, e: EntitySnapshot): number {
 }
 /** Feet support is resolved before the final collision commit, and again after a contact correction. */
 export function groundAgent(world: SimWorld, e: EntitySnapshot): void {
-  if (worldHooks(world).ownsPose?.(world, e)) return;
+  if (world.hooks.drivesActor?.(world, e, 'pose')) return;
   if (world.districts && !e.infected && !e.survivor)
     e.transform.y =
       (e.companion ? 0.3 : 0.7) +
@@ -187,7 +186,7 @@ export function installAgentMotion(world: SimWorld): void {
             world.tick,
             actorRadius(e),
             false,
-            worldRules(world).followers.brakeTracking ? trackingFor(world, e) : undefined,
+            world.rules.followers.brakeTracking ? trackingFor(world, e) : undefined,
           );
           world.spatial.set(e.id, e.transform.x, e.transform.z);
           // Braking retains the authored approach distance. The windup owns facing,
@@ -206,7 +205,7 @@ export function installAgentMotion(world: SimWorld): void {
           if (!p) continue;
           // Follow speed includes crowd separation: a chain of people pushing one
           // another must not run faster than the courier-facing movement contract.
-          const clamp = missionRules(world).followers.missionSpeedClamp ?? worldRules(world).followers.speedClamp;
+          const clamp = world.rules.followers.missionSpeedClamp ?? world.rules.followers.speedClamp;
           if (clamp && p.following && e.civilian?.survivor?.mode === 'follow' && !forced(e, world.tick, world)) {
             const dx = e.transform.x - p.x,
               dz = e.transform.z - p.z,
@@ -261,14 +260,14 @@ export function installAgentMotion(world: SimWorld): void {
           // Followers and gunners can overwrite walking yaw with an aim/formation pose. Leave other controllers and passive nudges alone.
           if (!c || c.pet || c.zooAnimal || e.infected || e.health.current <= 0) continue;
           if (!c.survivor && !ally?.follow && !ally?.gun && ally?.role !== 'officer' && ally?.role !== 'soldier') continue;
-          if (worldRules(world).followers.groupNature && c.survivor?.mode === 'follow') idleSurvivor(world, e);
+          if (world.rules.followers.groupNature && c.survivor?.mode === 'follow') idleSurvivor(world, e);
           if (motion?.updatedAt !== world.tick || Math.hypot(motion.vx, motion.vz) <= 0.12) {
             if (ally) delete ally.aimMoveAt;
             continue;
           }
         }
         // A waiting Metro pet sidesteps for the queue while retaining the shaft-facing pose.
-        if (e.companion && missionHooks(world).queueing?.(world) && !e.companion.following) continue;
+        if (e.companion && world.hooks.contact?.queueing?.(world) && !e.companion.following) continue;
         const p = previous.get(e.id);
         if (!p) continue;
         const dx = e.transform.x - p.x,
@@ -288,7 +287,7 @@ export function installAgentMotion(world: SimWorld): void {
           Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <=
             (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
         // L3's retreating squad aims continuously while its feet follow the courier.
-        if (aiming && missionRules(world).squad.aimsWhileFollowing && a!.follow) continue;
+        if (aiming && world.rules.squad.aimsWhileFollowing && a!.follow) continue;
         if (aiming && world.tick >= (a!.aimMoveRestUntil ?? 0)) {
           a!.aimMoveAt ??= world.tick;
           if (world.tick - a!.aimMoveAt < 120) continue;
@@ -323,7 +322,7 @@ export function installAgentMotion(world: SimWorld): void {
           // seal a follower's route. Let just the companion yield to break symmetry
           // (L5 storefront: a dog standing on a follower's only waypoint locked both for good).
           if (
-            worldRules(world).companion.contactYield &&
+            world.rules.companion.contactYield &&
             response?.updatedAt === world.tick &&
             distance / FIXED_DT <= 1.2 &&
             !forced(e, world.tick, world)
@@ -337,7 +336,7 @@ export function installAgentMotion(world: SimWorld): void {
           // The final collision pass can reject a step after navigation moved.
           // Clear rejected momentum at a solid corpse or following body so the
           // next step starts from resolved motion instead of pushing into it again.
-          const momentumStep = worldRules(world).followers.rejectedMomentumStep;
+          const momentumStep = world.rules.followers.rejectedMomentumStep;
           if (
             momentumStep !== null &&
             world.missions?.state.steps[momentumStep]?.status === 'active' &&
@@ -368,7 +367,7 @@ export function installAgentMotion(world: SimWorld): void {
       const courier = world.entities.get(1),
         held = courier && world.solids.blockingBody(1);
       if (
-        worldRules(world).companion.contactYield &&
+        world.rules.companion.contactYield &&
         courier &&
         held?.companion &&
         (world.inputFrame.move.x || world.inputFrame.move.z) &&
@@ -376,7 +375,7 @@ export function installAgentMotion(world: SimWorld): void {
         Math.hypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2
       )
         rejectedCompanions.set(held, courier);
-      if (worldRules(world).companion.contactYield)
+      if (world.rules.companion.contactYield)
         for (const e of world.entities.iterate())
           if (e.companion) {
             const c = e.companion;
@@ -417,7 +416,7 @@ function heldBySpacing(world: SimWorld, e: EntitySnapshot): EntitySnapshot | und
   return undefined;
 }
 /** Ticks of the dog's body holding a follower or the courier before it steps aside (the level's `companion.yieldTicks`). */
-export const companionYieldTicks = (world: SimWorld): number => worldRules(world).companion.yieldTicks;
+export const companionYieldTicks = (world: SimWorld): number => world.rules.companion.yieldTicks;
 export function yieldsTo(e: EntitySnapshot): boolean {
   return e.id === 1 || (!e.companion && courierFollower(e));
 }

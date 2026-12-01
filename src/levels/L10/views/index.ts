@@ -10,6 +10,7 @@ import { epiloguePull } from '../LevelTenEpilogue';
 import { L10Perimeter } from './L10Perimeter';
 import { LevelTenEndingView } from './LevelTenEndingView';
 import { LevelTenOverview } from './LevelTenOverview';
+import { l10Of } from '../access';
 
 class LevelTenEnding implements LevelView {
   private ending: LevelTenEndingView | null = null;
@@ -94,7 +95,7 @@ class LevelTenCamera implements LevelView {
       view.follow();
     }
     const mission = world.missions;
-    if (mission?.l10) {
+    if (mission && l10Of(mission)) {
       const ending = mission.state.epilogue;
       const pull = ending ? epiloguePull(mission.state.counters['epilogue-ticks']) : 0;
       const target = mission.def.anchors['epilogue-camera-target'] ?? player.transform;

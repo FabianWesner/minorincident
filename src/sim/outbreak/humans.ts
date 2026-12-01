@@ -2,7 +2,6 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { HumanTarget, HumanTargetQuery, Vec2 } from './types';
 import { SpatialHash } from '../spatial/SpatialHash';
-import { missionHooks } from '../missions/levelRules';
 
 /** Civilian states in which a pedestrian is a live human (perceivable, chaseable, biteable). */
 const liveStates = new Set(['calm', 'alarmed', 'flee', 'hide']);
@@ -34,9 +33,8 @@ export class HumanTargets implements HumanTargetQuery {
     this.list.length = 0;
     this.byId.clear();
     for (const e of this.world.entities.iterate()) {
-      const hooks = missionHooks(this.world);
-      if (!isLiveHuman(e) || hooks.ignoredByInfected?.(this.world, e) || (e.id === 1 && this.world.inspectionGhost)) continue;
-      if (hooks.crewProtected?.(this.world, e)) continue;
+      const hooks = this.world.hooks;
+      if (!isLiveHuman(e) || hooks.protects?.(this.world, e, 'untargeted', false) || (e.id === 1 && this.world.inspectionGhost)) continue;
       let target = this.records.get(e);
       if (!target) {
         target = {

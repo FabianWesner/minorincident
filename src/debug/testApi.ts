@@ -36,6 +36,7 @@ import { replayApi } from '../telemetry/replayDriver';
 
 import { validateSave } from '../sim/progression/Save';
 import type { CampaignSave, CampaignSettings, ProgressionPreset } from '../sim/progression/Campaign';
+import { l8Of } from '../levels/L8/access';
 export type { ProgressionPreset } from '../sim/progression/Campaign';
 export type Settings = Omit<Parameters<Game['view']['settings']>[0], 'quality'> &
   Partial<import('../audio/AudioService').AudioSettings> & {
@@ -509,7 +510,7 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
     },
     testFixtures: {
       l8Boarding: () => {
-        const zoo = game.world.missions?.l8,
+        const zoo = l8Of(game.world.missions),
           vehicles = game.world.vehicles;
         if (!zoo || !vehicles) throw new Error('Load L8 before preparing its boarding fixture');
         if (!zoo.advance()) throw new Error('Could not advance L8 to the breach');

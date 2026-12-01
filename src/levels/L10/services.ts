@@ -19,3 +19,9 @@ export function l10Services(world: SimWorld): L10Services {
   if (existing instanceof L10Services) return existing;
   return (world.levelServices.L10 = new L10Services());
 }
+
+/** The L10 encounter director of a world (null without L10 services). */
+export function l10EncountersOf(world: SimWorld): LevelTenEncounters | null {
+  const s = world.levelServices.L10;
+  return s instanceof L10Services ? s.encounters : null;
+}

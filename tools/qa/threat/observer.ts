@@ -13,6 +13,8 @@ import { l5 } from '../../../src/levels/L5/data';
 import { infectedDef } from '../../../src/data/infected';
 import { apcDurability } from '../../../src/data/vehicles';
 import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../src/levels/L8/data/bosses';
+import { l8Of } from '../../../src/levels/L8/access';
+import { l10EncountersOf } from '../../../src/levels/L10/services';
 
 export const median = (values: readonly number[]): number | null => {
   const sorted = [...values].sort((a, b) => a - b), n = sorted.length;
@@ -490,7 +492,7 @@ export class ThreatObserver {
     // infected and waiting censuses are used by the main audit, not those votes.
     if (followersOnly && w.tick % 30) return;
     let escorting = false, stationaryFar = false, unnecessaryWait = false, returningToFollower = false;
-    const windowKey = this.level === 'L8' ? w.missions!.l8!.protecting() ? 'protect' : w.vehicles!.active !== null ? 'aboard' : w.missions!.l8!.boarding() ? 'boarding' : `escort/${w.missions!.l8!.state.arenas.find(a => a.phase !== 3)?.id ?? 'apc-approach'}` : this.active.map(r => r.key).join('|');
+    const windowKey = this.level === 'L8' ? l8Of(w.missions!)!.protecting() ? 'protect' : w.vehicles!.active !== null ? 'aboard' : l8Of(w.missions!)!.boarding() ? 'boarding' : `escort/${l8Of(w.missions!)!.state.arenas.find(a => a.phase !== 3)?.id ?? 'apc-approach'}` : this.active.map(r => r.key).join('|');
     const window: NonNullable<FollowerWaitReceipt['windows']>[number] = this.waitWindows.get(windowKey) ?? { key: windowKey, escortTicks: 0, stationaryFarTicks: 0, arenaWaitTicks: 0 };
     const pace = this.paceWindows.get(windowKey) ?? { gaps: [], waitingTicks: 0, backtrackTicks: 0, stuck: new Map<number, { since: number; maxTicks: number }>(), stuckMax: new Map<number, number>(), contacts: new Map<number, { geometryContactTicks: number; bodyContactTicks: number }>() };
     const priorRoute = this.routeProgress.get(windowKey), route = escortProgress(this.level, player.transform, priorRoute?.segment);
@@ -505,7 +507,7 @@ export class ThreatObserver {
       if (!follower || !e.motion || w.storyLock) continue;
       // L8 solo-cage orders deliberately hold the party outside the active animal gate.
       // Count the explicit orders for audit visibility, and exclude only those ticks.
-      const activeSoloArena = this.level === 'L8' && !!w.missions!.l8!.state.arenas.some(arena => arena.phase === 1 || arena.phase === 2);
+      const activeSoloArena = this.level === 'L8' && !!l8Of(w.missions!)!.state.arenas.some(arena => arena.phase === 1 || arena.phase === 2);
       const arenaWait = activeSoloArena && (e.companion?.arenaWait || e.civilian?.survivor?.arenaWait || e.civilian?.ally?.arenaWait);
       if (arenaWait) { this.followerWait.arenaWaitTicks++; window.arenaWaitTicks++; continue; }
       if (e.civilian && (['grabbed', 'bitten', 'down', 'rising', 'flee'].includes(e.civilian.state)
@@ -514,7 +516,7 @@ export class ThreatObserver {
       if (shelterResident && shelterResident.status !== 'following') continue;
       // The L8 escape-escort acceptance window begins at the breach; the
       // deliberate sanctuary minute is outside its pace/wait denominator.
-      if (this.level === 'L8' && !w.missions!.l8?.state.breachedAt) continue;
+      if (this.level === 'L8' && !l8Of(w.missions!)?.state.breachedAt) continue;
       if (!followersOnly && w.missions!.state.phase === 'playing') {
         escorting = true;
         const wait = this.followerWait.followers.get(e.id) ?? { escortTicks: 0, stationaryFarTicks: 0 };
@@ -610,10 +612,10 @@ export class ThreatObserver {
     // (escape step or breach phase); only those, and only while their pen gates
     // are closed. All other living infected stay in every census.
     const l8GateContext = this.level === 'L8' && this.active.some(row => row.key === 'step/escape' || row.key === 'phase/breached')
-      ? { arenas: w.missions!.l8!.state.arenas, sealed: !!w.missions!.l8!.state.sealedAt } : undefined;
+      ? { arenas: l8Of(w.missions!)!.state.arenas, sealed: !!l8Of(w.missions!)!.state.sealedAt } : undefined;
     // c1-l8: the same census also leaves out an authored arena animal that is physically sealed in its own enclosure
     // (body-clear region inside the footprint, courier outside it), e.g. the elephant before its yard fight.
-    const arenaAnimals = new Set(l8GateContext ? w.missions!.l8!.state.arenas.flatMap(a => a.ids) : []);
+    const arenaAnimals = new Set(l8GateContext ? l8Of(w.missions!)!.state.arenas.flatMap(a => a.ids) : []);
     // Checker fix (PO 11-30 lane, receipt test-results/accept-lane3 low complete tick 9000: infected #480 at (-24.1, 23.2) with the waiting
     // group outside the armed primate gate while the courier fights inside): the mirror of the rule below. While the courier is sealed
     // in a boss pen (entry armed and exit shut, the PO's arena design), a body outside that pen is confined away from her the same way
@@ -650,7 +652,7 @@ export class ThreatObserver {
         const via = l1?.runs.find(q => q.id === e.id)?.via;
         if (via) authored.push(via);
       }
-      const entrance = e.emerging && w.missions!.l8?.state.outlets.find(outlet => outlet.walking?.some(q => q.id === e.id));
+      const entrance = e.emerging && l8Of(w.missions!)?.state.outlets.find(outlet => outlet.walking?.some(q => q.id === e.id));
       // Keep entrance actors in the denominator. Their native path is the
       // authored tunnel walk followed by ordinary navigation from its exit.
       const routed = entrance ? { ...e, transform: { ...e.transform, x: entrance.ox, z: entrance.oz } } : e;
@@ -702,7 +704,7 @@ export class ThreatObserver {
       else positions.push({ identity: token, id: e.id, x: e.transform.x, z: e.transform.z, playerX: player.transform.x, playerZ: player.transform.z,
         ...(this.level === 'L10' ? { diagnostic: { archetype: e.archetype, y: e.transform.y, pursuit: !!e.infected?.pursuit,
           pending: !!e.pendingAdmission, state: e.infected?.state, radius: e.combat?.radius, goal, spawn: this.l10Births.get(token) ?? null,
-          ledger: Object.entries(w.l10Encounters?.state.spawned ?? {}).filter(([, id]) => id === e.id).map(([key]) => key),
+          ledger: Object.entries(l10EncountersOf(w)?.state.spawned ?? {}).filter(([, id]) => id === e.id).map(([key]) => key),
           ground: w.districts?.groundHeight(e.transform.x, e.transform.z), gridClear: source.clear(e.transform.x, e.transform.z, e.combat?.radius ?? .35),
           physicalClear: w.solids.clear(e.transform, e.combat?.radius ?? .35, e.id, false, .02),
           entry: physicalPathEntry(w, e, source) ?? null } } : {}) });

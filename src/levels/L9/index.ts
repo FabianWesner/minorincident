@@ -2,22 +2,12 @@
  * Level 9 crash package: mission graph, campaign policy and the Mission adapter around the L9 controller
  * (LevelNineCrash).
  */
-import type {
-  CivilianPoint,
-  CivilianTakeover,
-  LevelController,
-  LevelPackage,
-  LevelVehiclePolicy,
-  SnapshotSeam,
-} from '../../sim/missions/level';
-import type { EntitySnapshot } from '../../sim/world/types';
-import { l9Course } from './data';
+import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level9Rules } from './rules';
 import { level9Hooks } from './hooks';
 import { LevelNineCrash } from './LevelNineCrash';
 import { levelNineMission } from './mission';
-import './compat';
 import { commitCrossingHandover } from './crossingHandover';
 import { levelNinePresentation } from './presentation';
 
@@ -45,24 +35,6 @@ export class L9Controller implements LevelController {
       return evac.roster.includes(id) && evac.evacuationAt !== null;
     },
   };
-  /** Hidden grabbed evacuees keep their struggle clock; the drive owns the civilians it claims. */
-  civilianStep(e: EntitySnapshot, point: CivilianPoint): CivilianTakeover | undefined {
-    const driving = this.level.driving;
-    if (point === 'hidden') return e.civilian!.state === 'grabbed' && driving.state.roster.includes(e.id) ? 'held' : undefined;
-    return point === 'free' && driving.claims(e) ? 'skip' : undefined;
-  }
-  /** At the trucks, a survivor struggles free after three seconds of holding. */
-  strugglesFree(e: EntitySnapshot): boolean {
-    const evacuation = this.level.driving.state,
-      tick = this.mission.world.tick;
-    return (
-      evacuation.evacuationAt !== null &&
-      evacuation.roster.includes(e.id) &&
-      !evacuation.evacuated.includes(e.id) &&
-      tick >= evacuation.evacuationAt + l9Course.evacuation.doorWaitTicks &&
-      tick - e.civilian!.entered >= 180
-    );
-  }
   prepare(): void {
     this.level.prepare();
   }

@@ -13,6 +13,8 @@ import { catalog } from '../../src/data/actions/catalog';
 import { megaAlpha } from '../../src/data/megaAlpha';
 import { encodeSave, decodeSave, validateSave } from '../../src/sim/progression/Save';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
+import { l10EncountersOf } from '../../src/levels/L10/services';
+import { l10Of } from '../../src/levels/L10/access';
 
 const outputIndex = process.argv.indexOf('--out');
 const out = outputIndex >= 0 ? process.argv[outputIndex + 1] : 'docs/reports/eg-l10-story/evidence/story-probe.json';
@@ -55,7 +57,7 @@ for (const tier of tiers) {
     w.combat!.damage.god = true;
     place(w, cureCorgiToy.x - 4, cureCorgiToy.z);
     advance(w, 10);
-    const toy = w.entities.get(w.l10Encounters!.state.toy ?? 0);
+    const toy = w.entities.get(l10EncountersOf(w)!.state.toy ?? 0);
     if (toy) {
       place(w, toy.transform.x, toy.transform.z);
       advance(w, 1);
@@ -71,7 +73,7 @@ for (const tier of tiers) {
       // Stay outside the visible route-find ring until its retained entity is inspected.
       place(w, x - 8, z);
       advance(w, 10);
-      const entity = w.entities.get(w.l10Encounters!.state.weapons![pickup.id]);
+      const entity = w.entities.get(l10EncountersOf(w)!.state.weapons![pickup.id]);
       if (!entity) {
         check(tier, `placed ${pickup.id} exists`, false);
         continue;
@@ -257,7 +259,7 @@ for (const tier of tiers) {
       Object.assign(boss.transform, { x: 4002, z: 1 });
       w.spatial.set(boss.id, 4002, 1);
       const beforeGate = boss.health.current;
-      m.l10!.update();
+      l10Of(m)!.update();
       check(
         tier,
         'powered gate damages and interrupts the finale Mega once',
@@ -268,13 +270,13 @@ for (const tier of tiers) {
     m.state.states['charge-active'] = true;
     m.state.states['charge-ready'] = true;
     m.state.counters['charge-ticks'] = 3600;
-    const before = Object.keys(w.l10Encounters!.state.spawned).length;
+    const before = Object.keys(l10EncountersOf(w)!.state.spawned).length;
     advance(w, 1200);
-    const after = Object.keys(w.l10Encounters!.state.spawned).length;
+    const after = Object.keys(l10EncountersOf(w)!.state.spawned).length;
     check(tier, 'reinforcements continue after charge-ready', after > before, {
       before,
       after,
-      assaultTicks: w.l10Encounters!.state.assaultTicks,
+      assaultTicks: l10EncountersOf(w)!.state.assaultTicks,
     });
     const gun = w.mountedGun!;
     const bossPose = { ...boss.transform };
@@ -368,7 +370,7 @@ for (const tier of tiers) {
       stopContinuity = w.events.on('dialogue.line', e => {
         if (e.type === 'dialogue.line') continuity.push(e.id);
       });
-    m.l10!.story.update();
+    l10Of(m)!.story.update();
     stopContinuity();
     check(
       tier,
@@ -386,7 +388,7 @@ for (const tier of tiers) {
     const cell = w.infected!.nav.nearestCell(4008, -22, 0.4);
     const humanId = w.infected!.spawn('infected.runner', { x: w.infected!.nav.x(cell), z: w.infected!.nav.z(cell) });
     m.state.states['cure-released'] = true;
-    m.l10!.cure.release();
+    l10Of(m)!.cure.release();
     const start = { ...w.entities.get(1)!.transform };
     w.setInput({ ...emptyInput(), move: { x: 1, z: 0 } });
     advance(w, 180);
@@ -418,7 +420,7 @@ for (const tier of tiers) {
     check(
       tier,
       'credits finish through thanks and record a skippable repeat view',
-      m.state.states['credits-finished'] && m.l10!.epilogue.canSkip,
+      m.state.states['credits-finished'] && l10Of(m)!.epilogue.canSkip,
     );
     fixture.gaps = gaps;
     fixture.lines = lines;
@@ -573,7 +575,7 @@ for (const tier of tiers) {
             tick: world.tick,
             checkpoint: world.missions!.state.checkpoint,
             hits: [...recentHits],
-            slots: Object.entries(world.l10Encounters?.state.spawned ?? {})
+            slots: Object.entries(l10EncountersOf(world)?.state.spawned ?? {})
               .filter(([key]) => key.startsWith('setpiece-quarantine-gate:'))
               .map(([key, id]) => ({
                 key,
@@ -618,16 +620,16 @@ for (const tier of tiers) {
             world.megaPursuit!.introduce({ x: 3945, z: -25 });
           }
           cohortByActor.clear();
-          for (const [group] of Object.entries(world.l10Encounters?.state.roadblockGates ?? {})) {
-            for (const [key, id] of Object.entries(world.l10Encounters?.state.spawned ?? {}))
+          for (const [group] of Object.entries(l10EncountersOf(world)?.state.roadblockGates ?? {})) {
+            for (const [key, id] of Object.entries(l10EncountersOf(world)?.state.spawned ?? {}))
               if (key.startsWith(`${group}:`) && !key.includes(':stage:') && id > 0) cohortByActor.set(id, group);
           }
           update();
           const p = world.entities.get(1)!;
-          for (const [group, gateId] of Object.entries(world.l10Encounters?.state.roadblockGates ?? {})) {
+          for (const [group, gateId] of Object.entries(l10EncountersOf(world)?.state.roadblockGates ?? {})) {
             const gate = world.entities.get(gateId);
             if (!gate?.interactable || gate.interactable.open) continue;
-            for (const [key, id] of Object.entries(world.l10Encounters?.state.spawned ?? {})) {
+            for (const [key, id] of Object.entries(l10EncountersOf(world)?.state.spawned ?? {})) {
               if (!key.startsWith(`${group}:`) || id < 0) continue;
               const actor = world.entities.get(id);
               if (!actor?.infected || actor.health.current <= 0) continue;
@@ -651,9 +653,9 @@ for (const tier of tiers) {
               gateMembers.set(key, { id, x: actor.transform.x, z: actor.transform.z });
             }
           }
-          billboardFallTick ??= world.l10Encounters?.state.billboardFallAt;
-          hospitalOpenTick ??= world.l10Encounters?.state.hospitalOpenAt;
-          for (const [key, id] of Object.entries(world.l10Encounters?.state.spawned ?? {}))
+          billboardFallTick ??= l10EncountersOf(world)?.state.billboardFallAt;
+          hospitalOpenTick ??= l10EncountersOf(world)?.state.hospitalOpenAt;
+          for (const [key, id] of Object.entries(l10EncountersOf(world)?.state.spawned ?? {}))
             if (key.startsWith('setpiece-field-hospital:stage:') && id > 0) {
               const actor = world.entities.get(id),
                 observed = hospitalFigures.get(id) ?? { held: false, visibleAtBeat: false, released: false };
@@ -694,7 +696,7 @@ for (const tier of tiers) {
               interact: world.inputFrame.interact,
             });
           }
-          const underpassGate = world.entities.get(world.l10Encounters?.state.roadblockGates?.['setpiece-dark-underpass'] ?? -1);
+          const underpassGate = world.entities.get(l10EncountersOf(world)?.state.roadblockGates?.['setpiece-dark-underpass'] ?? -1);
           const underpassBike = world.vehicles?.bicycle;
           const underpassFrame = underpassBike?.entity;
           if (
@@ -722,12 +724,12 @@ for (const tier of tiers) {
             const near = Math.abs(p.transform.x - b.x) <= 36 && Math.abs(p.transform.z - 95) <= 45;
             if (near && riding && !b.arrived) b.arrived = world.tick;
             if (near && !riding && lastBike && b.arrived && !b.dismounted) b.dismounted = world.tick;
-            const gateId = Object.values(world.l10Encounters?.state.roadblockGates ?? {}).find(
+            const gateId = Object.values(l10EncountersOf(world)?.state.roadblockGates ?? {}).find(
               id => Math.abs((world.entities.get(id)?.transform.x ?? -10000) - b.x) < 1,
             );
             const gateOpen = gateId === undefined ? undefined : world.entities.get(gateId)?.interactable?.open;
             if (gateOpen && previousGateOpen.get(b.x) === false) {
-              const group = Object.entries(world.l10Encounters?.state.roadblockGates ?? {}).find(([, id]) => id === gateId)?.[0];
+              const group = Object.entries(l10EncountersOf(world)?.state.roadblockGates ?? {}).find(([, id]) => id === gateId)?.[0];
               const lastKill = group === undefined ? undefined : lastCohortKill.get(group);
               clearanceTiming.push({
                 group,
@@ -929,14 +931,14 @@ for (const tier of tiers) {
               seconds: world.tick / 60,
               step: world.missions!.def.steps.find(step => world.missions!.state.steps[step.id].status === 'active')?.id,
               checkpoint: world.missions!.state.checkpoint,
-              roadblocks: Object.entries(world.l10Encounters?.state.roadblockGates ?? {}).map(([group, id]) => ({
+              roadblocks: Object.entries(l10EncountersOf(world)?.state.roadblockGates ?? {}).map(([group, id]) => ({
                 group,
                 id,
                 open: world.entities.get(id)?.interactable?.open,
                 position: world.entities.get(id)?.transform && { ...world.entities.get(id)!.transform },
-                dismounted: world.l10Encounters?.state.roadblockDismounted?.[group],
-                footFight: world.l10Encounters?.state.roadblockFootFight?.[group],
-                slots: Object.entries(world.l10Encounters?.state.spawned ?? {})
+                dismounted: l10EncountersOf(world)?.state.roadblockDismounted?.[group],
+                footFight: l10EncountersOf(world)?.state.roadblockFootFight?.[group],
+                slots: Object.entries(l10EncountersOf(world)?.state.spawned ?? {})
                   .filter(([key]) => key.startsWith(`${group}:`))
                   .map(([key, id]) => ({
                     key,
@@ -949,7 +951,7 @@ for (const tier of tiers) {
                     held: world.npcs?.civilians.holds(id),
                   })),
               })),
-              hospital: Object.entries(world.l10Encounters?.state.spawned ?? {})
+              hospital: Object.entries(l10EncountersOf(world)?.state.spawned ?? {})
                 .filter(([key]) => key.startsWith('setpiece-field-hospital:'))
                 .map(([key, id]) => {
                   const e = world.entities.get(id);

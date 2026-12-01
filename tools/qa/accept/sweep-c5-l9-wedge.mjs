@@ -42,13 +42,13 @@ try {
         await a.loadLevel('L9', { seed: 1, progression: 'L9-default' }); a.pause();
         a.settings.set({ quality: tier, vfx: true, timeOfDay: 'night', cameraShake: false, cheapDof: false });
         a.missions.begin(); g.driver = null; g.ui.show(null); g.input.release(); g.world.clearInput();
-        const car = g.world.vehicles.cars.get(g.world.missions.l9.state.carId);
+        const car = g.world.vehicles.cars.get(g.world.missions.controller.level.state.carId);
         const before = car.entity.health.current;
         window.__zeroProof = { start: a.tick(), inputs: [], events: [] };
         g.input.tap = frame => window.__zeroProof.inputs.push({ tick: a.tick(), drive: { ...frame.drive }, brake: frame.brake });
         g.world.events.on('vehicle.durability-hit', e => {
           const target = g.world.entities.get(e.targetId);
-          const group = Object.entries(g.world.missions.l9.state.encounters.ids).find(([, ids]) => ids.includes(e.targetId))?.[0];
+          const group = Object.entries(g.world.missions.controller.level.state.encounters.ids).find(([, ids]) => ids.includes(e.targetId))?.[0];
           window.__zeroProof.events.push({ ...e, target: target ? { archetype: target.archetype, hp: target.health.current,
             position: { ...target.transform }, state: target.infected?.state, group } : null });
         });
@@ -59,7 +59,7 @@ try {
       await page.locator('canvas').first().focus();
       let held=[];
       const keys=async(next,tick)=>{for(const k of held.filter(k=>!next.includes(k)))await page.keyboard.up(k);for(const k of next.filter(k=>!held.includes(k)))await page.keyboard.down(k);held=next;commands.push({tick,keys:[...next]});};
-      const snap=()=>page.evaluate(()=>{const g=window.__SCENE__.game,w=g.world,c=w.vehicles.cars.get(w.missions.l9.state.carId);return{tick:w.tick,phase:w.missions.l9.state.phase,position:{...c.entity.transform},speed:c.physics.speed,hp:c.entity.health.current,hud:document.querySelector('[data-testid="vehicle-durability"]')?.textContent,events:[...window.__zeroProof.events]};});
+      const snap=()=>page.evaluate(()=>{const g=window.__SCENE__.game,w=g.world,c=w.vehicles.cars.get(w.missions.controller.level.state.carId);return{tick:w.tick,phase:w.missions.controller.level.state.phase,position:{...c.entity.transform},speed:c.physics.speed,hp:c.entity.health.current,hud:document.querySelector('[data-testid="vehicle-durability"]')?.textContent,events:[...window.__zeroProof.events]};});
       const photo=async label=>{for(const zoom of [.5,1.5]){await page.evaluate(async z=>{window.__SS__.camera.zoom(z);await window.__SS__.screenshotReady();},zoom);const file=resolve(out,`${tier}-${label}-z${zoom}.jpg`);await page.screenshot({path:file,type:'jpeg',quality:90});captures.push({file,sha256:createHash('sha256').update(readFileSync(file)).digest('hex'),label,zoom,state:await snap()});}};
       const targets=[{id:'prop.tent:2455',x:-516,z:-75},{id:'veh.school-bus:2427',x:-429.42,z:-120.69},{id:'kit.army-checkpoint:2454',x:-330,z:31}],challenges=[];
       for(const target of targets){
@@ -82,7 +82,7 @@ try {
        await keys([],(await snap()).tick);await photo(`${target.id}-${escaped?'escaped':'still-wedged'}`);challenges.push({target,begin,minDistance,contact,attempts,escaped,escape});if(!escaped)break;
       }
       await keys([],(await snap()).tick);
-      const result = await page.evaluate(() => ({ ...window.__zeroProof, preCrashDurability: window.__SCENE__.game.world.missions.l9.state.preCrashDurability, phase: window.__SCENE__.game.world.missions.l9.state.phase }));
+      const result = await page.evaluate(() => ({ ...window.__zeroProof, preCrashDurability: window.__SCENE__.game.world.missions.controller.level.state.preCrashDurability, phase: window.__SCENE__.game.world.missions.controller.level.state.phase }));
       rows.push({ tier, mode, targets,challenges, setup, captures, samples, commands, result, errors });
       console.log(tier,mode,{samples:samples.length,captures:captures.length,challenges:challenges.map(c=>({target:c.target.id,escaped:c.escaped,contact:!!c.contact,minDistance:c.minDistance})),errors});
     } finally { clearTimeout(leaseTimer); await context.close(); }

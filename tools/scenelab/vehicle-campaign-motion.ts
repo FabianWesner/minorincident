@@ -8,6 +8,8 @@ import type { Game } from '../../src/Game';
 import type { CrowdFootwork } from '../../src/render/characters/CrowdLocomotion';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { SolidBox } from '../../src/sim/world/SolidGeometry';
+import { l7DepartureOf } from '../../src/levels/L7/services';
+import { l9Of } from '../../src/levels/L9/access';
 const tier = process.env.REVIEW_TIER === 'low' ? 'low' : 'high';
 const fixtures = { 'l4-parked': 'L4', 'l4-tank': 'L4', 'l7-bus': 'L7' };
 const fixture = process.env.REVIEW_FIXTURE as keyof typeof fixtures | undefined;
@@ -72,7 +74,7 @@ try {
           }
         }
         const state = mission.state.l4;
-        const id = fixture === 'l7-bus' ? w.l7Departure?.state.busId : fixture === 'l4-tank' ? state?.tankId : state?.convoyIds[0];
+        const id = fixture === 'l7-bus' ? l7DepartureOf(w)?.state.busId : fixture === 'l4-tank' ? state?.tankId : state?.convoyIds[0];
         const hull = id === undefined ? undefined : registry.hulls.get(id);
         if (!hull) throw new Error(`Missing prepared hull for ${fixture}`);
         const p = hull.entity.transform,
@@ -326,10 +328,10 @@ try {
             tick: w.tick,
             scenario: w.scenario,
             phase: w.missions?.state.phase,
-            l9Phase: w.missions?.l9?.state.phase,
-            stallAt: w.missions?.l9?.driving.state.stallAt,
-            restarted: w.missions?.l9?.driving.state.restarted,
-            hatch: w.missions?.l9?.driving.hatch,
+            l9Phase: l9Of(w.missions)?.state.phase,
+            stallAt: l9Of(w.missions)?.driving.state.stallAt,
+            restarted: l9Of(w.missions)?.driving.state.restarted,
+            hatch: l9Of(w.missions)?.driving.hatch,
             bot: api.bot.status(),
             figures: game.view.crowdFigures().length,
             drawn: game.view.crowdFigures().filter(f => f.drawn).length,
@@ -349,7 +351,7 @@ try {
           const hull = hulls.find(h => gap(h.boxes, e.transform.x, floor + 0.7, e.transform.z) <= 6);
           if (!hull) continue;
           if (hulls.some(h => gap(h.boxes, e.transform.x, floor + 0.7, e.transform.z) <= 3)) hullActors.add(e.id);
-          const driving = w.missions?.l9?.driving;
+          const driving = l9Of(w.missions)?.driving;
           const context = driving
             ? driving.hatch
               ? 'hatch'

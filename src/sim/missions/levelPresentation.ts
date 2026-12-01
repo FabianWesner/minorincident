@@ -382,6 +382,10 @@ export interface LevelPresentation {
   threatPinsInArena?(world: SimWorld): boolean;
   /** Gate ids the minimap and prompts treat as roadblocks. */
   roadblockGates?(world: SimWorld): readonly number[];
+  /** Status line of an interactive gate the group currently targets (its prompt's purpose line). */
+  gateStatus?(world: SimWorld, id: number): string | null | undefined;
+  /** The model a level-owned pickup or prop is drawn with instead of its archetype's (convoy crates). */
+  propAsset?(world: SimWorld, id: number): string | undefined;
   /** A roadside checkpoint toast names the checkpoint. */
   checkpointToast?(world: SimWorld, id: string): string | undefined;
 

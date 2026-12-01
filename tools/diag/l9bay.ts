@@ -3,6 +3,7 @@
 import { loadLevel } from '../sim-runner/levels';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { preset } from '../../src/sim/progression/Campaign';
+import { l9Of } from '../../src/levels/L9/access';
 
 const arg = (n: string, d: string) => {
   const i = process.argv.indexOf(n);
@@ -13,7 +14,7 @@ const from = Number(arg('--from', '150')),
   to = Number(arg('--to', '190'));
 const world = await loadLevel('L9', Number(arg('--seed', '1')), preset('L9-default'), 0, { quality: 'low' });
 try {
-  const l9 = world.missions!.l9!,
+  const l9 = l9Of(world.missions!)!,
     bot = new LevelNineBot(world, route, true),
     car = world.vehicles!.cars.get(l9.state.carId)!;
   for (let t = 0; t < to * 60; t++) {

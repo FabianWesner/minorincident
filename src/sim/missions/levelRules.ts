@@ -1,14 +1,10 @@
 /**
- * Per-level values and hooks that shared systems read. A level package supplies only the values that differ from
- * `defaultLevelRules` (the behaviour of a world without a level) and only the hooks it needs. Read through `worldRules` /
- * `worldHooks` (keyed by the loaded scenario, recomputed per call so fixtures that override `world.scenario` still work)
- * or `missionRules` / `missionHooks` (keyed by the loaded mission); each call site keeps the binding it had before the
- * values were extracted from it.
+ * Per-level values that shared systems read. A level package supplies only the values that differ from
+ * `defaultLevelRules` (the behaviour of a world without a level). Shared code reads them through the world's one level
+ * binding, `world.rules` (SimWorld.level), or `rulesOf(districts.level)` while the world assembles.
  */
-import type { SimWorld } from '../world/SimWorld';
-import type { LevelSimHooks } from './level';
+import type { LevelPackage, LevelSimHooks } from './level';
 import type { CoverWall } from '../combat/HitQuery';
-import { levelPackage } from './levelRegistry';
 
 /** How followers' tracking response is chosen while they follow the courier. */
 export type FollowerTracking =
@@ -475,42 +471,14 @@ export function levelRules(overrides: RulesOverrides): LevelRules {
   return rules as unknown as LevelRules;
 }
 
-/** Rules of the loaded scenario (`world.scenario`). */
-export function worldRules(world: SimWorld): LevelRules {
-  return levelPackage(world.scenario)?.rules ?? defaultLevelRules;
-}
-
-/** Rules of the loaded mission (`world.missions.def.id`). */
-export function missionRules(world: SimWorld): LevelRules {
-  return levelPackage(world.missions?.def.id)?.rules ?? defaultLevelRules;
-}
-
 const noHooks: LevelSimHooks = {};
 
-/** Rules of a level composition while the world assembles (keyed by `composition.id`). */
-export function compositionRules(id: string | null | undefined): LevelRules {
-  return levelPackage(id)?.rules ?? defaultLevelRules;
+/** A level's rules, or the defaults without a level. */
+export function rulesOf(level: LevelPackage | null | undefined): LevelRules {
+  return level?.rules ?? defaultLevelRules;
 }
 
-/** Hooks of a level composition while the world assembles (keyed by `composition.id`). */
-export function compositionHooks(id: string | null | undefined): LevelSimHooks {
-  return levelPackage(id)?.hooks ?? noHooks;
-}
-
-/** Hooks of the loaded scenario (`world.scenario`). */
-export function worldHooks(world: SimWorld): LevelSimHooks {
-  return levelPackage(world.scenario)?.hooks ?? noHooks;
-}
-
-/** The mission's hooks, then the scenario's when they belong to another level (a fixture that loads level services
- *  without that level's mission); a hook is never called twice. */
-export function levelHooks(world: SimWorld): readonly LevelSimHooks[] {
-  const mission = missionHooks(world),
-    scenario = worldHooks(world);
-  return mission === scenario ? [mission] : [mission, scenario];
-}
-
-/** Hooks of the loaded mission (`world.missions.def.id`). */
-export function missionHooks(world: SimWorld): LevelSimHooks {
-  return levelPackage(world.missions?.def.id)?.hooks ?? noHooks;
+/** A level's decisions, or none without a level. */
+export function hooksOf(level: LevelPackage | null | undefined): LevelSimHooks {
+  return level?.hooks ?? noHooks;
 }

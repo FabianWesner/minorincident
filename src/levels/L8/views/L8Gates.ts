@@ -11,6 +11,7 @@ import {
 } from '../data/bosses';
 import type { SimWorld } from '../../../sim/world/SimWorld';
 import type { Materials } from '../../../render/Materials';
+import { l8Of } from '../access';
 
 /** Keeper fences draw the same boxes that own physical route admission (the cell doors follow `l8GateClosed`, the same rule as the sim barriers). */
 export class L8Gates extends Group {
@@ -79,15 +80,15 @@ export class L8Gates extends Group {
     this.update();
   }
   update(): void {
-    const arenas = this.world.missions?.l8?.state.arenas;
+    const arenas = l8Of(this.world.missions)?.state.arenas;
     const closed = !arenas || l8Route.some(stage => stage.id !== 'elephant' && arenas.find(a => a.id === stage.id)?.phase !== 3);
     const finalApproachOpen = !!arenas && arenas.filter(a => a.id !== 'elephant').every(a => a.phase === 3);
-    const eastBreakAt = this.world.missions?.l8?.state.perimeterGateBreaks?.[3];
+    const eastBreakAt = l8Of(this.world.missions)?.state.perimeterGateBreaks?.[3];
     const eastBreachOpen = eastBreakAt != null && this.world.tick >= eastBreakAt;
-    const ctx = { arenas: arenas ?? [], sealed: !!this.world.missions?.l8?.state.sealedAt };
+    const ctx = { arenas: arenas ?? [], sealed: !!l8Of(this.world.missions)?.state.sealedAt };
     this.rods.forEach((rod, i) => {
       const outerIndex = rod.key?.startsWith('perimeter.') ? Number(rod.key.slice('perimeter.'.length)) : -1;
-      const breakAt = outerIndex >= 0 ? this.world.missions?.l8?.state.perimeterGateBreaks?.[outerIndex] : undefined;
+      const breakAt = outerIndex >= 0 ? l8Of(this.world.missions)?.state.perimeterGateBreaks?.[outerIndex] : undefined;
       const elapsed = breakAt == null ? -1 : this.world.tick - breakAt;
       const collapsing = elapsed >= 0 && elapsed < 24;
       const hidden =

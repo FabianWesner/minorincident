@@ -3,13 +3,14 @@ import { inRect, l8Route, l8GateClosed, l8ConnectorGates } from '../../src/level
 import { loadLevel } from '../qa/invariants/world';
 import { markerAnchor } from '../../src/sim/missions/markerAnchor';
 import { objectiveText } from '../../src/sim/missions/objectiveText';
+import { l8Of } from '../../src/levels/L8/access';
 
 /** The courier enters each cage alone; the corgi and survivor group wait outside until it clears. */
 export async function checkL8Route(): Promise<void> {
   const w = await loadLevel('L8', 1);
   try {
     const mission = w.missions!,
-      zoo = mission.l8!;
+      zoo = l8Of(mission)!;
     zoo.state.nextWave = Number.MAX_SAFE_INTEGER;
     w.combat!.damage.god = true;
     zoo.advance();

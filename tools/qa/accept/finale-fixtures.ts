@@ -7,6 +7,7 @@ import { CureFront, cureReached } from '../../../src/levels/L10/CureFront';
 import type { Mission } from '../../../src/sim/missions/Mission';
 import { SimWorld } from '../../../src/sim/world/SimWorld';
 import { finale } from '../../../src/levels/L10/data/finale';
+import { l10Of } from '../../../src/levels/L10/access';
 
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
 /** Explicit state fixtures call the production finale predicate; these are not play-throughs. */
@@ -24,7 +25,7 @@ export async function finaleFixtures(tier: Tier, add: Add): Promise<void> {
       world.megaPursuit!.introduce({ x: 0, z: 0 });
       world.megaPursuit!.state.mode = missing === 'boss' ? 'coarse' : 'dead';
       Object.assign(player.transform, { x: console.x + (missing === 'console' ? console.radius + 1 : 0), z: console.z });
-      mission.l10!.update();
+      l10Of(mission)!.update();
       cells.push({ missing, released: !!s.states['cure-released'], expected: missing === 'none', consoleRadius: console.radius });
     } finally { world.dispose(); }
   }
@@ -37,11 +38,11 @@ export async function finaleFixtures(tier: Tier, add: Add): Promise<void> {
     Object.defineProperty(world, 'inputFrame', { get: () => input });
     s.phase = 'playing'; s.states['cure-installed'] = true; s.states['charge-active'] = false; s.states['console-held'] = false; s.counters['charge-ticks'] = 0;
     for (const step of Object.values(s.steps)) step.status = 'completed'; s.steps.hold.status = 'active';
-    Object.assign(player.transform, { x: console.x, z: console.z }); mission.l10!.update(); input.interact = false;
-    mission.l10!.update(); const inside = s.counters['charge-ticks'];
-    player.transform.x = console.x + finale.holdRadius + .01; mission.l10!.update(); const outside = s.counters['charge-ticks'], instruction = cureFinaleText(mission);
-    player.transform.x = console.x; player.health.current = 0; mission.l10!.update(); const dead = s.counters['charge-ticks'];
-    player.health.current = player.health.max; mission.l10!.update(); const resumed = s.counters['charge-ticks'];
+    Object.assign(player.transform, { x: console.x, z: console.z }); l10Of(mission)!.update(); input.interact = false;
+    l10Of(mission)!.update(); const inside = s.counters['charge-ticks'];
+    player.transform.x = console.x + finale.holdRadius + .01; l10Of(mission)!.update(); const outside = s.counters['charge-ticks'], instruction = cureFinaleText(mission);
+    player.transform.x = console.x; player.health.current = 0; l10Of(mission)!.update(); const dead = s.counters['charge-ticks'];
+    player.health.current = player.health.max; l10Of(mission)!.update(); const resumed = s.counters['charge-ticks'];
     add('L10-10', 'charge inside/outside/dead/resume boundary and pause instruction', { inside, outside, dead, resumed, instruction }, '1/1/1/2 ticks; outside instruction says Charge paused', inside === 1 && outside === 1 && dead === 1 && resumed === 2 && !!instruction?.includes('Charge paused'));
   } finally { world.dispose(); }
 

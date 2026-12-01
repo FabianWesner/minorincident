@@ -3,6 +3,7 @@ import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l8BossArenas, l8Route } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
 import type { SimWorld } from '../../sim/world/SimWorld';
+import { l8Of } from './access';
 
 /** Beat 1: the courier has arrived at the plaza and the calm runs until the (hidden) tunnel breach; "0 m" told the
  * player nothing. Only once Nadia's tour has ended: her route crosses the plaza ring on the way to the lion. */
@@ -11,7 +12,7 @@ function sanctuaryResting(mission: Mission): boolean {
     !mission.def.l8 ||
     mission.state.steps.sanctuary?.status !== 'active' ||
     mission.state.states.breached ||
-    !mission.l8?.state.guideDone
+    !l8Of(mission)?.state.guideDone
   )
     return false;
   const plaza = mission.def.anchors['central-plaza'],
@@ -36,7 +37,7 @@ const keeperLines = [
 function zooSoldier(world: SimWorld, line: string, until: number): number {
   const previous = soldierSpeakers.get(world);
   if (previous?.line === line && previous.until === until && world.tick >= previous.at) return previous.id;
-  const zoo = world.missions?.l8?.state,
+  const zoo = l8Of(world.missions)?.state,
     player = world.entities.get(1)?.transform;
   const guards =
     zoo && player
@@ -63,7 +64,7 @@ export const levelEightPresentation: LevelPresentation = {
     cooperativeLoad: true,
     soloPreRender: true,
   },
-  cameraPose: world => world.missions?.l8?.cameraPose() ?? null,
+  cameraPose: world => l8Of(world.missions)?.cameraPose() ?? null,
   canopyThinning: (world, at) => {
     if (world.scenario !== 'L8') return undefined;
     const arena = l8BossArenas.find(a => Math.hypot(at.x - a.centre.x, at.z - a.centre.z) < a.radius + 2);
@@ -71,7 +72,7 @@ export const levelEightPresentation: LevelPresentation = {
   },
   // The breached east perimeter gate (L8 only) and the escape gate once the chase starts.
   zooExit: world => {
-    const departure = world.missions?.l8?.state;
+    const departure = l8Of(world.missions)?.state;
     const escapeOpen = departure?.departureFrom ? Math.min(1, (world.tick - departure.chaseAt) / 90) : 0;
     if (world.scenario === 'L8') {
       const gateBreakAt = departure?.perimeterGateBreaks?.[3];
@@ -85,7 +86,7 @@ export const levelEightPresentation: LevelPresentation = {
     if (!mission.def.l8) return undefined;
     const w = mission.world,
       s = mission.state;
-    const zoo = mission.l8!,
+    const zoo = l8Of(mission)!,
       seated = w.vehicles!.active === zoo.state.carId;
     // One stable message for the whole hold (it used to flip with the nearest-infected distance every 5-7 s).
     if (zoo.protecting()) return 'Protect the group!';
@@ -115,16 +116,16 @@ export const levelEightPresentation: LevelPresentation = {
   // The APC during the escape (once the vehicle yard is open, or while departing), so its armour shows before boarding.
   escapeVehicle: world => {
     const mission = world.missions;
-    const yardOpen = (mission?.l8?.state.arenas ?? []).every(a => a.id === 'elephant' || a.phase === 3);
+    const yardOpen = (l8Of(mission)?.state.arenas ?? []).every(a => a.id === 'elephant' || a.phase === 3);
     const escape =
       !!mission?.def.l8 &&
       ((mission.state.steps.escape?.status === 'active' && yardOpen) || mission.state.steps.depart?.status === 'active');
-    const carId = escape ? mission!.l8?.state.carId : undefined;
+    const carId = escape ? l8Of(mission!)?.state.carId : undefined;
     return carId ? world.entities.get(carId) : undefined;
   },
   arenaZone: world => {
     const mission = world.missions;
-    const active = mission?.def.l8 ? mission.l8?.state.arenas.find(a => a.phase > 0 && a.phase < 3) : undefined;
+    const active = mission?.def.l8 ? l8Of(mission)?.state.arenas.find(a => a.phase > 0 && a.phase < 3) : undefined;
     const arena = active && l8BossArenas.find(a => a.id === active.id);
     return arena ? l8Route.find(stage => stage.id === arena.id)!.zone : undefined;
   },
@@ -133,7 +134,7 @@ export const levelEightPresentation: LevelPresentation = {
   // so a nearest-person "Find" cue would send the player away from the APC while they queue there.
   survivorPanel: world => {
     const mission = world.missions;
-    return mission?.def.l8 && (mission.state.steps.depart?.status === 'active' || mission.l8!.boarding())
+    return mission?.def.l8 && (mission.state.steps.depart?.status === 'active' || l8Of(mission)!.boarding())
       ? { kind: 'none', clear: true }
       : undefined;
   },
@@ -141,7 +142,7 @@ export const levelEightPresentation: LevelPresentation = {
     const mission = world.missions,
       subtitle = mission?.state.subtitle;
     if (world.scenario !== 'L8' || !subtitle) return false;
-    const zoo = mission?.l8?.state;
+    const zoo = l8Of(mission)?.state;
     if (subtitle.id === 'L8.gate-soldier' || (subtitle.id.startsWith('L8.route-') && subtitle.id.endsWith('.soldier')))
       return zooSoldier(world, subtitle.id, subtitle.until) === id;
     if (keeperLines.includes(subtitle.id)) return zoo?.keeperId === id;
@@ -157,10 +158,10 @@ export const levelEightPresentation: LevelPresentation = {
     if (state.phase === 'briefing') return zooSoldier(world, 'L8.gate-soldier', 0) === id;
     return state.subtitle?.id === 'L8.gate-soldier' && zooSoldier(world, state.subtitle.id, state.subtitle.until) === id;
   },
-  missionVehicleId: world => world.missions?.l8?.state.carId,
+  missionVehicleId: world => l8Of(world.missions)?.state.carId,
   // The armored vehicle opens to the driver only once the passengers may board it.
   driverDoorOpen: (world, carId) => {
-    const zoo = world.missions?.l8;
+    const zoo = l8Of(world.missions);
     return zoo?.state.carId !== carId || !!zoo?.canBoardDriver();
   },
 };

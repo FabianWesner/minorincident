@@ -1,6 +1,7 @@
 /** Level 4 presentation: the courier seated in the convoy, the cellar grade and the Fairhaven view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l4 } from './data';
+import { l4Of } from './access';
 
 const clock = (ticks: number) => {
   const seconds = Math.max(0, Math.ceil(ticks / 60));
@@ -73,5 +74,5 @@ export const levelFourPresentation: LevelPresentation = {
   // The tank and the helicopter enter during the war.
   futureVehicleAssets: world => (world.scenario === 'L4' ? [l4.tank.asset, l4.heli.asset] : []),
   // The quartermaster issues the machine gun on the alarm tick (no pickup entity).
-  issuedWeapons: world => (world.missions?.l4 ? [l4.machineGun.id] : []),
+  issuedWeapons: world => (l4Of(world.missions) ? [l4.machineGun.id] : []),
 };

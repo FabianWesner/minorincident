@@ -2,6 +2,9 @@ import type { Game } from '../../src/Game';
 import type { CampaignSave } from '../../src/sim/progression/Campaign';
 import type { BufferGeometry, Object3D } from 'three/webgpu';
 import type { InstancedGroup } from '../../src/render/InstancedGroup';
+import { l8Of } from '../../src/levels/L8/access';
+import { l9Of } from '../../src/levels/L9/access';
+import { l7DepartureOf } from '../../src/levels/L7/services';
 
 export type Finding = 'depot-clerk' | 'lab-handover' | 'hats-glasses' | 'sitters-benches' | 'l3-gaps' | 'l4-tank';
 export interface TourStop {
@@ -343,10 +346,10 @@ export async function prepareStop({
     a.input.clear();
   }
   if (stop.setup?.startsWith('l8-')) {
-    await seek(() => g.world.missions!.l8!.state.breachedAt > 0, 6000);
+    await seek(() => l8Of(g.world.missions!)!.state.breachedAt > 0, 6000);
     if (stop.setup !== 'l8-breach') {
       a.bot.start('complete');
-      await seek(() => g.world.missions!.l8!.state.escapeCheckpoint, 60000);
+      await seek(() => l8Of(g.world.missions!)!.state.escapeCheckpoint, 60000);
       a.bot.stop();
       a.input.clear();
     }
@@ -373,11 +376,11 @@ export async function prepareStop({
     g.input.feed = {
       scheme: 'keyboard',
       next: () => {
-        if (g.world.missions!.l9!.state.phase !== 'driving') {
+        if (l9Of(g.world.missions!)!.state.phase !== 'driving') {
           frame.drive = { throttle: 0, steer: 0 };
           return frame;
         }
-        const p = a.getEntity(g.world.missions!.l9!.state.carId)!.transform;
+        const p = a.getEntity(l9Of(g.world.missions!)!.state.carId)!.transform;
         while (index < driveRoute.length - 1 && Math.hypot(driveRoute[index][0] - p.x, driveRoute[index][1] - p.z) < switchRadius(index))
           index++;
         const want = -Math.atan2(driveRoute[index][1] - p.z, driveRoute[index][0] - p.x),
@@ -387,8 +390,8 @@ export async function prepareStop({
       },
     };
     try {
-      while (g.world.missions!.l9!.state.phase === 'driving') {
-        const p = a.getEntity(g.world.missions!.l9!.state.carId)!.transform;
+      while (l9Of(g.world.missions!)!.state.phase === 'driving') {
+        const p = a.getEntity(l9Of(g.world.missions!)!.state.carId)!.transform;
         if (a.tick() - started > 90000)
           throw new Error(`L9 driving tour did not reach the outskirts: ${JSON.stringify({ car: p, waypoint: index })}`);
         await a.step(60);
@@ -397,8 +400,8 @@ export async function prepareStop({
       g.input.feed = null;
       a.input.clear();
     }
-    if (stop.setup === 'l9-fall') await seek(() => g.world.missions!.l9!.state.phase === 'fall', 2000);
-    if (stop.setup === 'l9-crawl') await seek(() => g.world.missions!.l9!.state.phase === 'dazed', 2000);
+    if (stop.setup === 'l9-fall') await seek(() => l9Of(g.world.missions!)!.state.phase === 'fall', 2000);
+    if (stop.setup === 'l9-crawl') await seek(() => l9Of(g.world.missions!)!.state.phase === 'dazed', 2000);
   }
   if (stop.level === 'L10' && stop.checkpoint) {
     // Graph-prefix loading reconstructs inventory/objectives, but does not move the courier to a later region.
@@ -496,16 +499,18 @@ export async function prepareStop({
           exitAt: state.l6.exitAt,
         }
       : null,
-    l7: g.world.l7Departure ? { phase: g.world.l7Departure.state.phase, boarded: g.world.l7Departure.state.boarded.length } : null,
-    l8: g.world.missions?.l8
+    l7: l7DepartureOf(g.world)
+      ? { phase: l7DepartureOf(g.world)!.state.phase, boarded: l7DepartureOf(g.world)!.state.boarded.length }
+      : null,
+    l8: l8Of(g.world.missions)
       ? {
-          breachedAt: g.world.missions.l8.state.breachedAt,
-          escapeCheckpoint: g.world.missions.l8.state.escapeCheckpoint,
+          breachedAt: l8Of(g.world.missions)!.state.breachedAt,
+          escapeCheckpoint: l8Of(g.world.missions)!.state.escapeCheckpoint,
           boarded: g.world.vehicles!.active !== null,
         }
       : null,
-    l9: g.world.missions?.l9
-      ? { phase: g.world.missions.l9.state.phase, car: a.getEntity(g.world.missions.l9.state.carId)?.transform }
+    l9: l9Of(g.world.missions)
+      ? { phase: l9Of(g.world.missions)!.state.phase, car: a.getEntity(l9Of(g.world.missions)!.state.carId)?.transform }
       : null,
     l10:
       stop.level === 'L10'

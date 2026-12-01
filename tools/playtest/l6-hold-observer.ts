@@ -1,5 +1,6 @@
 import type { Game } from '../../src/Game';
 import type { HealthBars } from '../../src/render/HealthBars';
+import { l6Of } from '../../src/levels/L6/access';
 
 /** Read-only telemetry installed before menu entry; inputs remain owned by the real-input driver. */
 export function installL6HoldObserver(): void {
@@ -69,7 +70,7 @@ export function installL6HoldObserver(): void {
     if (w?.scenario === 'L6' && m && s && bound !== w) {
       bound = w;
       loadedAt = now;
-      const c = m.l6 as unknown as { spawn(n: number, doors: number[], wave: number): number };
+      const c = l6Of(m) as unknown as { spawn(n: number, doors: number[], wave: number): number };
       const spawn = c.spawn.bind(c);
       c.spawn = (n, doors, wave) => {
         const state = w.missions!.state.l6!,

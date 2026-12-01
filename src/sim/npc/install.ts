@@ -1,4 +1,3 @@
-import { compositionHooks, compositionRules } from '../missions/levelRules';
 import { SimPhase } from '../../core/EventBus';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Combat } from '../combat/Combat';
@@ -9,13 +8,14 @@ import { Npcs } from './Npcs';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import { inside } from '../../levels/districts/validate';
 import { isOutbreakDistrict } from '../../levels/districts/types';
+import { hooksOf, rulesOf } from '../missions/levelRules';
 /** Minimal campaign integration: assemble navigation from the loaded, decayed district colliders. */
 export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySnapshot): void {
   const districts = world.districts!;
   // L1 v2 (D-GROVE): systems + corgi only; `installL1Outbreak` adds the pedestrians (lane D).
   // L2 also plays on D-GROVE: keep the level for the per-level density/cap tables (E08-AC11 fixture: L2 = 40).
   // L3 (D-CORRIDOR) runs the same outbreak rules: systems + corgi, its controller adds the people.
-  const rules = compositionRules(districts.composition.id).world;
+  const rules = rulesOf(districts.level).world;
   if (districts.districts.some(d => isOutbreakDistrict(d.id))) {
     installNpcSystems(world);
     if (rules.npcTableLevel !== null) world.npcs!.civilians.level = rules.npcTableLevel;
@@ -82,7 +82,7 @@ export function installNpcSystems(world: SimWorld): void {
   if (world.chunks) definition.ground = world.chunks.bounds();
   // Steering samples this boundary every 20 cm. Authored rectangular districts
   // need only range checks, preserving inside()'s inclusive minimum/exclusive maximum.
-  const contains = compositionHooks(districts.composition.id).districtContains;
+  const contains = hooksOf(districts.level).layout?.contains;
   const masks = districts.districts.map(d => {
     const p = d.layout.bounds;
     if (contains) return (x: number, z: number) => contains(x - d.origin[0], z - d.origin[1]);

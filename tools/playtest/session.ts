@@ -41,6 +41,9 @@ import { l9Course, l9Groups } from '../../src/levels/L9/data';
 import { l5Fires, l5Survivors } from '../../src/levels/L5/data';
 import { installAcceptanceLedger } from './acceptance-ledger';
 import { observeAttackStarts } from '../qa/threat/attackStarts';
+import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
+import { l9Of } from '../../src/levels/L9/access';
+import { l5Of } from '../../src/levels/L5/access';
 
 /**
  * One browser session of the playtest driver (run under tools/e2e-lock.sh by play.ts).
@@ -213,7 +216,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             });
           w.events.on('sim.tick', () => {
             if (w.missions !== m || w.tick % 60) return;
-            const roster = w.l7Encounters?.state.roster;
+            const roster = l7EncountersOf(w)?.state.roster;
             row.samples.push({
               tick: w.tick,
               phase: m.state.phase,
@@ -222,7 +225,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               player: actor(1),
               stats: { ...m.state.stats },
               roster: roster?.map(r => ({ status: r.status, actor: actor(r.id) })),
-              boarded: w.l7Departure?.state.boarded,
+              boarded: l7DepartureOf(w)?.state.boarded,
               gun: w.mountedGun && { mounted: w.mountedGun.mounted, heat: w.mountedGun.heat },
               charge: m.state.counters['charge-ticks'],
             });
@@ -488,7 +491,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                     clip: figures.get(e.id)?.clip,
                     drawn: figures.get(e.id)?.drawn,
                   }));
-                const followers = (g.world.l7Encounters?.state.roster ?? [])
+                const followers = (l7EncountersOf(g.world)?.state.roster ?? [])
                   .filter(r => r.status === 'following')
                   .map(r => {
                     const e = g.world.entities.get(r.id)!,
@@ -700,12 +703,12 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           if (scope.__apcTiltWorld === w || w.scenario !== 'L9') return;
           scope.__apcTiltWorld = w;
           if (disableTilt) {
-            const car = w.missions?.l9 && w.vehicles?.cars.get(w.missions.l9.state.carId);
+            const car = l9Of(w.missions) && w.vehicles?.cars.get(l9Of(w.missions)!.state.carId);
             if (car) car.physics.stabilizeTilt = () => {};
           }
           const audit = (scope.__apcTilt ??= { samples: 0, maxRoll: 0, maxPitch: 0, firstOver20: null, wheelTravel: 0 });
           w.events.on('sim.tick', () => {
-            const l9 = w.missions?.l9,
+            const l9 = l9Of(w.missions),
               car = l9 && w.vehicles?.cars.get(l9.state.carId);
             if (!car || l9!.state.phase !== 'driving') return;
             const q = car.physics.body.rotation();
@@ -811,7 +814,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       if (eyes.level === 'L7' && process.env.PLAYTEST_L7_DEPARTURE_CAPTURES === '1') {
         const shot = await page.evaluate(() => {
           const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
-            d = w.l7Departure?.state;
+            d = l7DepartureOf(w)?.state;
           return d
             ? {
                 phase: d.phase,
@@ -1490,7 +1493,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               checkpoint = next;
               log.push({ type: 'checkpoint', tick: w.tick, checkpoint });
             }
-            const l9 = w.missions?.l9;
+            const l9 = l9Of(w.missions);
             if (
               !killed &&
               l9 &&
@@ -3533,7 +3536,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             l7Roster: await page
               .evaluate(() => {
                 const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
-                  s = w.l7Encounters?.state,
+                  s = l7EncountersOf(w)?.state,
                   p = w.entities.get(1)!.transform;
                 const live = s?.roster.filter(r => r.status === 'following') ?? [];
                 return {
@@ -3546,8 +3549,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                     const f = w.entities.get(r.id);
                     return f && Math.hypot(f.transform.x - p.x, f.transform.z - p.z) <= 18;
                   }).length,
-                  boarded: w.l7Departure?.state.boarded.length ?? 0,
-                  departure: w.l7Departure?.state.phase,
+                  boarded: l7DepartureOf(w)?.state.boarded.length ?? 0,
+                  departure: l7DepartureOf(w)?.state.phase,
                   blockedBy: w.solids.blockingBody(1)?.id,
                   move: { ...w.inputFrame.move },
                   survivor: { variant: w.entities.get(1)!.survivor!.variant, gearTier: w.entities.get(1)!.survivor!.gearTier },
@@ -3575,7 +3578,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             l9EvacuationObserver: await page
               .evaluate(defendTicks => {
                 const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
-                  l9 = w.missions?.l9,
+                  l9 = l9Of(w.missions),
                   s = l9?.driving.state;
                 if (!l9 || !s) return null;
                 const auditWindow = window as unknown as {
@@ -3732,7 +3735,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                         key: r.key,
                         status: r.status,
                         transform: e && { ...e.transform },
-                        inside: !!e && mission.l5!.insideStation(e.transform) && e.transform.z < door.z - 1,
+                        inside: !!e && l5Of(mission)!.insideStation(e.transform) && e.transform.z < door.z - 1,
                       };
                     }),
                   });
@@ -3745,7 +3748,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               phase: s.phase,
               metroAt: s.metroAt,
               shutterAt: s.shutterAt,
-              text: w.missions!.l5!.metroStatus(),
+              text: l5Of(w.missions!)!.metroStatus(),
               input: { effective: w.inputFrame, device: w.deviceInput },
               player: { ...w.entities.get(1)!.transform },
               companion: [...w.entities.iterate()]
@@ -3757,7 +3760,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                   key: r.key,
                   status: r.status,
                   transform: { ...actor.transform },
-                  ingress: w.missions!.l5!.ingress(actor),
+                  ingress: l5Of(w.missions!)!.ingress(actor),
                   civilian: actor.civilian,
                   locomotion: actor.locomotion,
                 };

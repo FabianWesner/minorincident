@@ -1,9 +1,11 @@
-/** Level 10 behaviour at the shared systems' hook points (LevelSimHooks in src/sim/missions/level.ts). */
+/** Level 10 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
 import type { LevelSimHooks } from '../../sim/missions/level';
 import { megaAlpha } from '../../data/megaAlpha';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { cureHangar, insideCureHangar } from './data/story';
-import { markL10Solids } from './layout';
+import { levelTenLayouts, markL10Solids } from './layout';
+import { civilianCar, markDestructible } from '../../sim/district/destruction';
+import type { Placement } from '../districts/types';
 import { applyFarmLandscape } from './farmLayout';
 import { cure } from './district';
 import { cureCrossingLines } from './crossingStories';
@@ -31,77 +33,110 @@ function crossesRoad(a: { x: number; z: number }, b: { x: number; z: number }): 
 import { cornBlocksSight, inCorn } from './farm';
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from './alphaContracts';
 import { hangarBoundary } from './hangarBoundary';
+import { l10EncountersOf } from './services';
+
+/** The cure site's parked stock, ruins, guard posts and the dispersal plant are destructible. */
+function cureStock(p: Placement): void {
+  if (civilianCar(p.assetId)) p.destruction = { class: 'vehicle' };
+  if (['bld.shed', 'bld.farm-house-ruin', 'bld.farm-barn-ruin'].includes(p.assetId)) p.destruction = { class: 'timber' };
+  if (p.assetId === 'bld.cure-guard-post' || p.assetId === 'bld.cure-security-post') p.destruction = { class: 'masonry' };
+  if (p.position[0] >= 3750 && ['kit.dispersal-tank-bullet', 'kit.dispersal-tank-sphere'].includes(p.assetId))
+    p.destruction = { class: 'fuel-tank' };
+  if (
+    p.position[0] >= 3750 &&
+    ['kit.dispersal-turbine-hall', 'kit.dispersal-filtration-tower', 'kit.dispersal-fan-housing'].includes(p.assetId)
+  )
+    p.destruction = { class: 'machinery' };
+}
 
 export const level10Hooks: LevelSimHooks = {
-  fireSurfaces: (districtId, placements) => (districtId === 'D-CURE' ? cureEvacuationLane(placements) : undefined),
-  fireBreak: crossesRoad,
-  districtLayout(districtId, layout) {
-    if (districtId !== 'D-CURE') return;
-    applyFarmLandscape(layout);
-    markL10Solids(layout.placements);
+  layout: {
+    prepare: layouts => markDestructible(levelTenLayouts(layouts), cureStock, district => district === 'D-CURE'),
+    district(districtId, layout) {
+      if (districtId !== 'D-CURE') return;
+      applyFarmLandscape(layout);
+      markL10Solids(layout.placements);
+    },
+    fireSurfaces: (districtId, placements) => (districtId === 'D-CURE' ? cureEvacuationLane(placements) : undefined),
+    fireBreak: crossesRoad,
   },
   /** The hangar crew. */
-  storyProtected(world, e, playing) {
+  protects(world, e, how, playing) {
     const s = world.missions?.state;
-    return playing && !!s && Object.entries(s.actors).some(([key, actor]) => key.startsWith('hangar-') && actor === e.id);
+    return (
+      how === 'stays-human' &&
+      playing &&
+      !!s &&
+      Object.entries(s.actors).some(([key, actor]) => key.startsWith('hangar-') && actor === e.id)
+    );
   },
-  concealedAt: (world, x, z) => inCorn(world, [x, z]),
+  sight: {
+    concealedAt: (world, x, z) => inCorn(world, [x, z]),
+    blocked: (world, from, to) => cornBlocksSight(world, [from.x, from.z], [to.x, to.z]),
+  },
   drivesActor: (world, e, point) => point === 'infected' && hangarBoundary(world, e, world.entities.get(1)!),
-  /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
-  swingsHeld: world => !!world.missions?.state.states['mega-reveal-active'],
-  /** Regular Alphas need an authored cure region with room under its cap. */
-  spawnChecked(world, _archetype, options, tier) {
+  infected: {
+    /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
+    swingsHeld: world => !!world.missions?.state.states['mega-reveal-active'],
+    /** The staged overpass grab-throw: hits and stuns never cancel it. */
+    authoredSpecial(world, attack) {
+      const s = world.missions?.state;
+      return (
+        !!s?.states['l10-overpass-mega-staged'] &&
+        s.counters['l10-overpass-mega-attack'] === attack.attackId &&
+        attack.move === 'alpha.grab-throw'
+      );
+    },
+    alphaWave: world => l10EncountersOf(world)?.callWave(),
+  },
+  /** Regular Alphas need an authored cure region with room under its cap (the Mega is exempt). */
+  admitSpawn(world, archetype, options, tier, stage) {
     const region = options.cureRegion as CureRegion | undefined;
+    if (stage === 'request') {
+      if (archetype === 'infected.alpha' && options.variant !== megaAlpha.asset && !region)
+        throw new RangeError('L10 regular Alpha requires an authored cure region');
+      if (region) cureAlphaCap(region, tier);
+      return 'ok';
+    }
+    if (stage === 'queue')
+      return archetype === 'infected.alpha' &&
+        region &&
+        cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region, tier)
+        ? 'defer'
+        : 'ok';
     if (!region) throw new RangeError('L10 regular Alpha requires an authored cure region');
     if (cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region, tier))
       throw new Error('L10 regular Alpha region cap reached');
+    return 'ok';
   },
-  alphaWave: world => world.l10Encounters?.callWave(),
-  residencyHolds: (world, id) => !!world.l10Encounters?.holdsRoadblockMember(id),
-  /** The finale's reservation belongs to its admitted assault actors as well as its still-unfilled wave slots. */
-  residencyPinned(world) {
-    const finale = world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released'];
-    return new Set(
-      finale
-        ? Object.entries(world.l10Encounters?.state.spawned ?? {})
-            .filter(([key]) => key.startsWith('dispersal-assault:'))
-            .map(([, id]) => id)
-        : [],
-    );
+  residency: {
+    holds: (world, id) => !!l10EncountersOf(world)?.holdsRoadblockMember(id),
+    /** The finale's reservation belongs to its admitted assault actors as well as its still-unfilled wave slots. */
+    pinned(world) {
+      const finale = world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released'];
+      return new Set(
+        finale
+          ? Object.entries(l10EncountersOf(world)?.state.spawned ?? {})
+              .filter(([key]) => key.startsWith('dispersal-assault:'))
+              .map(([, id]) => id)
+          : [],
+      );
+    },
   },
   /** Death-retry survivors are re-admitted after the respawn clear and respect its ring and delay. */
-  afterRespawnClear: (world, anchor, pursueM, delayTicks) => world.l10Encounters?.holdCarried(anchor, pursueM, delayTicks),
-  /** Nothing hurts the courier inside the cure hangar. */
-  damageImmune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),
-  /** The installed cure makes the final Mega mortal with every returned weapon. */
-  megaVulnerable: world => !!world.missions?.state.states['cure-installed'],
-  /** The staged overpass grab-throw: hits and stuns never cancel it. */
-  authoredSpecial(world, attack) {
-    const s = world.missions?.state;
-    return (
-      !!s?.states['l10-overpass-mega-staged'] &&
-      s.counters['l10-overpass-mega-attack'] === attack.attackId &&
-      attack.move === 'alpha.grab-throw'
-    );
+  respawn: { afterClear: (world, anchor, pursueM, delayTicks) => l10EncountersOf(world)?.holdCarried(anchor, pursueM, delayTicks) },
+  damage: {
+    /** Nothing hurts the courier inside the cure hangar. */
+    immune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),
+    /** The installed cure makes the final Mega mortal with every returned weapon. */
+    megaVulnerable: world => !!world.missions?.state.states['cure-installed'],
   },
-  /** The follow band could stop the corgi across the hangar threshold when the courier pauses just inside: it continues
-   *  until its full elongated footprint clears the boundary. */
-  companionThreshold: (_world, player, dog) =>
-    insideCureHangar(player.transform) && !insideCureHangar(dog.transform, actorRadius(dog) + 0.4)
-      ? { x: cureHangar.entrance.x, z: Math.max(player.transform.z, cureHangar.entrance.z + 6) }
-      : null,
-  sightBlocked: (world, from, to) => cornBlocksSight(world, [from.x, from.z], [to.x, to.z]),
-  spawnRequested(_world, archetype, options, tier) {
-    if (archetype === 'infected.alpha' && options.variant !== megaAlpha.asset && !options.cureRegion)
-      throw new RangeError('L10 regular Alpha requires an authored cure region');
-    if (options.cureRegion) cureAlphaCap(options.cureRegion as CureRegion, tier);
+  companion: {
+    /** The follow band could stop the corgi across the hangar threshold when the courier pauses just inside: it continues
+     *  until its full elongated footprint clears the boundary. */
+    goal: (_world, kind, player, dog) =>
+      kind === 'threshold' && insideCureHangar(player.transform) && !insideCureHangar(dog.transform, actorRadius(dog) + 0.4)
+        ? { x: cureHangar.entrance.x, z: Math.max(player.transform.z, cureHangar.entrance.z + 6) }
+        : null,
   },
-  /** Regular Alphas keep their authored per-region quota. */
-  spawnAdmitted: (world, archetype, options, tier) =>
-    !(
-      archetype === 'infected.alpha' &&
-      options.cureRegion &&
-      cureRegularAlphaCount(cureAlphaPopulation(world), options.cureRegion as CureRegion) >=
-        cureAlphaCap(options.cureRegion as CureRegion, tier)
-    ),
 };

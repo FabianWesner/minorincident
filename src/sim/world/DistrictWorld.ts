@@ -2,7 +2,6 @@ import { clearGroundCoverFromRoads } from '../../levels/groundCoverRoads';
 import { wreckRoofHeight } from '../../levels/districts/wreckRoofHeight';
 import { closeBarrierJoints } from '../../levels/barrierJoints';
 import { districtDecor } from '../../levels/decor';
-import { compositionHooks, compositionRules } from '../missions/levelRules';
 import { isWorldTier } from '../../levels/districts/types';
 import type { DistrictLayout, LevelComposition, Point, Aabb, Placement } from '../../levels/districts/types';
 import { districtGameplay } from '../../levels/districts/index';
@@ -11,6 +10,9 @@ import { crossValidate } from '../../levels/districts/crossValidate';
 import { placementColliders } from '../../levels/districts/staticCollision';
 import { bakeNav } from './NavGrid';
 import { pushableProps } from '../../data/pushableProps';
+import { hooksOf, rulesOf } from '../missions/levelRules';
+import { levelPackage } from '../missions/levelRegistry';
+import type { LevelPackage } from '../missions/level';
 /** Sim-side level assembly. Render consumes the same immutable loaded layouts/placements. */
 /** Horizontal reach of a walkable support past its collider edge (m): closes authoring seams between tiled slabs. */
 const supportSeam = 0.03;
@@ -49,12 +51,15 @@ export class DistrictWorld {
     radius: number;
     damagePerSecond: number;
   }[] = [];
+  /** The level package of the composition (null for fixtures and sandboxes): its layout hooks and rules while the world assembles. */
+  readonly level: LevelPackage | null;
   constructor(
     readonly composition: LevelComposition,
     layouts: DistrictLayout[],
     seed: number,
   ) {
     if (!isWorldTier(composition.tier)) throw new RangeError('Tier must be W0…W6');
+    this.level = levelPackage(composition.id) ?? null;
     this.districts = composition.districts.map(d => {
       const source = layouts.find(l => l.district === d.id);
       if (!source) throw new Error(`Missing layout: ${d.id}`);
@@ -68,13 +73,13 @@ export class DistrictWorld {
             : districtDecor(source.district, source.placements)),
         ],
       });
-      const hooks = compositionHooks(composition.id);
-      hooks.districtLayout?.(d.id, layout);
+      const hooks = hooksOf(this.level).layout;
+      hooks?.district?.(d.id, layout);
       const gameplay = { ...(d.gameplay ?? districtGameplay[d.id]), ...d.overrides };
       if (gameplay.decay.some(layer => !isWorldTier(layer.tier))) throw new RangeError(`Invalid gameplay decay tier: ${d.id}`);
       const decay = resolveDecay(layout, composition.tier),
         gameplayLayers = gameplay.decay.filter(l => l.tier <= composition.tier);
-      const replaced = hooks.replacedPlacements?.(d.id);
+      const replaced = hooks?.replacedPlacements?.(d.id);
       if (replaced) {
         decay.placements = decay.placements.filter(p => !replaced.has(p.id));
         decay.colliders = decay.colliders.filter(c => !replaced.has(c.id.split('/')[0]));
@@ -182,7 +187,7 @@ export class DistrictWorld {
         else edges.set(key, { a, b, count: 1 });
       }
     const height = 2.4;
-    const thickness = compositionRules(composition.id).world.districtWallThicknessM;
+    const thickness = rulesOf(this.level).world.districtWallThicknessM;
     for (const { a, b, count } of edges.values())
       if (count === 1) {
         // Sample both verges: a boundary at y=0 passed below L7's 3.9 m

@@ -7,7 +7,6 @@ import { ticks } from '../../../core/maths';
 import type { EntitySnapshot } from '../../world/types';
 import { cancelSpecial, releasePin } from './specials';
 import type { InfectedSystem } from './InfectedSystem';
-import { worldRules } from '../../missions/levelRules';
 
 export function place(sys: InfectedSystem, e: EntitySnapshot): void {
   sys.world.spatial.set(e.id, e.transform.x, e.transform.z);
@@ -62,7 +61,7 @@ export function recover(sys: InfectedSystem, e: EntitySnapshot): void {
     return;
   }
   // Bodies emerging from cover (tent residents) wait for a clear footprint before visibly standing back up.
-  if (worldRules(sys.world).contact.emergingSolid && e.emerging && !sys.world.solids.clear(e.transform, e.combat!.radius, e.id)) return;
+  if (sys.world.rules.contact.emergingSolid && e.emerging && !sys.world.solids.clear(e.transform, e.combat!.radius, e.id)) return;
   e.health.current = e.health.max;
   b.recoverAt = -1;
   b.downedAt = undefined;

@@ -39,7 +39,7 @@ try {
         a.cheats.god(true); g.driver = null; g.ui.show(null); g.input.release(); g.world.clearInput();
         window.__pathWalk = { path: [], goal: -1, pathIndex: 0 };
         return { tick: a.tick(), backend: a.perf().backend, quality: a.getState().render.quality,
-          roster: [...g.world.missions.l8.state.roster], apc: { ...g.world.missions.def.anchors.exit } };
+          roster: [...g.world.missions.controller.level.state.roster], apc: { ...g.world.missions.def.anchors.exit } };
       }, { campaign, tier });
 
       await page.mouse.click(640, 360);

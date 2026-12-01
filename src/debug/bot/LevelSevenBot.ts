@@ -5,6 +5,7 @@ import { l7CorridorAnchors } from '../../levels/L7/corridor';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
 import { solidLargeCorpse } from '../../sim/world/SolidRegistry';
+import { l7DepartureOf, l7EncountersOf } from '../../levels/L7/services';
 
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -35,11 +36,11 @@ export class LevelSevenBot {
       p = w.entities.get(1)!,
       f = emptyInput();
     this.finished =
-      w.l7Departure?.state.phase === 'done' || w.missions?.state.phase === 'result' || w.missions?.state.phase === 'progression';
+      l7DepartureOf(w)?.state.phase === 'done' || w.missions?.state.phase === 'result' || w.missions?.state.phase === 'progression';
     if (this.finished || w.storyLock || this.profile === 'idle' || p.health.current <= 0) return f;
     const blocker = w.solids.blockingBody(1);
     if (blocker && solidLargeCorpse(blocker)) this.avoidCorpses = true;
-    const pickup = w.l7Encounters!.state.started
+    const pickup = l7EncountersOf(w)!.state.started
       ? undefined
       : [...w.entities.iterate()].find(e => e.pickup && 'actionId' in e.pickup && e.pickup.actionId === l7Rocket.action);
     // Walk each corner through normal navigation. A body can occupy its exact

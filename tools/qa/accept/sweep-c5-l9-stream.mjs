@@ -43,13 +43,13 @@ try {
         await a.loadLevel('L9', { seed: 1, progression: 'L9-default' }); a.pause();
         a.settings.set({ quality: tier, vfx: true, timeOfDay: 'night', cameraShake: false, cheapDof: false });
         a.missions.begin(); g.driver = null; g.ui.show(null); g.input.release(); g.world.clearInput();
-        const car = g.world.vehicles.cars.get(g.world.missions.l9.state.carId);
+        const car = g.world.vehicles.cars.get(g.world.missions.controller.level.state.carId);
         const before = car.entity.health.current;
         window.__zeroProof = { start: a.tick(), inputs: [], events: [] };
         g.input.tap = frame => window.__zeroProof.inputs.push({ tick: a.tick(), drive: { ...frame.drive }, brake: frame.brake });
         g.world.events.on('vehicle.durability-hit', e => {
           const target = g.world.entities.get(e.targetId);
-          const group = Object.entries(g.world.missions.l9.state.encounters.ids).find(([, ids]) => ids.includes(e.targetId))?.[0];
+          const group = Object.entries(g.world.missions.controller.level.state.encounters.ids).find(([, ids]) => ids.includes(e.targetId))?.[0];
           window.__zeroProof.events.push({ ...e, target: target ? { archetype: target.archetype, hp: target.health.current,
             position: { ...target.transform }, state: target.infected?.state, group } : null });
         });
@@ -65,8 +65,8 @@ try {
       const recovery = new VehicleRecovery();
       for (let iteration = 0; iteration < 2200; iteration++) {
         const s = await page.evaluate(() => {
-          const g = window.__SCENE__.game, w = g.world, m = w.missions, car = w.vehicles.cars.get(m.l9.state.carId);
-          return { tick: w.tick, phase: m.l9.state.phase, objective: document.querySelector('[data-testid="objective-text"]')?.textContent,
+          const g = window.__SCENE__.game, w = g.world, m = w.missions, car = w.vehicles.cars.get(m.controller.level.state.carId);
+          return { tick: w.tick, phase: m.controller.level.state.phase, objective: document.querySelector('[data-testid="objective-text"]')?.textContent,
             hud: document.querySelector('[data-testid="objective-tracker"]')?.textContent ?? document.querySelector('[data-testid="mission-tracker"]')?.textContent,
             hp: car.entity.health.current, position: { ...car.entity.transform }, speed: car.physics.speed, speedCap: car.physics.speedCap,
             damage: car.entity.vehicle.damage, vehiclePresent: !!w.entities.get(car.entity.id), wheels: car.physics.wheels.length,terrain:g.view.getState().districts,simChunks:w.chunks?.stats(),storyLock:w.storyLock,active:w.vehicles.active };
@@ -104,7 +104,7 @@ try {
         await page.evaluate(() => window.__SS__.step(12));
       }
       for (const key of held) await page.keyboard.up(key);
-      const result = await page.evaluate(() => ({ ...window.__zeroProof, preCrashDurability: window.__SCENE__.game.world.missions.l9.state.preCrashDurability, phase: window.__SCENE__.game.world.missions.l9.state.phase }));
+      const result = await page.evaluate(() => ({ ...window.__zeroProof, preCrashDurability: window.__SCENE__.game.world.missions.controller.level.state.preCrashDurability, phase: window.__SCENE__.game.world.missions.controller.level.state.phase }));
       rows.push({ tier, mode, path, setup, captures, samples, commands, result, errors });
       console.log(tier, mode, { samples: samples.length, final: samples.at(-1), captures: captures.length });
     } finally { clearTimeout(leaseTimer); await context.close(); }

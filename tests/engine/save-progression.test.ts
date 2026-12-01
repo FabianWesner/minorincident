@@ -39,6 +39,10 @@ import { weaponKey } from '../../src/data/weaponKeys';
 import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../src/levels/districts/validate';
 import { cureEvacuationLane } from '../../src/levels/L10/vignettes';
 import { cureEncounterSlots, cureEncounterSpot, cureEncounters, curePaceEncounters } from '../../src/levels/L10/encounters';
+import { l9Of } from '../../src/levels/L9/access';
+import { l8Of } from '../../src/levels/L8/access';
+import { l10EncountersOf } from '../../src/levels/L10/services';
+import { l10Of } from '../../src/levels/L10/access';
 
 const result = { time: 1, kills: 0, knockdowns: 0, damage: 0, deaths: 0, rescued: 0, optionalObjectives: [] };
 function legacyL10PaceCheckpointsMigrate(): void {
@@ -242,7 +246,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
           get: () => ({ weapons: held, health: { current: 100, max: 100 }, transform: { x: 0, y: 0.7, z: 0, yaw: 0 } }),
           iterate: () => [][Symbol.iterator](),
         },
-        missions: { l9: { state: { finished: true, preCrashDurability: 0 } } },
+        missions: { controller: { id: 'L9', level: { state: { finished: true, preCrashDurability: 0 } } } },
         combat: { projectiles: [], setLoadout: vi.fn() },
         progression: { pickups: [], campaign: fresh },
       };
@@ -301,7 +305,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
       for (const checkpoint of checkpoints) {
         world.missions!.checkpoint(checkpoint);
         const candidate = structuredClone(save);
-        if (level === 9) candidate.l9Crash = world.missions!.l9!.save();
+        if (level === 9) candidate.l9Crash = l9Of(world.missions!)!.save();
         if (level === 10) candidate.cureResume = { ...world.missions!.saveResume(true), cameraZoom: 1 };
         expect(validateSave(candidate), `L${level} checkpoint ${checkpoint}`).toBe(true);
         const context = {
@@ -316,7 +320,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
         expect(Game.prototype.saveCampaign.call(context as never), `L${level} actual saveCampaign at ${checkpoint}`).toBe(true);
       }
       if (level === 9) {
-        const l9 = world.missions!.l9!;
+        const l9 = l9Of(world.missions!)!;
         const living = l9.save();
         world.player!.damage(100000, world.tick, true);
         const dead = structuredClone(save);
@@ -404,7 +408,7 @@ async function checkCheckpointRacks() {
     expect(ids(l8)).toEqual(expected);
     expect(l8.progression!.campaign!.racks).toEqual(expected);
     // v3-D1 fail forward: a death in the gorilla house retries against the wounded gorilla; other checkpoints restore it whole.
-    const gorilla = l8.entities.get(l8.missions!.l8!.state.arenas.find(a => a.id === 'gorilla')!.ids[0])!,
+    const gorilla = l8.entities.get(l8Of(l8.missions!)!.state.arenas.find(a => a.id === 'gorilla')!.ids[0])!,
       full = gorilla.health.current;
     l8.missions!.checkpoint('arena-gorilla');
     gorilla.health.current = 37;
@@ -414,7 +418,9 @@ async function checkCheckpointRacks() {
     l8.missions!.restore('sanctuary');
     expect(l8.entities.get(gorilla.id)!.health.current, 'an earlier checkpoint restores the whole animal').toBe(full);
     // L8-11: every arena retries against the wounded animals (zebra herd, lion pair), not only the gorilla.
-    const zebras = l8.missions!.l8!.state.arenas.find(a => a.id === 'zebra')!.ids.map(id => l8.entities.get(id)!);
+    const zebras = l8Of(l8.missions!)!
+      .state.arenas.find(a => a.id === 'zebra')!
+      .ids.map(id => l8.entities.get(id)!);
     const herd = zebras.map(z => z.health.current);
     l8.missions!.checkpoint('arena-zebra');
     zebras[1].health.current = 9;
@@ -517,34 +523,34 @@ async function checkCheckpointRacks() {
     expect(l10.megaPursuit!.entity()!.health.current).toBe(checkpointHp);
     const group = curePaceEncounters.find(g => g.id === 'setpiece-quarantine-gate')!;
     const slots = cureEncounterSlots(group, 'low'),
-      ledger = l10.l10Encounters!.state.spawned;
+      ledger = l10EncountersOf(l10)!.state.spawned;
     const defender = l10.entities.get(l10.infected!.spawn('infected.runner', { x: 620, z: 0 }))!;
     const player = l10.entities.get(1)!;
     player.transform.x = 3031;
     for (const slot of slots.slice(0, -1)) ledger[`${slot.key}:0`] = defender.id;
-    l10.missions!.l10!.story.update();
+    l10Of(l10.missions!)!.story.update();
     expect(l10.missions!.state.states['l10-gate-checkpoint'], 'unadmitted wave prevents checkpoint').toBe(false);
     ledger[`${slots.at(-1)!.key}:0`] = defender.id;
-    l10.missions!.l10!.story.update();
+    l10Of(l10.missions!)!.story.update();
     expect(l10.missions!.state.states['l10-gate-checkpoint'], 'standing defender prevents checkpoint').toBe(false);
     defender.health.current = 0;
     defender.infected!.recoverAt = l10.tick + 600;
-    l10.missions!.l10!.story.update();
+    l10Of(l10.missions!)!.story.update();
     expect(l10.missions!.state.states['l10-gate-checkpoint'], 'unadmitted corridor line prevents checkpoint').toBe(false);
     const line = cureEncounters.find(g => g.id === 'corridor-line')!;
     for (const slot of cureEncounterSlots(line, 'low')) ledger[`${slot.key}:0`] = defender.id;
-    l10.missions!.l10!.story.update();
+    l10Of(l10.missions!)!.story.update();
     expect(l10.missions!.state.states['l10-gate-checkpoint'], 'downed cohort permits checkpoint').toBe(true);
     expect(defender.infected!.recoverAt, 'checkpoint does not remove recovery').toBe(l10.tick + 600);
     player.transform.x = 2707;
     const resident = vi.spyOn(l10.chunks!, 'resident').mockReturnValue(true);
     const navClear = vi.spyOn(l10.infected!.nav, 'clear').mockReturnValue(false);
     const navCell = vi.spyOn(l10.infected!.nav, 'cell').mockReturnValue(0);
-    l10.missions!.l10!.story.update();
+    l10Of(l10.missions!)!.story.update();
     expect(l10.missions!.state.states['hangar-cast'], 'cast waits for navigation').toBe(false);
     expect(l10.missions!.state.actors['hangar-voss']).toBeUndefined();
     navClear.mockReturnValue(true);
-    l10.missions!.l10!.story.update();
+    l10Of(l10.missions!)!.story.update();
     expect(l10.missions!.state.states['hangar-cast']).toBe(true);
     expect(l10.entities.get(l10.missions!.state.actors['hangar-voss'])).toBeDefined();
     navCell.mockRestore();
@@ -556,7 +562,7 @@ async function checkCheckpointRacks() {
     for (const id of [closedGate, openGate, collapseGate]) l10.entities.get(id)!.archetype = 'device.l10-roadblock';
     l10.entities.get(openGate)!.interactable!.open = true;
     l10.interactables!.unblock(openGate);
-    l10.l10Encounters!.state.roadblockGates = {
+    l10EncountersOf(l10)!.state.roadblockGates = {
       'setpiece-quarantine-gate': closedGate,
       'setpiece-burning-convoy': openGate,
       'setpiece-dark-underpass': collapseGate,
@@ -963,7 +969,7 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
       removed: number[] = [];
     const world = {
       tick: 120,
-      missions: { l9: { state: { finished, preCrashDurability: 55 } } },
+      missions: { controller: { id: 'L9', level: { state: { finished, preCrashDurability: 55 } } } },
       entities: {
         get: (id: number) => entities.get(id),
         iterate: () => entities.values(),
@@ -1076,7 +1082,7 @@ test('L10 roadblocks open when the admitted cohort is down on both tiers; death-
   for (const tier of ['high', 'low'] as const) {
     const world = await loadLevel('L10', 1, undefined, 0, { quality: tier });
     try {
-      const encounters = world.l10Encounters!;
+      const encounters = l10EncountersOf(world)!;
       for (const groupId of groups) {
         const group = curePaceEncounters.find(g => g.id === groupId)!;
         const slots = cureEncounterSlots(group, tier);
@@ -1135,7 +1141,7 @@ async function l10CarriedRetry(): Promise<void> {
   // in a row at x 3065) and re-entered the 150 m mercy ring 0.1 s after the clear (low, l10-quarantine-gate).
   const world = await loadLevel('L10', 1, undefined, 0, { quality: 'high' });
   try {
-    const encounters = world.l10Encounters!,
+    const encounters = l10EncountersOf(world)!,
       ai = world.infected!,
       player = world.entities.get(1)!;
     vi.spyOn(world.chunks!, 'resident').mockReturnValue(true);

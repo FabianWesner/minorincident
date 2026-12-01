@@ -38,7 +38,7 @@ try {
   await capture('outgoing-resident');
   result=await page.evaluate(async campaign=>{
    const a=window.__SS__,g=window.__SCENE__.game,start=performance.now();await g.continueCampaign(campaign,9);const end=performance.now();a.pause();
-   const w=g.world,car=w.entities.get(w.missions.l9.state.carId);
+   const w=g.world,car=w.entities.get(w.missions.controller.level.state.carId);
    return {ms:end-start,level:w.scenario,backend:a.perf().backend,quality:a.getState().render.quality,active:w.vehicles.active,car:structuredClone(car),physicalDeparture:structuredClone(campaign.transport),loading:!document.querySelector('[data-testid="level-transition"]').hidden};
   },campaign);
   await capture('incoming');console.log(tier,{ms:result.ms,id:result.car.id,hp:result.car.health.current,errors});

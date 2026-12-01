@@ -179,7 +179,7 @@ export function spawn(
   // No spawn may stand in for, or be drawn as, the player's corgi.
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');
   infectedDef(id); // throws on an unknown archetype before any other check
-  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset) sys.hooks.spawnChecked?.(sys.world, id, opts, sys.director.tier);
+  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset) sys.hooks.admitSpawn?.(sys.world, id, opts, sys.director.tier, 'make');
   const perch = perchFor(sys, id, position, opts.perched);
   if (perch) position = perch;
   checkSpawnSlot(sys, id, position, opts);

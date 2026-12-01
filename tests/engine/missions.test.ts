@@ -15,6 +15,8 @@ import { LevelSixSubway } from '../../src/levels/L6/LevelSixSubway';
 import { loadLevel as loadMissionLevel } from '../qa/invariants/world';
 import { missionSandbox } from '../fixtures/scenarios/mission-sandbox';
 import { l6, l6Entries, l6SpawnCandidates } from '../../src/levels/L6/data';
+import { l6Of } from '../../src/levels/L6/access';
+import { l7EncountersOf } from '../../src/levels/L7/services';
 
 let world: SimWorld | undefined;
 afterEach(() => {
@@ -57,7 +59,7 @@ async function l6FollowersCatchUpOnRoute(): Promise<void> {
     state.phase = 'exit';
     state.leaderX = 254;
     Object.assign(entry, { warnedAt: 1, remaining: 0, closedAt: 1, brokenAt: 0, hits: 1, nextAt: w.tick });
-    mission.l6!.update();
+    l6Of(mission)!.update();
     expect(entry.brokenAt).toBe(w.tick);
     expect(entry.reopenRemaining, 'a passed hatch does not reserve a late cohort behind Northgate').toBe(0);
     expect(entry.remaining).toBe(0);
@@ -86,7 +88,7 @@ async function l6FollowersCatchUpOnRoute(): Promise<void> {
 async function l7DistanceAloneDoesNotPrompt(): Promise<void> {
   const w = await loadMissionLevel('L7', 1);
   try {
-    const encounters = w.l7Encounters!,
+    const encounters = l7EncountersOf(w)!,
       row = encounters.state.roster[0],
       follower = w.entities.get(row.id)!;
     w.solids.relocate(w.entities.get(1)!, { x: 20, y: 1.3, z: 15 }, 'test.l7-courier', 1.5);
@@ -379,7 +381,7 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       for (let i = 0; i < 10; i++) w.update();
       expect(m.state.marker).toBe('l6-next');
       expect([m.def.anchors['l6-next'].x, m.def.anchors['l6-next'].z]).toEqual([exit.x, exit.z]);
-      expect(m.l6!.gateStatus(gate.id)).toMatch(/close it/);
+      expect(l6Of(m)!.gateStatus(gate.id)).toMatch(/close it/);
       // A click on the gate line: no E needed.
       w.applyInput({ ...emptyInput(), mouseAttack: true, aimPoint: { x: 90.2, z: 15 } }, 'mouse-keyboard');
       for (let i = 0; i < 90; i++) {
@@ -418,7 +420,7 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       const focusClock = brain.focusUntil!,
         approachClock = brain.search.until;
       l6.infectedIds.push(id);
-      m.l6!.restore(600);
+      l6Of(m)!.restore(600);
       expect(brain.focusUntil, 'checkpoint rewind rebases the remaining courier assignment').toBe(focusClock + 600);
       expect(brain.search.until, 'checkpoint rewind rebases the remaining approach').toBe(approachClock + 600);
       respawnAtCheckpoint(w, player.transform);
@@ -651,7 +653,7 @@ async function shelterRecoveryIsShared(): Promise<void> {
     expect(old.infected!.downs).toBe(2);
     expect(old.infected!.knockdowns).toBe(1);
     s.phase = 'retreat';
-    m.l6!.update();
+    l6Of(m)!.update();
     expect(old.infected!.recoverAt, 'floor hits cannot finish the first real knockdown').toBeGreaterThan(w.tick);
     const up = Math.max(old.infected!.recoverAt, hatch.infected!.recoverAt);
     while (w.tick <= up) w.update();
@@ -660,12 +662,12 @@ async function shelterRecoveryIsShared(): Promise<void> {
     s.phase = 'fails';
     hit(old);
     hit(hatch);
-    m.l6!.update();
+    l6Of(m)!.update();
     expect(old.infected!.knockdowns).toBe(2);
     expect(hatch.infected!.knockdowns).toBe(2);
     expect(old.infected!.recoverAt, 'a repeated nonlethal down still schedules recovery').toBeGreaterThan(w.tick);
     s.phase = 'retreat';
-    m.l6!.update();
+    l6Of(m)!.update();
     expect(old.infected!.recoverAt, 'retreat cannot turn an ordinary down into a permanent death').toBeGreaterThan(w.tick);
     expect(hatch.infected!.recoverAt, 'new hatch cohorts retain ordinary recovery').toBeGreaterThan(w.tick);
     for (let i = 0; i < 180; i++) w.update();

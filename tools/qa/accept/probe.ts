@@ -14,6 +14,8 @@ import { emptyInput } from '../../../src/input/InputFrame';
 import { ThreatObserver } from '../threat/observer';
 import { L4HoldCensus } from '../threat/l4-hold';
 import { AcceptanceObserver, type AcceptanceObservation } from './observer';
+import { l8Of } from '../../../src/levels/L8/access';
+import { l7EncountersOf } from '../../../src/levels/L7/services';
 
 export type Tier = 'low' | 'high';
 export interface NativeReceipt {
@@ -57,7 +59,7 @@ export async function probeLevel(level: RunnerLevel, tier: Tier, policy: NativeR
     receipt.run = await runLevel(level, 'complete', seed, policy === 'stationary' ? maxSeconds[level] : undefined, 'auto', campaign, undefined, 0, {
       quality: tier, passive: policy === 'stationary', passiveHoldSeconds: level === 'L10' ? 240 : undefined,
       beforeBegin: world => {
-        if (level === 'L8' && process.env.L8_NATIVE_PROGRESS) world.events.on('sim.tick', () => { if (world.tick % 1800 === 0) console.log(JSON.stringify({ nativeProgress: policy, tier, tick: world.tick, at: world.entities.get(1)!.transform, hp: world.entities.get(1)!.health.current, arenas: world.missions!.l8!.state.arenas.map(a => ({ id: a.id, phase: a.phase, turned: a.ids.filter(id => !!world.entities.get(id)?.infected).length, living: a.ids.filter(id => (world.entities.get(id)?.health.current ?? 0) > 0).length })) })); });
+        if (level === 'L8' && process.env.L8_NATIVE_PROGRESS) world.events.on('sim.tick', () => { if (world.tick % 1800 === 0) console.log(JSON.stringify({ nativeProgress: policy, tier, tick: world.tick, at: world.entities.get(1)!.transform, hp: world.entities.get(1)!.health.current, arenas: l8Of(world.missions!)!.state.arenas.map(a => ({ id: a.id, phase: a.phase, turned: a.ids.filter(id => !!world.entities.get(id)?.infected).length, living: a.ids.filter(id => (world.entities.get(id)?.health.current ?? 0) > 0).length })) })); });
         threat = new ThreatObserver(world, level); acceptance = new AcceptanceObserver(world);
         if (level === 'L4' && policy === 'stationary') hold = new L4HoldCensus(world);
         if (policy === 'stationary' && level !== 'L9') {
@@ -70,8 +72,8 @@ export async function probeLevel(level: RunnerLevel, tier: Tier, policy: NativeR
           world.applyInput = (frame, scheme) => {
             const m = world.missions!, s = m.state;
             const stop = level === 'L1' ? s.l1?.phase === 'spread' : level === 'L2' ? !!s.l2?.doorsOpenAt : level === 'L3' ? s.l3?.phase === 'attack' : level === 'L4' ? s.l4?.phase === 'war'
-              : level === 'L5' ? !!s.l5?.survivors.some(r => r.key === l5.firstRescue.route[0] && r.status !== 'hidden') : level === 'L6' ? s.l6?.phase === 'first' || s.l6?.phase === 'fails' : level === 'L7' ? !!world.l7Encounters?.state.started
-                : level === 'L8' ? !!m.l8?.state.breachedAt : level === 'L10' ? !!s.states['charge-active'] : false;
+              : level === 'L5' ? !!s.l5?.survivors.some(r => r.key === l5.firstRescue.route[0] && r.status !== 'hidden') : level === 'L6' ? s.l6?.phase === 'first' || s.l6?.phase === 'fails' : level === 'L7' ? !!l7EncountersOf(world)?.state.started
+                : level === 'L8' ? !!l8Of(m)?.state.breachedAt : level === 'L10' ? !!s.states['charge-active'] : false;
             applyInput(stop ? emptyInput() : frame, scheme);
           };
         }

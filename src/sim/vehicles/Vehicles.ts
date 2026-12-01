@@ -11,7 +11,6 @@ import { Bicycle } from './Bicycle';
 import { Obstacles } from './Obstacles';
 import { VehicleBody } from './VehicleBody';
 import { emitEngine } from './ConvoySound';
-import { worldRules } from '../missions/levelRules';
 import type { LevelVehiclePolicy } from '../missions/level';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */
 const hullEntryM = 2;
@@ -195,7 +194,7 @@ export class Vehicles {
     let share = car.entity.vehicle!.floor
       ? apcFloor.speedShare + ((1 - apcFloor.speedShare) * car.entity.health.current) / car.entity.health.max
       : 1;
-    const offRoad = worldRules(this.world).vehicles.offRoad;
+    const offRoad = this.world.rules.vehicles.offRoad;
     if (car.entity.vehicle!.floor && offRoad) {
       const district = this.world.districts?.districts.find(d => d.id === offRoad.district);
       if (district) {

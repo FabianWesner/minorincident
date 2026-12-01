@@ -1,9 +1,10 @@
 /** L8 story probe: where are the zoo animals relative to the walked route, and when/where do they turn? Passive player at the arrival. */
 import { loadLevel } from '../../../tests/qa/invariants/world';
+import { l8Of } from '../../../src/levels/L8/access';
 const tier = (process.argv[2] ?? 'high') as 'high' | 'low';
 const w = await loadLevel('L8', 1, tier);
 w.combat!.damage.god = true;
-const l8 = w.missions!.l8!;
+const l8 = l8Of(w.missions!)!;
 const ids = [...l8.state.animals];
 const route = [
   { x: 0, z: 70 },

@@ -92,6 +92,9 @@ import { footYaw, summarizeMotion, torsoPitch, unplantedClips, type FootSample, 
 import { Status } from '../../sim/combat/Status';
 import { seeThrough } from '../../render/SeeThrough';
 import { Walker } from '../bot/Walker';
+import { l5Of } from '../../levels/L5/access';
+import { l9Of } from '../../levels/L9/access';
+import { l10Of } from '../../levels/L10/access';
 
 const assets = new Map((manifest as AssetDef[]).map(a => [a.id, a]));
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -635,7 +638,7 @@ export class SceneLab {
       const mission = world.loadMission(resolveCampaignMission('L5', world.districts!));
       mission.begin();
       mission.completeObjective('emerge');
-      mission.l5!.advance();
+      l5Of(mission)!.advance();
       // Fixture setup uses the shipped discovery interaction, then restores its checkpoint.
       for (const key of spec.l5Aftermath.found) {
         const ring = mission.def.anchors[`l5-ring-${key}`];
@@ -760,8 +763,8 @@ export class SceneLab {
         world.events.on(
           'sim.tick',
           () => {
-            if (mission.l9!.state.phase !== 'driving') return;
-            const id = mission.l9!.state.carId,
+            if (l9Of(mission)!.state.phase !== 'driving') return;
+            const id = l9Of(mission)!.state.carId,
               car = world.entities.get(id)!;
             world.vehicles!.autopilot.get(id)?.(drive, car);
             frame.drive = { throttle: drive.throttle, steer: drive.steer };
@@ -772,7 +775,7 @@ export class SceneLab {
         );
       }
       mission.begin();
-      const id = mission.l9!.state.carId;
+      const id = l9Of(mission)!.state.carId;
       world.vehicles!.damage(id, 1000 - spec.crossingCrash.health);
       this.vehicles.set('apc', id);
     }
@@ -901,13 +904,13 @@ export class SceneLab {
         mission.state.states['cure-released'] = true;
         mission.state.steps.release.status = 'completed';
         mission.state.steps.epilogue.status = 'active';
-        mission.l10!.cure.release();
+        l10Of(mission)!.cure.release();
         // Same as a real release: the beat always has a small cured crowd around her.
-        if (ticks < 8 * 60) mission.l10!.epilogue.gatherCured();
+        if (ticks < 8 * 60) l10Of(mission)!.epilogue.gatherCured();
         mission.state.cureFront!.elapsed = ticks;
         mission.state.cureFront!.radius = ticks / 6;
-        mission.l10!.epilogue.update();
-        mission.l10!.cure.apply();
+        l10Of(mission)!.epilogue.update();
+        l10Of(mission)!.cure.apply();
       }
       combat.runner.loadout.state.selectedSide = spec.cureProgression.checkpoint ? 'RIGHT' : 'LEFT';
     }

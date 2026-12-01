@@ -5,6 +5,7 @@
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l6Doors, l6Entries } from './data';
 import { LevelSixSubway } from './LevelSixSubway';
+import { l6Of } from './access';
 
 const clock = (ticks: number) => {
   const seconds = Math.max(0, Math.ceil(ticks / 60));
@@ -12,6 +13,7 @@ const clock = (ticks: number) => {
 };
 
 export const levelSixPresentation: LevelPresentation = {
+  gateStatus: (world, id) => l6Of(world.missions)?.gateStatus(id),
   view: {
     decayReferences: true,
     scriptedCloudFog: true,
@@ -64,7 +66,7 @@ export const levelSixPresentation: LevelPresentation = {
       const gate = l6.gates.find(
         g => !g.closedAt && Math.hypot(p.x - LevelSixSubway.gateWait(g.x).x, p.z - LevelSixSubway.gateWait(g.x).z) < 5,
       );
-      if (gate) return `${fallback} · ${mission.l6!.gateStatus(gate.id)}`;
+      if (gate) return `${fallback} · ${l6Of(mission)!.gateStatus(gate.id)}`;
     }
     if (l6.phase === 'exit') {
       const total = l6.survivors.filter(r => r.status === 'out' || r.status === 'following').length;

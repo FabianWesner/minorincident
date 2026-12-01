@@ -313,7 +313,7 @@ export function attackVictim(sys: InfectedSystem, e: EntitySnapshot, damage: num
     });
     return;
   }
-  if (sys.hooks.squadMember?.(sys.world, targetId)) {
+  if (sys.hooks.infected?.squadMember?.(sys.world, targetId)) {
     hitSquadMember(sys, e, target, damage * e.combat!.damageMultiplier);
     return;
   }

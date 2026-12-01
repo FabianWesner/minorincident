@@ -11,6 +11,8 @@ import { l3BaseCollision } from '../../levels/L3/collision';
 import { missionControls } from '../../sim/missions/controls';
 import { LevelSevenEncounters } from '../../levels/L7/LevelSevenEncounters';
 import { LevelSevenDeparture } from '../../levels/L7/LevelSevenDeparture';
+import { l2Of } from '../../levels/L2/access';
+import { l7DepartureOf, l7Services } from '../../levels/L7/services';
 
 interface FixtureHost {
   tier: 'high' | 'low';
@@ -27,7 +29,7 @@ export function setupL2Release(world: SimWorld, spec: SceneSpec, host: FixtureHo
     const mission = world.loadMission(resolveCampaignMission('L2', world.districts!));
     mission.begin();
     if (!world.tick) world.update(); // The production release clock uses zero for "not opened".
-    if (spec.l2Release !== 'start') mission.l2!.completed('doors');
+    if (spec.l2Release !== 'start') l2Of(mission)!.completed('doors');
     if (spec.l2Release === 'bridge' || spec.l2Release === 'checkpoint') {
       host.teleport(world.entities.get(1)!, { x: -46.5, z: -39 });
       for (let i = 0; i < 20 * 60; i++) world.update();
@@ -35,7 +37,7 @@ export function setupL2Release(world: SimWorld, spec: SceneSpec, host: FixtureHo
     const at = spec.actors?.find(a => a.kind === 'courier')?.at;
     if (at) host.teleport(world.entities.get(1)!, { x: at[0], z: at[1] });
     if (spec.l2Release === 'checkpoint') {
-      mission.l2!.advance();
+      l2Of(mission)!.advance();
       for (let i = 0; i < 60 && !mission.state.l2!.gateClosedAt; i++) world.update();
       if (!mission.state.l2!.gateClosedAt) throw new Error('L2 checkpoint fixture did not close its gates');
       // Hold the completed physical closure for inspection, before the normal
@@ -197,11 +199,11 @@ export function setupL4Convoy(world: SimWorld, spec: SceneSpec, host: FixtureHos
 export function setupL7Group(world: SimWorld, spec: SceneSpec, host: FixtureHost): void {
   if (spec.l7Group) {
     world.scenario = 'L7';
-    world.l7Encounters = new LevelSevenEncounters(world);
-    world.l7Encounters.prepare(spec.l7Group === 'start' ? undefined : []);
+    const encounters = (l7Services(world).encounters = new LevelSevenEncounters(world));
+    encounters.prepare(spec.l7Group === 'start' ? undefined : []);
     for (const e of world.entities.iterate())
       if (spec.l7Group !== 'start' && e.civilian?.survivor)
-        world.l7Encounters.state.roster.push({
+        encounters.state.roster.push({
           id: e.id,
           key: e.civilian.survivor.key,
           injured: false,
@@ -209,11 +211,11 @@ export function setupL7Group(world: SimWorld, spec: SceneSpec, host: FixtureHost
           passed: false,
         });
     if (spec.l7Departure) {
-      world.l7Departure = new LevelSevenDeparture(world);
-      world.l7Departure.install();
-      if (spec.l7Departure === 'follow') world.l7Departure.cameraPose = () => null;
-      host.vehicles.set('departure-bus', world.l7Departure.state.busId);
-      world.events.on('sim.tick', () => world.l7Departure?.update(), SimPhase.missions);
+      const departure = (l7Services(world).departure = new LevelSevenDeparture(world));
+      departure.install();
+      if (spec.l7Departure === 'follow') departure.cameraPose = () => null;
+      host.vehicles.set('departure-bus', departure.state.busId);
+      world.events.on('sim.tick', () => l7DepartureOf(world)?.update(), SimPhase.missions);
     }
   }
 }

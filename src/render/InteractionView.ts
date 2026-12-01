@@ -36,6 +36,7 @@ import type { Materials } from './Materials';
 import './interaction.css';
 import { l6, l6Doors, l6Entries } from '../levels/L6/data';
 import { EntityCache } from './EntityCache';
+import { presented } from '../sim/missions/levelPresentation';
 const assetIds: Record<string, string> = {
   'hazard.propane': 'haz.propane-tank',
   'hazard.barrel': 'haz.propane-tank',
@@ -386,7 +387,8 @@ export class InteractionView extends Group {
   }
   private assetId(e: EntitySnapshot): string | undefined {
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
-    if (this.world.l10Encounters?.state.convoyCrates?.includes(e.id)) return 'prop.crates';
+    const levelAsset = presented(this.world, p => p.propAsset?.(this.world, e.id));
+    if (levelAsset) return levelAsset;
     if (pickup?.kind === 'throwable' && pickup.item === 'weapon.molotov') return 'thr.molotov';
     return e.archetype === 'pickup.headlamp'
       ? 'acc.headlamp'
@@ -966,7 +968,7 @@ export class InteractionView extends Group {
             ? 'Tunnel blocked · keep moving'
             : 'Push glowing crates onto the line · E to brace'
           : currentGate
-            ? this.world.missions?.l6?.gateStatus(selected.id)
+            ? presented(this.world, p => p.gateStatus?.(this.world, selected.id))
             : null
         : !b
           ? null

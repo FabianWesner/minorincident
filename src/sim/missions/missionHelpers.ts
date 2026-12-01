@@ -5,7 +5,6 @@ import type { Point } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
 import { looseSlotOffset } from '../outbreak/groupNature';
-import { worldRules } from './levelRules';
 
 /** Shared level-mission mechanics (nearest-clear search, blocker events, follower slots, player relocation). */
 
@@ -40,7 +39,7 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
         next = distance(to, body.transform);
       return next >= need || next > now + 0.05;
     });
-  if (worldRules(world).followers.corpsePathSearch) {
+  if (world.rules.followers.corpsePathSearch) {
     // A fallen elephant beside a displaced light prop can trap an otherwise
     // valid nav route. Find a bounded local path with the actual solid sweep,
     // including the full corgi footprint, before resuming the door approach.

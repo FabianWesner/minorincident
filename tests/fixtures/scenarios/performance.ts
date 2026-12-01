@@ -5,6 +5,7 @@ import { InfectedSystem } from '../../../src/sim/ai/infected/InfectedSystem';
 import { Combat } from '../../../src/sim/combat/Combat';
 import { SimPhase } from '../../../src/core/EventBus';
 import type { QualityTier } from '../../../src/core/Quality';
+import { l8Of } from '../../../src/levels/L8/access';
 const arena: ScenarioDefinition = {
   name: 'perf-horde-200',
   survivor: true,
@@ -169,7 +170,7 @@ function installNightStreet(world: SimWorld): void {
 /** E30 worst-cap zoo load: same-id healthy animal conversion, four Alphas, regular humans and the intact safe crowd. */
 function installZooOutbreak(world: SimWorld, tier: QualityTier): void {
   const m = world.missions!,
-    zoo = m.l8!;
+    zoo = l8Of(m)!;
   m.begin();
   world.npcs!.setQuality(tier);
   world.combat!.damage.god = true;

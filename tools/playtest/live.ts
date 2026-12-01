@@ -229,13 +229,13 @@ if (process.argv.includes('--l9-bay-prefix')) {
               game: {
                 world: {
                   vehicles: { cars: Map<number, { entity: { transform: { x: number; z: number } } }> };
-                  missions: { l9: { state: { carId: number } } };
+                  missions: { controller: { level: { state: { carId: number } } } };
                 };
               };
             };
           }
         ).__SCENE__.game.world;
-      const x = () => w.vehicles.cars.get(w.missions.l9.state.carId)!.entity.transform.x;
+      const x = () => w.vehicles.cars.get(w.missions.controller.level.state.carId)!.entity.transform.x;
       a.pause();
       a.bot.start('complete');
       try {

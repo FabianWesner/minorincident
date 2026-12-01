@@ -5,6 +5,7 @@ import type { SimWorld } from '../../src/sim/world/SimWorld';
 import { emptyInput } from '../../src/input/InputFrame';
 import { preset, type CampaignSave, type ProgressionPreset } from '../../src/sim/progression/Campaign';
 import { writeFixture, type QaFixture } from '../qa/fixture-io';
+import { l8Of } from '../../src/levels/L8/access';
 
 /** Checkpoint snapshots for `play.ts --checkpoint(s)`: the native complete bot (the level's campaign preset, seed 1) plays until the mission sets
  * each wanted checkpoint; at that moment the game's own retry record (Mission.saveResume(true), what a death retry restores and what the
@@ -50,7 +51,7 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
      * (the elephant's wall-breach charge) has ended. Arenas without an entry beat pass on the checkpoint tick. */
     const entryBeatOver = (world: SimWorld, id: string): boolean => {
       const m = world.missions!,
-        arena = m.l8?.state.arenas.find(a => `arena-${a.id}` === id);
+        arena = l8Of(m)?.state.arenas.find(a => `arena-${a.id}` === id);
       if (!arena) return true;
       return (
         m.state.phase === 'playing' &&

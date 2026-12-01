@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel, type RunnerLevel } from '../sim-runner/levels';
 import { readFixture } from './fixture-io';
+import { l8Of } from '../../src/levels/L8/access';
+import { l9Of } from '../../src/levels/L9/access';
 
 const dir = resolve(process.argv[2] ?? 'tests/fixtures/saves/qa');
 let failed = 0;
@@ -35,11 +37,11 @@ for (const name of readdirSync(dir)
         player: { x: +player.transform.x.toFixed(1), z: +player.transform.z.toFixed(1), hp: Math.round(player.health.current) },
         checkpoint: m.state.checkpoint,
         phase: m.state.phase,
-        l8Arenas: m.l8
+        l8Arenas: l8Of(m)
           ? Object.fromEntries(Object.entries((m.state as any).l8?.arenas ?? {}).map(([k, v]: any) => [k, v.phase]))
           : undefined,
-        l9: m.l9
-          ? { phase: m.l9.state.phase, checkpoints: m.l9.state.driving?.checkpoints, stallAt: m.l9.state.driving?.stallAt }
+        l9: l9Of(m)
+          ? { phase: l9Of(m)!.state.phase, checkpoints: l9Of(m)!.state.driving?.checkpoints, stallAt: l9Of(m)!.state.driving?.stallAt }
           : undefined,
         cureInstalled: m.state.states['cure-installed'],
       });

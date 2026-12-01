@@ -92,7 +92,7 @@ describe('automatic regression invariants', () => {
     const world = await loadLevel('L1', 1),
       mission = world.missions!;
     // Run the same L1 story controller used by the depot trigger; it stays private in production.
-    (mission as unknown as { l1: { story: { pickup(): void } } }).l1.story.pickup();
+    (mission.controller as unknown as { level: { story: { pickup(): void } } }).level.story.pickup();
     const clerkId = mission.state.l1!.clerkId!,
       clerkHome = { ...mission.state.l1!.clerkRoute![0] };
     const missing = new Set<string>();

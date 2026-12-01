@@ -8,6 +8,7 @@ import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { runLevel } from '../../sim-runner/levels';
 import { provenance, type NativeReceipt } from './probe';
 import { atomicJson } from './report';
+import { l8Of } from '../../../src/levels/L8/access';
 
 // Additional observations, without changing the canonical policies or evaluator.
 const identity = provenance(), rows = [];
@@ -45,7 +46,7 @@ for (const tier of ['low', 'high'] as const) for (const policy of ['complete', '
       });
       if (policy === 'stationary') {
         const apply = world.applyInput.bind(world);
-        world.applyInput = (frame, scheme) => apply(world.missions!.l8!.state.breachedAt ? emptyInput() : frame, scheme);
+        world.applyInput = (frame, scheme) => apply(l8Of(world.missions!)!.state.breachedAt ? emptyInput() : frame, scheme);
       }
       const update = world.update.bind(world);
       world.update = () => {
@@ -55,7 +56,7 @@ for (const tier of ['low', 'high'] as const) for (const policy of ['complete', '
           id: actor.id, archetype: actor.archetype, species: actor.civilian.zooAnimal ?? null, victimClass: classify(actor), variant: actor.civilian.variant,
         });
         update();
-        const zoo = world.missions!.l8!.state;
+        const zoo = l8Of(world.missions!)!.state;
         peak = Math.max(peak, world.infected!.active.filter(actor => actor.health.current > 0 && !actor.hidden && !actor.pendingAdmission).length);
         if (!zoo.breachedAt) for (const [id] of initial) {
           const actor = world.entities.get(id);
@@ -77,11 +78,11 @@ for (const tier of ['low', 'high'] as const) for (const policy of ['complete', '
     },
     beforeDispose: world => {
       finalHash = stateHash(world.getState());
-      const zoo = world.missions!.l8!.state;
+      const zoo = l8Of(world.missions!)!.state;
       finalBoarding = { carId: zoo.carId, driver: world.vehicles!.active, roster: zoo.roster.map(id => {
         const actor = world.entities.get(id);
         return { id, hp: actor?.health.current, infected: !!actor?.infected, passengerOf: actor?.passengerOf ?? null, hidden: actor?.hidden };
-      }), transfer: world.missions!.l8!.transferOrNull() };
+      }), transfer: l8Of(world.missions!)!.transferOrNull() };
     },
   });
   assert.equal(finalHash, control.nativeStateHash, 'additional observer must preserve the canonical final state');

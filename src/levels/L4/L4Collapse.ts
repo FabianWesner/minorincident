@@ -6,6 +6,7 @@ import type { L4Director, L4Line, L4State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
+import { l4Of } from './access';
 
 const D = l4.director;
 const pt = (p: readonly [number, number]): Point => ({ x: p[0], z: p[1] });
@@ -241,7 +242,7 @@ export class L4Collapse {
       tick = world.tick;
     line.brokeAt = tick;
     line.cause = cause;
-    this.h.mission.l4!.campCheckpoint(line.id, i + 1);
+    l4Of(this.h.mission)!.campCheckpoint(line.id, i + 1);
     const inside = world.infected!.active.filter(e => e.health.current > 0 && !e.hidden && this.h.insideRing(e.transform)).length;
     const survivors = line.soldierIds.filter(id => this.soldier(id));
     world.events.emit({ type: 'l4.beat', tick, beat: line.id, cause, soldiers: survivors.length, inside });

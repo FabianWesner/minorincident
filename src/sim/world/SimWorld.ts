@@ -7,7 +7,6 @@ import { TrapRescue } from './TrapRescue';
 import { isWorldTier, type Tier } from '../../levels/districts/types';
 import { WeatherSystem } from '../weather/WeatherSystem';
 import { LightPower } from '../lighting/LightPower';
-import { destructionRollout } from '../../levels/destructionRollout';
 import type { L1Aftermath } from '../../levels/continuity';
 import { ControlIntent } from '../entities/ControlIntent';
 import { installCampaignNpcs, rebuildNpcNavigation } from '../npc/install';
@@ -15,8 +14,8 @@ import { Npcs } from '../npc/Npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
 import { levelPackage } from '../missions/levelRegistry';
-import { defaultLevelRules, missionHooks, worldHooks } from '../missions/levelRules';
-import type { LevelId, LevelWorldServices } from '../missions/level';
+import { hooksOf, rulesOf, type LevelRules } from '../missions/levelRules';
+import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../missions/level';
 import type { ActorDef, MissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
 import { runScenarioSetup } from './scenarioSetups';
@@ -64,6 +63,7 @@ interface OpenDoor {
   nz: number;
   at: number;
 }
+
 export class SimWorld implements Lifecycle {
   /** Explicit inspection courier option; false for every normal game and bot run. */
   inspectionGhost = false;
@@ -133,6 +133,7 @@ export class SimWorld implements Lifecycle {
   trapRescue: TrapRescue | null = null;
   private stopTrapRescue: (() => void) | null = null;
   loadMission(def: MissionDef): Mission {
+    if (!this.level) this.level = levelPackage(def.id) ?? null;
     const next = new Mission(this, def);
     this.missions?.dispose();
     this.missions = next;
@@ -189,7 +190,28 @@ export class SimWorld implements Lifecycle {
   lightPower: LightPower | null = null;
   tick = 0;
   seed = 1;
-  scenario: string | null = null;
+  private scenarioName: string | null = null;
+  /**
+   * The loaded level package, the one binding through which shared systems read a level (`rules`, `hooks`). It follows
+   * `scenario` (loadScenario, loadComposition, and fixtures that pose as a level by setting `scenario`); a sandbox world
+   * without a level takes the package of the level mission loaded into it.
+   */
+  level: LevelPackage | null = null;
+  get scenario(): string | null {
+    return this.scenarioName;
+  }
+  set scenario(name: string | null) {
+    this.scenarioName = name;
+    this.level = levelPackage(name) ?? null;
+  }
+  /** The loaded level's rules, else the defaults of a world without a level. */
+  get rules(): LevelRules {
+    return rulesOf(this.level);
+  }
+  /** The loaded level's decisions inside the shared systems (none without a level). */
+  get hooks(): LevelSimHooks {
+    return hooksOf(this.level);
+  }
   previousPlayer: Transform | null = null;
   readonly controls = new ControlIntent(this);
   private effectiveInput = emptyInput();
@@ -283,7 +305,7 @@ export class SimWorld implements Lifecycle {
       () => {
         const input = this.effectiveInput;
         if (this.infected?.struggleLion(input.interact || input.left.down || input.right.down)) return;
-        if (this.combat && (this.vehicles?.active == null || missionHooks(this).hatchCombat?.(this)) && !this.mountedGun?.mounted)
+        if (this.combat && (this.vehicles?.active == null || this.hooks.courierMode?.(this, 'hatch')) && !this.mountedGun?.mounted)
           this.combat.intent(input);
       },
       SimPhase.input,
@@ -298,7 +320,7 @@ export class SimWorld implements Lifecycle {
           body.setTranslation(player.transform, true);
           return;
         }
-        if (this.vehicles?.active != null || this.mountedGun?.mounted || missionHooks(this).playerHeld?.(this)) return;
+        if (this.vehicles?.active != null || this.mountedGun?.mounted || this.hooks.courierMode?.(this, 'held')) return;
         if (this.player) {
           Object.assign(this.previousPlayer!, player.transform);
           this.player.locomotion.speedScale =
@@ -310,7 +332,7 @@ export class SimWorld implements Lifecycle {
             (this.combat?.effects.speedMultiplier ?? 1) *
             (this.infected?.playerSpeedScale() ?? 1) *
             // Concealing cover (crops) slows the courier.
-            (worldHooks(this).concealedAt?.(this, player.transform.x, player.transform.z) ? 0.85 : 1) *
+            (this.hooks.sight?.concealedAt?.(this, player.transform.x, player.transform.z) ? 0.85 : 1) *
             (player.speedBuff && this.tick < player.speedBuff.until ? player.speedBuff.multiplier : 1);
           this.player.locomotion.cornerSlip = !(this.vehicles?.bicycle.riding ?? false);
           this.player.prePhysics(
@@ -381,7 +403,7 @@ export class SimWorld implements Lifecycle {
           }
           this.infected?.props.update();
           this.combat.update(
-            (this.vehicles?.active != null && !missionHooks(this).hatchCombat?.(this)) || this.mountedGun?.mounted
+            (this.vehicles?.active != null && !this.hooks.courierMode?.(this, 'hatch')) || this.mountedGun?.mounted
               ? this.drivingCombatInput
               : this.effectiveInput,
           );
@@ -409,7 +431,7 @@ export class SimWorld implements Lifecycle {
           this.entities.get(1)!.pendingAdmission ||
           this.vehicles?.active != null ||
           this.mountedGun?.mounted ||
-          missionHooks(this).playerHeld?.(this)
+          this.hooks.courierMode?.(this, 'held')
         )
           return;
         if (this.player) {
@@ -439,9 +461,9 @@ export class SimWorld implements Lifecycle {
     prepared?: DistrictWorld,
   ): void {
     const pkg = levelPackage(composition.id),
-      rules = pkg?.rules ?? defaultLevelRules;
-    const preparedLayouts = pkg?.prepareLayouts ? pkg.prepareLayouts(layouts, aftermath) : layouts;
-    const districts = prepared ?? new DistrictWorld(composition, destructionRollout(preparedLayouts, composition.id), seed);
+      rules = rulesOf(pkg);
+    const prepare = pkg?.hooks?.layout?.prepare;
+    const districts = prepared ?? new DistrictWorld(composition, prepare ? prepare(layouts, aftermath) : layouts, seed);
     this.loadScenario('survivor', seed);
     if (rules.world.reservesCarriedIds && carriedSurvivors) this.entities.reserveIds(carriedSurvivors.map(e => e.id));
     if (carriedCompanion) this.entities.reserveIds([carriedCompanion.id]);

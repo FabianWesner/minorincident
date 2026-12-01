@@ -1,5 +1,8 @@
 import type { Game } from '../../src/Game';
 import type { observeAttackStarts } from '../qa/threat/attackStarts';
+import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
+import { l9Of } from '../../src/levels/L9/access';
+import { l10EncountersOf } from '../../src/levels/L10/services';
 
 /** Read-only fixed-tick evidence for physical-input routes. No frame timings,
  * path queries, gameplay writes or synthetic combat events. Runs in the page. */
@@ -558,13 +561,13 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
                     : null,
                 },
           evacuation:
-            world.tick % 120 || !world.l7Encounters
+            world.tick % 120 || !l7EncountersOf(world)
               ? undefined
               : {
-                  roster: structuredClone(world.l7Encounters.state.roster),
-                  boarded: [...world.l7Departure!.state.boarded],
-                  phase: world.l7Departure!.state.phase,
-                  status: world.l7Departure!.boardingStatus(),
+                  roster: structuredClone(l7EncountersOf(world)!.state.roster),
+                  boarded: [...l7DepartureOf(world)!.state.boarded],
+                  phase: l7DepartureOf(world)!.state.phase,
+                  status: l7DepartureOf(world)!.boardingStatus(),
                 },
           subwayGates: world.tick % 120 || !mission.state.l6 ? undefined : structuredClone(mission.state.l6.gates),
           patrols:
@@ -572,11 +575,11 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
               ? undefined
               : mission.def.id === 'L9'
                 ? Object.fromEntries(
-                    Object.entries(mission.l9?.state.encounters?.ids ?? {}).filter(([key]) => key.startsWith('crossing-patrol-')),
+                    Object.entries(l9Of(mission)?.state.encounters?.ids ?? {}).filter(([key]) => key.startsWith('crossing-patrol-')),
                   )
                 : mission.def.id === 'L10'
                   ? Object.fromEntries(
-                      Object.entries(world.l10Encounters?.state.spawned ?? {}).filter(
+                      Object.entries(l10EncountersOf(world)?.state.spawned ?? {}).filter(
                         ([key]) => key.startsWith('corridor-patrol-') || key.startsWith('corridor-wanderer-'),
                       ),
                     )

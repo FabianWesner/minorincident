@@ -1,9 +1,10 @@
 // PO 11-26: "Protect the group!" shows but nothing happens. Time from breach until infected reach the group.
 import { loadLevel } from '../sim-runner/levels';
 import { emptyInput } from '../../src/input/InputFrame';
+import { l8Of } from '../../src/levels/L8/access';
 const w = await loadLevel('L8', 1);
 const m = w.missions!,
-  zoo = m.l8!;
+  zoo = l8Of(m)!;
 w.combat!.damage.god = true;
 for (let i = 0; i < 150 * 60; i++) {
   w.applyInput(emptyInput(), 'keyboard');

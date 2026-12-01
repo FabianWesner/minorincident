@@ -14,6 +14,9 @@ import { cure } from '../../../src/levels/L10/district';
 import { cureWeaponPickups } from '../../../src/levels/L10/encounters';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { transactArsenal } from '../../../src/sim/progression/arsenal';
+import { l6Of } from '../../../src/levels/L6/access';
+import { l7DepartureOf, l7EncountersOf } from '../../../src/levels/L7/services';
+import { l10EncountersOf } from '../../../src/levels/L10/services';
 
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
 
@@ -73,7 +76,7 @@ export async function l6MarkerFixture(tier: Tier, add: Add, observations: Record
       const entity = branchWorld.entities.get(survivor.id)!;
       entity.hidden = false; entity.transform.x = 260; entity.transform.z = 15;
     }
-    const controller = mission.l6 as unknown as { guide(p: { x: number; z: number }): void };
+    const controller = l6Of(mission) as unknown as { guide(p: { x: number; z: number }): void };
     for (const gate of state.gates) for (const offset of [-1, 0, 1, 2]) {
       const p = { x: gate.x + offset, z: 15 };
       controller.guide(p);
@@ -104,7 +107,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         const update = world.update.bind(world);
         world.update = () => {
           update();
-          const state = world.l7Departure!.state, bus = world.entities.get(state.busId)!.transform;
+          const state = l7DepartureOf(world)!.state, bus = world.entities.get(state.busId)!.transform;
           if (state.phase === 'boarding' && !seeded) {
             seeded = true;
             // Capability fixture: when the level's own population leaves spare
@@ -154,7 +157,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
     const stalled = await loadLevel('L7', 1, undefined, 0, { quality: tier });
     try {
       stalled.missions!.begin(); stalled.update();
-      const departure = stalled.l7Departure!, roster = stalled.l7Encounters!.state.roster, survivor = roster[0];
+      const departure = l7DepartureOf(stalled)!, roster = l7EncountersOf(stalled)!.state.roster, survivor = roster[0];
       for (const entry of roster) {
         entry.status = entry === survivor ? 'following' : 'dead';
         if (entry !== survivor) stalled.entities.get(entry.id)!.health.current = 0;
@@ -305,7 +308,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
           comparison.applyInput(emptyInput(), 'keyboard'); comparison.update();
           censuses.push(JSON.stringify(comparison.infected!.active.map(e => ({ id: e.id, archetype: e.archetype, x: e.transform.x, z: e.transform.z, hp: e.health.current }))));
         }
-        inventoryRuns.push({ added: [...added], censuses, spawned: { ...comparison.l10Encounters!.state.spawned } });
+        inventoryRuns.push({ added: [...added], censuses, spawned: { ...l10EncountersOf(comparison)!.state.spawned } });
       } finally { comparison.dispose(); }
     }
     const same = JSON.stringify(inventoryRuns[0].censuses) === JSON.stringify(inventoryRuns[1].censuses) &&
@@ -331,7 +334,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
             comparison.applyInput(emptyInput(), 'keyboard'); comparison.update();
             census.push(JSON.stringify(comparison.infected!.active.map(e => ({ id: e.id, archetype: e.archetype, x: e.transform.x, z: e.transform.z, hp: e.health.current }))));
           }
-          cases.push({ census, spawned: { ...comparison.l10Encounters!.state.spawned }, births });
+          cases.push({ census, spawned: { ...l10EncountersOf(comparison)!.state.spawned }, births });
         } finally { comparison.dispose(); }
       }
       locationChecks.push({ anchor: find.anchor, births: cases.map(c => c.births), identical: JSON.stringify(cases[0]) === JSON.stringify(cases[1]) });
@@ -351,7 +354,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         routeWorld.update = () => {
           const player = routeWorld.entities.get(1)!;
           for (const pickup of cureWeaponPickups) {
-            const id = routeWorld.l10Encounters?.state.weapons?.[pickup.id];
+            const id = l10EncountersOf(routeWorld)?.state.weapons?.[pickup.id];
             const entity = id === undefined ? undefined : routeWorld.entities.get(id);
             if (!beforeFind.has(pickup.id) && entity?.pickup && Math.hypot(player.transform.x - entity.transform.x, player.transform.z - entity.transform.z) <= 8)
               beforeFind.set(pickup.id, routeWorld.missions!.saveResume());
@@ -359,7 +362,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
           update();
         };
         routeWorld.events.on('pickup.collected', event => {
-          if (event.type !== 'pickup.collected' || !('actionId' in event) || event.pickupId <= 0 || !cureWeaponPickups.some(pickup => pickup.action === event.actionId && routeWorld.l10Encounters?.state.weapons?.[pickup.id] === event.pickupId)) return;
+          if (event.type !== 'pickup.collected' || !('actionId' in event) || event.pickupId <= 0 || !cureWeaponPickups.some(pickup => pickup.action === event.actionId && l10EncountersOf(routeWorld)?.state.weapons?.[pickup.id] === event.pickupId)) return;
           const racks = routeWorld.combat!.runner.loadout.state;
           finds.push({ action: event.actionId, tick: event.tick, retained: [...racks.LEFT.rack, ...racks.RIGHT.rack].some(slot => slot.id === event.actionId) });
         });
@@ -391,7 +394,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
             comparison.applyInput(emptyInput(), 'keyboard'); comparison.update();
             census.push(JSON.stringify(comparison.infected!.active.map(e => ({ id: e.id, archetype: e.archetype, x: e.transform.x, z: e.transform.z, hp: e.health.current }))));
           }
-          cases.push({ census, spawned: { ...comparison.l10Encounters!.state.spawned }, births });
+          cases.push({ census, spawned: { ...l10EncountersOf(comparison)!.state.spawned }, births });
         } finally { comparison.dispose(); }
       }
       naturalCases.push({ pickup: pickup.id, captured: true, identical: JSON.stringify(cases[0]) === JSON.stringify(cases[1]), births: cases.map(c => c.births) });

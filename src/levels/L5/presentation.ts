@@ -4,6 +4,7 @@
  */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l5 as l5Rescue, l5Survivors } from './data';
+import { l5Of } from './access';
 
 export const levelFivePresentation: LevelPresentation = {
   view: {
@@ -76,7 +77,7 @@ export const levelFivePresentation: LevelPresentation = {
     return undefined;
   },
   objectiveText: (mission, fallback) => {
-    const metro = mission.l5?.metroStatus();
+    const metro = l5Of(mission)?.metroStatus();
     return metro ? `${fallback} · ${metro}` : undefined;
   },
   markerDone: mission => !!mission.state.l5?.shutterAt,
@@ -108,7 +109,7 @@ export const levelFivePresentation: LevelPresentation = {
     return {
       kind: 'search',
       visible: true,
-      countHidden: !!mission.l5?.metroStatus(),
+      countHidden: !!l5Of(mission)?.metroStatus(),
       count: ` · Survivors found ${l5.found}/5`,
       cue: l5.cue ?? undefined,
       prompt,

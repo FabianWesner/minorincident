@@ -11,6 +11,7 @@ import { k9VestModel } from '../../src/render/characters/K9Vest';
 import { survivorName } from '../../src/sim/missions/survivorName';
 import { loadLevel } from '../qa/invariants/world';
 import { observeAttackStarts } from '../../tools/qa/threat/attackStarts';
+import { l8Of } from '../../src/levels/L8/access';
 
 function gateGeometry(): void {
   const root = new Group(),
@@ -78,7 +79,7 @@ export async function checkL8Story(): Promise<void> {
     });
   const world = await loadLevel('L8', 1808),
     mission = world.missions!,
-    zoo = mission.l8!,
+    zoo = l8Of(mission)!,
     lines: string[] = [];
   const watchedAnimalId = zoo.state.animals[5],
     turns: { tick: number; infectedId: number }[] = [];

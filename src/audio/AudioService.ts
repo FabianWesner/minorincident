@@ -21,6 +21,7 @@ import type { SoundArc } from './soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
 import { isLevelId } from '../sim/missions/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';
+import { presentedAny } from '../sim/missions/levelPresentation';
 import { BusRadio } from './BusRadio';
 import { l4 } from '../levels/L4/data';
 export interface AudioSettings {
@@ -675,7 +676,7 @@ export class AudioService implements Lifecycle {
         sanctuary ||
         this.eventMapper.complete ||
         input.complete ||
-        this.world.l7Departure?.cinematic ||
+        presentedAny(this.world, p => p.cinematic?.(this.world)) ||
         !!this.world.missions?.state.states['cure-released'],
     });
     // A dense fight escalates within the combat state (also when a story floor already holds it there).

@@ -9,6 +9,8 @@ import { cureWeaponPickups } from './encounters';
 import { checkpointName } from '../../data/checkpointNames';
 import { cureHangar } from './data/story';
 import { l10Closing, l10ClosingPose } from './closing';
+import { l10EncountersOf } from './services';
+import { l10Of } from './access';
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
@@ -27,6 +29,7 @@ const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
 };
 
 export const levelTenPresentation: LevelPresentation = {
+  propAsset: (world, id) => (l10EncountersOf(world)?.state.convoyCrates?.includes(id) ? 'prop.crates' : undefined),
   view: {
     cornField: true,
     mountedGunShield: true,
@@ -56,9 +59,9 @@ export const levelTenPresentation: LevelPresentation = {
   cureCanisterCarried: world => world.missions?.state?.id === 'L10' && world.missions.state.items.includes('cure-canister'),
   cureDispersal: world => (world.missions?.state.id === 'L10' ? !!world.missions.state.states['cure-released'] : undefined),
   cureSetPieces: world => {
-    if (world.scenario !== 'L10' || !world.l10Encounters) return undefined;
-    const start = world.l10Encounters.state.billboardFallAt,
-      hospital = world.l10Encounters.state.hospitalOpenAt;
+    if (world.scenario !== 'L10' || !l10EncountersOf(world)) return undefined;
+    const start = l10EncountersOf(world)!.state.billboardFallAt,
+      hospital = l10EncountersOf(world)!.state.hospitalOpenAt;
     return {
       billboard: start === undefined ? 0 : clamp01((world.tick - start) / 60),
       hospital: hospital === undefined ? 0 : clamp01((world.tick - hospital) / 30),
@@ -103,7 +106,7 @@ export const levelTenPresentation: LevelPresentation = {
       ? world.megaPursuit?.entity()
       : null,
   survivorPanel: world => (world.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
-  roadblockGates: world => Object.values(world.l10Encounters?.state.roadblockGates ?? {}),
+  roadblockGates: world => Object.values(l10EncountersOf(world)?.state.roadblockGates ?? {}),
   checkpointToast: (world, id) => (world.scenario === 'L10' ? `Checkpoint — ${checkpointName('L10', id)}` : undefined),
   speakingNpc: (world, id) => {
     const subtitle = world.missions?.state.subtitle;
@@ -146,5 +149,5 @@ export const levelTenPresentation: LevelPresentation = {
   },
   closingPose: (world, e) => l10ClosingPose(world, e),
   cureSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
-  skipCredits: world => world.missions?.l10?.epilogue.skip(),
+  skipCredits: world => l10Of(world.missions)?.epilogue.skip(),
 };

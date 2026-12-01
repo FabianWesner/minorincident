@@ -21,6 +21,13 @@ type Vec2 = { x: number; z: number };
 export const levelIds = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const;
 export type LevelId = (typeof levelIds)[number];
 
+/** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package
+ *  exports a typed accessor over it (`l8Of(mission)` in src/levels/L8/access.ts); shared code never calls it. */
+export function controlledLevel<T>(mission: Mission | null | undefined, id: LevelId): T | null {
+  const c = mission?.controller as { readonly id: LevelId; readonly level?: T } | null | undefined;
+  return c?.id === id ? (c.level ?? null) : null;
+}
+
 /** A checkpoint seam: state that a checkpoint captures and a retry restores (structured-cloneable). */
 export interface SnapshotSeam {
   /** Serializable state, structured-cloneable; called when a checkpoint is captured. */
@@ -39,12 +46,10 @@ export interface LevelCarryIn {
 /** Everything the engine knows about one level. Registered once per process by src/levels/install.ts. */
 export interface LevelPackage {
   readonly id: LevelId;
-  /** Per-level values that shared systems read through worldRules()/missionRules(). */
+  /** Per-level values that shared systems read through `world.rules` (the loaded level's, else the defaults). */
   readonly rules: LevelRules;
   /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (L10 resolves D-CURE itself). */
   mission(resolve: (district: DistrictId, anchor: string) => Anchor, districts: DistrictWorld | null): MissionDef;
-  /** Layout preparation before the DistrictWorld is built (L2 also takes the L1 aftermath). */
-  prepareLayouts?(layouts: DistrictLayout[], aftermath: L1Aftermath | null): DistrictLayout[];
   /** World services that live without or before the Mission. Runs at its fixed point in loadComposition, puts its services into
    *  `world.levelServices` before constructing them (they find each other there) and registers its own sim.tick listeners in
    *  their fixed order. */
@@ -55,7 +60,7 @@ export interface LevelPackage {
   readonly campaign: LevelCampaign;
   /** What shared views may ask about this level (levelPresentation.ts). */
   readonly presentation?: LevelPresentation;
-  /** Hook points shared systems call; read through worldHooks()/missionHooks() (levelRules.ts). */
+  /** The level's decisions inside the shared systems; read through `world.hooks`. */
   readonly hooks?: LevelSimHooks;
 }
 
@@ -74,144 +79,195 @@ export interface FollowerDefence {
 }
 
 /**
- * Behaviour a level adds at fixed points of the shared systems. Every hook is optional and receives the world; a level
- * defines only the hooks it needs. "W" hooks are looked up by the loaded scenario (`worldHooks`), "M" hooks by the
- * loaded mission (`missionHooks`), matching how each call site found its level before the extraction.
+ * The decisions a level takes inside the shared systems: one optional member per concept, grouped by the system that asks.
+ * Shared code reads them through `world.level?.hooks` (bound once per world, see SimWorld.level); every member receives the
+ * world, and an implementation reaches its own state through its package's typed accessors (`l8Of(world.missions)`,
+ * `l7EncountersOf(world)`). This is the one place a level changes shared behaviour; numbers live in LevelRules, views in
+ * LevelPresentation, the mission lifecycle in LevelController.
  */
 export interface LevelSimHooks {
-  // ---- World assembly (keyed by the composition, before the world exists) ----
-  /** Adjust a district's layout before it is decayed and baked (farm landscape, extra solids). */
-  districtLayout?(districtId: string, layout: DistrictLayout): void;
+  /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
+  readonly layout?: LevelLayoutHooks;
+  /** Sight and concealment (crops, corn): infected perception, the corgi's warnings, the courier's noise. */
+  readonly sight?: {
+    /** A point inside concealing cover limits infected sight there and hides an infected from the corgi. */
+    concealedAt?(world: SimWorld, x: number, z: number): boolean;
+    /** Extra sight blocker between two ground points. */
+    blocked?(world: SimWorld, from: Vec2, to: Vec2): boolean;
+  };
+  /** Authored spawn quotas: 'request' validates a queued request, 'queue' may defer it this tick, 'make' validates an Alpha as
+   *  it is made. Throws on an authoring error (or a full authored quota at 'make'). */
+  admitSpawn?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, tier: 'high' | 'low', stage: SpawnStage): 'ok' | 'defer';
+  /** The level drives this actor at a fixed point of its shared tick (boss arenas, a sealed boundary, a scripted column, the
+   *  courier's respawn placement); true = consumed. */
+  drivesActor?(world: SimWorld, e: EntitySnapshot, point: ActorPoint): boolean;
+  /** Story protection: 'untargeted' = the infected ignore the actor entirely (waiting story actors, dormant animals, a
+   *  protected crew); 'stays-human' = it stays human and standing (`playing` = the mission is not in its result phase). */
+  protects?(world: SimWorld, e: EntitySnapshot, how: 'untargeted' | 'stays-human', playing: boolean): boolean;
+  /** Infected brains, bites and the spawn director's reservations (src/sim/ai). */
+  readonly infected?: LevelInfectedHooks;
+  /** The companion (Companion, Npcs). */
+  readonly companion?: LevelCompanionHooks;
+  /** Followers and other scripted NPC movement (Survivors, defence, Npcs). */
+  readonly followers?: LevelFollowerHooks;
+  /** Civilians in the outbreak (Outbreak, zoo animals). */
+  readonly civilians?: LevelCivilianHooks;
+  /** Allied fighters (Allies). */
+  readonly allies?: LevelAllyHooks;
+  /** Body contact, crowd separation and the solid queries (CharacterSeparation, SolidRegistry). */
+  readonly contact?: LevelContactHooks;
+  /** The courier's mode in a scripted phase: 'hatch' = she fights from the vehicle's hatch; 'held' = no locomotion and no
+   *  carried weapons; 'swap-locked' = weapon swaps are blocked. */
+  courierMode?(world: SimWorld, mode: 'hatch' | 'held' | 'swap-locked'): boolean;
+  /** Chunk residency (ChunkResidency). */
+  readonly residency?: {
+    /** The moving vehicle's collision support point kept loaded. */
+    support?(world: SimWorld): Vec2 | null | undefined;
+    /** A living level actor residency never sleeps (roadblock members). */
+    holds?(world: SimWorld, id: number): boolean;
+    /** Admitted actors residency never trims for the director cap (a finale assault). */
+    pinned?(world: SimWorld): ReadonlySet<number>;
+  };
+  /** Damage (Damage, the Mega). */
+  readonly damage?: {
+    /** This hit does nothing at all (protected followers, safe rooms). */
+    immune?(world: SimWorld, hit: { actionId: string; type: string }, source: EntitySnapshot, target: EntitySnapshot): boolean;
+    /** The pursuing Mega can be killed for good. */
+    megaVulnerable?(world: SimWorld): boolean;
+  };
+  /** Death and respawn (Respawn, TrapRescue). */
+  readonly respawn?: {
+    /** Release an infected pushed off the respawn anchor from anything it rides. */
+    push?(world: SimWorld, e: EntitySnapshot): void;
+    /** After the threat clear around the respawn anchor. */
+    afterClear?(world: SimWorld, anchor: Vec2, pursueM: number, delayTicks: number): void;
+    /** Squad ids the trap rescue carries along with the courier. */
+    rescueSquad?(world: SimWorld): readonly number[] | undefined;
+  };
+}
+
+/** Where the spawn director asks `admitSpawn`. */
+export type SpawnStage = 'request' | 'queue' | 'make';
+
+/** Layout preparation (SimWorld.loadComposition, DistrictWorld, NPC install, hazards, pickups). */
+export interface LevelLayoutHooks {
+  /** Before the DistrictWorld is built: the level's own geometry, the destructible stock, the carried-in aftermath. */
+  prepare?(layouts: DistrictLayout[], carry: LevelCarryIn['aftermath']): DistrictLayout[];
+  /** Adjust one district's layout after its decor joined and before it is decayed and baked (farm landscape, extra solids). */
+  district?(districtId: string, layout: DistrictLayout): void;
   /** Placement ids of a district that the level replaces with its own breakable geometry (no static collider). */
   replacedPlacements?(districtId: string): ReadonlySet<string> | undefined;
+  /** The walkable area of a district in district-local coordinates, instead of its bounds polygon. */
+  contains?(x: number, z: number): boolean;
   /** Extra fire-proof surfaces of a district (an evacuation lane) for the fire spread checks. */
   fireSurfaces?(districtId: string, placements: readonly Placement[]): DistrictLayout['surfaces'] | undefined;
   /** A vegetation fire never spreads across this segment (authored road lanes). */
   fireBreak?(a: Vec2, b: Vec2): boolean;
-  /** A pickup may not be placed here (scripted convoy stops and lanes). Keyed by the mission id, else the composition. */
+  /** A pickup may not be placed here (scripted convoy stops and lanes). */
   pickupBlocked?(at: Vec2, radius: number): boolean;
-  /** The walkable area of a district in district-local coordinates, instead of its bounds polygon. */
-  districtContains?(x: number, z: number): boolean;
+}
 
-  // ---- Perception and spawning ----
-  /** W: a point inside concealing cover (crops) limits infected sight there and hides an infected from the corgi. */
-  concealedAt?(world: SimWorld, x: number, z: number): boolean;
-  /** W: extra sight blocker between two ground points. */
-  sightBlocked?(world: SimWorld, from: Vec2, to: Vec2): boolean;
-  /** M: a human the infected ignore entirely (waiting story actors, dormant animals). */
-  ignoredByInfected?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** M: a crew member the infected never target while the level protects it. */
-  crewProtected?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** M: a story actor that stays human and standing (`playing` = the mission is not in its result/progression phase). */
-  storyProtected?(world: SimWorld, e: EntitySnapshot, playing: boolean): boolean;
-  /** W: validate a queued infected spawn request (throws on an authoring error). */
-  spawnRequested?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, tier: 'high' | 'low'): void;
-  /** W: false defers a queued spawn this tick (authored quotas). */
-  spawnAdmitted?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, tier: 'high' | 'low'): boolean;
-  /** W: validate an Alpha spawn when it is made (throws on an authoring error or a full authored quota). */
-  spawnChecked?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, tier: 'high' | 'low'): void;
-
-  // ---- Infected brains (src/sim/ai/infected) ----
-  /** W: once per infected tick, before any body moves (per-tick level state the brains read). */
-  beforeInfectedTick?(world: SimWorld): void;
-  /** W: the level drives this actor at a fixed point of its shared tick (a sealed boundary before an infected brain, a
-   *  forecourt diversion at the top of the human brain); true = consumed. The mission-bound twin is LevelController.drivesActor. */
-  drivesActor?(world: SimWorld, e: EntitySnapshot, point: ActorPoint): boolean;
-  /** W: this scripted walker is on a level-owned leg sequence (a hit keeps it); with `arrived` the level also advances it. */
+/** Infected decisions (src/sim/ai, Outbreak turns). */
+export interface LevelInfectedHooks {
+  /** Once per infected tick, before any body moves (per-tick level state the brains read). */
+  beforeTick?(world: SimWorld): void;
+  /** This scripted walker is on a level-owned leg sequence (a hit keeps it); with `arrived` the level also advances it. */
   scriptedLeg?(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean;
-  /** W: the human brain resolves a retreat lunge reached during its move. */
+  /** Arrival tolerance (m) at a scripted walker's point; undefined = 0.6 m. */
+  scriptArrivalM?(world: SimWorld, e: EntitySnapshot): number | undefined;
+  /** The human brain resolves a retreat lunge reached during its move. */
   retreatLunge?(world: SimWorld, tier: 'high' | 'low'): boolean;
-  /** W: a following squad member: the infected also land melee hits on him, and a bite costs his shown health first. */
-  squadMember?(world: SimWorld, id: number): boolean;
-  /** W: a bite on this follower costs its shown health first (true = the bite is absorbed). */
-  woundsFollower?(world: SimWorld, target: EntitySnapshot, biter: EntitySnapshot): boolean;
-  /** W: a scripted beat in which nobody starts a new swing at the courier. */
+  /** A scripted beat in which nobody starts a new swing at the courier. */
   swingsHeld?(world: SimWorld): boolean;
-  /** W: a level-staged special attack: hits and stuns never cancel it, and a hit never interrupts its windup. */
+  /** A level-staged special attack: hits and stuns never cancel it, and a hit never interrupts its windup. */
   authoredSpecial?(world: SimWorld, attack: { attackId: number; move: string }): boolean;
-  /** W: turn slots kept free for authored arrivals, given the director's reservation (LevelController.turnReserve is the mission twin). */
+  /** A following squad member: the infected also land melee hits on him, and a bite costs his shown health first. */
+  squadMember?(world: SimWorld, id: number): boolean;
+  /** A bite on this follower costs its shown health first (true = the bite is absorbed). */
+  woundsFollower?(world: SimWorld, target: EntitySnapshot, biter: EntitySnapshot): boolean;
+  /** Turn slots kept free for authored arrivals, given the director's reservation. */
   turnReserve?(world: SimWorld, victim: EntitySnapshot, reserved: number): number;
-  /** W: a soldier rescues a grabbed evacuee first (highest target priority). */
-  rescueFirst?(world: SimWorld, victimId: number): boolean;
-
-  // ---- Followers, companion, NPC movement ----
-  /** W: the level owns this actor's pose this tick (no ground snap). */
-  ownsPose?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** M: the party waits in a narrow queue (bodies keep tight radii, the companion holds its spot). */
-  queueing?(world: SimWorld): boolean;
-  /** M: the navigation grid an NPC routes on instead of the infected grid. */
-  npcNavigation?(world: SimWorld, e: EntitySnapshot): NavGrid | undefined;
-  /** W: a separated companion follows the reverse flow field even when it is close (breach catch-up). */
-  companionFlowCatchup?(world: SimWorld): boolean;
-  /** M: the level boards the companion this tick (true = handled, skip the companion tick). */
-  companionBoarding?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** M: the level drives the companion this tick (true = handled). */
-  companionOverride?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** W: a lookout spot the companion holds instead of following (arena fights). */
-  companionLookout?(world: SimWorld, player: EntitySnapshot, dog: EntitySnapshot): Vec2 | null;
-  /** M: the grid a far companion routes on to its lookout. */
-  companionLookoutNav?(world: SimWorld): NavGrid | undefined;
-  /** W: where the companion goes instead of the courier's trail (a threshold it must clear), or null. */
-  companionThreshold?(world: SimWorld, player: EntitySnapshot, dog: EntitySnapshot): Vec2 | null;
-  /** W: the moving courier's escort shoulder the companion trots to, or null. */
-  companionShoulder?(world: SimWorld): Vec2 | null | undefined;
-  /** W: the companion's lead time and follow pace in a scripted phase (overrides the level's ordinary values). */
-  companionPhase?(world: SimWorld): { leadS: number; paceMs: number; paceWithinM: number } | undefined;
-
-  /** M or W: the level drives this follower this tick (true = handled). */
-  followerOverride?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** M or W: the level's record of a follower defending itself. */
-  followerDefence?(world: SimWorld, e: EntitySnapshot): FollowerDefence | undefined;
-  /** M: a scripted entry goal the follower walks to first (into a shelter). */
-  survivorIngress?(world: SimWorld, e: EntitySnapshot): Vec2 | undefined;
-
-  // ---- Body contact ----
-  /** W: the stationary courier yields to her own followers (boarding doors). */
-  courierYields?(world: SimWorld): boolean;
-  /** W: this body is exempt from crowd separation (a timed escort crossing a crowd). */
-  separationExempt?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** W: this civilian takes a single separation pass in a large crowd. */
-  singleSeparationPass?(world: SimWorld, e: EntitySnapshot): boolean;
-
-  // ---- Courier and combat ----
-  /** M: the courier fights from the vehicle's hatch (on-foot weapons while driving). */
-  hatchCombat?(world: SimWorld): boolean;
-  /** M: a scripted phase holds the courier (no locomotion, no carried weapons). */
-  playerHeld?(world: SimWorld): boolean;
-  /** M: weapon swaps are blocked (boss fights). */
-  weaponSwapBlocked?(world: SimWorld): boolean;
-
-  // ---- Mega Alpha, chunk residency, body solids ----
-  /** W: the Mega's rage roar calls the level's encounter wave. */
+  /** The level's army is in full retreat: army-bound approaches run, and a grabbed soldier needs a rescue. */
+  armyRetreating?(world: SimWorld): boolean;
+  /** Directed pursuits of someone other than the courier close at chase pace (no investigation walk). */
+  pressAtChasePace?(world: SimWorld): boolean;
+  /** Far human crowds decide at full rate again (`rules.infected.farCrowdSlots` off for the finale). */
+  crowdSlotsSuspended?(world: SimWorld): boolean;
+  /** The Mega's rage roar calls the level's encounter wave. */
   alphaWave?(world: SimWorld): void;
-  /** M: the moving vehicle's collision support point that chunk residency keeps loaded. */
-  residencySupport?(world: SimWorld): Vec2 | null | undefined;
-  /** W: a living level actor that chunk residency never sleeps (roadblock members). */
-  residencyHolds?(world: SimWorld, id: number): boolean;
-  /** W: admitted actors chunk residency never trims for the director cap (a finale assault). */
-  residencyPinned?(world: SimWorld): ReadonlySet<number>;
-  /** M: a level follower crossing nav-only walkway edges back to its column. */
+}
+
+/** Companion decisions (Companion, Npcs). */
+export interface LevelCompanionHooks {
+  /** Where the companion goes instead of the courier's trail: a 'lookout' it holds (arena fights), a 'threshold' it must clear,
+   *  or the moving courier's escort 'shoulder' it trots to; null/undefined = none. */
+  goal?(world: SimWorld, kind: 'lookout' | 'threshold' | 'shoulder', player: EntitySnapshot, dog: EntitySnapshot): Vec2 | null | undefined;
+  /** The grid a far companion routes on to its lookout. */
+  lookoutNav?(world: SimWorld): NavGrid | undefined;
+  /** The companion's lead time and follow pace in a scripted phase (overrides the level's ordinary values). */
+  phase?(world: SimWorld): { leadS: number; paceMs: number; paceWithinM: number } | undefined;
+  /** A separated companion follows the reverse flow field even when it is close (breach catch-up). */
+  flowCatchup?(world: SimWorld): boolean;
+}
+
+/** Follower and scripted NPC movement decisions (Survivors, defence, Npcs, Allies). */
+export interface LevelFollowerHooks {
+  /** The level's record of a follower defending itself. */
+  defence?(world: SimWorld, e: EntitySnapshot): FollowerDefence | undefined;
+  /** A scripted entry goal the follower walks to first (into a shelter). */
+  ingress?(world: SimWorld, e: EntitySnapshot): Vec2 | undefined;
+  /** The navigation grid an NPC routes on instead of the infected grid. */
+  navigation?(world: SimWorld, e: EntitySnapshot): NavGrid | undefined;
+  /** A level follower crossing nav-only walkway edges back to its column. */
   crossesNavOnly?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** M: the vehicle hull a hidden passenger rides in. */
+  /** The ally column's own movement for a following retreating guard. */
+  columnStep?(world: SimWorld, e: EntitySnapshot): void;
+}
+
+/** Civilian decisions in the outbreak (Outbreak, Npcs). */
+export interface LevelCivilianHooks {
+  /** Takes a civilian over at a fixed point of its outbreak tick; undefined = the shared routine. */
+  step?(world: SimWorld, e: EntitySnapshot, point: CivilianPoint): CivilianTakeover | undefined;
+  /** A grabbed evacuee struggles free on its own this tick (true = rescued). */
+  strugglesFree?(world: SimWorld, e: EntitySnapshot): boolean;
+  /** Pens and enclosures are open (animals stop their enclosure activities). */
+  enclosuresOpen?(world: SimWorld): boolean;
+  /** A bitten animal turns in place (no collapse and rise) while its fight runs. */
+  turnsInPlace?(world: SimWorld, e: EntitySnapshot): boolean;
+  /** A civilian ally the level shelters (it covers only people caught among the residents). */
+  shelterResident?(world: SimWorld, id: number): boolean;
+}
+
+/** Allied fighter decisions (Allies). */
+export interface LevelAllyHooks {
+  /** A soldier rescues a grabbed evacuee first (highest target priority). */
+  rescueFirst?(world: SimWorld, victimId: number): boolean;
+  /** Officers keep finishing their firing-position steps without a target (station phase). */
+  officersHoldSteps?(world: SimWorld): boolean;
+  /** Allies never shoot at this point (an arena fight zone they wait outside). */
+  holdsFireAt?(world: SimWorld, at: Vec2): boolean;
+  /** A following officer runs to its order while the courier crosses the covered exit (the army covers the retreat). */
+  coversRetreat?(world: SimWorld, e: EntitySnapshot, player: EntitySnapshot): boolean;
+  /** Allied rifle stagger on this infected; undefined = the ordinary 0.25. */
+  stagger?(world: SimWorld, victim: EntitySnapshot): number | undefined;
+}
+
+/** Body contact and solid-query decisions (CharacterSeparation, SolidRegistry, Npcs traffic). */
+export interface LevelContactHooks {
+  /** The party waits in a narrow queue (bodies keep tight radii, the companion holds its spot). */
+  queueing?(world: SimWorld): boolean;
+  /** The stationary courier yields to her own followers (boarding doors). */
+  courierYields?(world: SimWorld): boolean;
+  /** This body is exempt from crowd separation (a timed escort crossing a crowd). */
+  separationExempt?(world: SimWorld, e: EntitySnapshot): boolean;
+  /** This civilian takes a single separation pass in a large crowd. */
+  singleSeparationPass?(world: SimWorld, e: EntitySnapshot): boolean;
+  /** Traffic detours round a standing courier's inner combat rings. */
+  courierRingDetour?(world: SimWorld): boolean;
+  /** The vehicle hull a hidden passenger rides in. */
   passengerHull?(world: SimWorld, e: EntitySnapshot): number | undefined;
-  /** M: false = the point is inside a moving convoy's clearance for this body. */
+  /** false = the point is inside a moving convoy's clearance for this body. */
   clearOfConvoy?(world: SimWorld, at: Vec2, e: EntitySnapshot, radius: number): boolean | undefined;
-  /** M: squad ids the trap rescue carries along with the courier. */
-  rescueSquad?(world: SimWorld): readonly number[] | undefined;
-
-  // ---- Damage ----
-  /** W: this hit does nothing at all (protected followers, safe rooms). */
-  damageImmune?(world: SimWorld, hit: { actionId: string; type: string }, source: EntitySnapshot, target: EntitySnapshot): boolean;
-  /** W: the pursuing Mega can be killed for good. */
-  megaVulnerable?(world: SimWorld): boolean;
-
-  // ---- Respawn ----
-  /** M: release an infected pushed off the respawn anchor from anything it rides. */
-  onRespawnPush?(world: SimWorld, e: EntitySnapshot): void;
-  /** W: after the threat clear around the respawn anchor. */
-  afterRespawnClear?(world: SimWorld, anchor: Vec2, pursueM: number, delayTicks: number): void;
-  /** M: the level places the courier itself (true = handled). */
-  respawnOverride?(world: SimWorld): boolean;
 }
 
 /** Fixed points of the shared actor ticks where a level may take an actor over (`drivesActor`). */
@@ -219,7 +275,17 @@ export type ActorPoint =
   /** Every infected, after the held/dead gate and before pursuit, scripts and brains. */
   | 'infected'
   /** A human-brain infected, at the top of its brain step. */
-  | 'human-brain';
+  | 'human-brain'
+  /** A follower (survivor, escort), before the shared formation. */
+  | 'follower'
+  /** The companion at the top of its tick (boarding a level vehicle). */
+  | 'companion-boarding'
+  /** The companion after its door transition (the level's own escort). */
+  | 'companion'
+  /** The actor's pose this tick (no ground snap). */
+  | 'pose'
+  /** The courier's respawn placement (after the threat clear). */
+  | 'respawn';
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
@@ -303,41 +369,7 @@ export interface LevelController {
   /** Mission.dispose. */
   dispose?(): void;
 
-  // ---- Decisions of the shared systems (mission-bound; LevelSimHooks holds the scenario-bound ones) ----
-  /** The level drives this actor at a fixed point of its shared tick (boss arenas); true = consumed. */
-  drivesActor?(e: EntitySnapshot, point: ActorPoint): boolean;
-  /** Arrival tolerance (m) at a scripted walker's point; undefined = 0.6 m. */
-  scriptArrivalM?(e: EntitySnapshot): number | undefined;
-  /** The level's army is in full retreat: army-bound approaches run, and a grabbed soldier needs a rescue. */
-  armyRetreating?(): boolean;
-  /** Directed pursuits of someone other than the courier close at chase pace (no investigation walk). */
-  pressAtChasePace?(): boolean;
-  /** Traffic detours round a standing courier's inner combat rings. */
-  courierRingDetour?(): boolean;
-  /** Far human crowds decide at full rate again (`rules.infected.farCrowdSlots` off for the finale). */
-  crowdSlotsSuspended?(): boolean;
-  /** Takes a civilian over at a fixed point of its outbreak tick (Outbreak.update); undefined = the shared routine. */
-  civilianStep?(e: EntitySnapshot, point: CivilianPoint): CivilianTakeover | undefined;
-  /** A grabbed evacuee struggles free on its own this tick (true = rescued). */
-  strugglesFree?(e: EntitySnapshot): boolean;
-  /** Pens and enclosures are open (animals stop their enclosure activities). */
-  enclosuresOpen?(): boolean;
-  /** A bitten animal turns in place (no collapse and rise) while its fight runs. */
-  turnsInPlace?(e: EntitySnapshot): boolean;
-  /** Turn slots kept free for authored arrivals, given the director's reservation (the mission adds or releases its own). */
-  turnReserve?(victim: EntitySnapshot, reserved: number): number;
-  /** Officers keep finishing their firing-position steps without a target (station phase). */
-  officersHoldSteps?(): boolean;
-  /** The ally column's own movement for a following retreating guard (true = the level moved it). */
-  columnStep?(e: EntitySnapshot): void;
-  /** Allies never shoot at this point (an arena fight zone they wait outside). */
-  holdsFireAt?(at: { x: number; z: number }): boolean;
-  /** A following officer runs to its order while the courier crosses the covered exit (the army covers the retreat). */
-  coversRetreat?(e: EntitySnapshot, player: EntitySnapshot): boolean;
-  /** A civilian ally the level shelters (it covers only people caught among the residents). */
-  shelterResident?(id: number): boolean;
-  /** Allied rifle stagger on this infected; undefined = the ordinary 0.25. */
-  allyStagger?(victim: EntitySnapshot): number | undefined;
+  // ---- Mission-owned policies (the shared decisions are LevelSimHooks) ----
   /** How the mission's own vehicles behave (Vehicles). */
   readonly vehicles?: LevelVehiclePolicy;
   /** Interactions the level offers ahead of its steps' own interact triggers (an E press that starts a scripted step). */
