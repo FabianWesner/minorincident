@@ -3,7 +3,8 @@ import { angleDelta } from '../locomotion/MotionResponse';
 import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels } from '../../data/crowdAppearance';
 import { isCorgi, storyProtected } from '../npc/storyProtection';
 import { SimPhase } from '../../core/EventBus';
-import { Rng } from '../../core/Rng';
+import { draw, seedOf } from '../../core/Rng';
+import { agentOf, lookOf } from '../world/AgentKeys';
 import { campaignTuning } from '../../data/campaignTuning';
 import { civilianRoles, pedestrianLooks } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
@@ -74,7 +75,6 @@ const TURNED_ALLY_HP: Readonly<Record<string, number>> = { soldier: 1.5, officer
  * detects the contact, owns the grab/bite, and emits `outbreak.bite` / `outbreak.infection` / `outbreak.civilian-escaped`.
  */
 export class Outbreak {
-  readonly rng: Rng;
   readonly humans: HumanTargets;
   readonly stats = { bites: 0, turned: 0, killed: 0, escaped: 0, rescued: 0 };
   /** Tick of the first living infected in the level; -1 before the accident. */
@@ -94,7 +94,6 @@ export class Outbreak {
     readonly world: SimWorld,
     readonly options: OutbreakOptions,
   ) {
-    this.rng = new Rng(world.seed, 'outbreak');
     this.humans = new HumanTargets(world);
     const ai = world.infected!;
     ai.population.levelCap = campaignTuning.director.capHigh;
@@ -180,19 +179,19 @@ export class Outbreak {
     const cell = nav.nearestCell(p.x, p.z);
     return cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : { x: p.x, z: p.z };
   }
-  private range([min, max]: readonly [number, number]): number {
-    return min + this.rng.next() * (max - min);
+  private range(own: { rng: number }, [min, max]: readonly [number, number]): number {
+    return min + draw(own) * (max - min);
   }
   /** A scream or blast; pedestrians within 12 m notice it (infected never hear). */
   hear(position: Vec2): void {
     this.heard.push({ x: position.x, z: position.z, tick: this.world.tick });
   }
 
-  private shirtOf(id: number): string {
-    this.rng.next(); // Preserve the former random-shirt sample's place in the gameplay stream.
-    return shirtTones[crowdAppearance(id).shirt];
+  /** Shirt tone of a look ordinal (`lookOf`): stable through a turn and independent of unrelated spawns. */
+  private shirtOf(look: number): string {
+    return shirtTones[crowdAppearance(look).shirt];
   }
-  private crowdModel(at: Point, infected = false): string {
+  private crowdModel(at: Point, own: { rng: number }, infected = false): string {
     const extra = this.world.rules.outbreak.infectedCrowdModels;
     const models = infected && extra.length ? [...pedestrianLooks.models, ...extra] : pedestrianLooks.models;
     const counts = new Map<string, number>(models.map(model => [model, 0]));
@@ -206,15 +205,18 @@ export class Outbreak {
         counts.has(e.appearance!.asset)
       )
         counts.set(e.appearance!.asset, counts.get(e.appearance!.asset)! + 1);
-    return leastCrowdedModel(models, counts, Math.floor(this.rng.next() * 0x100000000));
+    return leastCrowdedModel(models, counts, Math.floor(draw(own) * 0x100000000));
   }
 
   /** One pedestrian with a seeded look, speeds and a calm routine. Returns the entity id.
    * `admit = false` hands placement to the alarm caller in this same synchronous transaction. */
   spawnPedestrian(position: Point, options: PedestrianOptions = {}, admit = true): number {
     const civilians = this.world.npcs!.civilians;
-    const role = options.role ?? civilianRoles[Math.floor(this.rng.next() * civilianRoles.length)].role;
-    const model = options.child ? 'npc.civilian-kid' : (options.model ?? this.crowdModel(position));
+    // The pedestrian's own stream from its first draw: role, look and schedule draws come from the same per-agent
+    // stream its identity continues after `Civilians.spawn` (same seed key as AgentKeys.assign).
+    let own: { rng: number } = { rng: seedOf(this.world.seed, `civilian:${this.world.entities.agentKeys.peek('civilian')}`) };
+    const role = options.role ?? civilianRoles[Math.floor(draw(own) * civilianRoles.length)].role;
+    const model = options.child ? 'npc.civilian-kid' : (options.model ?? this.crowdModel(position, own));
     const waypoints = options.waypoints ?? [position];
     // Plain loops become civlife walks; a point with something to face becomes a short look (window, flowers, partner).
     const schedule: CivilianActivity[] =
@@ -226,7 +228,7 @@ export class Outbreak {
               anchor: 'l1/look',
               target,
               facing: options.faces[i]!,
-              ticks: ticks(2 + this.rng.next() * 6),
+              ticks: ticks(2 + draw(own) * 6),
               prop: (options.handProp as CivilianProp) ?? undefined,
             }
           : { activity: 'walk', anchor: 'l1/walk', target, ticks: 1, prop: (options.handProp as CivilianProp) ?? undefined },
@@ -234,32 +236,34 @@ export class Outbreak {
     const id = civilians.spawn(role, position, { waypoints: schedule.map(s => s.target), model, schedule, child: options.child }, admit);
     const e = this.world.entities.get(id)!,
       c = e.civilian!;
-    e.transform.yaw = options.yaw ?? this.rng.next() * Math.PI * 2;
+    e.agent!.rng = own.rng;
+    own = e.agent!;
+    e.transform.yaw = options.yaw ?? draw(own) * Math.PI * 2;
     const tier: SpeedTier =
       options.tier ??
       (model === 'npc.civilian-elderly' || role === 'bathrobe-neighbor'
         ? 'frail'
-        : role === 'jogger' || this.rng.next() < pedestrianLooks.athleticShare
+        : role === 'jogger' || draw(own) < pedestrianLooks.athleticShare
           ? 'athletic'
           : 'average');
     e.appearance = {
       entityId: id,
       asset: model,
-      tint: this.freeTint(position, model, options.tint ?? this.shirtOf(id), id),
+      tint: this.freeTint(position, model, options.tint ?? this.shirtOf(lookOf(e)), id),
       accessories: [...(options.accessories ?? [])],
       handProp: options.handProp ?? schedule.find(s => s.prop)?.prop ?? null,
       tier,
     } satisfies Appearance;
     c.panic = {
-      walkSpeed: options.walkSpeed ?? this.range(civ.walkSpeed) * (model === 'npc.civilian-elderly' ? 0.7 : 1),
-      fleeSpeed: this.range(civ.fleeSpeed) * (tier === 'frail' ? 0.9 : 1),
-      startleTicks: ticks(this.range(civ.startleS)),
+      walkSpeed: options.walkSpeed ?? this.range(own, civ.walkSpeed) * (model === 'npc.civilian-elderly' ? 0.7 : 1),
+      fleeSpeed: this.range(own, civ.fleeSpeed) * (tier === 'frail' ? 0.9 : 1),
+      startleTicks: ticks(this.range(own, civ.startleS)),
       refuge: null,
       target: null,
       repickAt: 0,
       noticed: -1,
     };
-    c.pauseUntil = this.world.tick + Math.floor(this.rng.next() * 90);
+    c.pauseUntil = this.world.tick + Math.floor(draw(own) * 90);
     return id;
   }
 
@@ -299,12 +303,12 @@ export class Outbreak {
         delete e.appearance;
         continue;
       }
-      const asset = this.crowdModel(e.transform, true);
+      const asset = this.crowdModel(e.transform, agentOf(e), true);
       const tier: SpeedTier = e.infected?.human?.tier ?? (asset === 'npc.civilian-elderly' ? 'frail' : 'average');
       e.appearance = {
         entityId: e.id,
         asset,
-        tint: this.freeTint(e.transform, asset, this.shirtOf(e.id), e.id),
+        tint: this.freeTint(e.transform, asset, this.shirtOf(lookOf(e)), e.id),
         accessories: [],
         handProp: null,
         tier,
@@ -1110,7 +1114,7 @@ export class Outbreak {
     if (isCorgi(e) || storyProtected(this.world, e) || e.infection || e.infected || e.civilian?.state === 'finished') return;
     this.humans.invalidate();
     const tick = this.world.tick,
-      total = ticks(civ.transformS + (this.rng.next() * 2 - 1) * civ.transformJitterS);
+      total = ticks(civ.transformS + (draw(agentOf(e)) * 2 - 1) * civ.transformJitterS);
     this.dropProp(e);
     e.infection = {
       entityId: e.id,
@@ -1228,6 +1232,8 @@ export class Outbreak {
       return;
     }
     const pooled = this.world.entities.get(id)!;
+    // The person re-keys as an infected (the pooled record's fresh identity) and keeps the look it had alive.
+    e.agent = { ...pooled.agent!, look: e.agent?.look ?? pooled.agent!.look };
     this.world.entities.delete(id);
     this.world.spatial.delete(id);
     ai.active[ai.active.indexOf(pooled)] = e;
@@ -1245,7 +1251,7 @@ export class Outbreak {
     Object.assign(e.transform, at);
     // Lane C's brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
     if (!c.zooAnimal && !e.infected!.human)
-      e.infected!.speed = campaignTuning.speedTiers[inf.tier].baseMs * (1 + (this.rng.next() * 2 - 1) * campaignTuning.speedTiers.jitter);
+      e.infected!.speed = campaignTuning.speedTiers[inf.tier].baseMs * (1 + (draw(e.agent) * 2 - 1) * campaignTuning.speedTiers.jitter);
     delete e.civilian;
     delete e.infection;
     delete e.motion;

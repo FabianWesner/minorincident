@@ -2,7 +2,9 @@ import { alarmVictim, defendHuman } from './defence';
 import { combatHeightReachable } from '../combat/height';
 import { dogModel } from '../../data/dogAppearance';
 import { storyProtected } from './storyProtection';
-import { Rng } from '../../core/Rng';
+import { draw } from '../../core/Rng';
+import { agentOf } from '../world/AgentKeys';
+import { onBeat } from '../../core/agent';
 import { infectedDef } from '../../data/infected';
 import { civilianRoles, npcs, npcTable, type NpcTable } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
@@ -16,7 +18,6 @@ const grabStates = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
 const immobileStates = new Set<CivilianState>(['grabbed', 'down', 'rising']);
 /** Adult/pet outbreak lifecycle. Children never enter the targeting or infection loop. */
 export class Civilians {
-  readonly rng: Rng;
   table: NpcTable = npcTable(1);
   turns = 0;
   private readonly held = new Set<number>();
@@ -25,7 +26,6 @@ export class Civilians {
   private readonly nearby: number[] = [];
   private readonly query = { x: 0, z: 0, r: npcs.panicRadius };
   constructor(readonly world: SimWorld) {
-    this.rng = new Rng(world.seed, 'npc');
     world.events.on('infected.attack', event => {
       if (event.type !== 'infected.attack') return;
       const source = world.entities.get(event.sourceId);
@@ -45,8 +45,8 @@ export class Civilians {
       if (event.type === 'noise' && event.radius >= 6) this.alarm(event.position);
     });
   }
-  private duration(range: readonly [number, number]): number {
-    return range[0] + Math.floor(this.rng.next() * (range[1] - range[0] + 1));
+  private duration(e: EntitySnapshot, range: readonly [number, number]): number {
+    return range[0] + Math.floor(draw(agentOf(e)) * (range[1] - range[0] + 1));
   }
   /** Scripted alarm initialization can hand admission to its synchronous final-placement owner. */
   spawn(
@@ -221,7 +221,7 @@ export class Civilians {
       return true;
     }
     for (const pet of this.world.entities.iterate())
-      if (pet.civilian?.owner === id && grabStates.has(pet.civilian.state) && this.rng.next() < npcs.petInfectionChance) this.down(pet);
+      if (pet.civilian?.owner === id && grabStates.has(pet.civilian.state) && draw(agentOf(pet)) < npcs.petInfectionChance) this.down(pet);
     return true;
   }
   holds(id: number): boolean {
@@ -243,7 +243,7 @@ export class Civilians {
   }
   private down(e: EntitySnapshot): void {
     const c = e.civilian!;
-    c.downTicks = this.duration(c.outbreak ? [54, 66] : c.pet ? npcs.petDownTicks : npcs.downTicks);
+    c.downTicks = this.duration(e, c.outbreak ? [54, 66] : c.pet ? npcs.petDownTicks : npcs.downTicks);
     this.state(e, 'down', c.downTicks);
   }
   /** Called before generic damage. Living civilians have no health damage or hit events. */
@@ -332,7 +332,7 @@ export class Civilians {
           c.dangerUntil = tick + 120;
           this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
           this.world.missions?.civilianSaved(e.id);
-        } else if (tick >= c.until) this.state(e, 'bitten', this.duration(c.outbreak ? [30, 42] : npcs.staggerTicks));
+        } else if (tick >= c.until) this.state(e, 'bitten', this.duration(e, c.outbreak ? [30, 42] : npcs.staggerTicks));
       } else if (c.state === 'bitten') {
         if (tick >= c.until) this.down(e);
       } else if (c.state === 'down') {
@@ -439,12 +439,12 @@ export class Civilians {
         if (target) this.world.npcs!.move(e, target, speed, c, dogWalker ? 0.25 : c.owner ? 1 : 0.15);
         if (!c.owner && target && dHypot(e.transform.x - target.x, e.transform.z - target.z) < 0.2) {
           c.waypoint = (c.waypoint + 1) % c.waypoints.length;
-          c.pauseUntil = tick + this.duration(c.routine === 'chat' || c.routine === 'bus-stop' ? [120, 240] : [45, 120]);
+          c.pauseUntil = tick + this.duration(e, c.routine === 'chat' || c.routine === 'bus-stop' ? [120, 240] : [45, 120]);
         }
       }
       if (!e.hidden) this.world.spatial.set(e.id, e.transform.x, e.transform.z);
       // Systemic grabs share E07's archetype chance; retry at 2 Hz, not every tick.
-      if (!e.hidden && (!c.pet || !c.owner) && tick % 30 === e.id % 30 && grabStates.has(c.state)) {
+      if (!e.hidden && (!c.pet || !c.owner) && onBeat(agentOf(e), tick, 30) && grabStates.has(c.state)) {
         for (const infected of ai.active)
           if (
             infected.health.current > 0 &&

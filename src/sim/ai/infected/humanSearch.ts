@@ -1,14 +1,16 @@
 /**
  * Human brain movement intents without a seen target: lures and rushes, authored presses, distractions,
  * investigation searches, panic flow and wander.
- * Context (`HumanSearchContext`): active, hooks, humanPerception, humanRng, infectedNav, panicFlow, rules, world; plus
+ * Context (`HumanSearchContext`): active, hooks, humanPerception, infectedNav, panicFlow, rules, world; plus
  * what routing.ts needs.
  */
 import { dSin, dCos, dAtan2, dHypot, dExp } from '../../../core/deterministicMath';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { DistractionEvent } from '../../outbreak/types';
 import { planSearch, wanderGoal, type HumanBrain } from '../Search';
-import { Rng } from '../../../core/Rng';
+import type { RandomSource } from '../../../core/Rng';
+import { agentOf, agentRng } from '../../world/AgentKeys';
+import { draw } from '../../../core/Rng';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
 import { steerHuman, type RoutingContext } from '../../steering/route';
@@ -18,7 +20,7 @@ import type { InfectedSystem } from './InfectedSystem';
 
 export type HumanSearchContext = Pick<
   InfectedSystem,
-  'active' | 'hooks' | 'humanPerception' | 'humanRng' | 'infectedNav' | 'panicFlow' | 'rules' | 'world'
+  'active' | 'hooks' | 'humanPerception' | 'infectedNav' | 'panicFlow' | 'rules' | 'world'
 > &
   RoutingContext;
 
@@ -39,7 +41,7 @@ export class PanicFlow {
   };
 }
 /** Keeps a long search busy: one more probe 4-12 m around the origin. */
-export function extendSearch(sys: HumanSearchContext, s: HumanBrain['search'], rng: Rng): void {
+export function extendSearch(sys: HumanSearchContext, s: HumanBrain['search'], rng: RandomSource): void {
   const [low, high] = campaignTuning.infected.search.probeRadiusM;
   for (let k = 0; k < 6; k++) {
     const n = s.probes.length,
@@ -67,7 +69,7 @@ export function attractedHuman(sys: HumanSearchContext, e: EntitySnapshot, b: In
   // watchStuck/noRoute still handle blocked movement. Ordinary sound investigations keep their short leg.
   if (distance <= 1 || (!s.completeApproach && ++s.legTicks > 600)) {
     // Arrived at the sound: search around it (same behaviour, centred on the source) until the attraction ends.
-    planSearch(s, sys.humanRng!, sys.infectedNav, tick, { x: s.originX, z: s.originZ }, { x: 0, z: 0 }, s.until - tick, [3, 7]);
+    planSearch(s, agentRng(e), sys.infectedNav, tick, { x: s.originX, z: s.originZ }, { x: 0, z: 0 }, s.until - tick, [3, 7]);
     s.next = 0;
     brain.mode = 'search';
     b.state = 'attracted';
@@ -85,7 +87,7 @@ export function attractedHuman(sys: HumanSearchContext, e: EntitySnapshot, b: In
 export function searchHuman(sys: HumanSearchContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const s = brain.search,
     tick = sys.world.tick,
-    rng = sys.humanRng!;
+    rng = agentRng(e);
   if (tick >= s.until) {
     toWander(sys, e, b, brain);
     return;
@@ -121,8 +123,9 @@ export function toWander(sys: HumanSearchContext, e: EntitySnapshot, b: Infected
   brain.hasGoal = false;
   brain.distractionId = 0;
   brain.looking = true;
-  brain.lookYaw = e.transform.yaw + Math.PI * (sys.humanRng!.next() - 0.5);
-  brain.pauseUntil = sys.world.tick + 60 + Math.floor(sys.humanRng!.next() * 60);
+  const rng = agentRng(e);
+  brain.lookYaw = e.transform.yaw + Math.PI * (rng.next() - 0.5);
+  brain.pauseUntil = sys.world.tick + 60 + Math.floor(rng.next() * 60);
 }
 /** Civilian density on a coarse 20 m grid (civilians only, never the survivor), rebuilt once per second. */
 export function civilianBlocks(sys: HumanSearchContext): Map<number, { x: number; z: number; n: number }> {
@@ -143,6 +146,7 @@ export function civilianBlocks(sys: HumanSearchContext): Map<number, { x: number
 }
 /** Goal up to 18 m along the route toward the most attractive civilian block (count, discounted by distance). */
 export function panicGoal(sys: HumanSearchContext, e: EntitySnapshot, brain: HumanBrain): boolean {
+  const rng = agentRng(e);
   let best = -Infinity,
     tx = 0,
     tz = 0;
@@ -150,18 +154,18 @@ export function panicGoal(sys: HumanSearchContext, e: EntitySnapshot, brain: Hum
     const cx = cell.x / cell.n,
       cz = cell.z / cell.n,
       d = dHypot(cx - e.transform.x, cz - e.transform.z);
-    const score = cell.n * dExp(-d / 45) * (0.8 + sys.humanRng!.next() * 0.4);
+    const score = cell.n * dExp(-d / 45) * (0.8 + rng.next() * 0.4);
     if (d > 4 && score > best) {
       best = score;
       tx = cx;
       tz = cz;
     }
   }
-  if (best === -Infinity) return wanderGoal(brain, sys.humanRng!, sys.infectedNav, e.transform, sys.panicFlow.crowdAt);
+  if (best === -Infinity) return wanderGoal(brain, rng, sys.infectedNav, e.transform, sys.panicFlow.crowdAt);
   const d = dHypot(tx - e.transform.x, tz - e.transform.z),
     k = Math.min(1, 18 / d);
   const cell = sys.infectedNav.nearestCell(e.transform.x + (tx - e.transform.x) * k, e.transform.z + (tz - e.transform.z) * k);
-  if (cell < 0) return wanderGoal(brain, sys.humanRng!, sys.infectedNav, e.transform, sys.panicFlow.crowdAt);
+  if (cell < 0) return wanderGoal(brain, rng, sys.infectedNav, e.transform, sys.panicFlow.crowdAt);
   brain.goalX = sys.infectedNav.x(cell);
   brain.goalZ = sys.infectedNav.z(cell);
   brain.hasGoal = true;
@@ -169,7 +173,7 @@ export function panicGoal(sys: HumanSearchContext, e: EntitySnapshot, brain: Hum
 }
 export function wanderHuman(sys: HumanSearchContext, e: EntitySnapshot, brain: HumanBrain): void {
   const tick = sys.world.tick,
-    rng = sys.humanRng!;
+    rng = agentRng(e);
   if (tick < brain.pauseUntil) {
     look(sys, e, brain);
     return;
@@ -208,7 +212,7 @@ export function look(sys: HumanSearchContext, e: EntitySnapshot, brain: HumanBra
     step = ((brain.hearingUntil ?? 0) > sys.world.tick ? hearingTurnRadS : 3.2) / 60;
   if (Math.abs(delta) <= step) {
     e.transform.yaw = brain.lookYaw;
-    if (brain.mode !== 'chase') brain.lookYaw = e.transform.yaw - Math.sign(delta || 1) * (0.8 + sys.humanRng!.next() * 0.9);
+    if (brain.mode !== 'chase') brain.lookYaw = e.transform.yaw - Math.sign(delta || 1) * (0.8 + agentRng(e).next() * 0.9);
   } else e.transform.yaw += Math.sign(delta) * step;
 }
 export function goTo(
@@ -224,7 +228,7 @@ export function goTo(
     return false;
   // Pushed bodies retain Respawn's existing pause; gunfire and director goals must not immediately walk them back into its cleared ring.
   if (brain.ignoreId === 1 && sys.world.tick < brain.ignoreUntil && sys.world.tick < brain.pauseUntil) return false;
-  const rng = sys.humanRng!,
+  const rng = agentRng(e),
     radius = campaignTuning.infected.attracted.pointRadiusM;
   brain.goalX = point.x;
   brain.goalZ = point.z;
@@ -339,8 +343,7 @@ export function distraction(sys: HumanSearchContext, event: DistractionEvent): v
       }
     }
   if (!sys.humanPerception) return;
-  const [low, high] = campaignTuning.infected.attracted.extraS,
-    rng = sys.humanRng!;
+  const [low, high] = campaignTuning.infected.attracted.extraS;
   for (const e of sys.active) {
     const brain = e.infected!.human;
     if (!brain || e.health.current <= 0 || brain.distractionId === event.id) continue;
@@ -348,7 +351,7 @@ export function distraction(sys: HumanSearchContext, event: DistractionEvent): v
     // rifle reports; visible people can still interrupt via perception.
     if (sys.rules.arrivalsKeepDestination && brain.mode === 'attracted' && brain.search.completeApproach) continue;
     if (dHypot(e.transform.x - event.position.x, e.transform.z - event.position.z) > event.radius) continue;
-    goTo(sys, e.id, event.position, event.until + ticks(low + rng.next() * (high - low)), event.id);
+    goTo(sys, e.id, event.position, event.until + ticks(low + draw(agentOf(e)) * (high - low)), event.id);
   }
 }
 /** Infected currently holding `civilianId` in a bite grab, or 0. Lane D freezes the victim while this is set. */

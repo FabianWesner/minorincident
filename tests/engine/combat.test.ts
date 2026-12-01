@@ -862,7 +862,6 @@ test('guns: held fire cadence, reload timing, infinite reserve and seeded, bound
         expect(Math.abs(Math.atan2(attack.direction.z, attack.direction.x))).toBeLessThanOrEqual((5 * Math.PI) / 180);
         directions.push(attack.direction);
       }
-      expect(s.getState().combat!.rng.cursor).toBe(1);
     }
     expect(directions[0]).toEqual(directions[1]);
   } finally {

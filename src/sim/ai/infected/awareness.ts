@@ -3,8 +3,9 @@
  * (`perceive`, `sight`, herd cues) and the search it starts on losing a target, provocation memory, alert state and
  * events, who counts as the courier's party, and whether the courier stands still. The vision/hearing model itself is
  * ../Perception.ts; the reactions to hits, noise and orders are in reactions.ts.
- * Context (`AwarenessContext`): hooks, humanPerception, humanRng, infectedNav, rules, world.
+ * Context (`AwarenessContext`): hooks, humanPerception, infectedNav, rules, world.
  */
+import { agentRng } from '../../world/AgentKeys';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget } from '../../outbreak/types';
 import { planSearch, type HumanBrain } from '../Search';
@@ -15,7 +16,7 @@ import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
 
-export type AwarenessContext = Pick<InfectedSystem, 'hooks' | 'humanPerception' | 'humanRng' | 'infectedNav' | 'rules' | 'world'>;
+export type AwarenessContext = Pick<InfectedSystem, 'hooks' | 'humanPerception' | 'infectedNav' | 'rules' | 'world'>;
 
 // Herd-cue scratch (written before each read; no allocation in the hot path).
 const cueQuery = { x: 0, z: 0, r: 2 };
@@ -87,7 +88,7 @@ export function perceive(sys: AwarenessContext, e: EntitySnapshot, b: InfectedSt
     sys.world.tick < brain.ignoreUntil ? brain.ignoreId : 0,
   );
   if (seen && sight(sys, e, b, brain, seen)) return;
-  if (brain.mode === 'chase') startSearch(sys, b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
+  if (brain.mode === 'chase') startSearch(sys, e, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
   else herdCue(sys, e, brain);
 }
 /**
@@ -182,13 +183,14 @@ export function courierStill(sys: AwarenessContext): boolean {
 }
 export function startSearch(
   sys: AwarenessContext,
-  b: InfectedState,
+  e: EntitySnapshot,
   brain: HumanBrain,
   origin: { x: number; z: number },
   heading: { x: number; z: number },
 ): void {
-  const [low, high] = campaignTuning.infected.search.durationS,
-    rng = sys.humanRng!;
+  const b = e.infected!,
+    [low, high] = campaignTuning.infected.search.durationS,
+    rng = agentRng(e);
   planSearch(brain.search, rng, sys.infectedNav, sys.world.tick, origin, heading, ticks(low + rng.next() * (high - low)));
   brain.mode = 'search';
   b.state = 'search';

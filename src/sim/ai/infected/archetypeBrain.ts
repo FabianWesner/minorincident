@@ -4,6 +4,8 @@
  * Context (`ArchetypeBrainContext`): alphaSupport, barricades, hearing, hooks, infectedNav, nextAttackId, props, rng,
  * rules, world; plus what awareness.ts, bodies.ts, melee.ts, routing.ts, specials.ts need.
  */
+import { draw } from '../../../core/Rng';
+import { agentOf } from '../../world/AgentKeys';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { infectedSpecialMoves, infectedDef, type InfectedSpecialMove } from '../../../data/infected';
 import { ticks } from '../../../core/maths';
@@ -35,7 +37,7 @@ import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
 
 export type ArchetypeBrainContext = Pick<
   InfectedSystem,
-  'alphaSupport' | 'barricades' | 'hearing' | 'hooks' | 'infectedNav' | 'nextAttackId' | 'props' | 'rng' | 'rules' | 'world'
+  'alphaSupport' | 'barricades' | 'hearing' | 'hooks' | 'infectedNav' | 'nextAttackId' | 'props' | 'rules' | 'world'
 > &
   AwarenessContext &
   BodiesContext &
@@ -113,7 +115,7 @@ function releaseFarCureChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: 
     delete b.investigate;
     b.state = 'wander';
     b.until = sys.world.tick + 120;
-    wanderDirection(sys, b);
+    wanderDirection(e, b);
     e.combat!.attacking = false;
   }
 }
@@ -127,7 +129,7 @@ function senseSmokeAndHearing(sys: ArchetypeBrainContext, e: EntitySnapshot, b: 
     b.until = sys.world.tick + 90;
     e.combat!.attacking = false;
     b.grabUntil = 0;
-    wanderDirection(sys, b);
+    wanderDirection(e, b);
     sys.world.events.emit({ type: 'ai.lostTarget', tick: sys.world.tick, sourceId: e.id, targetId: player.id, cause: 'smoke' });
   }
   if (!smoked && (b.state === 'idle' || b.state === 'wander') && !Status.stunned(e, sys.world.tick) && !e.emerging) {
@@ -194,7 +196,7 @@ function idleOrWander(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infected
   } else if (sys.world.tick >= 240 && sys.world.tick % 240 === e.id % 240) {
     b.state = 'wander';
     b.until = sys.world.tick + 120;
-    wanderDirection(sys, b);
+    wanderDirection(e, b);
   }
 }
 
@@ -401,8 +403,8 @@ export function attackObstacle(sys: ArchetypeBrainContext, sourceId: number, tar
   b.targetId = target.id;
   return true;
 }
-export function wanderDirection(sys: ArchetypeBrainContext, b: InfectedState): void {
-  const angle = sys.rng.next() * Math.PI * 2;
+export function wanderDirection(e: EntitySnapshot, b: InfectedState): void {
+  const angle = draw(agentOf(e)) * Math.PI * 2;
   b.dx = dCos(angle);
   b.dz = dSin(angle);
 }

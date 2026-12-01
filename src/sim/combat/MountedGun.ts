@@ -33,14 +33,12 @@ export class MountedGun {
   private readonly from = { x: 0, y: 0, z: 0 };
   private interactHeld = false;
   private attackId = 1_000_000;
-  private readonly rng: Rng;
   private readonly origin = { x: 0, y: 0, z: 0 };
   constructor(
     private readonly world: SimWorld,
     readonly placement: GunPlacement,
   ) {
     this.aim = { x: dCos((placement.yaw * Math.PI) / 180), z: -dSin((placement.yaw * Math.PI) / 180) };
-    this.rng = new Rng(world.seed, 'mounted-gun');
   }
   /** Gunner's body-centre height: the feet stand on the deck top (8 cm above the gun's origin on a raised deck, `kit.dispersal-platform`). */
   private get seatY(): number {
@@ -197,10 +195,10 @@ export class MountedGun {
     const def = action(minigun.actionId),
       combat = w.combat;
     if (!combat) return;
-    const spread = (def.spread * Math.PI) / 180,
-      angle = dAtan2(this.aim.z, this.aim.x) + (this.rng.next() - 0.5) * spread;
+    const id = ++this.attackId,
+      spread = (def.spread * Math.PI) / 180,
+      angle = dAtan2(this.aim.z, this.aim.x) + (new Rng(w.seed, `mounted-gun:${id}`).next() - 0.5) * spread;
     const direction = { x: dCos(angle), y: 0, z: dSin(angle) },
-      id = ++this.attackId,
       p = w.entities.get(1)!;
     const pivot = { x: this.placement.x, y: this.placement.y + minigun.muzzleHeightM, z: this.placement.z };
     const aimed = combat.query.ray(1, pivot, direction, def.range + minigun.muzzleForwardM, undefined, true);

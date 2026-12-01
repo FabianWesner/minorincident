@@ -34,7 +34,6 @@ interface Projectile {
 }
 /** Small combat composition for E05; AI/catalog/VFX consume the same components and events. */
 export class Combat {
-  private readonly rng: Rng;
   readonly query: HitQuery;
   readonly damage: Damage;
   readonly status: Status;
@@ -53,7 +52,6 @@ export class Combat {
     private readonly world: SimWorld,
     readonly definition: ScenarioDefinition,
   ) {
-    this.rng = new Rng(world.seed, 'combat');
     this.query = new HitQuery(
       world.entities,
       world.spatial,
@@ -250,7 +248,9 @@ export class Combat {
           attack.target === undefined ? attack.def.projectile?.speed : undefined,
         );
       if (attack.def.spread && (attack.def.pellets ?? 1) === 1) {
-        const angle = dAtan2(attack.aim.z, attack.aim.x) + ((this.rng.next() - 0.5) * attack.def.spread * Math.PI) / 180;
+        // One keyed draw per shot: the spread never depends on how many other shots were fired before it.
+        const u = new Rng(this.world.seed, `spread:${source.agent?.key ?? source.id}:${attack.id}`).next(),
+          angle = dAtan2(attack.aim.z, attack.aim.x) + ((u - 0.5) * attack.def.spread * Math.PI) / 180;
         attack.aim.x = dCos(angle);
         attack.aim.z = dSin(angle);
       }
@@ -777,7 +777,6 @@ export class Combat {
       sequence: this.runner.lastAttackId,
       gunReady: { ...this.runner.gunReady },
       chains: this.runner.snapshotChains(),
-      rng: this.rng.snapshot(),
       god: this.damage.god,
       infiniteCharges: this.runner.infiniteCharges,
       aimAssist: this.assist.setting,

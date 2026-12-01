@@ -1,4 +1,5 @@
 import type { Vec2 } from '../../core/maths';
+import { Rng } from '../../core/Rng';
 import { pedestrianLooks } from '../../data/npcs';
 import { soilDecorations } from '../../content/districts/decorationSurface';
 import { flowerClusterBoxes, standNear } from '../npc/gardening';
@@ -16,9 +17,10 @@ type Plan = PedestrianOptions & { at: Point; jog?: boolean; dog?: boolean };
  */
 export function populateGrove(outbreak: Outbreak, count = 60): number[] {
   const world = outbreak.world,
-    nav = world.infected!.nav,
-    rng = outbreak.rng;
+    nav = world.infected!.nav;
   const district = world.districts!.districts.find(d => d.gameplay.morningTown) ?? world.districts!.districts[0];
+  // Load-time authoring stream of its own: the plan does not depend on draws made by earlier ticks or spawns.
+  const rng = new Rng(world.seed, `population:${district.id}`);
   const [ox, oz] = district.origin,
     layout = district.layout;
   const anchor = (name: string): Point | null => {
@@ -347,7 +349,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
       plans.push({ at: loop[0], handProp: h, schedule: h === 'bag' ? ends(h, [2, 4]) : loop.map(q => walk(q, h)) });
     }
   }
-  // Unique silhouette+tint within 20 m (section 5.1), deterministic from the outbreak stream.
+  // Unique silhouette+tint within 20 m (section 5.1), deterministic from the population stream.
   const placed: { at: Point; key: string }[] = [],
     ids: number[] = [];
   for (const plan of plans.slice(0, count)) {

@@ -7,7 +7,7 @@
  * RNG sites read the identity through `agentOf` (docs/process/determinism-inventory.md).
  */
 import { mix32, type AgentIdentity } from '../../core/agent';
-import { seedOf } from '../../core/Rng';
+import { entityStream, seedOf, type RandomSource } from '../../core/Rng';
 import type { EntitySnapshot } from './types';
 
 export const agentSystems = ['infected', 'civilian', 'ally', 'companion', 'escort', 'animal', 'vehicle'] as const;
@@ -65,4 +65,9 @@ export function agentOf(e: EntitySnapshot): AgentIdentity {
 /** Stable look ordinal for crowd colours (hair, skin, trousers, shirt): survives a turn and unrelated spawns. */
 export function lookOf(e: EntitySnapshot): number {
   return e.agent?.look ?? e.id;
+}
+
+/** The agent's own random stream as a `RandomSource` (for code written against `Rng`, e.g. `planSearch`). */
+export function agentRng(e: EntitySnapshot): RandomSource {
+  return entityStream(agentOf(e));
 }

@@ -2,7 +2,7 @@
  * Human brain: the vision/search brain every walking human infected uses in all levels (spec epic-19 5.2-5.4).
  * Speed tiers, herd turns, chase and the per-tick state machine. Perception, sight and herd cues are in awareness.ts,
  * search/wander/lures in humanSearch.ts, bites in bites.ts, steering in routing.ts.
- * Context (`HumanBrainContext`): active, director, hearing, hooks, humanPerception, humanRng, infectedNav, rules,
+ * Context (`HumanBrainContext`): active, director, hearing, hooks, humanPerception, infectedNav, rules,
  * speedTiers, world; plus what awareness.ts, bites.ts, bodies.ts, humanSearch.ts, melee.ts, routing.ts need.
  */
 import { infectedContactDistance } from '../CharacterSeparation';
@@ -12,6 +12,7 @@ import type { HumanTarget, HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
 import { searchPlan, type HumanBrain } from '../Search';
 import { Rng } from '../../../core/Rng';
+import { agentRng } from '../../world/AgentKeys';
 import { Status } from '../../combat/Status';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
@@ -29,7 +30,7 @@ import { gameplayTier } from '../SpawnDirector';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
-  'active' | 'director' | 'hearing' | 'hooks' | 'humanPerception' | 'humanRng' | 'infectedNav' | 'rules' | 'speedTiers' | 'world'
+  'active' | 'director' | 'hearing' | 'hooks' | 'humanPerception' | 'infectedNav' | 'rules' | 'speedTiers' | 'world'
 > &
   AwarenessContext &
   BitesContext &
@@ -47,8 +48,9 @@ export class SpeedTiers {
 export function configureHumanBrain(sys: HumanBrainContext, humans?: HumanTargetQuery): Perception {
   if (!sys.humanPerception) {
     sys.humanPerception = sys.hearing;
-    sys.humanRng = new Rng(sys.world.seed, 'infected-l1');
-    for (const tier of ['frail', 'average', 'athletic'] as const) sys.speedTiers.start[tier] = sys.humanRng.next();
+    // Fixed per-tier starts keyed by the level seed (no shared stream whose position depends on other draws).
+    for (const tier of ['frail', 'average', 'athletic'] as const)
+      sys.speedTiers.start[tier] = new Rng(sys.world.seed, `infected-speed:${tier}`).next();
   }
   if (humans) sys.humanPerception.humans = humans;
   return sys.humanPerception;
@@ -57,7 +59,7 @@ export function initHumanBrain(sys: HumanBrainContext, e: EntitySnapshot, tier: 
   // Per-tier golden-ratio sequence from a seeded start: jitter is uniform over the run, fixed per entity, and
   // infected of one tier spawned together never share a speed (no synchronized group).
   const u = (sys.speedTiers.start[tier] + sys.speedTiers.count[tier]++ * 0.6180339887498949) % 1,
-    rng = sys.humanRng!;
+    rng = agentRng(e);
   const brain: HumanBrain = e.infected!.human ?? {
     mode: 'wander',
     tier,
@@ -232,7 +234,7 @@ export function herdTurn(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedS
   const seen = sys.humanPerception!.closest(e, 0, sys.world.tick < brain.ignoreUntil ? brain.ignoreId : 0);
   if (seen && sight(sys, e, b, brain, seen)) return;
   if (brain.distractionId !== 0) return; // a car alarm outranks a cue that showed no human (visible human > distraction > wander)
-  const rng = sys.humanRng!,
+  const rng = agentRng(e),
     run = 8 + rng.next() * 4,
     fx = dCos(brain.cueYaw),
     fz = -dSin(brain.cueYaw);
@@ -241,7 +243,7 @@ export function herdTurn(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedS
 export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const target = sys.humanPerception!.humans.get(brain.targetId);
   if (!target) {
-    startSearch(sys, b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
+    startSearch(sys, e, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
     return;
   }
   if (sys.world.tick < brain.pauseUntil) {

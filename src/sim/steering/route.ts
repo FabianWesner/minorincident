@@ -3,9 +3,10 @@
  * archetype brain's `seek`, the shared per-tick A* budget, failed-route back-off, stuck detection and give-up. Kept
  * side by side with `steerRoute` (steer.ts) and the NPC/Mega drivers until the steering flip (F4) merges them into one
  * core with a serializable RouteState.
- * Context (`RoutingContext`): active, hooks, humanRng, infectedNav, navigation, routeBudget, rules, wideNav, world; plus
+ * Context (`RoutingContext`): active, hooks, infectedNav, navigation, routeBudget, rules, wideNav, world; plus
  * what awareness.ts needs.
  */
+import { agentRng } from '../world/AgentKeys';
 import { moveAgent } from '../locomotion/AgentMotion';
 import { planSearch, type HumanBrain } from '../ai/Search';
 import type { EntitySnapshot } from '../world/types';
@@ -19,7 +20,7 @@ import { seekNav } from './grids';
 
 export type RoutingContext = Pick<
   InfectedSystem,
-  'active' | 'hooks' | 'humanRng' | 'infectedNav' | 'navigation' | 'routeBudget' | 'rules' | 'wideNav' | 'world'
+  'active' | 'hooks' | 'infectedNav' | 'navigation' | 'routeBudget' | 'rules' | 'wideNav' | 'world'
 > &
   AwarenessContext;
 
@@ -275,7 +276,7 @@ export function giveUp(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain
   if (brain.mode === 'chase') {
     brain.ignoreId = brain.targetId;
     brain.ignoreUntil = tick + ticks(6);
-    startSearch(sys, e.infected!, brain, { x: e.transform.x, z: e.transform.z }, { x: 0, z: 0 });
+    startSearch(sys, e, brain, { x: e.transform.x, z: e.transform.z }, { x: 0, z: 0 });
   } else if (brain.mode === 'search') {
     brain.search.next++;
     brain.search.legTicks = 0;
@@ -285,7 +286,7 @@ export function giveUp(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain
     const plan = brain.search;
     planSearch(
       plan,
-      sys.humanRng!,
+      agentRng(e),
       sys.infectedNav,
       tick,
       { x: plan.originX, z: plan.originZ },

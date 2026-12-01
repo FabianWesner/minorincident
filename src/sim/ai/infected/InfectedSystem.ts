@@ -12,7 +12,6 @@ import { type InfectedSpecialMove, validateInfected } from '../../../data/infect
 import { isOutbreakDistrict } from '../../../content/districts/types';
 import type { HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
-import { Rng } from '../../../core/Rng';
 import type { SimWorld } from '../../world/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
 import type { ScenarioDefinition } from '../../district/loader';
@@ -55,8 +54,6 @@ export class InfectedSystem {
   readonly population: PopulationBudget;
   /** Vision and hearing model of every infected (../Perception.ts). */
   readonly hearing: Perception;
-  /** The archetype brain's random stream (the human brain draws from `humanRng`). */
-  readonly rng: Rng;
   /** Admitted infected in brain order, and the prewarmed records waiting for a spawn. */
   readonly active: EntitySnapshot[] = [];
   readonly pool: EntitySnapshot[] = [];
@@ -70,7 +67,6 @@ export class InfectedSystem {
   sequence = 0;
   /** Human brain: shared campaign vision, LOS blockers and human query (null in isolated arenas), and its random stream. */
   humanPerception: Perception | null = null;
-  humanRng: Rng | null = null;
   /** Runner/sprinter spawns so far (the level's sprinter cadence, `rules.sprinterEvery`). */
   humanSpawns = 0;
   // ---- Module-owned state (each object is declared, read and written by the named module)
@@ -95,7 +91,6 @@ export class InfectedSystem {
     installCharacterSeparation(world);
     installAgentMotion(world);
     validateInfected();
-    this.rng = new Rng(world.seed, 'infected');
     const nav = new NavGrid(
       definition.ground,
       definition.walls ?? [],
@@ -461,7 +456,6 @@ export class InfectedSystem {
           cooldowns: { ...e.infected!.specialCooldowns },
           recoveryUntil: e.infected!.specialRecoveryUntil ?? 0,
         })),
-      rng: this.rng.snapshot(),
       pool: { ...this.counters, available: this.pool.length },
       cap: this.population.cap,
       count: this.population.living,
