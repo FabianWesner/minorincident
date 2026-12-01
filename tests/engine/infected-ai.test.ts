@@ -1205,8 +1205,9 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
   step(assault, 90);
   expect(entrantEntity.transform.x, 'a pressed finale entrant closes from outside hearing range').toBeGreaterThan(startX + 1);
   expect(entrantEntity.infected!.pressureTarget?.id).toBe(1);
-  // L10 roadblocks: a chaser that cannot reach the courier (shut gate) waits 15 ticks before its next A* request,
-  // so it cannot spend the shared budget every tick ahead of a reachable member (low: hazmat stood 19 min in 'chase').
+  // L10 roadblocks: a chaser that cannot reach the courier (shut gate) must not spend the shared A* budget every tick
+  // ahead of a reachable member (low: hazmat stood 19 min in 'chase'). Since F2 a courier chase follows the shared flow
+  // field and queues no A* search at all.
   for (const [i, wall] of [
     { x: 0, z: 4, halfX: 4.5, halfZ: 0.5 },
     { x: 0, z: -4, halfX: 4.5, halfZ: 0.5 },
@@ -1217,7 +1218,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
   const walled = assault.entities.get(assault.infected!.spawn('infected.firefighter', { x: 25, z: 0 }, { state: 'chase' }))!;
   walled.infected!.heardTargetId = 1;
   step(assault, 2);
-  expect(walled.infected!.pathRetryAt ?? 0, 'an unreachable courier route yields the budget').toBeGreaterThan(assault.tick);
+  expect(assault.infected!.paths.get(walled.agent!.key, assault.tick), 'an unreachable courier chase queues no A* search').toBeUndefined();
   // r31-aggro (PO 11-10): a courier hit outranks a director assignment (it used to be ignored while the infected was pressed at a survivor).
   const pressed = spawn(w, 'runner', 4);
   pressed.infected!.pressureTarget = { id: 999, until: w.tick + 600 };

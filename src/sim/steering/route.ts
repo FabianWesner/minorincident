@@ -458,11 +458,9 @@ function seekWaypoint(
     waypoint.x = nav.x(cell);
     waypoint.z = nav.z(cell);
     // Separation can carry a body past a doorway while its cached route
-    // still starts on the other side. Rebuild from the reachable side.
-    if (!nav.visible(e.transform, waypoint, e.combat!.radius)) {
-      b.path.length = 0;
-      b.goal = -1;
-    }
+    // still starts on the other side. Rebuild from the reachable side; keep walking the old route until the new one
+    // arrives (a body in the wall margin sees no cell, and dropping the route each tick would stand it still).
+    if (!nav.visible(e.transform, waypoint, e.combat!.radius)) b.goal = -1;
   }
   let next = from;
   if (from < 0 && sys.rules.pocketEscape) {
