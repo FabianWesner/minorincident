@@ -26,6 +26,8 @@ export interface EntitySnapshot {
   /** Player attribution retained by secondary hazards and chain explosions. */
   playerDamageSource?: boolean;
   id: number;
+  /** Stable per-system identity (spawn key, per-entity RNG state, look) assigned by the owning system (AgentKeys). */
+  agent?: import('../../core/agent').AgentIdentity;
   /** Unsafe admission retains its identity and slot until a radius-aware placement succeeds. */
   pendingAdmission?: Transform & {
     writer: string;

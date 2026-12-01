@@ -191,6 +191,5 @@ export interface LevelComposition {
     ground: 'grass' | 'asphalt' | 'sidewalk';
     perimeter: boolean;
     courier: boolean;
-    /** Stable authored identity for a fixture's actor sequence. */ actorKey?: string;
   };
 }

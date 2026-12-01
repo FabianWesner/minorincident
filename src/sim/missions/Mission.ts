@@ -637,6 +637,7 @@ export class Mission {
       tick: this.world.tick,
       state: cloneData(this.state),
       entities: cloneData(checkpointEntities),
+      agentKeys: this.world.entities.agentKeys.snapshot(),
       ...(arsenal ? { combatSequence: this.world.combat?.runner.lastAttackId ?? 0, arsenal } : {}),
       seams: captureSeams(this.world),
       ...(this.world.hazards?.fieldFire ? { fieldFire: this.world.hazards.fieldFire.snapshot() } : {}),
@@ -774,6 +775,7 @@ export class Mission {
     }
     for (const entity of entities) if (entity.interactable) entity.interactable.interruptedAt = -1;
     this.world.entities.restore(entities, player);
+    if (checkpoint.agentKeys) this.world.entities.agentKeys.restore(checkpoint.agentKeys);
     // Healthy checkpoint victims can be bitten again; the old bite exclusion belongs to the discarded timeline.
     if (this.world.infected?.hearing.humans instanceof WorldHumans) this.world.infected.hearing.humans.bitten.clear();
     if (!this.world.npcs && this.world.infected) {

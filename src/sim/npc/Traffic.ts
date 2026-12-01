@@ -27,6 +27,7 @@ export class Traffic {
       health: { current: 100, max: 100 },
       traffic: { route: structuredClone(route), segment: 1, speed: 0, desired: panic ? 9 : 6, braking: 6, stopped: false, panic },
     });
+    this.world.entities.agentKeys.assign(e, 'vehicle', this.world.seed);
     this.world.spatial.set(e.id, e.transform.x, e.transform.z);
     this.world.solids.register(e);
     return e.id;

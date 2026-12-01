@@ -6,7 +6,7 @@ import { l4, l4InfectedArchetypes } from './data';
 export const level4Rules = levelRules({
   weather: { timeline: [{ tick: 0, kind: 'clear' }] },
   director: { lowTierCap: l4.war.caps.infected.low, characterCaps: l4.war.caps.characters, frameMarginM: 6 },
-  world: { actorEpoch: 24, npcTable: npcTable(4) },
+  world: { npcTable: npcTable(4) },
   contact: { emergingSolid: true },
   props: { wireGroup: 'l4-wall', wireClimbers: l4InfectedArchetypes },
   outbreak: { clearsStaleCower: true, nativeInfectedModels: true, refugeDoors: true, keepsDownedHorde: true },

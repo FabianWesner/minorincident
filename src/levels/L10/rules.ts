@@ -5,7 +5,7 @@ import { megaProfiles } from '../../data/megaAlpha';
 
 export const level10Rules = levelRules({
   director: { rocketZoomFrame: true },
-  world: { actorEpoch: 97, noAmbientCast: true, safeCompanionCast: 'unarmed' },
+  world: { noAmbientCast: true, safeCompanionCast: 'unarmed' },
   companion: { rejoinNeedsSight: true },
   respawn: {
     retryMercy: {

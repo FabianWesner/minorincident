@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { Clock } from '../../src/core/Clock';
 import { Recorder } from '../../src/input/Recorder';
 import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
-import { SimWorld, actorSequenceEpoch } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/world/SimWorld';
 import { stateHash } from '../../src/sim/world/stateHash';
 import { loadLevel, type RunnerLevel } from '../../tools/sim-runner/levels';
 import { EntityStore } from '../../src/sim/world/EntityStore';
@@ -19,12 +19,12 @@ test('authored prop keys and actor sequences survive prop insertions, streaming 
     health: { current: 1, max: 1 },
     transform: { x: 0, y: 0, z: 0, yaw: 0 },
   });
-  for (const [level, firstActor] of Object.entries({ L1: 80, L4: 26, L5: 18, L10: 99, 'scene:seat-bench-l1-start': 5 })) {
+  // Prop records take keyed auxiliary ids, so the first actor after the player is id 2 whatever the prop count.
+  for (const [level, firstActor] of Object.entries({ L1: 2, L4: 2 })) {
     const sharedIds: number[] = [];
     for (const delta of [-4, 0, 4]) {
       const store = new EntityStore(),
         player = store.create(record());
-      store.beginActorSequence(actorSequenceEpoch(level));
       for (let i = 0; i < 4 + delta; i++) store.createAuxiliary(record(), `prop:${level}/extra-${i}`);
       const shared = store.createAuxiliary(record(), `prop:${level}/shared`);
       sharedIds.push(shared.id);
@@ -38,7 +38,6 @@ test('authored prop keys and actor sequences survive prop insertions, streaming 
       expect(store.get(shared.id)?.kind).toBe('identity-probe');
       store.reset();
       store.create(record());
-      store.beginActorSequence(actorSequenceEpoch(level));
       expect(store.createAuxiliary(record(), `prop:${level}/shared`).id).toBe(shared.id);
       expect(store.create(record()).id, `${level}/${delta}: reset actor`).toBe(firstActor);
     }

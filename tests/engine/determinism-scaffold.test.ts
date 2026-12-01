@@ -57,7 +57,7 @@ describe('agent identity', () => {
     expect(keys.assign(record(), 'infected', 4)).toEqual(first);
   });
   it('beats, sides and personal values are stable functions of the key', () => {
-    const a: AgentIdentity = { key: 5, rng: 0 };
+    const a: AgentIdentity = { key: 5, rng: 0, look: 5 };
     const phase = phaseOf(a, 6);
     expect(phase).toBeGreaterThanOrEqual(0);
     expect(phase).toBeLessThan(6);

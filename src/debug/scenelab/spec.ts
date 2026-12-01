@@ -845,7 +845,6 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
       ground: spec.ground === 'asphalt' || spec.ground === 'sidewalk' ? spec.ground : 'grass',
       perimeter: false,
       courier: true,
-      actorKey: spec.layout?.level === 'L1' ? 'L1' : `scene:${spec.name}`,
     },
   };
   return { composition, layout, placements: kept, center, playerStart };

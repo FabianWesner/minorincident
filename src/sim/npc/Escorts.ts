@@ -19,6 +19,7 @@ export class Escorts {
       transform: { ...position, y: 0.7, yaw: 0 },
     });
     this.attach(e, child);
+    this.world.entities.agentKeys.assign(e, 'escort', this.world.seed);
     this.world.spatial.set(e.id, position.x, position.z);
     return e.id;
   }

@@ -22,7 +22,7 @@ export const level3Rules = levelRules({
   squad: { catchUpCapMs: 1.5, aimsWhileFollowing: true },
   companion: { leadUnderThreatS: 0.6 },
   respawn: { threatDelayS: l3.mercy.respawnDelayS },
-  world: { actorEpoch: 21, npcTable: npcTable(3) },
+  world: { npcTable: npcTable(3) },
   allies: {
     escortSquad: true,
     tracksCourierStep: true,

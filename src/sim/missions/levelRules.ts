@@ -37,9 +37,6 @@ export interface FollowerSpeedClamp {
 export interface LevelRules {
   /** World assembly (SimWorld.loadComposition, DistrictWorld, NPC install). */
   readonly world: {
-    /** Actor id offset at the start of the level's actor sequence (from the pre-namespace replay baseline: it keeps the
-     *  established AI/RNG phases; fixed per level, never recalculated when dressing changes). */
-    readonly actorEpoch: number;
     /** Reserve the ids of survivors carried in from the previous level. */
     readonly reservesCarriedIds: boolean;
     /** Keep the aftermath (props, toys) passed in by the campaign. */
@@ -357,7 +354,6 @@ export interface LevelRules {
 
 export const defaultLevelRules: LevelRules = {
   world: {
-    actorEpoch: 0,
     reservesCarriedIds: false,
     keepsAftermath: false,
     playerSupportWhenDisabled: false,

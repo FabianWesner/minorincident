@@ -23,7 +23,7 @@ export const level5Rules = levelRules({
     escortCombat: true,
   },
   companion: { contactYield: true, yieldTicks: 30 },
-  world: { actorEpoch: 16, npcTable: npcTable(5) },
+  world: { npcTable: npcTable(5) },
   contact: { column: true },
   outbreak: { armsSurvivors: true },
   infected: {

@@ -159,6 +159,7 @@ export class Vehicles {
       },
     });
     this.cars.set(entity.id, { entity, physics, doorTicks: 0, noEnterUntil: 0, hits: new Map(), crashAt: -60 });
+    this.world.entities.agentKeys.assign(entity, 'vehicle', this.world.seed);
     this.world.spatial.set(entity.id, pos.x, pos.z);
     this.world.solids.register(entity);
     return entity.id;

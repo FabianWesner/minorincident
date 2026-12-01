@@ -1,23 +1,6 @@
 import { pushableProps } from '../../src/data/pushableProps';
 import type { DistrictLayout, Placement } from '../../src/content/districts/types';
-import { EntityStore } from '../../src/sim/world/EntityStore';
 import { dHypot } from '../../src/core/deterministicMath';
-
-/** Reproduce the shipped allocator for a fresh before/after run. No gameplay inputs or balance data change. */
-export async function withLegacyPropIds<T>(run: () => Promise<T>): Promise<T> {
-  const begin = EntityStore.prototype.beginActorSequence,
-    auxiliary = EntityStore.prototype.createAuxiliary;
-  EntityStore.prototype.beginActorSequence = () => {};
-  EntityStore.prototype.createAuxiliary = function (entity, key) {
-    return key === undefined ? auxiliary.call(this, entity) : this.create(entity);
-  };
-  try {
-    return await run();
-  } finally {
-    EntityStore.prototype.beginActorSequence = begin;
-    EntityStore.prototype.createAuxiliary = auxiliary;
-  }
-}
 
 /** Build a temporary authored layout variant for determinism comparisons. */
 export function propVariant(layouts: DistrictLayout[], delta: -4 | 0 | 4): DistrictLayout[] {

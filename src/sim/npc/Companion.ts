@@ -52,6 +52,7 @@ export class Companion {
     });
     this.world.spatial.set(e.id, e.transform.x, e.transform.z);
     this.world.solids.admit(e, 'companion.spawn');
+    this.world.entities.agentKeys.assign(e, 'companion', this.world.seed);
     return e.id;
   }
   /** In a district with `companionSafe` the corgi cannot be hurt, has no courage bar, and warns instead of fighting

@@ -4,7 +4,7 @@ import { l7Departure } from './data';
 
 export const level7Rules = levelRules({
   weather: { timeline: [{ tick: 0, kind: 'ash' }] },
-  world: { actorEpoch: 18, reservesCarriedIds: true, playerSupportWhenDisabled: true, districtWallThicknessM: 0.35 },
+  world: { reservesCarriedIds: true, playerSupportWhenDisabled: true, districtWallThicknessM: 0.35 },
   followers: {
     tracking: 'companion-only',
     brakeTracking: false,

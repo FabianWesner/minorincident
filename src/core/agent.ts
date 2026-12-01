@@ -10,6 +10,8 @@ export interface AgentIdentity {
   readonly key: number;
   /** mulberry32 state for `draw()` (src/core/Rng.ts). */
   rng: number;
+  /** Crowd look ordinal (hair, skin, trousers, shirt); a turned person keeps the look it had alive. */
+  readonly look: number;
 }
 
 /** 32-bit integer avalanche (lowbias32); spreads consecutive keys over the whole range. */

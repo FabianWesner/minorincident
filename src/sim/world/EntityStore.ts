@@ -10,7 +10,7 @@ export class EntityStore {
   /** Bumped whenever ids may be handed to different entities (checkpoint restore, reset). Views key their per-id
    * caches on it (render/EntityCache); it is not part of the simulated state. */
   restoreEpoch = 0;
-  /** Stable per-system agent keys, assigned by the owning system at spawn (not simulated state yet; see AgentKeys). */
+  /** Per-system agent spawn ordinals (the identity itself lives on `EntitySnapshot.agent`; see AgentKeys). */
   readonly agentKeys = new AgentKeys();
   private nextId = 1;
   private nextAuxiliaryId = 1_000_000_000;
@@ -26,11 +26,6 @@ export class EntityStore {
       if (id >= 1_000_000_000) this.nextAuxiliaryId = Math.max(this.nextAuxiliaryId, id + 1);
       else this.nextId = Math.max(this.nextId, id + 1);
     }
-  }
-  /** Begin a stable level-keyed actor sequence, retaining the shipped gameplay baseline. */
-  /** Start the actor sequence `epoch` ids later (`actorSequenceEpoch` in SimWorld). */
-  beginActorSequence(epoch: number): void {
-    this.nextId += epoch;
   }
   /** Authored lighting/props must not shift actor IDs. A placement key also survives insertion/reordering of other props. */
   createAuxiliary(entity: Omit<EntitySnapshot, 'id'>, key?: string): EntitySnapshot {

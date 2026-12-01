@@ -173,6 +173,8 @@ export interface MissionCheckpoint {
   vegetationFire?: import('../interact/VegetationFire').BurningObject[];
   /** Weapon entitlement and rack transaction captured with entities, never historical unlocks. */
   arsenal?: Pick<import('../progression/Campaign').CampaignSave, 'ownedActions' | 'racks'>;
+  /** Agent spawn ordinals: a retry hands out the same agent keys (and per-entity RNG streams) as the first attempt. */
+  agentKeys?: import('../world/AgentKeys').AgentOrdinals;
   /** Monotonic combat identity: a resumed rocket must not reuse an ID in the Mega's hit ledger. */
   combatSequence?: number;
   /** Snapshots of the optional toy systems (bicycle, yard gates, dumpsters, outbreak overlay). */

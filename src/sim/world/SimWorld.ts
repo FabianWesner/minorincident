@@ -478,7 +478,6 @@ export class SimWorld implements Lifecycle {
     // The authored perimeter is a level invariant, including empty outer
     // verges beyond the streamed art tiles. It must not unload with a chunk.
     for (const boundary of districts.boundaries) this.physics.addStatic(boundary, [0, 0]);
-    this.entities.beginActorSequence(actorSequenceEpoch(composition.scene?.actorKey ?? composition.id));
     this.props = new PropSystem(this);
     this.props.install(
       districts,
@@ -872,11 +871,4 @@ export class SimWorld implements Lifecycle {
   dispose(): void {
     this.reset();
   }
-}
-
-/** Fixture scenes with their own actor epoch (from the pre-namespace replay baseline). */
-const fixtureActorEpochs: Readonly<Record<string, number>> = { 'scene:seat-bench-l1-start': 3 };
-/** The actor-id offset of a composition's actor sequence: the level's `world.actorEpoch`, a fixture scene's own, else 0. */
-export function actorSequenceEpoch(key: string): number {
-  return levelPackage(key)?.rules.world.actorEpoch ?? fixtureActorEpochs[key] ?? 0;
 }
