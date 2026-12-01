@@ -1,10 +1,12 @@
 import { dCos, dHypot, dSin } from '../../core/deterministicMath';
 import type { Point } from '../npc/types';
 import { looseSlotOffset } from '../outbreak/groupNature';
+import type { FormationPlan, TrailFormation } from './types';
 
 /**
- * Follower formation geometry: the leader heading and the shared three-column slot layout behind a leader. Every
- * follower implementation (survivors, level followers, the follower controller) reads its slots from here.
+ * Follower formation geometry: the leader heading, the shared three-column rows behind a leader, the courier's walked
+ * trail and the slots placed on it, and lane columns. Every follower slot (survivors, the follower controller, the
+ * companion's escort shoulder) is computed from here.
  */
 
 /** Heading of the leader: its velocity when moving, otherwise its facing. */
@@ -25,4 +27,80 @@ export function formationSlot(leader: Point, heading: Point, slot: number, natur
     back = formationBack(slot) + loose.back,
     side = ((slot % 3) - 1) * 1.2 + loose.side;
   return { x: leader.x - heading.x * back - heading.z * side, z: leader.z - heading.z * back + heading.x * side };
+}
+
+/** Slot `slot` of three-column rows behind `leader` on `heading`, rear rows compressed per the plan. */
+export function rowsSlot(
+  leader: Point,
+  heading: Point,
+  slot: number,
+  plan: Pick<FormationPlan, 'natural' | 'compressAfterRows' | 'compressM'>,
+): Point {
+  const target = formationSlot(leader, heading, slot, plan.natural);
+  if (plan.compressAfterRows !== undefined) {
+    const compressed = Math.max(0, Math.floor(slot / 3) - plan.compressAfterRows) * (plan.compressM ?? 0);
+    target.x += heading.x * compressed;
+    target.z += heading.z * compressed;
+  }
+  return target;
+}
+
+/** A lane column: lanes `laneM` apart across `leader`, ranks `rowM` behind it. */
+export function columnSlot(leader: Point, lane: number, rank: number, rowM: number, laneM: number): Point {
+  return { x: leader.x - rank * rowM, z: leader.z + (lane - 1) * laneM };
+}
+
+/** The courier's recent walked line, newest last (transient). Trail formations and the companion's escort shoulder read it. */
+export class CourierTrail {
+  readonly points: Point[] = [];
+  /** Records the courier at `at`: a new point every `stepM`, cleared after a jump of more than `resetM`. */
+  record(at: Point, spec: Pick<TrailFormation, 'stepM' | 'resetM' | 'cap'>): void {
+    const last = this.points.at(-1),
+      d = last ? dHypot(at.x - last.x, at.z - last.z) : Infinity;
+    if (last && d < spec.stepM) return;
+    if (last && d > spec.resetM) this.points.length = 0;
+    this.points.push({ x: at.x, z: at.z });
+    if (this.points.length > spec.cap) this.points.shift();
+  }
+  clear(): void {
+    this.points.length = 0;
+  }
+  /** The point `distanceBack` metres back along the walked trail from `from` (the courier), `side` metres to its left;
+   * `centre` receives the point on the trail itself. Null while the trail is too short. */
+  point(from: Point, distanceBack: number, side: number, centre?: Point): Point | null {
+    let back = distanceBack,
+      ahead: Point = from;
+    for (let i = this.points.length - 1; i >= 0; i--) {
+      const at = this.points[i],
+        length = dHypot(ahead.x - at.x, ahead.z - at.z);
+      if (length > 1e-6 && length >= back) {
+        const dx = (ahead.x - at.x) / length,
+          dz = (ahead.z - at.z) / length,
+          x = ahead.x - dx * back,
+          z = ahead.z - dz * back;
+        if (centre) {
+          centre.x = x;
+          centre.z = z;
+        }
+        return { x: x - dz * side, z: z + dx * side };
+      }
+      back -= length;
+      ahead = at;
+    }
+    return null;
+  }
+  /** The last walked step (zero when there is none). */
+  walked(): Point {
+    const previous = this.points.at(-2),
+      newest = this.points.at(-1);
+    return previous && newest ? { x: newest.x - previous.x, z: newest.z - previous.z } : { x: 0, z: 0 };
+  }
+}
+
+/** Slot `slot` of a trail formation behind `from` (null while the trail is too short for it). */
+export function trailSlot(trail: CourierTrail, from: Point, spec: TrailFormation, slot: number, centre?: Point): Point | null {
+  const loose = spec.natural ? looseSlotOffset(slot) : { back: 0, side: 0 },
+    row = Math.floor(slot / 3),
+    compressed = spec.compressAfterRows !== undefined ? Math.max(0, row - spec.compressAfterRows) * (spec.compressM ?? 0) : 0;
+  return trail.point(from, spec.firstM + row * spec.rowM + loose.back - compressed, ((slot % 3) - 1) * spec.sideM + loose.side, centre);
 }

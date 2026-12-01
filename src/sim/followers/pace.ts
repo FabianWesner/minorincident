@@ -5,6 +5,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
 import { dist } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
+import type { PaceRule } from './types';
 
 /**
  * Follower pace and combat state: the shared escort combat test, the perceived courier pace (eased through her
@@ -37,4 +38,16 @@ export function courierPace(s: { pace?: { x: number; z: number; tick: number } }
  * band edge) 1.2x, so an out-of-band run closes inside the PO's 2 s tolerance (a 1.05x close of 1 m took ~4.4 s). */
 export function escortCatchUp(behind: number): number {
   return behind > 4.3 ? 1.2 : 1.05;
+}
+
+/** The one pace of a planned follower (m/s): the rule's base pace plus its catch-up ramp for `gapToSlot`, capped by
+ * `capMs` or, near a moving courier, by her pace times the band factor. */
+export function planPace(rule: PaceRule, gapToSlot: number, courierSpeed: number, gapToCourier: number): number {
+  const band = rule.courier,
+    ramp = rule.ramp;
+  const cap =
+    band && courierSpeed > band.movingMs && gapToCourier <= band.withinM
+      ? courierSpeed * (gapToCourier > band.splitM ? band.farK : band.nearK)
+      : (rule.capMs ?? Infinity);
+  return Math.min(cap, ramp && gapToSlot > ramp.fromM ? rule.baseMs + (gapToSlot - ramp.fromM) * ramp.perM : rule.baseMs);
 }

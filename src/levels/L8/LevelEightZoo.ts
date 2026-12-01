@@ -20,8 +20,8 @@ import { readyCarriedAlly, allyState } from '../../sim/outbreak/Allies';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
 import { corpseDetour } from '../../sim/steering/corpseDetour';
-import { formationBack, formationSlot, leaderHeading } from '../../sim/followers/formations';
-import { looseSlotOffset } from '../../sim/outbreak/groupNature';
+import type { FollowPlan, PaceRule } from '../../sim/followers/types';
+import { planPace } from '../../sim/followers/pace';
 import { L8BossArenas, type L8ArenaState } from './L8BossArenas';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 import { dist as distance } from '../../core/maths';
@@ -127,15 +127,23 @@ const perimeterGates = [
   { x: -116, z: 0, halfX: 0.4, halfZ: 2.7, spawn: { x: -126.8, z: 0 } },
   { x: 116, z: 80, halfX: 0.4, halfZ: 2.7, spawn: { x: 126.8, z: 80 } },
 ];
+/** The breached party's walked trail (FollowPlan formation): points every 0.5 m, three columns 1.2 m apart from 2.3 m back. */
+const l8Trail = {
+  stepM: 0.5,
+  resetM: 4,
+  cap: 160,
+  firstM: 2.3,
+  rowM: 1.2,
+  sideM: 1.2,
+  natural: true,
+  compressAfterRows: 3,
+  compressM: 0.45,
+};
+/** The zoo's one escort pace: 4.8 m/s plus 0.6 per metre beyond 2 m of the slot, at most 6.4; near a moving courier at most
+ * 1.12x her pace (1.2x beyond 5 m) so nearby evacuees walk with her instead of sprinting into their slots. */
+const l8BoardingPace: PaceRule = { baseMs: 4.8, ramp: { fromM: 2, perM: 0.6 }, capMs: 6.4 };
+const l8FollowerPace: PaceRule = { ...l8BoardingPace, courier: { nearK: 1.12, farK: 1.2, splitM: 5, withinM: 10, movingMs: 0.8 } };
 const sIsClosed = (breakAt: number | null | undefined, tick: number) => breakAt == null || tick < breakAt;
-/** Keep even a full zoo rescue roster close enough to regroup during real stops. */
-function l8FormationSlot(leader: Point, heading: Point, slot: number, natural = true): Point {
-  const target = formationSlot(leader, heading, slot, natural),
-    compressedRows = Math.max(0, Math.floor(slot / 3) - 3);
-  target.x += heading.x * compressedRows * 0.45;
-  target.z += heading.z * compressedRows * 0.45;
-  return target;
-}
 /** Zoo story owns timing/entrances; the shared outbreak owns all bites, rescues and same-id transformations. */
 export class LevelEightZoo {
   readonly bosses: L8BossArenas;
@@ -1141,7 +1149,6 @@ export class LevelEightZoo {
       }
     }
     if (!this.breached) return;
-    this.recordTrail();
     this.escortGuards();
     if (s.sealedAt && t % 30 === 0) this.recycleStranded();
     if (t >= s.nextWave) {
@@ -1584,50 +1591,79 @@ export class LevelEightZoo {
     }
     return true;
   }
-  follower(e: EntitySnapshot): boolean {
+  /** A zoo follower's plan (LevelFollowerHooks.plan): the authored stops (plaza gathering, wait spots outside the next
+   * cage), the formation (the walked trail while the breached party moves, compressed rows otherwise, a short regroup
+   * slot beyond 10 m) and the one escort pace; boarding the APC is the level's own (mode 'boarding'). */
+  plan(e: EntitySnapshot): FollowPlan {
     const w = this.w,
       s = this.state,
       c = e.civilian!,
       p = w.entities.get(1)!;
-    c.state = 'calm';
-    c.story = null;
-    c.survivor!.cover = false;
-    const door = w.vehicles!.passengerDoor(s.carId),
-      boarding = this.boarding();
-    const slot = c.survivor!.slot,
-      velocity = p.survivor!.velocity;
-    // Catch-up and the tightly spaced APC queue need the shared follower
-    // response: civilian steering overshoots these changing targets.
-    if (this.breached) c.survivor!.briskAt = w.tick;
-    const routeHeading = leaderHeading(p.transform.yaw, velocity);
-    // While the courier walks, the breached group walks her trail. A rigid formation swung its rear rows
-    // around every bend of the zoo's gated lanes faster than she walked, so front members and the corgi (at her pace)
-    // read as slow against an inflated group median.
-    const moving = dHypot(velocity.x, velocity.z) > 0.8;
-    const trail = this.breached && moving ? this.trailSlot(slot) : null;
-    const goal =
-      trail ?? (this.breached ? l8FormationSlot(p.transform, routeHeading, slot) : formationSlot(p.transform, routeHeading, slot, true));
-    // A resident recruited off the route should catch the moving party before
-    // taking its permanent tail slot. Long-tail slots can otherwise leave a
-    // new joiner behind a gate while the courier has already moved on.
-    if (this.breached) {
-      // Bring the formation closer without squeezing successive rows into
-      // one another; arena holding positions remain authored below.
-      const forward = 0.9;
-      goal.x += routeHeading.x * forward;
-      goal.z += routeHeading.z * forward;
+    if (this.boarding()) {
+      c.state = 'calm';
+      c.story = null;
+      c.survivor!.cover = false;
+      if (this.breached) c.survivor!.briskAt = w.tick;
+      this.boardFollower(e);
+      return { mode: 'boarding' };
     }
+    const slot = c.survivor!.slot;
+    // Catch-up and the tightly spaced APC queue need the shared follower response: civilian steering overshoots these
+    // changing targets.
+    const common = {
+      calm: true,
+      brisk: this.breached,
+      pace: l8FollowerPace,
+      ally: c.ally ? { engaged: this.breached } : undefined,
+    } as const;
     const plaza = this.mission.def.anchors['l8-route'];
     // The one-way route ends at the zoo entry gate; the party gathers around
     // that fixed destination while Nadia delivers the safe-zone line.
     if (!this.breached && s.guideDone === 2 && distance(p.transform, plaza) <= (plaza.radius ?? 6) + 4) {
       const angle = slot * 2.399,
         r = Math.min(4.6, 1.8 + 0.72 * Math.sqrt(slot + 1));
-      goal.x = plaza.x + dCos(angle) * r;
-      goal.z = plaza.z + dSin(angle) * r;
+      const at = { x: plaza.x + dCos(angle) * r, z: plaza.z + dSin(angle) * r };
+      const target = w.infected!.nav.clear(at.x, at.z, 0.35) ? at : p.transform;
+      return { mode: 'hold', ...common, slot: { x: target.x, z: target.z, reachM: 0, startM: 0.3 }, budget: 2400 };
     }
-    // The survivor group stops outside the next cage before the courier reaches
-    // its gate. Only the courier and corgi enter; followers resume after clear.
+    const wait = this.waitSlot(e, slot);
+    if (wait) return { mode: 'hold', ...common, slot: { ...wait, reachM: 0, startM: 0.3 }, budget: 2400 };
+    // A follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
+    // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
+    // gives up on the zoo's long cell detours: it walks the long-range body grid and is nudged when it stalls.
+    const separated = this.breached && distance(e.transform, p.transform) > 10;
+    return {
+      mode: 'formation',
+      ...common,
+      // While the courier walks, the breached group walks her trail: a rigid formation swung its rear rows round every
+      // bend of the zoo's gated lanes faster than she walked. Rows past the fourth sit closer, so even a full roster
+      // regroups during real stops; the formation sits 0.9 m closer to her, and a resident recruited off the route
+      // catches the moving party on a short slot before taking its tail slot.
+      formation: this.breached
+        ? {
+            trail: { ...l8Trail, active: dHypot(p.survivor!.velocity.x, p.survivor!.velocity.z) > 0.8 },
+            natural: true,
+            compressAfterRows: 3,
+            compressM: 0.45,
+            forwardM: 0.9,
+            regroup: { beyondM: 10, backM: 2.5, sideM: 1.1 },
+            blocked: 'courier',
+            reachM: 0,
+            startM: 0.3,
+          }
+        : { natural: true, blocked: 'courier', reachM: 0, startM: 0.3 },
+      nav: separated ? 'body' : undefined,
+      budget: separated ? 16000 : 2400,
+      unjam: separated,
+    };
+  }
+  /** The wait spot outside the next cage while its fight runs or the courier is at its gate (null otherwise): only the
+   * courier and the corgi enter; followers resume after it is clear. Sets and clears the arena-wait marks. */
+  private waitSlot(e: EntitySnapshot, slot: number): Point | null {
+    const w = this.w,
+      s = this.state,
+      c = e.civilian!,
+      p = w.entities.get(1)!;
     const active = s.arenas.find(a => a.phase === 1 || a.phase === 2);
     const next = active ?? s.arenas.find(a => a.phase !== 3);
     const nextIndex = next ? s.arenas.indexOf(next) : -1,
@@ -1635,239 +1671,137 @@ export class LevelEightZoo {
     const routeOpen = nextIndex === 0 ? !!s.sealedAt : prior?.phase === 3;
     const stage = next && l8Route.find(r => r.id === next.id);
     const gate = stage?.entry ?? (next?.id === 'elephant' ? l8EncounterGates.elephantEntry : undefined);
-    const waitingOutside =
-      !boarding && routeOpen && !!stage && !!gate && (!!active || inRect(p.transform, stage.zone) || distance(p.transform, gate) <= 12);
+    const waiting = routeOpen && !!stage && !!gate && (!!active || inRect(p.transform, stage.zone) || distance(p.transform, gate) <= 12);
     const ally = c.ally;
-    if (waitingOutside && stage && gate) {
-      const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
-        outwardZ = gate.z - (stage.zone.z0 + stage.zone.z1) / 2;
-      const length = dHypot(outwardX, outwardZ) || 1,
-        nx = outwardX / length,
-        nz = outwardZ / length,
-        tx = -nz,
-        tz = nx;
-      Object.assign(goal, {
-        x: gate.x + nx * (2.8 + Math.floor(slot / 5) * 1.6) + tx * (((slot % 5) - 2) * 1.2),
-        z: gate.z + nz * (2.8 + Math.floor(slot / 5) * 1.6) + tz * (((slot % 5) - 2) * 1.2),
-      });
-      // Hale's first elephant charge beat requires him at the yard entrance,
-      // including when he has joined the survivor roster.
-      if (e.id === s.haleId && next?.id === 'elephant') Object.assign(goal, { x: gate.x + nx * 4, z: gate.z + nz * 4 });
-      c.survivor!.arenaWait = true;
-      if (ally) {
-        ally.arenaWait = true;
-        ally.post = { ...goal };
-        ally.run = { ...goal };
-        ally.hold = true;
-      }
-    } else if (c.survivor!.arenaWait || ally?.arenaWait) {
-      delete c.survivor!.arenaWait;
-      if (ally?.arenaWait) {
-        delete ally.arenaWait;
-        ally.post = null;
-        ally.run = null;
-        ally.hold = false;
-      }
-    }
-    // A resident can join beside the courier with a high roster slot, then be
-    // assigned a tail position beyond the moving party. Keep separated
-    // followers on a short, reachable catch-up target until they rejoin.
-    if (this.breached && !boarding && !waitingOutside && distance(e.transform, p.transform) > 10) {
-      const side = slot % 2 ? 1 : -1;
-      goal.x = p.transform.x - routeHeading.x * 2.5 - routeHeading.z * side * 1.1;
-      goal.z = p.transform.z - routeHeading.z * 2.5 + routeHeading.x * side * 1.1;
-    }
-    // A blocked outside slot must never fall back to the courier inside the
-    // cage. Search nearby clear ground on the outside of this encounter.
-    // PO 2026-11-30 ("in the primate cage some are just standing outside"): the rear rows of a full roster (slots 15+, 4-5 rows
-    // back) landed beyond the corridor fence west of the primate gate (x -29.2: clear ground, but in the next lane), so three
-    // survivors walked an 880-cell detour through the pond during the fight and were 50-70 m behind when it cleared. A wait
-    // spot must also be in direct reach of the ground in front of the gate; otherwise the nearest such spot is used (cached).
-    if (waitingOutside && stage && gate) {
-      const key = `${stage.id}:${slot}`,
-        cached = this.waitSlots.get(e.id);
-      if (cached?.key === key) Object.assign(goal, cached.at);
-      else {
-        const nav = w.infected!.nav,
-          ox = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
-          oz = gate.z - (stage.zone.z0 + stage.zone.z1) / 2,
-          ol = dHypot(ox, oz) || 1;
-        const front = { x: gate.x + (ox / ol) * 1.6, z: gate.z + (oz / ol) * 1.6 };
-        const usable = (q: Point) => !inRect(q, stage.zone) && nav.clear(q.x, q.z, 0.35) && nav.visible(front, q, 0.35);
-        if (!usable(goal)) {
-          const candidate = findClear({ ...goal }, { from: 1, to: 8, step: 1 }, usable);
-          if (candidate) Object.assign(goal, candidate);
-          if (!usable(goal)) Object.assign(goal, front);
+    if (!waiting || !stage || !gate) {
+      if (c.survivor!.arenaWait || ally?.arenaWait) {
+        delete c.survivor!.arenaWait;
+        if (ally?.arenaWait) {
+          delete ally.arenaWait;
+          ally.post = null;
+          ally.run = null;
+          ally.hold = false;
         }
-        this.waitSlots.set(e.id, { key, at: { x: goal.x, z: goal.z } });
       }
+      return null;
     }
-    let target = boarding ? door : w.infected!.nav.clear(goal.x, goal.z, 0.35) ? goal : waitingOutside ? e.transform : p.transform;
+    const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
+      outwardZ = gate.z - (stage.zone.z0 + stage.zone.z1) / 2;
+    const length = dHypot(outwardX, outwardZ) || 1,
+      nx = outwardX / length,
+      nz = outwardZ / length,
+      tx = -nz,
+      tz = nx;
+    const goal = {
+      x: gate.x + nx * (2.8 + Math.floor(slot / 5) * 1.6) + tx * (((slot % 5) - 2) * 1.2),
+      z: gate.z + nz * (2.8 + Math.floor(slot / 5) * 1.6) + tz * (((slot % 5) - 2) * 1.2),
+    };
+    // Hale's first elephant charge beat requires him at the yard entrance,
+    // including when he has joined the survivor roster.
+    if (e.id === s.haleId && next?.id === 'elephant') Object.assign(goal, { x: gate.x + nx * 4, z: gate.z + nz * 4 });
+    c.survivor!.arenaWait = true;
+    if (ally) {
+      ally.arenaWait = true;
+      ally.hold = true;
+    }
+    // PO 2026-11-30 ("in the primate cage some are just standing outside"): a wait spot must also be in direct reach of
+    // the ground in front of the gate (rear rows of a full roster landed beyond the corridor fence in the next lane);
+    // otherwise the nearest such spot is used (cached per stage and slot).
+    const key = `${stage.id}:${slot}`,
+      cached = this.waitSlots.get(e.id);
+    if (cached?.key === key) Object.assign(goal, cached.at);
+    else {
+      const nav = w.infected!.nav;
+      const front = { x: gate.x + nx * 1.6, z: gate.z + nz * 1.6 };
+      const usable = (q: Point) => !inRect(q, stage.zone) && nav.clear(q.x, q.z, 0.35) && nav.visible(front, q, 0.35);
+      if (!usable(goal)) {
+        const candidate = findClear({ ...goal }, { from: 1, to: 8, step: 1 }, usable);
+        if (candidate) Object.assign(goal, candidate);
+        if (!usable(goal)) Object.assign(goal, front);
+      }
+      this.waitSlots.set(e.id, { key, at: { x: goal.x, z: goal.z } });
+    }
+    // A blocked wait spot never falls back to the courier inside the cage: the follower stands where it is.
+    return w.infected!.nav.clear(goal.x, goal.z, 0.35) ? goal : { x: e.transform.x, z: e.transform.z };
+  }
+  /** Boarding the APC: a queue two or more abreast beside the door (a 2.5 m centre passage for the head), the corpse
+   * detour, the boarding unjam and the door approach; anyone within 2.6 m of the door climbs in, one every 12 ticks. */
+  private boardFollower(e: EntitySnapshot): void {
+    const w = this.w,
+      s = this.state,
+      c = e.civilian!,
+      p = w.entities.get(1)!;
+    const door = w.vehicles!.passengerDoor(s.carId);
+    let target: Point = door;
     let queueIndex = 0;
-    if (boarding) {
-      const vehicle = w.vehicles!.cars.get(s.carId)!.entity.vehicle!;
-      this.refreshRoster();
-      const passengers = this.passengersCache;
-      // Build the seated lookup once for this call, rather than scanning every
-      // vehicle seat for every group member, once again for every follower.
-      const seated = this.seatedPassengers;
-      seated.clear();
-      for (const passenger of vehicle.passengers ?? []) if (passenger.phase === 'seated') seated.add(passenger.id);
-      let ahead = 0;
-      for (const id of passengers) {
-        if (seated.has(id)) continue;
-        if (id === e.id) {
-          queueIndex = ahead;
-          break;
-        }
-        // PO 2026-11-30 P1 ('they just stopped onboarding ... 21/35'): a member left far behind (or already stepping in)
-        // held the queue head, so everyone at the door waited for it. Only members near the APC hold a queue place.
-        const other = w.entities.get(id);
-        if (!other || other.passengerOf !== undefined || distance(other.transform, door) > 15) continue;
-        ahead++;
+    const vehicle = w.vehicles!.cars.get(s.carId)!.entity.vehicle!;
+    this.refreshRoster();
+    const passengers = this.passengersCache;
+    // Build the seated lookup once for this call, rather than scanning every vehicle seat for every group member.
+    const seated = this.seatedPassengers;
+    seated.clear();
+    for (const passenger of vehicle.passengers ?? []) if (passenger.phase === 'seated') seated.add(passenger.id);
+    let ahead = 0;
+    for (const id of passengers) {
+      if (seated.has(id)) continue;
+      if (id === e.id) {
+        queueIndex = ahead;
+        break;
       }
-      if (queueIndex) {
-        const car = w.entities.get(s.carId)!,
-          dx = door.x - car.transform.x,
-          dz = door.z - car.transform.z,
-          length = dHypot(dx, dz) || 1;
-        // Keep the complete roster near the APC instead of stretching a
-        // two-column queue beyond G-13's ten-metre waiting distance. Metre
-        // spacing leaves the ordinary 0.35 m capsules clear in both axes.
-        const columns = Math.max(2, Math.ceil((passengers.length - 1) / 12) * 2);
-        const column = (queueIndex - 1) % columns,
-          row = Math.floor((queueIndex - 1) / columns),
-          half = columns / 2;
-        // A 2.5 m centre passage lets the current head (including the corgi's
-        // long capsule) reach the entry before the waiting rows advance.
-        const side = (column < half ? -1 : 1) * (1.45 + (column % half) * 0.85);
-        // Keep the double-file tail within the courier's nearby escort ring
-        // while preserving clearance for ordinary 0.35 m capsules.
-        const queue = {
-          x: door.x + (dx / length) * (1.7 + row * 0.82) - (dz / length) * side,
-          z: door.z + (dz / length) * (1.7 + row * 0.82) + (dx / length) * side,
-        };
-        // Queue slots may be occupied by another follower. That is a soft
-        // crowding condition, not a reason to give this survivor its current
-        // position as a target and leave it stranded across the plaza.
-        target = w.infected!.nav.clear(queue.x, queue.z, actorRadius(e)) ? queue : door;
-      }
+      // PO 2026-11-30 P1 ('they just stopped onboarding ... 21/35'): only members near the APC hold a queue place.
+      const other = w.entities.get(id);
+      if (!other || other.passengerOf !== undefined || distance(other.transform, door) > 15) continue;
+      ahead++;
     }
-    if (boarding) {
-      target = this.boardingTarget(e, target);
-      this.unjamBoarding(e, target);
-    } else if (this.breached && !waitingOutside && distance(e.transform, p.transform) > 10) {
-      // A fallen animal can obstruct the catch-up route before boarding starts.
-      // Use the same physical corpse detour that already serves the APC queue.
-      target = this.boardingTarget(e, target);
+    if (queueIndex) {
+      const car = w.entities.get(s.carId)!,
+        dx = door.x - car.transform.x,
+        dz = door.z - car.transform.z,
+        length = dHypot(dx, dz) || 1;
+      // Keep the complete roster near the APC (G-13's ten-metre waiting distance); metre spacing keeps 0.35 m capsules clear.
+      const columns = Math.max(2, Math.ceil((passengers.length - 1) / 12) * 2);
+      const column = (queueIndex - 1) % columns,
+        row = Math.floor((queueIndex - 1) / columns),
+        half = columns / 2;
+      const side = (column < half ? -1 : 1) * (1.45 + (column % half) * 0.85);
+      const queue = {
+        x: door.x + (dx / length) * (1.7 + row * 0.82) - (dz / length) * side,
+        z: door.z + (dz / length) * (1.7 + row * 0.82) + (dx / length) * side,
+      };
+      // An occupied queue slot is soft crowding, not a reason to strand this survivor across the plaza.
+      target = w.infected!.nav.clear(queue.x, queue.z, actorRadius(e)) ? queue : door;
     }
-    // PO 2026-11-30 ('They should just jump into the car very quickly'): like L7's bus (one passenger every 15 ticks from the
-    // queue), anyone of the group within 2.6 m of the door climbs in, one every 12 ticks (5 per second); the hull's enter
-    // animation carries them from where they stand. The old single-file rule admitted only the queue head at 0.7 m.
+    target = this.boardingTarget(e, target);
+    this.unjamBoarding(e, target);
+    // PO 2026-11-30 ('They should just jump into the car very quickly'): anyone of the group within 2.6 m of the door
+    // climbs in, one every 12 ticks; the hull's enter animation carries them from where they stand.
     const admit =
-      boarding &&
-      distance(e.transform, door) < 2.6 &&
-      w.tick - (s.lastBoardAt ?? -1e9) >= 12 &&
-      w.vehicles!.boardPassenger(s.carId, e.id, 2.6);
-    if (admit) s.lastBoardAt = w.tick;
-    else if (distance(e.transform, target) > 0.3) {
-      // The roster is healed on arrival and must keep pace through the long
-      // board-up; a stale carried injury flag must not leave passengers behind.
-      // A follower displaced from its assigned slot catches up, then settles
-      // back to courier pace. This avoids making the courier stop for it.
-      // Nearby evacuees walk with the courier instead of repeatedly sprinting into their slots.
-      // Keep R13's full catch-up outside the band and its boarding approach unchanged.
-      const courierSpeed = dHypot(velocity.x, velocity.z);
-      const gap = distance(e.transform, p.transform);
-      const cap = !boarding && courierSpeed > 0.8 && gap <= 10 ? courierSpeed * (gap > 5 ? 1.2 : 1.12) : 6.4;
-      const speed = Math.min(cap, 4.8 + Math.max(0, distance(e.transform, target) - 2) * 0.6);
-      // A follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
-      // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
-      // gives up on the zoo's long cell detours: the straggler then stood still for the rest of the level.
-      // PO 2026-11-30: a member still far from the APC when boarding starts walks there on the long-range route by itself.
-      const separated = this.breached && (boarding ? distance(e.transform, door) > 10 : gap > 10);
-      if (separated) this.unjamEscort(e, target);
-      if (!boarding || !this.approachBoardingSpot(e, target, speed))
-        w.followers.move(e, target, speed, c, boarding ? 0.2 : 0, separated ? 16000 : 2400, separated ? this.followerNav() : undefined);
+      distance(e.transform, door) < 2.6 && w.tick - (s.lastBoardAt ?? -1e9) >= 12 && w.vehicles!.boardPassenger(s.carId, e.id, 2.6);
+    if (admit) {
+      s.lastBoardAt = w.tick;
+      return;
     }
-    if (c.ally && !boarding) {
-      c.ally.run = null;
-      c.ally.post = null;
-      c.ally.hold = true;
-      // PO 2026-11-30 ("Soldiers are not fighting zombies although they stand right on their side"): the zoo detail was never
-      // set engaged, so an armed follower only noticed infected within the 2 m ally hearing range (native seed 1 high: 24 of 24
-      // samples with a live infected <= 5 m in line of sight, no shot in 2 s; one soldier fired at all). After the breach the
-      // detail is at war: it scans and fires (same camera/self-defence and cage rules as every ally).
-      if (this.breached) c.ally.engaged = true;
-      w.followers.step('ally', e, { sees: (a, b) => w.infected!.nav.visible(a, b, 0) });
-    }
-    return true;
+    if (distance(e.transform, target) <= 0.3) return;
+    const speed = planPace(l8BoardingPace, distance(e.transform, target), 0, distance(e.transform, p.transform));
+    // PO 2026-11-30: a member still far from the APC when boarding starts walks there on the long-range route by itself.
+    const separated = this.breached && distance(e.transform, door) > 10;
+    if (separated) w.followers.unjam(e, target);
+    if (!this.approachBoardingSpot(e, target, speed))
+      w.followers.move(e, target, speed, c, 0.2, separated ? 16000 : 2400, separated ? w.followers.bodyNav() : undefined);
   }
   /** Reachable arena wait spot per follower (key = stage:slot); transient. */
   private readonly waitSlots = new Map<number, { key: string; at: Point }>();
-  /** The rescued column can lock solid in a narrow lane (seed 1: twenty bodies against the crowd fences at
-   * the east service-lane corner while the courier walked on). Like the APC queue's unjam, a separated follower that made
-   * no 0.25 m progress for 1.5 s is nudged at most 1 m along its own nav route to a physically clear spot (Unstick). */
-  private unjamEscort(e: EntitySnapshot, target: Point): void {
-    const c = e.civilian!;
-    if (!watchStall(c, e.transform, target, this.w.tick, jamWindow)) return;
-    // G-13 (from lane l8-g13-stuck, 89f9f108): the route is empty whenever the current leg is directly visible (a corpse-detour
-    // leg or a short catch-up target): then step toward the leg itself, trying the side steps when that spot is taken.
-    const nav = this.followerNav(),
-      cell = c.path.length ? c.path[Math.min(c.path.length - 1, c.pathIndex + 2)] : undefined;
-    const to = cell !== undefined && cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : target;
-    nudge(this.w, e, to, { stepM: 1, rangeM: 0.4, writer: 'l8.escort-unjam', nav });
-  }
-  /** The courier's recent walked line after the breach, newest last (transient, like the companion trail). */
-  private readonly trail: Point[] = [];
-  private recordTrail(): void {
-    const p = this.w.entities.get(1)!.transform,
-      last = this.trail.at(-1);
-    if (last && dHypot(p.x - last.x, p.z - last.z) < 0.5) return;
-    if (last && dHypot(p.x - last.x, p.z - last.z) > 4) this.trail.length = 0;
-    this.trail.push({ x: p.x, z: p.z });
-    if (this.trail.length > 160) this.trail.shift();
-  }
-  /** A formation slot placed along the walked trail (same back/side spacing as l8FormationSlot); null while the trail is too short. */
-  private trailSlot(slot: number): Point | null {
-    const loose = looseSlotOffset(slot),
-      compressedRows = Math.max(0, Math.floor(slot / 3) - 3);
-    return this.trailPoint(formationBack(slot) + loose.back - compressedRows * 0.45, ((slot % 3) - 1) * 1.2 + loose.side);
-  }
   /** The corgi's escort spot: on the walked trail 1.2 m behind the courier, 1.4 m to her left (ahead of the survivors' first row). */
   escortShoulder(): Point | null {
-    return this.breached ? this.trailPoint(1.2, -1.4) : null;
+    if (!this.breached) return null;
+    const p = this.w.entities.get(1)!.transform,
+      trail = this.w.followers.trail;
+    trail.record(p, l8Trail);
+    return trail.point(p, 1.2, -1.4);
   }
-  private trailPoint(distanceBack: number, side: number): Point | null {
-    let back = distanceBack;
-    const p = this.w.entities.get(1)!.transform;
-    let ahead: Point = p;
-    for (let i = this.trail.length - 1; i >= 0; i--) {
-      const at = this.trail[i],
-        length = dHypot(ahead.x - at.x, ahead.z - at.z);
-      if (length > 1e-6 && length >= back) {
-        const dx = (ahead.x - at.x) / length,
-          dz = (ahead.z - at.z) / length,
-          x = ahead.x - dx * back,
-          z = ahead.z - dz * back;
-        return { x: x - dz * side, z: z + dx * side };
-      }
-      back -= length;
-      ahead = at;
-    }
-    return null;
-  }
-  /** Survivor-body (0.4 m) variant of the infected nav for separated followers. Rebuilt from the live grid (gates and
-   * blockers included) at most once a second after it changed; a separated follower's long route tolerates that lag. */
-  private followerNavCache: { revision: number; tick: number; source: NavGrid; grid: NavGrid } | null = null;
+  /** Survivor-body (0.4 m) route grid (the corgi's cage lookout). */
   followerNav(): NavGrid {
-    const source = this.w.infected!.nav,
-      cached = this.followerNavCache,
-      tick = this.w.tick;
-    if (cached && cached.source === source && (cached.revision === source.revision || (tick - cached.tick < 60 && tick >= cached.tick)))
-      return cached.grid;
-    this.followerNavCache = { revision: source.revision, tick, source, grid: source.withClearance(0.4) };
-    return this.followerNavCache.grid;
+    return this.w.followers.bodyNav();
   }
   /** The seated group as a transfer payload; null when nobody is seated (only the debug objective cheat completes the escape unboarded). */
   transferOrNull() {

@@ -4,13 +4,14 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
 /**
- * Follower controller contract (docs/process/core-systems-design.md §5.2). `FollowerKind`/`FollowerStrategy` are the
- * registered implementations the dispatcher routes today; `FollowMode`/`Formation`/`Slot`/`PaceRule`/`FollowPlan` are
- * the plan a level supplies once the strategies merge into one controller (wave 4 flip F5).
+ * Follower controller contract (docs/process/core-systems-design.md §5.2). A level describes each of its followers for
+ * this tick as a `FollowPlan` (mode, slot or formation, pace rule, navigation and the reactions it allows); the
+ * controller (src/sim/followers/controller.ts) computes the slot, the pace and the walk target from that data.
+ * `FollowerKind`/`FollowerStrategy` are the shared survivor and ally ticks and the level companion takeover.
  */
 
-/** The registered follower implementations: shared survivor and ally follow, and the level-owned follower and companion ticks. */
-export type FollowerKind = 'survivor' | 'ally' | 'level-follower' | 'level-companion';
+/** The registered follower implementations: shared survivor and ally follow and the level-owned companion takeover. */
+export type FollowerKind = 'survivor' | 'ally' | 'level-companion';
 /** Line-of-sight test an ally uses to acquire targets. */
 export type Sees = (a: Point, b: Point, id: number) => boolean;
 export interface FollowContext {
@@ -21,29 +22,95 @@ export interface FollowContext {
 /** One tick of one follower; true = the strategy owns the tick. */
 export type FollowerStrategy = (world: SimWorld, e: EntitySnapshot, ctx: FollowContext) => boolean;
 
-export type FollowMode = 'formation' | 'column' | 'squad' | 'shoulder' | 'lookout' | 'hold' | 'boarding' | 'scripted';
-/** rows = L5 3-wide; trail = L7/L8 walked trail; column = L6 lanes; squad = L3 band. */
-export type Formation = 'rows' | 'trail' | 'column' | 'squad';
+/** formation = moving slot computed by the controller; column/hold = an authored slot; boarding/scripted without a
+ * slot = the level moved the follower itself this tick (vehicle boarding, a shelter post). */
+export type FollowMode = 'formation' | 'column' | 'hold' | 'boarding' | 'scripted';
+
+/** A target the follower walks to: `reachM` is the stop distance, `startM` the distance beyond which it sets off. */
 export interface Slot {
   x: number;
   z: number;
   reachM: number;
-  heading?: Point;
+  startM?: number;
 }
+
+/** Slots on the courier's walked trail: row back `firstM + row·rowM`, side `(column - 1)·sideM` (three columns). */
+export interface TrailFormation {
+  /** Trail recording: a new point every `stepM`, cleared after a `resetM` jump, at most `cap` points. */
+  stepM: number;
+  resetM: number;
+  cap: number;
+  firstM: number;
+  rowM: number;
+  sideM: number;
+  /** Loosen the slots per index (groupNature.looseSlotOffset). */
+  natural: boolean;
+  /** Rows beyond this index sit `compressM` closer per row. */
+  compressAfterRows?: number;
+  compressM?: number;
+  /** A side slot whose line to the trail centre is blocked falls back to the centre line. */
+  centreFallback?: boolean;
+  /** The trail slot is used this tick (else the rows formation). */
+  active: boolean;
+}
+
+/** The moving formation behind the courier: the trail when active, else three-column rows on the leader heading. */
+export interface FormationPlan {
+  trail?: TrailFormation;
+  /** Rows: loosened per slot; compressed rear rows; heading from the walked trail when the courier is slow. */
+  natural: boolean;
+  compressAfterRows?: number;
+  compressM?: number;
+  walkedHeading?: boolean;
+  /** Shift the whole formation this far along the heading. */
+  forwardM?: number;
+  /** A follower farther than `beyondM` from the courier regroups on a short slot `backM` behind, `sideM` to its side. */
+  regroup?: { beyondM: number; backM: number; sideM: number };
+  /** A formation slot off the nav grid: snap to clear ground near it, or walk to the courier. */
+  blocked: 'snap' | 'courier';
+  /** Stop and set-off distances of the formation slot (Slot.reachM / Slot.startM). */
+  reachM: number;
+  startM: number;
+}
+
+/** One pace rule: `baseMs`, plus `ramp.perM` per metre the slot is beyond `ramp.fromM`, capped at `capMs`; near a moving
+ * courier the cap is her pace times `nearK` (`farK` beyond `splitM`, within `withinM` of her). */
 export interface PaceRule {
-  walkMs: number;
-  runMs: number;
-  combatMs: number;
-  /** One catch-up rule (1.05x inside the band, 1.2x beyond it). */
-  catchUp: { withinBandK: number; beyondBandK: number; bandM: [number, number]; capMs?: number };
-  /** Perceived-pace easing (courierPace). */
-  ease: number;
+  baseMs: number;
+  ramp?: { fromM: number; perM: number };
+  capMs?: number;
+  courier?: { nearK: number; farK: number; splitM: number; withinM: number; movingMs: number };
 }
+
+/** The grid a planned follower routes on: a level grid, the courier grid with large corpses closed, or the 0.4 m body grid. */
+export type FollowNav = NavGrid | 'corpses' | 'body';
+
 export interface FollowPlan {
   mode: FollowMode;
-  leader: number;
+  /** Authored target (column, hold, scripted); a formation plan's slot comes from `formation`. */
   slot?: Slot;
-  pace?: Partial<PaceRule>;
-  nav?: NavGrid;
-  speedMs?: number;
+  formation?: FormationPlan;
+  pace?: PaceRule;
+  nav?: FollowNav;
+  /** Route search budget (cells). */
+  budget?: number;
+  /** Walked when the slot has no route (a side room beyond the steering budget). */
+  fallback?: Slot;
+  /** Reset to calm travel (no cower, no story clip); `brisk` = the shared follower tracking response. */
+  calm?: boolean;
+  brisk?: boolean;
+  /** Step sideways out of the courier's input direction when her body is held by this follower. */
+  yieldsToCourier?: boolean;
+  /** Run to the far side of the courier from a living infected closer than this (m). */
+  fleesBiterM?: number;
+  /** Step round the stationary courier standing on the line to the slot (she is opening a gate). */
+  aroundCourier?: boolean;
+  /** Beyond this distance from the courier the follower walks her connected flow route (probe, pocket walk-out). */
+  farRouteM?: number;
+  /** A separated follower that stalls is nudged along its route (Unstick). */
+  unjam?: boolean;
+  /** An armed follower holds its slot and fights from it after walking (engaged = scans and fires at will). */
+  ally?: { engaged: boolean };
+  /** The follower leaves the spatial index (it is out of play). */
+  offGrid?: boolean;
 }

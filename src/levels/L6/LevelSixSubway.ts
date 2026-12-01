@@ -10,6 +10,8 @@ import { l6, l6Entries, l6BreachModels, l6Doors, l6InjuryLines, l6HatchAlphas, l
 import { survivorRoster } from '../../data/survivorRoster';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
+import type { FollowPlan } from '../../sim/followers/types';
+import { columnSlot } from '../../sim/followers/formations';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { l6Ticks, type L6State } from './state';
@@ -20,7 +22,6 @@ import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 /** Beat controller; all mutable state is checkpointed on the mission. Infection remains the shared outbreak system. */
 export class LevelSixSubway {
-  private readonly aroundCourier = new Map<number, Point>();
   private readonly hatchBlockers = new Set<number>();
   constructor(private readonly mission: Mission) {
     for (const type of ['infected.attack', 'civilian.grabbed'] as const)
@@ -834,120 +835,79 @@ export class LevelSixSubway {
     // Maintenance rooms extend beyond the courier floor; preserve their NPC route.
     return floor.contains(e.transform.x, e.transform.z) ? floor : base;
   }
-  /** Called by the shared follower before its L5 rules. Calm routines and group movement own live civilians only. */
-  follower(e: EntitySnapshot): boolean {
+  /** The column's follow plan (LevelFollowerHooks.plan): authored lane slots, the column pace with its catch-up ramp,
+   * stepping round the courier at a gate and the track return. Calm routines and group movement own live civilians only. */
+  plan(e: EntitySnapshot): FollowPlan | undefined {
     const s = this.s,
       r = s.survivors.find(r => r.id === e.id);
-    if (!r) return false;
+    if (!r) return undefined;
     if (r.status === 'out') {
       // Stay visible after crossing Northgate: walk clear of the mouth into
       // the night street, then remain with the rescued group for the end shot.
       const slot = e.civilian!.survivor!.slot;
-      this.w.followers.move(e, { x: 270 + Math.floor(slot / 6) * 1.2, z: 12 + (slot % 6) * 1.2 }, l6.follow.speed, e.civilian!, 0.4, 1600);
-      this.w.spatial.delete(e.id);
-      return true;
+      return {
+        mode: 'hold',
+        slot: { x: 270 + Math.floor(slot / 6) * 1.2, z: 12 + (slot % 6) * 1.2, reachM: 0.4 },
+        pace: { baseMs: l6.follow.speed },
+        budget: 1600,
+        offGrid: true,
+      };
     }
     // The former shelter guard is now part of the moving column. Re-engaging its
     // stationary ally post here made it leave formation to fight tunnel infected.
-    if (r.status === 'shelter') return true;
-    if (r.status !== 'following') return false;
+    if (r.status === 'shelter') return { mode: 'scripted' };
+    if (r.status !== 'following') return undefined;
     const live = this.living(),
-      column = e.civilian!.survivor!.slot % 3;
+      lane = e.civilian!.survivor!.slot % 3;
     // Keep each survivor in the same lane as people leave. Compact that lane's queue without sending the remaining walkers across it.
-    const row = Math.max(
+    const rank = Math.max(
       0,
-      live.filter(q => this.w.entities.get(q.id)!.civilian!.survivor!.slot % 3 === column).findIndex(q => q.id === e.id),
+      live.filter(q => this.w.entities.get(q.id)!.civilian!.survivor!.slot % 3 === lane).findIndex(q => q.id === e.id),
     );
-    const target = r.collected ? this.w.entities.get(1)!.transform : { x: s.leaderX - row * 1.4, z: s.leaderZ + (column - 1) * 1.2 };
-    // Keep the authored tunnel approach until this walker reaches the platform; then align with the escalator.
-    // s173b: the escalator window must keep the column's three formation lanes. Folding every lane onto
-    // the courier's own line (z 15) left the three lanes' row-4/row-5 members all steering at the SAME
-    // slot point, so each merge point ground three bodies against each other and the interior walkers
-    // resolved a stride below the column pace (qa:threat SLOW_FOLLOWER 28/38/42 at the early-close
-    // exit once the retreat recycling keeps the mouth's pressure flowing). Lane centres 14.275/15/15.725
-    // are body-clear along the whole approach, so the file keeps unique slot points exactly like the
-    // tunnel and the street legs already do; only the platform-edge approach (walker still south of the
-    // escalator foot) keeps its authored single approach lane.
+    const target = r.collected ? this.w.entities.get(1)!.transform : columnSlot({ x: s.leaderX, z: s.leaderZ }, lane, rank, 1.4, 1.2);
+    // Keep the authored tunnel approach until this walker reaches the platform; then align with the escalator. The
+    // escalator window keeps the column's three lanes (centres 14.275/15/15.725 are body-clear along the whole approach):
+    // folding every lane onto the courier's line ground three bodies against each other at each merge point. Only the
+    // platform-edge approach (walker still south of the escalator foot) keeps its authored single approach lane.
     const goal =
       target.x < 25
         ? { x: target.x, z: target.z }
         : {
             x: target.x,
-            z: target.x >= 246 && target.x < 258 && e.transform.x < 246 ? l6.exit.approachZ : 15 + (r.collected ? 0 : (column - 1) * 0.725),
+            z: target.x >= 246 && target.x < 258 && e.transform.x < 246 ? l6.exit.approachZ : 15 + (r.collected ? 0 : (lane - 1) * 0.725),
           };
     // Three 0.7 m bodies share the 2.2 m mouth with 2.5 cm between bodies and each barrier.
     const reach = r.collected ? 1.8 : 0.4;
-    // Injured survivors still walk with the retreating column. Holding them at
-    // the tunnel mouth while the courier approaches left some actors stranded
-    // on the side platform for the entire L6 retreat.
-    let around = this.aroundCourier.get(e.id);
-    const p = this.w.entities.get(1)!,
-      dx = goal.x - e.transform.x,
-      dz = goal.z - e.transform.z,
-      len2 = dx * dx + dz * dz;
+    const p = this.w.entities.get(1)!;
+    // The courier stands still in an open gate: a walker whose line to its slot crosses her steps round her.
     const opening =
       !r.collected &&
       dHypot(p.survivor!.velocity.x, p.survivor!.velocity.z) < 0.15 &&
       s.gates.some(g => !g.closedAt && Math.abs(p.transform.x - g.x) < 0.75 && Math.abs(p.transform.z - 15) < 0.8);
-    if (around && (!opening || dist(e.transform, around) < 0.15)) {
-      this.aroundCourier.delete(e.id);
-      around = undefined;
-    }
-    const t = len2 ? ((p.transform.x - e.transform.x) * dx + (p.transform.z - e.transform.z) * dz) / len2 : 0;
-    const clearance = actorRadius(e) + actorRadius(p) + 0.025;
-    if (
-      opening &&
-      !around &&
-      dist(e.transform, p.transform) < 2 &&
-      t > 0 &&
-      t < 1 &&
-      dHypot(e.transform.x + t * dx - p.transform.x, e.transform.z + t * dz - p.transform.z) < clearance
-    ) {
-      const length = Math.sqrt(len2),
-        side = e.transform.z >= p.transform.z ? 1 : -1;
-      for (const sign of [side, -side]) {
-        const candidate = { x: p.transform.x - ((sign * dz) / length) * clearance, z: p.transform.z + ((sign * dx) / length) * clearance };
-        if (
-          this.w.infected!.nav.clear(candidate.x, candidate.z, actorRadius(e), true) &&
-          this.w.solids.clear({ ...candidate, y: e.transform.y }, actorRadius(e), e.id)
-        ) {
-          around = candidate;
-          this.aroundCourier.set(e.id, around);
-          break;
-        }
-      }
-    }
-    // Crowd-only lane edges keep the column on the track. A follower displaced
-    // onto a walkable side walkway uses the courier's route back across that edge.
+    // Crowd-only lane edges keep the column on the track. A follower displaced onto a walkable side walkway uses the
+    // courier's route back across that edge; a side room's long route can exceed the steering budget, so collected
+    // walkers return to the nearby track and the unfetched group keeps its authored mouth approach.
     const side = Math.abs(e.transform.z - l6.tunnel.z),
-      baseNav = this.w.infected!.nav;
-    const nav = this.navigationFor(e),
-      returning = side > 1.8 && nav !== baseNav;
-    // Keep the authored column pace close to the leader, but let separated
-    // walkers make up contact instead of forcing the courier to fetch them.
-    // A small distance ramp is enough for the long tunnel without changing
-    // the pressure, damage, or survivor health rules.
-    const gapToSlot = dist(e.transform, goal),
-      catchupSpeed = gapToSlot > 1 ? Math.min(5.2, l6.follow.speed + (gapToSlot - 1) * 0.4) : l6.follow.speed;
-    if (
-      (around || dist(e.transform, goal) > reach + 0.15) &&
-      !this.w.followers.move(e, around ?? goal, catchupSpeed, e.civilian!, around ? 0.05 : reach, 1600, nav) &&
-      !around &&
-      (returning || side > l6.tunnel.width / 2)
-    )
-      // A side room's long route can exceed the steering budget. Collected walkers
-      // return to the nearby track; the unfetched group keeps its authored mouth approach.
-      this.w.followers.move(
-        e,
-        { x: returning ? Math.max(l6.tunnel.start, Math.min(e.transform.x, l6.tunnel.end)) : l6.tunnel.start, z: l6.tunnel.z },
-        catchupSpeed,
-        e.civilian!,
-        reach,
-        1600,
-        nav,
-      );
-    this.w.spatial.set(e.id, e.transform.x, e.transform.z);
-    return true;
+      nav = this.navigationFor(e),
+      returning = side > 1.8 && nav !== this.w.infected!.nav;
+    return {
+      mode: 'column',
+      slot: { ...goal, reachM: reach, startM: reach + 0.15 },
+      // Injured survivors still walk with the retreating column; separated walkers make up contact on a small
+      // distance ramp instead of the courier fetching them.
+      pace: { baseMs: l6.follow.speed, ramp: { fromM: 1, perM: 0.4 }, capMs: 5.2 },
+      nav,
+      budget: 1600,
+      aroundCourier: opening,
+      fallback:
+        returning || side > l6.tunnel.width / 2
+          ? {
+              x: returning ? Math.max(l6.tunnel.start, Math.min(e.transform.x, l6.tunnel.end)) : l6.tunnel.start,
+              z: l6.tunnel.z,
+              reachM: reach,
+            }
+          : undefined,
+    };
   }
   update(): void {
     const s = this.s,
@@ -1388,7 +1348,7 @@ export class LevelSixSubway {
     return { population: { levelCap: l6.infected, strict: true } };
   }
   restore(delta: number): void {
-    this.aroundCourier.clear();
+    this.w.followers.reset();
     const s = this.s;
     // Npcs.restore shifts the actor timers but not these L1 directive clocks.
     // Preserve the remaining assignment/approach duration when rewinding L6.

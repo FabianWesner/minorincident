@@ -6,7 +6,7 @@ import { subwayDistrictDecor } from './decor';
 export const level6Hooks: LevelSimHooks = {
   layout: { decor: district => subwayDistrictDecor(district) },
   followers: {
-    step: (world, e) => !!l6Of(world.missions)?.follower(e),
+    plan: (world, e) => l6Of(world.missions)?.plan(e),
     navigation: (world, e) => l6Of(world.missions)?.navigationFor(e),
     /** Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column. */
     crossesNavOnly: (world, e) => !!world.missions?.state.l6?.survivors.some(r => r.id === e.id && r.status === 'following'),
@@ -23,11 +23,10 @@ export const level6Hooks: LevelSimHooks = {
         travel(armed) {
           if (!row || (armed && row.status !== 'out')) return undefined;
           e.civilian!.dangerUntil = 0;
-          return l6Of(world.missions)!.follower(e);
+          return world.followers.follow(e);
         },
       };
     },
-    columnStep: (world, e) => void l6Of(world.missions)?.follower(e),
   },
   /** Leaving the subway the dog keeps close and slow. */
   companion: {

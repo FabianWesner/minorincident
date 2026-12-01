@@ -6,7 +6,11 @@ import { navFor } from '../steering/grids';
 import type { RouteState } from '../steering/route';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { runPlan, unjam, type ControllerParts } from './controller';
+import { FarRoutes } from './farRoute';
+import { CourierTrail } from './formations';
 import { followerGoal, followerRoute } from './goal';
+import { FollowerNavs } from './navs';
 import { followerInCombat } from './pace';
 import { updateSurvivor } from './survivor';
 import { clampFollowSpeed, trackingFor } from './tracking';
@@ -14,18 +18,48 @@ import type { FollowContext, FollowerKind, FollowerStrategy } from './types';
 
 /**
  * The follower controller: the one entry point every follower tick, follow-speed clamp, tracking response and
- * follower combat test goes through (survivors, allies, escorts, the companion and the level-owned L6/L7/L8
- * followers). Each existing implementation is a registered strategy, called at its original point of the tick; the
- * strategies merge into one controller in wave 4 (docs/process/core-systems-design.md §5).
+ * follower combat test goes through (survivors, allies, escorts, the companion and the followers a level plans).
+ * Planned followers (LevelFollowerHooks.plan) run through `follow` (controller.ts computes slot, pace and target);
+ * the shared survivor and ally ticks are registered strategies, called at their original point of the tick.
  */
 export class Followers {
   private readonly strategies: Record<FollowerKind, FollowerStrategy> = {
     survivor: (world, e) => updateSurvivor(world, e),
     ally: (world, e, ctx) => updateAlly(world, e, ctx.sees!, ctx.hatch),
-    'level-follower': (world, e) => !!world.hooks.followers?.step?.(world, e),
     'level-companion': (world, e) => !!world.hooks.companion?.step?.(world, e),
   };
-  constructor(private readonly world: SimWorld) {}
+  /** The courier's walked trail (trail formations, the companion's escort shoulder). */
+  readonly trail = new CourierTrail();
+  private readonly parts: ControllerParts;
+  constructor(private readonly world: SimWorld) {
+    this.parts = { trail: this.trail, navs: new FollowerNavs(world), far: new FarRoutes(world), around: new Map() };
+  }
+  /** One tick of a follower the level plans (LevelFollowerHooks.plan); false = the level has no plan for it. */
+  follow(e: EntitySnapshot): boolean {
+    const plan = this.world.hooks.followers?.plan?.(this.world, e);
+    if (!plan) return false;
+    runPlan(this.world, e, plan, this.parts);
+    return true;
+  }
+  /** Drops the transient controller state (walked trail, steps round the courier) after a checkpoint restore. */
+  reset(): void {
+    this.trail.clear();
+    this.parts.around.clear();
+    this.parts.far = new FarRoutes(this.world);
+    this.parts.navs = new FollowerNavs(this.world);
+  }
+  /** Nudges a separated follower that stalled on its way to `target` along its route (Unstick). */
+  unjam(e: EntitySnapshot, target: Point): void {
+    unjam(this.world, e, target, this.parts);
+  }
+  /** The follower route grid with solid large corpses closed (FollowNav 'corpses'). */
+  corpseNav(): NavGrid {
+    return this.parts.navs.corpses();
+  }
+  /** The survivor-body (0.4 m) route grid (FollowNav 'body'). */
+  bodyNav(): NavGrid {
+    return this.parts.navs.body();
+  }
   register(kind: FollowerKind, strategy: FollowerStrategy): void {
     this.strategies[kind] = strategy;
   }

@@ -125,7 +125,7 @@ export const level8Hooks: LevelSimHooks = {
   layout: { prepare: layouts => levelEightLayouts(layouts) },
   infected: { scriptedLeg: gateLeg },
   /** The zoo story drives its followers. */
-  followers: { step: (world, e) => !!l8Of(world.missions)?.follower(e) },
+  followers: { plan: (world, e) => l8Of(world.missions)?.plan(e) },
   companion: {
     step: (world, e) => !!l8Of(world.missions)?.companion(e),
     /** After the breach a separated dog follows the flow field from 6 m. */

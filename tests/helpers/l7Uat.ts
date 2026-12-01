@@ -550,7 +550,7 @@ async function checkCorpseCatchup() {
       const before = { ...follower.transform };
       w.tick++;
       w.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
-      l7EncountersOf(w)!.follower(follower);
+      w.followers.follow(follower);
       w.solids.commit();
       expect(Math.hypot(follower.transform.x - before.x, follower.transform.z - before.z), 'catch-up is continuous walking').toBeLessThan(
         0.5,
@@ -623,7 +623,7 @@ async function checkCorpseCatchup() {
       for (const [id] of packed) {
         const e = w.entities.get(id)!,
           before = { ...e.transform };
-        l7EncountersOf(w)!.follower(e);
+        w.followers.follow(e);
         const speed = 6.5;
         expect(Math.hypot(e.transform.x - before.x, e.transform.z - before.z)).toBeLessThanOrEqual(speed / 60 + 0.001);
         expect(Math.hypot(e.transform.x - corpse.transform.x, e.transform.z - corpse.transform.z)).toBeGreaterThanOrEqual(1.35 - 0.021);
@@ -682,7 +682,7 @@ async function checkPharmacyCatchup() {
           const before = { ...follower.transform };
           w.tick++;
           w.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
-          l7EncountersOf(w)!.follower(follower);
+          w.followers.follow(follower);
           w.solids.commit();
           const speed = 6.5;
           expect(Math.hypot(follower.transform.x - before.x, follower.transform.z - before.z)).toBeLessThanOrEqual(speed / 60 + 1e-6);
@@ -746,7 +746,7 @@ function checkLowBoardingCorner(w: SimWorld) {
       [-30, 49],
     ]) {
       Object.assign(player.transform, { x, z });
-      l7EncountersOf(w)!.follower(follower);
+      w.followers.follow(follower);
     }
     // Compact lead slot still follows the walked corner instead of cutting it.
     expect(target.x).toBeCloseTo(-30.4);
@@ -809,7 +809,7 @@ function checkNearRangeCatchup(w: SimWorld) {
   for (let tick = 0; tick < 900 && !arrived; tick++) {
     w.tick++;
     w.infected!.nav.flow(p.transform.x, p.transform.z, 1500);
-    for (const [id] of positions) l7EncountersOf(w)!.follower(w.entities.get(id)!);
+    for (const [id] of positions) w.followers.follow(w.entities.get(id)!);
     w.solids.commit();
     arrived = Math.hypot(follower.transform.x - p.transform.x, follower.transform.z - p.transform.z) < 18;
   }

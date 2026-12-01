@@ -8,15 +8,13 @@ import { spawnMedkits } from '../../sim/missions/kit/props';
 import { policeAllies } from '../../data/allyRoster';
 import { level7Rules } from './rules';
 import { infectedHumanBite } from '../../data/infected';
-import { requireClearPoint, snapToClear } from '../../sim/missions/kit/placement';
+import { requireClearPoint } from '../../sim/missions/kit/placement';
 import { formationSlot, leaderHeading } from '../../sim/followers/formations';
-import { NavGrid } from '../../sim/ai/NavGrid';
-import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
+import type { FollowPlan } from '../../sim/followers/types';
 import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
-import { dAtan2, dHypot } from '../../core/deterministicMath';
-import { steerRoute } from '../../sim/steering/steer';
+import { dAtan2 } from '../../core/deterministicMath';
 
 export interface L7EncounterState {
   started: boolean;
@@ -38,13 +36,7 @@ export class LevelSevenEncounters {
   private launcherId = 0;
   private prepared = false;
   private readonly seen = new Set<string>();
-  private readonly waypoint = { x: 0, z: 0 };
-  private readonly pocketRoutes = new Map<number, { revision: number; points: Point[] }>();
   private readonly spawnRoute: number[] = [];
-  private corpseRoutes?: { source: NavGrid; revision: number; bodies: string; nav: NavGrid };
-  private routeTick = -1;
-  private routeNav?: NavGrid;
-  private readonly trail: Point[] = [];
   constructor(
     private readonly world: SimWorld,
     private readonly carried?: readonly EntitySnapshot[],
@@ -55,9 +47,6 @@ export class LevelSevenEncounters {
       if (follower && this.state.roster.some(r => r.id === follower.id && r.status === 'following') && this.behind(follower))
         this.warn(follower, 'attack');
     });
-  }
-  private followerSpeedMs(): number {
-    return 6.5;
   }
   private launcher(): EntitySnapshot | undefined {
     if (!this.launcherId) {
@@ -562,20 +551,18 @@ export class LevelSevenEncounters {
     const missing = live.filter(r => distance(this.world.entities.get(r.id)!.transform, p) > l7FollowerRangeM);
     return { total: live.length, near: live.length - missing.length, missing };
   }
-  follower(e: EntitySnapshot): boolean {
+  /** An evacuee's follow plan (LevelFollowerHooks.plan): the walked-trail formation two abreast once the escape runs
+   * (rows on the courier's heading before), one 6.5 m/s pace through every street corner, routes round corpse-closed
+   * alleys, the connected flow route beyond the 18 m group range, yielding to the courier and fleeing a biter. */
+  plan(e: EntitySnapshot): FollowPlan | undefined {
     const r = this.state.roster.find(r => r.id === e.id);
-    if (!r || r.status !== 'following') return false;
-    if (l7DepartureOf(this.world)?.claims(e)) return true;
-    if (e.passengerOf === undefined && this.yieldToCourier(e)) return true;
+    if (!r || r.status !== 'following') return undefined;
+    if (l7DepartureOf(this.world)?.claims(e)) return { mode: 'boarding' };
     const w = this.world,
       p = w.entities.get(1)!,
-      c = e.civilian!,
-      s = c.survivor!;
-    s.briskAt = w.tick;
-    c.state = 'calm';
-    c.story = null;
-    s.cover = false;
-    if (this.stepAwayFromBiter(e)) return true;
+      // Injury stays visible in the carried story state; it must not turn one evacuee into a straggler.
+      pace = { baseMs: 6.5 },
+      reactions = { calm: true, brisk: true, yieldsToCourier: true, fleesBiterM: 2.2 };
     const launcher = this.launcher();
     if (launcher && distance(p.transform, launcher.transform) < 8) {
       // Before arming, a facing change must not swing the column through the
@@ -584,322 +571,41 @@ export class LevelSevenEncounters {
       const road = l7Encounters.streets[0],
         heading = leaderHeading(-dAtan2(road.z - exit.z, road.x - exit.x));
       const origin = { x: exit.x - heading.x * 3.5, z: exit.z - heading.z * 3.5 };
-      w.followers.move(e, formationSlot(origin, heading, s.slot, false), this.followerSpeedMs(), c, 0.3);
-      w.spatial.set(e.id, e.transform.x, e.transform.z);
-      return true;
+      return {
+        mode: 'hold',
+        ...reactions,
+        slot: { ...formationSlot(origin, heading, e.civilian!.survivor!.slot, false), reachM: 0.3 },
+        pace,
+      };
     }
-    if (this.walkPocketRoute(e)) return true;
-    const d = distance(e.transform, p.transform),
-      slot = s.slot,
-      v = p.survivor!.velocity;
-    // Departure slots follow the walked corridor around the parked bus.
-    const goal = this.formationGoal(p.transform, v, slot);
-    const nav = this.followerNavigation();
-    // Keep followers on their individual slots when the leader turns. Falling
-    // back to the leader position sends the whole formation to one crowded point.
-    const target = nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(w, goal, 0.35);
-    if (distance(e.transform, target) > 0.6) {
-      // Reuse the crowd's connected route across the city. Until that field
-      // reaches a follower, short searches fit the shared A* scratch budget.
-      let destination = target;
-      // Straight-line proximity can hide a long street detour. Start the
-      // connected route at the same range that makes the group wait; nearby
-      // followers otherwise keep replacing an unfinished shared A* search.
-      if (d > l7FollowerRangeM) {
-        const cell = nav.nearestCell(e.transform.x, e.transform.z, 0.35);
-        let next = nav.flowNext(cell);
-        if (next >= 0 && next !== cell) {
-          // A straight eight-metre goal can land inside a building and snap
-          // back to this same wall forever. Follow the connected crowd route.
-          for (let i = 0; i < 7; i++) next = nav.flowNext(next);
-          this.waypoint.x = nav.x(next);
-          this.waypoint.z = nav.z(next);
-          c.panic!.target = null;
-          destination = this.waypoint;
-        } else {
-          if (!c.panic!.target || distance(e.transform, c.panic!.target) <= 0.6) {
-            if ((w.tick + e.id) % 30 !== 0) return true;
-            const length = distance(e.transform, target);
-            const local = {
-              x: e.transform.x + ((target.x - e.transform.x) * 8) / length,
-              z: e.transform.z + ((target.z - e.transform.z) * 8) / length,
-            };
-            const budget = 400;
-            if (!steerRoute(nav, e.transform, local, c, 0.35, this.waypoint, budget)) {
-              this.escapePocket(e);
-              return true;
-            }
-            const cell = nav.nearestCell(local.x, local.z, 0.35);
-            c.panic!.target = { x: nav.x(cell), z: nav.z(cell) };
-          }
-          destination = c.panic!.target;
-        }
-      } else c.panic!.target = null;
-      // Injury remains visible in the carried story state; it must not turn
-      // one evacuee into a straggler the player has to babysit.
-      // Every slot has the same catch-up speed through street corners.
-      const budget = d > l7FollowerRangeM ? 400 : 1600;
-      w.followers.move(e, destination, this.followerSpeedMs(), c, 0, budget, nav);
-    }
-    w.spatial.set(e.id, e.transform.x, e.transform.z);
-    return true;
-  }
-  /** c5 D6 (P1): between bites an evacuee used to stand calm in its slot with the biter at arm's length (the L7 column
-   * owns travel, so the generic flee never runs). A living infected within two metres makes it run to the far side of
-   * the courier, away from the biter, with the flee animation; the formation resumes once nothing is that close. */
-  private stepAwayFromBiter(e: EntitySnapshot): boolean {
-    const w = this.world,
-      p = w.entities.get(1)!.transform,
-      c = e.civilian!;
-    let biter: EntitySnapshot | undefined,
-      best = 2.2 * 2.2;
-    for (const o of w.infected!.active) {
-      if (
-        o.health.current <= 0 ||
-        o.hidden ||
-        o.corpse ||
-        o.infected?.hidden ||
-        o.infectionRise ||
-        Math.abs(o.transform.y - e.transform.y) > 1.2
-      )
-        continue;
-      const d = (o.transform.x - e.transform.x) ** 2 + (o.transform.z - e.transform.z) ** 2;
-      if (d < best) {
-        best = d;
-        biter = o;
-      }
-    }
-    if (!biter) return false;
-    // Safe point: beyond the courier on the line biter -> courier, so the courier stands between them.
-    let ux = p.x - biter.transform.x,
-      uz = p.z - biter.transform.z;
-    const ul = dHypot(ux, uz) || 1;
-    ux /= ul;
-    uz /= ul;
-    const safe = { x: p.x + ux * 2, z: p.z + uz * 2 };
-    const dx = safe.x - e.transform.x,
-      dz = safe.z - e.transform.z,
-      dl = dHypot(dx, dz);
-    if (dl < 0.4) return false;
-    const step = Math.min(4, dl),
-      nav = this.followerNavigation();
-    const goal = { x: e.transform.x + (dx / dl) * step, z: e.transform.z + (dz / dl) * step };
-    const target = nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(w, goal, 0.35);
-    c.state = 'flee';
-    c.panic!.target = null;
-    w.followers.move(e, target, this.followerSpeedMs(), c, 0.2);
-    w.spatial.set(e.id, e.transform.x, e.transform.z);
-    return true;
-  }
-  /** A dead Alpha can close an entire alley. Route the human column around
-   * that closure before it packs against the corpse; infected routing stays
-   * independent. Physical movement still checks every full-size body. */
-  private followerNavigation(): NavGrid {
-    const w = this.world,
-      source = w.infected!.nav;
-    if (this.routeTick === w.tick && this.routeNav) return this.routeNav;
-    this.routeTick = w.tick;
-    const bodies = [...w.entities.iterate()].filter(body => !body.hidden && solidLargeCorpse(body));
-    if (!bodies.length) return (this.routeNav = source);
-    const key = bodies.map(body => `${body.id}:${body.transform.x}:${body.transform.z}:${actorRadius(body)}`).join('|');
-    if (
-      !this.corpseRoutes ||
-      this.corpseRoutes.source !== source ||
-      this.corpseRoutes.revision !== source.revision ||
-      this.corpseRoutes.bodies !== key
-    ) {
-      const nav = source.withClearance(source.clearance);
-      for (const body of bodies) {
-        const radius = actorRadius(body);
-        nav.setBlocker(
-          body.id,
-          { x: body.transform.x, z: body.transform.z, y: body.transform.y, halfX: radius, halfZ: radius, halfY: radius, navBlocker: true },
-          true,
-        );
-      }
-      this.corpseRoutes = { source, revision: source.revision, bodies: key, nav };
-    }
-    const nav = this.corpseRoutes.nav,
-      p = w.entities.get(1)!.transform;
-    nav.flow(p.x, p.z, 1500);
-    return (this.routeNav = nav);
-  }
-  /** The courier can reverse through her column before boarding owns it. A
-   * formation target behind her otherwise asks the front rank to walk into her.
-   * Step sideways using ordinary swept walking; stationary players stay put. */
-  private yieldToCourier(e: EntitySnapshot): boolean {
-    const w = this.world,
-      move = w.inputFrame.move,
-      speed = dHypot(move.x, move.z);
-    if (speed < 0.1 || !w.solids.blockingBody(1)?.civilian?.survivor) return false;
-    const p = w.entities.get(1)!.transform,
-      dx = e.transform.x - p.x,
-      dz = e.transform.z - p.z;
-    if (Math.abs(e.transform.y - p.y) >= 1.2) return false;
-    const hx = move.x / speed,
-      hz = move.z / speed,
-      along = dx * hx + dz * hz,
-      lateral = dz * hx - dx * hz;
-    if (along < -0.3 || along > 2.2 || Math.abs(lateral) > 1) return false;
-    const side = lateral ? Math.sign(lateral) : e.civilian!.survivor!.slot % 2 ? 1 : -1;
-    const nav = w.infected!.nav,
-      radius = actorRadius(e);
-    for (const sign of [side, -side]) {
-      const shift = sign * 1.3 - lateral;
-      const target = { x: e.transform.x - hz * shift, z: e.transform.z + hx * shift };
-      if (!nav.clear(target.x, target.z, radius) || !nav.visible(e.transform, target, radius)) continue;
-      const c = e.civilian!;
-      c.vehicleYield = { target, until: w.tick + 15 };
-      c.state = 'calm';
-      c.story = null;
-      c.survivor!.cover = false;
-      c.survivor!.briskAt = w.tick;
-      w.followers.move(e, target, this.followerSpeedMs(), c, 0.1);
-      w.spatial.set(e.id, e.transform.x, e.transform.z);
-      return true;
-    }
-    return false;
-  }
-  /** At either quality, follow the courier's walked boarding corner two abreast
-   * instead of swinging the tail across the parked vehicles. */
-  private formationGoal(player: EntitySnapshot['transform'], velocity: Point, slot: number): Point {
-    const last = this.trail.at(-1);
-    if (last && distance(last, player) > 6) this.trail.length = 0;
-    if (!last || distance(last, player) >= 0.4) {
-      this.trail.push({ x: player.x, z: player.z });
-      if (this.trail.length > 128) this.trail.shift();
-    }
-    if (this.state.started || this.world.missions?.state.steps.departure?.status === 'active') {
-      let remaining = 1.4 + Math.floor(slot / 3) * 0.8,
-        newer: Point = player;
-      for (let i = this.trail.length - 1; i >= 0; i--) {
-        const older = this.trail[i],
-          length = distance(older, newer);
-        if (length >= remaining && length > 0) {
-          const hx = (newer.x - older.x) / length,
-            hz = (newer.z - older.z) / length;
-          const side = ((slot % 3) - 1) * 0.8;
-          const centre = { x: newer.x - hx * remaining, z: newer.z - hz * remaining };
-          const goal = { x: centre.x - hz * side, z: centre.z + hx * side };
-          const nav = this.followerNavigation();
-          // A lateral slot beside the walked trail can cross a wreck's edge.
-          // Use the walked centreline instead of snapping across that blocker.
-          return nav.clear(goal.x, goal.z, 0.35) && nav.visible(centre, goal, 0.35) ? goal : centre;
-        }
-        remaining -= length;
-        newer = older;
-      }
-    }
-    const previous = this.trail.at(-2),
-      newest = this.trail.at(-1);
-    const walked = previous && newest ? { x: newest.x - previous.x, z: newest.z - previous.z } : velocity;
-    const heading =
-      dHypot(velocity.x, velocity.z) > 0.8
-        ? leaderHeading(player.yaw, velocity)
-        : dHypot(walked.x, walked.z) > 0.01
-          ? { x: walked.x / dHypot(walked.x, walked.z), z: walked.z / dHypot(walked.x, walked.z) }
-          : leaderHeading(player.yaw);
-    return formationSlot(player, heading, slot, false);
-  }
-  /** Rounded physical bodies can be separated into a gap the conservative
-   * crowd bake closes. Find a short real walk back to the connected flow,
-   * retaining every collider and the follower's complete capsule footprint. */
-  private escapePocket(e: EntitySnapshot): void {
-    const w = this.world,
-      nav = w.infected!.nav,
-      radius = actorRadius(e) + 0.01,
-      origin = e.transform;
-    const grid = new NavGrid({ width: 12, depth: 12 }, [], 0, { x: origin.x, z: origin.z }, null, 0.1);
-    const bodies = [...w.entities.iterate()].filter(
-      body => !body.hidden && solidLargeCorpse(body) && Math.abs(body.transform.y - origin.y) < 1.2,
-    );
-    for (let cell = 0; cell < grid.blocked.length; cell++) {
-      const x = grid.x(cell),
-        z = grid.z(cell),
-        y = w.districts!.groundHeight(x, z) + 0.7;
-      grid.blocked[cell] = Number(
-        !nav.contains(x, z, radius) ||
-          Math.abs(y - origin.y) > 0.45 ||
-          !w.solids.clear({ x, y, z }, radius, e.id, false) ||
-          bodies.some(body => dHypot(x - body.transform.x, z - body.transform.z) < radius + actorRadius(body)),
-      );
-    }
-    const from = grid.nearestCell(origin.x, origin.z),
-      reached = grid.reachableFrom(from);
-    let best = -1,
-      score = Infinity;
-    for (let cell = 0; cell < reached.length; cell++) {
-      if (!reached[cell]) continue;
-      const x = grid.x(cell),
-        z = grid.z(cell),
-        global = nav.cell(x, z);
-      if (global < 0 || nav.blocked[global] || nav.distance[global] < 0) continue;
-      const rank = dHypot(x - origin.x, z - origin.z) + nav.distance[global] * 0.001;
-      if (rank < score) {
-        score = rank;
-        best = cell;
-      }
-    }
-    const path: number[] = [];
-    if (best < 0 || !grid.path(from, best, path, Infinity)) return;
-    path.unshift(from);
-    this.pocketRoutes.set(e.id, { revision: nav.revision, points: path.map(cell => ({ x: grid.x(cell), z: grid.z(cell) })) });
-    e.civilian!.path.length = 0;
-    e.civilian!.goal = -1;
-    e.civilian!.panic!.target = null;
-    this.walkPocketRoute(e);
-  }
-  private walkPocketRoute(e: EntitySnapshot): boolean {
-    const route = this.pocketRoutes.get(e.id);
-    if (!route) return false;
-    const w = this.world;
-    if (route.revision !== w.infected!.nav.revision) {
-      this.pocketRoutes.delete(e.id);
-      return false;
-    }
-    while (route.points.length && distance(e.transform, route.points[0]) < 0.00001) route.points.shift();
-    if (!route.points.length) {
-      this.pocketRoutes.delete(e.id);
-      return false;
-    }
-    const target = route.points[0],
-      dx = target.x - e.transform.x,
-      dz = target.z - e.transform.z,
-      length = dHypot(dx, dz);
-    const direction = { x: dx / length, z: dz / length };
-    const wanted = Math.min(length, this.followerSpeedMs() / 60),
-      radius = actorRadius(e);
-    // Static sweeps use square-expanded boxes. Sample the rounded physical
-    // footprint with 1 cm extra clearance at <=1 cm intervals: every point
-    // between samples is therefore clear for the complete original radius.
-    let step = 0;
-    const samples = Math.ceil(wanted / 0.01);
-    for (let i = 1; i <= samples; i++) {
-      const next = (wanted * i) / samples;
-      const point = { x: e.transform.x + direction.x * next, z: e.transform.z + direction.z * next, y: e.transform.y };
-      if (!w.solids.clear(point, radius + 0.01, e.id)) {
-        // An actor already touching a flat face can first leave that face
-        // through the ordinary conservative sweep before gaining the margin.
-        step = Math.max(step, w.solids.sweep(e, direction, wanted));
-        break;
-      }
-      step = next;
-    }
-    // Contact can invalidate a fine-grid escape leg after it was planned.
-    // Release a blocked route so ordinary navigation can replan.
-    if (step <= 1e-6) {
-      this.pocketRoutes.delete(e.id);
-      return false;
-    }
-    // This is continuous, swept locomotion, including the tight rounded
-    // corners that the square-margin route grid cannot represent.
-    w.solids.wrote(e, 'l7.pocket-walk');
-    delete e.locomotion;
-    e.transform.x += direction.x * step;
-    e.transform.z += direction.z * step;
-    e.transform.yaw = -dAtan2(dz, dx);
-    w.spatial.set(e.id, e.transform.x, e.transform.z);
-    return true;
+    return {
+      mode: 'formation',
+      ...reactions,
+      // Departure slots follow the walked corridor around the parked bus; a lateral slot beside the walked trail that
+      // crosses a wreck's edge takes the centre line. Followers keep their own slots when the leader turns.
+      formation: {
+        trail: {
+          stepM: 0.4,
+          resetM: 6,
+          cap: 128,
+          firstM: 1.4,
+          rowM: 0.8,
+          sideM: 0.8,
+          natural: false,
+          centreFallback: true,
+          active: this.state.started || w.missions?.state.steps.departure?.status === 'active',
+        },
+        natural: false,
+        walkedHeading: true,
+        blocked: 'snap',
+        reachM: 0,
+        startM: 0.6,
+      },
+      pace,
+      nav: 'corpses',
+      budget: 1600,
+      farRouteM: l7FollowerRangeM,
+    };
   }
   snapshot() {
     return {
@@ -907,7 +613,7 @@ export class LevelSevenEncounters {
       prepared: this.prepared,
       queue: structuredClone(this.world.infected!.director.queue),
       seen: [...this.seen],
-      trail: structuredClone(this.trail),
+      trail: structuredClone(this.world.followers.trail.points),
       tick: this.world.tick,
     };
   }
@@ -915,11 +621,8 @@ export class LevelSevenEncounters {
     const record = saved as ReturnType<LevelSevenEncounters['snapshot']>;
     this.state = structuredClone(record.state);
     this.prepared = record.prepared;
-    this.pocketRoutes.clear();
-    this.corpseRoutes = undefined;
-    this.routeNav = undefined;
-    this.routeTick = -1;
-    this.trail.splice(0, this.trail.length, ...(record.trail ?? []));
+    this.world.followers.reset();
+    this.world.followers.trail.points.push(...(record.trail ?? []));
     this.state.waitAt += this.world.tick - record.tick;
     if (this.state.alarm) this.state.alarm.until += this.world.tick - record.tick;
     this.seen.clear();

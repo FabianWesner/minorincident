@@ -16,6 +16,7 @@ import type { LevelRules } from './levelRules';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import type { LevelFlag, LevelWorldFlags } from './worldFlags';
 import type { NavGrid } from '../ai/NavGrid';
+import type { FollowPlan } from '../followers/types';
 import type { BarricadeSlot } from '../interact/Barricades';
 import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/types';
 
@@ -235,8 +236,9 @@ export interface LevelCompanionHooks {
 
 /** Follower and scripted NPC movement decisions (Survivors, defence, Npcs, Allies). */
 export interface LevelFollowerHooks {
-  /** The level drives this survivor follower this tick, before the shared formation; true = owned. */
-  step?(world: SimWorld, e: EntitySnapshot): boolean;
+  /** The level's plan for this survivor follower this tick (slot or formation, pace, reactions); the follower
+   * controller computes and walks it. Undefined = the shared survivor formation. */
+  plan?(world: SimWorld, e: EntitySnapshot): FollowPlan | undefined;
   /** The level's record of a follower defending itself. */
   defence?(world: SimWorld, e: EntitySnapshot): FollowerDefence | undefined;
   /** A scripted entry goal the follower walks to first (into a shelter). */
@@ -245,8 +247,6 @@ export interface LevelFollowerHooks {
   navigation?(world: SimWorld, e: EntitySnapshot): NavGrid | undefined;
   /** A level follower crossing nav-only walkway edges back to its column. */
   crossesNavOnly?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** The ally column's own movement for a following retreating guard. */
-  columnStep?(world: SimWorld, e: EntitySnapshot): void;
 }
 
 /** Civilian decisions in the outbreak (Outbreak, Npcs). */

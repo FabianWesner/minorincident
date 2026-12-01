@@ -15,12 +15,12 @@ import {
 import type { SimWorld } from '../world/SimWorld';
 import type { SpawnDirector } from '../ai/SpawnDirector';
 import type { EntitySnapshot } from '../world/types';
-import type { AllyGun, AllyState, Point } from '../npc/types';
+import type { AllyGun, AllyState } from '../npc/types';
 import { combatHeightReachable } from '../combat/height';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
-import { npcStep } from '../npc/walk';
+import { rampPullback, squadRegroup as regroup } from '../followers/squad';
 
 const civ = armedCivilians;
 /** The police tactics every officer uses (allyTactics.officer adds only its own stillS). */
@@ -123,7 +123,7 @@ export function updateAlly(
   // intent, including its mouth/side-floor recovery. Pending shots and contact
   // shoves keep their timing without repeatedly planting it behind the column.
   const subwayRun = !!a.run && c.survivor?.mode === 'follow' && squadRules.column;
-  if (subwayRun && c.state !== 'grabbed') world.hooks.followers?.columnStep?.(world, e);
+  if (subwayRun && c.state !== 'grabbed') world.followers.follow(e);
   // Hit flinch: any health lost since the last tick plays the hurt clip and holds fire for a quarter second.
   if (a.lastHp !== undefined && e.health.current < a.lastHp - 0.5 && c.state !== 'grabbed') {
     a.flinchUntil = tick + 16;
@@ -675,144 +675,6 @@ export function updateAlly(
     world.followers.move(e, post, a.hold ? 2 : a.runSpeed * 0.8, c, a.hold ? 0.3 : civicAllies.regroupM * 0.5);
   return true;
 }
-/** Squad: stay 3-8 m from the player on an own slot around it; regroup when the player moves on (E21 §5.4). Never teleports. */
-function rampPullback(world: SimWorld, leader: EntitySnapshot): boolean {
-  // The level's narrow resting deck; ordinary street pursuit keeps its existing band.
-  const deck = world.rules.allies.restingDeck;
-  return (
-    !!deck &&
-    leader.transform.x >= deck.x0 &&
-    leader.transform.x <= deck.x1 &&
-    dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) <= 0.5
-  );
-}
-function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unthreatened = false): boolean {
-  const f = a.follow!,
-    d = dist(e.transform, p);
-  const leader = world.entities.get(f.targetId)!;
-  const spread = rampPullback(world, leader);
-  const calm = !a.targetId && !a.strikeAt;
-  // Intent remains nonzero against a wall; the swept step is the pace the
-  // formation can actually follow this tick, including sliding and stopping.
-  const tracking =
-    world.rules.allies.tracksCourierStep &&
-    unthreatened &&
-    calm &&
-    f.targetId === 1 &&
-    !!world.player &&
-    leader.locomotion?.updatedAt === world.tick;
-  const velocity = tracking
-    ? { x: world.player!.locomotion.displacement.x * 60, z: world.player!.locomotion.displacement.z * 60 }
-    : leader.survivor?.velocity;
-  const moving = dHypot(velocity?.x ?? 0, velocity?.z ?? 0) > 0.5;
-  // A resting officer can be ahead of a newly moving courier. Going straight
-  // to the trailing slot cuts through her 3 m band. Travel with her while
-  // circling into the slot, preserving radial room during that crossing.
-  if (
-    tracking &&
-    !spread &&
-    velocity &&
-    d < f.minM + 0.8 &&
-    (!moving || (e.transform.x - p.x) * velocity.x + (e.transform.z - p.z) * velocity.z > 0)
-  ) {
-    const speed = dHypot(velocity.x, velocity.z) || 1,
-      nx = (e.transform.x - p.x) / (d || 1),
-      nz = (e.transform.z - p.z) / (d || 1);
-    const side = f.slot % 2 ? 1.8 : -1.8;
-    const tx = (-velocity.x / speed) * 3.8 - (velocity.z / speed) * side,
-      tz = (-velocity.z / speed) * 3.8 + (velocity.x / speed) * side;
-    const angle = dAtan2(nx * tz - nz * tx, nx * tx + nz * tz);
-    const across = moving && d < f.minM + 0.8 ? Math.max(-4, Math.min(4, angle * 4)) : 0;
-    const outward = d < f.minM + 0.5 ? (f.minM + 0.5 - d) * 4 : 0;
-    const vx = velocity.x + nx * outward - nz * across,
-      vz = velocity.z + nz * outward + nx * across;
-    f.spacingAt = world.tick;
-    const cap = Math.min(1, f.moveMs / (dHypot(vx, vz) || 1));
-    npcStep(world, e, (vx * cap) / 60, (vz * cap) / 60);
-    return true;
-  }
-  // A stop or a tight turn can leave a follower inside the band. Step into nearby clear space, never onto the courier.
-  if (d < f.minM && !spread) {
-    const nav = world.infected!.nav,
-      angle = dAtan2(e.transform.z - p.z, e.transform.x - p.x);
-    for (let i = 0; i < 16; i++) {
-      const a = angle + (i * Math.PI) / 8,
-        goal = { x: p.x + dCos(a) * (f.minM + 1), z: p.z + dSin(a) * (f.minM + 1) };
-      if (!nav.clear(goal.x, goal.z, 0.4) || !nav.visible(e.transform, goal, 0.4)) continue;
-      // A moving escort squad clears the courier's lane at its normal pace;
-      // a 60% sidestep stranded whichever officer began inside the band.
-      world.followers.move(e, goal, moving && world.rules.allies.escortSquad ? f.moveMs : f.moveMs * 0.6, e.civilian!, 0.15);
-      break;
-    }
-    return true;
-  }
-  // E08 corgi/escort band: keep walking while the leader walks, avoiding repeated stop/start response delays.
-  if (d > f.maxM || (moving && d > f.minM) || spread) {
-    // E08 shared NPC movement uses the same obstacle routing/steering as corgi and survivor escorts.
-    // Slots trail the courier's facing, leaving her walking line clear even when she changes avenue.
-    // Armed retreat can aim behind while walking forward. Keep its
-    // formation behind the travel direction instead of swinging every slot
-    // across the courier whenever she switches targets.
-    const forward =
-      moving && (world.rules.allies.escortSquad || world.rules.allies.runsWithLeader) && velocity
-        ? -dAtan2(velocity.z, velocity.x)
-        : leader.transform.yaw;
-    // The closer rest slots fix the 3–6 m calm-follow band. During a fight
-    // retain the prior depth so officers do not move into the infected line.
-    const behind = calm ? 3.8 + Math.floor((f.slot % 6) / 2) * 0.6 : 4 + Math.floor((f.slot % 6) / 2);
-    const side = (f.slot % 2 ? 1 : -1) * (1.8 + Math.floor(f.slot / 6) * 1.8);
-    const at = (b: number, s: number): Point => ({
-      x: p.x - dCos(forward) * b + dSin(forward) * s,
-      z: p.z + dSin(forward) * b + dCos(forward) * s,
-    });
-    const nav = world.infected!.nav;
-    const usable = (q: Point) => d <= 10 && nav.clear(q.x, q.z, 0.4) && nav.visible(e.transform, q, 0.4) && nav.visible(q, p, 0.4);
-    // Settle into individual spots even after the courier stops. Sending every
-    // blocked slot to her feet left the pull-back squad packed over the van.
-    // A slot beside a kerb car or frontage is blocked on most street samples. Falling back to the
-    // courier herself (stop at minM, speed capped to hers) froze rear officers ~6.45 m back; try the same row centred,
-    // the mirrored side and a short row before that.
-    let goal: Point = [at(behind, side), at(behind, 0), at(behind, -side), at(f.minM + 0.7, side), at(f.minM + 0.7, 0)].find(usable) ?? p;
-    // A calm officer walking to a moving slot settles where the arrival ramp ((distance - stop) * 4) matches
-    // her pace, i.e. stop + pace / 4 behind it (1.2 m at the street pace). Aim that far ahead of the slot so the officer
-    // stands on it; Npcs.move grants the matching catch-up headroom. Fights keep the old movement.
-    if (calm && moving && world.rules.allies.escortSquad && velocity && goal !== p) {
-      // A large lead shortens the actual courier-to-officer distance to about
-      // 2.8 m at walking pace, crossing the squad's 3 m minimum while the
-      // follower closes the old slot. Preserve room for the moving formation.
-      const v = dHypot(velocity.x, velocity.z),
-        lead = Math.min(0.6, 0.15 + v / 12);
-      const ahead = { x: goal.x + (velocity.x / v) * lead, z: goal.z + (velocity.z / v) * lead };
-      if (nav.clear(ahead.x, ahead.z, 0.4) && nav.visible(e.transform, ahead, 0.4)) goal = ahead;
-    }
-    if (spread) {
-      // The van divides the deck: a clear resting spot need not have a
-      // straight sight line to the courier. Shared navigation routes around it;
-      // destinations stay on the level deck and clear of the van and rails.
-      const spots = world.rules.allies.restingDeck!.spots.filter(
-        ({ x, z }) => nav.clear(x, z, 0.4) && world.solids.clear({ x, z, y: e.transform.y }, 0.4, e.id, false),
-      );
-      const squad = [...world.entities.iterate()]
-        .filter(other => other.health.current > 0 && other.civilian?.ally?.follow?.targetId === f.targetId)
-        .sort((a, b) => a.civilian!.ally!.follow!.slot - b.civilian!.ally!.follow!.slot || a.id - b.id);
-      const index = squad.findIndex(other => other.id === e.id);
-      goal = spots[index] ?? e.transform;
-    }
-    if (
-      !world.followers.move(
-        e,
-        goal,
-        d > f.maxM + 2 || (moving && world.rules.allies.escortSquad) ? f.moveMs : f.moveMs * 0.9,
-        e.civilian!,
-        goal === p ? f.minM : spread ? 0.15 : 0.5,
-      ) &&
-      !spread
-    )
-      world.followers.move(e, p, f.moveMs, e.civilian!, f.minM);
-  }
-  return true;
-}
-
 /** Ticks until the next shot: bursts, then a reload pause after a magazine; the burst pause pays for the reload (average rate = `shotS`). */
 function cadence(world: SimWorld, e: EntitySnapshot, a: AllyState, shotS: number): number {
   const c = allyCadence[(a.weapon === 'shotgun' ? 'hunting-rifle' : a.weapon) ?? (a.role === 'soldier' ? 'rifle' : 'pistol')],

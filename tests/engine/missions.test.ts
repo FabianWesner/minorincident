@@ -96,7 +96,7 @@ async function l7DistanceAloneDoesNotPrompt(): Promise<void> {
     expect(
       Math.hypot(follower.transform.x - w.entities.get(1)!.transform.x, follower.transform.z - w.entities.get(1)!.transform.z),
     ).toBeGreaterThan(18);
-    encounters.follower(follower);
+    w.followers.follow(follower);
     expect(encounters.state.alarm, 'separation alone is not a danger prompt').toBeUndefined();
   } finally {
     w.dispose();
