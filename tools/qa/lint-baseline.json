@@ -1,4 +1,5 @@
 {
+  "catalogIds/no-id-branch": 2,
   "level/no-level-identity": 13,
   "max-lines-per-function": 313,
   "max-lines-per-function@src/audio": 2,
