@@ -14,6 +14,7 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 | A number or switch of a shared system | `rules.ts` | `LevelRules` (`src/sim/missions/levelRules.ts`), read as `world.rules` |
 | A decision inside a shared system | `hooks.ts` | `LevelSimHooks` (`src/sim/missions/level.ts`), read as `world.hooks` |
 | The mission lifecycle, checkpoints, its own vehicles and interactions | `index.ts` (`LNController`) | `LevelController` |
+| The story input lock and the population policy (level cap, strict, downedExcluded) as functions of level state | `index.ts` (`LNController.worldFlags`) | `LevelWorldFlags` (`src/sim/missions/worldFlags.ts`), applied by Mission after begin/restore/resume and by the level where its state changes them; slot reservations go through `world.infected.population` (`PopulationBudget`) |
 | Campaign policy (carry-in, reserved ids, save normalization, what a completion records, rack hand-over, the level's own save records, resume codec) | `index.ts` (`campaign`) | `LevelCampaign` (src/sim/progression never imports a level) |
 | What a shared view may ask (captions, camera, markers, view switches) | `presentation.ts` | `LevelPresentation` (`src/sim/missions/levelPresentation.ts`) |
 | Level render pieces, night accents, aprons, decals | `views/` | `LevelViews` (`src/render/levelView.ts`), `DistrictArt` (`src/render/districtArt.ts`) |

@@ -32,6 +32,9 @@ export class L3Controller implements LevelController {
   onRestored(delta: number): void {
     this.level.restore(delta);
   }
+  worldFlags() {
+    return this.level.worldFlags();
+  }
   dispose(): void {
     this.level.dispose();
   }

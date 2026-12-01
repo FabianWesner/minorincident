@@ -2,6 +2,7 @@ import { deterministicAtan2 } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
 import { l8EncounterGates, l8PlazaCell, l8Route, inRect } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
+import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { FIXED_DT } from '../../core/Clock';
 import { vehicleDef } from '../../data/vehicles';
 import { actorRadius } from '../../sim/world/SolidRegistry';
@@ -231,6 +232,13 @@ export class LevelEightZoo {
   private point(at: Point, radius = 0.4): Point {
     return requireClearPoint(this.w, at, radius, 8, 'zoo');
   }
+  /** The departure shot holds the courier's input until the APC has left; the zoo cap with get-ups holding their slot. */
+  worldFlags(): LevelWorldFlags {
+    return {
+      storyLock: !!this.state.departureFrom && !this.mission.state.states.departed,
+      population: { levelCap: 200, strict: true },
+    };
+  }
   prepare(): void {
     if (this.prepared) return;
     this.prepared = true;
@@ -241,8 +249,7 @@ export class LevelEightZoo {
     w.npcs!.setAmbient(0);
     const outbreak = (civilians.outbreak = new Outbreak(w, { refuges: [], tier: ai.director.tier }));
     ai.configureHumanBrain(outbreak.humans);
-    ai.population.levelCap = 200;
-    ai.population.strict = true;
+    derivePopulationPolicy(w);
     ai.population.reserve('L8.spare', 1);
     const carried = w.carriedSurvivors ?? w.progression?.campaign?.results?.L7?.escapedSurvivors;
     const start = this.mission.def.anchors.arrival;
@@ -867,7 +874,7 @@ export class LevelEightZoo {
       if (!s.departureFrom) {
         s.chaseAt = t;
         s.departureFrom = { ...w.entities.get(s.carId)!.transform };
-        w.storyLock = { scripted: null, skip: false };
+        deriveStoryLock(w);
         w.clearInput();
         this.mission.radio('L8.departure');
       }
@@ -897,7 +904,7 @@ export class LevelEightZoo {
       if (elapsed % 6 === 0) emitEngine(w, s.carId, speed, true);
       if (elapsed >= 480) {
         this.mission.setState('departed', true);
-        w.storyLock = null;
+        deriveStoryLock(w);
       }
     }
   }
@@ -1996,7 +2003,6 @@ export class LevelEightZoo {
     ] as const)
       if (this.state[key]) this.state[key] += delta;
     if (this.state.departureFrom) this.state.chaseAt += delta;
-    this.w.storyLock = this.state.departureFrom && !this.mission.state.states.departed ? { scripted: null, skip: false } : null;
     for (const arrival of this.state.arrivals) arrival.tick += delta;
     this.state.outlets = [];
     this.state.perimeterOutlets = perimeterGates.map(({ x, z }) => ({ x, z }));

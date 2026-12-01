@@ -5,6 +5,7 @@ import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount } from './alph
 import type { Mission } from '../../sim/missions/Mission';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { l10Of } from './access';
+import { deriveStoryLock } from '../../sim/missions/worldFlags';
 
 export const epilogueTicks = 65 * 60;
 const pulloutTicks = 15 * 60;
@@ -35,7 +36,7 @@ export class LevelTenEpilogue {
     if (!front) return;
     const ending = (state.epilogue ??= { phase: 'playable', phaseTicks: 0, survivors: [], approaching: [], groupsAuthored: false });
     state.counters['epilogue-ticks'] = Math.min(epilogueTicks, front.elapsed);
-    if (front.elapsed >= 8 * 60 && ending.phase !== 'done') this.mission.world.storyLock ??= { scripted: null, skip: false };
+    deriveStoryLock(this.mission.world, false);
     if (ending.phase === 'playable') {
       this.cast();
       const elapsed = front.elapsed;
@@ -145,9 +146,9 @@ export class LevelTenEpilogue {
     if (!['credits', 'thanks'].includes(this.mission.state.epilogue?.phase ?? '')) return;
     const cleared = this.mission.world.progression?.campaign?.world?.infectionCleared;
     if (cleared) cleared.epilogueSeen = true;
-    this.mission.world.storyLock = null;
     this.mission.state.states['credits-finished'] = true;
     this.phase('done');
+    deriveStoryLock(this.mission.world);
   }
   skip(): void {
     if (this.mission.state.epilogue?.phase === 'credits') this.mission.state.epilogue.phaseTicks = creditsTicks;

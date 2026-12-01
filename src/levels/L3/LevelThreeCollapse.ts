@@ -6,6 +6,7 @@ import { l3Dressing, l3AlarmCoverId, l3AlarmCoverBox } from './layout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { allyState } from '../../sim/outbreak/Allies';
 import type { Mission } from '../../sim/missions/Mission';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { emitBlocker, setWall, snapToClear } from '../../sim/missions/missionHelpers';
 import type { L3State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -103,6 +104,10 @@ export class LevelThreeCollapse {
   private reserveWaves(): void {
     this.world.infected!.population.reserve('L3.waves', this.s.waves.filter(q => !q.id).length);
   }
+  /** The collapse caps (both tiers play the high-tier cap); get-ups hold their living slot. */
+  worldFlags(): LevelWorldFlags {
+    return { population: { levelCap: l3.density.caps.high, strict: true } };
+  }
   dispose(): void {
     this.world.infected?.population.release('L3.waves');
   }
@@ -194,8 +199,7 @@ export class LevelThreeCollapse {
       .map(id => ({ id, ...this.anchor(id) }));
     const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges, tier });
     world.npcs.civilians.outbreak = outbreak;
-    world.infected.population.levelCap = l3.density.caps.high;
-    world.infected.population.strict = true;
+    derivePopulationPolicy(world);
     world.npcs.setAmbient(0);
     // L3-default progression (bat + axe from L1/L2) unless a campaign load already applied its racks.
     if (!world.progression || !world.entities.get(1)!.weapons) world.combat?.setLoadout(['weapon.fire-axe', 'weapon.bat'], ['weapon.kick']);

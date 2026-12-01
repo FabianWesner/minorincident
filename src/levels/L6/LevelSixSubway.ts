@@ -10,6 +10,7 @@ import { survivorRoster } from '../../data/survivorRoster';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import type { Mission } from '../../sim/missions/Mission';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
@@ -164,8 +165,7 @@ export class LevelSixSubway {
     w.npcs!.civilians.outbreak = o;
     // Outbreak construction restores L1's cap, so apply L6's quality-scaled
     // pressure after creating/reusing it.
-    w.infected!.population.levelCap = w.infected!.director.tier === 'low' ? l6.infected.low * 2 : l6.infected.high;
-    w.infected!.population.strict = true;
+    derivePopulationPolicy(w);
     const keys = w.progression?.campaign?.survivors ?? [];
     const carried = w.progression?.campaign?.stationOccupants;
     const count = carried?.length ?? (w.infected!.director.tier === 'low' ? l6.shelter.low : l6.shelter.high);
@@ -1387,6 +1387,11 @@ export class LevelSixSubway {
     return through < live.length
       ? `Let everyone pass · ${through}/${live.length} through`
       : `Everyone through · E or click the gate to close it`;
+  }
+  /** Quality-scaled pressure (the budget halves levelCap on the low tier); get-ups hold their living slot. */
+  worldFlags(): LevelWorldFlags {
+    const low = this.mission.world.infected?.director.tier === 'low';
+    return { population: { levelCap: low ? l6.infected.low * 2 : l6.infected.high, strict: true } };
   }
   restore(delta: number): void {
     this.aroundCourier.clear();

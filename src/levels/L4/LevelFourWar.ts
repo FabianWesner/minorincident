@@ -50,6 +50,7 @@ import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import { dist, ringSearch, ticks } from '../../core/maths';
 import { emitGunfire, spawnMedkits } from '../../sim/missions/kit/props';
+import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 
 const NAV_CONVOY = 900_500,
   NAV_GATE = 900_520;
@@ -374,6 +375,18 @@ export class LevelFourWar {
   private get low(): boolean {
     return false;
   }
+  /** The convoy ride holds the courier's input while she is seated; the war caps (L4-04 amendment: a tier may exclude
+   * recovering bodies from its living cap, get-ups stay bounded by admission). */
+  worldFlags(): LevelWorldFlags {
+    return {
+      storyLock: !!this.mission.state.l4?.seated,
+      population: {
+        levelCap: l4.war.caps.infected.high,
+        strict: true,
+        downedExcluded: l4.war.caps.downedExcluded[this.low ? 'low' : 'high'],
+      },
+    };
+  }
   /** Legacy convoy riders have an explicit owner in the existing seated/roster state. */
   passengerHull(e: EntitySnapshot): number | undefined {
     const s = this.mission.state.l4;
@@ -430,11 +443,7 @@ export class LevelFourWar {
       if (!outbreak.refuges.some(r => r.id === `refuge-door-camp-${k + 1}`))
         outbreak.refuges.push({ id: `refuge-door-camp-${k + 1}`, x, z });
     outbreak.options.reachable = (from, r) => this.s.phase !== 'war' || within(from) === within(r);
-    world.infected.population.levelCap = l4.war.caps.infected.high;
-    world.infected.population.strict = true;
-    // L4-04 amendment: the low tier excludes recovering bodies from its living cap (get-ups stay bounded by
-    // admission); the high tier keeps strict reserved slots, so its shipped horde behaviour is unchanged.
-    world.infected.population.downedExcluded = l4.war.caps.downedExcluded[this.low ? 'low' : 'high'];
+    derivePopulationPolicy(world);
     this.reserveSlots();
     world.npcs.setAmbient(0);
     // L4-default progression (bat, axe, handgun) unless a campaign load already applied its racks.
@@ -493,7 +502,7 @@ export class LevelFourWar {
     player.hidden = true;
     world.physics.playerCollider!.setEnabled(false);
     world.player!.locomotion.reset();
-    world.storyLock = { scripted: null, skip: false };
+    deriveStoryLock(world);
     world.events.emit({
       type: 'vehicle.entered',
       tick: world.tick,
@@ -842,7 +851,7 @@ export class LevelFourWar {
     Object.assign(world.previousPlayer!, player.transform);
     world.spatial.set(1, out.x, out.z);
     world.player!.setCheckpoint(player.transform);
-    world.storyLock = null;
+    deriveStoryLock(world);
     world.clearInput();
     world.events.emit({ type: 'vehicle.exited', tick, sourceId: s.convoyIds[this.playerBus()], targetId: 1, role: 'passenger' });
     // The corgi beside her, toward the camera (not behind her in the follow view).
@@ -2889,8 +2898,6 @@ export class LevelFourWar {
   restore(delta: number): void {
     const s = this.mission.state.l4;
     if (!s) return;
-    // The ride's story lock is world state, not snapshot state: a resume on a fresh load runs board() first and keeps its lock (HUD hidden, no input).
-    this.world.storyLock = s.seated ? { scripted: null, skip: false } : null;
     for (const key of [
       'rideAt',
       'arrivedAt',

@@ -12,6 +12,7 @@ import { NavGrid } from '../../sim/ai/NavGrid';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
+import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
 
 export interface L7EncounterState {
   started: boolean;
@@ -24,6 +25,8 @@ export interface L7EncounterState {
   alarm?: { key: string; id: number; x: number; z: number; text: string; until: number; kind: 'wait' | 'attack' | 'lost' };
 }
 /** Eighteen metres covers the three-column formation (corridor group check and straggler warnings). */
+/** The concurrent cap (the budget halves levelCap for LOW, yielding the authored 100); get-ups hold their slot. */
+export const l7Population: PopulationPolicy = { levelCap: l7Encounters.concurrentCap.high, strict: true };
 const l7FollowerRangeM = 18;
 /** L7-E1 owns population and physical group passage. Boarding/departure is owned by L7-E2. */
 export class LevelSevenEncounters {
@@ -99,17 +102,14 @@ export class LevelSevenEncounters {
       ai = w.infected!,
       director = ai.director,
       population = ai.population;
-    // The shared director halves levelCap for LOW, yielding the authored 100.
-    population.levelCap = l7Encounters.concurrentCap.high;
-    population.strict = true;
+    applyPopulationPolicy(population, l7Population);
     population.release('L7.downed');
     population.syncTurning([]);
     w.npcs!.setAmbient(0);
     const outbreak = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [], tier: director.tier });
     w.npcs!.civilians.outbreak = outbreak;
     // Outbreak initialization can configure the shared director; the level owns its cap.
-    population.levelCap = l7Encounters.concurrentCap.high;
-    population.strict = true;
+    applyPopulationPolicy(population, l7Population);
     const roster = carried ?? this.carried ?? w.progression?.campaign?.results?.L6?.escapedSurvivors;
     // Quality thins infected, never the community that escaped L6. Standalone
     // entries have the same 24-person shelter group on every quality/path.
@@ -959,8 +959,6 @@ export class LevelSevenEncounters {
     for (const arrival of this.state.arrivals) this.seen.add(`${arrival.group}:${arrival.id}`);
     const director = this.world.infected!.director;
     director.queue.splice(0, director.queue.length, ...structuredClone(record.queue));
-    this.world.infected!.population.levelCap = l7Encounters.concurrentCap.high;
-    this.world.infected!.population.strict = true;
     this.reserveSlots();
   }
   /** Keep authored Alpha slots and their actors through a checkpoint retry; the PO total is per full run. */

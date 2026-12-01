@@ -15,6 +15,7 @@ import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import { ringSearch, ticks } from '../../core/maths';
 import { spawnCorpse } from '../../sim/missions/kit/props';
+import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 
@@ -132,6 +133,22 @@ export class LevelTwoRescue {
     if (this.s.escapeSpawned) for (const q of this.s.pending) if (q.id === -2) count++;
     this.world.infected!.population.reserve('L2.arrivals', count);
   }
+  /** The ride holds the courier's input from boarding until the dismount pose ends; the escape caps (E20 §5.5: 30 low / 60
+   * high, the population budget halves levelCap on the low tier) with get-ups holding their living slot. */
+  worldFlags(): LevelWorldFlags {
+    const s = this.mission.state.l2;
+    return {
+      ...(s
+        ? {
+            storyLock: s.seated || (s.phase === 'arrived' && this.world.entities.get(1)?.survivor?.scriptedClip === 'dismount'),
+          }
+        : {}),
+      population: {
+        levelCap: this.world.infected?.director.tier === 'low' ? l2.escape.caps.low * 2 : l2.escape.caps.high,
+        strict: true,
+      },
+    };
+  }
   dispose(): void {
     this.world.infected?.population.release('L2.arrivals');
   }
@@ -154,10 +171,7 @@ export class LevelTwoRescue {
     world.npcs.civilians.outbreak = outbreak;
     // The shared director halves its level cap for low quality; use the
     // authored tier limits (E20 §5.5: 30 low / 60 high).
-    world.infected.population.levelCap = tier === 'low' ? l2.escape.caps.low * 2 : l2.escape.caps.high;
-    // L2 recovery uses its separate bounded pool; get-ups wait for a living
-    // slot, so admissions and recoveries both preserve the standing cap.
-    world.infected.population.strict = true;
+    derivePopulationPolicy(world);
     this.reserveArrivals();
     world.npcs.setAmbient(0);
     // L2-default progression: the bat from L1 is in hand (a campaign load has already applied its racks).
@@ -536,7 +550,7 @@ export class LevelTwoRescue {
     world.physics.playerCollider!.setEnabled(false);
     world.player!.locomotion.reset();
     this.mission.setState('boarded', true);
-    world.storyLock = { scripted: null, skip: false };
+    deriveStoryLock(world);
     world.events.emit({ type: 'vehicle.entered', tick, sourceId: this.s.truckId, targetId: 1, role: 'passenger' });
   }
   private routeInfo() {
@@ -620,7 +634,7 @@ export class LevelTwoRescue {
     Object.assign(world.previousPlayer!, player.transform);
     world.spatial.set(1, out.x, out.z);
     world.player!.setCheckpoint(player.transform);
-    world.storyLock = { scripted: null, skip: false };
+    deriveStoryLock(world);
     world.clearInput();
     world.events.emit({ type: 'vehicle.exited', tick, sourceId: s.truckId, targetId: 1, role: 'passenger' });
     s.companionExit = side(-1.6, -2.2);
@@ -1017,7 +1031,7 @@ export class LevelTwoRescue {
     if (s.phase === 'arrived') {
       if (tick - s.arrivedAt >= ticks(0.5) && player.survivor?.scriptedClip === 'dismount') {
         delete player.survivor.scriptedClip;
-        world.storyLock = null;
+        deriveStoryLock(world);
       }
       if (
         !s.atDoorsAt &&
@@ -1565,7 +1579,6 @@ export class LevelTwoRescue {
     if (s.seated) {
       player.hidden = true;
       this.world.physics.playerCollider!.setEnabled(false);
-      this.world.storyLock = { scripted: null, skip: false };
-    } else this.world.storyLock = null;
+    }
   }
 }

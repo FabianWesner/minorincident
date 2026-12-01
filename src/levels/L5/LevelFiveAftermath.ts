@@ -4,6 +4,7 @@ import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, 
 import { l5Dressing } from './layout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { emitBlocker, snapToClear } from '../../sim/missions/missionHelpers';
 import type { L5State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -122,8 +123,7 @@ export class LevelFiveAftermath {
     const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges, tier });
     world.npcs.civilians.outbreak = outbreak;
     // Scattered fixed starts, no waves or emergence; compensate for SpawnDirector's low-tier half-cap so both tiers cap at 150.
-    world.infected.population.levelCap = tier === 'low' ? l5.infected.cap.low * 2 : l5.infected.cap.high;
-    world.infected.population.strict = true;
+    derivePopulationPolicy(world);
     world.npcs.setAmbient(0);
     // Retain the L4 arsenal; the optional basement shotgun adds a slot.
     const combat = world.combat;
@@ -821,6 +821,11 @@ export class LevelFiveAftermath {
     };
   }
   /** Checkpoint restore: shift the timeline. Entities (survivors, infected, corpses, pickups) come back from the snapshot. */
+  /** Scattered fixed starts: the budget halves levelCap on the low tier, so both tiers cap at the authored numbers. */
+  worldFlags(): LevelWorldFlags {
+    const low = this.mission.world.infected?.director.tier === 'low';
+    return { population: { levelCap: low ? l5.infected.cap.low * 2 : l5.infected.cap.high, strict: true } };
+  }
   restore(delta: number): void {
     const s = this.mission.state.l5;
     if (!s) return;
