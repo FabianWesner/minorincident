@@ -20,7 +20,8 @@ import { place } from './bodies';
 import { startSearch, attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
 import { startBite, updateBite, endBite, l3IsOfficer } from './bites';
 import { steerHuman, seek } from './routing';
-import { l1Ticks, hearingReactionTicks } from './constants';
+import { hearingReactionTicks } from './constants';
+import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
 /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
@@ -82,7 +83,7 @@ export function initHumanBrain(sys: InfectedSystem, e: EntitySnapshot, tier: Inf
     leashM: 0,
     tier,
     runSpeed: l1TierSpeed(tier, u),
-    reaction: Math.round(l1ReactionS(u) * 60),
+    reaction: ticks(l1ReactionS(u)),
     wanderSpeed: low + rng.next() * (high - low),
     targetId: 0,
     headingX: 0,
@@ -127,66 +128,8 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
     return;
   }
   if (l1DivertFromForecourt(sys, e, b, brain)) return;
-  if (b.state === 'attack') {
-    // Keep the approach moving during a visible warning. Planted windups
-    // give a moving courier a free head start on every attack cycle.
-    if (b.special === 'lunge' && !b.targetId && brain.targetId === 1 && tick < b.until) {
-      const target = sys.world.entities.get(1)!;
-      if (sys.l1!.lineOfSight(e.transform, target.transform)) {
-        steerHuman(sys, e, brain, target.transform, brain.runSpeed, true, true);
-        place(sys, e);
-      }
-    }
-    const serviceGate = sys.world.entities.get(b.targetId)?.archetype === 'l6.service-gate';
-    if (tick >= b.until && ((sys.struck = 0), resolve(sys, e))) {
-      // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
-      // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
-      if (!serviceGate && b.special === 'lunge' && sys.struck !== e.id && brain.targetId === 1) {
-        const p = sys.world.entities.get(1)!.transform;
-        brain.pauseUntil = tick + 30;
-        brain.looking = true;
-        brain.lookYaw = -Math.atan2(p.z - e.transform.z, p.x - e.transform.x);
-      }
-      b.state = 'chase';
-      b.cooldown = Math.max(
-        b.cooldown,
-        tick + (serviceGate ? 60 : Math.max(0, l1Ticks(l1v2.infected.attackCycleS) - Math.ceil(infectedDef(e.archetype).windup * 60))),
-      );
-      e.combat!.attacking = false;
-      // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
-      const m = e.locomotion,
-        v = m ? Math.hypot(m.vx, m.vz) : 0;
-      if (m && v > 2.5) {
-        m.vx *= 2.5 / v;
-        m.vz *= 2.5 / v;
-        m.ax = m.az = 0;
-      }
-    }
-    return;
-  }
-  // Metro gates stop a remembered pursuit or an assigned entrance approach.
-  // Use the last sighting/assigned point, never a hidden human's live position.
-  const metroApproach = brain.mode === 'attracted' && brain.hasGoal;
-  if (
-    sys.world.missions?.state.l6 &&
-    (brain.seenTick > 0 || metroApproach) &&
-    (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')
-  ) {
-    const obstacle = sys.world.barricades!.attackTarget(
-      e,
-      metroApproach ? { x: brain.search.originX, z: brain.search.originZ } : { x: brain.seenX, z: brain.seenZ },
-    );
-    if (obstacle?.archetype === 'l6.service-gate') {
-      if (!sys.world.barricades!.withinReach(e, obstacle))
-        steerHuman(sys, e, brain, sys.world.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
-      else if (tick >= b.cooldown) {
-        windup(sys, e, obstacle);
-        b.targetId = obstacle.id;
-      }
-      place(sys, e);
-      return;
-    }
-  }
+  if (b.state === 'attack') return updateHumanAttack(sys, e, b, brain);
+  if (attackMetroGate(sys, e, b, brain)) return;
   if (brain.mode === 'bite') {
     updateBite(sys, e, b, brain);
     return;
@@ -196,12 +139,79 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
     place(sys, e);
     return;
   }
-  if ((tick + e.id) % l1Ticks(l1v2.infected.targetReevalS) === 0) perceive(sys, e, b, brain);
+  if ((tick + e.id) % ticks(l1v2.infected.targetReevalS) === 0) perceive(sys, e, b, brain);
   if (brain.mode === 'chase') chaseHuman(sys, e, b, brain);
   else if (brain.mode === 'attracted') attractedHuman(sys, e, b, brain);
   else if (brain.mode === 'search') searchHuman(sys, e, b, brain);
   else wanderHuman(sys, e, brain);
   place(sys, e);
+}
+
+/** Attack state: a lunge keeps closing during its visible warning; a resolved strike cools down (a missed lunge also pauses). */
+function updateHumanAttack(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
+  const tick = sys.world.tick;
+  // Keep the approach moving during a visible warning. Planted windups
+  // give a moving courier a free head start on every attack cycle.
+  if (b.special === 'lunge' && !b.targetId && brain.targetId === 1 && tick < b.until) {
+    const target = sys.world.entities.get(1)!;
+    if (sys.l1!.lineOfSight(e.transform, target.transform)) {
+      steerHuman(sys, e, brain, target.transform, brain.runSpeed, true, true);
+      place(sys, e);
+    }
+  }
+  const serviceGate = sys.world.entities.get(b.targetId)?.archetype === 'l6.service-gate';
+  if (!(tick >= b.until && ((sys.struck = 0), resolve(sys, e)))) return;
+  // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
+  // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
+  if (!serviceGate && b.special === 'lunge' && sys.struck !== e.id && brain.targetId === 1) {
+    const p = sys.world.entities.get(1)!.transform;
+    brain.pauseUntil = tick + 30;
+    brain.looking = true;
+    brain.lookYaw = -Math.atan2(p.z - e.transform.z, p.x - e.transform.x);
+  }
+  b.state = 'chase';
+  b.cooldown = Math.max(
+    b.cooldown,
+    tick + (serviceGate ? 60 : Math.max(0, ticks(l1v2.infected.attackCycleS) - Math.ceil(infectedDef(e.archetype).windup * 60))),
+  );
+  e.combat!.attacking = false;
+  // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
+  const m = e.locomotion,
+    v = m ? Math.hypot(m.vx, m.vz) : 0;
+  if (m && v > 2.5) {
+    m.vx *= 2.5 / v;
+    m.vz *= 2.5 / v;
+    m.ax = m.az = 0;
+  }
+}
+
+/**
+ * Metro gates stop a remembered pursuit or an assigned entrance approach. Use the last sighting/assigned point, never
+ * a hidden human's live position. True when the gate owns this tick.
+ */
+function attackMetroGate(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): boolean {
+  const metroApproach = brain.mode === 'attracted' && brain.hasGoal;
+  if (
+    !(
+      sys.world.missions?.state.l6 &&
+      (brain.seenTick > 0 || metroApproach) &&
+      (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')
+    )
+  )
+    return false;
+  const obstacle = sys.world.barricades!.attackTarget(
+    e,
+    metroApproach ? { x: brain.search.originX, z: brain.search.originZ } : { x: brain.seenX, z: brain.seenZ },
+  );
+  if (obstacle?.archetype !== 'l6.service-gate') return false;
+  if (!sys.world.barricades!.withinReach(e, obstacle))
+    steerHuman(sys, e, brain, sys.world.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
+  else if (sys.world.tick >= b.cooldown) {
+    windup(sys, e, obstacle);
+    b.targetId = obstacle.id;
+  }
+  place(sys, e);
+  return true;
 }
 /** Re-evaluates the closest visible human (0.25 s cadence); losing every human while chasing starts a search. */
 export function perceive(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
@@ -285,7 +295,7 @@ export function herdTurn(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
     run = 8 + rng.next() * 4,
     fx = Math.cos(brain.cueYaw),
     fz = -Math.sin(brain.cueYaw);
-  goTo(sys, e.id, { x: e.transform.x + fx * run, z: e.transform.z + fz * run }, tick + l1Ticks(2 + rng.next()), 0);
+  goTo(sys, e.id, { x: e.transform.x + fx * run, z: e.transform.z + fz * run }, tick + ticks(2 + rng.next()), 0);
 }
 export function sight(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain, seen: HumanTarget): boolean {
   const tick = sys.world.tick,
@@ -338,68 +348,9 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     return;
   }
   const distance = Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z);
-  let lunge = lungeRangeM();
-  if (target.kind === 'player') {
-    lunge = lungeStartRange(sys, e, sys.world.entities.get(target.id)!, lunge);
-    // Strike with clear sight, or at arm's reach even past a thin post/lamp (no frozen stand-off).
-    const strikable = sys.l1!.lineOfSight(e.transform, target.position) || distance <= 1.6;
-    if (distance <= lunge && sys.world.tick >= b.cooldown && strikable) {
-      b.combo = 0;
-      windup(sys, e);
-      return;
-    }
-    // QA2-04: hold at arm's reach between swings instead of walking into the courier's body.
-    if (distance < Math.min(lunge, Math.max(1.3, infectedContactDistance(e.combat!.radius))) && strikable) {
-      brain.stuckTick = sys.world.tick;
-      brain.stuckX = e.transform.x;
-      brain.stuckZ = e.transform.z;
-      e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
-      return;
-    }
-    // L4: around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound.
-    if (distance > 1.7 && distance < 7 && sys.world.missions?.state.l4 && courierStill(sys)) {
-      let ahead = 0;
-      const d2 = distance * distance;
-      for (const o of sys.active)
-        if (
-          o !== e &&
-          o.health.current > 0 &&
-          o.infected?.l1?.targetId === 1 &&
-          (o.transform.x - target.position.x) ** 2 + (o.transform.z - target.position.z) ** 2 < d2
-        )
-          ahead++;
-      const ring = Math.min(4.7, 1.4 + 1.1 * Math.floor(ahead / 8));
-      const slot = (e.id * 2.399963) % (Math.PI * 2),
-        bearing = Math.atan2(e.transform.z - target.position.z, e.transform.x - target.position.x);
-      const a = bearing + Math.max(-1.6, Math.min(1.6, Math.atan2(Math.sin(slot - bearing), Math.cos(slot - bearing))));
-      sys.ringPoint.x = target.position.x + Math.cos(a) * ring;
-      sys.ringPoint.z = target.position.z + Math.sin(a) * ring;
-      if (ring > 1.4 && Math.abs(distance - ring) < 0.5) {
-        e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
-        return;
-      }
-      if (sys.infectedNav.clear(sys.ringPoint.x, sys.ringPoint.z, e.combat!.radius)) {
-        steerHuman(sys, e, brain, sys.ringPoint, brain.runSpeed, true, true);
-        return;
-      }
-    }
-    steerHuman(sys, e, brain, target.position, brain.runSpeed, true, true);
-    // L3 has a short retreat lunge. Resolve reaching it during this
-    // move before crowd separation can push the runner outside it again.
-    if (
-      sys.world.scenario === 'L3' &&
-      (sys.director.tier === 'high' || (sys.world.missions?.state.l3?.segment ?? -1) >= 1) &&
-      sys.world.tick >= b.cooldown &&
-      Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
-      (sys.l1!.lineOfSight(e.transform, target.position) ||
-        Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= 1.6)
-    ) {
-      b.combo = 0;
-      windup(sys, e);
-    }
-    return;
-  }
+  if (target.kind === 'player') return chaseCourier(sys, e, b, brain, target, distance);
   // Civilians: runner lunge burst inside 2.5 m, then grab on contact.
+  const lunge = lungeRangeM();
   const contact = e.combat!.radius + (sys.world.entities.get(target.id)?.combat?.radius ?? 0.35) + 0.3;
   const victimEntity = sys.world.entities.get(target.id);
   if (distance <= contact && victimEntity && combatHeightReachable(e, victimEntity) && sys.l1!.lineOfSight(e.transform, target.position)) {
@@ -426,6 +377,78 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     sys.l1!.lineOfSight(e.transform, target.position)
   )
     startBite(sys, e, b, brain, target);
+}
+
+/** Chasing the courier: strike in lunge range with sight, hold at arm's reach, take an L4 ring slot, else close in. */
+function chaseCourier(
+  sys: InfectedSystem,
+  e: EntitySnapshot,
+  b: InfectedState,
+  brain: L1Brain,
+  target: HumanTarget,
+  distance: number,
+): void {
+  const lunge = lungeStartRange(sys, e, sys.world.entities.get(target.id)!, lungeRangeM());
+  // Strike with clear sight, or at arm's reach even past a thin post/lamp (no frozen stand-off).
+  const strikable = sys.l1!.lineOfSight(e.transform, target.position) || distance <= 1.6;
+  if (distance <= lunge && sys.world.tick >= b.cooldown && strikable) {
+    b.combo = 0;
+    windup(sys, e);
+    return;
+  }
+  // QA2-04: hold at arm's reach between swings instead of walking into the courier's body.
+  if (distance < Math.min(lunge, Math.max(1.3, infectedContactDistance(e.combat!.radius))) && strikable) {
+    brain.stuckTick = sys.world.tick;
+    brain.stuckX = e.transform.x;
+    brain.stuckZ = e.transform.z;
+    e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
+    return;
+  }
+  if (distance > 1.7 && distance < 7 && sys.world.missions?.state.l4 && courierStill(sys) && takeRingSlot(sys, e, brain, target, distance))
+    return;
+  steerHuman(sys, e, brain, target.position, brain.runSpeed, true, true);
+  // L3 has a short retreat lunge. Resolve reaching it during this
+  // move before crowd separation can push the runner outside it again.
+  if (
+    sys.world.scenario === 'L3' &&
+    (sys.director.tier === 'high' || (sys.world.missions?.state.l3?.segment ?? -1) >= 1) &&
+    sys.world.tick >= b.cooldown &&
+    Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
+    (sys.l1!.lineOfSight(e.transform, target.position) ||
+      Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= 1.6)
+  ) {
+    b.combo = 0;
+    windup(sys, e);
+  }
+}
+
+/** L4: around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */
+function takeRingSlot(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain, target: HumanTarget, distance: number): boolean {
+  let ahead = 0;
+  const d2 = distance * distance;
+  for (const o of sys.active)
+    if (
+      o !== e &&
+      o.health.current > 0 &&
+      o.infected?.l1?.targetId === 1 &&
+      (o.transform.x - target.position.x) ** 2 + (o.transform.z - target.position.z) ** 2 < d2
+    )
+      ahead++;
+  const ring = Math.min(4.7, 1.4 + 1.1 * Math.floor(ahead / 8));
+  const slot = (e.id * 2.399963) % (Math.PI * 2),
+    bearing = Math.atan2(e.transform.z - target.position.z, e.transform.x - target.position.x);
+  const a = bearing + Math.max(-1.6, Math.min(1.6, Math.atan2(Math.sin(slot - bearing), Math.cos(slot - bearing))));
+  sys.ringPoint.x = target.position.x + Math.cos(a) * ring;
+  sys.ringPoint.z = target.position.z + Math.sin(a) * ring;
+  if (ring > 1.4 && Math.abs(distance - ring) < 0.5) {
+    e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
+    return true;
+  }
+  if (sys.infectedNav.clear(sys.ringPoint.x, sys.ringPoint.z, e.combat!.radius)) {
+    steerHuman(sys, e, brain, sys.ringPoint, brain.runSpeed, true, true);
+    return true;
+  }
+  return false;
 }
 /** The courier moved less than 1 m/s this tick. */
 export function courierStill(sys: InfectedSystem): boolean {
