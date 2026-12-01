@@ -170,6 +170,7 @@ export class SolidRegistry {
     return this.live[this.bodyRejections[id]];
   }
   private readonly movedIds: boolean[] = [];
+  private unreservedMoving = 0;
   private rollbackX = 0;
   private rollbackZ = 0;
   private rollbackRadius = 0;
@@ -929,6 +930,62 @@ export class SolidRegistry {
     this.navRevision = nav?.revision ?? -1;
     this.infectedNav = infectedNav;
     this.infectedNavRevision = infectedNav?.revision ?? -1;
+    const previous = this.collectBodies();
+    this.releaseInactive(previous);
+    this.collectMoved(full);
+    this.committing = true;
+    this.occupancyCells.epoch++;
+    // Accept a mutually clear set of simultaneous proposals atomically. A coherent formation
+    // must be able to enter positions its neighbours vacate during this same tick.
+    this.unresolved.length = 0;
+    this.unreservedMoving = 0;
+    for (const e of this.moved) {
+      const proof = this.contactProofs[e.id],
+        blocker = this.live[proof?.blocker ?? 0],
+        p = e.transform,
+        radius = this.bodyRadii[e.id];
+      // The courier never passes a closed gate between two committed poses (input, shoves, carried motion). Scripted moves use relocate/admit.
+      const from = e.id === 1 ? this.committedPoses[1] : undefined;
+      if (from && this.crossesBarrier(from, p)) {
+        p.x = from.x;
+        p.y = from.y;
+        p.z = from.z;
+        this.barrierHolds++;
+      }
+      // A previous contact is only a witness: retest its actual proposed pose,
+      // current footprint, layer and attachment mask before rejecting movement.
+      // If it has cleared, the normal registry query still checks every solid.
+      if (
+        blocker &&
+        !pairExempt(e, blocker) &&
+        layers(p, blocker.transform) &&
+        (p.x - blocker.transform.x) ** 2 + (p.z - blocker.transform.z) ** 2 < (radius + this.bodyRadii[blocker.id] - tolerance) ** 2
+      ) {
+        this.bodyRejections[e.id] = blocker.id;
+        this.rejectProposal(e);
+      } else if (!this.clear(p, radius, e.id, true, tolerance)) {
+        if (this.bodyConflict) {
+          this.bodyRejections[e.id] = this.bodyConflictId;
+          if (proof) proof.blocker = this.bodyConflictId;
+        }
+        this.rejectProposal(e);
+      }
+    }
+    if (!this.unresolved.length) {
+      for (const e of this.moved) if (e.id === 1) this.publish(e);
+      this.finish(full);
+      return;
+    }
+    this.unreservedMoving = this.moved.length - this.unresolved.length;
+    for (const e of this.moved) this.movedIds[e.id] = true;
+    this.rollbackCells.epoch++;
+    this.reserveRollbacks();
+    for (const e of this.moved) if (!this.rejected[e.id] && e.id === 1) this.publish(e);
+    for (const admission of [false, true]) for (const e of this.unresolved) this.resolveProposal(e, admission, staticChanged);
+    this.finish(full);
+  }
+  /** Swaps the body lists, admits pending actors where space exists and snapshots every live actor of this commit. */
+  private collectBodies(): number[] {
     const previous = this.bodyIds;
     this.bodyIds = this.previousBodyIds;
     this.previousBodyIds = previous;
@@ -991,6 +1048,10 @@ export class SolidRegistry {
       this.bodyIndex.set(e.id, e.transform.x, e.transform.z);
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
     }
+    return previous;
+  }
+  /** Forgets the reserved poses of actors that left the live roster since the previous commit. */
+  private releaseInactive(previous: number[]): void {
     for (const id of previous)
       if (!this.live[id]) {
         // Downed/hidden actors have no reserved physical pose. Recovery must not
@@ -1003,6 +1064,9 @@ export class SolidRegistry {
         this.bodyRadii[id] = 0;
         this.bodyPoints[id] = undefined;
       }
+  }
+  /** The bodies to test this tick: changed hulls mark nearby actors; moved, changed or unproven bodies are queued. */
+  private collectMoved(full: boolean): void {
     // Scripted writers and revived actors may not have updated the shared index. Changed
     // hulls inspect the complete current actor index before selecting the tick's guard set.
     for (const id of this.changedHulls) {
@@ -1030,70 +1094,28 @@ export class SolidRegistry {
         if (!proof || proof.tick !== this.world.tick - 1 || proof.radius !== radius || proof.exemption !== exemption(e)) this.moved.push(e);
       }
     }
-    this.committing = true;
-    this.occupancyCells.epoch++;
-    // Accept a mutually clear set of simultaneous proposals atomically. A coherent formation
-    // must be able to enter positions its neighbours vacate during this same tick.
-    this.unresolved.length = 0;
-    let unreservedMoving = 0;
-    const reject = (e: EntitySnapshot) => {
-      if (this.rejected[e.id]) return;
-      this.rejected[e.id] = true;
-      this.unresolved.push(e);
-      if (this.movedIds[e.id]) unreservedMoving--;
-      let proposed = this.proposed.get(e);
-      if (proposed) {
-        const p = e.transform;
-        proposed.x = p.x;
-        proposed.y = p.y;
-        proposed.z = p.z;
-        proposed.yaw = p.yaw;
-      } else {
-        proposed = { ...e.transform };
-        this.proposed.set(e, proposed);
-      }
-      this.proposalPoints[e.id] = proposed;
-    };
-    for (const e of this.moved) {
-      const proof = this.contactProofs[e.id],
-        blocker = this.live[proof?.blocker ?? 0],
-        p = e.transform,
-        radius = this.bodyRadii[e.id];
-      // The courier never passes a closed gate between two committed poses (input, shoves, carried motion). Scripted moves use relocate/admit.
-      const from = e.id === 1 ? this.committedPoses[1] : undefined;
-      if (from && this.crossesBarrier(from, p)) {
-        p.x = from.x;
-        p.y = from.y;
-        p.z = from.z;
-        this.barrierHolds++;
-      }
-      // A previous contact is only a witness: retest its actual proposed pose,
-      // current footprint, layer and attachment mask before rejecting movement.
-      // If it has cleared, the normal registry query still checks every solid.
-      if (
-        blocker &&
-        !pairExempt(e, blocker) &&
-        layers(p, blocker.transform) &&
-        (p.x - blocker.transform.x) ** 2 + (p.z - blocker.transform.z) ** 2 < (radius + this.bodyRadii[blocker.id] - tolerance) ** 2
-      ) {
-        this.bodyRejections[e.id] = blocker.id;
-        reject(e);
-      } else if (!this.clear(p, radius, e.id, true, tolerance)) {
-        if (this.bodyConflict) {
-          this.bodyRejections[e.id] = this.bodyConflictId;
-          if (proof) proof.blocker = this.bodyConflictId;
-        }
-        reject(e);
-      }
+  }
+  /** Rejects a proposal: it joins the unresolved set and its proposed pose is remembered for the retry. */
+  private rejectProposal(e: EntitySnapshot): void {
+    if (this.rejected[e.id]) return;
+    this.rejected[e.id] = true;
+    this.unresolved.push(e);
+    if (this.movedIds[e.id]) this.unreservedMoving--;
+    let proposed = this.proposed.get(e);
+    if (proposed) {
+      const p = e.transform;
+      proposed.x = p.x;
+      proposed.y = p.y;
+      proposed.z = p.z;
+      proposed.yaw = p.yaw;
+    } else {
+      proposed = { ...e.transform };
+      this.proposed.set(e, proposed);
     }
-    if (!this.unresolved.length) {
-      for (const e of this.moved) if (e.id === 1) this.publish(e);
-      this.finish(full);
-      return;
-    }
-    unreservedMoving = this.moved.length - this.unresolved.length;
-    for (const e of this.moved) this.movedIds[e.id] = true;
-    this.rollbackCells.epoch++;
+    this.proposalPoints[e.id] = proposed;
+  }
+  /** Reserves rollback poses for the conflicting component and rejects the proposals they intersect. */
+  private reserveRollbacks(): void {
     // Reserve rollback positions only for the conflicting component. Propagate a
     // reservation to proposals it intersects; unrelated clear formations keep moving.
     for (let i = 0; i < this.unresolved.length; i++) {
@@ -1117,7 +1139,7 @@ export class SolidRegistry {
       const stable = proof?.tick === this.world.tick - 1 && proof.radius === radius && proof.exemption === exemption(e);
       // Every moving proposal is already reserved. This valid previous pose
       // cannot reject an unchanged neighbour or an already rejected proposal.
-      if (stable && !unreservedMoving) continue;
+      if (stable && !this.unreservedMoving) continue;
       this.rollbackX = old.x;
       this.rollbackZ = old.z;
       this.rollbackRadius = e.companion ? radius + 0.4 : radius;
@@ -1147,213 +1169,244 @@ export class SolidRegistry {
             : dx * dx + dz * dz < (radius + this.bodyRadii[other.id] - tolerance) ** 2
         ) {
           this.bodyRejections[other.id] = e.id;
-          reject(other);
+          this.rejectProposal(other);
         }
       }
     }
-    for (const e of this.moved) if (!this.rejected[e.id] && e.id === 1) this.publish(e);
-    for (const admission of [false, true])
-      for (const e of this.unresolved) {
-        const old = this.committedPoses[e.id];
-        if (!old !== admission) continue;
-        const radius = this.bodyRadii[e.id],
-          p = e.transform,
-          proposed = this.proposalPoints[e.id]!;
-        const proof = this.contactProofs[e.id];
-        const mayHold = !!(
-          e.infected &&
-          !e.infected.scripted &&
-          !e.infected.specialAttack &&
-          proof &&
-          !onBeat(keyed(e), this.world.tick, 10) &&
-          old &&
-          !this.failures &&
-          !staticChanged &&
-          !this.changedActors.has(e.id) &&
-          proof.tick === this.world.tick - 1 &&
-          proof.radius === radius &&
-          proof.exemption === exemption(e)
-        );
-        if (mayHold && proof!.crowded && proof!.crowdUntil > this.world.tick) {
-          const blocker = this.live[this.bodyRejections[e.id] ?? 0];
-          // Reuse the actual failed contact only while it still blocks this proposal
-          // after rollback. A neighbour that vacated it must still permit movement.
-          if (
-            blocker &&
-            layers(proposed, blocker.transform) &&
-            (proposed.x - blocker.transform.x) ** 2 + (proposed.z - blocker.transform.z) ** 2 <
-              (radius + this.bodyRadii[blocker.id] - tolerance) ** 2
-          ) {
-            proof!.blocked++;
-            continue; // The previous valid pose is already reserved and published.
-          }
-        }
-        p.x = proposed.x;
-        p.y = proposed.y;
-        p.z = proposed.z;
-        p.yaw = proposed.yaw;
-        const blocker = this.live[this.bodyRejections[e.id] ?? 0];
-        const blocked =
-          blocker &&
-          !pairExempt(e, blocker) &&
-          layers(p, blocker.transform) &&
-          (p.x - blocker.transform.x) ** 2 + (p.z - blocker.transform.z) ** 2 < (radius + this.bodyRadii[blocker.id] - tolerance) ** 2;
-        let valid = false;
-        // A still-overlapping witness proves this proposal fails its body query.
-        // Check solids first, preserving the original static/body classification;
-        // projection and the retry cadence below remain exactly the same.
-        if (blocked && this.clear(p, radius, e.id, false, tolerance)) {
-          this.bodyConflict = true;
-          this.bodyConflictId = blocker.id;
-        } else valid = this.clear(p, radius, e.id, true, tolerance);
-        if (valid && proof) proof.blocked = 0;
-        if (!valid) {
-          let crowded = false;
-          if (this.bodyConflict && e.infected && proof) {
-            if (proof.crowdUntil <= this.world.tick) {
-              // The contact query has a one-body reach: twelve nonpenetrating
-              // centres cannot fit there. Count the local crowd in a 2 m ring.
-              this.bodyIndex.query({ x: p.x, z: p.z, r: Math.max(2, radius + this.maxActor) }, this.nearby, false);
-              // Small classic bodies can already form a blocked cluster at four
-              // neighbours. Pursuit and larger footprints retain their cadence.
-              const cluster = !e.infected?.human && radius <= 0.35 ? 4 : 8;
-              proof.crowded = this.nearby.length >= cluster;
-              proof.crowdUntil = this.world.tick + 30;
-            }
-            crowded = proof.crowded;
-          }
-          if (crowded && mayHold) {
-            // Every earlier transaction respected this reserved pose. With the same solid geometry,
-            // footprint and attachment mask, rejecting motion needs no second contact search.
-            // Stagger the one-in-ten projection retries by actor ID, avoiding a
-            // synchronized repair frame that dominates the E18 p95 window.
-            proof!.blocked++;
-            p.x = old!.x;
-            p.y = old!.y;
-            p.z = old!.z;
-            p.yaw = old!.yaw;
-            this.publish(e);
-            continue;
-          }
-          if (proof) proof.blocked = 0;
-          for (let pass = 0; pass < 4; pass++) {
-            let moved = false;
-            if (this.hasSolids()) moved = this.projectStatics(p, radius, e);
-            this.bodyIndex.query({ x: p.x, z: p.z, r: (e.companion ? radius + 0.4 : radius) + this.maxActor }, this.nearby, false);
-            for (const id of this.nearby) {
-              const other = this.live[id];
-              if (id === e.id || !other || pairExempt(e, other) || !layers(p, other.transform)) continue;
-              const dx = p.x - other.transform.x,
-                dz = p.z - other.transform.z,
-                squared = dx * dx + dz * dz,
-                reach = radius + this.bodyRadii[other.id];
-              let depth: number, nx: number, nz: number;
-              // Preserve the infected crowd's bounded correction; full clearance below still checks the capsule.
-              // The dog and friendly walkers use the capsule normal to keep queues moving.
-              if (e.companion || (other.companion && !e.infected)) {
-                if (!this.companionContact(p, radius, e, other, tolerance)) continue;
-                ({ depth, nx, nz } = this.contact);
-              } else {
-                if (squared >= (reach - tolerance) ** 2) continue;
-                const d = Math.sqrt(squared);
-                depth = reach - d;
-                nx = d ? dx / d : dCos(goldenAngle(keyed(e)));
-                nz = d ? dz / d : dSin(goldenAngle(keyed(e)));
-              }
-              const to = this.correction;
-              to.x = p.x + nx * (depth + skin);
-              to.z = p.z + nz * (depth + skin);
-              to.y = p.y;
-              if (!this.clear(to, radius, e.id, false)) continue;
-              p.x = to.x;
-              p.z = to.z;
-              moved = true;
-            }
-            if (!moved) break;
-            // A clear projection needs no further repair pass or duplicate body
-            // search. Grounding and the courier's 3D sweep can invalidate it below.
-            valid = this.clear(p, radius, e.id, true, tolerance);
-            if (valid) break;
-          }
-          // The courier's correction crosses the same 3D sweep as ordinary input.
-          // A clear endpoint alone can otherwise cut through a stair riser or deck.
-          if (e.id === 1) {
-            valid = false;
-            const physics = this.world.physics,
-              body = physics.playerBody,
-              collider = physics.playerCollider,
-              controller = physics.characterController;
-            if (body && collider && controller) {
-              physics.world!.propagateModifiedBodyPositionsToColliders();
-              const from = body.translation(),
-                displacement = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
-              controller.computeColliderMovement(collider, displacement, undefined, collider.collisionGroups());
-              controller.computedMovement(displacement);
-              p.x = from.x + displacement.x;
-              p.y = from.y + displacement.y;
-              p.z = from.z + displacement.z;
-            }
-          }
-          let spread = false;
-          if (e.infected?.pursuit) {
-            // Only the repair push is limited: measured from this tick's proposal, so intended moves and scripted relocations
-            // (respawn, set-piece staging, tests) are never dragged back toward the previous pose.
-            const from = proposed,
-              dx = p.x - from.x,
-              dz = p.z - from.z,
-              d = dHypot(dx, dz);
-            if (d > pursuitRepairStep) {
-              p.x = from.x + (dx / d) * pursuitRepairStep;
-              p.z = from.z + (dz / d) * pursuitRepairStep;
-              spread = true;
-            }
-          }
-          const y = p.y;
-          groundAgent(this.world, e);
-          if (spread) valid = !this.crossesBarrier(proposed, p);
-          else if (!valid || p.y !== y) valid = this.clear(p, radius, e.id, true, tolerance);
-          // A correction pushes a body out of contacts; it never carries it through a closed gate.
-          if (valid && this.crossesBarrier(proposed, p)) {
-            valid = false;
-            this.barrierHolds++;
-          }
-          if (!valid) {
-            const to = old && this.clear(old, radius, e.id, true, tolerance) ? old : this.find(proposed, radius, e.id, 4, false);
-            if (to) {
-              Object.assign(p, to);
-              valid = true;
-            }
-            // A death can enlarge an Alpha's physical footprint. Its former
-            // living pose is no longer a valid rollback reservation: re-admit
-            // the larger body when space exists, just like a new actor.
-            else if (!old || proof?.radius !== radius) {
-              e.pendingAdmission = {
-                ...proposed,
-                writer: this.writers.get(e) ?? 'tick.admission',
-                hidden: e.hidden,
-                range: 4,
-                navigation: false,
-              };
-              if (e.id === 1) {
-                e.pendingAdmission.colliderEnabled = this.world.physics.playerCollider?.isEnabled();
-                this.world.physics.playerCollider?.setEnabled(false);
-              }
-              e.hidden = true;
-              this.world.spatial.delete(e.id);
-              this.bodyIndex.delete(e.id);
-              this.live[e.id] = undefined;
-              this.bodyPoints[e.id] = undefined;
-              this.deferred++;
-              continue;
-            }
-          }
-        }
-        this.publish(e);
-        // This is the moved/new guard: each accepted position was checked against all reserved
-        // bodies and solids. Full audits independently check the complete index once per second.
-        if (!valid) this.auditActor(e);
+  }
+  /** Retries one unresolved proposal (rollback reservations first, then admissions) and publishes the result. */
+  private resolveProposal(e: EntitySnapshot, admission: boolean, staticChanged: boolean): void {
+    const old = this.committedPoses[e.id];
+    if (!old !== admission) return;
+    const radius = this.bodyRadii[e.id],
+      p = e.transform,
+      proposed = this.proposalPoints[e.id]!;
+    const proof = this.contactProofs[e.id];
+    const mayHold = !!(
+      e.infected &&
+      !e.infected.scripted &&
+      !e.infected.specialAttack &&
+      proof &&
+      !onBeat(keyed(e), this.world.tick, 10) &&
+      old &&
+      !this.failures &&
+      !staticChanged &&
+      !this.changedActors.has(e.id) &&
+      proof.tick === this.world.tick - 1 &&
+      proof.radius === radius &&
+      proof.exemption === exemption(e)
+    );
+    if (mayHold && proof!.crowded && proof!.crowdUntil > this.world.tick) {
+      const blocker = this.live[this.bodyRejections[e.id] ?? 0];
+      // Reuse the actual failed contact only while it still blocks this proposal
+      // after rollback. A neighbour that vacated it must still permit movement.
+      if (
+        blocker &&
+        layers(proposed, blocker.transform) &&
+        (proposed.x - blocker.transform.x) ** 2 + (proposed.z - blocker.transform.z) ** 2 <
+          (radius + this.bodyRadii[blocker.id] - tolerance) ** 2
+      ) {
+        proof!.blocked++;
+        return; // The previous valid pose is already reserved and published.
       }
-    this.finish(full);
+    }
+    p.x = proposed.x;
+    p.y = proposed.y;
+    p.z = proposed.z;
+    p.yaw = proposed.yaw;
+    const blocker = this.live[this.bodyRejections[e.id] ?? 0];
+    const blocked =
+      blocker &&
+      !pairExempt(e, blocker) &&
+      layers(p, blocker.transform) &&
+      (p.x - blocker.transform.x) ** 2 + (p.z - blocker.transform.z) ** 2 < (radius + this.bodyRadii[blocker.id] - tolerance) ** 2;
+    let valid = false;
+    // A still-overlapping witness proves this proposal fails its body query.
+    // Check solids first, preserving the original static/body classification;
+    // projection and the retry cadence below remain exactly the same.
+    if (blocked && this.clear(p, radius, e.id, false, tolerance)) {
+      this.bodyConflict = true;
+      this.bodyConflictId = blocker.id;
+    } else valid = this.clear(p, radius, e.id, true, tolerance);
+    if (valid && proof) proof.blocked = 0;
+    if (!valid) {
+      const repaired = this.repairProposal(e, old, proposed, proof, mayHold, radius);
+      if (repaired === undefined) return;
+      valid = repaired;
+    }
+    this.publish(e);
+    // This is the moved/new guard: each accepted position was checked against all reserved
+    // bodies and solids. Full audits independently check the complete index once per second.
+    if (!valid) this.auditActor(e);
+  }
+  /** Repairs a failed proposal: crowd hold, projection passes, the courier sweep, the pursuit limit and the fallback pose. Undefined ends the actor's turn. */
+  private repairProposal(
+    e: EntitySnapshot,
+    old: Transform | undefined,
+    proposed: Transform,
+    proof: BodyProof | undefined,
+    mayHold: boolean,
+    radius: number,
+  ): boolean | undefined {
+    const p = e.transform;
+    let crowded = false;
+    if (this.bodyConflict && e.infected && proof) {
+      if (proof.crowdUntil <= this.world.tick) {
+        // The contact query has a one-body reach: twelve nonpenetrating
+        // centres cannot fit there. Count the local crowd in a 2 m ring.
+        this.bodyIndex.query({ x: p.x, z: p.z, r: Math.max(2, radius + this.maxActor) }, this.nearby, false);
+        // Small classic bodies can already form a blocked cluster at four
+        // neighbours. Pursuit and larger footprints retain their cadence.
+        const cluster = !e.infected?.human && radius <= 0.35 ? 4 : 8;
+        proof.crowded = this.nearby.length >= cluster;
+        proof.crowdUntil = this.world.tick + 30;
+      }
+      crowded = proof.crowded;
+    }
+    if (crowded && mayHold) {
+      // Every earlier transaction respected this reserved pose. With the same solid geometry,
+      // footprint and attachment mask, rejecting motion needs no second contact search.
+      // Stagger the one-in-ten projection retries by actor ID, avoiding a
+      // synchronized repair frame that dominates the E18 p95 window.
+      proof!.blocked++;
+      p.x = old!.x;
+      p.y = old!.y;
+      p.z = old!.z;
+      p.yaw = old!.yaw;
+      this.publish(e);
+      return;
+    }
+    if (proof) proof.blocked = 0;
+    let valid = this.projectProposal(e, radius);
+    if (e.id === 1) valid = this.sweepCourier(p);
+    let spread = false;
+    if (e.infected?.pursuit) {
+      // Only the repair push is limited: measured from this tick's proposal, so intended moves and scripted relocations
+      // (respawn, set-piece staging, tests) are never dragged back toward the previous pose.
+      const from = proposed,
+        dx = p.x - from.x,
+        dz = p.z - from.z,
+        d = dHypot(dx, dz);
+      if (d > pursuitRepairStep) {
+        p.x = from.x + (dx / d) * pursuitRepairStep;
+        p.z = from.z + (dz / d) * pursuitRepairStep;
+        spread = true;
+      }
+    }
+    const y = p.y;
+    groundAgent(this.world, e);
+    if (spread) valid = !this.crossesBarrier(proposed, p);
+    else if (!valid || p.y !== y) valid = this.clear(p, radius, e.id, true, tolerance);
+    // A correction pushes a body out of contacts; it never carries it through a closed gate.
+    if (valid && this.crossesBarrier(proposed, p)) {
+      valid = false;
+      this.barrierHolds++;
+    }
+    if (!valid) return this.fallbackProposal(e, old, proposed, proof, radius);
+    return valid;
+  }
+  /** Up to four projection passes out of statics and bodies; true when the pose ends clear. */
+  private projectProposal(e: EntitySnapshot, radius: number): boolean {
+    const p = e.transform;
+    let valid = false;
+    for (let pass = 0; pass < 4; pass++) {
+      let moved = false;
+      if (this.hasSolids()) moved = this.projectStatics(p, radius, e);
+      this.bodyIndex.query({ x: p.x, z: p.z, r: (e.companion ? radius + 0.4 : radius) + this.maxActor }, this.nearby, false);
+      for (const id of this.nearby) {
+        const other = this.live[id];
+        if (id === e.id || !other || pairExempt(e, other) || !layers(p, other.transform)) continue;
+        const dx = p.x - other.transform.x,
+          dz = p.z - other.transform.z,
+          squared = dx * dx + dz * dz,
+          reach = radius + this.bodyRadii[other.id];
+        let depth: number, nx: number, nz: number;
+        // Preserve the infected crowd's bounded correction; full clearance below still checks the capsule.
+        // The dog and friendly walkers use the capsule normal to keep queues moving.
+        if (e.companion || (other.companion && !e.infected)) {
+          if (!this.companionContact(p, radius, e, other, tolerance)) continue;
+          ({ depth, nx, nz } = this.contact);
+        } else {
+          if (squared >= (reach - tolerance) ** 2) continue;
+          const d = Math.sqrt(squared);
+          depth = reach - d;
+          nx = d ? dx / d : dCos(goldenAngle(keyed(e)));
+          nz = d ? dz / d : dSin(goldenAngle(keyed(e)));
+        }
+        const to = this.correction;
+        to.x = p.x + nx * (depth + skin);
+        to.z = p.z + nz * (depth + skin);
+        to.y = p.y;
+        if (!this.clear(to, radius, e.id, false)) continue;
+        p.x = to.x;
+        p.z = to.z;
+        moved = true;
+      }
+      if (!moved) break;
+      // A clear projection needs no further repair pass or duplicate body
+      // search. Grounding and the courier's 3D sweep can invalidate it below.
+      valid = this.clear(p, radius, e.id, true, tolerance);
+      if (valid) break;
+    }
+    return valid;
+  }
+  /** The courier's correction crosses the same 3D sweep as ordinary input (a clear endpoint can otherwise cut a riser or deck). */
+  private sweepCourier(p: Transform): boolean {
+    const physics = this.world.physics,
+      body = physics.playerBody,
+      collider = physics.playerCollider,
+      controller = physics.characterController;
+    if (body && collider && controller) {
+      physics.world!.propagateModifiedBodyPositionsToColliders();
+      const from = body.translation(),
+        displacement = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
+      controller.computeColliderMovement(collider, displacement, undefined, collider.collisionGroups());
+      controller.computedMovement(displacement);
+      p.x = from.x + displacement.x;
+      p.y = from.y + displacement.y;
+      p.z = from.z + displacement.z;
+    }
+    return false;
+  }
+  /** The fallback after a failed repair: the old pose or a nearby clear spot; else the body is re-admitted later (undefined). */
+  private fallbackProposal(
+    e: EntitySnapshot,
+    old: Transform | undefined,
+    proposed: Transform,
+    proof: BodyProof | undefined,
+    radius: number,
+  ): boolean | undefined {
+    const p = e.transform;
+    let valid = false;
+    const to = old && this.clear(old, radius, e.id, true, tolerance) ? old : this.find(proposed, radius, e.id, 4, false);
+    if (to) {
+      Object.assign(p, to);
+      valid = true;
+    }
+    // A death can enlarge an Alpha's physical footprint. Its former
+    // living pose is no longer a valid rollback reservation: re-admit
+    // the larger body when space exists, just like a new actor.
+    else if (!old || proof?.radius !== radius) {
+      e.pendingAdmission = {
+        ...proposed,
+        writer: this.writers.get(e) ?? 'tick.admission',
+        hidden: e.hidden,
+        range: 4,
+        navigation: false,
+      };
+      if (e.id === 1) {
+        e.pendingAdmission.colliderEnabled = this.world.physics.playerCollider?.isEnabled();
+        this.world.physics.playerCollider?.setEnabled(false);
+      }
+      e.hidden = true;
+      this.world.spatial.delete(e.id);
+      this.bodyIndex.delete(e.id);
+      this.live[e.id] = undefined;
+      this.bodyPoints[e.id] = undefined;
+      this.deferred++;
+      return;
+    }
+    return valid;
   }
   private finish(full: boolean): void {
     // The live roster already owns eligibility. Only a deferred admission can

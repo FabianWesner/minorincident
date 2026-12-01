@@ -177,6 +177,12 @@ export function validateAction(def: ActionDef): ActionDef {
       def.effect.duration <= 0)
   )
     throw new Error('Invalid action effect');
+  validateActionParts(def);
+  return def;
+}
+
+/** The second half of `validateAction`: roundhouse, hit query, magazine, projectile, splash, status and presentation. */
+function validateActionParts(def: ActionDef): void {
   const sweep = def.roundhouse;
   if (
     sweep &&
@@ -240,5 +246,4 @@ export function validateAction(def: ActionDef): ActionDef {
     def.upgradeHooks.some(hook => typeof hook !== 'string')
   )
     throw new Error('Invalid action presentation');
-  return def;
 }

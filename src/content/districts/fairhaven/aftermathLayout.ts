@@ -304,121 +304,136 @@ export function l5Frontages(
 export function levelFiveLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   return structuredClone(layouts).map(layout => {
     if (layout.district !== 'D-FAIR') return layout;
-    // The 180° supermarkets share the north/south plaza row. The rebuilt
-    // checkout moved +0.7 m along local X (world -X at this yaw), so keep the
-    // current model and collider together while restoring the row's old
-    // checkout-side approach clearance.
-    for (const p of layout.placements)
-      if (p.assetId === 'bld.supermarket' && dCos(p.yaw) < -0.99) {
-        p.position[0] += 0.7;
-        p.visualAabb.min[0] += 0.7;
-        p.visualAabb.max[0] += 0.7;
-      }
-    moveFairhavenCellar(layout);
-    const door = layout.anchors['kessler-cellar-door'],
-      inner = layout.anchors['cellar-interior'];
-    for (const [name, [x, z]] of Object.entries(l5Anchors)) layout.anchors[name] = { position: [x, 0, z], yaw: 0 };
-    for (const name of ['pair-plaza', 'pair-harbor-street', 'pair-kessler-lane'])
-      layout.anchors[name] = { position: [l4Anchors[name][0], 0, l4Anchors[name][1]], yaw: 0 };
-    const metro = layout.anchors['metro-entrance'];
-    const canopy = layout.placements.find(p => p.assetId === 'bld.metro-entrance');
-    if (canopy) canopy.collisionId = 'l5.metro-ingress';
-    if (canopy) layout.anchors['l5-metro-shutter'] = { position: [canopy.position[0], 1.2, canopy.position[2] + 2.43], yaw: 0 };
-    if (metro) layout.anchors['pair-metro-entrance'] = { position: [metro.position[0], 0, metro.position[2]], yaw: 0 };
-    if (door) layout.anchors['l5-cellar-door'] = { position: [...door.position], yaw: l4CellarOutwardYaw };
-    if (door) {
-      const x = door.position[0] + dCos(l4CellarOutwardYaw),
-        z = door.position[2] - dSin(l4CellarOutwardYaw);
-      layout.anchors['l5-out'] = { position: [x, 0, z], yaw: l4CellarOutwardYaw };
-      layout.anchors['photo-l5-basement-exit'] = structuredClone(layout.anchors['l5-out']);
-    }
-    // The cellar yard (an island): the courier starts at the stair foot, the barred door is on the back wall (as in L4).
-    if (inner) {
-      const [cx, , cz] = inner.position;
-      layout.anchors['l5-cellar-in'] = { position: [cx + 0.3, 0, cz - 1.4], yaw: 0 };
-      // Lower shelf: board top .685 m minus the cellar placement's 0.3 m sink.
-      layout.anchors['l5-shotgun'] = { position: [cx - 1.93, 0.385, cz + 0.55], yaw: H };
-      layout.anchors['l5-brace'] = { position: [cx - 0.4, 0, cz + 2.6], yaw: 0 };
-    }
-    // The five hiding places: the ring where the courier stands and where the survivor steps out.
-    for (const s of l5Survivors) {
-      layout.anchors[`l5-ring-${s.key}`] = { position: [s.ringAt[0], 0, s.ringAt[1]], yaw: 0 };
-      layout.anchors[`l5-hide-${s.key}`] = { position: [s.hideAt[0], 0, s.hideAt[1]], yaw: 0 };
-      layout.anchors[`l5-out-${s.key}`] = { position: [s.outAt[0], 0, s.outAt[1]], yaw: 0 };
-    }
-    // The same buildings, devastated: every placement with a reviewed `w5` variant.
-    for (const p of layout.placements) if (l5ShellAssets.includes(p.assetId)) p.decay = 'w5';
-    const obstacles = obstaclesOf(layout, 5);
-    // These low lamp bases are below the nav grid's usual 1.8 m obstacle
-    // cutoff, but still physically stop a survivor's capsule. Preserve them
-    // as route blockers in the W5 aftermath grid.
-    for (const p of layout.placements) if (p.assetId === 'prop.street-lamp') p.navBlocker = true;
-    const add = (id: string, assetId: string, x: number, z: number, yaw = 0, scale = 1, decay?: string, fixed = false) => {
-      const decal = /^decal\.|decay\.broken-glass/.test(assetId);
-      const p: Placement = {
-        id,
-        assetId,
-        position: [x, decal ? 0.06 : 0, z],
-        yaw,
-        scale: [scale, scale, scale],
-        minTier: 0,
-        maxTier: 5,
-        allowRoad: true,
-        lightGroup: /^util\./.test(assetId) ? 'l5-cue' : 'l5',
-        visualAabb: { min: [x - 1, 0, z - 1], max: [x + 1, 1.5, z + 1] },
-      };
-      if (decay) p.decay = decay;
-      if (!decal && !fixed && assetId.startsWith('veh.') && footprints(p, 0, true).length) {
-        const spot = findClearSpot(layout, p, obstacles, { slide: true, margin: 0.1, maxRadius: 5 });
-        if (spot) {
-          p.position = [spot[0], 0, spot[1]];
-          p.visualAabb = { min: [spot[0] - 1, 0, spot[1] - 1], max: [spot[0] + 1, 1.5, spot[1] + 1] };
-        }
-      }
-      if (!decal && footprints(p, 0, true).length) obstacles.push(...footprints(p, 0, true));
-      layout.placements.push(p);
-    };
-    for (const [i, e] of l5Dressing.entries())
-      if (!e.entity && e.kind !== 'weapon') add(`l5-${e.kind}-${i}`, e.assetId, e.x, e.z, e.yaw ?? 0, e.scale ?? 1, e.decay, e.fixed);
-    for (const [i, c] of collapses.entries()) add(`l5-collapse-${i}`, 'decay.collapsed-facade', c[0], c[1], c[2], 1, undefined, true);
-    const fronts = l5Frontages(layout);
-    // Bullet damage: the `w5` shells carry their own impacts (`bulletImpact` nodes); the three shop types without a `w5` shell take the burned facade overlay.
-    for (const [i, f] of fronts.entries()) add(`l5-glass-${i}`, 'decay.broken-glass', f.x, f.z, f.yaw);
-    // Power is out everywhere (W5): no street lamp, shop or window is lit; only the cues (a flashlight, the radio) and the fires give light.
-    layout.lightGroups.push({ id: 'l5', offAt: 5 }, { id: 'l5-cue', offAt: 5 });
-    // The backyards beside Kessler's cellar (layouts/D-FAIR): their houses are burned out, except the one lit window of the yard (someone is still alive).
-    const litHouse = layout.anchors['cellar-yard-lit-house'];
-    for (const p of layout.placements)
-      if (p.assetId.startsWith('bld.house')) {
-        if (litHouse && dHypot(p.position[0] - litHouse.position[0], p.position[2] - litHouse.position[2]) < 0.5) p.lightGroup = 'l5-cue';
-        else p.decay = 'w3';
-      }
-    const w5 = layout.layers.find(l => l.tier === 5);
-    if (w5) w5.disableLights.push(...layout.lightGroups.map(g => g.id).filter(id => id !== 'l5-cue'));
-    // Reuse the cutaway concourse already shipped for L6, north of the street.
-    // Its platform is visible from the entrance before the campaign cut.
-    const station = structuredClone(subwayLayout.placements[0]) as Placement;
-    station.id = 'l5-station';
-    station.position = [l5Metro.stationX, -0.45, l5Metro.stationZ];
-    station.lightGroup = 'l5-cue';
-    station.visualAabb = {
-      min: [station.position[0] - 30, -0.45, station.position[2] - 18],
-      max: [station.position[0] + 30, 5.3, station.position[2] + 26],
-    };
-    layout.placements.push(station);
-    for (const c of subwayLayout.colliders.filter(c => c.id.startsWith('l6-0/'))) {
-      layout.colliders.push({
-        ...c,
-        minTier: 0,
-        maxTier: 5,
-        id: c.id.replace('l6-0/', 'l5-station/'),
-        aabb: {
-          min: [c.aabb.min[0] + station.position[0], c.aabb.min[1] - 0.45, c.aabb.min[2] + station.position[2]],
-          max: [c.aabb.max[0] + station.position[0], c.aabb.max[1] - 0.45, c.aabb.max[2] + station.position[2]],
-        },
-      });
-    }
+    placeL5Anchors(layout);
+    dressL5(layout);
+    addL5Station(layout);
     moveOffSolids(layout, p => freestanding(p) || p.assetId === 'decay.fuel-truck-crater');
     return layout;
   });
+}
+
+/** The L5 anchors: the moved cellar, the metro shutter, the cellar yard and the five hiding places. */
+function placeL5Anchors(layout: DistrictLayout): void {
+  // The 180° supermarkets share the north/south plaza row. The rebuilt
+  // checkout moved +0.7 m along local X (world -X at this yaw), so keep the
+  // current model and collider together while restoring the row's old
+  // checkout-side approach clearance.
+  for (const p of layout.placements)
+    if (p.assetId === 'bld.supermarket' && dCos(p.yaw) < -0.99) {
+      p.position[0] += 0.7;
+      p.visualAabb.min[0] += 0.7;
+      p.visualAabb.max[0] += 0.7;
+    }
+  moveFairhavenCellar(layout);
+  const door = layout.anchors['kessler-cellar-door'],
+    inner = layout.anchors['cellar-interior'];
+  for (const [name, [x, z]] of Object.entries(l5Anchors)) layout.anchors[name] = { position: [x, 0, z], yaw: 0 };
+  for (const name of ['pair-plaza', 'pair-harbor-street', 'pair-kessler-lane'])
+    layout.anchors[name] = { position: [l4Anchors[name][0], 0, l4Anchors[name][1]], yaw: 0 };
+  const metro = layout.anchors['metro-entrance'];
+  const canopy = layout.placements.find(p => p.assetId === 'bld.metro-entrance');
+  if (canopy) canopy.collisionId = 'l5.metro-ingress';
+  if (canopy) layout.anchors['l5-metro-shutter'] = { position: [canopy.position[0], 1.2, canopy.position[2] + 2.43], yaw: 0 };
+  if (metro) layout.anchors['pair-metro-entrance'] = { position: [metro.position[0], 0, metro.position[2]], yaw: 0 };
+  if (door) layout.anchors['l5-cellar-door'] = { position: [...door.position], yaw: l4CellarOutwardYaw };
+  if (door) {
+    const x = door.position[0] + dCos(l4CellarOutwardYaw),
+      z = door.position[2] - dSin(l4CellarOutwardYaw);
+    layout.anchors['l5-out'] = { position: [x, 0, z], yaw: l4CellarOutwardYaw };
+    layout.anchors['photo-l5-basement-exit'] = structuredClone(layout.anchors['l5-out']);
+  }
+  // The cellar yard (an island): the courier starts at the stair foot, the barred door is on the back wall (as in L4).
+  if (inner) {
+    const [cx, , cz] = inner.position;
+    layout.anchors['l5-cellar-in'] = { position: [cx + 0.3, 0, cz - 1.4], yaw: 0 };
+    // Lower shelf: board top .685 m minus the cellar placement's 0.3 m sink.
+    layout.anchors['l5-shotgun'] = { position: [cx - 1.93, 0.385, cz + 0.55], yaw: H };
+    layout.anchors['l5-brace'] = { position: [cx - 0.4, 0, cz + 2.6], yaw: 0 };
+  }
+  // The five hiding places: the ring where the courier stands and where the survivor steps out.
+  for (const s of l5Survivors) {
+    layout.anchors[`l5-ring-${s.key}`] = { position: [s.ringAt[0], 0, s.ringAt[1]], yaw: 0 };
+    layout.anchors[`l5-hide-${s.key}`] = { position: [s.hideAt[0], 0, s.hideAt[1]], yaw: 0 };
+    layout.anchors[`l5-out-${s.key}`] = { position: [s.outAt[0], 0, s.outAt[1]], yaw: 0 };
+  }
+}
+
+/** The W5 dressing: devastated shells, the dressing list, collapses, broken glass and the power cut. */
+function dressL5(layout: DistrictLayout): void {
+  // The same buildings, devastated: every placement with a reviewed `w5` variant.
+  for (const p of layout.placements) if (l5ShellAssets.includes(p.assetId)) p.decay = 'w5';
+  const obstacles = obstaclesOf(layout, 5);
+  // These low lamp bases are below the nav grid's usual 1.8 m obstacle
+  // cutoff, but still physically stop a survivor's capsule. Preserve them
+  // as route blockers in the W5 aftermath grid.
+  for (const p of layout.placements) if (p.assetId === 'prop.street-lamp') p.navBlocker = true;
+  const add = (id: string, assetId: string, x: number, z: number, yaw = 0, scale = 1, decay?: string, fixed = false) => {
+    const decal = /^decal\.|decay\.broken-glass/.test(assetId);
+    const p: Placement = {
+      id,
+      assetId,
+      position: [x, decal ? 0.06 : 0, z],
+      yaw,
+      scale: [scale, scale, scale],
+      minTier: 0,
+      maxTier: 5,
+      allowRoad: true,
+      lightGroup: /^util\./.test(assetId) ? 'l5-cue' : 'l5',
+      visualAabb: { min: [x - 1, 0, z - 1], max: [x + 1, 1.5, z + 1] },
+    };
+    if (decay) p.decay = decay;
+    if (!decal && !fixed && assetId.startsWith('veh.') && footprints(p, 0, true).length) {
+      const spot = findClearSpot(layout, p, obstacles, { slide: true, margin: 0.1, maxRadius: 5 });
+      if (spot) {
+        p.position = [spot[0], 0, spot[1]];
+        p.visualAabb = { min: [spot[0] - 1, 0, spot[1] - 1], max: [spot[0] + 1, 1.5, spot[1] + 1] };
+      }
+    }
+    if (!decal && footprints(p, 0, true).length) obstacles.push(...footprints(p, 0, true));
+    layout.placements.push(p);
+  };
+  for (const [i, e] of l5Dressing.entries())
+    if (!e.entity && e.kind !== 'weapon') add(`l5-${e.kind}-${i}`, e.assetId, e.x, e.z, e.yaw ?? 0, e.scale ?? 1, e.decay, e.fixed);
+  for (const [i, c] of collapses.entries()) add(`l5-collapse-${i}`, 'decay.collapsed-facade', c[0], c[1], c[2], 1, undefined, true);
+  const fronts = l5Frontages(layout);
+  // Bullet damage: the `w5` shells carry their own impacts (`bulletImpact` nodes); the three shop types without a `w5` shell take the burned facade overlay.
+  for (const [i, f] of fronts.entries()) add(`l5-glass-${i}`, 'decay.broken-glass', f.x, f.z, f.yaw);
+  // Power is out everywhere (W5): no street lamp, shop or window is lit; only the cues (a flashlight, the radio) and the fires give light.
+  layout.lightGroups.push({ id: 'l5', offAt: 5 }, { id: 'l5-cue', offAt: 5 });
+  // The backyards beside Kessler's cellar (layouts/D-FAIR): their houses are burned out, except the one lit window of the yard (someone is still alive).
+  const litHouse = layout.anchors['cellar-yard-lit-house'];
+  for (const p of layout.placements)
+    if (p.assetId.startsWith('bld.house')) {
+      if (litHouse && dHypot(p.position[0] - litHouse.position[0], p.position[2] - litHouse.position[2]) < 0.5) p.lightGroup = 'l5-cue';
+      else p.decay = 'w3';
+    }
+  const w5 = layout.layers.find(l => l.tier === 5);
+  if (w5) w5.disableLights.push(...layout.lightGroups.map(g => g.id).filter(id => id !== 'l5-cue'));
+}
+
+/** The cutaway concourse shipped for L6, placed north of the street with its colliders. */
+function addL5Station(layout: DistrictLayout): void {
+  // Reuse the cutaway concourse already shipped for L6, north of the street.
+  // Its platform is visible from the entrance before the campaign cut.
+  const station = structuredClone(subwayLayout.placements[0]) as Placement;
+  station.id = 'l5-station';
+  station.position = [l5Metro.stationX, -0.45, l5Metro.stationZ];
+  station.lightGroup = 'l5-cue';
+  station.visualAabb = {
+    min: [station.position[0] - 30, -0.45, station.position[2] - 18],
+    max: [station.position[0] + 30, 5.3, station.position[2] + 26],
+  };
+  layout.placements.push(station);
+  for (const c of subwayLayout.colliders.filter(c => c.id.startsWith('l6-0/'))) {
+    layout.colliders.push({
+      ...c,
+      minTier: 0,
+      maxTier: 5,
+      id: c.id.replace('l6-0/', 'l5-station/'),
+      aabb: {
+        min: [c.aabb.min[0] + station.position[0], c.aabb.min[1] - 0.45, c.aabb.min[2] + station.position[2]],
+        max: [c.aabb.max[0] + station.position[0], c.aabb.max[1] - 0.45, c.aabb.max[2] + station.position[2]],
+      },
+    });
+  }
 }
