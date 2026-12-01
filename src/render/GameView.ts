@@ -108,7 +108,6 @@ export class GameView implements Lifecycle {
   private cinematicId: string | null = null;
   private departureShot = false;
   private storyFraming = false;
-  /** Metro finale framing target (eased), or null while the ordinary follow camera runs. */
   private courierForeground = false;
   private readonly reveal = new RevealSubject();
   private readonly storyFocus = new Vector3();
@@ -1278,12 +1277,6 @@ export class GameView implements Lifecycle {
         this.view.follow();
       }
       this.view.epilogueScale = 1;
-      // During the playable release beat the camera eases back so the dust column and the tide are in frame.
-      const released = this.world.missions?.state.cureFront?.elapsed;
-      if (released !== undefined && released < 8 * 60) {
-        const k = Math.min(1, released / 120);
-        this.view.epilogueScale = 1 + 1.3 * k * k * (3 - 2 * k);
-      }
       // The level's own camera: encounter framing and pulls, scripted framings (src/levels/LN/views).
       const zoomFloor = this.view.zoomFloor;
       this.view.airborne = false;

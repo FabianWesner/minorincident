@@ -140,6 +140,12 @@ class LevelTenCamera implements LevelView {
   constructor(private readonly host: LevelViewHost) {}
   camera({ player }: LevelCameraFrame): void {
     const { world, view } = this.host;
+    // During the playable release beat the camera eases back so the dust column and the tide are in frame.
+    const released = world.missions?.state.cureFront?.elapsed;
+    if (released !== undefined && released < 8 * 60) {
+      const k = Math.min(1, released / 120);
+      view.epilogueScale = 1 + 1.3 * k * k * (3 - 2 * k);
+    }
     const reveal = world.scenario === 'L10' && world.missions?.state.states['mega-reveal-active'] ? world.megaPursuit?.entity() : null;
     if (reveal && !view.spot) {
       const at = player.transform;
