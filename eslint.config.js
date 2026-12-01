@@ -82,6 +82,36 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
   },
   {
+    // Shared data never imports a level package or level data (levels provide their values or own the data).
+    files: ['src/data/**/*.ts'],
+    // Open (review M6): Dale's hiding spot in the shared roster is derived from the L4 convoy route.
+    ignores: ['src/data/survivorRoster.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'warn',
+        ...noLevelLogic.filter(r => r.selector.startsWith('ImportDeclaration') || r.selector.startsWith('TSImportType')),
+      ],
+    },
+  },
+  {
+    // Campaign progression reaches level policy only through LevelCampaign: no import from src/levels at all.
+    files: ['src/sim/progression/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'warn',
+        ...noLevelLogic,
+        {
+          selector: 'ImportDeclaration[source.value=/(^|\\/)levels\\//]',
+          message: 'Progression never imports from src/levels: use LevelCampaign.',
+        },
+        {
+          selector: 'TSImportType[argument.literal.value=/(^|\\/)levels\\//]',
+          message: 'Progression never imports from src/levels: use LevelCampaign.',
+        },
+      ],
+    },
+  },
+  {
     // The infected package holds the 80-line target (no function over 80 lines).
     files: ['src/sim/ai/infected/**/*.ts'],
     rules: { 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }] },

@@ -7,7 +7,9 @@ temporary compatibility accessors (`compat.ts`: `missions.lN`, `world.l7Encounte
 `rules.ts` (`LevelRules`, only the fields that differ from `defaultLevelRules` in `src/sim/missions/levelRules.ts`) and
 call its behaviour through `hooks.ts` (`LevelSimHooks` in `src/sim/missions/level.ts`, the scenario-bound decisions) or the
 level's `LevelController` (the mission-bound decisions: `drivesActor`, `civilianStep`, the `vehicles` policy, ...); campaign
-policy is the package's `campaign` (`LevelCampaign`: reserved ids, save normalization, hand-overs, the resume codec). They
+policy is the package's `campaign` (`LevelCampaign`: reserved ids, save normalization, what a completion records, how the racks
+are handed over (`directHandover`, `exactRacks`, `handedOver`), the level's own save records (`saveRecord`: the L1 aftermath,
+the L9 crash) and the resume codec); src/sim/progression never imports a level (lint). They
 never branch on a level id.
 ESLint (`no-restricted-syntax`, counted by the lint ratchet) flags level ids, `missions.lN`/`state.lN` reads and level
 imports in src/sim, src/core, src/physics, src/render, src/ui and src/audio. The contract is

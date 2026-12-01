@@ -4,7 +4,6 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lastLevel, meetsPrerequisite, validRacks, type CampaignSave } from './Campaign';
-import { validAftermath } from './carryover';
 import type { EntitySnapshot } from '../world/types';
 export const SAVE_KEY = 'minor-incident.campaign';
 /** The level whose mid-level resume the save carries (`cureResume`) validates and migrates it. */
@@ -66,7 +65,7 @@ function dropLegacyL3Weapons(raw: unknown): unknown {
 const swapFlashbang = (ids: unknown): unknown =>
   Array.isArray(ids) ? [...new Set(ids.map(id => (id === 'weapon.flashbang' ? 'weapon.molotov' : id)))] : ids;
 /** The transport handover is an exact live roster, not a set of visual seat placeholders. */
-function validTransport(raw: unknown): boolean {
+export function validTransport(raw: unknown): boolean {
   if (
     !record(raw) ||
     !Number.isSafeInteger(raw.tick) ||
@@ -110,61 +109,6 @@ function validTransport(raw: unknown): boolean {
     vehicle.vehicle.passengers.length === ids.size - 1 &&
     vehicle.vehicle.passengers.every(p => record(p) && p.phase === 'seated' && p.id !== 1 && ids.has(p.id)) &&
     new Set(vehicle.vehicle.passengers.map(p => p.id)).size === vehicle.vehicle.passengers.length
-  );
-}
-/** Validate the fixed crash resume record before any physics bodies are rebuilt. */
-function validCrash(raw: unknown): boolean {
-  if (!record(raw) || !record(raw.state) || !record(raw.player) || !record(raw.vehicle)) return false;
-  const s = raw.state,
-    p = raw.player,
-    car = raw.vehicle;
-  const pose = (v: unknown): boolean => record(v) && ['x', 'y', 'z', 'yaw'].every(k => Number.isFinite(v[k]));
-  const health = (v: unknown, alive: boolean): boolean =>
-    record(v) &&
-    Number.isFinite(v.current) &&
-    Number.isFinite(v.max) &&
-    Number(v.max) > 0 &&
-    Number(v.current) >= (alive ? 1 : 0) &&
-    Number(v.current) <= Number(v.max);
-  if (
-    raw.actors !== undefined &&
-    (!Array.isArray(raw.actors) ||
-      raw.actors.length > 2000 ||
-      !raw.actors.every(
-        e =>
-          record(e) && Number.isSafeInteger(e.id) && Number(e.id) > 1 && e.id !== s.carId && pose(e.transform) && health(e.health, false),
-      ) ||
-      new Set(raw.actors.map(e => (e as Record<string, unknown>).id)).size !== raw.actors.length)
-  )
-    return false;
-  return (
-    Number.isSafeInteger(raw.tick) &&
-    Number(raw.tick) >= 0 &&
-    Number.isSafeInteger(s.startedAt) &&
-    Number(s.startedAt) <= Number(raw.tick) &&
-    ['driving', 'approach', 'fall', 'impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap', 'done'].includes(String(s.phase)) &&
-    Number.isSafeInteger(s.carId) &&
-    Number(s.carId) > 1 &&
-    Number.isFinite(s.preCrashDurability) &&
-    Number(s.preCrashDurability) >= 0 &&
-    pose(s.from) &&
-    ['crawl-start', 'crawl-fallback'].includes(String(s.safeAnchor)) &&
-    typeof s.finished === 'boolean' &&
-    s.finished === (s.phase === 'done') &&
-    typeof s.ended === 'boolean' &&
-    (!s.ended || s.finished) &&
-    p.id === 1 &&
-    pose(p.transform) &&
-    health(p.health, true) &&
-    record(p.survivor) &&
-    car.id === s.carId &&
-    car.archetype === 'vehicle.military-apc' &&
-    pose(car.transform) &&
-    health(car.health, false) &&
-    record(car.vehicle) &&
-    (!['driving', 'approach', 'fall'].includes(String(s.phase))
-      ? car.vehicle.damage === 'exploded' && car.vehicle.driver === null
-      : car.vehicle.driver === 1)
   );
 }
 /** Companion identity is carried independently of the sheltered human roster. */
@@ -290,77 +234,9 @@ export function migrate(raw: unknown): unknown {
     }
     raw = { ...raw, cureResume: resumeCodec().migrate(resume) };
   }
-  // Retired pre-finale breakdown saves retain their position, roster and zero durability.
-  if (
-    record(raw) &&
-    raw.unlockedLevel === 9 &&
-    record(raw.l9Crash) &&
-    record(raw.l9Crash.state) &&
-    raw.l9Crash.state.phase === 'driving' &&
-    record(raw.l9Crash.vehicle) &&
-    record(raw.l9Crash.vehicle.health) &&
-    raw.l9Crash.vehicle.health.current === 0 &&
-    record(raw.l9Crash.vehicle.vehicle)
-  ) {
-    const copy = structuredClone(raw.l9Crash);
-    const car = copy.vehicle as Record<string, unknown>;
-    car.vehicle = { ...(car.vehicle as Record<string, unknown>), floor: true, damage: 'normal', explodeAt: null, driver: 1 };
-    raw = { ...raw, l9Crash: copy };
-  }
-  // S6 saves written after the crawl had no L10 transaction yet. Commit the same reset on load.
-  // PO 2026-11-19: the reset is unarmed (fists); the axe joins the lost arsenal history.
-  if (record(raw) && raw.completedLevels === 9 && raw.unlockedLevel === 9 && validCrash(raw.l9Crash) && strings(raw.ownedActions)) {
-    const crash = raw.l9Crash as NonNullable<CampaignSave['l9Crash']>;
-    if (crash.state.finished) {
-      const transport = validTransport(raw.transport) ? (raw.transport as NonNullable<CampaignSave['transport']>) : null;
-      const out = {
-        ...raw,
-        unlockedLevel: 10,
-        ownedActions: ['weapon.fists', ...raw.ownedActions.filter(id => catalog[id]?.category === 'ability')],
-        racks: { LEFT: ['weapon.fists'], RIGHT: ['weapon.fists'] },
-        selectedAction: 'weapon.fists',
-        crossingHandover: {
-          applied: true,
-          checkpoint: 'cure-crash',
-          anchor: { ...crash.player.transform },
-          preCrashDurability: crash.state.preCrashDurability,
-          lostWeapons: raw.ownedActions.filter(id => catalog[id]?.category !== 'ability'),
-          shelteredPassengers: transport?.occupants.filter(e => e.id !== 1 && !e.companion) ?? [],
-        },
-      } as Record<string, unknown>;
-      delete out.l9Crash;
-      delete out.transport;
-      delete out.pending;
-      raw = out;
-    }
-  }
-  // Older L9 saves paused during the interactive crawl now resume in the same
-  // safe authored ending, with no input route or reliance on a crawl anchor.
-  if (record(raw) && record(raw.l9Crash) && record(raw.l9Crash.state) && raw.l9Crash.state.phase === 'crawl') {
-    const crash = structuredClone(raw.l9Crash) as Record<string, unknown>,
-      state = crash.state as Record<string, unknown>;
-    state.phase = 'dazed';
-    state.startedAt = 0;
-    state.dazedAt = 0;
-    state.safeAnchor = state.crawlAnchor ?? 'crawl-start';
-    delete state.crawlAnchor;
-    delete state.crawlProgress;
-    delete state.endingAt;
-    crash.tick = 0;
-    raw = { ...raw, l9Crash: crash };
-  }
-  if (
-    record(raw) &&
-    record(raw.l9Crash) &&
-    record(raw.l9Crash.state) &&
-    raw.l9Crash.state.safeAnchor === undefined &&
-    raw.l9Crash.state.crawlAnchor !== undefined
-  ) {
-    const crash = structuredClone(raw.l9Crash) as Record<string, unknown>,
-      state = crash.state as Record<string, unknown>;
-    state.safeAnchor = state.crawlAnchor;
-    delete state.crawlAnchor;
-    raw = { ...raw, l9Crash: crash };
+  for (const level of levelPackages()) {
+    const own = level.campaign.saveRecord;
+    if (own?.migrate && record(raw)) raw = own.migrate(raw);
   }
   return raw;
 }
@@ -452,7 +328,6 @@ export function validateSave(raw: unknown): raw is CampaignSave {
       new Set(h.shelteredPassengers.map(e => e.id)).size !== h.shelteredPassengers.length ||
       save.completedLevels < 9 ||
       save.unlockedLevel !== 10 ||
-      save.l9Crash ||
       save.transport ||
       save.pending ||
       !(save.ownedActions.includes('weapon.fists') || save.ownedActions.includes('weapon.fire-axe'))
@@ -531,13 +406,9 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     )
       return false;
   }
-  if (save.l9Crash !== undefined && !validCrash(save.l9Crash)) return false;
+  if (!levelPackages().every(p => p.campaign.saveRecord?.valid(save) ?? true)) return false;
   if (save.transport !== undefined && !validTransport(save.transport)) return false;
-  if (
-    save.world !== undefined &&
-    (!record(save.world) || worldExtras(save.world).length > 0 || (save.world.L1 !== undefined && !validAftermath(save.world.L1)))
-  )
-    return false;
+  if (save.world !== undefined && (!record(save.world) || worldExtras(save.world).length > 0)) return false;
   if (
     save.shelterEntry !== undefined &&
     (!save.shelterEntry || ![save.shelterEntry.x, save.shelterEntry.z, save.shelterEntry.yaw].every(Number.isFinite))
@@ -658,12 +529,20 @@ export function decodeSave(text: string | null): SaveResult {
   }
 }
 /** Mid-level records that can be discarded without touching campaign progress (the level restarts from its start). */
-const resumeRecords = ['cureResume', 'l9Crash', 'transport'] as const;
+/** Latest level first: the finale resume, the levels' own records, then the carried transport. */
+const resumeRecords = (): string[] => [
+  'cureResume',
+  ...levelPackages()
+    .flatMap(p => (p.campaign.saveRecord?.key ? [p.campaign.saveRecord.key] : []))
+    .reverse(),
+  'transport',
+];
 function salvage(raw: unknown): { save: CampaignSave; dropped: string[] } | null {
-  if (!record(raw) || !resumeRecords.some(k => raw[k] !== undefined)) return null;
+  const keys = resumeRecords();
+  if (!record(raw) || !keys.some(k => raw[k] !== undefined)) return null;
   const copy: Record<string, unknown> = { ...raw },
     dropped: string[] = [];
-  for (const key of resumeRecords) {
+  for (const key of keys) {
     if (copy[key] === undefined) continue;
     delete copy[key];
     dropped.push(key);

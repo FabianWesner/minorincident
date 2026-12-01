@@ -55,5 +55,13 @@ export const levelFive: LevelPackage = {
   mission: resolve => levelFiveMission(resolve),
   prepareLayouts: layouts => levelFiveLayouts(layouts),
   createController: (mission: Mission) => (mission.def.l5 ? new L5Controller(new LevelFiveAftermath(mission), mission) : null),
-  campaign: {},
+  campaign: {
+    /** The survivors who reached the Metro station, the station's occupants and the rescued people, handed over to L6. */
+    recordCompletion: (save, result) => {
+      save.survivors = [...(result.survivors ?? [])];
+      save.stationOccupants = structuredClone(result.stationOccupants);
+      save.rescuedSurvivors = structuredClone(result.rescuedSurvivors);
+    },
+    exactRacks: true,
+  },
 };

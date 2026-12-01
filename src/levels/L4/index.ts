@@ -76,5 +76,11 @@ export const levelFour: LevelPackage = {
   mission: resolve => levelFourMission(resolve),
   prepareLayouts: layouts => levelFourLayouts(layouts),
   createController: (mission: Mission) => (mission.def.l4 ? new L4Controller(new LevelFourWar(mission), mission) : null),
-  campaign: {},
+  campaign: {
+    /** The safe-space doorway actually used, with the outward heading for the L5 return. */
+    recordCompletion: (save, _result, world) => {
+      save.shelterEntry = structuredClone(world.progression?.campaign?.shelterEntry);
+    },
+    exactRacks: true,
+  },
 };

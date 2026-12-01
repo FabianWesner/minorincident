@@ -22,6 +22,7 @@ import { levelEightLayouts } from './layout';
 import { levelEightMission } from './mission';
 import './compat';
 import { levelEightPresentation } from './presentation';
+import { dropSanctuaryHeavy } from '../../sim/progression/Campaign';
 
 export class L8Controller implements LevelController {
   readonly id = 'L8';
@@ -132,5 +133,8 @@ export const levelEight: LevelPackage = {
       carriedSurvivors: campaign?.results?.L7?.escapedSurvivors,
       carriedCompanion: campaign?.results?.L7?.companion,
     }),
+    directHandover: true,
+    /** The sanctuary gate keeps the heavy weapons. */
+    handedOver: dropSanctuaryHeavy,
   },
 };

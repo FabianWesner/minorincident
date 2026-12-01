@@ -178,6 +178,7 @@ export const levelTen: LevelPackage = {
   installWorld: world => installWorld(world),
   createController: (mission: Mission) => new L10Controller(new LevelTenFinale(mission), mission),
   campaign: {
+    directHandover: true,
     normalizeSave: enforceCureArsenal,
     applyCarried: restoreHandoverCorgi,
     /** The hangar armory's flamethrower grant replaces the racks with the hangar issue. */

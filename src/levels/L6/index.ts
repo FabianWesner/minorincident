@@ -65,5 +65,5 @@ export const levelSix: LevelPackage = {
   hooks: level6Hooks,
   mission: resolve => levelSixMission(resolve),
   createController: (mission: Mission) => (mission.def.l6 ? new L6Controller(new LevelSixSubway(mission), mission) : null),
-  campaign: {},
+  campaign: { directHandover: true },
 };

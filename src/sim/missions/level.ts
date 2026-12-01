@@ -241,6 +241,21 @@ export interface LevelCampaign {
   completed?(save: CampaignSave, world: SimWorld): boolean;
   /** Codec of the save's mid-level resume record (`cureResume`): migrate a raw record, validate a checkpoint. */
   readonly resume?: { migrate(raw: unknown): unknown; valid(checkpoint: unknown): checkpoint is MissionCheckpoint };
+  /** Records the level's completion in the save before the shared bookkeeping (its aftermath, a doorway, the people handed over). */
+  recordCompletion?(save: CampaignSave, result: MissionResult, world: SimWorld): void;
+  /** Finishing unlocks the next level directly (no reward picks); without it the shared reward flow runs. */
+  readonly directHandover?: boolean;
+  /** The next level receives exactly the racks the courier carries (otherwise carried weapons join the reward racks). */
+  readonly exactRacks?: boolean;
+  /** After the carried racks are stored, on the first completion and on a replay (a scripted loss at the level's exit). */
+  handedOver?(save: CampaignSave): void;
+  /** The level's own save record `key` (a `CampaignLevelRecords` member): `migrate` upgrades a raw save written by an older
+   *  build, `valid` checks the record against the save; a save that fails only on a `key` record loads without it (Save.decodeSave). */
+  readonly saveRecord?: {
+    readonly key?: string;
+    migrate?(raw: Record<string, unknown>): Record<string, unknown>;
+    valid(save: CampaignSave): boolean;
+  };
 }
 
 /** Mission-bound lifecycle. Every member is optional; an adapter exposes only the hooks Mission calls for its level. */

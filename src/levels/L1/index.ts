@@ -11,6 +11,7 @@ import { levelOneLayouts } from './layout';
 import { levelOneMission } from './mission';
 import './compat';
 import { levelOnePresentation } from './presentation';
+import { captureL1Aftermath, l1AftermathRecord } from './aftermath';
 
 export class L1Controller implements LevelController {
   readonly id = 'L1';
@@ -58,5 +59,12 @@ export const levelOne: LevelPackage = {
   mission: resolve => levelOneMission(resolve),
   prepareLayouts: layouts => levelOneLayouts(layouts),
   createController: (mission: Mission) => (mission.def.l1 ? new L1Controller(new LevelOneOutbreak(mission)) : null),
-  campaign: { startsUnarmed: true },
+  campaign: {
+    startsUnarmed: true,
+    /** What the run left behind in the town, for L2. */
+    recordCompletion: (save, _result, world) => {
+      save.world = { ...save.world, L1: captureL1Aftermath(world) };
+    },
+    saveRecord: l1AftermathRecord,
+  },
 };

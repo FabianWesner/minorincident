@@ -39,7 +39,10 @@ back to gzip if the single-snapshot record exceeds the browser's storage quota.
 before the result screen or automatic transition. L1's player-caused aftermath lives in
 `world.L1` (L2 always applies the scripted burned annex and outbreak house); L5's rescued
 survivor keys live in `survivors` for L6. Replays refresh these outcomes without granting
-rewards twice. Missing records use the existing level defaults. Start game opens the
+rewards twice. Missing records use the existing level defaults.
+What a completion records and how the racks are handed over belong to the level's package (`LevelCampaign`:
+`recordCompletion`, `directHandover`, `exactRacks`, `handedOver`); the level-owned save records (the L1 aftermath, the L9
+crash record) are migrated and validated by their packages (`campaign.saveRecord`). Nothing here imports src/levels (lint). Start game opens the
 saved level selection when progress exists; a new player chooses a survivor first.
 
 E14's title/character/level menus now start or continue this same campaign. Its

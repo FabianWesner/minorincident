@@ -19,6 +19,7 @@ import { LevelNineCrash } from './LevelNineCrash';
 import { levelNineMission } from './mission';
 import './compat';
 import { commitCrossingHandover } from './crossingHandover';
+import { l9CrashRecord } from './save';
 import { levelNinePresentation } from './presentation';
 
 export class L9Controller implements LevelController {
@@ -101,5 +102,7 @@ export const levelNine: LevelPackage = {
       commitCrossingHandover(save, world);
       return true;
     },
+    directHandover: true,
+    saveRecord: l9CrashRecord,
   },
 };

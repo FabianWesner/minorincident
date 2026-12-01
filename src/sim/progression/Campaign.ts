@@ -2,9 +2,8 @@ import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import type { L1Aftermath } from '../../levels/continuity';
 import { cureRackCapacity, isSanctuaryHeavy, l7DefaultArsenal } from '../../data/campaignArsenal';
-import { levelPackage } from '../missions/levelRegistry';
+import { levelPackage, levelPackages } from '../missions/levelRegistry';
 /** Campaign through L10 The Cure (specs/po-levels-9-10-2026-10-13.md). */
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -33,6 +32,9 @@ export interface CampaignSettings {
 /** Level-owned save records (a level package augments this interface with its own optional keys, e.g. a mid-level resume). */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface CampaignLevelRecords {}
+/** Level-owned campaign world-state continuity records (`CampaignSave.world`; the L1 package adds the town's aftermath). */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface CampaignWorldRecords {}
 export interface CampaignSave extends CampaignLevelRecords {
   version: 2;
   seed: number;
@@ -76,7 +78,7 @@ export interface CampaignSave extends CampaignLevelRecords {
   results?: Record<string, import('../missions/types').MissionResult>;
   pending?: { level: Level; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
   /** Campaign world-state continuity: what this run's L1 left behind in the town (src/levels/continuity.ts). */
-  world?: { L1?: L1Aftermath; infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
+  world?: CampaignWorldRecords & { infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
 }
 const fixedUnlocks: Readonly<Record<Level, readonly string[]>> = {
   // L1 v2 (spec section 10): the baseball bat found in the garage is the permanent unlock, not a choice.
@@ -121,7 +123,10 @@ export function newCampaign(character: SurvivorVariant = 'female', seed = 1): Ca
 /** Explicit level selection is a story replay; clear endgame world state that suppresses authored infection beats. */
 export function resetCampaignStoryForReplay(save: CampaignSave): void {
   delete save.cureResume;
-  delete save.l9Crash;
+  for (const level of levelPackages()) {
+    const key = level.campaign.saveRecord?.key;
+    if (key) delete (save as unknown as Record<string, unknown>)[key];
+  }
   if (save.world?.infectionCleared) delete save.world.infectionCleared;
 }
 export function rackSize(level: number): number {
