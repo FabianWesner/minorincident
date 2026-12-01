@@ -1,7 +1,6 @@
 import { SolidRegistry, actorRadius } from './SolidRegistry';
 import { Destruction } from '../destruction/Destruction';
 import { cloneData } from '../../core/clone';
-import { inCorn } from '../../levels/L10/farm';
 import { ChunkResidency } from './ChunkResidency';
 import { layoutTerrainChunks } from './TerrainChunks';
 import { TrapRescue } from './TrapRescue';
@@ -16,7 +15,7 @@ import { Npcs } from '../npc/Npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
 import { levelPackage } from '../missions/levelRegistry';
-import { defaultLevelRules } from '../missions/levelRules';
+import { defaultLevelRules, missionHooks, worldHooks } from '../missions/levelRules';
 import type { LevelId, LevelWorldServices } from '../missions/level';
 import type { ActorDef, MissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
@@ -284,7 +283,7 @@ export class SimWorld implements Lifecycle {
       () => {
         const input = this.effectiveInput;
         if (this.infected?.struggleLion(input.interact || input.left.down || input.right.down)) return;
-        if (this.combat && (this.vehicles?.active == null || this.missions?.l9?.driving.hatch) && !this.mountedGun?.mounted)
+        if (this.combat && (this.vehicles?.active == null || missionHooks(this).hatchCombat?.(this)) && !this.mountedGun?.mounted)
           this.combat.intent(input);
       },
       SimPhase.input,
@@ -299,12 +298,7 @@ export class SimWorld implements Lifecycle {
           body.setTranslation(player.transform, true);
           return;
         }
-        if (
-          this.vehicles?.active != null ||
-          this.mountedGun?.mounted ||
-          ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(this.missions?.l9?.state.phase ?? '')
-        )
-          return;
+        if (this.vehicles?.active != null || this.mountedGun?.mounted || missionHooks(this).playerHeld?.(this)) return;
         if (this.player) {
           Object.assign(this.previousPlayer!, player.transform);
           this.player.locomotion.speedScale =
@@ -315,7 +309,8 @@ export class SimWorld implements Lifecycle {
             Status.speed(player) *
             (this.combat?.effects.speedMultiplier ?? 1) *
             (this.infected?.playerSpeedScale() ?? 1) *
-            (inCorn(this, [player.transform.x, player.transform.z]) ? 0.85 : 1) *
+            // Concealing cover (crops) slows the courier.
+            (worldHooks(this).concealedAt?.(this, player.transform.x, player.transform.z) ? 0.85 : 1) *
             (player.speedBuff && this.tick < player.speedBuff.until ? player.speedBuff.multiplier : 1);
           this.player.locomotion.cornerSlip = !(this.vehicles?.bicycle.riding ?? false);
           this.player.prePhysics(
@@ -386,7 +381,7 @@ export class SimWorld implements Lifecycle {
           }
           this.infected?.props.update();
           this.combat.update(
-            (this.vehicles?.active != null && !this.missions?.l9?.driving.hatch) || this.mountedGun?.mounted
+            (this.vehicles?.active != null && !missionHooks(this).hatchCombat?.(this)) || this.mountedGun?.mounted
               ? this.drivingCombatInput
               : this.effectiveInput,
           );
@@ -414,7 +409,7 @@ export class SimWorld implements Lifecycle {
           this.entities.get(1)!.pendingAdmission ||
           this.vehicles?.active != null ||
           this.mountedGun?.mounted ||
-          ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(this.missions?.l9?.state.phase ?? '')
+          missionHooks(this).playerHeld?.(this)
         )
           return;
         if (this.player) {

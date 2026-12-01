@@ -1,4 +1,4 @@
-import { L2TruckDrive } from '../../sim/vehicles/L2TruckDrive';
+import { L2TruckDrive } from './L2TruckDrive';
 import { Rng } from '../../core/Rng';
 import { l2, l2Station, l2StationLooks, l2Truck, l2TruckRoute, l2WeaponPickup, type GlassRole } from './data';
 import { Outbreak, ownsTurnSlot } from '../../sim/outbreak/Outbreak';

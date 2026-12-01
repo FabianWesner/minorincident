@@ -4,7 +4,8 @@
  */
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
-import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { level6Rules } from './rules';
+import { level6Hooks } from './hooks';
 import { LevelSixSubway } from './LevelSixSubway';
 import { levelSixMission } from './mission';
 import './compat';
@@ -34,7 +35,8 @@ export class L6Controller implements LevelController {
 
 export const levelSix: LevelPackage = {
   id: 'L6',
-  rules: defaultLevelRules,
+  rules: level6Rules,
+  hooks: level6Hooks,
   mission: resolve => levelSixMission(resolve),
   createController: (mission: Mission) => (mission.def.l6 ? new L6Controller(new LevelSixSubway(mission)) : null),
   campaign: {},

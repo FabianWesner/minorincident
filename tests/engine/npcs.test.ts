@@ -404,7 +404,7 @@ test('followers: loose persistent formation, personal start beat, gaze toward ne
     c = follower.civilian!;
   c.survivor = { key: 'group-react', mode: 'follow', leader: 1, slot: 0, cover: false, foundAt: 0, waitAt: 9999, restAt: w.tick - 60 };
   // A rested follower sets off a personal beat after it is asked, then walks.
-  const delay = startDelayTicks(follower, 'L6'),
+  const delay = startDelayTicks(follower),
     start = { ...follower.transform },
     goal = { x: start.x - 4, z: start.z };
   expect(delay).toBeGreaterThan(4);

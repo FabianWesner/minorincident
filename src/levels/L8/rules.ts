@@ -1,0 +1,15 @@
+/** Level 8 values for the shared systems (src/sim/missions/levelRules.ts lists every field and its default). */
+import { levelRules } from '../../sim/missions/levelRules';
+
+export const level8Rules = levelRules({
+  world: { reservesCarriedIds: true, safeCompanionCast: 'carried' },
+  perception: { shotAwareness: { rangeM: 30, los: false } },
+  followers: {
+    tracking: 'always',
+    routeFollowers: 'companion-and-followers',
+    companionFlowWaypoint: true,
+    sweptEscapeStep: true,
+    corpsePathSearch: true,
+  },
+  companion: { leadMovingS: 0.8, minPaceMs: 4.8, farRouteBudget: 16000, clearRestingSpot: true },
+});

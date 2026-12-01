@@ -2,6 +2,7 @@ import type { SimWorld } from './SimWorld';
 import type { EntitySnapshot } from './types';
 import type { NavGrid } from './NavGrid';
 import { ringSearch } from '../../core/maths';
+import { missionHooks } from '../missions/levelRules';
 
 /** Largest climb between two adjacent nav cells that still counts as walkable (kerbs, ramp lips); any drop is a one-way fall. */
 export const stepUpM = 0.7;
@@ -201,7 +202,7 @@ export class TrapRescue {
     if (best < 0) return;
     const x = nav.min[0] + ((best % w) + 0.5) * nav.cellSize,
       z = nav.min[1] + (Math.floor(best / w) + 0.5) * nav.cellSize;
-    const squad = world.missions?.state.l3?.squadIds ?? [];
+    const squad = missionHooks(world).rescueSquad?.(world) ?? [];
     const group: EntitySnapshot[] = [];
     for (const e of world.entities.iterate())
       if (e.id !== 1 && !e.infected && !e.corpse && (e.companion || e.escort || squad.includes(e.id))) group.push(e);

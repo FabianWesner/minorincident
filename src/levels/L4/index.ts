@@ -4,7 +4,8 @@
  */
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
-import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { level4Rules } from './rules';
+import { level4Hooks } from './hooks';
 import { LevelFourWar } from './LevelFourWar';
 import { levelFourLayouts } from './layout';
 import { levelFourMission } from './mission';
@@ -44,7 +45,8 @@ export class L4Controller implements LevelController {
 
 export const levelFour: LevelPackage = {
   id: 'L4',
-  rules: defaultLevelRules,
+  rules: level4Rules,
+  hooks: level4Hooks,
   mission: resolve => levelFourMission(resolve),
   prepareLayouts: layouts => levelFourLayouts(layouts),
   createController: (mission: Mission) => (mission.def.l4 ? new L4Controller(new LevelFourWar(mission), mission) : null),

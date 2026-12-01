@@ -4,7 +4,8 @@
  */
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
-import { levelRules } from '../../sim/missions/levelRules';
+import { level2Rules } from './rules';
+import { level2Hooks } from './hooks';
 import { LevelTwoRescue } from './LevelTwoRescue';
 import { levelTwoLayouts } from './layout';
 import { levelTwoMission } from './mission';
@@ -36,7 +37,8 @@ export class L2Controller implements LevelController {
 
 export const levelTwo: LevelPackage = {
   id: 'L2',
-  rules: levelRules({ world: { keepsAftermath: true } }),
+  rules: level2Rules,
+  hooks: level2Hooks,
   mission: resolve => levelTwoMission(resolve),
   prepareLayouts: (layouts, aftermath) => levelTwoLayouts(layouts, aftermath),
   createController: (mission: Mission) => (mission.def.l2 ? new L2Controller(new LevelTwoRescue(mission)) : null),

@@ -6,6 +6,21 @@ import { l4ConvoyStations, l4Route, l4RoutePose } from '../levels/L4/data';
 
 type P = readonly [number, number];
 
+/** Followers (E08 escort follow without a fail state) in every level: 2-5 m behind, run slower than the player and every
+ *  infected; wait calls, cover search, reaction time, follower HP and the regrouping grace after a rescue. */
+export const survivorFollow = {
+  minM: 2,
+  maxM: 5,
+  runMs: 3.8,
+  walkMs: 2.6,
+  waitCallM: 10,
+  waitEveryS: 12,
+  coverM: 8,
+  reactS: 1.2,
+  hp: 60,
+  rescueGraceS: 10,
+};
+
 /** How a hiding place hides its survivor. */
 export type SurvivorCover = 'inside' | 'behind';
 export interface RosterSurvivor {

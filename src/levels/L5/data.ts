@@ -5,7 +5,7 @@
  * Times in seconds, speeds in m/s. Every number is read by the L5 controller, the survivor follower, bots and tests.
  */
 import { l4PhotoSpots } from '../L4/data';
-import { survivorRoster } from '../../data/survivorRoster';
+import { survivorFollow, survivorRoster } from '../../data/survivorRoster';
 
 type P = readonly [number, number];
 
@@ -43,7 +43,7 @@ export const l5 = {
   /** The five survivors: stand-to-interact time and reach, sign-of-life cues (heard within 25 m, never beyond 30 m), the direction ping. */
   survivors: { interactS: 1.0, reachM: 2.5, cueRangeM: 25, cueMaxM: 30, cueEveryS: 7, pingS: 4, count: 5 },
   /** Followers (E08 escort follow without a fail state): 2-5 m behind, run slower than the player and every infected. */
-  follow: { minM: 2, maxM: 5, runMs: 3.8, walkMs: 2.6, waitCallM: 10, waitEveryS: 12, coverM: 8, reactS: 1.2, hp: 60, rescueGraceS: 10 },
+  follow: survivorFollow,
   /** Scattered street infected (singles, occasional pairs), and the cap. */
   infected: { start: { high: 150, low: 100 }, maxGroup: 2, cap: { high: 150, low: 100 }, leashM: 14 },
   /** First rescue (PO 11-10): no street infected start in a pocket round the first survivor (Mia) and the second (Okafor), nor in a corridor cellar -> Mia -> Okafor. The rest of the level is unchanged; the free slots are not re-spent (road space at 4 m spacing is used up), so the start population is `start` minus the pocket's share. */

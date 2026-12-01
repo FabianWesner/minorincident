@@ -1,12 +1,10 @@
 import { deterministicAtan2 } from '../../core/deterministicMath';
-import { inCorn } from '../../levels/L10/farm';
 import { actorRadius } from '../world/SolidRegistry';
 import { combatHeightReachable } from '../combat/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { npcs } from '../../data/npcs';
-import { cureHangar, insideCureHangar } from '../../levels/L10/data/story';
-import { inRect, l8EncounterGates, l8Route } from '../../levels/L8/data/bosses';
+import { missionHooks, worldHooks, worldRules } from '../missions/levelRules';
 import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
 import { companionYieldTicks } from '../locomotion/AgentMotion';
 import type { SimWorld } from '../world/SimWorld';
@@ -19,7 +17,6 @@ export class Companion {
   private readonly courierProgress = { x: NaN, z: NaN, tick: 0 };
   private yieldUntil = 0;
   private readonly idleNearby: number[] = [];
-  private arenaWaitCache: { id: string; x: number; z: number; at: { x: number; z: number }; tick: number } | null = null;
   private readonly rejoinProgress = new WeakMap<EntitySnapshot, { distance: number; tick: number; attempt: number; farAt?: number }>();
   constructor(readonly world: SimWorld) {
     world.events.on('cinematic.completed', () => {
@@ -38,72 +35,6 @@ export class Companion {
               enemy.noiseTarget = { id: e.id, until: event.expires };
         }
     });
-  }
-  /** Match the survivor group's authored outside-cage slot while L8 seals each animal arena. */
-  private l8ArenaWait(player: EntitySnapshot, dog: EntitySnapshot): { x: number; z: number } | null {
-    const zoo = this.world.missions?.l8;
-    if (this.world.scenario !== 'L8' || !zoo || this.world.vehicles?.bicycle.riding) return null;
-    const state = zoo.state,
-      active = state.arenas.find(arena => arena.phase === 1 || arena.phase === 2);
-    const next = active ?? state.arenas.find(arena => arena.phase !== 3);
-    const index = next ? state.arenas.indexOf(next) : -1;
-    const routeOpen = index === 0 ? !!state.sealedAt : index > 0 && state.arenas[index - 1].phase === 3;
-    const stage = next && l8Route.find(route => route.id === next.id);
-    const gate = stage?.entry ?? (next?.id === 'elephant' ? l8EncounterGates.elephantEntry : undefined);
-    if (
-      !stage ||
-      !gate ||
-      !routeOpen ||
-      !(active || inRect(player.transform, stage.zone) || Math.hypot(player.transform.x - gate.x, player.transform.z - gate.z) <= 12)
-    )
-      return null;
-    if (!active) {
-      const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2;
-      const outwardZ = gate.z - (stage.zone.z0 + stage.zone.z1) / 2;
-      const length = Math.hypot(outwardX, outwardZ) || 1,
-        nx = outwardX / length,
-        nz = outwardZ / length;
-      return { x: gate.x + nx * 2.8, z: gate.z + nz * 2.8 };
-    }
-    const cached = this.arenaWaitCache;
-    if (
-      cached?.id === stage.id &&
-      this.world.tick - cached.tick < 30 &&
-      Math.hypot(player.transform.x - cached.x, player.transform.z - cached.z) < 1.5
-    )
-      return cached.at;
-    // Wait beside the entry. Sample the outside rim so scenery and closed
-    // gates can be rejected by the normal collision and navigation checks.
-    const bounds = stage.zone,
-      margin = 1.15,
-      candidates: { x: number; z: number; cell: number }[] = [];
-    const add = (x: number, z: number) => {
-      const at = { x, z },
-        nav = this.world.infected!.nav,
-        radius = actorRadius(dog),
-        cell = nav.nearestCell(x, z, radius);
-      if (cell < 0 || !nav.clear(x, z, radius) || !this.world.solids.clear({ ...at, y: dog.transform.y }, radius, dog.id, false, 0)) return;
-      candidates.push({ ...at, cell });
-    };
-    for (let x = bounds.x0; x <= bounds.x1; x += 2) {
-      add(x, bounds.z0 - margin);
-      add(x, bounds.z1 + margin);
-    }
-    for (let z = bounds.z0; z <= bounds.z1; z += 2) {
-      add(bounds.x0 - margin, z);
-      add(bounds.x1 + margin, z);
-    }
-    const nav = this.world.infected!.nav,
-      from = nav.nearestCell(dog.transform.x, dog.transform.z, actorRadius(dog)),
-      path: number[] = [];
-    candidates.sort((a, b) => Math.hypot(a.x - gate.x, a.z - gate.z) - Math.hypot(b.x - gate.x, b.z - gate.z));
-    const reachable = candidates.slice(0, 12).find(candidate => from >= 0 && nav.path(from, candidate.cell, path, 16000));
-    const dx = gate.x - (bounds.x0 + bounds.x1) / 2,
-      dz = gate.z - (bounds.z0 + bounds.z1) / 2;
-    const length = Math.hypot(dx, dz) || 1;
-    const at = reachable ?? { x: gate.x + (dx / length) * 2.8, z: gate.z + (dz / length) * 2.8 };
-    this.arenaWaitCache = { id: stage.id, x: player.transform.x, z: player.transform.z, at, tick: this.world.tick };
-    return at;
   }
   spawn(): number {
     for (const e of this.world.entities.iterate()) if (e.companion) return e.id;
@@ -284,7 +215,7 @@ export class Companion {
   private clearRestingSpot(e: EntitySnapshot, player: EntitySnapshot): boolean {
     const w = this.world;
     // The arrival formations in L7/L8 need this clearance; other levels retain their established idle following.
-    if (w.scenario !== 'L7' && w.scenario !== 'L8') return false;
+    if (!worldRules(w).companion.clearRestingSpot) return false;
     const p = player.transform,
       radius = actorRadius(e);
     const kits = w.spatial
@@ -358,8 +289,7 @@ export class Companion {
     for (const e of this.world.entities.iterate()) {
       const c = e.companion;
       if (!c) continue;
-      const mission = this.world.missions;
-      if (mission?.l2?.boardCompanion(e)) continue;
+      if (missionHooks(this.world).companionBoarding?.(this.world, e)) continue;
       if (e.passengerOf !== undefined) continue;
       if (c.transitionUntil !== undefined) {
         if (this.world.tick < c.transitionUntil) continue;
@@ -367,8 +297,10 @@ export class Companion {
         e.hidden = false;
         this.world.solids.admit(e, 'companion.door-arrival', 1, false);
       }
-      if (mission?.l8?.companion(e)) continue;
-      const arenaWait = this.l8ArenaWait(player, e);
+      if (missionHooks(this.world).companionOverride?.(this.world, e)) continue;
+      const arenaWait = this.world.vehicles?.bicycle.riding
+        ? null
+        : (worldHooks(this.world).companionLookout?.(this.world, player, e) ?? null);
       if (arenaWait) {
         this.rejoinProgress.delete(e);
         delete c.rejoining;
@@ -382,7 +314,15 @@ export class Companion {
           // the level when its own route search failed (seed 1 low: parked at (15, -1.3), 22 m from the courier at the pond gate).
           // Cause: the 0.65 m infected bake closes the pond-side doors the 0.35 m dog walks through (no route at all from there).
           // Far from the spot it routes on the survivors' 0.4 m follower grid, like separated followers.
-          this.world.npcs!.move(e, arenaWait, 6, c, 0.3, 16000, away > 10 ? this.world.missions?.l8?.followerNav() : undefined);
+          this.world.npcs!.move(
+            e,
+            arenaWait,
+            6,
+            c,
+            0.3,
+            16000,
+            away > 10 ? missionHooks(this.world).companionLookoutNav?.(this.world) : undefined,
+          );
         } else {
           if (c.velocity) c.velocity.x = c.velocity.z = 0;
           // A quiet lookout: hold at the fence and keep its attention on the
@@ -432,7 +372,8 @@ export class Companion {
       }
       // A stopped companion must yield too when a follower's (or the courier's)
       // rejected route crosses its body; ordinary follow hysteresis may supply no move at all.
-      if (this.world.scenario === 'L5' && ((c.contactRejected ?? 0) >= companionYieldTicks(this.world) || c.contactYield)) {
+      const rules = worldRules(this.world).companion;
+      if (rules.contactYield && ((c.contactRejected ?? 0) >= companionYieldTicks(this.world) || c.contactYield)) {
         this.world.npcs!.move(e, player.transform, 4.5, c, 2);
         if (c.contactYield) {
           c.following = true;
@@ -474,14 +415,13 @@ export class Companion {
         // The normal follow band can stop the corgi across the hangar
         // threshold when the courier pauses just inside. Continue until the
         // dog's full elongated footprint clears the boundary.
-        const enteringHangar =
-          this.world.scenario === 'L10' && insideCureHangar(player.transform) && !insideCureHangar(e.transform, actorRadius(e) + 0.4);
+        const threshold = worldHooks(this.world).companionThreshold?.(this.world, player, e) ?? null;
         const velocity = player.survivor?.velocity,
           playerSpeed = Math.hypot(velocity?.x ?? 0, velocity?.z ?? 0);
         // Park beside an L5 escort, including at stops. Following the courier's
         // centre leaves the dog in the survivors' lane at the next start.
         const escort =
-          this.world.scenario === 'L5' &&
+          rules.contactYield &&
           this.world.entities
             .values()
             .some(follower => follower.civilian?.survivor?.mode === 'follow' && !follower.hidden && follower.health.current > 0);
@@ -498,10 +438,8 @@ export class Companion {
                 (a, b) => Math.hypot(a.x - e.transform.x, a.z - e.transform.z) - Math.hypot(b.x - e.transform.x, b.z - e.transform.z),
               )[0]
           : undefined;
-        if (enteringHangar || playerSpeed > 0.5 || distance > 3.2 || !ai.nav.visible(e.transform, player.transform, 0.35))
-          c.following = true;
-        if (!enteringHangar && playerSpeed <= 0.5 && distance < 2.05 && ai.nav.visible(e.transform, player.transform, 0.35))
-          c.following = false;
+        if (threshold || playerSpeed > 0.5 || distance > 3.2 || !ai.nav.visible(e.transform, player.transform, 0.35)) c.following = true;
+        if (!threshold && playerSpeed <= 0.5 && distance < 2.05 && ai.nav.visible(e.transform, player.transform, 0.35)) c.following = false;
         if (beside && Math.hypot(beside.x - e.transform.x, beside.z - e.transform.z) > 0.6) c.following = true;
         const riding = this.world.vehicles?.bicycle.riding === true,
           warning = this.safe && this.warn(e, c, player.transform);
@@ -540,44 +478,41 @@ export class Companion {
           // Change the normal following route only after actual courier progress stalls.
           if (ahead && this.world.tick - progress.tick >= 6) this.yieldUntil = this.world.tick + 30;
           const yielding = ahead && this.world.tick < this.yieldUntil;
+          const phase = worldHooks(this.world).companionPhase?.(this.world);
           const lead = yielding
             ? (distance + 1.5) / playerSpeed
-            : this.world.scenario === 'L3' &&
+            : rules.leadUnderThreatS !== null &&
                 playerSpeed > 2 &&
                 ai.active.some(
                   en =>
                     en.health.current > 0 && !en.hidden && Math.hypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 4,
                 )
-              ? 0.6
-              : this.world.scenario === 'L6' && this.world.missions?.state.l6?.phase === 'exit'
-                ? 0.65
-                : this.world.scenario === 'L8' && playerSpeed > 0.5
-                  ? 0.8
+              ? rules.leadUnderThreatS
+              : phase
+                ? phase.leadS
+                : rules.leadMovingS !== null && playerSpeed > 0.5
+                  ? rules.leadMovingS
                   : 0.25;
           if (beside) {
             this.target.x = beside.x;
             this.target.z = beside.z;
-          } else if (enteringHangar) {
-            this.target.x = cureHangar.entrance.x;
-            this.target.z = Math.max(player.transform.z, cureHangar.entrance.z + 6);
+          } else if (threshold) {
+            this.target.x = threshold.x;
+            this.target.z = threshold.z;
           } else {
             this.target.x = player.transform.x + (velocity?.x ?? 0) * lead;
             this.target.z = player.transform.z + (velocity?.z ?? 0) * lead;
           }
           const followPace =
-            this.world.scenario === 'L6' && mission?.state.l6?.phase === 'exit' && distance < 10
-              ? 2.2
-              : Math.max(this.world.scenario === 'L8' ? 4.8 : 4.5, playerSpeed + Math.max(0, distance - 2) * 3);
+            phase && distance < phase.paceWithinM ? phase.paceMs : Math.max(rules.minPaceMs, playerSpeed + Math.max(0, distance - 2) * 3);
           // A separated L8 dog can need a long detour around the zoo's fixed
           // fences; the ordinary short search otherwise leaves it stationary.
-          const budget = this.world.scenario === 'L8' && distance > 6 ? 16000 : 1600;
+          const budget = rules.farRouteBudget !== null && distance > 6 ? rules.farRouteBudget : 1600;
           // On the breached zoo escort the dog trots the courier's trail at her shoulder in short bursts: it
           // stops to sniff for 2/3 s every 3 1/3 s while nothing infected is near, then catches up at the survivors' 1.2x
           // catch-up pace. Gliding at exactly her pace it read as the one slow member of the group.
-          const escort =
-            this.world.scenario === 'L8' && !riding && !yielding && !beside && playerSpeed > 0.8 && distance <= 10
-              ? mission?.l8?.escortShoulder()
-              : null;
+          const shoulder = worldHooks(this.world).companionShoulder;
+          const escort = shoulder && !riding && !yielding && !beside && playerSpeed > 0.8 && distance <= 10 ? shoulder(this.world) : null;
           if (escort && ai.nav.clear(escort.x, escort.z, actorRadius(e))) {
             const calm = !ai.active.some(
               en => en.health.current > 0 && !en.hidden && Math.hypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 12,
@@ -596,7 +531,7 @@ export class Companion {
                   )
                 : Math.min(8, followPace),
               c,
-              riding ? 1.5 : enteringHangar ? 0.1 : beside || yielding ? 0.5 : 2,
+              riding ? 1.5 : threshold ? 0.1 : beside || yielding ? 0.5 : 2,
               budget,
             );
         } else if (c.velocity) c.velocity.x = c.velocity.z = 0;
@@ -685,7 +620,7 @@ export class Companion {
         // In L10 the visible railings are also hard scene boundaries. Catch-up may walk a route around one,
         // but an unseen relocation must not place the corgi on the other side of the barrier.
         if (
-          w.scenario === 'L10'
+          worldRules(w).companion.rejoinNeedsSight
             ? !ai.nav.visible(at, player.transform, radius)
             : !ai.nav.visible(at, player.transform, radius) && !ai.nav.path(from, goal, path, 16000)
         )
@@ -745,7 +680,7 @@ export class Companion {
     for (const enemy of ai.active) {
       if (enemy.health.current <= 0 || enemy.infected?.hidden) continue;
       const d = Math.hypot(enemy.transform.x - player.x, enemy.transform.z - player.z);
-      const concealed = this.world.scenario === 'L10' && d > 3 && inCorn(this.world, [enemy.transform.x, enemy.transform.z]);
+      const concealed = d > 3 && !!worldHooks(this.world).concealedAt?.(this.world, enemy.transform.x, enemy.transform.z);
       if (ai.director.visible(enemy.transform) && !concealed) continue;
       if (d <= best) {
         best = d;

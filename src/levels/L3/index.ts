@@ -4,7 +4,8 @@
  */
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
-import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { level3Rules } from './rules';
+import { level3Hooks } from './hooks';
 import { LevelThreeCollapse } from './LevelThreeCollapse';
 import { levelThreeLayouts } from './layout';
 import { levelThreeMission } from './mission';
@@ -36,7 +37,8 @@ export class L3Controller implements LevelController {
 
 export const levelThree: LevelPackage = {
   id: 'L3',
-  rules: defaultLevelRules,
+  rules: level3Rules,
+  hooks: level3Hooks,
   mission: resolve => levelThreeMission(resolve),
   prepareLayouts: layouts => levelThreeLayouts(layouts),
   createController: (mission: Mission) => (mission.def.l3 ? new L3Controller(new LevelThreeCollapse(mission)) : null),
