@@ -80,3 +80,20 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   barrierJoints, groundCoverRoads, placementClearance, layouts -> src/sim/district; missions.ts ->
   src/sim/missions/campaignMission.ts. Lint selector: shared folders may not import anything under src/levels.
 - Lane T2 closed the M4/M5 leftovers (see "Lane T2 outcome").
+
+## Lane T2 outcome (level-separation review leftovers, 2026-12-01)
+- M4: rules carry no level identity: `weather.fogZones`, `props.clearExitAnchor`, `mega.arena` / `mega.reducedGap` hold
+  anchor and state names as level data; `mega.profile` (`MegaProfile`/`megaProfiles` in src/data/megaAlpha.ts) replaces
+  the Mega combat flags and `finalePursuit`; the mounted gun shield is a `GunPlacement` property; `world.npcTable`
+  (`NpcTable` row) replaces `npcTableLevel`. M3: one `followers.speedClamp`; `routeFollowers: 'companion-and-squad'`
+  replaces `squad.routesSquad`; one binding note for `refugeDoors`.
+- M5: decor, barricade slots and the town aftermath live in the packages (`layout.decor/barricades/displacedBlocked`,
+  L2/continuity.ts); `TownAftermath` is the shared record; highway ramp / metro ingress kit geometry moved to
+  src/content/districts. no-restricted-syntax 3 -> 0.
+- Progression: rack size, unlocks, presets, keepsUnarmed, resumable/liveSave, crossing hand-over validation and the
+  transport record go through `LevelCampaign`; the survivor roster keeps identity only (hiding places in L5/data.ts).
+- New lint rule `level/no-level-id-literal` (shared folders, own ratchet): 105 -> 28. Open (28): AudioEventMapper (11)
+  and AudioService (10) level cue/event branches (need an audio presentation hook), CivilianCrowd subtitle ids (2),
+  PracticalEffects searchlight id (2), DistrictView barn id (1), Lighting.cureRoadDust preset (1), DistrictBuild
+  `l1-` placement prefix (1). Not in the rule yet: src/data (dialogue 162, audioCues ~85, timeOfDay preset keys,
+  placedLights, checkpointNames) - data tables keyed by level still to move into the packages.
