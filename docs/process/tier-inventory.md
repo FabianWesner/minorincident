@@ -1,6 +1,6 @@
 # Tier inventory (lane D-s, P1 scaffolding for flip F3)
 
-Design: docs/process/core-systems-design.md §6. Decision D0 (orchestrator, design §0 item 3): HIGH gameplay numbers
+Line numbers: lane tree after merging main 0aa432cb. Design: docs/process/core-systems-design.md §6. Decision D0 (orchestrator, design §0 item 3): HIGH gameplay numbers
 everywhere; LOW only renders less.
 
 ## The accessor
@@ -31,40 +31,40 @@ P1 is behaviour-neutral: fingerprint `--strict-full` identical (see the end of t
 | `src/sim/ai/infected/humanBrain.ts:285` contact bite on move | only HIGH (with `rules.infected.contactBiteOnMove`) | on wherever the rule is set |
 | `src/sim/ai/infected/humanBrain.ts:331` → `retreatLunge(world, tier)` (`level.ts:198`; L3 `hooks.ts:26`) | L3: HIGH always lunges, LOW from segment 1 | always (HIGH rule); then `retreatLunge(world)` |
 | `src/sim/ai/infected/reactions.ts:113` breach shortcut | a fired-upon breach cohort keeps its scripted leg: LOW for every approach, HIGH except `'outside'` (that leg takes the heard shortcut) | HIGH rule (outside legs take the shortcut) |
-| `src/sim/ai/MegaPursuit.ts:629-632` `farSpeed` | final approach 1.20 LOW / 1.24 HIGH; else 1.15 LOW / 1.11 HIGH | 1.24 / 1.11 |
+| `src/sim/ai/MegaPursuit.ts:626-629` `farSpeed` | final approach 1.20 LOW / 1.24 HIGH; else 1.15 LOW / 1.11 HIGH | 1.24 / 1.11 |
 | `src/sim/world/ChunkResidency.ts:118,484` → `selectTerrainChunks(…, tier)` (`TerrainChunks.ts:29`) | residency radius 1 (LOW) vs 2 (HIGH): which colliders and sleeping infected are live | radius 2; then `ChunkResidency.tier` and `ChunkSnapshot.tier` go, visual prefetch stays in `TerrainView` |
 | `src/sim/world/ChunkResidency.ts:476` checkpoint restore | resident set reused only when saved tier == current tier | always equal → always reused |
 | `src/sim/world/ChunkResidency.ts:503` `sleepingInfectedNear` reach | 2 (LOW) vs 3 (HIGH) chunks | 3 |
-| `src/sim/npc/Npcs.ts:337` `configure` default count; `:443` `setQuality` ambient target | ambient civilians `density × 0.6` on LOW | `density`; then `setQuality` deletes, density from the table |
+| `src/sim/npc/Npcs.ts:173` `configure` default count; `:279` `setQuality` ambient target | ambient civilians `density × 0.6` on LOW | `density`; then `setQuality` deletes, density from the table |
 | `src/sim/outbreak/install.ts:29` grove civilians | 50 LOW / 57 HIGH | 57 |
 
 ### Levels
 
 | Site | Today: LOW vs HIGH | F3 value |
 |---|---|---|
-| L2 `LevelTwoRescue.ts:149` escape `levelCap` | `caps.low × 2` (budget halves it) vs `caps.high` | `caps.high` |
-| L2 `LevelTwoRescue.ts:210` trapped civilians | `rescue.trapped.low` vs `.high` | `.high` |
-| L2 `LevelTwoRescue.ts:728,821` escape pressure scale | `escape.lowScale` vs 1 | 1; then delete `lowScale` (`L2/data.ts`) |
-| L2 `LevelTwoRescue.ts:838` formation size | `max(4, size)` vs `size` | `size` |
-| L3 `LevelThreeCollapse.ts:408` attack scale | `attack.lowScale` vs 1 | 1 |
-| L3 `LevelThreeCollapse.ts:414` near-cover spawn | wave 0 only (LOW) vs every wave | every wave |
-| L3 `LevelThreeCollapse.ts:518` S1 live budget | `s1LiveBudget.low` vs `.high` | `.high` |
-| L3 `LevelThreeCollapse.ts:935` S1 preload | `s1Preload / 2` vs `s1Preload` | `s1Preload` |
-| L3 `LevelThreeCollapse.ts:1123` fallback/corridor branch | HIGH only | on |
+| L2 `LevelTwoRescue.ts:150` escape `levelCap` | `caps.low × 2` (budget halves it) vs `caps.high` | `caps.high` |
+| L2 `LevelTwoRescue.ts:211` trapped civilians | `rescue.trapped.low` vs `.high` | `.high` |
+| L2 `LevelTwoRescue.ts:729,822` escape pressure scale | `escape.lowScale` vs 1 | 1; then delete `lowScale` (`L2/data.ts`) |
+| L2 `LevelTwoRescue.ts:839` formation size | `max(4, size)` vs `size` | `size` |
+| L3 `LevelThreeCollapse.ts:409` attack scale | `attack.lowScale` vs 1 | 1 |
+| L3 `LevelThreeCollapse.ts:415` near-cover spawn | wave 0 only (LOW) vs every wave | every wave |
+| L3 `LevelThreeCollapse.ts:519` S1 live budget | `s1LiveBudget.low` vs `.high` | `.high` |
+| L3 `LevelThreeCollapse.ts:936` S1 preload | `s1Preload / 2` vs `s1Preload` | `s1Preload` |
+| L3 `LevelThreeCollapse.ts:1124` fallback/corridor branch | HIGH only | on |
 | L3 `LevelThreeCollapse.ts:1291` fixture count | `count[1]` vs `count[0]` | `count[0]` |
 | L5 `LevelFiveAftermath.ts:101` `low` getter (`:275` start count `start.low`/`.high`, `:280` `lowAt` spawn points) | LOW branches | HIGH branches |
 | L5 `LevelFiveAftermath.ts:828` `levelCap` | `cap.low × 2` vs `cap.high` | `cap.high` |
 | L6 `LevelSixSubway.ts:173` shelter count | `shelter.low` vs `.high` | `.high` |
 | L6 `LevelSixSubway.ts:1395` `levelCap` (`concurrentCap` 33/66 row) | `infected.low × 2` vs `infected.high` | `infected.high` |
-| L7 `LevelSevenEncounters.ts:188` escort soldiers | 12 vs 16 | 16 |
-| L7 `LevelSevenEncounters.ts:311` street-group offset | 8 vs 15 (group +3) | 15 |
-| L7 `LevelSevenEncounters.ts:366` `low` local (users below it) | LOW branches | HIGH branches |
-| L7 `LevelSevenEncounters.ts:448` finale count | 60 vs 120 non-Alpha | 120 |
-| L7 `LevelSevenEncounters.ts:452` queue flush x | 125 vs 80 | 80 |
-| L7 `LevelSevenEncounters.ts:642,673` route budget | 200 vs 400 | 400 (C removes these) |
-| L8 `LevelEightZoo.ts:981,1007` pen count | 3 vs 6 | 6 |
-| L8 `LevelEightZoo.ts:1162` gate 1 release | 1 vs 2 | 2 |
-| L8 `LevelEightZoo.ts:1178` later gates | 3 vs 4 | 4 |
+| L7 `LevelSevenEncounters.ts:190` escort soldiers | 12 vs 16 | 16 |
+| L7 `LevelSevenEncounters.ts:313` street-group offset | 8 vs 15 (group +3) | 15 |
+| L7 `LevelSevenEncounters.ts:368` `low` local (users below it) | LOW branches | HIGH branches |
+| L7 `LevelSevenEncounters.ts:450` finale count | 60 vs 120 non-Alpha | 120 |
+| L7 `LevelSevenEncounters.ts:454` queue flush x | 125 vs 80 | 80 |
+| L7 `LevelSevenEncounters.ts:644,675` route budget | 200 vs 400 | 400 (C removes these) |
+| L8 `LevelEightZoo.ts:983,1009` pen count | 3 vs 6 | 6 |
+| L8 `LevelEightZoo.ts:1164` gate 1 release | 1 vs 2 | 2 |
+| L8 `LevelEightZoo.ts:1180` later gates | 3 vs 4 | 4 |
 | L8 `L8BossArenas.ts:1430` arena carriers | 1 vs 2 | 2 |
 | L10 `LevelTenStory.ts:110,117` → `cureEncounterSlots(group, tier)` (`encounters.ts:257-275`) | `atLow`/`regular[1]`/`alphasLow` vs `at`/`regular[0]`/`alphas` | HIGH slot set; then one slot set |
 | L10 `LevelTenEncounters.ts:469,660,829,850,1012,1059,1066,1097,1136` → `cureEncounterSlots` | as above | HIGH slot set |
@@ -75,7 +75,7 @@ P1 is behaviour-neutral: fingerprint `--strict-full` identical (see the end of t
 | L10 `LevelTenEpilogue.ts:93,168` `low` locals | LOW branches | HIGH branches |
 | L10 `hooks.ts:97-112` `admitSpawn` tier (fed by the director/pool sites above) | `cureAlphaCap(region, tier)` | HIGH; then drop the parameter |
 
-L4 has no tier read left: `LevelFourWar.ts:377` `low` already returns `false` (PO 2026-11-30), and `L4Collapse.ts:76`
+L4 has no tier read left: `LevelFourWar.ts` `low` getter already returns `false` (PO 2026-11-30), and `L4Collapse.ts:76`
 `tier()` reads it through `h.low()`. Those collapse to scalars in the F3 follow-up.
 
 ### Bots and QA tools (they mirror gameplay, so they follow the accessor)
@@ -90,10 +90,10 @@ L4 has no tier read left: `LevelFourWar.ts:377` `low` already returns `false` (P
 These store the quality setting or hand it on unchanged. They are not gameplay reads; F3 leaves them, the F3 follow-up
 deletes the store (`SpawnDirector.tier`/`setTier`) once views read the view quality (section 3).
 
-- Store: `Npcs.ts:341` (`configure`), `Npcs.ts:434,439,442` (`setQuality`), `Outbreak.ts:103` (`options.tier ?? 'high'`,
+- Store: `Npcs.ts:177` (`configure`), `Npcs.ts:270,275,278` (`setQuality`), `Outbreak.ts:103` (`options.tier ?? 'high'`,
   note: an Outbreak created without `tier` resets the stored tier to HIGH), `ChunkResidency.ts:380-382` (`setQuality`),
   `ChunkResidency.ts:432-434` (restore).
-- Outbreak `tier` option: `outbreak/install.ts:26`, `L2:169`, `L3:178`, `L4:432`, `L5:121`, `L6:166`, `L7:111`, `L8:251`,
+- Outbreak `tier` option: `outbreak/install.ts:26`, `L2:170`, `L3:179`, `L4:434`, `L5:121`, `L6:166`, `L7:113`, `L8:253`,
   `L9:201` (L9 has no other tier read).
 - Quality input from the app: `Game.ts:449,552` (`npcs.setQuality('low')` from the campaign setting), `Game.ts:1013-1016`
   `applyQuality` (chunks, npcs, director; `perf-horde-200` pins HIGH), `GameUI.ts:481`, `testApi.ts:326`.
@@ -129,7 +129,7 @@ live colliders.
 Run locally on the Mac (2026-12-01, four parallel groups L1-L3 / L4-L5 / L6-L7 / L8-L10):
 `npx tsx tools/sim-runner/fingerprint.ts --compare tests/fixtures/sim-fingerprint/base.json --strict-full --tiers-equal --levels <group>`
 
-- Compare: 12 + 12 + 18 + 18 = **60/60 cases identical**, no full-state digest difference (`--strict-full`).
+- Compare: 12 + 12 + 18 + 18 = **60/60 cases identical**, no full-state digest difference (`--strict-full`). Re-run after merging main 0aa432cb (B-s steering): 60/60 identical again.
 - `--tiers-equal` (expected to fail until F3): **25 of 30 (level, input) cases differ**.
 
 ```
