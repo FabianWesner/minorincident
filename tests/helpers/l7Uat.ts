@@ -12,7 +12,7 @@ import type { DistrictLayout } from '../../src/content/districts/types';
 import { goalReach } from '../../src/sim/world/TrapRescue';
 import { emptyInput } from '../../src/input/InputFrame';
 import { actorRadius } from '../../src/sim/world/SolidRegistry';
-import pharmacyColumn from '../fixtures/l7-pharmacy-column.json';
+import pharmacyColumnLedger from '../fixtures/l7-pharmacy-column.json';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
 
 function checkWallGeometry() {
@@ -33,6 +33,14 @@ function checkWallGeometry() {
 }
 
 /** Every checkpoint/objective plus a whole-graph audit, including the PO's lower street. */
+/** These ledgers were recorded while L7 actor ids started after `world.actorEpoch` 18 (deleted in wave 3 F1). */
+const l7LegacyEpoch = 18;
+const fromL7Epoch = (rows: number[][]): [number, number, number][] => rows.map(([id, x, z]) => [id - l7LegacyEpoch, x, z]);
+const pharmacyColumn = {
+  ...pharmacyColumnLedger,
+  followers: pharmacyColumnLedger.followers.map(f => ({ ...f, id: f.id - l7LegacyEpoch })),
+};
+
 export async function checkL7Navigation() {
   checkWallGeometry();
   await checkFollowerBites();
@@ -559,7 +567,7 @@ async function checkCorpseCatchup() {
     // Physical gear-2 ledger, tick 27720: the dead Alpha closes the narrow
     // pharmacy alley. All fifteen trapped followers must walk the other way.
     for (const body of bodies) body.hidden = true;
-    const packed = [
+    const packed = fromL7Epoch([
       [51, 41.793817507065434, 41.0798327218927],
       [52, 16.281448544559957, 42.62218963769826],
       [53, 45.50307032205739, 41.373689426591966],
@@ -584,7 +592,7 @@ async function checkCorpseCatchup() {
       [72, 44.92913360506777, 41.755884337705815],
       [73, 10.360008791969387, 38.84325543763489],
       [74, 9.974445948954338, 37.585024761779124],
-    ];
+    ]);
     Object.assign(player.transform, { x: 17.917377471923828, y: 0.7049999833106995, z: 44.35981369018555, yaw: -402.909257822891 });
     w.physics.playerBody!.setTranslation(player.transform, true);
     w.physics.playerBody!.setNextKinematicTranslation(player.transform);
@@ -757,7 +765,7 @@ function checkNearRangeCatchup(w: SimWorld) {
   w.physics.playerBody!.setNextKinematicTranslation(p.transform);
   w.solids.remember(p, 'test.near-range-leader');
   w.spatial.set(1, p.transform.x, p.transform.z);
-  const positions = [
+  const positions = fromL7Epoch([
     [51, 58.78636838995762, 31.622484664300757],
     [52, 59.66041166295788, 32.262634633568425],
     [54, 57.743503326822115, 31.988364818021306],
@@ -781,7 +789,7 @@ function checkNearRangeCatchup(w: SimWorld) {
     [72, 52.86765581241363, 37.454799044588164],
     [73, 53.723382369178935, 38.30117024055273],
     [74, 54.58651425743357, 39.1448058624385],
-  ];
+  ]);
   for (const [id, x, z] of positions) {
     const e = w.entities.get(id)!;
     e.hidden = false;
@@ -795,7 +803,7 @@ function checkNearRangeCatchup(w: SimWorld) {
     w.solids.remember(e, 'test.near-range-column');
     w.spatial.set(id, x, z);
   }
-  const follower = w.entities.get(56)!,
+  const follower = w.entities.get(56 - l7LegacyEpoch)!,
     health = follower.health.current;
   let arrived = false;
   for (let tick = 0; tick < 900 && !arrived; tick++) {
