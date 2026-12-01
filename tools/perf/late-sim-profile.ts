@@ -1,5 +1,6 @@
 /** Profile the unchanged E31/E32 high-tier timing workloads. Instrumented timings
  * are diagnostic only; acceptance still uses the original isolated Vitest cases. */
+import '../../src/levels/install';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';

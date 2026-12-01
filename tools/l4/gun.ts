@@ -1,4 +1,5 @@
 // L4 debug: shoot a group of five with a weapon id, print hits per target. Usage: npx tsx tools/l4/gun.ts [weapon.handgun|weapon.army-mg]
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { emptyInput } from '../../src/input/InputFrame';
 import { compositions } from '../../src/levels/compositions';

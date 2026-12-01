@@ -1,4 +1,5 @@
 // L5 debug: load the level, complete the emergence, run N seconds idle and print the world. Usage: npx tsx tools/l5/probe.ts [seed] [seconds]
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';

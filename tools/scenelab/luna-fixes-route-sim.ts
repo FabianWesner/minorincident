@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';

@@ -1,4 +1,5 @@
 /** Exact sim comparison for consuming an L8 district prepared before handover. */
+import '../../src/levels/install';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { compositions } from '../../src/levels/compositions';
 import type { DistrictLayout } from '../../src/levels/districts/types';

@@ -1,0 +1,159 @@
+/**
+ * Level 10 finale package: mission graph (anchors from D-CURE), layout preparation, the world installation that exists
+ * before the Mission (evac motorbike, Mega pursuit, mounted gun, encounters) and the Mission adapter around the finale
+ * controller (LevelTenFinale), including what a death retry keeps.
+ */
+import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { Mission } from '../../sim/missions/Mission';
+import type { Anchor } from '../../sim/missions/types';
+import type { DistrictWorld } from '../../sim/world/DistrictWorld';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { EntitySnapshot } from '../../sim/world/types';
+import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { LevelTenFinale } from '../../sim/missions/LevelTenFinale';
+import { LevelTenEncounters } from '../../sim/missions/LevelTenEncounters';
+import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
+import { finaleGunPlacement } from '../../data/minigun';
+import { dialogue } from '../../data/dialogue';
+import { TickSlot } from '../../core/SimPhase';
+import { curePursuitRoute } from './district';
+import { levelTenLayouts } from './layout';
+import { levelTenMission } from './mission';
+import { l10Services } from './services';
+import './compat';
+
+/** Anchors from the loaded D-CURE district (the crash start falls back to D-CROSSING's crawl end). */
+function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undefined {
+  return name => {
+    const cure = world.districts.find(d => String(d.id) === 'D-CURE');
+    const district = cure ?? (name === 'cure-crash' ? world.districts.find(d => d.id === 'D-CROSSING') : undefined);
+    const at = district?.layout.anchors[cure ? name : 'crawl-end'];
+    return district && at
+      ? { x: at.position[0] + district.origin[0], z: at.position[2] + district.origin[1], y: at.position[1], radius: 2 }
+      : undefined;
+  };
+}
+
+/** One reusable ride for the evac road trial, the Mega pursuit, the finale minigun, then the encounters with their tick. */
+function installWorld(world: SimWorld): void {
+  const services = l10Services(world);
+  if (![...world.entities.iterate()].some(e => e.bicycle)) world.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
+  installMegaPursuit(world, { route: curePursuitRoute });
+  const d = world.districts!.districts.find(d => d.id === 'D-CURE');
+  const at = d?.layout.anchors['dispersal-origin'];
+  if (d && at) world.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));
+  services.encounters = new LevelTenEncounters(world);
+  world.events.on('sim.tick', () => services.encounters?.update(), TickSlot.l10Encounters);
+}
+
+/** What a death retry keeps from the failed attempt (never on a save resume). */
+interface L10Retained {
+  /** The persistent pursuer keeps the distance it already walked (HP/timers still come from the checkpoint). */
+  megaPosition: { id: number; transform: EntitySnapshot['transform'] } | null;
+  charge: number | null;
+  charging: boolean;
+  overpass: boolean;
+  /** Radio beats are one-shots across a retry: rewinding their flags could replay several lines at once or stretch the cadence. */
+  finaleRadio?: { beats: boolean[]; nextBeat: number; reyesLoop: number; sinkholeWarning: boolean };
+}
+
+export class L10Controller implements LevelController {
+  readonly id = 'L10';
+  constructor(
+    readonly level: LevelTenFinale,
+    private readonly mission: Mission,
+  ) {}
+  /** After a crossing hand-over the arsenal is gone; say so as the level opens. */
+  init(): void {
+    const { world, state } = this.mission;
+    if (world.progression?.campaign?.crossingHandover)
+      state.subtitle = { id: 'l10.arsenal-lost', text: dialogue['L10.crash'], until: world.tick + 480 };
+  }
+  update(): void {
+    this.level.update();
+  }
+  radioTicks(id: string): number | undefined {
+    return id === 'L10.research' ? 840 : undefined;
+  }
+  /**
+   * The dispersal console is a retry point inside the final assault. Do not serialize a living ordinary pack on its doorstep:
+   * restoring that pack after every death recreated the same lethal camp. Keep the live encounter and corpses untouched; only
+   * this checkpoint's retry snapshot gets cleared.
+   */
+  filterCaptured(entities: EntitySnapshot[], checkpointId: string | null): EntitySnapshot[] {
+    if (!['cure-complex', 'cure-disperse-ready'].includes(checkpointId ?? '')) return entities;
+    const player = () => this.mission.world.entities.get(1)!.transform;
+    return entities.filter(
+      entity =>
+        !entity.infected ||
+        entity.infected.pursuit ||
+        entity.health.current <= 0 ||
+        Math.hypot(entity.transform.x - player().x, entity.transform.z - player().z) > 30,
+    );
+  }
+  retainOnRetry(): L10Retained {
+    const { world, state } = this.mission;
+    const liveMega = world.megaPursuit?.alive() ? world.megaPursuit.entity() : null;
+    return {
+      megaPosition: liveMega && { id: liveMega.id, transform: { ...liveMega.transform } },
+      charge: state.states['cure-installed'] ? state.counters['charge-ticks'] : null,
+      charging: !!state.states['charge-active'],
+      overpass: !!state.states['l10-overpass-mega'],
+      finaleRadio: state.states['l10-finale-beat-0']
+        ? {
+            beats: Array.from({ length: 10 }, (_, i) => !!state.states[`l10-finale-beat-${i}`]),
+            nextBeat: state.counters['l10-finale-next-beat-tick'] ?? 0,
+            reyesLoop: state.counters['l10-reyes-loop-ticks'] ?? 0,
+            sinkholeWarning: !!state.states['l10-sinkhole-warning'],
+          }
+        : undefined,
+    };
+  }
+  /** A death after the cure was released replays the release instead of restoring a checkpoint. */
+  interceptRetry(): boolean {
+    if (!this.mission.state.cureFront) return false;
+    this.level.cure.apply();
+    return true;
+  }
+  patchRestoredState(retained: unknown): void {
+    const r = retained as L10Retained | undefined;
+    if (!r) return;
+    const state = this.mission.state;
+    if (r.overpass) state.states['l10-overpass-mega'] = true;
+    if (r.finaleRadio) {
+      r.finaleRadio.beats.forEach((seen, i) => {
+        if (seen) state.states[`l10-finale-beat-${i}`] = true;
+      });
+      state.counters['l10-finale-next-beat-tick'] = Math.max(state.counters['l10-finale-next-beat-tick'] ?? 0, r.finaleRadio.nextBeat);
+      state.counters['l10-reyes-loop-ticks'] = Math.max(state.counters['l10-reyes-loop-ticks'] ?? 0, r.finaleRadio.reyesLoop);
+      if (r.finaleRadio.sinkholeWarning) state.states['l10-sinkhole-warning'] = true;
+    }
+    if (r.charge !== null) {
+      state.counters['charge-ticks'] = Math.max(state.counters['charge-ticks'], r.charge);
+      state.states['charge-active'] = r.charging;
+      state.states['charge-ready'] = state.counters['charge-ticks'] >= 3600;
+    }
+  }
+  patchRestoredEntities(entities: EntitySnapshot[], retained: unknown): void {
+    const position = (retained as L10Retained | undefined)?.megaPosition;
+    if (!position) return;
+    const mega = entities.find(e => e.id === position.id && e.infected?.pursuit);
+    if (mega) Object.assign(mega.transform, position.transform);
+  }
+  afterSeams(): void {
+    this.level.cure.apply();
+  }
+}
+
+export const levelTen: LevelPackage = {
+  id: 'L10',
+  rules: defaultLevelRules,
+  mission: (resolve, districts) =>
+    levelTenMission(
+      districts ? districtAnchors(districts) : name => (name === 'cure-crash' ? resolve('D-CROSSING', 'crawl-end') : undefined),
+    ),
+  prepareLayouts: layouts => levelTenLayouts(layouts),
+  installWorld: world => installWorld(world),
+  createController: (mission: Mission) => new L10Controller(new LevelTenFinale(mission), mission),
+  campaign: {},
+};

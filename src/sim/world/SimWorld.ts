@@ -1,35 +1,23 @@
 import { SolidRegistry, actorRadius } from './SolidRegistry';
 import { Destruction } from '../destruction/Destruction';
 import { cloneData } from '../../core/clone';
-import { finaleGunPlacement } from '../../data/minigun';
-import { curePursuitRoute } from '../../levels/L10/district';
-import { levelTenLayouts } from '../../levels/L10/layout';
 import { inCorn } from '../../levels/L10/farm';
-import { installMegaPursuit } from '../ai/MegaPursuit';
 import { ChunkResidency } from './ChunkResidency';
 import { layoutTerrainChunks } from './TerrainChunks';
 import { TrapRescue } from './TrapRescue';
-import { LevelTenEncounters } from '../missions/LevelTenEncounters';
-import { LevelSevenEncounters } from '../missions/LevelSevenEncounters';
-import { LevelSevenDeparture } from '../missions/LevelSevenDeparture';
 import { isWorldTier, type Tier } from '../../levels/districts/types';
 import { WeatherSystem } from '../weather/WeatherSystem';
 import { LightPower } from '../lighting/LightPower';
-import { levelFourLayouts } from '../../levels/L4/layout';
-import { installL7Dressing } from '../../levels/L7/dressing';
-import { levelEightLayouts } from '../../levels/L8/layout';
-import { levelSevenLayouts } from '../../levels/L7/layout';
-import { levelFiveLayouts } from '../../levels/L5/layout';
-import { levelThreeLayouts } from '../../levels/L3/layout';
-import { levelOneLayouts } from '../../levels/L1/layout';
 import { destructionRollout } from '../../levels/destructionRollout';
 import type { L1Aftermath } from '../../levels/continuity';
-import { levelTwoLayouts } from '../../levels/L2/layout';
 import { ControlIntent } from '../entities/ControlIntent';
 import { installCampaignNpcs, rebuildNpcNavigation } from '../npc/install';
 import { Npcs } from '../npc/Npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
+import { levelPackage } from '../missions/levelRegistry';
+import { defaultLevelRules } from '../missions/levelRules';
+import type { LevelId, LevelWorldServices } from '../missions/level';
 import type { ActorDef, MissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
 import { runScenarioSetup } from './scenarioSetups';
@@ -113,9 +101,8 @@ export class SimWorld implements Lifecycle {
   pickups: Pickups | null = null;
   missions: Mission | null = null;
   carriedSurvivors: readonly EntitySnapshot[] | undefined;
-  l7Encounters: LevelSevenEncounters | null = null;
-  l10Encounters: LevelTenEncounters | null = null;
-  l7Departure: LevelSevenDeparture | null = null;
+  /** World services a level installs before its Mission (L7 encounters/departure, L10 encounters); see LevelPackage.installWorld. */
+  levelServices: Partial<Record<LevelId, LevelWorldServices>> = {};
   /** E32 L10 Mega Alpha global pursuit (one persistent boss); null outside L10 and its fixtures. */
   megaPursuit: import('../ai/MegaPursuit').MegaPursuit | null = null;
   /** E32 L10-S6 the manned rotary minigun of the finale deck; null elsewhere. See `installMountedGun`. */
@@ -456,41 +443,26 @@ export class SimWorld implements Lifecycle {
     reservedIds?: readonly number[],
     prepared?: DistrictWorld,
   ): void {
-    const preparedLayouts =
-      composition.id === 'L8'
-        ? levelEightLayouts(layouts)
-        : composition.id === 'L10'
-          ? levelTenLayouts(layouts)
-          : composition.id === 'L7'
-            ? levelSevenLayouts(layouts)
-            : composition.id === 'L5'
-              ? levelFiveLayouts(layouts)
-              : composition.id === 'L4'
-                ? levelFourLayouts(layouts)
-                : composition.id === 'L3'
-                  ? levelThreeLayouts(layouts)
-                  : composition.id === 'L2'
-                    ? levelTwoLayouts(layouts, aftermath)
-                    : composition.id === 'L1'
-                      ? levelOneLayouts(layouts)
-                      : layouts;
+    const pkg = levelPackage(composition.id),
+      rules = pkg?.rules ?? defaultLevelRules;
+    const preparedLayouts = pkg?.prepareLayouts ? pkg.prepareLayouts(layouts, aftermath) : layouts;
     const districts = prepared ?? new DistrictWorld(composition, destructionRollout(preparedLayouts, composition.id), seed);
     this.loadScenario('survivor', seed);
-    if ((composition.id === 'L7' || composition.id === 'L8') && carriedSurvivors) this.entities.reserveIds(carriedSurvivors.map(e => e.id));
+    if (rules.world.reservesCarriedIds && carriedSurvivors) this.entities.reserveIds(carriedSurvivors.map(e => e.id));
     if (carriedCompanion) this.entities.reserveIds([carriedCompanion.id]);
     // L9: the L8 transport (APC + occupants) is restored after the dressed crossing has spawned its props; keep its IDs free.
     if (reservedIds?.length) this.entities.reserveIds(reservedIds);
     this.carriedSurvivors = carriedSurvivors;
     this.scenario = composition.id;
     this.districts = districts;
-    this.aftermath = composition.id === 'L2' ? aftermath : null;
+    this.aftermath = rules.world.keepsAftermath ? aftermath : null;
     this.weather = new WeatherSystem(this, seed);
     this.hazards?.installFieldFire();
     this.lightPower?.install(districts);
     // Relative to the feet: a courier under a raised deck (L10 finale platform) must not be lifted through it.
     this.player!.locomotion.groundHeight = (x, z) =>
       this.districts?.groundBelow(x, z, (this.entities.get(1)?.transform.y ?? 0.7) - 0.7) ?? 0;
-    this.player!.locomotion.supportWhenDisabled = composition.id === 'L7';
+    this.player!.locomotion.supportWhenDisabled = rules.world.playerSupportWhenDisabled;
     this.interactables!.nav = districts.nav;
     const { min, max } = districts.nav;
     // Respect the authored floor at load; relative grounding can then keep bodies below overhead decks.
@@ -543,25 +515,7 @@ export class SimWorld implements Lifecycle {
       this.destruction = new Destruction(this);
       this.events.on('sim.tick', () => this.destruction?.update(), TickSlot.destruction);
     }
-    if (composition.id === 'L10') {
-      // One reusable ride for the evac road trial; s212 owns later route placements.
-      if (![...this.entities.iterate()].some(e => e.bicycle)) this.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
-      installMegaPursuit(this, { route: curePursuitRoute });
-      const d = districts.districts.find(d => d.id === 'D-CURE');
-      const at = d?.layout.anchors['dispersal-origin'];
-      if (d && at) this.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));
-      this.l10Encounters = new LevelTenEncounters(this);
-      this.events.on('sim.tick', () => this.l10Encounters?.update(), TickSlot.l10Encounters);
-    }
-    if (composition.id === 'L7') {
-      installL7Dressing(this);
-      this.l7Encounters = new LevelSevenEncounters(this, carriedSurvivors);
-      this.events.on('sim.tick', () => this.l7Encounters?.reserveSlots(), TickSlot.l7Reservations);
-      this.events.on('sim.tick', () => this.l7Encounters?.update(), SimPhase.missions);
-      this.l7Departure = new LevelSevenDeparture(this);
-      this.l7Departure.install();
-      this.events.on('sim.tick', () => this.l7Departure?.update(), SimPhase.missions);
-    }
+    pkg?.installWorld?.(this, { aftermath, carriedSurvivors, carriedCompanion });
     if (districts.districts.some(d => d.layout.anchors['bike-start'] || d.layout.anchors['alarm-car-1'] || d.layout.anchors['gate-1'])) {
       this.toys = new Toys(this);
       this.toys.install();
@@ -744,10 +698,8 @@ export class SimWorld implements Lifecycle {
       ...(this.destruction ? { destruction: this.destruction.snapshot() } : {}),
       collision: this.solids.snapshot(),
       ...(this.chunks ? { chunks: this.chunks.snapshot(), chunkResidency: this.chunks.stats() } : {}),
-      ...(this.missions?.l9 ? { l9: structuredClone(this.missions.l9.state) } : {}),
-      ...(this.missions?.l8 ? { l8: structuredClone(this.missions.l8.state) } : {}),
-      ...(this.l7Encounters ? { l7: structuredClone(this.l7Encounters.state) } : {}),
-      ...(this.l7Departure ? { l7Departure: structuredClone(this.l7Departure.state) } : {}),
+      ...this.missions?.controller?.stateSnapshot?.(),
+      ...Object.assign({}, ...Object.values(this.levelServices).map(services => services.stateSnapshot())),
       ...(this.megaPursuit ? { megaPursuit: this.megaPursuit.snapshot() } : {}),
       weather: this.weather?.snapshot() ?? null,
       ...(controls ? { controls } : {}),
@@ -893,9 +845,7 @@ export class SimWorld implements Lifecycle {
     this.vehicles?.dispose();
     this.vehicles = null;
     this.carriedSurvivors = undefined;
-    this.l7Encounters = null;
-    this.l10Encounters = null;
-    this.l7Departure = null;
+    this.levelServices = {};
     this.megaPursuit?.dispose();
     this.megaPursuit = null;
     this.mountedGun = null;

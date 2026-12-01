@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { l3, l3AttackView, l3Segment, l3Street } from '../../src/data/l3';

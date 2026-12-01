@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';

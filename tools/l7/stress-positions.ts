@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { compositions } from '../../src/levels/compositions';

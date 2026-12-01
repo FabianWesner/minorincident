@@ -1,4 +1,5 @@
 // L4 debug: run N seconds (gun taken) and print where the infected, soldiers and the courier are. Usage: npx tsx tools/l4/where.ts [seed] [seconds]
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';

@@ -1,5 +1,6 @@
 // L4 probe: load the level headless, ride, report to the quartermaster (or idle), print the beats and the population.
 // Usage: npx tsx tools/l4/probe.ts [seed] [seconds] [gun|idle]
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';

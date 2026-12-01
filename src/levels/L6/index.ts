@@ -1,0 +1,41 @@
+/**
+ * Level 6 "Subway" package: mission graph, campaign policy and the Mission adapter around the L6 controller
+ * (LevelSixSubway).
+ */
+import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { Mission } from '../../sim/missions/Mission';
+import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { LevelSixSubway } from '../../sim/missions/LevelSixSubway';
+import { levelSixMission } from './mission';
+import './compat';
+
+export class L6Controller implements LevelController {
+  readonly id = 'L6';
+  constructor(readonly level: LevelSixSubway) {}
+  prepare(): void {
+    this.level.prepare();
+  }
+  update(): void {
+    this.level.update();
+  }
+  completed(id: string): void {
+    this.level.completed(id);
+  }
+  advance(): boolean {
+    return this.level.advance();
+  }
+  result() {
+    return this.level.result();
+  }
+  onRestored(delta: number): void {
+    this.level.restore(delta);
+  }
+}
+
+export const levelSix: LevelPackage = {
+  id: 'L6',
+  rules: defaultLevelRules,
+  mission: resolve => levelSixMission(resolve),
+  createController: (mission: Mission) => (mission.def.l6 ? new L6Controller(new LevelSixSubway(mission)) : null),
+  campaign: {},
+};

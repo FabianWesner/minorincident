@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- diagnostic (r42-arenas) */
 // L4 retreat pocket: ASCII of the admission nav and the wide-body nav around the supermarket (5.9, 36.4); then a brute + riot are put 5 m from
 // the courier and the probe measures whether they reach her. Usage: tsx l4-pocket-probe.ts [x0 z0 x1 z1] [fix]
+import '../../../src/levels/install';
 import { staticCollision } from '../../../src/assets/staticCollision';
 import { readFileSync } from 'node:fs';
 import { emptyInput } from '../../../src/input/InputFrame';

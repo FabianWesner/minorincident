@@ -1,4 +1,5 @@
 // L4 bot probe: one single-seed pass of the shared bot policy. Usage: npx tsx tools/l4/bot.ts [seed] [complete|newbie|evade-only|idle] [seconds] [harbor|lakeshore|auto]
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { LevelFourBot, type L4Profile, type L4RouteChoice } from '../../src/debug/bot/LevelFourBot';
 import { compositions } from '../../src/levels/compositions';

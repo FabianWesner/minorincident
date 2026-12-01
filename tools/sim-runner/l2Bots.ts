@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { l2, l2RescueView } from '../../src/data/l2';
 import type { L1Aftermath } from '../../src/levels/continuity';

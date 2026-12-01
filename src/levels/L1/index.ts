@@ -1,0 +1,58 @@
+/**
+ * Level 1 "Stop the Outbreak" package: mission graph, layout preparation, campaign policy and the Mission adapter
+ * around the L1 story controller (LevelOneOutbreak).
+ */
+import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { Mission } from '../../sim/missions/Mission';
+import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { LevelOneOutbreak } from '../../sim/missions/LevelOneOutbreak';
+import { levelOneLayouts } from './layout';
+import { levelOneMission } from './mission';
+import './compat';
+
+export class L1Controller implements LevelController {
+  readonly id = 'L1';
+  constructor(readonly level: LevelOneOutbreak) {}
+  prepare(): void {
+    this.level.prepare();
+  }
+  update(): void {
+    this.level.update();
+  }
+  completed(id: string): void {
+    this.level.completed(id);
+  }
+  advance(): boolean {
+    return this.level.advance();
+  }
+  /** The scripted gap before the infected exit has no objective; a checkpoint walk fast-forwards it. */
+  fastForwardGap(): boolean {
+    return this.level.advance();
+  }
+  radioTicks(): number {
+    return 240;
+  }
+  noteCivilian(kind: 'turned' | 'escaped', id: number): void {
+    if (kind === 'turned') this.level.noteTurned(id);
+    else this.level.noteEscaped(id);
+  }
+  result() {
+    return this.level.result();
+  }
+  /** E19 PO 10-07: a death in L1 keeps the live world. */
+  keepsWorldOnDeath(): boolean {
+    return true;
+  }
+  onEntitiesRestored(delta: number): void {
+    this.level.restore(delta);
+  }
+}
+
+export const levelOne: LevelPackage = {
+  id: 'L1',
+  rules: defaultLevelRules,
+  mission: resolve => levelOneMission(resolve),
+  prepareLayouts: layouts => levelOneLayouts(layouts),
+  createController: (mission: Mission) => (mission.def.l1 ? new L1Controller(new LevelOneOutbreak(mission)) : null),
+  campaign: { startsUnarmed: true },
+};

@@ -46,6 +46,7 @@ import { Matrix4 } from 'three';
 import { missionSandbox } from '../tests/fixtures/scenarios/mission-sandbox';
 import { resolveCampaignMission } from './levels/missions';
 import { levelIds, type LevelId } from './sim/missions/level';
+import { levelPackage } from './sim/missions/levelRegistry';
 import { Combat } from './sim/combat/Combat';
 import type { TelemetrySink } from './telemetry/sink';
 import { InputSystem } from './input/InputSystem';
@@ -436,7 +437,7 @@ export class Game {
         if (quality === 'low' || (quality === 'auto' && matchMedia('(pointer:coarse)').matches)) this.world.npcs?.setQuality('low');
         if (this.campaign) {
           this.applyCampaign();
-          if (id === 'L1') this.world.combat?.clearLoadout();
+          if (levelPackage(id)?.campaign.startsUnarmed) this.world.combat?.clearLoadout();
           this.watchCampaign();
         }
         this.quality.startLevel();
@@ -515,17 +516,15 @@ export class Game {
         this.clock.reset();
         if (id === 'L8') await transitionPaint();
         const worldStart = performance.now();
+        const level = levelPackage(id),
+          carry = level?.campaign.carryIn?.(this.campaign) ?? { aftermath: null };
         this.world.loadComposition(
           composition,
           layouts,
           opts?.seed ?? 1,
-          id === 'L2' ? (this.campaign?.world?.L1 ?? null) : null,
-          id === 'L7'
-            ? this.campaign?.results?.L6?.escapedSurvivors
-            : id === 'L8'
-              ? this.campaign?.results?.L7?.escapedSurvivors
-              : undefined,
-          id === 'L8' ? this.campaign?.results?.L7?.companion : undefined,
+          carry.aftermath,
+          carry.carriedSurvivors,
+          carry.carriedCompanion,
           reservedCampaignIds(id, this.campaign ?? undefined),
           prepared?.district,
         );
@@ -553,13 +552,13 @@ export class Game {
             this.world.combat.rackCapacity = size;
             this.world.combat.setLoadout(LEFT, RIGHT);
           }
-          if (id === 'L1') this.world.combat.clearLoadout();
+          if (level?.campaign.startsUnarmed) this.world.combat.clearLoadout();
           const campaign = resolveCampaignMission(id as LevelId, this.world.districts!);
           const mission = this.world.loadMission(campaign);
           if (opts?.checkpoint) mission.loadCheckpoint(opts.checkpoint);
         }
-        if (id === 'L7') {
-          this.world.l7Encounters!.prepare();
+        if (level?.campaign.onLoaded) {
+          level.campaign.onLoaded(this.world);
           this.world.missions!.begin();
         }
         opts?.setup?.(this.world);

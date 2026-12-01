@@ -1,0 +1,44 @@
+/**
+ * Level 9 crash package: mission graph, campaign policy and the Mission adapter around the L9 controller
+ * (LevelNineCrash).
+ */
+import type { LevelController, LevelPackage, SnapshotSeam } from '../../sim/missions/level';
+import type { Mission } from '../../sim/missions/Mission';
+import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { LevelNineCrash } from '../../sim/missions/LevelNineCrash';
+import { levelNineMission } from './mission';
+import './compat';
+
+export class L9Controller implements LevelController {
+  readonly id = 'L9';
+  constructor(readonly level: LevelNineCrash) {}
+  prepare(): void {
+    this.level.prepare();
+  }
+  begin(): void {
+    this.level.begin();
+  }
+  update(): void {
+    this.level.update();
+  }
+  end(): void {
+    this.level.end();
+  }
+  onRestored(): void {
+    this.level.rebuild();
+  }
+  seams(): Record<string, SnapshotSeam> {
+    return { l9: this.level };
+  }
+  stateSnapshot(): Record<string, unknown> {
+    return { l9: structuredClone(this.level.state) };
+  }
+}
+
+export const levelNine: LevelPackage = {
+  id: 'L9',
+  rules: defaultLevelRules,
+  mission: resolve => levelNineMission(resolve),
+  createController: (mission: Mission) => (mission.def.l9 ? new L9Controller(new LevelNineCrash(mission)) : null),
+  campaign: {},
+};

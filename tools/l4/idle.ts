@@ -1,4 +1,5 @@
 // L4 debug: which civilians stand idle (not moving, no facing, not seated) during the calm? Usage: npx tsx tools/l4/idle.ts [seed] [seconds]
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';

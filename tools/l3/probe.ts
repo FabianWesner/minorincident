@@ -1,5 +1,6 @@
 // L3 probe: load the level headless, idle in the yard (or take the handgun), print the beats and the population.
 // Usage: npx tsx tools/l3/probe.ts [seed] [seconds] [handgun]
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';

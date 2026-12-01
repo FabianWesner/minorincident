@@ -1,4 +1,5 @@
 /** Fresh E25 lamp-state measurements; a manual QA probe, outside the per-change test suite. */
+import '../../src/levels/install';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { missionSandbox } from '../../tests/fixtures/scenarios/mission-sandbox';

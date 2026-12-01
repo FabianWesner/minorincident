@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { l4 } from '../../src/data/l4';
 import { compositions } from '../../src/levels/compositions';

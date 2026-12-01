@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import manifest from '../../src/assets/manifest.json';
 import type {AssetDef} from '../../src/assets/types';

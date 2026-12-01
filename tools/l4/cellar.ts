@@ -1,4 +1,5 @@
 // L4 cellar probe: is the cellar interior walkable from the arrival point to the brace? Usage: npx tsx tools/l4/cellar.ts
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';

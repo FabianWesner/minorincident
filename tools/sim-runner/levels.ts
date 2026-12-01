@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { strikeAt, visibleThreats } from '../../src/debug/bot/helpers';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';
@@ -16,6 +17,7 @@ import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';
 import { levelIds, type LevelId } from '../../src/sim/missions/level';
+import { levelPackage } from '../../src/sim/missions/levelRegistry';
 import type { Trigger } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { MissionResult } from '../../src/sim/missions/types';
@@ -75,8 +77,8 @@ export class LevelRunStopped extends Error {
 export async function loadLevel(level: RunnerLevel, seed: number, campaign?: CampaignSave, props: -4 | 0 | 4 = 0, hooks?: LevelRunHooks): Promise<SimWorld> {
   const world = new SimWorld();
   try {
-    await world.init(); const composition = compositions[level];
-    world.loadComposition(composition, propVariant(composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))), props), seed, level === 'L2' ? campaign?.world?.L1 ?? null : null, level === 'L7' ? campaign?.results?.L6?.escapedSurvivors : level === 'L8' ? campaign?.results?.L7?.escapedSurvivors : undefined, level === 'L8' ? campaign?.results?.L7?.companion : undefined, reservedCampaignIds(level, campaign));
+    await world.init(); const composition = compositions[level], pkg = levelPackage(level)!, carry = pkg.campaign.carryIn?.(campaign) ?? { aftermath: null };
+    world.loadComposition(composition, propVariant(composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))), props), seed, carry.aftermath, carry.carriedSurvivors, carry.carriedCompanion, reservedCampaignIds(level, campaign));
     if (hooks?.quality) {
       world.infected!.director.setTier(hooks.quality);
       world.npcs!.setQuality(hooks.quality);
@@ -107,7 +109,7 @@ export async function loadLevel(level: RunnerLevel, seed: number, campaign?: Cam
     if (!campaign && level === 'L4') applyCampaign(world, preset('L4-default'));
     if (!campaign && level === 'L3') applyCampaign(world, preset('L3-default'));
     if (!campaign && level === 'L2') applyCampaign(world, preset('L2-default'));
-    if (level === 'L7') world.l7Encounters!.prepare();
+    pkg.campaign.onLoaded?.(world);
     world.loadMission(resolveCampaignMission(level, world.districts!));
     hooks?.beforeBegin?.(world);
     world.missions!.begin();
