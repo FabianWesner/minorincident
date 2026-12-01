@@ -1,5 +1,6 @@
 import type { EntitySnapshot } from './types';
 import { fnv1a } from '../../core/Rng';
+import { AgentKeys } from './AgentKeys';
 
 /** A small component map with stable numeric IDs, reset per scenario. */
 export class EntityStore {
@@ -9,6 +10,8 @@ export class EntityStore {
   /** Bumped whenever ids may be handed to different entities (checkpoint restore, reset). Views key their per-id
    * caches on it (render/EntityCache); it is not part of the simulated state. */
   restoreEpoch = 0;
+  /** Stable per-system agent keys, assigned by the owning system at spawn (not simulated state yet; see AgentKeys). */
+  readonly agentKeys = new AgentKeys();
   private nextId = 1;
   private nextAuxiliaryId = 1_000_000_000;
   create(entity: Omit<EntitySnapshot, 'id'>): EntitySnapshot {
@@ -91,6 +94,7 @@ export class EntityStore {
     this.entities.clear();
     this.nextId = 1;
     this.nextAuxiliaryId = 1_000_000_000;
+    this.agentKeys.reset();
   }
   dispose(): void {
     this.reset();

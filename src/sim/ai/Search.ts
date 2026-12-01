@@ -1,4 +1,4 @@
-import type { Rng } from '../../core/Rng';
+import type { RandomSource } from '../../core/Rng';
 import type { InfectedSpeedTier } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { dAtan2, dCos, dSin, dHypot } from '../../core/deterministicMath';
@@ -119,7 +119,7 @@ function coverEdge(nav: ProbeTerrain, x: number, z: number): boolean {
  */
 export function planSearch(
   plan: SearchPlan,
-  rng: Rng,
+  rng: RandomSource,
   nav: ProbeTerrain,
   tick: number,
   origin: { x: number; z: number },
@@ -195,7 +195,7 @@ export function planSearch(
  */
 export function wanderGoal(
   brain: HumanBrain,
-  rng: Rng,
+  rng: RandomSource,
   nav: ProbeTerrain & { visible(from: { x: number; z: number }, to: { x: number; z: number }, radius: number): boolean },
   from: { x: number; z: number },
   crowd: (x: number, z: number) => number = () => 0,
