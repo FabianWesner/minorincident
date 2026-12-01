@@ -1,5 +1,5 @@
 {
   "level/no-cross-package-import": 5,
-  "level/no-level-identity": 91,
+  "level/no-level-identity": 25,
   "max-lines-per-function": 333
 }
