@@ -11,7 +11,7 @@ import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes } from '../../../data/alphaTypes';
 import { updateFlock } from '../Flock';
 import type { InfectedState } from '../types';
-import { alert, alerted, seesPlayer } from './perception';
+import { alert, alerted, seesPlayer } from './awareness';
 import {
   victimOf,
   windup,

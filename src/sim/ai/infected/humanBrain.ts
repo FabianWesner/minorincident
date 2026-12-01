@@ -14,7 +14,7 @@ import { Status } from '../../combat/Status';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { alerted } from './perception';
+import { alerted } from './awareness';
 import { windup, lungeStartRange, lungeRangeM, resolve } from './melee';
 import { place } from './bodies';
 import { startSearch, attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';

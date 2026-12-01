@@ -25,7 +25,7 @@ import { SpawnDirector } from '../SpawnDirector';
 import { NavGrid } from '../NavGrid';
 import type { InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
-import { provoke, hearNoise, alert, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './perception';
+import { provoke, hearNoise, alert, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './awareness';
 import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, obstacleOf } from './gates';
 import { updateArchetype, attackObstacle } from './archetypeBrain';
 import { depenetrate, down, loseLeg, hitFlock } from './bodies';

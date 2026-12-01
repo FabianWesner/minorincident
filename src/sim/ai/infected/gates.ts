@@ -7,7 +7,7 @@ import { resetResponse } from '../../locomotion/MotionResponse';
 import { Status } from '../../combat/Status';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { provokerOf, alerted } from './perception';
+import { provokerOf, alerted } from './awareness';
 import { turnToward, roarTelegraph } from './archetypeBrain';
 import { attackVictim } from './melee';
 import { place, dead } from './bodies';
