@@ -48,36 +48,82 @@ declare global {
   }
 }
 
+type ViewQuality = 'high' | 'lod1' | 'lod2';
+
 /** The game WebGPU renderer (WebGL2 fallback), palette swap and golden-hour lights. */
 export async function assetViewer(): Promise<void> {
   const params = new URLSearchParams(location.search);
-  let id = params.get('asset') ?? 'veh.fire-engine';
+  const id = params.get('asset') ?? 'veh.fire-engine';
   const renderer = new WebGPURenderer({ antialias: true, forceWebGL: params.get('renderer') === 'webgl' });
   renderer.info.autoReset = false;
   renderer.setPixelRatio(1);
   renderer.setSize(innerWidth, innerHeight);
   await renderer.init();
   document.querySelector('#stage')!.appendChild(renderer.domElement);
-  const scene = new Scene();
-  renderer.setClearColor('#2a2730');
-  scene.add(new HemisphereLight('#ffe2b6', '#635078', 2), new AmbientLight('#ffe8c8', 0.3));
-  const sun = new DirectionalLight('#ffd5a2', 3);
-  sun.position.set(5, 8, 5);
-  scene.add(sun);
-  const camera = new PerspectiveCamera(25, innerWidth / innerHeight, 0.01, 500);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  const events: PlaceholderLog[] = [];
-  const inspectionLighting = new Lighting(new Scene(), undefined, renderer);
-  const inspectionMaterials = new Materials(inspectionLighting);
-  const createRegistry = () =>
-    new AssetRegistry(
+  const viewer = new AssetViewer(params, id, renderer);
+  viewer.bindControls();
+  const ready = viewer.load();
+  if (import.meta.env.DEV || params.has('test')) window.__ASSET__ = viewer.api(ready);
+  await ready;
+  window.addEventListener('resize', () => {
+    renderer.setSize(innerWidth, innerHeight);
+    viewer.camera.aspect = innerWidth / innerHeight;
+    viewer.camera.updateProjectionMatrix();
+    viewer.render();
+  });
+  window.addEventListener('pagehide', () => viewer.dispose(), { once: true });
+}
+
+/** One inspected asset in an orbit view: loading, camera poses, power, and the QA probes behind `window.__ASSET__`. */
+class AssetViewer {
+  readonly scene = new Scene();
+  readonly camera = new PerspectiveCamera(25, innerWidth / innerHeight, 0.01, 500);
+  readonly controls: OrbitControls;
+  readonly events: PlaceholderLog[] = [];
+  readonly inspectionLighting: Lighting;
+  readonly inspectionMaterials: Materials;
+  registry: AssetRegistry;
+  readonly decay: HTMLSelectElement;
+  object!: Object3D;
+  extent = 1;
+  powered = true;
+  exploded = false;
+  readonly center = new Vector3();
+  readonly size = new Vector3();
+
+  constructor(
+    private readonly params: URLSearchParams,
+    private id: string,
+    private readonly renderer: WebGPURenderer,
+  ) {
+    const scene = this.scene;
+    renderer.setClearColor('#2a2730');
+    scene.add(new HemisphereLight('#ffe2b6', '#635078', 2), new AmbientLight('#ffe8c8', 0.3));
+    const sun = new DirectionalLight('#ffd5a2', 3);
+    sun.position.set(5, 8, 5);
+    scene.add(sun);
+    this.controls = new OrbitControls(this.camera, renderer.domElement);
+    this.inspectionLighting = new Lighting(new Scene(), undefined, renderer);
+    this.inspectionMaterials = new Materials(this.inspectionLighting);
+    this.registry = this.createRegistry();
+    this.decay = document.querySelector<HTMLSelectElement>('#decay')!;
+    for (const name of this.registry.definition(id).decayVariants) {
+      const option = new Option(name, name);
+      this.decay.add(option);
+    }
+    this.decay.disabled = !this.registry.definition(id).decayVariants.length;
+  }
+
+  private createRegistry(): AssetRegistry {
+    const { params, id } = this;
+    return new AssetRegistry(
       event => {
-        events.push(event);
+        this.events.push(event);
         console.info(event.type, event.id, event.reason);
       },
       {
-        renderer,
-        materials: inspectionMaterials,
+        renderer: this.renderer,
+        materials: this.inspectionMaterials,
         // Explicit inspection shows pending source files without stale registration metadata.
         manifest:
           (import.meta.env.DEV || params.has('test')) && params.has('production')
@@ -100,36 +146,24 @@ export async function assetViewer(): Promise<void> {
             : undefined,
       },
     );
-  let registry = createRegistry();
-  const decay = document.querySelector<HTMLSelectElement>('#decay')!;
-  for (const name of registry.definition(id).decayVariants) {
-    const option = new Option(name, name);
-    decay.add(option);
   }
-  decay.disabled = !registry.definition(id).decayVariants.length;
-  let object: Object3D,
-    extent = 1;
-  let powered = true;
-  const center = new Vector3(),
-    size = new Vector3();
-  function render(): void {
+
+  render(): void {
+    const { camera, controls, inspectionLighting, renderer } = this;
     // Isolated inspection follows the game's zoom-relative fog convention.
     // Large interiors need a distant camera to fit, without fog hiding their surfaces.
     const fogOffset = Math.max(0, camera.position.distanceTo(controls.target) - 19);
     inspectionLighting.fogNear.value = 55 + fogOffset;
     inspectionLighting.fogFar.value = 140 + fogOffset;
-    inspectionLighting.field.update(center.x, center.z, 0);
+    inspectionLighting.field.update(this.center.x, this.center.z, 0);
     inspectionLighting.field.render(renderer);
     renderer.info.reset();
-    renderer.render(scene, camera);
+    renderer.render(this.scene, camera);
   }
-  async function view(index: number, roll?: number): Promise<void> {
-    const angle = index === 4 ? Math.PI / 4 : (index * Math.PI) / 2;
-    const elevation = index === 4 ? Math.PI * 0.2 : 0.32;
-    const width = Math.abs(Math.sin(angle)) * size.x + Math.abs(Math.cos(angle)) * size.z;
-    const depth = Math.abs(Math.cos(angle)) * size.x + Math.abs(Math.sin(angle)) * size.z;
-    const height = Math.cos(elevation) * size.y + Math.sin(elevation) * depth;
-    const distance = (Math.max(width / camera.aspect, height) / Math.tan((camera.fov * Math.PI) / 360)) * 0.6;
+
+  /** Places the camera on the orbit around the asset centre, compiles and renders twice. */
+  private async orbit(angle: number, elevation: number, distance: number, roll?: number): Promise<void> {
+    const { camera, controls, center } = this;
     camera.position.set(
       center.x + Math.cos(angle) * Math.cos(elevation) * distance,
       center.y + Math.sin(elevation) * distance,
@@ -139,46 +173,66 @@ export async function assetViewer(): Promise<void> {
     controls.update();
     camera.lookAt(center);
     if (roll !== undefined) camera.rotateZ(roll);
-    await renderer.compileAsync(scene, camera);
-    render();
-    render();
+    await this.renderer.compileAsync(this.scene, camera);
+    this.render();
+    this.render();
   }
-  function applyAssetPower(): void {
-    inspectionLighting.field.setStatic(
-      anchorsFor(id)
+
+  /** Camera distance that fits the asset bounds at this azimuth/elevation, scaled by `margin`. */
+  private fitDistance(angle: number, elevation: number, margin: number): number {
+    const { camera, size } = this;
+    const width = Math.abs(Math.sin(angle)) * size.x + Math.abs(Math.cos(angle)) * size.z;
+    const depth = Math.abs(Math.cos(angle)) * size.x + Math.abs(Math.sin(angle)) * size.z;
+    const height = Math.cos(elevation) * size.y + Math.sin(elevation) * depth;
+    return (Math.max(width / camera.aspect, height) / Math.tan((camera.fov * Math.PI) / 360)) * margin;
+  }
+
+  async view(index: number, roll?: number): Promise<void> {
+    const angle = index === 4 ? Math.PI / 4 : (index * Math.PI) / 2;
+    const elevation = index === 4 ? Math.PI * 0.2 : 0.32;
+    await this.orbit(angle, elevation, this.fitDistance(angle, elevation, 0.6), roll);
+  }
+
+  applyAssetPower(): void {
+    const powered = this.powered;
+    this.inspectionLighting.field.setStatic(
+      anchorsFor(this.id)
         .filter(a => a.pool)
         .map(anchor => ({ ...footprint(anchor), on: powered })),
     );
-    object.traverse(node => {
+    this.object.traverse(node => {
       if (!(node instanceof Mesh)) return;
       for (const material of Array.isArray(node.material) ? node.material : [node.material])
         if (material instanceof PaletteMaterial) material.emissivePower.value = powered ? 1 : 0;
     });
   }
-  async function load(): Promise<void> {
-    if (object) {
-      scene.remove(object);
-      if (object instanceof Crowd) object.dispose();
-      object.traverse(node => {
+
+  async load(): Promise<void> {
+    const { scene, registry, id } = this;
+    if (this.object) {
+      scene.remove(this.object);
+      if (this.object instanceof Crowd) this.object.dispose();
+      this.object.traverse(node => {
         if (node instanceof Mesh && node.geometry.userData.viewerGore) node.geometry.dispose();
       });
     }
-    object =
-      params.has('crowd') && params.has('test')
+    this.object =
+      this.params.has('crowd') && this.params.has('test')
         ? new Crowd((await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/models/${id}.crowd.glb`)).scene, 100)
         : await registry.loadAsset(
             id,
-            (document.querySelector<HTMLSelectElement>('#quality')?.value ?? 'high') as 'high' | 'lod1' | 'lod2',
-            decay.value || undefined,
+            (document.querySelector<HTMLSelectElement>('#quality')?.value ?? 'high') as ViewQuality,
+            this.decay.value || undefined,
           );
-    exploded = false;
+    const object = this.object;
+    this.exploded = false;
     scene.add(object);
-    applyAssetPower();
+    this.applyAssetPower();
     const silhouette = registry.definition(id).crowdSkin ? (object.getObjectByName('skin_body') ?? object) : object;
-    new Box3().setFromObject(silhouette).getCenter(center);
-    new Box3().setFromObject(silhouette).getSize(size);
-    extent = Math.max(size.x, size.y, size.z);
-    await view(4);
+    new Box3().setFromObject(silhouette).getCenter(this.center);
+    new Box3().setFromObject(silhouette).getSize(this.size);
+    this.extent = Math.max(this.size.x, this.size.y, this.size.z);
+    await this.view(4);
     const picker = document.querySelector<HTMLSelectElement>('#nodes')!;
     picker.replaceChildren();
     object.traverse(node => {
@@ -189,221 +243,215 @@ export async function assetViewer(): Promise<void> {
       }
     });
   }
-  controls.addEventListener('change', render);
-  document.querySelector('#quality')!.addEventListener('change', () => {
-    void load();
-  });
-  decay.addEventListener('change', () => {
-    void load();
-  });
-  document.querySelector('#wireframe')!.addEventListener('click', () => {
-    object.traverse(node => {
-      if (node instanceof Mesh)
-        for (const material of Array.isArray(node.material) ? node.material : [node.material])
-          if ('wireframe' in material) material.wireframe = !material.wireframe;
+
+  bindControls(): void {
+    const { controls } = this;
+    controls.addEventListener('change', () => this.render());
+    document.querySelector('#quality')!.addEventListener('change', () => {
+      void this.load();
     });
-    render();
-  });
-  let exploded = false;
-  document.querySelector('#explode')!.addEventListener('click', () => {
-    exploded = !exploded;
-    for (const name of registry.definition(id).animatedNodes) {
-      const node = object.getObjectByName(name);
-      if (node) node.position.y += (exploded ? 1 : -1) * extent * 0.15;
-    }
-    render();
-  });
-  document.querySelector('#nodes')!.addEventListener('change', event => {
-    const node = object.getObjectByName((event.target as HTMLSelectElement).value);
-    if (node) {
-      node.getWorldPosition(controls.target);
-      controls.update();
-      render();
-    }
-  });
-  async function deliveryView(quality: 'high' | 'lod1' | 'lod2', distance: number): Promise<void> {
+    this.decay.addEventListener('change', () => {
+      void this.load();
+    });
+    document.querySelector('#wireframe')!.addEventListener('click', () => {
+      this.object.traverse(node => {
+        if (node instanceof Mesh)
+          for (const material of Array.isArray(node.material) ? node.material : [node.material])
+            if ('wireframe' in material) material.wireframe = !material.wireframe;
+      });
+      this.render();
+    });
+    document.querySelector('#explode')!.addEventListener('click', () => {
+      this.exploded = !this.exploded;
+      for (const name of this.registry.definition(this.id).animatedNodes) {
+        const node = this.object.getObjectByName(name);
+        if (node) node.position.y += (this.exploded ? 1 : -1) * this.extent * 0.15;
+      }
+      this.render();
+    });
+    document.querySelector('#nodes')!.addEventListener('change', event => {
+      const node = this.object.getObjectByName((event.target as HTMLSelectElement).value);
+      if (node) {
+        node.getWorldPosition(controls.target);
+        controls.update();
+        this.render();
+      }
+    });
+  }
+
+  async deliveryView(quality: ViewQuality, distance: number): Promise<void> {
     document.querySelector<HTMLSelectElement>('#quality')!.value = quality;
-    await load();
+    await this.load();
     const elevation = Math.PI * 0.2,
       angle = Math.PI / 4;
-    camera.position.set(
-      center.x + Math.cos(angle) * Math.cos(elevation) * distance,
-      center.y + Math.sin(elevation) * distance,
-      center.z + Math.sin(angle) * Math.cos(elevation) * distance,
-    );
-    controls.target.copy(center);
-    controls.update();
-    camera.lookAt(center);
-    await renderer.compileAsync(scene, camera);
-    render();
-    render();
+    await this.orbit(angle, elevation, distance);
   }
-  async function inspectionView(quality: 'high' | 'lod1' | 'lod2', azimuth: number, roofVisible = true): Promise<void> {
+
+  async inspectionView(quality: ViewQuality, azimuth: number, roofVisible = true): Promise<void> {
     document.querySelector<HTMLSelectElement>('#quality')!.value = quality;
-    await load();
-    const roof = object.getObjectByName('roof');
+    await this.load();
+    const roof = this.object.getObjectByName('roof');
     if (roof) roof.visible = roofVisible;
     const angle = (azimuth * Math.PI) / 180,
       elevation = Math.PI * 0.2;
-    const width = Math.abs(Math.sin(angle)) * size.x + Math.abs(Math.cos(angle)) * size.z;
-    const depth = Math.abs(Math.cos(angle)) * size.x + Math.abs(Math.sin(angle)) * size.z;
-    const height = Math.cos(elevation) * size.y + Math.sin(elevation) * depth;
-    const distance = (Math.max(width / camera.aspect, height) / Math.tan((camera.fov * Math.PI) / 360)) * 0.65;
-    camera.position.set(
-      center.x + Math.cos(angle) * Math.cos(elevation) * distance,
-      center.y + Math.sin(elevation) * distance,
-      center.z + Math.sin(angle) * Math.cos(elevation) * distance,
-    );
-    controls.target.copy(center);
-    controls.update();
-    camera.lookAt(center);
-    await renderer.compileAsync(scene, camera);
-    render();
-    render();
+    await this.orbit(angle, elevation, this.fitDistance(angle, elevation, 0.65));
   }
-  const ready = load();
-  if (import.meta.env.DEV || params.has('test'))
-    window.__ASSET__ = {
-      ready,
-      view,
-      lighting: async (night, on) => {
-        powered = on;
-        inspectionLighting.set(night ? 'night' : 'golden');
-        applyAssetPower();
-        inspectionLighting.applyLook();
-        await view(4);
-      },
-      frame: ([left, top, right, bottom]) => {
-        const height = camera.position.distanceTo(controls.target) * 2 * Math.tan((camera.fov * Math.PI) / 360),
-          before = camera.position.clone();
-        camera.translateX(((left + right) / 2 - 0.5) * height * camera.aspect);
-        camera.translateY((0.5 - (top + bottom) / 2) * height);
-        controls.target.add(camera.position.clone().sub(before));
-        camera.position
-          .sub(controls.target)
-          .multiplyScalar(Math.max(right - left, bottom - top) / 0.85)
-          .add(controls.target);
-        camera.updateMatrixWorld(true);
-        render();
-        render();
-      },
-      deliveryView,
-      inspectionView,
-      selectAsset: async next => {
-        if (object) {
-          scene.remove(object);
-          if (object instanceof Crowd) object.dispose();
-        }
-        await registry.dispose();
-        events.length = 0;
-        id = next;
-        registry = createRegistry();
-        document.querySelector<HTMLSelectElement>('#quality')!.value = 'high';
-        decay.replaceChildren(new Option('Base', ''));
-        for (const name of registry.definition(id).decayVariants) decay.add(new Option(name, name));
-        decay.disabled = !registry.definition(id).decayVariants.length;
-        await load();
-      },
-      visibility: async (name, visible) => {
-        const node = object.getObjectByName(name);
-        if (!node) throw new Error(`Missing asset node ${name}`);
-        node.visible = visible;
-        await view(4);
-      },
-      info: () => {
-        const nodes: string[] = [];
-        object.traverse(node => {
-          if (node.name) nodes.push(node.name);
-        });
-        return {
-          placeholder: !!object.userData.placeholder,
-          drawCalls: renderer.info.render.drawCalls,
-          triangles: renderer.info.render.triangles,
-          nodes,
-          events,
-        };
-      },
-      goreProbe: async name => {
-        const limb = object.getObjectByName(name),
-          cap = object.getObjectByName(`stump_${name}`);
-        if (!limb || !cap || cap.parent !== limb.parent) throw new Error(`Missing surviving-side cap for ${name}`);
-        const hiddenBefore = !cap.visible,
-          jointError = limb.getWorldPosition(new Vector3()).distanceTo(cap.getWorldPosition(new Vector3()));
-        let capTriangles = 0;
-        cap.traverse(node => {
-          if (node instanceof Mesh) capTriangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count) / 3;
-        });
-        let removedTriangles = 0;
-        if (registry.definition(id).crowdSkin) {
-          // The body is one skin: keep its bones and remove the same owned triangles as the crowd shader.
-          const removed = new Set<string>();
-          limb.traverse(node => removed.add(node.name));
-          object.traverse(node => {
-            if (!(node instanceof SkinnedMesh) || !['skin_body', 'skin_eyes'].includes(node.name)) return;
-            const original = node.geometry,
-              geometry = original.clone(),
-              semantic = geometry.getAttribute('_crowd_part'),
-              joints = geometry.getAttribute('skinIndex'),
-              weights = geometry.getAttribute('skinWeight'),
-              index = geometry.index;
-            const owner = (i: number) => {
-              if (semantic) return semantic.getX(i);
-              let major = 0;
-              for (let k = 1; k < 4; k++) if (weights.getComponent(i, k) > weights.getComponent(i, major)) major = k;
-              return joints.getComponent(i, major);
-            };
-            const kept: number[] = [];
-            for (let t = 0; t < (index?.count ?? geometry.getAttribute('position').count); t += 3) {
-              const triangle = [0, 1, 2].map(k => (index ? index.getX(t + k) : t + k));
-              if (triangle.some(i => removed.has(node.skeleton.bones[owner(i)].name))) removedTriangles++;
-              else kept.push(...triangle);
-            }
-            geometry.setIndex(kept);
-            geometry.userData.viewerGore = true;
-            node.geometry = geometry;
-            if (!kept.length) node.visible = false;
-            if (original.userData.viewerGore) original.dispose();
-          });
-        } else limb.removeFromParent();
-        cap.visible = true;
-        await renderer.compileAsync(scene, camera);
-        render();
-        render();
-        return { hiddenBefore, visibleAfter: cap.visible, capTriangles, jointError, removedTriangles };
-      },
-      crowdProbe: async () => {
-        if (!(object instanceof Crowd)) throw new Error('Not the crowd-bake probe');
-        const { crowdPoseError } = await import('./crowdProbe');
-        const poseError = await crowdPoseError(renderer, object.clip);
-        // Count the asset pass directly; screen presentation can add a renderer pass.
-        const target = new RenderTarget(innerWidth, innerHeight);
-        object.setTime(0.25);
-        renderer.setRenderTarget(target);
-        render();
-        const drawCalls = renderer.info.render.drawCalls;
-        renderer.setRenderTarget(null);
-        target.dispose();
-        render();
-        return { instances: object.instanceCount, materials: object.children.length, drawCalls, poseError };
-      },
+
+  async lighting(night: boolean, on: boolean): Promise<void> {
+    this.powered = on;
+    this.inspectionLighting.set(night ? 'night' : 'golden');
+    this.applyAssetPower();
+    this.inspectionLighting.applyLook();
+    await this.view(4);
+  }
+
+  frame([left, top, right, bottom]: [number, number, number, number]): void {
+    const { camera, controls } = this;
+    const height = camera.position.distanceTo(controls.target) * 2 * Math.tan((camera.fov * Math.PI) / 360),
+      before = camera.position.clone();
+    camera.translateX(((left + right) / 2 - 0.5) * height * camera.aspect);
+    camera.translateY((0.5 - (top + bottom) / 2) * height);
+    controls.target.add(camera.position.clone().sub(before));
+    camera.position
+      .sub(controls.target)
+      .multiplyScalar(Math.max(right - left, bottom - top) / 0.85)
+      .add(controls.target);
+    camera.updateMatrixWorld(true);
+    this.render();
+    this.render();
+  }
+
+  async selectAsset(next: string): Promise<void> {
+    if (this.object) {
+      this.scene.remove(this.object);
+      if (this.object instanceof Crowd) this.object.dispose();
+    }
+    await this.registry.dispose();
+    this.events.length = 0;
+    this.id = next;
+    this.registry = this.createRegistry();
+    document.querySelector<HTMLSelectElement>('#quality')!.value = 'high';
+    this.decay.replaceChildren(new Option('Base', ''));
+    for (const name of this.registry.definition(this.id).decayVariants) this.decay.add(new Option(name, name));
+    this.decay.disabled = !this.registry.definition(this.id).decayVariants.length;
+    await this.load();
+  }
+
+  async visibility(name: string, visible: boolean): Promise<void> {
+    const node = this.object.getObjectByName(name);
+    if (!node) throw new Error(`Missing asset node ${name}`);
+    node.visible = visible;
+    await this.view(4);
+  }
+
+  info(): ReturnType<AssetViewerApi['info']> {
+    const nodes: string[] = [];
+    this.object.traverse(node => {
+      if (node.name) nodes.push(node.name);
+    });
+    return {
+      placeholder: !!this.object.userData.placeholder,
+      drawCalls: this.renderer.info.render.drawCalls,
+      triangles: this.renderer.info.render.triangles,
+      nodes,
+      events: this.events,
     };
-  await ready;
-  window.addEventListener('resize', () => {
-    renderer.setSize(innerWidth, innerHeight);
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    render();
+  }
+
+  async goreProbe(name: string): ReturnType<NonNullable<AssetViewerApi['goreProbe']>> {
+    const object = this.object;
+    const limb = object.getObjectByName(name),
+      cap = object.getObjectByName(`stump_${name}`);
+    if (!limb || !cap || cap.parent !== limb.parent) throw new Error(`Missing surviving-side cap for ${name}`);
+    const hiddenBefore = !cap.visible,
+      jointError = limb.getWorldPosition(new Vector3()).distanceTo(cap.getWorldPosition(new Vector3()));
+    let capTriangles = 0;
+    cap.traverse(node => {
+      if (node instanceof Mesh) capTriangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count) / 3;
+    });
+    let removedTriangles = 0;
+    if (this.registry.definition(this.id).crowdSkin) removedTriangles = removeSkinnedLimb(object, limb);
+    else limb.removeFromParent();
+    cap.visible = true;
+    await this.renderer.compileAsync(this.scene, this.camera);
+    this.render();
+    this.render();
+    return { hiddenBefore, visibleAfter: cap.visible, capTriangles, jointError, removedTriangles };
+  }
+
+  async crowdProbe(): ReturnType<NonNullable<AssetViewerApi['crowdProbe']>> {
+    const { object, renderer } = this;
+    if (!(object instanceof Crowd)) throw new Error('Not the crowd-bake probe');
+    const { crowdPoseError } = await import('./crowdProbe');
+    const poseError = await crowdPoseError(renderer, object.clip);
+    // Count the asset pass directly; screen presentation can add a renderer pass.
+    const target = new RenderTarget(innerWidth, innerHeight);
+    object.setTime(0.25);
+    renderer.setRenderTarget(target);
+    this.render();
+    const drawCalls = renderer.info.render.drawCalls;
+    renderer.setRenderTarget(null);
+    target.dispose();
+    this.render();
+    return { instances: object.instanceCount, materials: object.children.length, drawCalls, poseError };
+  }
+
+  api(ready: Promise<void>): AssetViewerApi {
+    return {
+      ready,
+      view: (index, roll) => this.view(index, roll),
+      lighting: (night, on) => this.lighting(night, on),
+      frame: bounds => this.frame(bounds),
+      deliveryView: (quality, distance) => this.deliveryView(quality, distance),
+      inspectionView: (quality, azimuth, roofVisible) => this.inspectionView(quality, azimuth, roofVisible),
+      selectAsset: next => this.selectAsset(next),
+      visibility: (name, visible) => this.visibility(name, visible),
+      info: () => this.info(),
+      goreProbe: name => this.goreProbe(name),
+      crowdProbe: () => this.crowdProbe(),
+    };
+  }
+
+  dispose(): void {
+    this.controls.dispose();
+    if (this.object instanceof Crowd) this.object.dispose();
+    void this.registry.dispose();
+    this.inspectionMaterials.dispose();
+    this.inspectionLighting.dispose();
+    this.renderer.dispose();
+  }
+}
+
+/** The body is one skin: keep its bones and remove the same owned triangles as the crowd shader. Returns the removed count. */
+function removeSkinnedLimb(object: Object3D, limb: Object3D): number {
+  let removedTriangles = 0;
+  const removed = new Set<string>();
+  limb.traverse(node => removed.add(node.name));
+  object.traverse(node => {
+    if (!(node instanceof SkinnedMesh) || !['skin_body', 'skin_eyes'].includes(node.name)) return;
+    const original = node.geometry,
+      geometry = original.clone(),
+      semantic = geometry.getAttribute('_crowd_part'),
+      joints = geometry.getAttribute('skinIndex'),
+      weights = geometry.getAttribute('skinWeight'),
+      index = geometry.index;
+    const owner = (i: number) => {
+      if (semantic) return semantic.getX(i);
+      let major = 0;
+      for (let k = 1; k < 4; k++) if (weights.getComponent(i, k) > weights.getComponent(i, major)) major = k;
+      return joints.getComponent(i, major);
+    };
+    const kept: number[] = [];
+    for (let t = 0; t < (index?.count ?? geometry.getAttribute('position').count); t += 3) {
+      const triangle = [0, 1, 2].map(k => (index ? index.getX(t + k) : t + k));
+      if (triangle.some(i => removed.has(node.skeleton.bones[owner(i)].name))) removedTriangles++;
+      else kept.push(...triangle);
+    }
+    geometry.setIndex(kept);
+    geometry.userData.viewerGore = true;
+    node.geometry = geometry;
+    if (!kept.length) node.visible = false;
+    if (original.userData.viewerGore) original.dispose();
   });
-  window.addEventListener(
-    'pagehide',
-    () => {
-      controls.dispose();
-      if (object instanceof Crowd) object.dispose();
-      void registry.dispose();
-      inspectionMaterials.dispose();
-      inspectionLighting.dispose();
-      renderer.dispose();
-    },
-    { once: true },
-  );
+  return removedTriangles;
 }
