@@ -18,6 +18,27 @@ export const levelSevenPresentation: LevelPresentation = {
     streamingLod2Cap: true,
     departurePreRender: true,
     groundFocus: true,
+    crowd: {
+      castOnly: true,
+      regularInfectedCast: true,
+      infectedOnlyCast: true,
+      futureAlphas: true,
+      // The level opens in a fight with the launcher a few steps away: the nearby tiers join the loading draw, and the
+      // stream does not bake the city's future Alpha wardrobe during the opening combat.
+      fullLoadingTiers: true,
+      streamOnApproach: true,
+      warmCorpsePages: true,
+      // A strict infected pool plus at most 35 incoming survivors.
+      civilianCapacity: { low: 135, high: 235 },
+      civilianCorpseLod: { low: 'lod2', high: 'lod1' },
+      civilianModels: 'resident',
+      nearbyCastAtLoad: true,
+      // The large escort uses the visible hero slots; warming every follower's LOD0 kept rigs that never came close.
+      heroSurvivors: false,
+      waitingIdles: true,
+    },
+    // The first objective collects the rocket: its fanfare and launch banks load (and prefetch) with the level.
+    audio: { levelBanks: ['pickups', 'weapons'], prefetchBanks: true },
   },
   cameraPose: world => l7DepartureOf(world)?.cameraPose() ?? null,
   backdropHaze: world => (l7DepartureOf(world)?.cinematic ? 1 : 0),

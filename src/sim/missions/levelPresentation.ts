@@ -20,6 +20,154 @@ import type { LightAnchor } from '../../data/lights';
 
 type Point = { x: number; z: number };
 
+type CrowdTier = 'lod0' | 'lod1' | 'lod2';
+
+/**
+ * Crowd choices of a level (CrowdView draws the infected, CivilianCrowd the people): which cast registers and loads
+ * when, how many pose rows a model gets, and which detail/budget trade-offs the level makes. Keyed by scenario.
+ */
+export interface CrowdViewConfig {
+  /** Only the level's cast registers with the infected crowd (worlds without a level register every definition). */
+  readonly castOnly: boolean;
+  /** The infected crowd registers the runner, the mission actors and the cast below, never the civilian roles. */
+  readonly infectedOnlyCast: boolean;
+  /** The ordinary infected looks (regularInfectedModels) join the cast. */
+  readonly regularInfectedCast: boolean;
+  /** Infected roles that enter after loading (later waves, scripted packs, encounters), by tier. */
+  readonly castRoles?: (tier: 'low' | 'high') => readonly string[];
+  /** Looks the level dresses its infected in: each joins the cast, and `npc.*` looks load as crowd models. */
+  readonly castLooks: readonly string[];
+  /** Alphas arrive during play: their looks join the cast and their LOD0 bodies bake while loading. */
+  readonly futureAlphas: boolean;
+  /** The high tier prepares the close tier (LOD0) of every cast model while loading. */
+  readonly heroTiers: boolean;
+  /** Batches the loading card waits for although no actor of them exists yet (opening shot), as [model, LOD]. */
+  readonly loadingBatches: readonly (readonly [string, CrowdTier])[];
+  /** Models the loading draw prepares for an encounter that starts right after Begin. */
+  readonly openingModels: readonly string[];
+  /** The level opens in a fight: every planned tier of the nearby infected models joins the loading draw. */
+  readonly fullLoadingTiers: boolean;
+  /** The background stream does not bake the planned tiers; actors stream their tiers as they approach. */
+  readonly streamOnApproach: boolean;
+  /** Encounter models can be demanded before the background stream starts: warm each new batch at once. */
+  readonly warmBeforeStreaming: boolean;
+  /** Warm the static corpse pages of every new batch (no corpse graph link at the first kill). */
+  readonly warmCorpsePages: boolean;
+  /** Bakes yield to the frame between their steps (a large animal cast loads while the level plays). */
+  readonly yieldingBakes: boolean;
+  /** Pre-baked skinned crowd deliveries are used for the level's batches. */
+  readonly bakedDelivery: boolean;
+  /** Zoo animals: LOD0 for both forms while loading and one shared zoo surface graph. */
+  readonly zooAnimals: boolean;
+  /** Police dogs wear the K9 vest (and use the dog rig). */
+  readonly k9Vest: boolean;
+  /** Textured human infected share one surface graph per layout. */
+  readonly sharedHumanSurface: boolean;
+  /** Alpha looks share their surface graph: on the intermediate band only, or on every LOD (the LOD2 batch then
+   * waits for the LOD0 corpse surface). */
+  readonly sharedAlphaSurface?: 'intermediate' | 'every-lod';
+  /** Shared surface keys carry the heavy looks' night fill. */
+  readonly nightFillKey: boolean;
+  /** Human bodies keep their close detail: near corpse pages, LOD1 for recoverable downed bodies, full-pixel LOD
+   * bands for the dead and settled-body detail on LOW too. */
+  readonly humanCorpseDetail: boolean;
+  /** LOW holds distant poses, solves feet only for the closest bodies and skips off-screen shooters. */
+  readonly lowCrowdBudget: boolean;
+  /** Runner gait: lurch scale and the body lean limit while moving (degrees); undefined = the default gait. */
+  readonly runnerGait?: { readonly lurchScale: number; readonly maxLeanDeg: number };
+  /** The people's cast keeps its models through infection: membership changes only with the entity revision. */
+  readonly fixedCast: boolean;
+  /** Pose rows per civilian model by tier (the level's population bound). */
+  readonly civilianCapacity: { readonly low: number; readonly high: number };
+  /** The tier settled civilian bodies freeze in, by tier. */
+  readonly civilianCorpseLod: { readonly low: 'lod1' | 'lod2'; readonly high: 'lod1' | 'lod2' };
+  /** Civilian models of an unstaged load: the level's list, or 'resident' (the models of the loaded entities). */
+  readonly civilianModels?: readonly string[] | 'resident';
+  /** Civilian models the staged loading card prepares besides the nearby ones. */
+  readonly stagedModels: readonly string[];
+  /** Civilian models whose far corpse tier the loading card prepares (the whole cast freezes there). */
+  readonly corpseTierModels: readonly string[];
+  /** Civilian models loaded behind the loading card (a later story actor). */
+  readonly loadingModels: readonly string[];
+  /** Close-tier civilian models every unstaged load prepares. */
+  readonly heroModels: readonly string[];
+  /** The nearby civilian cast loads all tiers behind the loading card (the level opens in a fight). */
+  readonly nearbyCastAtLoad: boolean;
+  /** Survivors get their close tier at load (else only the visible hero slots do). */
+  readonly heroSurvivors: boolean;
+  /** Every living cast member gets its close tier at load (a small fixed cast). */
+  readonly heroWholeCast: boolean;
+  /** Idle people at rest play the waiting idles (keyed by the time-of-day preset, else the scenario). */
+  readonly waitingIdles: boolean;
+  /** Armed allies show their gun before any routine prop. */
+  readonly alliesShowGuns: boolean;
+  /** Off-duty soldiers carry the rifle muzzle down (keyed by mission). */
+  readonly relaxedSoldiers: boolean;
+}
+
+/** The base alarm a level sounds at its first turn (synthesised klaxon, positional loudspeakers plus a bed). */
+export interface BaseAlarmTuning {
+  readonly holdS: number;
+  readonly fadeS: number;
+  readonly periodS: number;
+  readonly lowHz: number;
+  readonly highHz: number;
+  readonly speakerGain: number;
+  readonly bedGain: number;
+  readonly speakers: readonly (readonly [number, number])[];
+}
+
+/** A diegetic vehicle radio (filtered recording) and how it trims the score. */
+export interface RadioTuning {
+  readonly gain: number;
+  readonly cabHz: number;
+  readonly openHz: number;
+  readonly rangeM: number;
+  readonly fadeS: number;
+  readonly scoreTrim: number;
+}
+
+/** Audio choices of a level (AudioService): banks, score behaviour, beds and alarms. Keyed by scenario. */
+export interface AudioViewConfig {
+  /** Banks that load with the level before play (first actions and tells must not decode on demand). */
+  readonly levelBanks: readonly string[];
+  /** The level's banks start decoding while the view loads (prefetchLevelBanks). */
+  readonly prefetchBanks: boolean;
+  /** The score waits for the story (`LevelPresentation.musicReady`): no stems, no intensity, quiet stingers. */
+  readonly storyGatedScore: boolean;
+  /** Ambient one-shots and radio dialogue play this many dB quieter; undefined = full level. */
+  readonly quietDb?: number;
+  /** Hearing range of the survivors' signs of life (metres; keyed by scenario or mission). */
+  readonly signOfLifeRangeM?: number;
+  /** Ambience beds instead of the tier's beds. */
+  readonly beds?: readonly string[];
+  /** The hunter score: the finale recording, the heartbeat under danger and the hunt's own floors and ramps. */
+  readonly pursuitScore: boolean;
+  /** The cure hymn plays over the spreading cure. */
+  readonly cureHymn: boolean;
+  /** A distant siren on a stretch of road (x range with a quiet gap), at most every `everyTicks`. */
+  readonly sirenRoad?: {
+    readonly fromX: number;
+    readonly toX: number;
+    readonly quiet: readonly [number, number];
+    readonly everyTicks: number;
+  };
+  /** Stinger of the level's extraction (keyed by the event's mission id). */
+  readonly extractionStinger?: string;
+  /** Diegetic loops that play warped (slower, detuned) in this level (keyed by the event's level). */
+  readonly warpedDiegetics: readonly string[];
+  /** The base alarm at the first turn. */
+  readonly baseAlarm?: BaseAlarmTuning;
+  /** The convoy bus radio. */
+  readonly busRadio?: RadioTuning;
+}
+
+/** View config members a level sets: plain switches plus partial crowd and audio blocks. */
+export type LevelViewSettings = Partial<Omit<LevelViewConfig, 'crowd' | 'audio'>> & {
+  readonly crowd?: Partial<CrowdViewConfig>;
+  readonly audio?: Partial<AudioViewConfig>;
+};
+
 /** Static render/UI/audio switches of a level. `defaultViewConfig` is the value of a world without a level. */
 export interface LevelViewConfig {
   /** Full shader warm-up of the level's surface graph at load (keyed by scenario). */
@@ -50,8 +198,6 @@ export interface LevelViewConfig {
   readonly courierVariantFromSurvivor: boolean;
   /** The courier wears a headlamp. */
   readonly headlamp: boolean;
-  /** Lab accident effects. */
-  readonly labAccident: boolean;
   /** The pre-render warms its own district only. */
   readonly soloPreRender: boolean;
   /** Prewarm medkit pickups. */
@@ -150,7 +296,74 @@ export interface LevelViewConfig {
   readonly mergedSlabShadows: boolean;
   /** Foreground compile lanes by backend; undefined = the default. */
   readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
+  /** The flock boss's landing pad of an arena slot (the flight descends toward it; keyed by scenario or mission). */
+  readonly flockLanding?: (slot: number) => Point;
+  /** Lab accident timing (flicker to blast and the blast shake, seconds); undefined = no lab accident effects. */
+  readonly labAccident?: { readonly flickerS: number; readonly blastShakeS: number };
+  /** Persistent smoke columns east of `fromX` (authored plumes chosen by their projected stems). */
+  readonly smokePlumes?: { readonly fromX: number; readonly plumes: readonly SmokePlume[] };
+  /** Hand-built stage dressing: the paved cellar service yard and the metro stairwell courses (keyed by time-of-day preset). */
+  readonly stageDressing: { readonly cellarYard: boolean; readonly metroStairwell: boolean };
+  /** Low ground-fog sources near the courier until the cure is released. */
+  readonly groundFog: readonly (readonly [number, number])[];
+  /** Crowd choices (CrowdView, CivilianCrowd). */
+  readonly crowd: CrowdViewConfig;
+  /** Audio choices (AudioService). */
+  readonly audio: AudioViewConfig;
 }
+
+/** An authored smoke column: base position and size. */
+export interface SmokePlume {
+  readonly x: number;
+  readonly z: number;
+  readonly baseY: number;
+  readonly size: number;
+}
+
+export const defaultCrowdConfig: CrowdViewConfig = {
+  castOnly: false,
+  infectedOnlyCast: false,
+  regularInfectedCast: false,
+  castLooks: [],
+  futureAlphas: false,
+  heroTiers: false,
+  loadingBatches: [],
+  openingModels: [],
+  fullLoadingTiers: false,
+  streamOnApproach: false,
+  warmBeforeStreaming: false,
+  warmCorpsePages: false,
+  yieldingBakes: false,
+  bakedDelivery: false,
+  zooAnimals: false,
+  k9Vest: false,
+  sharedHumanSurface: false,
+  nightFillKey: false,
+  humanCorpseDetail: false,
+  lowCrowdBudget: false,
+  fixedCast: false,
+  civilianCapacity: { low: 350, high: 350 },
+  civilianCorpseLod: { low: 'lod1', high: 'lod1' },
+  stagedModels: [],
+  corpseTierModels: [],
+  loadingModels: [],
+  heroModels: [],
+  nearbyCastAtLoad: false,
+  heroSurvivors: true,
+  heroWholeCast: false,
+  waitingIdles: false,
+  alliesShowGuns: false,
+  relaxedSoldiers: false,
+};
+
+export const defaultAudioConfig: AudioViewConfig = {
+  levelBanks: [],
+  prefetchBanks: false,
+  storyGatedScore: false,
+  pursuitScore: false,
+  cureHymn: false,
+  warpedDiegetics: [],
+};
 
 export const defaultViewConfig: LevelViewConfig = {
   fullShaderWarmUp: false,
@@ -167,7 +380,6 @@ export const defaultViewConfig: LevelViewConfig = {
   dof: false,
   courierVariantFromSurvivor: false,
   headlamp: false,
-  labAccident: false,
   soloPreRender: false,
   prewarmMedkits: false,
   prewarmServiceGates: false,
@@ -212,6 +424,10 @@ export const defaultViewConfig: LevelViewConfig = {
   hidesTrackerWithoutObjective: false,
   hidesProgressionPanel: false,
   fullFrameCinematics: false,
+  groundFog: [],
+  stageDressing: { cellarYard: false, metroStairwell: false },
+  crowd: defaultCrowdConfig,
+  audio: defaultAudioConfig,
 };
 
 /** A story bubble over its speaker (id 0: centred caption). */
@@ -294,7 +510,7 @@ export type LevelLight = Pick<LightAnchor, 'type' | 'color' | 'intensity' | 'ran
 
 /** Every member is optional and takes the world; a level supplies only what it presents. */
 export interface LevelPresentation {
-  readonly view?: Partial<LevelViewConfig>;
+  readonly view?: LevelViewSettings;
 
   // ---- Camera and story framing (GameView) ----
   /** The courier rides as a passenger in a scripted vehicle (the camera widens like driving). */
@@ -382,10 +598,6 @@ export interface LevelPresentation {
   threatPinsInArena?(world: SimWorld): boolean;
   /** Gate ids the minimap and prompts treat as roadblocks. */
   roadblockGates?(world: SimWorld): readonly number[];
-  /** Status line of an interactive gate the group currently targets (its prompt's purpose line). */
-  gateStatus?(world: SimWorld, id: number): string | null | undefined;
-  /** The model a level-owned pickup or prop is drawn with instead of its archetype's (convoy crates). */
-  propAsset?(world: SimWorld, id: number): string | undefined;
   /** A roadside checkpoint toast names the checkpoint. */
   checkpointToast?(world: SimWorld, id: string): string | undefined;
 
@@ -468,6 +680,38 @@ export interface LevelPresentation {
   resultCard?(mission: Mission): { title: string; detail: string; button: string; campaignEnd?: boolean } | undefined;
   /** A subtitle's caption text (the bus driver's live line). */
   caption?(world: SimWorld, id: string, text: string): string | undefined;
+
+  // ---- Interactions (InteractionView) ----
+  /** A service gate the courier closes: closed, where she stands to close it and its status line (asked while current). */
+  serviceGate?(world: SimWorld, id: number): { closed: boolean; stand: Point; progress: number; status(): string | undefined } | undefined;
+  /** The entity draws as a crate stack (convoy cargo). */
+  drawsAsCrates?(world: SimWorld, id: number): boolean;
+
+  // ---- Civilian staging (CivilianCrowd) ----
+  /** Props a speaker steps aside from (keeps 2.2 m clear of) while talking to the courier; undefined = none. */
+  speakerClearOf?(world: SimWorld, id: number): readonly Point[] | undefined;
+  /** A calm cast member who takes short steps to a nearby work spot and back. */
+  workSpotActor?(world: SimWorld, id: number): boolean;
+
+  // ---- Cure effects (Blasts) ----
+  /** The released cure has reached this point. */
+  cureReached?(world: SimWorld, at: Point): boolean;
+  /** The epilogue pull-out 0..1 (the cure mist widens with it). */
+  epiloguePull?(world: SimWorld): number | undefined;
+
+  // ---- Audio (AudioService) ----
+  /** The story lets the score play (with `audio.storyGatedScore`). */
+  musicReady?(world: SimWorld): boolean;
+  /** The courier stands in a sanctuary: the score calms and threats are ignored. */
+  musicSanctuary?(world: SimWorld): boolean;
+  /** The convoy bus radio: playing, the courier seated in the bus, and the bus entity. */
+  busRadio?(world: SimWorld): { on: boolean; seated: boolean; busId: number | undefined } | undefined;
+  /** The tick the cellar door was barred (the battle pulse counts from it). */
+  cellarBarredAt?(world: SimWorld): number | undefined;
+  /** Underground: no ambient one-shots; `shelterRadio`: the shelter's radio murmurs. */
+  undergroundAudio?(world: SimWorld): { shelterRadio: boolean } | undefined;
+  /** A calm ambience bed around the courier. */
+  calmBed?(world: SimWorld): { cue: string; gain: number } | undefined;
 }
 
 const none: readonly LevelPresentation[] = [];
@@ -516,7 +760,16 @@ export function levelViewConfig(id: string | null | undefined): LevelViewConfig 
   const pkg = levelPackage(id);
   if (!pkg) return defaultViewConfig;
   let config = configs.get(pkg);
-  if (!config) configs.set(pkg, (config = { ...defaultViewConfig, ...pkg.presentation?.view }));
+  if (!config) {
+    const view = pkg.presentation?.view;
+    config = {
+      ...defaultViewConfig,
+      ...view,
+      crowd: { ...defaultCrowdConfig, ...view?.crowd },
+      audio: { ...defaultAudioConfig, ...view?.audio },
+    };
+    configs.set(pkg, config);
+  }
   return config;
 }
 

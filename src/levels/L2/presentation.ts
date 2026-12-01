@@ -27,7 +27,14 @@ function stationCaptain(world: SimWorld, until: number): number {
 }
 
 export const levelTwoPresentation: LevelPresentation = {
-  view: { decayReferences: true, walkToStoryVehicle: true, onboardingLessons: [5, 7], fullShaderWarmUp: true, groveInstancing: true },
+  view: {
+    decayReferences: true,
+    walkToStoryVehicle: true,
+    onboardingLessons: [5, 7],
+    fullShaderWarmUp: true,
+    groveInstancing: true,
+    crowd: { castOnly: true, heroTiers: true },
+  },
   ridesAsPassenger: world => !!world.missions?.state.l2?.seated,
   seatedInStoryVehicle: world => !!world.missions?.state.l2?.seated,
   scriptedDismount: (world, courier) => world.missions?.state.l2?.phase === 'arrived' && courier?.survivor?.scriptedClip === 'dismount',

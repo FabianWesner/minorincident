@@ -4,6 +4,8 @@
  * Data only: no imports, no logic. Units: metres, seconds, m/s, degrees.
  */
 export const campaignTuning = {
+  /** The ending credits roll (the epilogue holds its credits phase as long as the UI scrolls them). */
+  endingCredits: { rollS: 90 },
   /** Section 5.1 / AC05. */
   civilians: {
     countMin: 50,

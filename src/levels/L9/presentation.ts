@@ -10,6 +10,13 @@ export const levelNinePresentation: LevelPresentation = {
     wideRailCrossings: true,
     hidesProgressionPanel: true,
     missionShaderWarmUp: true,
+    // Crossing set pieces spawn dog packs after the render cast is assembled: register their rig and coats now.
+    crowd: {
+      castOnly: true,
+      infectedOnlyCast: true,
+      futureAlphas: true,
+      castRoles: () => ['infected.dog', 'inf.dog', 'infected.zebra'],
+    },
   },
   cameraPose: world => l9Of(world.missions)?.cameraPose() ?? null,
   // One fixed destination for each driving sub-objective; it changes only when the evacuation stage completes.

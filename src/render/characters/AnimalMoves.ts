@@ -1,5 +1,4 @@
 import type { EntitySnapshot } from '../../sim/world/types';
-import { l8FlamingoLanding } from '../../levels/L8/data/bosses';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /**
@@ -56,7 +55,11 @@ export function animalSpecies(e: EntitySnapshot): AnimalSpecies | undefined {
 export const flamingoCruise = 2.4;
 
 export class AnimalMoves {
-  constructor(private readonly epochs: EpochClock = fixedEpoch) {}
+  constructor(
+    private readonly epochs: EpochClock = fixedEpoch,
+    /** The flock boss's landing pad of an arena slot (LevelViewConfig.flockLanding); undefined = no landing descent. */
+    private readonly flockLanding: (slot: number) => { x: number; z: number } | undefined = () => undefined,
+  ) {}
   private readonly pose: AnimalPose = {
     crouch: 0,
     pitch: 0,
@@ -205,8 +208,8 @@ export class AnimalMoves {
         if (a.stage === 'telegraph') target = flamingoCruise + 0.9 * windup;
         else if (a.stage === 'active')
           target = flamingoCruise + 0.9 - (flamingoCruise + 0.5) * Math.sin(Math.PI * Math.min(1, travel * 1.05));
-        if (a.impactTick !== undefined && b.arenaBoss) {
-          const pad = l8FlamingoLanding(b.arenaBoss.slot);
+        const pad = a.impactTick !== undefined && b.arenaBoss ? this.flockLanding(b.arenaBoss.slot) : undefined;
+        if (a.impactTick !== undefined && pad) {
           target = flamingoCruise * Math.min(1, Math.hypot(e.transform.x - pad.x, e.transform.z - pad.z) / 3);
           // The lane impact happens before the return to the landing pad. Keep
           // the peck low during that beat, then climb for the return flight.

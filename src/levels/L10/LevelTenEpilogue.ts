@@ -1,4 +1,5 @@
 import { cureRadius } from '../../data/cureDust';
+import { campaignTuning } from '../../data/campaignTuning';
 import { cureReached } from './CureFront';
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount } from './alphaContracts';
 import type { Mission } from '../../sim/missions/Mission';
@@ -8,7 +9,7 @@ import { l10Of } from './access';
 export const epilogueTicks = 65 * 60;
 const pulloutTicks = 15 * 60;
 const titleTicks = 5 * 60;
-export const creditsTicks = 90 * 60;
+export const creditsTicks = campaignTuning.endingCredits.rollS * 60;
 // Give residents individual walking routes and room to pause at each end,
 // rather than keeping the small epilogue cast in a tight formation.
 const survivorSpread = [

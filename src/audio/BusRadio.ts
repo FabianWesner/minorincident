@@ -1,8 +1,8 @@
 import { assetUrl } from '../assets/assetUrl';
-import { l4 } from '../levels/L4/data';
+import type { RadioTuning } from '../sim/missions/levelPresentation';
 
 /**
- * The L4 evacuation-bus radio (PO 2026-10-12: "maybe even music"). Diegetic: a licensed recording that is already part of the score set
+ * An evacuation-bus radio (PO 2026-10-12: "maybe even music"). Diegetic: a licensed recording that is already part of the score set
  * (`score-calm-L1`, Kevin MacLeod "Jazz Brunch", CC-BY 4.0, see public/assets/audio/LICENSES.md) streamed through a band-pass "radio
  * speaker" filter at a prominent mix level, slightly more muffled than the adaptive score. Inside the bus it sits close; after the stop it plays on
  * from the parked bus and fades with distance. It fades out when the outbreak alarm starts (`wanted` goes false) and the adaptive score
@@ -42,9 +42,8 @@ export class BusRadio {
     return (this.media = media);
   }
   /** `cab`: the player sits in the bus; otherwise `distance` is the metres to the parked bus. */
-  update(wanted: boolean, cab: boolean, distance: number): void {
-    const r = l4.radio,
-      now = this.context.currentTime;
+  update(wanted: boolean, cab: boolean, distance: number, r: RadioTuning): void {
+    const now = this.context.currentTime;
     const target = !wanted ? 0 : cab ? r.gain : r.gain * Math.max(0, 1 - distance / r.rangeM) ** 2;
     if (wanted && !this.suspended && (!this.media || this.media.paused))
       void this.ensure()

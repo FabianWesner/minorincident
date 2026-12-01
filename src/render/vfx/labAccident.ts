@@ -1,5 +1,5 @@
 import { Rng } from '../../core/Rng';
-import { l1v2 } from '../../levels/L1/data';
+import type { LevelViewConfig } from '../../sim/missions/levelPresentation';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { GameEvent } from '../../sim/world/types';
 import type { FxPool } from './FxPool';
@@ -34,7 +34,6 @@ export interface LabAccidentState {
   flash: number;
 }
 
-const { blastShakeS } = l1v2.accident;
 const GLASS = 0xcfe9f2,
   DUST = 0x9a9488,
   PUFF = 0x96b76a;
@@ -74,6 +73,8 @@ export class LabAccidentFx {
     private readonly host: LabAccidentHost,
     private readonly targets: LabAccidentTargets,
     private readonly anchor: (name: string) => Vec2 | undefined = () => undefined,
+    /** The level's accident timing (flicker to blast, blast shake). */
+    private readonly timing: NonNullable<LevelViewConfig['labAccident']>,
   ) {
     this.rng = new Rng(world.seed, 'lab-accident');
     this.column = new SmokeColumn();
@@ -93,7 +94,7 @@ export class LabAccidentFx {
   private startFlicker(): void {
     this.flickerFrom = this.time;
     this.flickerSteps = [];
-    const len = l1v2.accident.eventAtS.blast - l1v2.accident.eventAtS.flicker;
+    const len = this.timing.flickerS;
     for (let t = 0; t < len; t += this.flashReduction ? 0.5 : 0.04 + this.rng.next() * 0.1)
       this.flickerSteps.push({
         at: t,
@@ -255,7 +256,7 @@ export class LabAccidentFx {
       for (const step of this.flickerSteps)
         if (step.at <= t) level = step.level;
         else break;
-      const done = t >= l1v2.accident.eventAtS.blast - l1v2.accident.eventAtS.flicker;
+      const done = t >= this.timing.flickerS;
       s.light = done ? 1 : level;
       if (done) this.flickerFrom = -1;
       this.targets.windowLight?.(s.light);
@@ -274,7 +275,7 @@ export class LabAccidentFx {
       s.bow = Math.min(1, t / 0.12);
       if (!s.shattered) this.targets.windowGlass?.('bow', s.bow);
       if (t >= 0.15 && !s.shattered) s.shattered = true;
-      const k = Math.max(0, 1 - t / blastShakeS);
+      const k = Math.max(0, 1 - t / this.timing.blastShakeS);
       s.shake = k;
       s.flash = Math.max(0, 1 - t / 0.3) * (this.flashReduction ? 0.15 : 0.75);
       if (k > 0) this.targets.shake((this.flashReduction ? 0.05 : 0.3) * k * k);
