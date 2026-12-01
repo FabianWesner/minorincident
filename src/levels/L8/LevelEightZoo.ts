@@ -17,11 +17,13 @@ import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { zooStaffLook } from './data/zooStaff';
 import { readyCarriedAlly, allyState, updateAlly } from '../../sim/outbreak/Allies';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
-import { corpseDetour, formationBack, formationSlot, leaderHeading, requireClearPoint } from '../../sim/missions/missionHelpers';
+import { formationBack, formationSlot, leaderHeading, requireClearPoint } from '../../sim/missions/missionHelpers';
+import { corpseDetour } from '../../sim/steering/corpseDetour';
 import { looseSlotOffset } from '../../sim/outbreak/groupNature';
 import { L8BossArenas, type L8ArenaState } from './L8BossArenas';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
-import { dist as distance, ringSearch } from '../../core/maths';
+import { dist as distance } from '../../core/maths';
+import { findClear } from '../../sim/steering/findClear';
 import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 export interface L8ZooState {
@@ -1713,7 +1715,7 @@ export class LevelEightZoo {
         const front = { x: gate.x + (ox / ol) * 1.6, z: gate.z + (oz / ol) * 1.6 };
         const usable = (q: Point) => !inRect(q, stage.zone) && nav.clear(q.x, q.z, 0.35) && nav.visible(front, q, 0.35);
         if (!usable(goal)) {
-          const candidate = ringSearch({ ...goal }, { from: 1, to: 8, step: 1 }, usable);
+          const candidate = findClear({ ...goal }, { from: 1, to: 8, step: 1 }, usable);
           if (candidate) Object.assign(goal, candidate);
           if (!usable(goal)) Object.assign(goal, front);
         }

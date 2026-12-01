@@ -16,7 +16,7 @@ import { roarTelegraph, type ArchetypeBrainContext } from './archetypeBrain';
 import { place, type BodiesContext } from './bodies';
 import { rush, press, type HumanSearchContext } from './humanSearch';
 import { cancelSpecial, type SpecialLifecycleContext } from './specialLifecycle';
-import { seek, type RoutingContext } from './routing';
+import { seek, type RoutingContext } from '../../steering/route';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2 } from '../../../core/deterministicMath';

@@ -7,13 +7,15 @@ import { l7Encounters, l7Rocket } from './data';
 import { policeAllies } from '../../data/allyRoster';
 import { level7Rules } from './rules';
 import { infectedHumanBite } from '../../data/infected';
-import { corpseDetour, formationSlot, leaderHeading, requireClearPoint, snapToClear } from '../../sim/missions/missionHelpers';
+import { formationSlot, leaderHeading, requireClearPoint, snapToClear } from '../../sim/missions/missionHelpers';
+import { corpseDetour } from '../../sim/steering/corpseDetour';
 import { NavGrid } from '../../sim/ai/NavGrid';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
+import { steerRoute } from '../../sim/steering/steer';
 import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 export interface L7EncounterState {
@@ -640,7 +642,7 @@ export class LevelSevenEncounters {
               z: e.transform.z + ((target.z - e.transform.z) * 8) / length,
             };
             const budget = gameplayTier(w) === 'low' ? 200 : 400;
-            if (!nav.steer(e.transform, local, c, 0.35, this.waypoint, budget)) {
+            if (!steerRoute(nav, e.transform, local, c, 0.35, this.waypoint, budget)) {
               this.escapePocket(e);
               return true;
             }

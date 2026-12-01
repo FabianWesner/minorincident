@@ -11,7 +11,7 @@ import { planSearch, wanderGoal, type HumanBrain } from '../Search';
 import { Rng } from '../../../core/Rng';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { steerHuman, type RoutingContext } from './routing';
+import { steerHuman, type RoutingContext } from '../../steering/route';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';

@@ -8,8 +8,8 @@ import type { Point } from '../../sim/npc/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { L4State } from './state';
-import { ringSearch } from '../../core/maths';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
+import { findClear } from '../../sim/steering/findClear';
 
 /** Clearance includes knees, bent torso, bags and quadruped length, rather than just the combat capsule. */
 export function convoyFootprint(e: EntitySnapshot): number {
@@ -137,7 +137,7 @@ export class L4ConvoyClearance {
   /** Used for initial placement and bus doors; checks ALL vehicles and navigation before placing anyone. */
   safePoint(p: Point, radius: number, ahead = false): Point {
     const nav = this.world.infected!.nav;
-    const q = ringSearch(
+    const q = findClear(
       p,
       { from: 0, to: 16, step: 0.25, rays: 32 },
       q => !(ahead ? this.swept(q, radius + 0.5, 18) : this.overlaps(q, radius + 0.1)) && nav.clear(q.x, q.z, 0.35),
@@ -190,7 +190,7 @@ export class L4ConvoyClearance {
       }
       if (!this.swept(e.transform, r + 0.5, distance)) continue;
       // Nearest safe kerb reached along a clear line. It must clear the entire turning column, not just one bus.
-      const target = ringSearch(
+      const target = findClear(
         e.transform,
         { from: 1, to: 10, step: 0.5 },
         q =>

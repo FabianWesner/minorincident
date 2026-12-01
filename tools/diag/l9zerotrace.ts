@@ -4,6 +4,7 @@ import { loadLevel } from '../sim-runner/levels';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { preset } from '../../src/sim/progression/Campaign';
 import { l9Of } from '../../src/levels/L9/access';
+import { steerRoute } from '../../src/sim/steering/steer';
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(name);
@@ -106,7 +107,7 @@ try {
           'steer',
           JSON.stringify(target),
           budget,
-          nav.steer(ok.transform, target, route, 0.35, wp, budget),
+          steerRoute(nav, ok.transform, target, route, 0.35, wp, budget),
           route.path.length,
           JSON.stringify(wp),
           nav.clear(target.x, target.z, 0.5),

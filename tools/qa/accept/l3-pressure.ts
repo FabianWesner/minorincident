@@ -5,6 +5,7 @@ import type { Tier } from './probe';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import type { Mission } from '../../../src/sim/missions/Mission';
 import { l3 } from '../../../src/levels/L3/data';
+import { steerRoute } from '../../../src/sim/steering/steer';
 /** L3-10 band from the authored pressure count (PO 2026-11-29 halved 25–75 to 13–38). */
 const [minQ, maxQ] = l3.density.pressure.count;
 
@@ -129,7 +130,7 @@ export async function l3PressureProbe(tier: Tier) {
         };
         break;
       }
-      const clear = world.infected!.nav.forPlayer(0.35).steer(p, target, route, 0.35, next, Infinity, true);
+      const clear = steerRoute(world.infected!.nav.forPlayer(0.35), p, target, route, 0.35, next, Infinity, true);
       const dx = next.x - p.x,
         dz = next.z - p.z,
         d = Math.hypot(dx, dz) || 1;

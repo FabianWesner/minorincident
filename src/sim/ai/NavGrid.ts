@@ -1,5 +1,6 @@
 import type { ScenarioDefinition } from '../district/loader';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { steerRoute } from '../steering/steer';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 /** A parked budgeted A* frontier: the open heap plus parent/cost/state of every cell it touched, valid for one grid
  * revision. `path` keeps one per reused output array; `search` lets a caller own it (the PathQueue request). */
@@ -15,8 +16,6 @@ export class PathSearch {
   readonly states: number[] = [];
 }
 type ReachMemo = { from: number; x: number; z: number; path: number[] };
-/** Coarse look-ahead offsets (path nodes) for budgeted NPC steering. */
-const lookAhead = [40, 30, 22, 15, 10, 6, 3, 1, 0];
 /** Radius cuts (m) `move` tries, smallest first, for a body that already stands inside the baked wall margin. */
 const marginSteps = [0.002, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1];
 // Morning population has more than sixteen simultaneous route targets.
@@ -142,6 +141,14 @@ export class NavGrid {
   }
   private exactPlayerDestination = false;
   private playerBounds: { x0: number; x1: number; z0: number; z1: number } | null = null;
+  /** Whether a player floor mask is set (read by `steering/steer.ts`). */
+  get hasPlayerMask(): boolean {
+    return !!this.playerMask;
+  }
+  /** Story perimeter for player routes, or null (read by `steering/steer.ts`). */
+  get playerRouteBounds(): { x0: number; x1: number; z0: number; z1: number } | null {
+    return this.playerBounds;
+  }
   /** Story perimeters constrain player routes without closing the battle to infected or soldiers. */
   setPlayerBounds(bounds: NavGrid['playerBounds']): void {
     this.playerBounds = bounds;
@@ -837,122 +844,12 @@ export class NavGrid {
     }
     return cell;
   }
-  /** Shared string-pulled route: skip all visible waypoints, so actors do not zig-zag on the grid. */
-  /** `nearest`: when the target is unreachable (a click into a fenced yard), route to the reachable cell closest to it. */
-  steer(
-    position: { x: number; z: number },
-    target: { x: number; z: number },
-    route: { path: number[]; goal: number; pathIndex: number; hold?: number },
-    radius: number,
-    waypoint: { x: number; z: number },
-    budget = 1600,
-    nearest = false,
-    lookAheadCells = 40,
-  ): boolean {
-    if (nearest && this.playerMask)
-      return this.forPlayer(radius).steer(position, target, route, radius, waypoint, budget, nearest, lookAheadCells);
-    if (nearest && this.playerBounds) {
-      const b = this.playerBounds,
-        margin = Math.max(radius, this.clearance);
-      target = {
-        x: Math.max(b.x0 + margin, Math.min(b.x1 - margin, target.x)),
-        z: Math.max(b.z0 + margin, Math.min(b.z1 - margin, target.z)),
-      };
-    }
-    // Budgeted NPC steering skips the direct sweep to far targets (a 100 m refuge line test per agent per tick); the
-    // routed look-ahead below covers them.
-    const far = Number.isFinite(budget) && Math.abs(target.x - position.x) + Math.abs(target.z - position.z) > 30;
-    if (!far && this.visible(position, target, radius)) {
-      route.path.length = 0;
-      route.goal = -1;
-      Object.assign(waypoint, target);
-      return true;
-    }
-    const to = this.nearestCell(target.x, target.z, radius);
-    if (to !== route.goal || route.pathIndex >= route.path.length) {
-      let from = this.nearestCell(position.x, position.z, radius);
-      // A closest cell across a collider corner is not a reachable starting point.
-      if (from >= 0 && !this.visible(position, { x: this.x(from), z: this.z(from) }, radius)) {
-        let distance = Infinity;
-        from = -1;
-        for (let dz = -3; dz <= 3; dz++)
-          for (let dx = -3; dx <= 3; dx++) {
-            const cell = this.cell(position.x + dx * this.cellSize, position.z + dz * this.cellSize);
-            if (cell < 0 || this.blocked[cell]) continue;
-            const point = { x: this.x(cell), z: this.z(cell) },
-              d = (point.x - position.x) ** 2 + (point.z - position.z) ** 2;
-            if (d < distance && this.visible(position, point, radius)) {
-              from = cell;
-              distance = d;
-            }
-          }
-      }
-      if (!(nearest ? this.reachPath(from, target, route.path, budget) : this.path(from, to, route.path, budget))) return false;
-      // Align with that visible start before rounding the first corner.
-      if (from >= 0) route.path.unshift(from);
-      route.goal = to;
-      route.pathIndex = 0;
-      route.hold = 0;
-    }
-    while (
-      route.pathIndex < route.path.length &&
-      dHypot(position.x - this.x(route.path[route.pathIndex]), position.z - this.z(route.path[route.pathIndex])) < 0.12
-    ) {
-      const next = route.path[route.pathIndex + 1];
-      if (next !== undefined && !this.visible(position, { x: this.x(next), z: this.z(next) }, radius)) break;
-      route.pathIndex++;
-    }
-    // Look ahead a bounded window: line tests over a whole cross-district path cost ~30 ms per call.
-    // NPC steering (finite budget) samples the window coarsely: forty line tests per agent per tick dominated crowded
-    // scenes (E20 rescue: ~16 ms/tick); bots and vehicles (infinite budget) keep the exact farthest-visible node.
-    if (Number.isFinite(budget)) {
-      // Walking the straight segment toward the chosen node keeps it visible: re-run the look-ahead every fourth tick.
-      if (route.hold && route.pathIndex < route.path.length) {
-        route.hold--;
-        waypoint.x = this.x(route.path[route.pathIndex]);
-        waypoint.z = this.z(route.path[route.pathIndex]);
-        return true;
-      }
-      const last = route.path.length - 1;
-      let above = Math.min(last, route.pathIndex + lookAheadCells) + 1;
-      for (const k of lookAhead) {
-        const i = Math.min(last, route.pathIndex + k);
-        if (i >= above) continue;
-        waypoint.x = this.x(route.path[i]);
-        waypoint.z = this.z(route.path[i]);
-        if (this.visible(position, waypoint, radius)) {
-          // Bisect between the visible sample and the blocked one above it, so corners are cut (nearly) as tightly as
-          // the exact scan at a few extra line tests.
-          let lo = i,
-            hi = above;
-          while (hi - lo > 1) {
-            const mid = (lo + hi) >> 1;
-            waypoint.x = this.x(route.path[mid]);
-            waypoint.z = this.z(route.path[mid]);
-            if (this.visible(position, waypoint, radius)) lo = mid;
-            else hi = mid;
-          }
-          waypoint.x = this.x(route.path[lo]);
-          waypoint.z = this.z(route.path[lo]);
-          route.pathIndex = lo;
-          route.hold = 3;
-          return true;
-        }
-        above = i;
-      }
-      route.goal = -1;
-      return false;
-    }
-    for (let i = Math.min(route.path.length - 1, route.pathIndex + lookAheadCells); i >= route.pathIndex; i--) {
-      waypoint.x = this.x(route.path[i]);
-      waypoint.z = this.z(route.path[i]);
-      if (this.visible(position, waypoint, radius)) {
-        route.pathIndex = i;
-        return true;
-      }
-    }
-    route.goal = -1;
-    return false;
+  /**
+   * Page-evaluated tooling (tools/playtest/session.ts runs inside the browser and cannot import modules) reaches the
+   * steering core through this facade; sim code calls `steerRoute` from `steering/steer.ts` directly.
+   */
+  steer(...args: Parameters<typeof steerRoute> extends [NavGrid, ...infer R] ? R : never): boolean {
+    return steerRoute(this, ...args);
   }
   private reachParent: Int32Array | null = null;
   private reachQueue: Int32Array | null = null;

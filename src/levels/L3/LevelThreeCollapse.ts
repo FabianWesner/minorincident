@@ -17,7 +17,8 @@ import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnCorpse, spawnMedkits } from '../../sim/missions/kit/props';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
-import { dAtan2, dPow, dHypot, dCos, dSin } from '../../core/deterministicMath';
+import { dAtan2, dPow, dHypot } from '../../core/deterministicMath';
+import { findClear } from '../../sim/steering/findClear';
 import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 type Dir = 'river' | 'blvd' | 'oak' | 'commerce' | 'station';
@@ -1187,20 +1188,19 @@ export class LevelThreeCollapse {
     if (previous) return previous;
     const w = this.world,
       at = { x: l3.map.zoneX + 3 + Math.floor(slot / 4) * 1.8, z: ((slot % 4) - 1.5) * 1.8 };
-    for (let ring = 0; ring <= 12; ring++)
-      for (let ray = 0; ray < (ring ? 16 : 1); ray++) {
-        const angle = slot * 2.399963229728653 + (ray * Math.PI) / 8;
-        const p = { x: at.x + dCos(angle) * ring * 0.5, z: at.z + dSin(angle) * ring * 0.5 };
-        if (
-          p.x < l3.map.zoneX + 1.3 ||
-          !w.infected!.nav.clear(p.x, p.z, 0.4) ||
-          !w.solids.clear({ ...p, y: e.transform.y }, 0.4, e.id, false) ||
-          [...this.pullbackSlots.values()].some(other => dist(other, p) < 1.6)
-        )
-          continue;
-        this.pullbackSlots.set(e.id, p);
-        return p;
-      }
+    const p = findClear(
+      at,
+      { from: 0, to: 6, step: 0.5, startAngle: slot * 2.399963229728653 },
+      p =>
+        p.x >= l3.map.zoneX + 1.3 &&
+        w.infected!.nav.clear(p.x, p.z, 0.4) &&
+        w.solids.clear({ ...p, y: e.transform.y }, 0.4, e.id, false) &&
+        ![...this.pullbackSlots.values()].some(other => dist(other, p) < 1.6),
+    );
+    if (p) {
+      this.pullbackSlots.set(e.id, p);
+      return p;
+    }
     return e.transform;
   }
   private barrier(closed: boolean): void {
