@@ -293,7 +293,7 @@ export class Companion {
         e.hidden = false;
         this.world.solids.admit(e, 'companion.door-arrival', 1, false);
       }
-      if (this.world.hooks.drivesActor?.(this.world, e, 'companion')) continue;
+      if (this.world.followers.step('level-companion', e)) continue;
       const arenaWait = this.world.vehicles?.bicycle.riding
         ? null
         : (this.world.hooks.companion?.goal?.(this.world, 'lookout', player, e) ?? null);

@@ -220,6 +220,8 @@ export interface LevelInfectedHooks {
 
 /** Companion decisions (Companion, Npcs). */
 export interface LevelCompanionHooks {
+  /** The level drives the companion this tick, after its door transition (the level's own escort); true = owned. */
+  step?(world: SimWorld, e: EntitySnapshot): boolean;
   /** Where the companion goes instead of the courier's trail: a 'lookout' it holds (arena fights), a 'threshold' it must clear,
    *  or the moving courier's escort 'shoulder' it trots to; null/undefined = none. */
   goal?(world: SimWorld, kind: 'lookout' | 'threshold' | 'shoulder', player: EntitySnapshot, dog: EntitySnapshot): Vec2 | null | undefined;
@@ -233,6 +235,8 @@ export interface LevelCompanionHooks {
 
 /** Follower and scripted NPC movement decisions (Survivors, defence, Npcs, Allies). */
 export interface LevelFollowerHooks {
+  /** The level drives this survivor follower this tick, before the shared formation; true = owned. */
+  step?(world: SimWorld, e: EntitySnapshot): boolean;
   /** The level's record of a follower defending itself. */
   defence?(world: SimWorld, e: EntitySnapshot): FollowerDefence | undefined;
   /** A scripted entry goal the follower walks to first (into a shelter). */
@@ -297,12 +301,8 @@ export type ActorPoint =
   | 'infected'
   /** A human-brain infected, at the top of its brain step. */
   | 'human-brain'
-  /** A follower (survivor, escort), before the shared formation. */
-  | 'follower'
   /** The companion at the top of its tick (boarding a level vehicle). */
   | 'companion-boarding'
-  /** The companion after its door transition (the level's own escort). */
-  | 'companion'
   /** The actor's pose this tick (no ground snap). */
   | 'pose'
   /** The courier's respawn placement (after the threat clear). */

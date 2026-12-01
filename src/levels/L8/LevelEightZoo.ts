@@ -15,7 +15,7 @@ import type { NavGrid } from '../../sim/ai/NavGrid';
 import type { Point, ZooSpecies } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { zooStaffLook } from './data/zooStaff';
-import { readyCarriedAlly, allyState, updateAlly } from '../../sim/outbreak/Allies';
+import { readyCarriedAlly, allyState } from '../../sim/outbreak/Allies';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { corpseDetour, requireClearPoint } from '../../sim/missions/missionHelpers';
 import { formationBack, formationSlot, leaderHeading } from '../../sim/followers/formations';
@@ -1817,7 +1817,7 @@ export class LevelEightZoo {
       // samples with a live infected <= 5 m in line of sight, no shot in 2 s; one soldier fired at all). After the breach the
       // detail is at war: it scans and fires (same camera/self-defence and cage rules as every ally).
       if (this.breached) c.ally.engaged = true;
-      updateAlly(w, e, (a, b) => w.infected!.nav.visible(a, b, 0));
+      w.followers.step('ally', e, { sees: (a, b) => w.infected!.nav.visible(a, b, 0) });
     }
     return true;
   }

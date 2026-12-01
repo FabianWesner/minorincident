@@ -1,8 +1,6 @@
 import { civicAllies } from '../../data/allyRoster';
 import { leaveSeat } from './MorningRoutines';
-import { updateAlly } from '../outbreak/Allies';
 import { storyProtected } from './storyProtection';
-import { followerInCombat } from '../followers/pace';
 import type { FollowerDefence } from '../missions/level';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
@@ -76,7 +74,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   // movement: holding fire position there left it standing until 5 m behind, then chasing at the 3.8 m/s combat pace
   // while the formation counted it calm.
   const escort = world.rules.followers.escortCombat;
-  if (threat && survivor && a && escort && !followerInCombat(world, e)) threat = undefined;
+  if (threat && survivor && a && escort && !world.followers.inCombat(e)) threat = undefined;
 
   const record: FollowerDefence | undefined = world.hooks.followers?.defence?.(world, e);
   const column = !!record?.column;
@@ -99,7 +97,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
       if (column && a.run) a.step = undefined;
       a.runSpeed = column ? 2.2 : injured ? 1.4 : 3.8;
     }
-    return updateAlly(world, e, (from, to) => world.infected!.nav.visible(from, to, 0));
+    return world.followers.step('ally', e, { sees: (from, to) => world.infected!.nav.visible(from, to, 0) });
   }
   if (survivor && a) {
     a.targetId = 0;
@@ -114,7 +112,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   }
   // An escort follower stops fleeing once the shared escort combat state
   // ends (attacker dead or gone): the formation then regroups behind her.
-  else if (survivor && escort && !followerInCombat(world, e)) c.dangerUntil = 0;
+  else if (survivor && escort && !world.followers.inCombat(e)) c.dangerUntil = 0;
   if (!(world.tick < (c.dangerUntil ?? 0))) return false;
   c.story = null;
   if (c.survivor) c.survivor.cover = false;

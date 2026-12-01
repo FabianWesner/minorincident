@@ -122,19 +122,20 @@ function gateLeg(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean 
 export const level8Hooks: LevelSimHooks = {
   layout: { prepare: layouts => levelEightLayouts(layouts) },
   infected: { scriptedLeg: gateLeg },
+  /** The zoo story drives its followers. */
+  followers: { step: (world, e) => !!l8Of(world.missions)?.follower(e) },
   companion: {
+    step: (world, e) => !!l8Of(world.missions)?.companion(e),
     /** After the breach a separated dog follows the flow field from 6 m. */
     flowCatchup: world => !!l8Of(world.missions)?.breached,
     goal: (world, kind, player, dog) =>
       kind === 'lookout' ? arenaLookout(world, player, dog) : kind === 'shoulder' ? l8Of(world.missions)?.escortShoulder() : null,
     lookoutNav: world => l8Of(world.missions)?.followerNav(),
   },
-  /** The boss arenas drive their bosses and carriers; the zoo story drives its followers and the escort dog. */
+  /** The boss arenas drive their bosses and carriers. */
   drivesActor(world, e, point) {
     const zoo = l8Of(world.missions);
     if (!zoo) return false;
-    if (point === 'follower') return !!zoo.follower(e);
-    if (point === 'companion') return !!zoo.companion(e);
     const b = e.infected;
     if (point !== 'infected' || !b) return false;
     return !!(b.arenaCarrier && zoo.bosses.controlCarrier(e)) || !!(b.arenaBoss && zoo.bosses.control(e));
