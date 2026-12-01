@@ -19,6 +19,7 @@ import { cancelSpecial, type SpecialLifecycleContext } from './specialLifecycle'
 import { seek, type RoutingContext } from './routing';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
+import { dHypot, dAtan2 } from '../../../core/deterministicMath';
 
 export type ReactionsContext = Pick<
   InfectedSystem,
@@ -54,7 +55,7 @@ export function engageCourier(sys: ReactionsContext, target: EntitySnapshot, bra
   const b = target.infected!,
     tick = sys.world.tick;
   // Only a close shot redirects; a far one keeps the level's authored flow and the 12 s provocation.
-  if (Math.hypot(courier.transform.x - target.transform.x, courier.transform.z - target.transform.z) > provokeEngageM) return false;
+  if (dHypot(courier.transform.x - target.transform.x, courier.transform.z - target.transform.z) > provokeEngageM) return false;
   const until = Math.min(b.provoked!.until, tick + provokeFocusTicks);
   brain.focusId = 1;
   brain.focusUntil = until;
@@ -71,7 +72,7 @@ export function engageCourier(sys: ReactionsContext, target: EntitySnapshot, bra
   brain.seenZ = courier.transform.z;
   brain.seenTick = tick;
   brain.looking = true;
-  brain.lookYaw = -Math.atan2(courier.transform.z - target.transform.z, courier.transform.x - target.transform.x);
+  brain.lookYaw = -dAtan2(courier.transform.z - target.transform.z, courier.transform.x - target.transform.x);
   brain.pauseUntil = tick + 9;
   brain.hearingUntil = tick + 9;
   brain.ignoreId = 0;
@@ -99,7 +100,7 @@ export function hearNoise(
         b.specialAttack ||
         b.state === 'attack' ||
         Status.stunned(e, sys.world.tick) ||
-        Math.hypot(e.transform.x - position.x, e.transform.z - position.z) > radius ||
+        dHypot(e.transform.x - position.x, e.transform.z - position.z) > radius ||
         sys.world.combat?.effects.inSmoke(e.transform)
       )
         continue;
@@ -128,14 +129,14 @@ export function hearNoise(
   // A level may cap the answering range (packs that otherwise hold their authored road lanes).
   const heard = rules.shotHearingM === null ? radius : Math.min(radius, rules.shotHearingM);
   for (const e of sys.active)
-    if (e.health.current > 0 && Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
+    if (e.health.current > 0 && dHypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
       if (sourceId !== undefined && sys.world.combat?.effects.inSmoke(e.transform)) continue;
       if (sourceId !== undefined && (e.infected!.state === 'idle' || e.infected!.state === 'wander')) alerted(sys, e, sourceId, 'noise');
       if (loud && e.archetype === 'infected.crow') {
         e.infected!.state = 'scatter';
         e.infected!.scatterUntil = sys.world.tick + 300;
       } else if (e.infected!.human && source && partyMember(source)) {
-        if (rules.shotRushM === null || Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= rules.shotRushM)
+        if (rules.shotRushM === null || dHypot(e.transform.x - position.x, e.transform.z - position.z) <= rules.shotRushM)
           rush(sys, e.id, position, sys.world.tick + 360);
       } else alert(sys, e);
     }
@@ -188,7 +189,7 @@ export function noticeDuringApproach(sys: ReactionsContext, e: EntitySnapshot, c
     Status.stunned(e, sys.world.tick)
   )
     return;
-  const courierDistance = Math.hypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z);
+  const courierDistance = dHypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z);
   if (
     sys.rules.authoredApproach &&
     b.breachApproach &&
@@ -201,7 +202,7 @@ export function noticeDuringApproach(sys: ReactionsContext, e: EntitySnapshot, c
     // Hearing the courtyard through a reception shed must not cancel the
     // routed breach leg and strand this body in the shared direct chase flow.
     if (
-      Math.hypot(e.transform.x - assigned.transform.x, e.transform.z - assigned.transform.z) > 3 ||
+      dHypot(e.transform.x - assigned.transform.x, e.transform.z - assigned.transform.z) > 3 ||
       !sys.world.combat!.query.visible(e.transform, assigned.transform)
     )
       return;
@@ -230,7 +231,7 @@ function approachNoticeTarget(
   let target: EntitySnapshot | undefined,
     nearest = Infinity;
   for (const candidate of sys.approachParty) {
-    const distance = Math.hypot(candidate.transform.x - e.transform.x, candidate.transform.z - e.transform.z);
+    const distance = dHypot(candidate.transform.x - e.transform.x, candidate.transform.z - e.transform.z);
     // Gate-side sprinters retain their announced courier approach. A person at actual grab contact still interrupts it.
     const gateFocus =
       b.pressureTarget && sys.world.tick < b.pressureTarget.until
@@ -345,7 +346,7 @@ function alphaAcquire(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState
     b.heardTargetId = 0;
     e.combat!.attacking = false;
     if (b.investigate && sys.world.tick < b.until) {
-      if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - b.investigate.x, e.transform.z - b.investigate.z) > 1.5)
+      if (!Status.stunned(e, sys.world.tick) && dHypot(e.transform.x - b.investigate.x, e.transform.z - b.investigate.z) > 1.5)
         seek(sys, e, b.investigate);
       place(sys, e);
       return true;
@@ -364,14 +365,13 @@ function leashToTerritory(
 ): boolean {
   const target =
     b.specialAttack?.target ?? b.investigate ?? (b.heardTargetId ? sys.world.entities.get(b.heardTargetId)?.transform : undefined);
-  if (!(target && Math.hypot(target.x - territory.x, target.z - territory.z) > territory.radius)) return false;
+  if (!(target && dHypot(target.x - territory.x, target.z - territory.z) > territory.radius)) return false;
   cancelSpecial(sys, e.id);
   delete b.investigate;
   b.heardTargetId = 0;
   b.state = 'idle';
   e.combat!.attacking = false;
-  if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - territory.x, e.transform.z - territory.z) > 1)
-    seek(sys, e, territory);
+  if (!Status.stunned(e, sys.world.tick) && dHypot(e.transform.x - territory.x, e.transform.z - territory.z) > 1) seek(sys, e, territory);
   place(sys, e);
   return true;
 }

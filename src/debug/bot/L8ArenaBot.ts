@@ -4,6 +4,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
 import { strikeAt } from './helpers';
 import { l8Of } from '../../levels/L8/access';
+import { dHypot } from '../../core/deterministicMath';
 /** Uses visible windups and ordinary movement/weapon input; there is no damage or mission-state assistance. */
 export class L8ArenaBot {
   private readonly walker = new Walker();
@@ -32,8 +33,8 @@ export class L8ArenaBot {
                 !e.hidden &&
                 !e.emerging &&
                 !e.infectionRise &&
-                (Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 6 ||
-                  (Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 22 &&
+                (dHypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 6 ||
+                  (dHypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 22 &&
                     group.some(
                       member =>
                         (member!.civilian?.state === 'grabbed' && member!.civilian.attacker === e.id) ||
@@ -43,8 +44,8 @@ export class L8ArenaBot {
             )
             .sort(
               (a, b) =>
-                Math.hypot(a.transform.x - p.transform.x, a.transform.z - p.transform.z) -
-                Math.hypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z),
+                dHypot(a.transform.x - p.transform.x, a.transform.z - p.transform.z) -
+                dHypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z),
             )[0]
         : undefined;
 
@@ -85,8 +86,8 @@ export class L8ArenaBot {
         return (b!.infected!.arenaBoss!.slot === 6 ? 1 : 0) - (a!.infected!.arenaBoss!.slot === 6 ? 1 : 0);
       return (
         (w.tick < b!.infected!.arenaBoss!.exposedUntil ? 1 : 0) - (w.tick < a!.infected!.arenaBoss!.exposedUntil ? 1 : 0) ||
-        Math.hypot(a!.transform.x - p.transform.x, a!.transform.z - p.transform.z) -
-          Math.hypot(b!.transform.x - p.transform.x, b!.transform.z - p.transform.z)
+        dHypot(a!.transform.x - p.transform.x, a!.transform.z - p.transform.z) -
+          dHypot(b!.transform.x - p.transform.x, b!.transform.z - p.transform.z)
       );
     });
     const target = intruder ?? targets[0];
@@ -95,7 +96,7 @@ export class L8ArenaBot {
       const action =
         !mgOnly && grabbed
           ? 'weapon.fire-axe'
-          : !mgOnly && intruder && Math.hypot(intruder.transform.x - p.transform.x, intruder.transform.z - p.transform.z) < 8
+          : !mgOnly && intruder && dHypot(intruder.transform.x - p.transform.x, intruder.transform.z - p.transform.z) < 8
             ? 'weapon.shotgun'
             : 'weapon.army-mg';
       const choice =
@@ -111,7 +112,7 @@ export class L8ArenaBot {
     if (policy === 'kite') {
       const dx = p.transform.x - def.centre.x,
         dz = p.transform.z - def.centre.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       f.move = { x: -dz / d + (dx / d) * (10 - d) * 0.12, z: dx / d + (dz / d) * (10 - d) * 0.12 };
       return f;
     }
@@ -124,7 +125,7 @@ export class L8ArenaBot {
         cross = Math.abs(dx * a.area.dz - dz * a.area.dx),
         along = dx * a.area.dx + dz * a.area.dz;
       return ['gorilla.roar', 'gorilla.pound', 'elephant.swipe'].includes(a.move)
-        ? Math.hypot(dx, dz) < a.area.radius + 1
+        ? dHypot(dx, dz) < a.area.radius + 1
         : cross < a.area.radius + (id === 'elephant' ? 2.5 : 1.2) && along > -2;
     });
     if (dangerous) {
@@ -132,7 +133,7 @@ export class L8ArenaBot {
         dx = p.transform.x - a.area.x,
         dz = p.transform.z - a.area.z;
       if (['gorilla.roar', 'gorilla.pound', 'elephant.swipe'].includes(a.move)) {
-        const d = Math.hypot(dx, dz) || 1;
+        const d = dHypot(dx, dz) || 1;
         f.move = { x: dx / d, z: dz / d };
       } else {
         const sign = dx * -a.area.dz + dz * a.area.dx >= 0 ? 1 : -1,
@@ -141,18 +142,18 @@ export class L8ArenaBot {
         const room = id === 'elephant' ? 6 : 3;
         f.move = w.solids.sweep(p, first, room) >= w.solids.sweep(p, other, room) ? first : other;
       }
-    } else if (!intruder && Math.hypot(p.transform.x - def.centre.x, p.transform.z - def.centre.z) > def.radius - 5) {
+    } else if (!intruder && dHypot(p.transform.x - def.centre.x, p.transform.z - def.centre.z) > def.radius - 5) {
       f.move = this.walker.step(w, def.centre, def.radius - 6, `arena-${id}-inside`) ?? f.move;
     } else if (target) {
       const dx = target.transform.x - p.transform.x,
         dz = target.transform.z - p.transform.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       if (d > 12 || d < 5) f.move = { x: (dx / d) * (d > 12 ? 1 : -1), z: (dz / d) * (d > 12 ? 1 : -1) };
     } else {
       const hidden = enemies.sort(
         (a, b) =>
-          Math.hypot(a!.transform.x - p.transform.x, a!.transform.z - p.transform.z) -
-          Math.hypot(b!.transform.x - p.transform.x, b!.transform.z - p.transform.z),
+          dHypot(a!.transform.x - p.transform.x, a!.transform.z - p.transform.z) -
+          dHypot(b!.transform.x - p.transform.x, b!.transform.z - p.transform.z),
       )[0];
       f.move = this.walker.step(w, hidden?.transform ?? def.centre, hidden ? 2 : 6, `arena-${id}-find-${hidden?.id ?? 0}`) ?? f.move;
     }

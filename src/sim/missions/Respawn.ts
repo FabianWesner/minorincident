@@ -1,5 +1,6 @@
 import type { SimWorld } from '../world/SimWorld';
 import { dist, ticks } from '../../core/maths';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 /**
  * The one respawn path of every level (PO 2026-10-13: "After dying at the house where I got the baseball stick, I re-spawn at a totally
@@ -26,7 +27,7 @@ function gatherAllies(world: SimWorld, at: Spot, escorts: boolean): void {
     const c = e.escort;
     if (!c || e.passengerOf !== undefined || c.state === 'dead' || e.corpse) continue;
     const a = 2.4 * n++ + 1;
-    world.solids.relocate(e, { x: at.x + Math.cos(a) * 1.6, z: at.z + Math.sin(a) * 1.6, y: e.transform.y }, 'checkpoint.ally', 1.5);
+    world.solids.relocate(e, { x: at.x + dCos(a) * 1.6, z: at.z + dSin(a) * 1.6, y: e.transform.y }, 'checkpoint.ally', 1.5);
     c.path.length = 0;
     c.goal = -1;
     c.pathIndex = 0;
@@ -57,15 +58,15 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
     if (pushed) {
       world.hooks.respawn?.push?.(world, e);
       const k = d > 0.1 ? 1 / d : 0,
-        dx = k ? (e.transform.x - at.x) * k : Math.cos(e.id),
-        dz = k ? (e.transform.z - at.z) * k : Math.sin(e.id);
+        dx = k ? (e.transform.x - at.x) * k : dCos(e.id),
+        dz = k ? (e.transform.z - at.z) * k : dSin(e.id);
       // Keep the outward direction when possible; beside walls or parked vehicles that entire ray can be blocked.
       // Try neighboring bearings too so cover never leaves a live or recovering body inside the clear ring.
       let moved = false;
       for (let n = 0; n < 16 && !moved; n++) {
         const angle = ((n % 2 ? 1 : -1) * Math.ceil(n / 2) * Math.PI) / 8,
-          c = Math.cos(angle),
-          s = Math.sin(angle);
+          c = dCos(angle),
+          s = dSin(angle);
         for (let m = clearM; m <= clearM + 6; m += 1) {
           const to = { x: at.x + (dx * c - dz * s) * m, z: at.z + (dx * s + dz * c) * m };
           if (
@@ -102,7 +103,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       // A pushed body (or one whose goal is the respawn spot) forgets its walk goal: it kept walking to the old goal straight back across
       // the anchor (gate 10-13: four infected within 2-7 m of the bat pickup 3 s after the respawn). Free wanderers take the anchor as
       // home, so their next goals lead away from it; leashed street groups keep their block.
-      if (pushed || (brain.hasGoal && Math.hypot(brain.goalX - at.x, brain.goalZ - at.z) < clearM)) {
+      if (pushed || (brain.hasGoal && dHypot(brain.goalX - at.x, brain.goalZ - at.z) < clearM)) {
         brain.hasGoal = false;
         if (brain.mode === 'attracted' || brain.mode === 'search') {
           brain.mode = 'wander';

@@ -53,6 +53,7 @@ import {
   type Transform,
 } from './types';
 import type { Difficulty } from '../progression/Campaign';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */
 /** An open building door (see SimWorld.openDoors). */
@@ -285,7 +286,7 @@ export class SimWorld implements Lifecycle {
           raw.pause ||
           !!raw.moveTarget ||
           !!raw.attackTarget ||
-          Math.hypot(raw.move.x, raw.move.z) > 0.5;
+          dHypot(raw.move.x, raw.move.z) > 0.5;
         const press = pressed && !this.storyHeld;
         this.storyHeld = pressed;
         if (this.storyLock) {
@@ -840,7 +841,7 @@ export class SimWorld implements Lifecycle {
     const slide = entity.knockbackSlide!;
     const x = slide.x / slide.ticks,
       z = slide.z / slide.ticks,
-      distance = Math.hypot(x, z);
+      distance = dHypot(x, z);
     // Reuse the real wall sweep and navigation slide on every step; interpolating only a final endpoint can cut corners.
     if (distance > 0) this.knockback(entity, { x: x / distance, z: z / distance }, distance);
     slide.x -= x;

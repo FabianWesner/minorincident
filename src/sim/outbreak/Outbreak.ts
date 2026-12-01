@@ -1,4 +1,4 @@
-import { deterministicAtan2 } from '../../core/deterministicMath';
+import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { angleDelta } from '../locomotion/MotionResponse';
 import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels } from '../../data/crowdAppearance';
 import { isCorgi, storyProtected } from '../npc/storyProtection';
@@ -111,7 +111,7 @@ export class Outbreak {
       world.events.on('ally.attack', event => {
         if (event.type !== 'ally.attack' || !event.from || !event.to || event.role === 'firefighter') return;
         const last = this.gunfire[this.gunfire.length - 1];
-        if (last && last.tick === event.tick && Math.hypot(last.x - event.from.x, last.z - event.from.z) < 3) return;
+        if (last && last.tick === event.tick && dHypot(last.x - event.from.x, last.z - event.from.z) < 3) return;
         this.gunfire.push({ x: event.from.x, z: event.from.z, tx: event.to.x, tz: event.to.z, tick: event.tick });
       }),
     );
@@ -203,7 +203,7 @@ export class Outbreak {
         e.health.current > 0 &&
         Boolean(e.infected) === infected &&
         keepsLook(e) &&
-        Math.hypot(e.transform.x - at.x, e.transform.z - at.z) < 30 &&
+        dHypot(e.transform.x - at.x, e.transform.z - at.z) < 30 &&
         counts.has(e.appearance!.asset)
       )
         counts.set(e.appearance!.asset, counts.get(e.appearance!.asset)! + 1);
@@ -271,7 +271,7 @@ export class Outbreak {
   private freeTint(at: Vec2, asset: string, tint: string, self: number): string {
     const taken = new Set<string>();
     for (const o of this.world.entities.iterate())
-      if (o.id !== self && o.appearance?.asset === asset && keepsLook(o) && Math.hypot(o.transform.x - at.x, o.transform.z - at.z) < 25)
+      if (o.id !== self && o.appearance?.asset === asset && keepsLook(o) && dHypot(o.transform.x - at.x, o.transform.z - at.z) < 25)
         taken.add(o.appearance.tint.toLowerCase());
     if (!taken.has(tint.toLowerCase())) return tint;
     const shirts = l1Pedestrians.shirts,
@@ -411,7 +411,7 @@ export class Outbreak {
         a.health.current > 0 &&
         !a.hidden &&
         !a.infected?.hidden &&
-        Math.hypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) < cowerThreatM
+        dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) < cowerThreatM
       )
         return true;
     for (const a of this.turning)
@@ -420,7 +420,7 @@ export class Outbreak {
         a.infection &&
         a.health.current > 0 &&
         !a.hidden &&
-        Math.hypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) < cowerThreatM
+        dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) < cowerThreatM
       )
         return true;
     return false;
@@ -444,7 +444,7 @@ export class Outbreak {
         other => other !== e && !other.hidden && other.health.current > 0 && other.civilian?.l1?.refuge === refuge.id,
       );
       // Old checkpoint huddles also return to a free reservation before entering.
-      if (peers.some(other => other.id < e.id && Math.hypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) < 0.7)) {
+      if (peers.some(other => other.id < e.id && dHypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) < 0.7)) {
         const spot = this.refugeSpot(e, refuge);
         if (spot) {
           c.l1.target = spot;
@@ -455,19 +455,19 @@ export class Outbreak {
           return;
         }
       }
-      const distance = Math.hypot(e.transform.x - refuge.x, e.transform.z - refuge.z);
+      const distance = dHypot(e.transform.x - refuge.x, e.transform.z - refuge.z);
       const entering = peers.some(other => other.civilian!.schedule?.[other.civilian!.scheduleStep ?? 0]?.anchor === 'refuge/enter');
       const ahead = peers.some(
         other =>
           other.civilian!.state === 'calm' &&
           other.civilian!.schedule?.[other.civilian!.scheduleStep ?? 0]?.anchor === 'refuge/shelter' &&
-          Math.hypot(other.transform.x - refuge.x, other.transform.z - refuge.z) < distance - 0.05,
+          dHypot(other.transform.x - refuge.x, other.transform.z - refuge.z) < distance - 0.05,
       );
       if (!entering && !ahead && this.world.tick >= (c.l1.doorAt ?? 0)) {
         const nav = this.world.infected!.nav,
           cell = nav.nearestCell(refuge.x, refuge.z, 0.35);
         const entry = { x: nav.x(cell), z: nav.z(cell) };
-        if (cell >= 0 && Math.hypot(entry.x - refuge.x, entry.z - refuge.z) <= 1.6) {
+        if (cell >= 0 && dHypot(entry.x - refuge.x, entry.z - refuge.z) <= 1.6) {
           c.story = null;
           c.schedule = [
             { activity: 'walk', anchor: 'refuge/enter', target: entry, facing: refuge, ticks: 1 },
@@ -498,7 +498,7 @@ export class Outbreak {
     this.world.events.emit({ type: 'civilian.state', tick: this.world.tick, id: e.id, state, until: c.until });
   }
   private face(e: EntitySnapshot, p: Vec2, rate: number): void {
-    const yaw = -deterministicAtan2(p.z - e.transform.z, p.x - e.transform.x),
+    const yaw = -dAtan2(p.z - e.transform.z, p.x - e.transform.x),
       delta = angleDelta(e.transform.yaw, yaw);
     e.transform.yaw += Math.max(-rate, Math.min(rate, delta));
   }
@@ -534,14 +534,14 @@ export class Outbreak {
     let next = false;
     if (!c.activityUntil) {
       this.world.npcs!.move(e, activity.target, l1.walkSpeed, c, 0.08);
-      if (Math.hypot(e.transform.x - l1.progressFrom.x, e.transform.z - l1.progressFrom.z) > 0.3) {
+      if (dHypot(e.transform.x - l1.progressFrom.x, e.transform.z - l1.progressFrom.z) > 0.3) {
         l1.progressAt = tick;
         l1.progressFrom.x = e.transform.x;
         l1.progressFrom.z = e.transform.z;
       }
       const reach = activity.activity === 'walk' ? 0.3 : schedule.length === 1 || activity.seat ? 0.25 : 0.5;
       if (
-        Math.hypot(e.transform.x - activity.target.x, e.transform.z - activity.target.z) < reach ||
+        dHypot(e.transform.x - activity.target.x, e.transform.z - activity.target.z) < reach ||
         (activity.activity !== 'walk' && tick - l1.progressAt > 60)
       ) {
         c.activityStarted = tick;
@@ -573,9 +573,9 @@ export class Outbreak {
     const c = e.civilian!,
       ai = this.world.infected!,
       range = civ.noticeRangeM,
-      half = Math.cos(((civ.noticeConeDeg / 2) * Math.PI) / 180);
-    const fx = Math.cos(e.transform.yaw),
-      fz = -Math.sin(e.transform.yaw);
+      half = dCos(((civ.noticeConeDeg / 2) * Math.PI) / 180);
+    const fx = dCos(e.transform.yaw),
+      fz = -dSin(e.transform.yaw);
     let threat: Vec2 | null = null,
       best = Infinity;
     for (let i = 0, n = ai.active.length + this.turning.length; i < n; i++) {
@@ -583,7 +583,7 @@ export class Outbreak {
       if (a.health.current <= 0 || a.infectionRise || a.infected?.hidden || a.hidden || a === e) continue;
       const dx = a.transform.x - e.transform.x,
         dz = a.transform.z - e.transform.z,
-        d = Math.hypot(dx, dz);
+        d = dHypot(dx, dz);
       if (d > range || d >= best) continue;
       if (d > 0.8 && (dx * fx + dz * fz) / d < half) continue;
       if (!this.sees(e.transform, a.transform, a.id)) continue;
@@ -597,7 +597,7 @@ export class Outbreak {
         if (a === e || a.health.current <= 0 || a.hidden || a.civilian?.state !== 'flee' || (a.motion?.speed ?? 0) < 2) continue;
         const dx = a.transform.x - e.transform.x,
           dz = a.transform.z - e.transform.z,
-          d = Math.hypot(dx, dz);
+          d = dHypot(dx, dz);
         if (d > range || d >= best) continue;
         if (d > 0.8 && (dx * fx + dz * fz) / d < half) continue;
         if (!this.sees(e.transform, a.transform, a.id)) continue;
@@ -606,7 +606,7 @@ export class Outbreak {
       }
     if (!threat)
       for (const h of this.heard) {
-        const d = Math.hypot(h.x - e.transform.x, h.z - e.transform.z);
+        const d = dHypot(h.x - e.transform.x, h.z - e.transform.z);
         if (d <= civ.hearRadiusM && d < best) {
           threat = h;
           best = d;
@@ -632,7 +632,7 @@ export class Outbreak {
     let best: number = civ.gunfireM,
       shot: (typeof this.gunfire)[number] | null = null;
     for (const g of this.gunfire) {
-      const d = Math.hypot(g.x - e.transform.x, g.z - e.transform.z);
+      const d = dHypot(g.x - e.transform.x, g.z - e.transform.z);
       if (d < best) {
         best = d;
         shot = g;
@@ -647,7 +647,7 @@ export class Outbreak {
     // the fight's world (still biteable), which keeps the war's victims around the player (balance).
     const dx = e.transform.x - shot.tx,
       dz = e.transform.z - shot.tz,
-      d = Math.hypot(dx, dz) || 1,
+      d = dHypot(dx, dz) || 1,
       nav = this.world.infected!.nav;
     for (const r of [civ.hideM, civ.hideM * 0.6, civ.hideM * 0.3]) {
       const x = e.transform.x + (dx / d) * r,
@@ -686,9 +686,9 @@ export class Outbreak {
       h = c.l1!.haven!,
       at = h.leg < h.route.length ? h.route[h.leg] : h;
     // Arrived, or wedged within a few metres of the spot (cones, a parked car, other people waiting): wait there.
-    const left = h.leg >= h.route.length ? Math.hypot(e.transform.x - h.x, e.transform.z - h.z) : Infinity;
+    const left = h.leg >= h.route.length ? dHypot(e.transform.x - h.x, e.transform.z - h.z) : Infinity;
     const tick = this.world.tick;
-    if (h.sx === undefined || Math.hypot(e.transform.x - h.sx, e.transform.z - (h.sz ?? 0)) > 0.4) {
+    if (h.sx === undefined || dHypot(e.transform.x - h.sx, e.transform.z - (h.sz ?? 0)) > 0.4) {
       h.sx = e.transform.x;
       h.sz = e.transform.z;
       h.since = tick;
@@ -715,16 +715,16 @@ export class Outbreak {
     }
     const before = { x: e.transform.x, z: e.transform.z };
     this.world.npcs!.move(e, at, c.l1!.fleeSpeed, c, 0.2);
-    if (h.leg < h.route.length && Math.hypot(e.transform.x - at.x, e.transform.z - at.z) < 2.5) {
+    if (h.leg < h.route.length && dHypot(e.transform.x - at.x, e.transform.z - at.z) < 2.5) {
       h.leg++;
       c.path.length = 0;
       c.goal = -1;
     }
-    if (Math.hypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
+    if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
       // No route this tick (crowded corner, closed gate): head straight for the next street point.
       const dx = at.x - e.transform.x,
         dz = at.z - e.transform.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       this.world.npcs!.moveStep(e, ((dx / d) * c.l1!.fleeSpeed) / 60, ((dz / d) * c.l1!.fleeSpeed) / 60);
     }
   }
@@ -743,8 +743,8 @@ export class Outbreak {
         score = Infinity;
       for (const r of this.refuges) {
         if (this.options.reachable && !this.options.reachable(e.transform, r)) continue;
-        const mine = Math.hypot(r.x - e.transform.x, r.z - e.transform.z),
-          theirs = Math.hypot(r.x - c.threat.x, r.z - c.threat.z);
+        const mine = dHypot(r.x - e.transform.x, r.z - e.transform.z),
+          theirs = dHypot(r.x - c.threat.x, r.z - c.threat.z);
         const s = mine + (theirs < mine ? 60 + (mine - theirs) * 2 : 0);
         if (s >= score) continue;
         const spot = r.id.startsWith('refuge-door-') ? this.refugeSpot(e, r) : { x: r.x, z: r.z };
@@ -765,7 +765,7 @@ export class Outbreak {
       // No refuge on this map (Scene Lab, a district without refuge anchors): run straight away from the threat, never freeze.
       const dx = e.transform.x - c.threat.x,
         dz = e.transform.z - c.threat.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       this.world.npcs!.moveStep(e, ((dx / d) * l1.fleeSpeed) / 60, ((dz / d) * l1.fleeSpeed) / 60);
       return;
     }
@@ -776,14 +776,14 @@ export class Outbreak {
     const before = { x: e.transform.x, z: e.transform.z };
     const doorSlot = this.world.rules.outbreak.refugeDoors && l1.refuge?.startsWith('refuge-door-');
     this.world.npcs!.move(e, l1.target, l1.fleeSpeed, c, doorSlot ? 0.02 : 0.2);
-    if (Math.hypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
+    if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
       // No route: run straight away from the threat instead of freezing.
       const dx = e.transform.x - c.threat.x,
         dz = e.transform.z - c.threat.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       this.world.npcs!.moveStep(e, ((dx / d) * l1.fleeSpeed) / 60, ((dz / d) * l1.fleeSpeed) / 60);
     }
-    if (Math.hypot(e.transform.x - l1.target.x, e.transform.z - l1.target.z) <= (doorSlot ? 0.06 : l1Pedestrians.refugeReachM)) {
+    if (dHypot(e.transform.x - l1.target.x, e.transform.z - l1.target.z) <= (doorSlot ? 0.06 : l1Pedestrians.refugeReachM)) {
       if (l1.refuge?.startsWith('edge') && !this.world.rules.outbreak.refugeDoors) this.escape(e);
       else this.shelter(e);
     }
@@ -792,7 +792,7 @@ export class Outbreak {
   /** Spread a group over clear exterior pavement; never target the door leaf or a spot beyond it. */
   private refugeSpot(e: EntitySnapshot, refuge: Refuge): Vec2 | null {
     const nav = this.world.infected!.nav,
-      angle = deterministicAtan2(e.transform.z - refuge.z, e.transform.x - refuge.x);
+      angle = dAtan2(e.transform.z - refuge.z, e.transform.x - refuge.x);
     // This synchronous search changes no actor. Borrow the same targets once,
     // rather than rescanning every district entity for each clear candidate.
     const neighbours = this.refugeOccupied;
@@ -801,7 +801,7 @@ export class Outbreak {
     for (let radius = 1.4; radius <= 4; radius += 0.65)
       for (let k = 0; k < 9; k++) {
         const a = angle + ((((k + (e.id % 9)) % 9) - 4) * Math.PI) / 12;
-        const p = { x: refuge.x + Math.cos(a) * radius, z: refuge.z + Math.sin(a) * radius };
+        const p = { x: refuge.x + dCos(a) * radius, z: refuge.z + dSin(a) * radius };
         if (!nav.clear(p.x, p.z, 0.5)) continue;
         if (!gathered) {
           for (const other of this.world.entities.iterate())
@@ -812,7 +812,7 @@ export class Outbreak {
         // perf-w6: all three tests are pure; the cheap occupancy test now runs before the sight ray (same first spot).
         let occupied = false;
         for (const at of neighbours) {
-          if (Math.hypot(at.x - p.x, at.z - p.z) < 0.85) {
+          if (dHypot(at.x - p.x, at.z - p.z) < 0.85) {
             occupied = true;
             break;
           }
@@ -838,7 +838,7 @@ export class Outbreak {
     // Huddle facing the shelter (the doorway, the tent), back to the threat; the cower lasts only while infected are close (`shelterCower`).
     const refuge = this.refuges.find(r => r.id === c.l1!.refuge),
       facing =
-        refuge && Math.hypot(refuge.x - at.x, refuge.z - at.z) > 0.3
+        refuge && dHypot(refuge.x - at.x, refuge.z - at.z) > 0.3
           ? { x: refuge.x, z: refuge.z }
           : { x: at.x * 2 - c.threat.x, z: at.z * 2 - c.threat.z };
     c.schedule = [{ activity: 'look', anchor: 'refuge/shelter', target: at, facing, ticks: ticks(600) }];
@@ -882,7 +882,7 @@ export class Outbreak {
       if (a.archetype === 'infected.alpha' && e.civilian!.ally?.role === 'soldier') continue;
       if (a.combat && a.combat.staggerUntil > this.world.tick) continue;
       if (
-        Math.hypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) >
+        dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) >
           l1Pedestrians.grabReachM + (a.combat?.radius ?? 0.35) + (e.civilian?.zooAnimal ? (e.combat?.radius ?? 0.35) : 0) ||
         !this.sees(a.transform, e.transform, a.id)
       )
@@ -958,7 +958,7 @@ export class Outbreak {
       !combatHeightReachable(attacker, e) ||
       this.rescue.has(c.attacker) ||
       (attacker.combat?.staggerUntil ?? 0) > tick ||
-      Math.hypot(attacker.transform.x - e.transform.x, attacker.transform.z - e.transform.z) >
+      dHypot(attacker.transform.x - e.transform.x, attacker.transform.z - e.transform.z) >
         Math.max(l1Pedestrians.grabBreakM, (attacker.combat?.radius ?? 0.35) + (e.combat?.radius ?? 0.35) + 1.1);
     if (broken) {
       this.rescue.delete(c.attacker);
@@ -1008,7 +1008,7 @@ export class Outbreak {
         delete c.animalActivity;
         c.story = null;
       }
-      if (!c.animalActivity && this.heard.some(noise => Math.hypot(noise.x - e.transform.x, noise.z - e.transform.z) < 12)) {
+      if (!c.animalActivity && this.heard.some(noise => dHypot(noise.x - e.transform.x, noise.z - e.transform.z) < 12)) {
         c.animalActivity = { kind: 'scatter', started: tick, until: tick + 100 + (e.id % 60) };
         c.pauseUntil = tick;
         c.waypoint = (c.waypoint + 1) % c.waypoints.length;
@@ -1016,7 +1016,7 @@ export class Outbreak {
     }
     const target = c.waypoints[c.waypoint];
     if (this.world.tick >= c.pauseUntil && target) {
-      const arrived = Math.hypot(target.x - e.transform.x, target.z - e.transform.z) <= 0.2;
+      const arrived = dHypot(target.x - e.transform.x, target.z - e.transform.z) <= 0.2;
       const speed = c.l1!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
       if (arrived || !this.world.npcs!.move(e, target, speed, c, 0.08)) {
         if (monkey && c.animalActivity?.kind !== 'scatter') {
@@ -1189,7 +1189,7 @@ export class Outbreak {
       const source = this.world.entities.get(inf.biteSourceId)?.transform ?? c.threat;
       const dx = e.transform.x - source.x,
         dz = e.transform.z - source.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       this.world.npcs!.moveStep(e, ((dx / d) * 0.6) / 60, ((dz / d) * 0.6) / 60);
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
     }

@@ -1,5 +1,6 @@
 import { staticCollision } from '../../assets/staticCollision';
 import type { Placement } from '../../content/districts/types';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 const barriers = new Set([
   'prop.jersey-barrier',
@@ -29,8 +30,8 @@ export function closeBarrierJoints(placements: readonly Placement[]): Placement[
         length,
         center: (min[axis / 2] + max[axis / 2]) / 2,
         side,
-        x: p.position[0] + x * Math.cos(p.yaw) + z * Math.sin(p.yaw),
-        z: p.position[2] - x * Math.sin(p.yaw) + z * Math.cos(p.yaw),
+        x: p.position[0] + x * dCos(p.yaw) + z * dSin(p.yaw),
+        z: p.position[2] - x * dSin(p.yaw) + z * dCos(p.yaw),
         y: p.position[1],
       });
     }
@@ -41,12 +42,12 @@ export function closeBarrierJoints(placements: readonly Placement[]): Placement[
       const a = ends[i],
         b = ends[j];
       if (a.p === b.p || Math.abs(a.y - b.y) > 0.02 || a.p.maxTier < b.p.minTier || b.p.maxTier < a.p.minTier) continue;
-      const gap = Math.hypot(a.x - b.x, a.z - b.z);
+      const gap = dHypot(a.x - b.x, a.z - b.z);
       if (gap <= 0.02 || gap > 0.16) continue;
-      const ax = a.side * (a.axis === 0 ? Math.cos(a.p.yaw) : Math.sin(a.p.yaw)),
-        az = a.side * (a.axis === 0 ? -Math.sin(a.p.yaw) : Math.cos(a.p.yaw));
-      const bx = b.side * (b.axis === 0 ? Math.cos(b.p.yaw) : Math.sin(b.p.yaw)),
-        bz = b.side * (b.axis === 0 ? -Math.sin(b.p.yaw) : Math.cos(b.p.yaw));
+      const ax = a.side * (a.axis === 0 ? dCos(a.p.yaw) : dSin(a.p.yaw)),
+        az = a.side * (a.axis === 0 ? -dSin(a.p.yaw) : dCos(a.p.yaw));
+      const bx = b.side * (b.axis === 0 ? dCos(b.p.yaw) : dSin(b.p.yaw)),
+        bz = b.side * (b.axis === 0 ? -dSin(b.p.yaw) : dCos(b.p.yaw));
       if ((b.x - a.x) * ax + (b.z - a.z) * az <= 0 || (a.x - b.x) * bx + (a.z - b.z) * bz <= 0) continue;
       const amount = ax * bx + az * bz < -0.95 ? gap / 2 + 0.001 : gap + 0.002;
       for (const e of [a, b]) {
@@ -62,8 +63,8 @@ export function closeBarrierJoints(placements: readonly Placement[]): Placement[
     const { axis, left, right, length, center } = extension;
     const scale: Placement['scale'] = [...p.scale];
     scale[axis] *= 1 + (left + right) / length;
-    const dx = axis === 0 ? Math.cos(p.yaw) : Math.sin(p.yaw),
-      dz = axis === 0 ? -Math.sin(p.yaw) : Math.cos(p.yaw);
+    const dx = axis === 0 ? dCos(p.yaw) : dSin(p.yaw),
+      dz = axis === 0 ? -dSin(p.yaw) : dCos(p.yaw);
     const shift = (right - left) / 2 + center * (p.scale[axis] - scale[axis]);
     // Move only the joined endpoint; the opposite end may bound an intentional gate.
     const position: Placement['position'] = [p.position[0] + dx * shift, p.position[1], p.position[2] + dz * shift];

@@ -2,6 +2,7 @@ import { staticCollision } from '../../assets/staticCollision';
 import { inside } from '../../content/districts/validate';
 import { placementColliders } from '../../content/districts/staticCollision';
 import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
+import { dCos, dSin } from '../../core/deterministicMath';
 
 /**
  * Footprint test shared by the level layout rules (dressing, additions) and the layout overlap gate. A footprint is the
@@ -39,8 +40,8 @@ export function footprints(p: Placement, margin = 0, low = false): Footprint[] {
       !shape.boxes.length && low && d
         ? [{ min: [-d.x / 2, 0.18, -d.z / 2] as [number, number, number], max: [d.x / 2, 0.18 + d.y, d.z / 2] as [number, number, number] }]
         : shape.boxes;
-  const c = Math.cos(p.yaw),
-    s = Math.sin(p.yaw);
+  const c = dCos(p.yaw),
+    s = dSin(p.yaw);
   // Steps, plinths and forecourt islands of a building (top above 25 cm) are not paving: nothing may stand through them.
   const solidLow = (b: { max: readonly number[] }) => p.assetId.startsWith('bld.') && b.max[1] >= 0.25;
   return boxes
@@ -280,14 +281,14 @@ export function findClearSpot(
   if (opts.slide)
     for (let d = 0.1; d <= 4; d += 0.1)
       for (const k of [d, -d]) {
-        const x = x0 + Math.cos(p.yaw) * k,
-          z = z0 - Math.sin(p.yaw) * k;
+        const x = x0 + dCos(p.yaw) * k,
+          z = z0 - dSin(p.yaw) * k;
         if (at(x, z)) return [x, z];
       }
   for (let r = 0.25; r <= (opts.maxRadius ?? 12); r += 0.25)
     for (let a = 0; a < 16; a++) {
-      const x = x0 + r * Math.cos((a * Math.PI) / 8),
-        z = z0 + r * Math.sin((a * Math.PI) / 8);
+      const x = x0 + r * dCos((a * Math.PI) / 8),
+        z = z0 + r * dSin((a * Math.PI) / 8);
       if (at(x, z)) return [x, z];
     }
   return undefined;

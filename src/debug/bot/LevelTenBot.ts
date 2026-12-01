@@ -8,6 +8,7 @@ import { finale as arena } from '../../levels/L10/data/finale';
 import { cureCorgiToy, cureEscapeGaps } from '../../levels/L10/data/story';
 import { cureWeaponPickups } from '../../levels/L10/encounters';
 import { l10EncountersOf } from '../../levels/L10/services';
+import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
 
 /** The existing L10 sim policy, available to browser diagnostics through bot.start. */
 export class LevelTenBot {
@@ -89,13 +90,13 @@ export class LevelTenBot {
           this.lastPosition.x < 3150 &&
           p.x >= 2700 &&
           p.x < 3150 &&
-          Math.hypot(p.x - this.lastPosition.x, p.z - this.lastPosition.z) > 60))
+          dHypot(p.x - this.lastPosition.x, p.z - this.lastPosition.z) > 60))
     ) {
       let nearest = this.waypoint,
         best = Infinity;
       for (let i = 0; i < this.route.length; i++) {
         if (this.route[i][0] < (p.x < 3000 ? 2920 : 2980) || this.route[i][0] > 3260) continue;
-        const d = Math.hypot(this.route[i][0] - p.x, this.route[i][1] - p.z);
+        const d = dHypot(this.route[i][0] - p.x, this.route[i][1] - p.z);
         if (d < best) {
           best = d;
           nearest = i;
@@ -107,7 +108,7 @@ export class LevelTenBot {
     if (['install', 'hold', 'mega', 'release', 'epilogue', 'credits'].includes(active.id)) this.waypoint = this.route.length;
     const finale = active.id === 'hold' || active.id === 'mega';
     const anchor = mission.def.anchors[active.id === 'mega' ? 'cure-console' : active.anchor];
-    const distance = (a: { x: number; z: number }) => Math.hypot(a.x - p.x, a.z - p.z);
+    const distance = (a: { x: number; z: number }) => dHypot(a.x - p.x, a.z - p.z);
     if (this.profile === 'threat-passive' && finale) {
       // Activate the native console with E before standing through the assault.
       if (mission.state.states['charge-active']) return f;
@@ -129,7 +130,7 @@ export class LevelTenBot {
           e.pickup &&
           'actionId' in e.pickup &&
           e.pickup.actionId === find.action &&
-          Math.hypot(e.transform.x - point[0], e.transform.z - point[1]) < 4,
+          dHypot(e.transform.x - point[0], e.transform.z - point[1]) < 4,
       );
       return live ? { x: live.transform.x, z: live.transform.z } : { x: point[0], z: point[1] };
     };
@@ -145,7 +146,7 @@ export class LevelTenBot {
     // around console cover. Waiting at the console cannot acquire a boss on
     // its far side; distant pursuit still stays anchored to the arena.
     const bossMarker = mission.def.anchors['cure-mega'];
-    if (active.id === 'mega' && bossMarker && Math.hypot(bossMarker.x - anchor.x, bossMarker.z - anchor.z) <= arena.holdRadius)
+    if (active.id === 'mega' && bossMarker && dHypot(bossMarker.x - anchor.x, bossMarker.z - anchor.z) <= arena.holdRadius)
       goal = bossMarker;
     if (!released && !finale && this.waypoint < this.route.length && this.route[this.waypoint][0] < anchor.x - 2) {
       const find = pendingFind(this.route[this.waypoint]);
@@ -271,7 +272,7 @@ export class LevelTenBot {
         if (target) {
           const dx = target.transform.x - p.x,
             dz = target.transform.z - p.z,
-            d = Math.hypot(dx, dz) || 1;
+            d = dHypot(dx, dz) || 1;
           f.aim = { x: dx / d, z: dz / d };
           f.aimSource = 'keyboard';
           if (gun.locked || gun.heat >= 0.92) this.coolingGun = true;
@@ -294,7 +295,7 @@ export class LevelTenBot {
       } else {
         const dx = pivot.x - p.x,
           dz = pivot.z - p.z,
-          d = Math.hypot(dx, dz) || 1;
+          d = dHypot(dx, dz) || 1;
         f.move = { x: dx / d, z: dz / d };
       }
       f.interact = gun.canMount() && tick % 30 === 0;
@@ -339,7 +340,7 @@ export class LevelTenBot {
       else {
         const dx = foot.x - p.x,
           dz = foot.z - p.z,
-          d = Math.hypot(dx, dz) || 1;
+          d = dHypot(dx, dz) || 1;
         f.move = { x: dx / d, z: dz / d };
       }
     }
@@ -403,18 +404,18 @@ export class LevelTenBot {
       f.aimSource = 'keyboard';
       const dx = target.transform.x - p.x,
         dz = target.transform.z - p.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       f.aim = { x: dx / d, z: dz / d };
       f.aimPoint = { x: target.transform.x, z: target.transform.z };
       (side === 'LEFT' ? f.left : f.right).held = true;
       // The hold objective starts with E on the console: walk to it before kiting the assault crowd, as the HUD tells a player.
       const activating = active.id === 'hold' && !mission.state.states['charge-active'];
       if (finale && !activating && d < 10 && p.y <= 0.9 && !gun?.mounted && !approachGun) {
-        const angle = Math.atan2(p.z - anchor.z, p.x - anchor.x) + Math.PI / 4;
-        f.move = this.walker.step(w, { x: anchor.x + Math.cos(angle) * 18, z: anchor.z + Math.sin(angle) * 18 }, 1, 'dodge') ?? f.move;
+        const angle = dAtan2(p.z - anchor.z, p.x - anchor.x) + Math.PI / 4;
+        f.move = this.walker.step(w, { x: anchor.x + dCos(angle) * 18, z: anchor.z + dSin(angle) * 18 }, 1, 'dodge') ?? f.move;
         if (d < 8) {
           const away = { x: p.x - (dx / d) * 3, z: p.z - (dz / d) * 3 };
-          if (Math.hypot(away.x - anchor.x, away.z - anchor.z) < arena.holdRadius - 1 && w.infected!.nav.visible(p, away, 0.35))
+          if (dHypot(away.x - anchor.x, away.z - anchor.z) < arena.holdRadius - 1 && w.infected!.nav.visible(p, away, 0.35))
             f.move = { x: -dx / d, z: -dz / d };
         }
       }
@@ -429,11 +430,11 @@ export class LevelTenBot {
       for (const fire of fires) {
         const x = p.x - fire.transform.x,
           z = p.z - fire.transform.z,
-          d = Math.hypot(x, z) || 1;
+          d = dHypot(x, z) || 1;
         dx += x / d;
         dz += z / d;
       }
-      const d = Math.hypot(dx, dz);
+      const d = dHypot(dx, dz);
       if (d > 0 && w.infected!.nav.visible(p, { x: p.x + (dx / d) * 2, z: p.z + (dz / d) * 2 }, 0.35)) f.move = { x: dx / d, z: dz / d };
     }
     if (this.profile === 'newbie') {

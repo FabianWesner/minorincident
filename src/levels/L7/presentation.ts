@@ -2,6 +2,7 @@
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { survivorName } from '../../sim/missions/survivorName';
 import { l7DepartureOf, l7EncountersOf } from './services';
+import { dHypot } from '../../core/deterministicMath';
 
 export const levelSevenPresentation: LevelPresentation = {
   view: {
@@ -59,7 +60,7 @@ export const levelSevenPresentation: LevelPresentation = {
     const name = missing && survivorName(w.entities.get(missing.id)!);
     const target = missing && w.entities.get(missing.id)!;
     const player = w.entities.get(1)!.transform;
-    return `${fallback} · Group ${group.near}/${group.total} nearby${target ? ` · Waiting for ${name} (${Math.ceil(Math.hypot(target.transform.x - player.x, target.transform.z - player.z))} m away)` : ''}`;
+    return `${fallback} · Group ${group.near}/${group.total} nearby${target ? ` · Waiting for ${name} (${Math.ceil(dHypot(target.transform.x - player.x, target.transform.z - player.z))} m away)` : ''}`;
   },
   alarm: world => l7EncountersOf(world)?.state.alarm,
   survivorPanel: world => {

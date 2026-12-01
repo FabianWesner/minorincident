@@ -6,6 +6,7 @@
 import { worldAssets } from '../../assets/worldDefinitions';
 import type { DistrictId, Placement } from '../../content/districts/types';
 import { levelPackages } from '../missions/levelRegistry';
+import { dCos, dSin } from '../../core/deterministicMath';
 
 /** One decor piece in district-local coordinates. */
 export type DecorSpot = { id?: string; asset: string; x: number; z: number; y?: number; yaw?: number; scale?: number };
@@ -17,8 +18,8 @@ export function decorPlacement(district: string, i: number, s: DecorSpot): Place
   const k = s.scale ?? 1,
     yaw = s.yaw ?? 0,
     y = s.y ?? 0,
-    c = Math.abs(Math.cos(yaw)),
-    n = Math.abs(Math.sin(yaw));
+    c = Math.abs(dCos(yaw)),
+    n = Math.abs(dSin(yaw));
   const hx = ((c * d.dimensions.x + n * d.dimensions.z) * k) / 2,
     hz = ((n * d.dimensions.x + c * d.dimensions.z) * k) / 2;
   return {

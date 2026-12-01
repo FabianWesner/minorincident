@@ -4,6 +4,7 @@ import { staticCollision } from '../../assets/staticCollision';
 import { worldAssets } from '../../assets/worldDefinitions';
 import physicsAssets from '../../data/physicsAssets';
 import type { Placement, StaticCollider, Aabb } from './types';
+import { dCos, dSin } from '../../core/deterministicMath';
 
 /** Same compound GLB boxes serve physics, navigation and the debug overlay.
  * Transform every component by the placement, rather than filling a building's
@@ -108,25 +109,25 @@ export function placementColliders(placements: Placement[], fallback: StaticColl
               const sx = x * p.scale[0],
                 sz = z * p.scale[2];
               const point = [
-                sx * Math.cos(p.yaw) + sz * Math.sin(p.yaw) + p.position[0],
+                sx * dCos(p.yaw) + sz * dSin(p.yaw) + p.position[0],
                 y * p.scale[1] + p.position[1],
-                -sx * Math.sin(p.yaw) + sz * Math.cos(p.yaw) + p.position[2],
+                -sx * dSin(p.yaw) + sz * dCos(p.yaw) + p.position[2],
               ];
               for (let axis = 0; axis < 3; axis++) {
                 aabb.min[axis] = Math.min(aabb.min[axis], point[axis]);
                 aabb.max[axis] = Math.max(aabb.max[axis], point[axis]);
               }
             }
-        if (p.orientedFootprint && Math.abs(Math.sin(2 * p.yaw)) > 1e-6)
+        if (p.orientedFootprint && Math.abs(dSin(2 * p.yaw)) > 1e-6)
           aabb.navFootprint = {
             x:
               p.position[0] +
-              (((box.min[0] + box.max[0]) * p.scale[0]) / 2) * Math.cos(p.yaw) +
-              (((box.min[2] + box.max[2]) * p.scale[2]) / 2) * Math.sin(p.yaw),
+              (((box.min[0] + box.max[0]) * p.scale[0]) / 2) * dCos(p.yaw) +
+              (((box.min[2] + box.max[2]) * p.scale[2]) / 2) * dSin(p.yaw),
             z:
               p.position[2] -
-              (((box.min[0] + box.max[0]) * p.scale[0]) / 2) * Math.sin(p.yaw) +
-              (((box.min[2] + box.max[2]) * p.scale[2]) / 2) * Math.cos(p.yaw),
+              (((box.min[0] + box.max[0]) * p.scale[0]) / 2) * dSin(p.yaw) +
+              (((box.min[2] + box.max[2]) * p.scale[2]) / 2) * dCos(p.yaw),
             halfX: (Math.abs(box.max[0] - box.min[0]) * Math.abs(p.scale[0])) / 2,
             halfZ: (Math.abs(box.max[2] - box.min[2]) * Math.abs(p.scale[2])) / 2,
             yaw: p.yaw,

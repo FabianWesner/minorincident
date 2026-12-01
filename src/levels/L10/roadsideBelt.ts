@@ -2,6 +2,7 @@ import { worldAssets } from '../../assets/worldDefinitions';
 import type { Placement, Point } from '../../content/districts/types';
 import { cure } from './district';
 import { Rng } from '../../core/Rng';
+import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 /** Ground lantern in the narrow gap between R3's existing container and drum stacks. */
 export const cureBeltGroundLantern = [1740, 0.235, 62.45] as const;
@@ -15,7 +16,7 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
       dz = b[1] - a[1],
       d = dx * dx + dz * dz;
     const t = d ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / d)) : 0;
-    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
+    return dHypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
   };
   const laneDistance = (x: number, z: number) => {
     let nearest = Infinity;
@@ -25,8 +26,8 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
   };
   const make = (assetId: string, x: number, z: number, yaw: number, index: number): Placement => {
     const { dimensions: d } = worldAssets[assetId],
-      c = Math.abs(Math.cos(yaw)),
-      s = Math.abs(Math.sin(yaw));
+      c = Math.abs(dCos(yaw)),
+      s = Math.abs(dSin(yaw));
     const hx = (d.x * c + d.z * s) / 2,
       hz = (d.x * s + d.z * c) / 2;
     return {
@@ -91,7 +92,7 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
   for (const [ri, region] of cure.regions.entries()) {
     const segments = region.route
       .slice(1)
-      .map((b, i) => ({ a: region.route[i], b, d: Math.hypot(b[0] - region.route[i][0], b[1] - region.route[i][1]) }));
+      .map((b, i) => ({ a: region.route[i], b, d: dHypot(b[0] - region.route[i][0], b[1] - region.route[i][1]) }));
     const length = segments.reduce((s, q) => s + q.d, 0);
     const pose = (s: number) => {
       for (const q of segments) {
@@ -121,7 +122,7 @@ export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] 
           const { x, z, ux, uz } = pose(station + shift);
           for (const lateral of ri >= 5 ? [5.2, 6, 6.8, 7.6, 8.4] : [7, 7.8, 8.6, 9.4, 10.2, 11, 11.8, 12.5]) {
             for (const asset of [theme[0], 'prop.medical-cooler']) {
-              const p = make(asset, x - uz * candidateSide * lateral, z + ux * candidateSide * lateral, -Math.atan2(uz, ux), out.length);
+              const p = make(asset, x - uz * candidateSide * lateral, z + ux * candidateSide * lateral, -dAtan2(uz, ux), out.length);
               if (!clear(p) || laneDistance(p.position[0], p.position[2]) < (ri >= 5 ? 5.2 : 7)) continue;
               p.id = `decor-cure-belt-r${ri + 1}-${n}-lamp`;
               p.roadLife = true;

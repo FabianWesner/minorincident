@@ -24,6 +24,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import { requireClearPoint } from '../../sim/missions/missionHelpers';
 import { dist } from '../../core/maths';
 import { l8Of } from './access';
+import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
 
 export interface L8ArenaState {
   id: L8BossId;
@@ -393,8 +394,8 @@ export class L8BossArenas {
             const target = arena.housed ? { x: 88, z: 51 } : player.transform,
               dx = target.x - elephant.transform.x,
               dz = target.z - elephant.transform.z,
-              d = Math.hypot(dx, dz) || 1;
-            elephant.transform.yaw = -Math.atan2(dz, dx);
+              d = dHypot(dx, dz) || 1;
+            elephant.transform.yaw = -dAtan2(dz, dx);
             // L8-11 (probe: this opening charge hit her 1.2 s after the engagement, 70 HP, while the camera was on Hale's cinematic):
             // the wall breach is a story beat. It stops 3 m short of her and never damages her; the fight starts 4 s after it lands.
             this.start(elephant, 'elephant.charge', 60, arena.housed ? d : Math.max(0, d - 3), 1.75, { x: dx / d, z: dz / d });
@@ -420,7 +421,7 @@ export class L8BossArenas {
         !followersInside &&
         inZone &&
         entryGate &&
-        Math.hypot(player.transform.x - entryGate.x, player.transform.z - entryGate.z) >= 5
+        dHypot(player.transform.x - entryGate.x, player.transform.z - entryGate.z) >= 5
       )
         arena.armed = true;
       if (!arena.phase) continue;
@@ -448,7 +449,7 @@ export class L8BossArenas {
           if (w.tick - since < 120) continue;
           const dx = def.centre.x - entryGate.x,
             dz = def.centre.z - entryGate.z,
-            d = Math.hypot(dx, dz) || 1;
+            d = dHypot(dx, dz) || 1;
           if (
             w.solids.relocate(e, { x: entryGate.x + (dx / d) * 4, z: entryGate.z + (dz / d) * 4, y: e.transform.y }, 'l8.arena-stray', 3)
           ) {
@@ -834,7 +835,7 @@ export class L8BossArenas {
       }
       const dx = p.transform.x - e.transform.x,
         dz = p.transform.z - e.transform.z,
-        gap = Math.hypot(dx, dz) || 1;
+        gap = dHypot(dx, dz) || 1;
       const run = Math.max(0, gap - infectedContactDistance(e.combat!.radius) - (animalSpine[e.archetype ?? ''] ?? 0));
       // Cover is useful while stalking, but a leap cannot pass through a jersey
       // barrier. Navigate around it before committing the visible windup.
@@ -1054,12 +1055,12 @@ export class L8BossArenas {
       dt = last ? (w.tick - last.at) / 60 : 0;
     const dx = last ? p.transform.x - last.x : 0,
       dz = last ? p.transform.z - last.z : 0;
-    const valid = dt > 0 && dt < 0.1 && Math.hypot(dx, dz) < 1;
+    const valid = dt > 0 && dt < 0.1 && dHypot(dx, dz) < 1;
     const vx = valid ? dx / dt : 0,
       vz = valid ? dz / dt : 0;
     const turn =
-      last && Math.hypot(vx, vz) > 1 && Math.hypot(last.vx, last.vz) > 1
-        ? Math.max(-1.2, Math.min(1.2, Math.atan2(last.vx * vz - last.vz * vx, last.vx * vx + last.vz * vz) / dt))
+      last && dHypot(vx, vz) > 1 && dHypot(last.vx, last.vz) > 1
+        ? Math.max(-1.2, Math.min(1.2, dAtan2(last.vx * vz - last.vz * vx, last.vx * vx + last.vz * vz) / dt))
         : 0;
     arena.track = { x: p.transform.x, z: p.transform.z, vx, vz, turn: (last?.turn ?? 0) * 0.8 + turn * 0.2, at: w.tick };
   }
@@ -1069,12 +1070,12 @@ export class L8BossArenas {
     if (!t)
       return this.w.combat!.query.visible(e.transform, p) && dist(e.transform, p) <= 32
         ? { x: p.x, z: p.z }
-        : { x: e.transform.x + Math.cos(e.transform.yaw) * 6, z: e.transform.z - Math.sin(e.transform.yaw) * 6 };
+        : { x: e.transform.x + dCos(e.transform.yaw) * 6, z: e.transform.z - dSin(e.transform.yaw) * 6 };
     if (this.w.tick - t.at > 2) return { x: t.x, z: t.z };
     if (Math.abs(t.turn) < 0.05) return { x: p.x + t.vx * seconds, z: p.z + t.vz * seconds };
     const angle = t.turn * seconds,
-      s = Math.sin(angle),
-      c = Math.cos(angle);
+      s = dSin(angle),
+      c = dCos(angle);
     return { x: p.x + (t.vx * s + t.vz * (c - 1)) / t.turn, z: p.z + (t.vx * (1 - c) + t.vz * s) / t.turn };
   }
   private beginCycle(e: EntitySnapshot, arena: L8ArenaState): void {
@@ -1089,7 +1090,7 @@ export class L8BossArenas {
           const target = this.predict(bird, Math.min(2.5, 0.6 + dist(bird.transform, p.transform) / 17), arena);
           const dx = target.x - bird.transform.x,
             dz = target.z - bird.transform.z,
-            length = Math.hypot(dx, dz) || 1;
+            length = dHypot(dx, dz) || 1;
           const clear = this.w.solids.sweep(bird, { x: dx / length, z: dz / length }, length, bird.combat!.radius, false, true);
           return { bird, length, clear };
         })
@@ -1202,7 +1203,7 @@ export class L8BossArenas {
     const p = this.w.entities.get(1)!.transform;
     // The flanker aims behind the courier's facing, rather than merely choosing
     // a point to the side of its own current position.
-    let at = { x: p.x - Math.cos(p.yaw) * 7, z: p.z + Math.sin(p.yaw) * 7 };
+    let at = { x: p.x - dCos(p.yaw) * 7, z: p.z + dSin(p.yaw) * 7 };
     if (!flank) {
       const covers = [
         [-64, -30],
@@ -1211,7 +1212,7 @@ export class L8BossArenas {
       ].map(([x, z]) => {
         const cx = x - p.x,
           cz = z - p.z,
-          cd = Math.hypot(cx, cz) || 1;
+          cd = dHypot(cx, cz) || 1;
         return { x: x + (cx / cd) * 2, z: z + (cz / cd) * 2 };
       });
       at = covers.sort((a, b) => dist(e.transform, a) - dist(e.transform, b))[0];
@@ -1233,7 +1234,7 @@ export class L8BossArenas {
     this.w.solids.wrote(e, 'l8.monkey-roof');
     Object.assign(e.transform, {
       x: t.from.x + (t.to.x - t.from.x) * f,
-      y: t.from.y + (t.to.y - t.from.y) * f + Math.sin(Math.PI * f) * 2,
+      y: t.from.y + (t.to.y - t.from.y) * f + dSin(Math.PI * f) * 2,
       z: t.from.z + (t.to.z - t.from.z) * f,
     });
     this.w.spatial.set(e.id, e.transform.x, e.transform.z);
@@ -1256,17 +1257,17 @@ export class L8BossArenas {
     i.goal = -1;
     const gx = goal.x - e.transform.x,
       gz = goal.z - e.transform.z,
-      gd = Math.hypot(gx, gz) || 1;
+      gd = dHypot(gx, gz) || 1;
     let best: { x: number; z: number } | null = null,
       bestScore = -Infinity;
     for (const ring of [1.5, 2.5, 3.5, 4.5])
       for (let k = 0; k < 16; k++) {
         const a = (k * Math.PI) / 8,
-          c = { x: e.transform.x + Math.cos(a) * ring, z: e.transform.z + Math.sin(a) * ring };
+          c = { x: e.transform.x + dCos(a) * ring, z: e.transform.z + dSin(a) * ring };
         if (!w.solids.clear({ x: c.x, y: 0.7, z: c.z }, r + 0.15, e.id, false)) continue;
         const dx = goal.x - c.x,
           dz = goal.z - c.z,
-          d = Math.hypot(dx, dz) || 1,
+          d = dHypot(dx, dz) || 1,
           probe = { ...e, transform: { ...e.transform, x: c.x, z: c.z } } as EntitySnapshot;
         const free = w.solids.sweep(probe, { x: dx / d, z: dz / d }, Math.min(3, d), r, false, false);
         const score = Math.min(free, 3) * 2 + (gd - d) - ring * 0.3;
@@ -1321,7 +1322,7 @@ export class L8BossArenas {
     const target = { id: throwAt?.id ?? 1, x: predicted.x, z: predicted.z };
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
-      d = Math.hypot(dx, dz) || 1;
+      d = dHypot(dx, dz) || 1;
     const attackId = w.infected!.arenaAttackId();
     const a = (e.infected!.specialAttack = {
       move,
@@ -1349,7 +1350,7 @@ export class L8BossArenas {
     e.infected!.grabHits = 0;
     e.infected!.arenaBoss!.shakeHits = 0;
     e.combat!.attacking = true;
-    e.transform.yaw = -Math.atan2(a.area.dz, a.area.dx) + (move === 'zebra.kick' ? Math.PI : 0);
+    e.transform.yaw = -dAtan2(a.area.dz, a.area.dx) + (move === 'zebra.kick' ? Math.PI : 0);
     if (e.locomotion) resetResponse(e.locomotion);
     w.events.emit({
       type: 'telegraph',
@@ -1445,7 +1446,7 @@ export class L8BossArenas {
       }
       const dx = p.transform.x - e.transform.x,
         dz = p.transform.z - e.transform.z,
-        d = Math.hypot(dx, dz);
+        d = dHypot(dx, dz);
       const dot = (dx * a.area.dx + dz * a.area.dz) / (d || 1);
       if (a.move === 'lion.swipe' && a.impactTick !== undefined && w.tick < a.impactTick + 12) return;
       if (a.move === 'lion.swipe' && a.impactTick !== undefined) {
@@ -1557,7 +1558,7 @@ export class L8BossArenas {
       e.transform.y =
         (w.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) +
         0.7 +
-        Math.sin(Math.PI * Math.min(1, (travelled + clear) / Math.max(0.5, range))) * 0.8;
+        dSin(Math.PI * Math.min(1, (travelled + clear) / Math.max(0.5, range))) * 0.8;
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     if (
       dist(e.transform, p.transform) <=
@@ -1743,7 +1744,7 @@ export class L8BossArenas {
     // down). It now prowls at 6 m round her (2 m round its own centre as before); closing in is the telegraphed charge-and-pound,
     // and the slam punishes a courier who walks into it.
     const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? 12 : 7;
-    const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + Math.cos(angle) * r, z: at.z + Math.sin(angle) * r };
+    const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r };
     this.walk(e, dist(e.transform, def.centre) > def.radius ? def.centre : target, speed);
   }
   private walk(e: EntitySnapshot, at: { x: number; z: number }, speed: number): void {

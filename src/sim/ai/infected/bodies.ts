@@ -8,6 +8,7 @@ import { ticks } from '../../../core/maths';
 import type { EntitySnapshot } from '../../world/types';
 import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import type { InfectedSystem } from './InfectedSystem';
+import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 
 export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'population' | 'world'> &
   SpecialLifecycleContext;
@@ -24,12 +25,12 @@ export function depenetrate(sys: BodiesContext, e: EntitySnapshot): void {
   for (let d = 0.25; d <= 3; d += 0.25)
     for (let k = 0; k < 16; k++) {
       const a = ((k + (e.id % 16) * 0.5) * Math.PI) / 8,
-        x = t.x + Math.cos(a) * d,
-        z = t.z + Math.sin(a) * d;
+        x = t.x + dCos(a) * d,
+        z = t.z + dSin(a) * d;
       if (!nav.clear(x, z, r)) continue;
       const step = Math.min(d, 12 / 60); // every third tick: ~4 m/s
-      t.x += Math.cos(a) * step;
-      t.z += Math.sin(a) * step;
+      t.x += dCos(a) * step;
+      t.z += dSin(a) * step;
       sys.world.spatial.set(e.id, t.x, t.z);
       if (e.infected!.human) {
         e.infected!.human.directTick = -1;
@@ -168,7 +169,7 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
         target.escort?.child ||
         target === e ||
         target.health.current <= 0 ||
-        Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) > 3 ||
+        dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) > 3 ||
         !sys.world.combat!.query.visible(e.transform, target.transform)
       )
         continue;
@@ -223,12 +224,12 @@ export function hitFlock(
     if (b.birdAlive[i]) {
       const dx = b.birdPositions[i * 3] - origin.x,
         dz = b.birdPositions[i * 3 + 2] - origin.z,
-        distance = Math.hypot(dx, dz);
+        distance = dHypot(dx, dz);
       const along = dx * direction.x + dz * direction.z;
       const inside =
         spread === 0
           ? along >= 0 && Math.abs(dx * direction.z - dz * direction.x) <= 0.2
-          : spread >= 360 || !distance || along / distance >= Math.cos((spread * Math.PI) / 360);
+          : spread >= 360 || !distance || along / distance >= dCos((spread * Math.PI) / 360);
       if (distance <= radius && inside) {
         b.birdAlive[i] = 0;
         b.birdDeadMask = (b.birdDeadMask ?? 0) | (1 << i);

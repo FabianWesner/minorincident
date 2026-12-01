@@ -8,6 +8,7 @@ import type { HumanTarget, HumanTargetQuery, LosBlocker, LosBlockerRegistry, Vec
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { isCorgi } from '../npc/storyProtection';
+import { dCos, dHypot, dSin } from '../../core/deterministicMath';
 
 /** Segment a-b against an axis-aligned box (slab test on t in [0, 1]). */
 function segmentHitsAabb(a: Vec2, b: Vec2, min: Vec2, max: Vec2): boolean {
@@ -195,7 +196,7 @@ export class Perception {
   /** Level pressure routing (corridor): the courier counts this many metres farther than she is when choosing a new
    * target, so a nearby police line draws the crowd first. 0 everywhere else. */
   playerBiasM = 0;
-  private readonly cosHalf = Math.cos(((campaignTuning.infected.visionConeDeg / 2) * Math.PI) / 180);
+  private readonly cosHalf = dCos(((campaignTuning.infected.visionConeDeg / 2) * Math.PI) / 180);
   constructor(private readonly world: SimWorld) {
     this.humans = new WorldHumans(world);
   }
@@ -207,7 +208,7 @@ export class Perception {
   courierShotNearby(e: EntitySnapshot): boolean {
     const player = this.world.entities.get(1);
     if (!player || this.world.tick >= (this.shotUntil.get(1) ?? 0)) return false;
-    const distance = Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
+    const distance = dHypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
     const shot = this.world.rules.perception.shotAwareness;
     return distance <= shot.rangeM && (!shot.los || this.lineOfSight(e.transform, player.transform));
   }
@@ -218,10 +219,9 @@ export class Perception {
   inCone(e: EntitySnapshot, target: Vec2): boolean {
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     // Facing rejects most peripheral herd cues before the night lamp scan.
-    if (!(distance === 0 || (dx * Math.cos(e.transform.yaw) - dz * Math.sin(e.transform.yaw)) / distance >= this.cosHalf - 1e-9))
-      return false;
+    if (!(distance === 0 || (dx * dCos(e.transform.yaw) - dz * dSin(e.transform.yaw)) / distance >= this.cosHalf - 1e-9)) return false;
     const range = this.rangeM * (this.world.weather?.modifiers.infectedSight ?? 1) * (this.world.lightPower?.sightMultiplier(target) ?? 1);
     // Concealing cover (crops) limits sight to 3 m when either end stands in it.
     const concealed = this.world.hooks.sight?.concealedAt;
@@ -238,18 +238,17 @@ export class Perception {
    * around, although in my direct near"). A pursuer that just lunged past or was knocked round does not forget her. */
   readonly chaseKeepM = 6;
   /** Half-angle cosine of the tracking cone for an already chased target (150 degrees: the body turns slower than the head). */
-  private readonly trackCos = Math.cos((75 * Math.PI) / 180);
+  private readonly trackCos = dCos((75 * Math.PI) / 180);
   /** Keeps an already chased target: the wide tracking cone, or within `chaseKeepM` with line of sight. */
   tracks(e: EntitySnapshot, target: Vec2, targetId?: number): boolean {
     if (this.closeAwareness(e) && this.hears(e, target, targetId)) return true;
     if (this.world.hooks.sight?.blocked?.(this.world, e.transform, target)) return false;
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     if (distance > this.rangeM * (this.world.weather?.modifiers.infectedSight ?? 1) * (this.world.lightPower?.sightMultiplier(target) ?? 1))
       return false;
-    const near =
-      distance <= this.chaseKeepM || (dx * Math.cos(e.transform.yaw) - dz * Math.sin(e.transform.yaw)) / distance >= this.trackCos;
+    const near = distance <= this.chaseKeepM || (dx * dCos(e.transform.yaw) - dz * dSin(e.transform.yaw)) / distance >= this.trackCos;
     return near && this.lineOfSight(e.transform, target);
   }
   /** PO #25: nearby humans are smelled/heard through cover, independent of facing and sight. */
@@ -302,7 +301,7 @@ export class Perception {
     let best: HumanTarget | undefined,
       distance = Infinity;
     for (const h of this.humans.within(e.transform, this.closeAwareness(e) ? 12 : this.hearingM)) {
-      const d = Math.hypot(h.position.x - e.transform.x, h.position.z - e.transform.z);
+      const d = dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z);
       if (d < distance && this.hears(e, h.position, h.id)) {
         best = h;
         distance = d;
@@ -338,7 +337,7 @@ export class Perception {
       // This changes only target selection; infected movement, attacks and damage stay authored.
       const playerPriorityM = this.world.rules.perception.playerPriorityM ?? this.playerBiasM;
       const distance =
-        Math.hypot(h.position.x - e.transform.x, h.position.z - e.transform.z) +
+        dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z) +
         (h.id === 1 ? playerPriorityM : 0) -
         (h.id === focus ? (brain?.focusBiasM ?? focusBiasM) : 0);
       if (isCurrent) {

@@ -13,6 +13,7 @@ import { TickSlot } from '../../core/SimPhase';
 import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
 import { deriveStoryLock } from '../../sim/missions/worldFlags';
+import { dHypot, dAtan2 } from '../../core/deterministicMath';
 
 export interface L7DepartureState {
   phase: 'waiting' | 'boarding' | 'departing' | 'done';
@@ -93,7 +94,7 @@ export class LevelSevenDeparture {
     const dz = Math.max(0, Math.abs(e.transform.z - cfg.lane.z) - this.busHalfWidth);
     // Rendered character rigs extend beyond their locomotion circle (helmets,
     // backpacks and prone limbs in particular); retain a visible-mesh margin.
-    return Math.hypot(dx, dz) - actorRadius(e) - 0.8;
+    return dHypot(dx, dz) - actorRadius(e) - 0.8;
   }
   /** Guards are not passengers; make a continuous lateral step clear of the parked or moving hull. */
   private clearGuards(currentX: number, nextX = currentX, proactive = false): boolean {
@@ -240,7 +241,7 @@ export class LevelSevenDeparture {
         distance(p, e.transform) < clearance + 0.75 &&
         t > 0 &&
         t < 1 &&
-        Math.hypot(e.transform.x + t * dx - p.x, e.transform.z + t * dz - p.z) < clearance
+        dHypot(e.transform.x + t * dx - p.x, e.transform.z + t * dz - p.z) < clearance
       ) {
         const length = Math.sqrt(length2),
           side = dx * (p.z - e.transform.z) - dz * (p.x - e.transform.x) >= 0 ? 1 : -1;
@@ -280,7 +281,7 @@ export class LevelSevenDeparture {
     }
     const player = w.entities.get(1)!;
     if (player.health.current <= 0) return;
-    const d = Math.hypot(player.transform.x - this.boarding[0], player.transform.z - this.boarding[2]);
+    const d = dHypot(player.transform.x - this.boarding[0], player.transform.z - this.boarding[2]);
     this.clearGuards(this.bus.transform.x, this.bus.transform.x, s.phase === 'waiting' && d <= cfg.boardRadius);
     // Reach the bus to start boarding, then cover a distant straggler without
     // recalling everyone already approaching the door back into the horde.
@@ -308,7 +309,7 @@ export class LevelSevenDeparture {
           dz = (queue.z - e.transform.z) / remaining;
         e.transform.x += dx * step;
         e.transform.z += dz * step;
-        e.transform.yaw = -Math.atan2(dz, dx);
+        e.transform.yaw = -dAtan2(dz, dx);
         w.spatial.set(id, e.transform.x, e.transform.z);
       } else if (w.tick - s.lastEnterAt >= cfg.gapTicks) {
         s.assisting = s.assisting!.filter(other => other !== id);
@@ -426,7 +427,7 @@ export class LevelSevenDeparture {
     // while the queue stood beside the courier). Say what to do and point at the bus, not at a survivor.
     if (s.phase === 'waiting' && living.length) {
       const player = w.entities.get(1)!.transform,
-        ring = Math.max(0, Math.ceil(Math.hypot(player.x - this.boarding[0], player.z - this.boarding[2]) - cfg.boardRadius));
+        ring = Math.max(0, Math.ceil(dHypot(player.x - this.boarding[0], player.z - this.boarding[2]) - cfg.boardRadius));
       return {
         count,
         waiting: `Go to the bus to start boarding · ${ring} m`,

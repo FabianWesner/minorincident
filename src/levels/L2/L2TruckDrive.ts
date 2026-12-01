@@ -4,6 +4,7 @@ import { l2, l2TruckPath } from './data';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
+import { dCos, dSin, dHypot, dHypot3, dAtan2, dAtan } from '../../core/deterministicMath';
 
 export type TruckRideState = { truckId: number; rideS: number; rideV: number };
 type TruckPose = { x: number; z: number; yaw: number };
@@ -11,10 +12,10 @@ type TruckPose = { x: number; z: number; yaw: number };
 function truckBoxOverlap(p: TruckPose, length: number, width: number, q: TruckPose, qLength: number, qWidth: number): boolean {
   if (Math.abs(q.x - p.x) > (length + width + qLength + qWidth) / 2 || Math.abs(q.z - p.z) > (length + width + qLength + qWidth) / 2)
     return false;
-  const c = Math.cos(p.yaw),
-    s = Math.sin(p.yaw),
-    qc = Math.cos(q.yaw),
-    qs = Math.sin(q.yaw),
+  const c = dCos(p.yaw),
+    s = dSin(p.yaw),
+    qc = dCos(q.yaw),
+    qs = dSin(q.yaw),
     dx = q.x - p.x,
     dz = q.z - p.z;
   for (const [ax, az] of [
@@ -46,8 +47,8 @@ function truckPropClearance(
     [2 * (q.x * q.y - q.w * q.z), 2 * (q.y * q.z + q.w * q.x)],
     [2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)],
   ];
-  const c = Math.cos(p.yaw),
-    s = Math.sin(p.yaw),
+  const c = dCos(p.yaw),
+    s = dSin(p.yaw),
     dx = centre.x - p.x,
     dz = centre.z - p.z;
   let clearance = -Infinity;
@@ -55,7 +56,7 @@ function truckPropClearance(
     if (ax * ax + az * az < 1e-8) continue;
     const a = Math.abs(ax * c - az * s) * (length / 2 + margin) + Math.abs(ax * s + az * c) * (width / 2 + margin);
     const b = axes.reduce((sum, [x, z], i) => sum + Math.abs(ax * x + az * z) * prop.half[i], 0);
-    const gap = (Math.abs(dx * ax + dz * az) - (a + b)) / Math.hypot(ax, az);
+    const gap = (Math.abs(dx * ax + dz * az) - (a + b)) / dHypot(ax, az);
     if (!exact && gap >= 0) return gap;
     clearance = Math.max(clearance, gap);
   }
@@ -71,8 +72,8 @@ export function truckBodyOverlap(p: TruckPose, length: number, width: number, e:
   }
   const prop = e.kind === 'physics-prop' ? world.props?.items.find(p => p.entityId === e.id) : undefined;
   if (prop) return truckPropClearance(p, length, width, prop, margin) < 0;
-  const c = Math.cos(p.yaw),
-    s = Math.sin(p.yaw),
+  const c = dCos(p.yaw),
+    s = dSin(p.yaw),
     dx = e.transform.x - p.x,
     dz = e.transform.z - p.z;
   const ox = Math.max(0, Math.abs(dx * c - dz * s) - length / 2),
@@ -98,7 +99,7 @@ export function truckPoseAt(distance: number) {
   const a = path[low],
     b = path[high],
     f = (at - a.s) / (b.s - a.s || 1);
-  const delta = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw));
+  const delta = dAtan2(dSin(b.yaw - a.yaw), dCos(b.yaw - a.yaw));
   return {
     x: a.x + (b.x - a.x) * f,
     z: a.z + (b.z - a.z) * f,
@@ -122,11 +123,11 @@ export class L2TruckDrive {
     if (
       c.vehicleYield &&
       c.vehicleYield.until > this.world.tick &&
-      Math.hypot(e.transform.x - c.vehicleYield.target.x, e.transform.z - c.vehicleYield.target.z) < 6
+      dHypot(e.transform.x - c.vehicleYield.target.x, e.transform.z - c.vehicleYield.target.z) < 6
     )
       return;
-    const cs = Math.cos(p.yaw),
-      sn = Math.sin(p.yaw),
+    const cs = dCos(p.yaw),
+      sn = dSin(p.yaw),
       dx = e.transform.x - p.x,
       dz = e.transform.z - p.z,
       along = dx * cs - dz * sn;
@@ -158,7 +159,7 @@ export class L2TruckDrive {
       brake = l2.ride.brakeMs2;
     const reach = (old * old) / (2 * brake) + 12;
     const t = car.entity.transform;
-    const truckRadius = Math.hypot(def.length, def.width) / 2;
+    const truckRadius = dHypot(def.length, def.width) / 2;
     const bodies = [...world.entities.iterate()].filter(e => {
       if (
         e.id === s.truckId ||
@@ -171,9 +172,9 @@ export class L2TruckDrive {
       const other = world.vehicles!.cars.get(e.id);
       const boxes = other || e.traffic ? (staticCollision[other?.physics.def.asset ?? e.archetype ?? '']?.boxes ?? []) : [];
       const radius = prop
-        ? Math.hypot(...prop.half)
+        ? dHypot3(prop.half[0], prop.half[1], prop.half[2])
         : other || e.traffic
-          ? Math.hypot(
+          ? dHypot(
               Math.max((other?.physics.def.length ?? 4.2) / 2, ...boxes.map(b => Math.max(Math.abs(b.min[0]), Math.abs(b.max[0])))),
               Math.max((other?.physics.def.width ?? 1.8) / 2, ...boxes.map(b => Math.max(Math.abs(b.min[2]), Math.abs(b.max[2])))),
             )
@@ -182,7 +183,7 @@ export class L2TruckDrive {
             : (e.combat?.radius ?? 0.35);
       const centre = prop?.collider.translation() ?? e.transform;
       // Every upcoming pose is at most `reach` away in a straight line. Bounding spheres also enclose tipped props.
-      return Math.hypot(centre.x - t.x, centre.z - t.z) <= reach + truckRadius + radius + 0.4;
+      return dHypot(centre.x - t.x, centre.z - t.z) <= reach + truckRadius + radius + 0.4;
     });
     const walls = world.infected!.nav.walls.filter(
       w => Math.abs(w.x - t.x) < reach + w.halfX + 5 && Math.abs(w.z - t.z) < reach + w.halfZ + 5,
@@ -193,8 +194,8 @@ export class L2TruckDrive {
     const departing = new Map<number, { prop: NonNullable<SimWorld['props']>['items'][number]; clearance: number; actual: number }>();
     const current = truckPoseAt(s.rideS),
       next = truckPoseAt(s.rideS + 0.2),
-      cs = Math.cos(current.yaw),
-      sn = Math.sin(current.yaw);
+      cs = dCos(current.yaw),
+      sn = dSin(current.yaw);
     for (const e of bodies)
       if (e.kind === 'physics-prop') {
         const prop = world.props!.items.find(p => p.entityId === e.id)!;
@@ -245,8 +246,8 @@ export class L2TruckDrive {
     if (s.rideV > 0)
       for (const e of world.entities.iterate()) {
         if (!e.infected || e.hidden || !truckBodyOverlap(p, def.length, def.width, e, world, 0.2)) continue;
-        const c = Math.cos(p.yaw),
-          sn = Math.sin(p.yaw);
+        const c = dCos(p.yaw),
+          sn = dSin(p.yaw);
         const cross = (e.transform.x - p.x) * sn + (e.transform.z - p.z) * c;
         const side = Math.sign(cross) || (e.id % 2 ? 1 : -1);
         const direction = { x: sn * side, z: c * side };
@@ -269,9 +270,9 @@ export class L2TruckDrive {
         else world.knockback(e, direction, shove);
       }
     car.physics.body.setNextKinematicTranslation({ x: p.x, y, z: p.z });
-    car.physics.body.setNextKinematicRotation({ x: 0, y: Math.sin(p.yaw / 2), z: 0, w: Math.cos(p.yaw / 2) });
+    car.physics.body.setNextKinematicRotation({ x: 0, y: dSin(p.yaw / 2), z: 0, w: dCos(p.yaw / 2) });
     Object.assign(car.entity.transform, { x: p.x, z: p.z, yaw: p.yaw });
-    const steer = Math.atan(def.wheelbase * p.curvature);
+    const steer = dAtan(def.wheelbase * p.curvature);
     car.physics.steeringAngle = steer;
     car.physics.intent.steer = steer / def.steering;
     car.entity.vehicle!.speed = s.rideV;

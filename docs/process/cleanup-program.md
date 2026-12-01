@@ -59,7 +59,6 @@ forbidden in shared folders; `max-lines-per-function`; Prettier formatting.
 - qa:threat: L4-07 first attack 10.33 s (LOW standing courier), L8 SLOW_FOLLOWER 356/392 → follower controller (wave 4 M) / tier unification.
 - L7-05 reach (bounded path 83 %): `step/corridor` minimum bounded-path reachable share 83.3 % < 90 % (passive policy). Surfaced on 2026-12-01 when the threat view adopted the bounded-path measurement (orchestrator decision); not a refactor regression.
 - `tests/qa/invariants/waves.test.ts` nightly "authored wave census" high+low (L6 breach-1, L7 cohorts, L8 south/east gate, L10 dispersal) fails on b2c3f1e9 too → P3 acceptance re-baseline (re-derive census after the wave-3 flips).
-- Mac vs Linux sim divergence (L4 low / L5 high / L8 high complete bot) → wave 3 platform-identical math.
 
 ## Wave 3 L (steering core): routing scratch aliasing (found by lane U, recorded by lane T2)
 `src/sim/ai/infected/routing.ts` exports the scratch points `waypoint` and `ringPoint`; the brains also pass them as the
@@ -117,3 +116,24 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   events at construction, so a Scene Lab spec must set the scenario before the world builds them. A lazy read (subscribe to
   every package's events, check `world.rules` when one fires) is behaviour-neutral but adds bus listeners, which the
   full-state fingerprint counts (`listeners`); do it at the wave-3 re-baseline if a spec needs it.
+## Wave 3 K0 outcome (platform-identical math, 2026-12-01)
+- Cause: V8 hands Math.sin/cos/tan/atan/atan2/asin/acos/exp/log/pow and `**` with exponents other than 2 to the host
+  libm; a probe over 4e5 arguments differed between macOS arm64 and Linux x64 (same Node v26.0.0) for every one of them,
+  including `x ** 3` and `x ** 0.25`. Math.hypot, `x ** 2`, `x ** 0.5`, sqrt and fround were already identical.
+- `src/core/deterministicMath.ts`: dSin, dCos, dTan, dAtan, dAtan2, dAsin, dAcos, dExp, dLog, dPow, dHypot, dHypot3,
+  dAngleDelta (fdlibm/openlibm polynomials, only + - * / sqrt and exact bit access; accuracy in the header, pinned
+  output digest in tests/engine/deterministic-math.test.ts, green on both hosts). The deterministicSin/Cos/Atan2/
+  AngleDelta names are gone (one name per function).
+- Codemod `tools/codemod/deterministic-math.ts` (TypeScript AST, idempotent, `--check`) over src/sim, src/levels (not
+  views), src/core, src/data, src/content, src/physics, src/debug/bot, tools/sim-runner: 1825 sites in 186 files, plus 5
+  hand-rewritten Math.hypot calls with 1 or 4 arguments or spreads. Lint rule `determinism/no-host-math` (error) on the same folders bans the host functions and `**` other than `** 2`.
+- Rapier (`@dimforge/rapier3d-compat`, WASM) is used by the sim (vehicles, props, kinematic controller, explosions); it
+  needed no change: WASM arithmetic and its compiled-in libm are the same on both hosts.
+- Proof: new Linux baseline tests/fixtures/sim-fingerprint/base.json; the same 60 cases on the Mac are identical (core
+  and full digest, 60/60). Fingerprint compares can run locally from now on.
+- Bot outcome shifts at the 240 s fingerprint budget: L3 high retry completes at 254 s (was 196 s), L5 high complete at
+  242 s (was 236 s); L7 high complete no longer completes (bot dies 5x in 300 s around x 40..100; main: 1 death, done at
+  149 s). Acceptance early warning: L4 rows unchanged; L8-06 high/complete bounded-path share 75 % (one blocked infected
+  at tick 9000, was 100 %) → FAIL; L7 (extra run) L7-05 high/complete bounded-path share 88 % (main 94 %) → FAIL, L7-10
+  high controlled-fixture NOT CHECKED (was PASS: the fixture recorded no door entries, not yet explained). L8-06 and L7-05
+  are one-sample minimums of the bounded-path measure; the L7 high complete bot was already marginal on main.

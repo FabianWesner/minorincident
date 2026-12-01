@@ -1,4 +1,5 @@
 import type { Point } from './types';
+import { dCos, dSin } from '../../core/deterministicMath';
 
 /**
  * Authored seat anchors of the props civilians sit on. The `npc-sit` clip is a fixed pose (thighs level, shins vertical):
@@ -33,8 +34,8 @@ export function seatAnchor(
   const forward = spec.hipX * scale[0],
     y = spec.top * scale[1] + sitHipAboveSeat;
   return {
-    x: position[0] + origin.x + Math.cos(yaw) * forward,
-    z: position[2] + origin.z - Math.sin(yaw) * forward,
+    x: position[0] + origin.x + dCos(yaw) * forward,
+    z: position[2] + origin.z - dSin(yaw) * forward,
     y: position[1] + y,
     lift: y - sitHipHeight,
   };

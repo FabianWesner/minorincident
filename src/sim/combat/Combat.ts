@@ -1,4 +1,4 @@
-import { deterministicAtan2, deterministicSin, deterministicCos } from '../../core/deterministicMath';
+import { dAtan2, dSin, dCos, dHypot, dHypot3 } from '../../core/deterministicMath';
 import { actionResolver } from '../progression/apply';
 import type { ActionDef } from '../../data/actions/schema';
 import { ActionEffects } from './ActionEffects';
@@ -202,7 +202,7 @@ export class Combat {
     if (attack.def.id !== 'weapon.rocket-launcher') return true;
     const source = this.world.entities.get(attack.sourceId)!,
       point = attack.aimPoint;
-    const closePoint = !!point && Math.hypot(point.x - source.transform.x, point.z - source.transform.z) < 5;
+    const closePoint = !!point && dHypot(point.x - source.transform.x, point.z - source.transform.z) < 5;
     const closeEnemy = this.query
       .melee(source.id, source.transform, attack.aim, 5, 30, 1000)
       .some(
@@ -210,7 +210,7 @@ export class Combat {
           target.faction === 'infected' &&
           !target.hidden &&
           !target.infected?.hidden &&
-          Math.hypot(target.transform.x - source.transform.x, target.transform.z - source.transform.z) < 5,
+          dHypot(target.transform.x - source.transform.x, target.transform.z - source.transform.z) < 5,
       );
     if (!closePoint && !closeEnemy) {
       return true;
@@ -248,9 +248,9 @@ export class Combat {
           attack.target === undefined ? attack.def.projectile?.speed : undefined,
         );
       if (attack.def.spread && (attack.def.pellets ?? 1) === 1) {
-        const angle = deterministicAtan2(attack.aim.z, attack.aim.x) + ((this.rng.next() - 0.5) * attack.def.spread * Math.PI) / 180;
-        attack.aim.x = deterministicCos(angle);
-        attack.aim.z = deterministicSin(angle);
+        const angle = dAtan2(attack.aim.z, attack.aim.x) + ((this.rng.next() - 0.5) * attack.def.spread * Math.PI) / 180;
+        attack.aim.x = dCos(angle);
+        attack.aim.z = dSin(angle);
       }
     }
     if (attack.def.category !== 'ranged') this.attackEvent(attack);
@@ -312,7 +312,7 @@ export class Combat {
     if (attack.def.id === 'weapon.kick' && this.world.props?.kick(target.id, attack.aim)) return;
     const dx = target.transform.x - origin.x,
       dz = target.transform.z - origin.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     this.direction.x = distance ? dx / distance : attack.aim.x;
     this.direction.z = distance ? dz / distance : attack.aim.z;
     const def = attack.def,
@@ -386,8 +386,8 @@ export class Combat {
     for (const target of this.query.splash(position, splash.radius)) {
       const distance =
         def.id === 'weapon.molotov'
-          ? Math.hypot(target.transform.x - position.x, target.transform.z - position.z)
-          : Math.hypot(target.transform.x - position.x, target.transform.z - position.z, target.transform.y - 0.7);
+          ? dHypot(target.transform.x - position.x, target.transform.z - position.z)
+          : dHypot3(target.transform.x - position.x, target.transform.z - position.z, target.transform.y - 0.7);
       const molotov = def.id === 'weapon.molotov' ? explosionDef('explosion.molotov') : null;
       const falloff = molotov
         ? blastDamage(molotov, distance, splash.radius) / molotov.damage
@@ -491,7 +491,7 @@ export class Combat {
       if (def.category === 'throwable') {
         const dx = attack.aimPoint ? attack.aimPoint.x - source.transform.x : attack.aim.x * def.range;
         const dz = attack.aimPoint ? attack.aimPoint.z - source.transform.z : attack.aim.z * def.range;
-        const distance = Math.hypot(dx, dz),
+        const distance = dHypot(dx, dz),
           scale = distance > def.range ? def.range / distance : 1;
         landing = { x: source.transform.x + dx * scale, z: source.transform.z + dz * scale };
       }
@@ -503,7 +503,7 @@ export class Combat {
         from: { x: source.transform.x, z: source.transform.z },
         landing,
         flightTicks: landing
-          ? Math.max(1, ticks(Math.hypot(landing.x - source.transform.x, landing.z - source.transform.z) / (def.projectile?.speed ?? 12)))
+          ? Math.max(1, ticks(dHypot(landing.x - source.transform.x, landing.z - source.transform.z) / (def.projectile?.speed ?? 12)))
           : 0,
         travelled: 0,
         landed: false,
@@ -526,9 +526,9 @@ export class Combat {
     } else if (def.id === 'weapon.flamethrower') {
       const origin = { ...source.transform, y: source.transform.y + 0.45 };
       const streamRange = attack.aimPoint
-        ? Math.max(2, Math.min(def.range, Math.hypot(attack.aimPoint.x - source.transform.x, attack.aimPoint.z - source.transform.z)))
+        ? Math.max(2, Math.min(def.range, dHypot(attack.aimPoint.x - source.transform.x, attack.aimPoint.z - source.transform.z)))
         : def.range;
-      const halfCone = Math.cos((def.spread * Math.PI) / 360);
+      const halfCone = dCos((def.spread * Math.PI) / 360);
       // Heat fills the cone: each exposed infected receives the full stream tick,
       // independently of other bodies. Walls and destructibles still stop it.
       for (const id of [...this.query.nearby(origin, streamRange)]) {
@@ -536,7 +536,7 @@ export class Combat {
         if (!target || target.faction !== 'infected' || target.health.current <= 0 || target.hidden) continue;
         const dx = target.transform.x - origin.x,
           dz = target.transform.z - origin.z,
-          distance = Math.hypot(dx, dz);
+          distance = dHypot(dx, dz);
         if (distance > streamRange || (distance > 1e-6 && (dx * attack.aim.x + dz * attack.aim.z) / distance < halfCone)) continue;
         const direction = { x: dx / distance, y: 0, z: dz / distance };
         if (
@@ -555,12 +555,12 @@ export class Combat {
     } else if ((def.pellets ?? 1) > 1) {
       this.pelletHits.clear();
       const count = def.pellets!,
-        angle = deterministicAtan2(attack.aim.z, attack.aim.x);
+        angle = dAtan2(attack.aim.z, attack.aim.x);
       for (let i = 0; i < count; i++) {
         const direction = angle + ((i / (count - 1) - 0.5) * def.spread * Math.PI) / 180;
-        this.pelletDirection.x = deterministicCos(direction);
+        this.pelletDirection.x = dCos(direction);
         this.pelletDirection.y = attack.aim.y ?? 0;
-        this.pelletDirection.z = deterministicSin(direction);
+        this.pelletDirection.z = dSin(direction);
         const target = this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, this.pelletDirection, def.range);
         const blocked = this.environment(
           attack,
@@ -590,11 +590,11 @@ export class Combat {
     const def = attack.def,
       window = Math.max(1, attack.recoveryAt - attack.activeAt);
     const swept = Math.PI * 2 * Math.min(1, (this.world.tick - attack.activeAt + 1) / window),
-      start = deterministicAtan2(attack.aim.z, attack.aim.x);
+      start = dAtan2(attack.aim.z, attack.aim.x);
     // The sweep connects with the nearest few only (PO: fight a few, never the whole crowd at once).
     // s178 Hard: living humans are swept too (friendly fire both ways; corgi/pets/zoo animals stay out).
     if (!attack.sweep) {
-      const d = (e: EntitySnapshot) => Math.hypot(e.transform.x - source.transform.x, e.transform.z - source.transform.z);
+      const d = (e: EntitySnapshot) => dHypot(e.transform.x - source.transform.x, e.transform.z - source.transform.z);
       attack.sweep = this.query
         .melee(source.id, source.transform, attack.aim, def.range, 360, 1000)
         .filter(e => e.faction === 'infected' || (this.world.difficulty === 'hard' && fireTarget(e)))
@@ -605,7 +605,7 @@ export class Combat {
     for (const id of attack.sweep) {
       const target = this.world.entities.get(id);
       if (!target || attack.hit.has(id) || target.health.current <= 0) continue;
-      const angle = deterministicAtan2(target.transform.z - source.transform.z, target.transform.x - source.transform.x);
+      const angle = dAtan2(target.transform.z - source.transform.z, target.transform.x - source.transform.x);
       if ((((start - angle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) <= swept + 1e-9)
         this.hit(attack, target, source.transform, 'melee');
     }
@@ -619,8 +619,8 @@ export class Combat {
         const dx = p.destination.x - p.x,
           dy = p.destination.y - p.y,
           dz = p.destination.z - p.z;
-        const horizontal = Math.hypot(dx, dz),
-          distance = Math.hypot(horizontal, dy);
+        const horizontal = dHypot(dx, dz),
+          distance = dHypot(horizontal, dy);
         const arrived = distance <= def.projectile!.speed / 60;
         const step = arrived ? horizontal : ((def.projectile!.speed / 60) * horizontal) / distance;
         const direction = { x: horizontal ? dx / horizontal : 0, y: horizontal ? dy / horizontal : 0, z: horizontal ? dz / horizontal : 0 };

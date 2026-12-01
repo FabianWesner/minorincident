@@ -442,3 +442,12 @@ A living record, updated after every lane or experiment. Short entries with evid
 - **What happened:** src/sim comments carried ~350 lines of lane/row/incident tags (r31-flamingo, fix67-a, G-13, L5-08, Q-159, PO dates). They named the sample that motivated a special case, not the rule, and made every edit look like it risked a past decision.
 - **Apply:** a code comment states the current rule in one line; the lane id, acceptance row, entity id and coordinates of the incident go into the commit message (git blame finds them) or this file. Tags inside prose that still explain a mechanism (about 70 lines, mostly L8BossArenas, MegaPursuit, SpawnDirector, Outbreak) are left for the lanes that rewrite those functions.
 - **Apply:** every scripted hold has a fixed countdown that is the only end condition (stragglers resolve at 0:00), the HUD line says action + time + progress + input, the prompt text matches what E really does, mission vehicles accept E from the whole hull, and every scripted actor in a beat (the bus) gets a visible ending. Probe holds from the PO's actual pose (APC against a wall, player on foot) with tools/diag/l9-evac-hold.ts SETUP=wall POLICY=onfoot, not only from the bot's ideal stop.
+
+## 2026-12-01 cleanup wave 3 K0: Mac and Linux simulations are bit-identical
+- **What happened:** the Mac and the Linux runners (same Node v26.0.0) diverged on L4/L5/L8 bot cases because V8 uses
+  the host libm for Math.sin/cos/tan/atan/atan2/asin/acos/exp/log/pow and for `**` with exponents other than 2
+  (`x ** 3` differs too). Math.hypot, `x ** 2`, sqrt and fround were identical. After moving every simulation-feeding
+  call to src/core/deterministicMath.ts the 60 fingerprint cases match (core and full digest); Rapier WASM needed nothing.
+- **Apply:** simulation code uses the d-functions (lint `determinism/no-host-math`); a quick platform check is the
+  pinned digest in tests/engine/deterministic-math.test.ts. Bots that finish near a time budget or survive on a few HP
+  flip outcome on float-level changes (L7 high complete after K0): treat such a flip as bot fragility first.

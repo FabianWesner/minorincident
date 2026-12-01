@@ -1,5 +1,6 @@
 import { cameraFraming } from '../../data/cameraFraming';
 import { cure } from './district';
+import { dHypot } from '../../core/deterministicMath';
 
 /** PO 10-30 "Wider L10 camera": at zoom 1 the follow camera spanned only about ±6 m across the road, so the verges, fields,
  * camps and burning cars stayed out of frame. The road regions R1–R5 use a wider base framing (player zoom scales from it);
@@ -23,7 +24,7 @@ const smooth = (a: number, b: number, v: number): number => {
 export function l10RoadWeight(x: number, z: number, finale: boolean): number {
   if (finale) return 0;
   let w = 1 - smooth(wideUntil, normalFrom, x);
-  for (const [ax, az] of interactions) if (w > 0) w *= smooth(near, far, Math.hypot(x - ax, z - az));
+  for (const [ax, az] of interactions) if (w > 0) w *= smooth(near, far, dHypot(x - ax, z - az));
   return w;
 }
 

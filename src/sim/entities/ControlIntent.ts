@@ -1,6 +1,7 @@
 import { action } from '../../data/actions/catalog';
 import type { InputFrame, Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 /** Resolve the active carried action and keyboard aim assist. Locomotion always comes from movement vectors. */
 export class ControlIntent {
@@ -49,12 +50,12 @@ export class ControlIntent {
     const combat = player.weapons ? this.world.combat : null;
     if (raw.aimSource === 'assist' && combat) {
       const p = player.transform,
-        length = Math.hypot(frame.move.x, frame.move.z);
+        length = dHypot(frame.move.x, frame.move.z);
       const firing = frame.left.down || frame.left.held || frame.right.down || frame.right.held;
       // Idle keyboard fire keeps the facing it started with: the courier turning toward a snapped target must not
       // re-centre the cone on that target (a burst then walked sideways from zombie to zombie, Q-196).
       if (length > 0) this.keyboardFacing = { x: frame.move.x / length, z: frame.move.z / length };
-      else if (!firing || !this.keyboardFacing) this.keyboardFacing = { x: Math.cos(p.yaw), z: -Math.sin(p.yaw) };
+      else if (!firing || !this.keyboardFacing) this.keyboardFacing = { x: dCos(p.yaw), z: -dSin(p.yaw) };
       const facing = { ...this.keyboardFacing };
       frame.aim = facing;
       frame.aimPoint = null;

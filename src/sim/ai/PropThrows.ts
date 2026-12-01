@@ -4,6 +4,7 @@ import { megaAlpha } from '../../data/megaAlpha';
 import { storyProtected } from '../npc/storyProtection';
 import type { InfectedSpecialAttack } from './types';
 import type { EntitySnapshot } from '../world/types';
+import { dHypot, dSin, dHypot3 } from '../../core/deterministicMath';
 /** Borrowed E26 medium-prop body. E26 owns its lifetime and visual synchronization. */
 interface ThrowableProp {
   id: number;
@@ -31,7 +32,7 @@ export class PropThrows {
     for (const prop of this.props) {
       if (prop.class !== 'medium' || this.flights.some(flight => flight.prop === prop)) continue;
       const position = prop.body.translation(),
-        d = Math.hypot(position.x - source.transform.x, position.z - source.transform.z);
+        d = dHypot(position.x - source.transform.x, position.z - source.transform.z);
       if (d < distance) {
         distance = d;
         nearest = prop;
@@ -46,7 +47,7 @@ export class PropThrows {
       if (candidate.class !== 'light' || this.reserved(candidate.id) || this.flights.some(flight => flight.prop.id === candidate.id))
         return;
       const p = candidate.body.translation(),
-        d = Math.hypot(p.x - source.transform.x, p.z - source.transform.z);
+        d = dHypot(p.x - source.transform.x, p.z - source.transform.z);
       if (d - candidate.radius < distance) {
         distance = Math.max(0, d - candidate.radius);
         nearest = candidate;
@@ -65,7 +66,7 @@ export class PropThrows {
       p = source.transform;
     const dx = target.x - p.x,
       dz = target.z - p.z,
-      distance = Math.hypot(dx, dz),
+      distance = dHypot(dx, dz),
       time = Math.max(0.25, distance / 12),
       y = 2;
     prop.body.setTranslation({ x: p.x, y, z: p.z }, true);
@@ -242,7 +243,7 @@ export class PropThrows {
   ): void {
     const dx = p.x - source.transform.x,
       dz = p.z - source.transform.z,
-      squared = Math.max(0, Math.hypot(dx, dz) - radius) ** 2;
+      squared = Math.max(0, dHypot(dx, dz) - radius) ** 2;
     if (squared > this.objectDistanceSquared || (squared === this.objectDistanceSquared && id >= (this.object.id || Infinity))) return;
     for (const e of this.world.infected!.active)
       if (e.infected!.specialAttack?.projectile?.objectId === id && e.infected!.specialAttack.stage !== 'recovery') return;
@@ -270,7 +271,7 @@ export class PropThrows {
     }
     const dx = a.target.x - source.transform.x,
       dz = a.target.z - source.transform.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     if (distance < 0.01) return false;
     const rangeCap = source.infected?.pursuit ? 35 : 25;
     const range = object.living ? Math.max(0.1, Math.min(rangeCap, distance - 1.8)) : Math.min(rangeCap, distance);
@@ -369,14 +370,14 @@ export class PropThrows {
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
       if (source.infected?.pursuit) {
         const floor = this.world.districts?.groundHeight(p.x, p.z) ?? 0;
-        const height = body ? body.translation().y : floor + 0.7 + 1.3 * (1 - next / f.range) + Math.sin((Math.PI * next) / f.range) * 0.6;
+        const height = body ? body.translation().y : floor + 0.7 + 1.3 * (1 - next / f.range) + dSin((Math.PI * next) / f.range) * 0.6;
         if (Math.abs(height - e.transform.y) > 1.4) continue;
       }
       const vx = e.transform.x - old.x,
         vz = e.transform.z - old.z,
-        t = Math.max(0, Math.min(Math.hypot(p.x - old.x, p.z - old.z), vx * f.dx + vz * f.dz));
+        t = Math.max(0, Math.min(dHypot(p.x - old.x, p.z - old.z), vx * f.dx + vz * f.dz));
       if (
-        Math.hypot(old.x + f.dx * t - e.transform.x, old.z + f.dz * t - e.transform.z) > hitRadius ||
+        dHypot(old.x + f.dx * t - e.transform.x, old.z + f.dz * t - e.transform.z) > hitRadius ||
         !this.world.infected!.hearing.lineOfSight(old, e.transform)
       )
         continue;
@@ -437,7 +438,7 @@ export class PropThrows {
     const x = f.x + f.dx * f.distance,
       z = f.z + f.dz * f.distance;
     const floor = this.world.districts?.groundHeight(x, z) ?? 0;
-    const height = settled ? 0 : 1.3 * (1 - f.distance / f.range) + Math.sin((Math.PI * f.distance) / f.range) * 0.6;
+    const height = settled ? 0 : 1.3 * (1 - f.distance / f.range) + dSin((Math.PI * f.distance) / f.range) * 0.6;
     const e = this.world.entities.get(f.objectId);
     if (f.corpse) {
       if (e) Object.assign(e.transform, { x, y: floor + 0.7 + height, z });
@@ -518,7 +519,7 @@ export class PropThrows {
     if (!object) return false;
     const dx = a.target.x - source.transform.x,
       dz = a.target.z - source.transform.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     if (distance < 0.01) return false;
     a.projectile = {
       objectId: object.id,
@@ -579,11 +580,11 @@ export class PropThrows {
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
       const vx = e.transform.x - old.x,
         vz = e.transform.z - old.z,
-        t = Math.max(0, Math.min(Math.hypot(p.x - old.x, p.z - old.z), vx * f.dx + vz * f.dz));
-      if (f.fromY !== undefined && Math.abs(old.y + ((p.y - old.y) * t) / (Math.hypot(p.x - old.x, p.z - old.z) || 1) - e.transform.y) > 1)
+        t = Math.max(0, Math.min(dHypot(p.x - old.x, p.z - old.z), vx * f.dx + vz * f.dz));
+      if (f.fromY !== undefined && Math.abs(old.y + ((p.y - old.y) * t) / (dHypot(p.x - old.x, p.z - old.z) || 1) - e.transform.y) > 1)
         continue;
       if (
-        Math.hypot(old.x + f.dx * t - e.transform.x, old.z + f.dz * t - e.transform.z) > 1 ||
+        dHypot(old.x + f.dx * t - e.transform.x, old.z + f.dz * t - e.transform.z) > 1 ||
         (!f.lob &&
           (f.fromY !== undefined
             ? !this.world.combat!.query.visible(old, e.transform)
@@ -600,7 +601,7 @@ export class PropThrows {
       let best = 2;
       for (const human of this.world.infected!.hearing.humans.within(p, 2)) {
         const e = this.world.entities.get(human.id),
-          d = e ? Math.hypot(e.transform.x - p.x, e.transform.z - p.z) : Infinity;
+          d = e ? dHypot(e.transform.x - p.x, e.transform.z - p.z) : Infinity;
         if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e) || d > best) continue;
         best = d;
         victim = e;
@@ -652,8 +653,8 @@ export class PropThrows {
       floor = this.world.districts?.groundHeight(f.x + f.dx * distance, f.z + f.dz * distance) ?? 0;
     // PO 2026-11-30: a lob at the group outside the pen peaks ~5 m up, clear of the 3 m gate barrier and the pen fence.
     return f.fromY === undefined
-      ? floor + 1.3 * (1 - t) + Math.sin(Math.PI * t) * 0.6
-      : f.fromY * (1 - t) + (f.toY ?? floor) * t + Math.sin(Math.PI * t) * (f.lob ? 4.5 : 1.2);
+      ? floor + 1.3 * (1 - t) + dSin(Math.PI * t) * 0.6
+      : f.fromY * (1 - t) + (f.toY ?? floor) * t + dSin(Math.PI * t) * (f.lob ? 4.5 : 1.2);
   }
   private positionArenaSpecial(a: InfectedSpecialAttack, settled: boolean): void {
     const f = a.projectile!,
@@ -737,8 +738,8 @@ export class PropThrows {
       if (controller)
         for (let c = 0; c < controller.numComputedCollisions(); c++)
           if (controller.computedCollision(c)?.collider?.parent()?.handle === flight.prop.body.handle) contact = true;
-      if (contact || Math.hypot(p.x - player.transform.x, p.y - player.transform.y, p.z - player.transform.z) < flight.prop.radius + 0.6) {
-        const speed = Math.hypot(v.x, v.y, v.z),
+      if (contact || dHypot3(p.x - player.transform.x, p.y - player.transform.y, p.z - player.transform.z) < flight.prop.radius + 0.6) {
+        const speed = dHypot3(v.x, v.y, v.z),
           damage = Math.min(80, flight.prop.mass * speed * speed * 0.005);
         const amount = this.world.combat!.damage.apply({
           sourceId: flight.sourceId,

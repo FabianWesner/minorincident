@@ -6,6 +6,7 @@ import type { ContactCells } from '../spatial/SpatialHash';
 import { SimPhase } from '../../core/EventBus';
 import { FIXED_DT } from '../../core/Clock';
 import { combatHeightReachable } from '../combat/height';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 /** Human-sized infected contact spacing; larger bodies reserve their extra radius as well. */
 export const meleeRing = 1.08;
@@ -124,12 +125,12 @@ export function installCharacterSeparation(world: SimWorld): void {
         previous = world.previousPlayer;
       // A blocked click route still supplies movement intent. Use the resolved
       // physical step so that command cannot pin the courier across the queue.
-      const courierMoving = !previous || Math.hypot(courier.transform.x - previous.x, courier.transform.z - previous.z) > 0.1 * FIXED_DT;
+      const courierMoving = !previous || dHypot(courier.transform.x - previous.x, courier.transform.z - previous.z) > 0.1 * FIXED_DT;
       const boarding = !!hooks.contact?.courierYields?.(world) && !world.inputFrame.move.x && !world.inputFrame.move.z;
       const yieldCourier = (narrowQueue || boarding) && !courierMoving && !world.inputFrame.attackTarget;
       const drivenHull = world.vehicles?.active == null ? undefined : world.vehicles.cars.get(world.vehicles.active)?.physics;
       const pace = rules.contact.column ? courier.survivor?.velocity : undefined,
-        paceSpeed = pace ? Math.hypot(pace.x, pace.z) : 0;
+        paceSpeed = pace ? dHypot(pace.x, pace.z) : 0;
       column = pace && paceSpeed > 0.8 ? { x: pace.x / paceSpeed, z: pace.z / paceSpeed } : undefined;
       for (const e of world.entities.iterate()) {
         const r = spacingRadius(e, world);
@@ -272,8 +273,8 @@ export function installCharacterSeparation(world: SimWorld): void {
         const spine = body.infected !== neighbor.infected ? animalSpine[(body.infected ? e : other).archetype ?? ''] : undefined;
         if (spine) {
           const animal = body.infected ? e : other,
-            nx = Math.cos(animal.transform.yaw),
-            nz = -Math.sin(animal.transform.yaw);
+            nx = dCos(animal.transform.yaw),
+            nz = -dSin(animal.transform.yaw);
           const sign = body.infected ? 1 : -1,
             along = Math.max(-spine, Math.min(spine, -(dx * nx + dz * nz) * sign));
           dx += sign * nx * along;
@@ -282,8 +283,8 @@ export function installCharacterSeparation(world: SimWorld): void {
           // Use the closest point on the long body: a circle cannot both push its head clear
           // and let a person pass beside it in the two-lane Metro opening.
           const dog = e.companion ? e : other,
-            nx = Math.cos(dog.transform.yaw),
-            nz = -Math.sin(dog.transform.yaw);
+            nx = dCos(dog.transform.yaw),
+            nz = -dSin(dog.transform.yaw);
           const along = Math.max(-0.4, Math.min(0.4, (dx * nx + dz * nz) * (e.companion ? -1 : 1)));
           const sign = e.companion ? 1 : -1;
           dx += sign * nx * along;
@@ -314,8 +315,8 @@ export function installCharacterSeparation(world: SimWorld): void {
           shift = Math.min(shift, Math.max(0, 6 * FIXED_DT - used));
           courierShifts.set(e.id, used + shift);
         }
-        let sx = (distance ? dx / distance : Math.cos(angle)) * shift,
-          sz = (distance ? dz / distance : Math.sin(angle)) * shift;
+        let sx = (distance ? dx / distance : dCos(angle)) * shift,
+          sz = (distance ? dz / distance : dSin(angle)) * shift;
         if (column && e.civilian?.survivor?.briskAt === world.tick && other.civilian?.survivor?.briskAt === world.tick) {
           // Calm column: two followers walking with the courier
           // never shove each other backwards; the rear one sidesteps while the

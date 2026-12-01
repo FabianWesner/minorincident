@@ -3,6 +3,7 @@ import { freestanding, moveOffSolids } from '../../sim/district/placementClearan
 import { l4, l4Anchors, l4CollapseGroups, l4Edges, l4Line } from './data';
 import { l4BreachSides, l4BreachSite, l4Breaches } from './perimeter';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
+import { dAtan2, dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 /** Kinds of the W0 "clean, intact, alive" dressing and the army's orderly reception (E22 section 5.2); counted by the static AC05 test. */
 export type L4DressingKind = 'reception' | 'sandbag' | 'nest' | 'light' | 'barrier' | 'parked' | 'water';
@@ -168,7 +169,7 @@ export function levelFourLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     for (const [i, [x, z]] of l4CollapseGroups.entries()) layout.anchors[`l4-street-edge-${i}`] = { position: [x, 0, z], yaw: 0 };
     for (const entry of l4AlphaEmergence) {
       const [x, z] = entry.at ?? l4Edges.find(e => e.id === entry.edgeId)!.at;
-      layout.anchors[entry.anchor] = { position: [x, 0, z], yaw: -Math.atan2(l4.map.centre.z - z, l4.map.centre.x - x) };
+      layout.anchors[entry.anchor] = { position: [x, 0, z], yaw: -dAtan2(l4.map.centre.z - z, l4.map.centre.x - x) };
     }
     // PO 10-23 breach rings: just inside each breach site of the military wall.
     for (const side of l4BreachSides) {
@@ -191,8 +192,8 @@ export function levelFourLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
       };
       set(line.anchors.center);
       // The existing pallet is 1.4 m along local X; the approach anchors clear its 1.19 m depth plus character radius.
-      set(line.anchors.a, -0.7 * Math.cos(yaw), 0.7 * Math.sin(yaw));
-      set(line.anchors.b, 0.7 * Math.cos(yaw), -0.7 * Math.sin(yaw));
+      set(line.anchors.a, -0.7 * dCos(yaw), 0.7 * dSin(yaw));
+      set(line.anchors.b, 0.7 * dCos(yaw), -0.7 * dSin(yaw));
       set(line.anchors.inside, 2.4 * inward[0], 2.4 * inward[1]);
       set(line.anchors.outside, -2.4 * inward[0], -2.4 * inward[1]);
     }
@@ -226,7 +227,7 @@ export function levelFourLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     for (const [i, e] of l4Dressing.entries()) add(`l4-${e.kind}-${i}`, e.assetId, e.x, e.z, e.yaw ?? 0, e.scale ?? 1);
     // The convoy parks along x = -11: the planter (and its flowers) that D-FAIR puts at (-10, -19) sat in the APC's lane.
     layout.colliders = layout.colliders.filter(c => c.id !== 'dressing:planter:22');
-    layout.decorations = layout.decorations?.filter(f => Math.hypot(f.position[0] + 10, f.position[2] + 19) > 1);
+    layout.decorations = layout.decorations?.filter(f => dHypot(f.position[0] + 10, f.position[2] + 19) > 1);
     // The low complete-route sample put sprinter 376 behind this bin at
     // (-24, -19.2); its hull pinched the continuous route to the plaza even
     // though the coarse nav grid remained connected. Keep the same dressing

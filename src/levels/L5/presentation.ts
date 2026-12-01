@@ -6,6 +6,7 @@ import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l5 as l5Rescue, l5Survivors } from './data';
 import { l5Of } from './access';
 import { l5MusicReady } from '../../data/musicBeats';
+import { dHypot } from '../../core/deterministicMath';
 
 export const levelFivePresentation: LevelPresentation = {
   view: {
@@ -52,7 +53,7 @@ export const levelFivePresentation: LevelPresentation = {
     // The cut clears the Metro kiosk only while the group is on its stairs: on the approach it reads as the entrance,
     // and once the shutter rolls the closing leaf stays drawn through the result.
     const keepWhole = l5 && (step || l5.shutterAt) && !(l5.metroAt && !l5.shutterAt) ? 'bld.metro-entrance' : null;
-    const reveal = anchor && !l5?.shutterAt && Math.hypot(anchor.x - at.x, anchor.z - at.z) <= 35 ? anchor : undefined;
+    const reveal = anchor && !l5?.shutterAt && dHypot(anchor.x - at.x, anchor.z - at.z) <= 35 ? anchor : undefined;
     return { keepWhole, reveal };
   },
   metroShutter: world => {
@@ -126,7 +127,7 @@ export const levelFivePresentation: LevelPresentation = {
       if (
         r.status === 'hidden' &&
         ring &&
-        Math.hypot(ring.x - at.x, ring.z - at.z) <= ring.radius &&
+        dHypot(ring.x - at.x, ring.z - at.z) <= ring.radius &&
         (l5.phase === 'search' || l5.phase === 'metro')
       )
         prompt = ` · ${l5Survivors.find(s => s.key === r.key)!.prompt}`;

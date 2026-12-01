@@ -1,3 +1,5 @@
+import { dCos, dSin } from '../../../core/deterministicMath';
+
 /** L8 encounter tuning in metres, HP and fixed ticks. Animal HP is authored
  * separately from ordinary infected; Damage.ts gives recovery windows extra
  * damage and limits allied damage. Entries sit on connected public paths. */
@@ -267,5 +269,5 @@ export const inRect = (p: { x: number; z: number }, r: { x0: number; z0: number;
 export const l8FlamingoLandingCount = 26;
 export function l8FlamingoLanding(slot: number): { x: number; z: number } {
   const angle = (slot * Math.PI * 2) / l8FlamingoLandingCount;
-  return { x: Math.cos(angle) * 11, z: -32 + Math.sin(angle) * 11 };
+  return { x: dCos(angle) * 11, z: -32 + dSin(angle) * 11 };
 }

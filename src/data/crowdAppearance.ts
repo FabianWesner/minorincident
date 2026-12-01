@@ -1,3 +1,5 @@
+import { dHypot } from '../core/deterministicMath';
+
 /** Appearance samples never consume a gameplay RNG stream; identity survives LOD, checkpoint and infection. */
 export function appearanceSample(id: number, channel: number): number {
   let value = (id ^ Math.imul(channel + 1, 0x9e3779b9)) >>> 0;
@@ -47,8 +49,7 @@ export function balancedCrowdModel(
   seed: number,
 ): string {
   const counts = new Map(models.map(model => [model, 0]));
-  for (const n of neighbours)
-    if (Math.hypot(n.x - at.x, n.z - at.z) < 30 && counts.has(n.model)) counts.set(n.model, counts.get(n.model)! + 1);
+  for (const n of neighbours) if (dHypot(n.x - at.x, n.z - at.z) < 30 && counts.has(n.model)) counts.set(n.model, counts.get(n.model)! + 1);
   return leastCrowdedModel(models, counts, seed);
 }
 /** Shared tie-breaking for callers that count directly from live components. */

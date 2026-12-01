@@ -4,6 +4,7 @@ import destructionParts from '../../data/destructionParts.json' with { type: 'js
 import { Rng } from '../../core/Rng';
 import { cure } from './district';
 import { cureCrossingLines } from './crossingStories';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 /** Farm chapter paths: road and direct objective bearing both retain full-speed mown lanes. */
 export const farmLanes: Point[][] = [
@@ -30,14 +31,14 @@ export function farmLaneDistance(x: number, z: number): number {
         dx = b[0] - a[0],
         dz = b[1] - a[1];
       const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
-      nearest = Math.min(nearest, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t));
+      nearest = Math.min(nearest, dHypot(x - a[0] - dx * t, z - a[1] - dz * t));
     }
   return nearest;
 }
 function piece(id: string, assetId: string, x: number, z: number, yaw = 0): Placement {
   const d = worldAssets[assetId].dimensions,
-    c = Math.abs(Math.cos(yaw)),
-    s = Math.abs(Math.sin(yaw));
+    c = Math.abs(dCos(yaw)),
+    s = Math.abs(dSin(yaw));
   const hx = (d.x * c + d.z * s) / 2,
     hz = (d.x * s + d.z * c) / 2;
   return {
@@ -87,7 +88,7 @@ export function cureFarmDecor(placements: readonly Placement[]): Placement[] {
       if (distance < 8 || distance > 42 || rng.next() < 0.08) continue;
       const p = piece(`decor-cure-corn-${x}-${z}`, 'veg.corn-block', x, z, rng.next() < 0.5 ? 0 : Math.PI);
       if (blocked(p, 0.5, true)) continue;
-      if (Object.values(cure.anchors).some(a => Math.hypot(x - a[0], z - a[1]) < 12)) continue;
+      if (Object.values(cure.anchors).some(a => dHypot(x - a[0], z - a[1]) < 12)) continue;
       out.push(p);
     }
   // No identical procession: one ruined farm, a broken paddock, a workshop, and scattered carcasses.
@@ -224,7 +225,7 @@ export function cureRoadsideFarmDecor(occupied: readonly Placement[]): Placement
         b = line[i],
         dx = b[0] - a[0],
         dz = b[1] - a[1],
-        length = Math.hypot(dx, dz);
+        length = dHypot(dx, dz);
       for (let along = 10; along < length; along += 14) {
         const x = a[0] + (dx * along) / length,
           z = a[1] + (dz * along) / length;
@@ -282,9 +283,9 @@ export function clearFarmFromRoads(placements: readonly Placement[]): Placement[
           len2 = dx * dx + dz * dz || 1;
         const pointDistance = (q: Point) => {
           const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / len2));
-          return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dz);
+          return dHypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dz);
         };
-        const boxDistance = (q: Point) => Math.hypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(z0 - q[1], 0, q[1] - z1));
+        const boxDistance = (q: Point) => dHypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(z0 - q[1], 0, q[1] - z1));
         return Math.min(boxDistance(a), boxDistance(b), ...corners.map(pointDistance)) >= 3.01;
       }),
     );
@@ -310,8 +311,8 @@ export function clearFarmFromSurfaces(placements: readonly Placement[], surfaces
       let moved = false;
       for (const tile of [...crops].sort(
         (a, b) =>
-          Math.hypot(a.position[0] - p.position[0], a.position[2] - p.position[2]) -
-          Math.hypot(b.position[0] - p.position[0], b.position[2] - p.position[2]),
+          dHypot(a.position[0] - p.position[0], a.position[2] - p.position[2]) -
+          dHypot(b.position[0] - p.position[0], b.position[2] - p.position[2]),
       )) {
         const dx = tile.position[0] - p.position[0],
           dz = tile.position[2] - p.position[2];
@@ -342,8 +343,8 @@ export function applyFarmLandscape(layout: DistrictLayout): void {
     if ((p.id.startsWith('decor-cure-farm-') || p.id.startsWith('l10-find-farm-')) && p.assetId.startsWith('bld.farm-')) {
       const pieces = destructionParts[p.assetId as keyof typeof destructionParts];
       const walls = pieces.filter(part => part.role === 'structure' && 'min' in part && 'max' in part);
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw);
+      const c = dCos(p.yaw),
+        s = dSin(p.yaw);
       for (const [i, wall] of walls.entries()) {
         if (!('min' in wall) || !('max' in wall)) continue;
         const cx = ((wall.min[0] + wall.max[0]) / 2) * p.scale[0],
@@ -372,8 +373,8 @@ export function applyFarmLandscape(layout: DistrictLayout): void {
     if (['prop.farm-tractor', 'prop.farm-combine'].includes(p.assetId)) {
       const hx = p.assetId === 'prop.farm-tractor' ? 1.9 : 2.7,
         hz = 0.95,
-        c = Math.abs(Math.cos(p.yaw)),
-        s = Math.abs(Math.sin(p.yaw));
+        c = Math.abs(dCos(p.yaw)),
+        s = Math.abs(dSin(p.yaw));
       layout.colliders.push({
         id: `${p.id}/farm-chassis`,
         minTier: 0,

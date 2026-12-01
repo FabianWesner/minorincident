@@ -3,6 +3,7 @@ import { compareWeapons } from '../../data/weaponOrder';
 import { action } from '../../data/actions/catalog';
 import { ticks, type ActionDef, type Side } from '../../data/actions/schema';
 import type { InputFrame, Vec2 } from '../../input/InputFrame';
+import { dHypot } from '../../core/deterministicMath';
 interface ActionSlot {
   id: string;
   magazine: number;
@@ -107,8 +108,8 @@ export class Loadout {
     if (frame.right.down) this.state.selectedSide = 'RIGHT';
     const side = this.state[this.state.selectedSide],
       aim = frame.aim;
-    if (aim && Math.hypot(aim.x, aim.z) > 0) {
-      const length = Math.hypot(aim.x, aim.z);
+    if (aim && dHypot(aim.x, aim.z) > 0) {
+      const length = dHypot(aim.x, aim.z);
       side.aim.x = aim.x / length;
       side.aim.z = aim.z / length;
       if (frame.aimPoint) {

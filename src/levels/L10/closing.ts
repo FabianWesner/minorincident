@@ -1,6 +1,7 @@
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { finale } from './data/finale';
 import type { EntitySnapshot } from '../../sim/world/types';
+import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 type Point = { x: number; z: number };
 /** Named survivors stand a little apart, on the open apron in front of her. */
@@ -59,7 +60,7 @@ export function l10ClosingPose(world: SimWorld, e: EntitySnapshot): EntitySnapsh
     console &&
     seat &&
     state.cureFront?.affectedIds.includes(e.id) &&
-    Math.hypot(e.transform.x - console.x, e.transform.z - console.z) < 22
+    dHypot(e.transform.x - console.x, e.transform.z - console.z) < 22
   ) {
     const nearby = state.cureFront.affectedIds.filter(id => {
       const person = world.entities.get(id);
@@ -67,7 +68,7 @@ export function l10ClosingPose(world: SimWorld, e: EntitySnapshot): EntitySnapsh
         person?.civilian &&
         !person.civilian.pet &&
         person.health.current > 0 &&
-        Math.hypot(person.transform.x - console.x, person.transform.z - console.z) < 22
+        dHypot(person.transform.x - console.x, person.transform.z - console.z) < 22
       );
     });
     const index = nearby.indexOf(e.id);
@@ -75,7 +76,7 @@ export function l10ClosingPose(world: SimWorld, e: EntitySnapshot): EntitySnapsh
     // A loose arc on the apron, facing her; no grid.
     const angle = -1.75 + (index % 6) * 0.3 + (index >= 6 ? 0.15 : 0),
       radius = 6.5 + (index >= 6 ? 3 : 0) + (index % 2) * 0.8;
-    slot = [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    slot = [dCos(angle) * radius, dSin(angle) * radius];
   }
   if (!slot || !seat) return;
   let x = seat.x + slot[0],
@@ -85,12 +86,12 @@ export function l10ClosingPose(world: SimWorld, e: EntitySnapshot): EntitySnapsh
     // Keep the closing group out of the Mega's body.
     const dx = x - mega.x,
       dz = z - mega.z,
-      d = Math.hypot(dx, dz);
+      d = dHypot(dx, dz);
     if (d < 4.5) {
       const s = d > 0.01 ? 4.5 / d : 1;
       x = mega.x + (d > 0.01 ? dx : 1) * s;
       z = mega.z + (d > 0.01 ? dz : 0) * s;
     }
   }
-  return { ...e.transform, x, y: 0.7, z, yaw: -Math.atan2(seat.z - z, seat.x - x) };
+  return { ...e.transform, x, y: 0.7, z, yaw: -dAtan2(seat.z - z, seat.x - x) };
 }

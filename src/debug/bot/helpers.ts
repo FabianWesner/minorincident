@@ -2,11 +2,12 @@ import type { InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Walker } from './Walker';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Shared control mechanics of the level bots (L2-L5): threat selection, strike/walk frames, medkit choice and stuck bookkeeping.
  * The level-specific decision trees stay in each bot. */
 export type P = { x: number; z: number };
-export const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.z - b.z);
+export const dist = (a: P, b: P) => dHypot(a.x - b.x, a.z - b.z);
 /** Bookkeeping of a jammed walker: where it stood at the last check and for how many checks. */
 export interface Stuck {
   at: P | null;
@@ -38,7 +39,7 @@ export function chasingCourier(e: EntitySnapshot): boolean {
 export function strikeAt(frame: InputFrame, target: EntitySnapshot, side: 'LEFT' | 'RIGHT', from: P, stop = true): void {
   const dx = target.transform.x - from.x,
     dz = target.transform.z - from.z,
-    d = Math.hypot(dx, dz) || 1;
+    d = dHypot(dx, dz) || 1;
   frame.aim = { x: dx / d, z: dz / d };
   frame.aimPoint = { x: target.transform.x, z: target.transform.z };
   frame.aimSource = 'pointer';

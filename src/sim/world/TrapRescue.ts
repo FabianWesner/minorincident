@@ -2,6 +2,7 @@ import type { SimWorld } from './SimWorld';
 import type { EntitySnapshot } from './types';
 import type { WalkGrid } from './WalkGrid';
 import { ringSearch } from '../../core/maths';
+import { dCos, dSin } from '../../core/deterministicMath';
 
 /** Largest climb between two adjacent nav cells that still counts as walkable (kerbs, ramp lips); any drop is a one-way fall. */
 export const stepUpM = 0.7;
@@ -217,7 +218,7 @@ export class TrapRescue {
     world.physics.playerBody!.setTranslation(player.transform, true);
     group.forEach((e, k) => {
       const a = k * 2.4;
-      place(e, Math.cos(a) * 1.4, Math.sin(a) * 1.4, e.id);
+      place(e, dCos(a) * 1.4, dSin(a) * 1.4, e.id);
     });
   }
 }

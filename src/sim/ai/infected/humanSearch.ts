@@ -4,7 +4,7 @@
  * Context (`HumanSearchContext`): active, hooks, humanPerception, humanRng, infectedNav, panicFlow, rules, world; plus
  * what routing.ts needs.
  */
-import { deterministicSin, deterministicCos } from '../../../core/deterministicMath';
+import { dSin, dCos, dAtan2, dHypot, dExp } from '../../../core/deterministicMath';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { DistractionEvent } from '../../outbreak/types';
 import { planSearch, wanderGoal, type HumanBrain } from '../Search';
@@ -43,11 +43,11 @@ export function extendSearch(sys: HumanSearchContext, s: HumanBrain['search'], r
   const [low, high] = campaignTuning.infected.search.probeRadiusM;
   for (let k = 0; k < 6; k++) {
     const n = s.probes.length,
-      last = n ? Math.atan2(s.probes[n - 1] - s.originZ, s.probes[n - 2] - s.originX) : 0;
+      last = n ? dAtan2(s.probes[n - 1] - s.originZ, s.probes[n - 2] - s.originX) : 0;
     const angle = last + (rng.next() * 2 - 1) * 1.5,
       r = low + rng.next() * (high - low),
-      x = s.originX + Math.cos(angle) * r,
-      z = s.originZ + Math.sin(angle) * r;
+      x = s.originX + dCos(angle) * r,
+      z = s.originZ + dSin(angle) * r;
     if (sys.infectedNav.clear(x, z, 0.45)) {
       s.probes.push(x, z);
       return;
@@ -62,7 +62,7 @@ export function attractedHuman(sys: HumanSearchContext, e: EntitySnapshot, b: In
     toWander(sys, e, b, brain);
     return;
   }
-  const distance = Math.hypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z);
+  const distance = dHypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z);
   // Finite authored arrivals may need a long street detour. Their own deadline bounds the approach;
   // watchStuck/noRoute still handle blocked movement. Ordinary sound investigations keep their short leg.
   if (distance <= 1 || (!s.completeApproach && ++s.legTicks > 600)) {
@@ -98,7 +98,7 @@ export function searchHuman(sys: HumanSearchContext, e: EntitySnapshot, b: Infec
   if (s.next >= 0 && s.next * 2 >= s.probes.length) extendSearch(sys, s, rng);
   const tx = s.next < 0 ? s.originX : s.probes[s.next * 2],
     tz = s.next < 0 ? s.originZ : s.probes[s.next * 2 + 1];
-  const distance = Math.hypot(tx - e.transform.x, tz - e.transform.z),
+  const distance = dHypot(tx - e.transform.x, tz - e.transform.z),
     arrived = distance <= 1.2;
   if (arrived || ++s.legTicks > 180) {
     if (arrived && s.next >= 0) {
@@ -149,8 +149,8 @@ export function panicGoal(sys: HumanSearchContext, e: EntitySnapshot, brain: Hum
   for (const cell of civilianBlocks(sys).values()) {
     const cx = cell.x / cell.n,
       cz = cell.z / cell.n,
-      d = Math.hypot(cx - e.transform.x, cz - e.transform.z);
-    const score = cell.n * Math.exp(-d / 45) * (0.8 + sys.humanRng!.next() * 0.4);
+      d = dHypot(cx - e.transform.x, cz - e.transform.z);
+    const score = cell.n * dExp(-d / 45) * (0.8 + sys.humanRng!.next() * 0.4);
     if (d > 4 && score > best) {
       best = score;
       tx = cx;
@@ -158,7 +158,7 @@ export function panicGoal(sys: HumanSearchContext, e: EntitySnapshot, brain: Hum
     }
   }
   if (best === -Infinity) return wanderGoal(brain, sys.humanRng!, sys.infectedNav, e.transform, sys.panicFlow.crowdAt);
-  const d = Math.hypot(tx - e.transform.x, tz - e.transform.z),
+  const d = dHypot(tx - e.transform.x, tz - e.transform.z),
     k = Math.min(1, 18 / d);
   const cell = sys.infectedNav.nearestCell(e.transform.x + (tx - e.transform.x) * k, e.transform.z + (tz - e.transform.z) * k);
   if (cell < 0) return wanderGoal(brain, sys.humanRng!, sys.infectedNav, e.transform, sys.panicFlow.crowdAt);
@@ -191,7 +191,7 @@ export function wanderHuman(sys: HumanSearchContext, e: EntitySnapshot, brain: H
     }
     brain.search.legTicks = 0;
   }
-  const distance = Math.hypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z);
+  const distance = dHypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z);
   if (distance <= (flow ? 1.5 : 0.8) || ++brain.search.legTicks > (flow ? 420 : 900)) {
     brain.hasGoal = false;
     brain.looking = true;
@@ -204,7 +204,7 @@ export function wanderHuman(sys: HumanSearchContext, e: EntitySnapshot, brain: H
 }
 /** Standing look-around: turn the body toward `lookYaw` at a bounded rate, then sweep back the other way. */
 export function look(sys: HumanSearchContext, e: EntitySnapshot, brain: HumanBrain): void {
-  const delta = Math.atan2(Math.sin(brain.lookYaw - e.transform.yaw), Math.cos(brain.lookYaw - e.transform.yaw)),
+  const delta = dAtan2(dSin(brain.lookYaw - e.transform.yaw), dCos(brain.lookYaw - e.transform.yaw)),
     step = ((brain.hearingUntil ?? 0) > sys.world.tick ? hearingTurnRadS : 3.2) / 60;
   if (Math.abs(delta) <= step) {
     e.transform.yaw = brain.lookYaw;
@@ -231,8 +231,8 @@ export function goTo(
   for (let k = 0; k < 6; k++) {
     const angle = rng.next() * Math.PI * 2,
       r = Math.sqrt(rng.next()) * radius,
-      x = point.x + deterministicCos(angle) * r,
-      z = point.z + deterministicSin(angle) * r;
+      x = point.x + dCos(angle) * r,
+      z = point.z + dSin(angle) * r;
     if (sys.infectedNav.clear(x, z, e.combat!.radius)) {
       brain.goalX = x;
       brain.goalZ = z;
@@ -331,7 +331,7 @@ export function distraction(sys: HumanSearchContext, event: DistractionEvent): v
         e.health.current > 0 &&
         !b.specialAttack &&
         ['idle', 'wander', 'attracted'].includes(b.state) &&
-        Math.hypot(e.transform.x - event.position.x, e.transform.z - event.position.z) <= event.radius
+        dHypot(e.transform.x - event.position.x, e.transform.z - event.position.z) <= event.radius
       ) {
         b.investigate = { ...event.position };
         b.until = event.until;
@@ -347,7 +347,7 @@ export function distraction(sys: HumanSearchContext, event: DistractionEvent): v
     // Finite street/metro arrivals keep their destination through distant
     // rifle reports; visible people can still interrupt via perception.
     if (sys.rules.arrivalsKeepDestination && brain.mode === 'attracted' && brain.search.completeApproach) continue;
-    if (Math.hypot(e.transform.x - event.position.x, e.transform.z - event.position.z) > event.radius) continue;
+    if (dHypot(e.transform.x - event.position.x, e.transform.z - event.position.z) > event.radius) continue;
     goTo(sys, e.id, event.position, event.until + ticks(low + rng.next() * (high - low)), event.id);
   }
 }

@@ -17,6 +17,7 @@ import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnCorpse, spawnMedkits } from '../../sim/missions/kit/props';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
+import { dAtan2, dPow, dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 type Dir = 'river' | 'blvd' | 'oak' | 'commerce' | 'station';
 const DIRS: readonly Dir[] = ['commerce', 'river', 'blvd', 'oak'];
@@ -252,7 +253,7 @@ export class LevelThreeCollapse {
     const e = this.world.entities.get(id)!;
     e.civilian!.ally = { ...allyState('officer', p, true), gun: weak(l3.officers.gun), runSpeed: l3.officers.moveMs };
     e.health = { current: l3.officers.hp, max: l3.officers.hp };
-    e.transform.yaw = -Math.atan2(facing.z - p.z, facing.x - p.x);
+    e.transform.yaw = -dAtan2(facing.z - p.z, facing.x - p.x);
     return id;
   }
   private spawnOfficers(): void {
@@ -414,8 +415,8 @@ export class LevelThreeCollapse {
         // Keep the opening alarm burst, then sustain the first wave across its
         // authored stream. Later waves retain their existing cubic schedule.
         const progress = i / n,
-          opening = 0.25 ** a.streamFront;
-        const stream = w > 0 || progress <= 0.25 ? progress ** a.streamFront : opening + ((1 - opening) * (progress - 0.25)) / 0.75;
+          opening = dPow(0.25, a.streamFront);
+        const stream = w > 0 || progress <= 0.25 ? dPow(progress, a.streamFront) : opening + ((1 - opening) * (progress - 0.25)) / 0.75;
         s.waves.push({
           id: 0,
           dir: i < police ? 'station' : DIRS[(i - police) % DIRS.length],
@@ -458,7 +459,7 @@ export class LevelThreeCollapse {
         // police line left the third cohort behind a moving courier forever.
         const velocity = world.entities.get(1)!.survivor!.velocity;
         const fallback = s.phase === 'fallback' || s.phase === 'corridor';
-        const retreating = fallback && Math.hypot(velocity.x, velocity.z) > 0.5;
+        const retreating = fallback && dHypot(velocity.x, velocity.z) > 0.5;
         const doors = retreating
           ? this.doors().filter(p => dist(p, player) <= 30 && (p.x - player.x) * velocity.x + (p.z - player.z) * velocity.z >= 0)
           : [];
@@ -886,7 +887,7 @@ export class LevelThreeCollapse {
               : x < 191
                 ? { x: 199, z: 0 }
                 : { x: l3.finale.barrierX + 2, z: 0 };
-    if (b.mode === 'attracted' && Math.hypot(b.goalX - goal.x, b.goalZ - goal.z) < 6) {
+    if (b.mode === 'attracted' && dHypot(b.goalX - goal.x, b.goalZ - goal.z) < 6) {
       b.search.until = w.tick + ticks(l3.finale.chaseS);
       return;
     }
@@ -1197,7 +1198,7 @@ export class LevelThreeCollapse {
     for (let ring = 0; ring <= 12; ring++)
       for (let ray = 0; ray < (ring ? 16 : 1); ray++) {
         const angle = slot * 2.399963229728653 + (ray * Math.PI) / 8;
-        const p = { x: at.x + Math.cos(angle) * ring * 0.5, z: at.z + Math.sin(angle) * ring * 0.5 };
+        const p = { x: at.x + dCos(angle) * ring * 0.5, z: at.z + dSin(angle) * ring * 0.5 };
         if (
           p.x < l3.map.zoneX + 1.3 ||
           !w.infected!.nav.clear(p.x, p.z, 0.4) ||

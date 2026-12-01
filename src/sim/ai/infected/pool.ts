@@ -19,6 +19,7 @@ export type { InfectedSpawn } from '../types';
 import { initHumanBrain, type HumanBrainContext } from './humanBrain';
 import { perceive, type AwarenessContext } from './awareness';
 import type { InfectedSystem } from './InfectedSystem';
+import { dHypot, dCos, dSin } from '../../../core/deterministicMath';
 
 export type PoolContext = Pick<
   InfectedSystem,
@@ -167,7 +168,7 @@ export function perchFor(
   let closest: { x: number; z: number; y: number } | undefined,
     distance = Infinity;
   for (const point of sys.perches) {
-    const d = Math.hypot(point.x - position.x, point.z - position.z);
+    const d = dHypot(point.x - position.x, point.z - position.z);
     if (d < distance) {
       distance = d;
       closest = point;
@@ -303,9 +304,9 @@ function initRecord(
   if (entity.infected!.human) entity.infected!.human.directTick = -1;
   for (let bird = 0; bird < 20; bird++) {
     entity.infected!.birdAlive[bird] = Number(bird < entity.infected!.birds);
-    entity.infected!.birdPositions[bird * 3] = position.x + Math.cos(bird * 2.399963) * 2;
+    entity.infected!.birdPositions[bird * 3] = position.x + dCos(bird * 2.399963) * 2;
     entity.infected!.birdPositions[bird * 3 + 1] = 3;
-    entity.infected!.birdPositions[bird * 3 + 2] = position.z + Math.sin(bird * 2.399963) * 2;
+    entity.infected!.birdPositions[bird * 3 + 2] = position.z + dSin(bird * 2.399963) * 2;
   }
   if (id === 'infected.crow') entity.health.current = entity.health.max = entity.infected!.birds * INFECTED_TOUGHNESS;
   if (sys.humanPerception && def.special === 'lunge') initHumanBrain(sys, entity, opts.tier ?? l1SpeedTier(entity.infected!.variant));
@@ -326,12 +327,7 @@ function assignLook(sys: PoolContext, entity: EntitySnapshot, id: string, positi
     const counts = modelCounts;
     for (const model of regularInfectedModels) counts.set(model, 0);
     for (const e of sys.active)
-      if (
-        e.health.current > 0 &&
-        !e.hidden &&
-        !e.infected?.hidden &&
-        Math.hypot(e.transform.x - position.x, e.transform.z - position.z) < 30
-      ) {
+      if (e.health.current > 0 && !e.hidden && !e.infected?.hidden && dHypot(e.transform.x - position.x, e.transform.z - position.z) < 30) {
         const model = e.infected!.model ?? e.infected!.variant;
         if (counts.has(model)) counts.set(model, counts.get(model)! + 1);
       }

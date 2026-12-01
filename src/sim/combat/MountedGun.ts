@@ -5,6 +5,7 @@ import type { SimWorld } from '../world/SimWorld';
 import { Minigun, type MinigunSnapshot } from './Minigun';
 import { Rng } from '../../core/Rng';
 import { Status } from './Status';
+import { dCos, dSin, dHypot, dAtan2, dTan } from '../../core/deterministicMath';
 
 interface MountedGunSnapshot extends MinigunSnapshot {
   mounted: boolean;
@@ -36,7 +37,7 @@ export class MountedGun {
     private readonly world: SimWorld,
     readonly placement: GunPlacement,
   ) {
-    this.aim = { x: Math.cos((placement.yaw * Math.PI) / 180), z: -Math.sin((placement.yaw * Math.PI) / 180) };
+    this.aim = { x: dCos((placement.yaw * Math.PI) / 180), z: -dSin((placement.yaw * Math.PI) / 180) };
     this.rng = new Rng(world.seed, 'mounted-gun');
   }
   /** Gunner's body-centre height: the feet stand on the deck top (8 cm above the gun's origin on a raised deck, `kit.dispersal-platform`). */
@@ -53,7 +54,7 @@ export class MountedGun {
   /** Planar distance from the player to the gun. */
   distance(): number {
     const p = this.world.entities.get(1)!.transform;
-    return Math.hypot(p.x - this.placement.x, p.z - this.placement.z);
+    return dHypot(p.x - this.placement.x, p.z - this.placement.z);
   }
   /** The player stands close enough (planar), alive, on foot and free to act. The level owns how she reaches a deck (stair support heights). */
   canMount(): boolean {
@@ -70,10 +71,10 @@ export class MountedGun {
   }
   /** Muzzle in world metres for the current aim (sim origin of every round). */
   muzzle(out = { x: 0, y: 0, z: 0 }): { x: number; y: number; z: number } {
-    const reach = Math.cos(this.elevation) * minigun.muzzleForwardM;
+    const reach = dCos(this.elevation) * minigun.muzzleForwardM;
     out.x = this.placement.x + this.aim.x * reach;
     out.z = this.placement.z + this.aim.z * reach;
-    out.y = this.placement.y + minigun.muzzleHeightM + Math.sin(this.elevation) * minigun.muzzleForwardM;
+    out.y = this.placement.y + minigun.muzzleHeightM + dSin(this.elevation) * minigun.muzzleForwardM;
     return out;
   }
   /**
@@ -98,13 +99,13 @@ export class MountedGun {
     }
     // Mounted: aim, trigger, inert frame.
     const aim =
-      raw.aim && Math.hypot(raw.aim.x, raw.aim.z) > 0
+      raw.aim && dHypot(raw.aim.x, raw.aim.z) > 0
         ? raw.aim
         : raw.aimPoint
           ? { x: raw.aimPoint.x - this.placement.x, z: raw.aimPoint.z - this.placement.z }
           : null;
     if (aim) {
-      const length = Math.hypot(aim.x, aim.z);
+      const length = dHypot(aim.x, aim.z);
       if (length > 1e-6) {
         this.aim.x = aim.x / length;
         this.aim.z = aim.z / length;
@@ -181,7 +182,7 @@ export class MountedGun {
       p = w.entities.get(1)!,
       seat = this.seat();
     this.place(seat.x, this.seatY, seat.z);
-    p.transform.yaw = -Math.atan2(this.aim.z, this.aim.x);
+    p.transform.yaw = -dAtan2(this.aim.z, this.aim.x);
     if (w.previousPlayer) w.previousPlayer.yaw = p.transform.yaw;
     w.player?.locomotion.reset();
     w.player?.act('shoot', w.tick, this.gun.spin > 0.05 || this.trigger ? 6 : 2);
@@ -195,20 +196,18 @@ export class MountedGun {
       combat = w.combat;
     if (!combat) return;
     const spread = (def.spread * Math.PI) / 180,
-      angle = Math.atan2(this.aim.z, this.aim.x) + (this.rng.next() - 0.5) * spread;
-    const direction = { x: Math.cos(angle), y: 0, z: Math.sin(angle) },
+      angle = dAtan2(this.aim.z, this.aim.x) + (this.rng.next() - 0.5) * spread;
+    const direction = { x: dCos(angle), y: 0, z: dSin(angle) },
       id = ++this.attackId,
       p = w.entities.get(1)!;
     const pivot = { x: this.placement.x, y: this.placement.y + minigun.muzzleHeightM, z: this.placement.z };
     const aimed = combat.query.ray(1, pivot, direction, def.range + minigun.muzzleForwardM, undefined, true);
-    this.elevation = aimed
-      ? Math.atan2(aimed.transform.y - pivot.y, Math.hypot(aimed.transform.x - pivot.x, aimed.transform.z - pivot.z))
-      : 0;
-    direction.y = Math.tan(this.elevation);
+    this.elevation = aimed ? dAtan2(aimed.transform.y - pivot.y, dHypot(aimed.transform.x - pivot.x, aimed.transform.z - pivot.z)) : 0;
+    direction.y = dTan(this.elevation);
     const muzzle = this.muzzle(this.origin),
       target = combat.query.ray(1, muzzle, direction, def.range);
     const reach = target
-      ? Math.max(0, Math.hypot(target.transform.x - muzzle.x, target.transform.z - muzzle.z) - (target.combat?.radius ?? 0.4))
+      ? Math.max(0, dHypot(target.transform.x - muzzle.x, target.transform.z - muzzle.z) - (target.combat?.radius ?? 0.4))
       : def.range;
     if (w.destruction?.strike(def.id, def.damage * (p.combat?.damageMultiplier ?? 1), muzzle, direction, reach)) return;
     w.events.emit({
@@ -227,7 +226,7 @@ export class MountedGun {
     if (!target) return;
     const dx = target.transform.x - muzzle.x,
       dz = target.transform.z - muzzle.z,
-      distance = Math.hypot(dx, dz) || 1;
+      distance = dHypot(dx, dz) || 1;
     combat.damage.apply({
       attackId: id,
       actionId: def.id,

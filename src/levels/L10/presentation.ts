@@ -14,6 +14,7 @@ import { epiloguePull } from './LevelTenEpilogue';
 import { l10Closing, l10ClosingPose } from './closing';
 import { l10EncountersOf } from './services';
 import { l10Of } from './access';
+import { dHypot } from '../../core/deterministicMath';
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
@@ -203,7 +204,7 @@ export const levelTenPresentation: LevelPresentation = {
       state.actors['hangar-voss'] === id &&
       state.steps['research-hangar']?.status === 'active' &&
       player &&
-      Math.hypot(player.x - cureHangar.entrance.x, player.z - cureHangar.entrance.z) < 18
+      dHypot(player.x - cureHangar.entrance.x, player.z - cureHangar.entrance.z) < 18
     )
       return true;
     if (state.steps.research?.status !== 'active') return false;

@@ -68,6 +68,38 @@ const levelIds = {
   },
 };
 
+// Host libm differs between macOS arm64 and Linux x64 for these functions (and for `**` with exponents other than 2), so
+// simulation-feeding code uses src/core/deterministicMath.ts instead (one bit-identical result on every platform).
+const HOST_MATH = new Set(['sin', 'cos', 'tan', 'atan', 'atan2', 'asin', 'acos', 'hypot', 'exp', 'log', 'pow']);
+const determinism = {
+  rules: {
+    'no-host-math': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const pow = node =>
+          !(node.right.type === 'Literal' && node.right.value === 2) &&
+          context.report({
+            node,
+            message: '`**` with an exponent other than 2 differs across platforms: use dPow (src/core/deterministicMath.ts).',
+          });
+        return {
+          MemberExpression: node =>
+            node.object.type === 'Identifier' &&
+            node.object.name === 'Math' &&
+            !node.computed &&
+            HOST_MATH.has(node.property.name) &&
+            context.report({
+              node,
+              message: `Math.${node.property.name} differs across platforms: use the d-function from src/core/deterministicMath.ts.`,
+            }),
+          BinaryExpression: node => node.operator === '**' && pow(node),
+          AssignmentExpression: node => node.operator === '**=' && pow(node),
+        };
+      },
+    },
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -160,6 +192,22 @@ export default tseslint.config(
         ...noLevelLogic.filter(r => r.selector.startsWith('ImportDeclaration') || r.selector.startsWith('TSImportType')),
       ],
     },
+  },
+  {
+    // Everything that feeds the simulation (and the bots that drive the fingerprint) is platform-identical.
+    files: [
+      'src/sim/**/*.ts',
+      'src/levels/**/*.ts',
+      'src/core/**/*.ts',
+      'src/data/**/*.ts',
+      'src/content/**/*.ts',
+      'src/physics/**/*.ts',
+      'src/debug/bot/**/*.ts',
+      'tools/sim-runner/**/*.ts',
+    ],
+    ignores: ['src/levels/*/views/**', 'src/levels/views.ts', 'src/core/deterministicMath.ts'],
+    plugins: { determinism },
+    rules: { 'determinism/no-host-math': 'error' },
   },
   {
     // The infected package holds the 80-line target (no function over 80 lines).

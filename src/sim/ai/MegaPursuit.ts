@@ -8,6 +8,7 @@ import { NavGrid } from './NavGrid';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dist } from '../../core/maths';
+import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';
 
 /**
  * E32 §5.4 / AC10: the one persistent Mega Alpha and its global pursuit.
@@ -215,7 +216,7 @@ export class MegaPursuit {
       // An idle courier may still be at the trail origin. Enter from clear offscreen ground, never materialize beside her.
       for (let i = 0; i < 16; i++) {
         const angle = player.yaw + Math.PI + (i * Math.PI) / 8;
-        const candidate = { x: player.x + Math.cos(angle) * 75, z: player.z + Math.sin(angle) * 75 };
+        const candidate = { x: player.x + dCos(angle) * 75, z: player.z + dSin(angle) * 75 };
         if (
           this.resident(candidate.x, candidate.z) &&
           this.grid.clear(candidate.x, candidate.z, this.radius) &&
@@ -246,7 +247,7 @@ export class MegaPursuit {
     e.combat!.radius = this.radius;
     e.health.current = e.health.max = megaAlpha.hp;
     const player = this.world.entities.get(1)!.transform;
-    e.transform.yaw = -Math.atan2(player.z - place.z, player.x - place.x);
+    e.transform.yaw = -dAtan2(player.z - place.z, player.x - place.x);
     Object.assign(this.state, {
       id,
       mode: placedResident ? 'detailed' : 'coarse',
@@ -439,7 +440,7 @@ export class MegaPursuit {
     if (s.mode === 'coarse') {
       const motion = (e.locomotion ??= motionResponse()),
         velocity = e.motion?.velocity;
-      const speed = velocity ? Math.hypot(velocity.x, velocity.z) : 0;
+      const speed = velocity ? dHypot(velocity.x, velocity.z) : 0;
       const cruise = this.cruiseSpeed * Status.speed(e);
       motion.vx = speed > 0.01 ? (velocity!.x / speed) * cruise : 0;
       motion.vz = speed > 0.01 ? (velocity!.z / speed) * cruise : 0;
@@ -632,9 +633,9 @@ export class MegaPursuit {
       startZ = t.z;
     if (!this.resident(t.x, t.z) && this.world.chunks) {
       this.coarseNavigate(e, budget, farHidden);
-      const moved = Math.hypot(t.x - startX, t.z - startZ);
+      const moved = dHypot(t.x - startX, t.z - startZ);
       this.monitorCoarse(e);
-      if (moved > 1e-6) t.yaw = -Math.atan2(t.z - startZ, t.x - startX);
+      if (moved > 1e-6) t.yaw = -dAtan2(t.z - startZ, t.x - startX);
       s.coarseM += moved;
       s.x = t.x;
       s.z = t.z;
@@ -673,8 +674,8 @@ export class MegaPursuit {
         budget = 0;
       }
     }
-    const moved = Math.hypot(t.x - startX, t.z - startZ);
-    if (moved > 1e-6) t.yaw = -Math.atan2(t.z - startZ, t.x - startX);
+    const moved = dHypot(t.x - startX, t.z - startZ);
+    if (moved > 1e-6) t.yaw = -dAtan2(t.z - startZ, t.x - startX);
     s.coarseM += moved;
     s.x = t.x;
     s.z = t.z;
@@ -704,7 +705,7 @@ export class MegaPursuit {
       t = e.transform;
     const window = Math.round(megaAlpha.stuck.windowS * 60);
     if (tick - s.sampleAt < window) return;
-    if (Math.hypot(t.x - s.x, t.z - s.z) < megaAlpha.stuck.progressM) {
+    if (dHypot(t.x - s.x, t.z - s.z) < megaAlpha.stuck.progressM) {
       this.coarseRouteFallback = true;
       this.escalate(e);
     } else if (s.level && tick - s.since >= megaAlpha.stuck.clearS * 60) {
@@ -749,7 +750,7 @@ export class MegaPursuit {
     for (let d = 0.5; d <= 32; d += 0.5)
       for (let k = 0; k < 32; k++) {
         const angle = (k * Math.PI) / 16,
-          q = { x: p.x + Math.cos(angle) * d, z: p.z + Math.sin(angle) * d };
+          q = { x: p.x + dCos(angle) * d, z: p.z + dSin(angle) * d };
         if (grid.clear(q.x, q.z, this.radius) && !visible(q)) return q;
       }
     return null;
@@ -772,7 +773,7 @@ export class MegaPursuit {
     const target = charge || (farHidden && !this.coarseRouteFallback) || !s.route.length ? s.target : this.nodes.get(s.route[0])!;
     const dx = target.x - p.x,
       dz = target.z - p.z,
-      d = Math.hypot(dx, dz),
+      d = dHypot(dx, dz),
       stop = s.route.length ? 0 : this.radius + 1;
     if (d <= stop + 1e-6) return;
     // Keep the local goal well inside the 80 m coarse grid, but let it land on
@@ -797,7 +798,7 @@ export class MegaPursuit {
     }
     const wx = this.waypoint.x - p.x,
       wz = this.waypoint.z - p.z,
-      length = Math.hypot(wx, wz);
+      length = dHypot(wx, wz);
     if (length > 1e-6) {
       const step = Math.min(budget, length, d - stop);
       grid.move(p, (wx / length) * step, (wz / length) * step, this.radius);
@@ -807,7 +808,7 @@ export class MegaPursuit {
   private coarseForwardCell(p: { x: number; z: number }, target: { x: number; z: number }, grid: NavGrid): { x: number; z: number } | null {
     const dx = target.x - p.x,
       dz = target.z - p.z,
-      length = Math.hypot(dx, dz);
+      length = dHypot(dx, dz);
     if (length < 1e-6) return null;
     const from = grid.nearestCell(p.x, p.z, this.radius);
     if (from < 0) return null;
@@ -822,7 +823,7 @@ export class MegaPursuit {
         if (cell < 0 || !reachable[cell]) continue;
         const x = grid.x(cell) - p.x,
           z = grid.z(cell) - p.z,
-          d = Math.hypot(x, z);
+          d = dHypot(x, z);
         if (d < 0.75 || d > radius) continue;
         const along = (x * dx + z * dz) / length,
           side = Math.abs(x * dz - z * dx) / length;
@@ -875,7 +876,7 @@ export class MegaPursuit {
     const t = e.transform,
       dx = to.x - t.x,
       dz = to.z - t.z,
-      d = Math.hypot(dx, dz);
+      d = dHypot(dx, dz);
     if (d < 0.02) return;
     const speed = Math.min(this.cruiseSpeed, d * 60);
     if (direct) {
@@ -901,7 +902,7 @@ export class MegaPursuit {
       return;
     }
     if (s.noPath < 60 && tick - s.sampleAt < window) return;
-    const moved = Math.hypot(t.x - s.x, t.z - s.z);
+    const moved = dHypot(t.x - s.x, t.z - s.z);
     if (moved < megaAlpha.stuck.progressM || s.noPath >= 60) this.escalate(e);
     else if (s.level && tick - s.since >= megaAlpha.stuck.clearS * 60) {
       s.level = 0;
@@ -988,8 +989,8 @@ export class MegaPursuit {
     for (let d = 0.5; d <= range; d += 0.5)
       for (let k = 0; k < 24; k++) {
         const a = (k * Math.PI) / 12,
-          x = p.x + Math.cos(a) * d,
-          z = p.z + Math.sin(a) * d;
+          x = p.x + dCos(a) * d,
+          z = p.z + dSin(a) * d;
         if (clear(x, z)) return { x, z };
       }
     return null;
@@ -1049,7 +1050,7 @@ export class MegaPursuit {
       if (best) return { x: best.x, z: best.z };
     }
     const yaw = player.yaw;
-    return { x: player.x - Math.cos(yaw) * want, z: player.z + Math.sin(yaw) * want };
+    return { x: player.x - dCos(yaw) * want, z: player.z + dSin(yaw) * want };
   }
   /** Respawn fairness: a restored Mega stands ≥ respawnGapM from the player (only at a checkpoint restore or respawn, never in play). */
   private keepGap(): void {
@@ -1082,8 +1083,8 @@ export class MegaPursuit {
     }
     if (!spot) {
       const d = dist(e.transform, player),
-        dx = trail ? -1 : d > 0.1 ? (e.transform.x - player.x) / d : Math.cos(e.id),
-        dz = trail ? 0 : d > 0.1 ? (e.transform.z - player.z) / d : Math.sin(e.id);
+        dx = trail ? -1 : d > 0.1 ? (e.transform.x - player.x) / d : dCos(e.id),
+        dz = trail ? 0 : d > 0.1 ? (e.transform.z - player.z) / d : dSin(e.id);
       for (let m = gap; m <= gap * 2 && !spot; m += 2) {
         const at = { x: player.x + dx * m, z: player.z + dz * m };
         spot = this.resident(at.x, at.z) ? this.clearNear(at, 4) : at;

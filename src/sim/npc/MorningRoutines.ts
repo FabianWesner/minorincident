@@ -1,6 +1,7 @@
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { sitHipHeight } from './seats';
+import { dHypot, dAtan2, dSin, dCos, dAcos, dHypot3 } from '../../core/deterministicMath';
 
 /**
  * A seated civilian whose state leaves calm/alarmed (flee, hide, grabbed, bitten...) is no longer on the seat: drop the seat from the
@@ -59,7 +60,7 @@ export function followSeat(world: SimWorld, e: EntitySnapshot): boolean {
     let best: (typeof props.items)[number] | undefined,
       distance = 1.1;
     for (const item of props.items) {
-      const d = Math.hypot(item.home.p[0] - activity.seat.x, item.home.p[2] - activity.seat.z);
+      const d = dHypot(item.home.p[0] - activity.seat.x, item.home.p[2] - activity.seat.z);
       if (d < distance) {
         best = item;
         distance = d;
@@ -86,20 +87,20 @@ export function followSeat(world: SimWorld, e: EntitySnapshot): boolean {
     turned = 0;
   if (item && !destroyed) {
     const rel = multiply(item.pose.q, conj(ref.q)),
-      yaw = 2 * Math.atan2(rel[1], rel[3]);
+      yaw = 2 * dAtan2(rel[1], rel[3]);
     // The sitter follows the prop's position and heading only: a slightly settled (tilted) prop must not tilt the fixed sit pose.
-    const at = rotate([0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], activity.seatRel);
+    const at = rotate([0, dSin(yaw / 2), 0, dCos(yaw / 2)], activity.seatRel);
     live = { x: item.pose.p[0] + at[0], y: item.pose.p[1] + at[1], z: item.pose.p[2] + at[2], lift: at[1] - sitHipHeight };
     home = { x: ref.p[0] + activity.seatRel[0], y: ref.p[1] + activity.seatRel[1], z: ref.p[2] + activity.seatRel[2] };
-    upright = rotate(item.pose.q, [0, 1, 0])[1] >= Math.cos(seatTurnLimit);
-    turned = 2 * Math.acos(Math.min(1, Math.abs(rel[3])));
+    upright = rotate(item.pose.q, [0, 1, 0])[1] >= dCos(seatTurnLimit);
+    turned = 2 * dAcos(Math.min(1, Math.abs(rel[3])));
   }
   const peers: number[] = [];
   c.schedule!.forEach((s, i) => {
-    if (i === step || (s.seat && Math.hypot(s.seat.x - activity.seat!.x, s.seat.z - activity.seat!.z) < 0.5)) peers.push(i);
+    if (i === step || (s.seat && dHypot(s.seat.x - activity.seat!.x, s.seat.z - activity.seat!.z) < 0.5)) peers.push(i);
   });
   const moved =
-    !live || !home || Math.hypot(live.x - home.x, live.y - home.y, live.z - home.z) > seatMoveLimit || turned > seatTurnLimit || !upright;
+    !live || !home || dHypot3(live.x - home.x, live.y - home.y, live.z - home.z) > seatMoveLimit || turned > seatTurnLimit || !upright;
   if (!moved) {
     // Within tolerance: the sitter rides along with the prop.
     const seat = { x: live!.x, z: live!.z };
@@ -114,7 +115,7 @@ export function followSeat(world: SimWorld, e: EntitySnapshot): boolean {
     seated = !!c.activityUntil && activity.activity === 'sit';
   const resit = !!live && upright && !destroyed;
   const front = item ? rotate(item.pose.q, [1, 0, 0]) : [0, 0, 0],
-    fl = Math.hypot(front[0], front[2]) || 1;
+    fl = dHypot(front[0], front[2]) || 1;
   for (const i of peers) {
     const s = i === step ? original : c.schedule![i];
     if (resit) {
@@ -182,8 +183,8 @@ export function updateRoutine(world: SimWorld, e: EntitySnapshot): void {
     const beforeX = e.transform.x,
       beforeZ = e.transform.z;
     world.npcs!.move(e, activity.target, c.model === 'npc.civilian-elderly' ? 0.85 : 1.25, c, 0.08);
-    if (Math.hypot(e.transform.x - beforeX, e.transform.z - beforeZ) > 0.0001) c.lastTravelProgress = tick;
-    if (Math.hypot(e.transform.x - activity.target.x, e.transform.z - activity.target.z) < 0.16) {
+    if (dHypot(e.transform.x - beforeX, e.transform.z - beforeZ) > 0.0001) c.lastTravelProgress = tick;
+    if (dHypot(e.transform.x - activity.target.x, e.transform.z - activity.target.z) < 0.16) {
       c.activityStarted = tick;
       c.activityUntil = tick + Math.max(1, activity.ticks);
       if (activity.activity === 'inside') {
@@ -195,8 +196,8 @@ export function updateRoutine(world: SimWorld, e: EntitySnapshot): void {
     const face = activity.facing;
     if (face) {
       const base = activity.seat ?? e.transform;
-      const yaw = -Math.atan2(face.z - base.z, face.x - base.x);
-      const delta = Math.atan2(Math.sin(yaw - e.transform.yaw), Math.cos(yaw - e.transform.yaw));
+      const yaw = -dAtan2(face.z - base.z, face.x - base.x);
+      const delta = dAtan2(dSin(yaw - e.transform.yaw), dCos(yaw - e.transform.yaw));
       e.transform.yaw += Math.max(-0.08, Math.min(0.08, delta));
     }
   }

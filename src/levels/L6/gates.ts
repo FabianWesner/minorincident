@@ -1,5 +1,6 @@
 /** The subway service gates' prompt rule (LevelController.gateIsCurrent): only the open gate the group targets offers it. */
 import { LevelSixSubway } from './LevelSixSubway';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Only the open gate targeted by the group's current waypoint offers its prompt. */
 export function isCurrentOpenGate(
@@ -22,7 +23,7 @@ export function isCurrentOpenGate(
       g =>
         !g.closedAt &&
         g.id === id &&
-        Math.hypot(LevelSixSubway.gateWait(g.x).x - state.waypoint!.x, LevelSixSubway.gateWait(g.x).z - state.waypoint!.z) < 0.1,
+        dHypot(LevelSixSubway.gateWait(g.x).x - state.waypoint!.x, LevelSixSubway.gateWait(g.x).z - state.waypoint!.z) < 0.1,
     );
   const next = state.gates.filter(g => !g.closedAt && g.x >= state.leaderX - 3).sort((a, b) => a.x - b.x)[0];
   return next?.id === id;

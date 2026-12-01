@@ -15,6 +15,7 @@ import {
   type Footprint,
 } from '../../sim/district/placementClearance';
 import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
+import { dHypot } from '../../core/deterministicMath';
 
 /** The L2 composition tier (static test asserts it): placements outside it are not part of the town the player sees. */
 const L2_TIER: Tier = 1;
@@ -222,11 +223,11 @@ const segDist = (px: number, pz: number, [ax, az]: readonly number[], [bx, bz]: 
   const dx = bx - ax,
     dz = bz - az,
     t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+  return dHypot(px - (ax + dx * t), pz - (az + dz * t));
 };
 /** Distance from a point to the nearest station ring edge or approach corridor centre line (minus the ring/clearance radius). */
 export function stationKeepOutGap(x: number, z: number): number {
-  const ring = Math.min(...RINGS.map(([n, r]) => Math.hypot(x - l2Anchors[n][0], z - l2Anchors[n][1]) - r));
+  const ring = Math.min(...RINGS.map(([n, r]) => dHypot(x - l2Anchors[n][0], z - l2Anchors[n][1]) - r));
   const corridor = Math.min(...CORRIDORS.map(([a, b]) => segDist(x, z, l2Anchors[a], l2Anchors[b]) - 0.6));
   return Math.min(ring, corridor);
 }

@@ -3,6 +3,7 @@ import type { Placement, Point } from '../../content/districts/types';
 import { cure } from './district';
 import { cureEncounters, cureEncounterSlots, cureMedkits } from './encounters';
 import { Rng } from '../../core/Rng';
+import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 /**
  * r9-l10pace (vqa58 "minutes of empty dark grass on the overland walk and the corridor"): the checkpoint bearing is the
@@ -259,7 +260,7 @@ const seg = (p: Point, a: Point, b: Point) => {
     dz = b[1] - a[1],
     d = dx * dx + dz * dz;
   const t = d ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / d)) : 0;
-  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
+  return dHypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
 };
 const lineDistance = (p: Point, line: readonly Point[]) => Math.min(...line.slice(1).map((b, i) => seg(p, line[i], b)));
 
@@ -285,8 +286,8 @@ export function cureCrossingStories(placements: readonly Placement[]): Placement
   const consoleAt = cure.anchors['cure-console'];
   const make = (id: string, piece: Piece, x: number, z: number, yaw: number): Placement => {
     const { dimensions: d } = worldAssets[piece.asset],
-      c = Math.abs(Math.cos(yaw)),
-      s = Math.abs(Math.sin(yaw));
+      c = Math.abs(dCos(yaw)),
+      s = Math.abs(dSin(yaw));
     const hx = (d.x * c + d.z * s) / 2,
       hz = (d.x * s + d.z * c) / 2;
     return {
@@ -325,7 +326,7 @@ export function cureCrossingStories(placements: readonly Placement[]): Placement
   ) => {
     const pts = corners(p);
     if (pts.some(q => lineDistance(q, line) < 3.2 || keep.roads.some(r => lineDistance(q, r) < 8))) return false;
-    if (Math.hypot(p.position[0] - consoleAt[0], p.position[2] - consoleAt[1]) < 100) return false;
+    if (dHypot(p.position[0] - consoleAt[0], p.position[2] - consoleAt[1]) < 100) return false;
     const { min: a, max: b } = p.visualAabb;
     const near = (q: Point, r: number) => q[0] > a[0] - r && q[0] < b[0] + r && q[1] > a[2] - r && q[1] < b[2] + r;
     if (keep.slots.some(q => near(q, 4)) || keep.anchors.some(q => near(q, 8))) return false;
@@ -338,7 +339,7 @@ export function cureCrossingStories(placements: readonly Placement[]): Placement
     return taken.every(q => apart(q, 1)) && own.every(q => apart(q, 0.15));
   };
   for (const [li, { theme, line }] of cureCrossingLines.entries()) {
-    const segments = line.slice(1).map((b, i) => ({ a: line[i], b, d: Math.hypot(b[0] - line[i][0], b[1] - line[i][1]) }));
+    const segments = line.slice(1).map((b, i) => ({ a: line[i], b, d: dHypot(b[0] - line[i][0], b[1] - line[i][1]) }));
     const length = segments.reduce((s, q) => s + q.d, 0);
     const pose = (s: number) => {
       for (const q of segments) {
@@ -364,7 +365,7 @@ export function cureCrossingStories(placements: readonly Placement[]): Placement
       roads: roads
         .flatMap(r => r.slice(1).map((b, i) => [r[i], b]))
         .filter(([a, b]) => {
-          const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10);
+          const n = Math.ceil(dHypot(b[0] - a[0], b[1] - a[1]) / 10);
           for (let k = 0; k <= n; k++)
             if (lineDistance([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], line) < 60) return true;
           return false;
@@ -407,7 +408,7 @@ export function cureCrossingStories(placements: readonly Placement[]): Placement
             for (const lateral of [6, 7, 8, 9.5]) {
               if (placed) break;
               const { x, z, ux, uz } = pose(station + shift),
-                base = -Math.atan2(uz, ux);
+                base = -dAtan2(uz, ux);
               const nx = -uz * side,
                 nz = ux * side; // away from the line
               const list: Placement[] = [];
@@ -429,7 +430,7 @@ export function cureCrossingStories(placements: readonly Placement[]): Placement
                 // NightAccents.cureAccents only lights a fire > 8.5 m past a lane edge and 14 m from an encounter station.
                 const fireOk = !(
                   keep.roads.some(r => lineDistance([fx, fz], r) < 12) ||
-                  stations.some(q => Math.hypot(q[0] - fx, q[1] - fz) < 14.5) ||
+                  stations.some(q => dHypot(q[0] - fx, q[1] - fz) < 14.5) ||
                   lineDistance([fx, fz], line) < 5
                 );
                 // First pass: every scene keeps its fire. A spot beside an encounter station may take the scene unlit.

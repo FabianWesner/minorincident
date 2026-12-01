@@ -7,6 +7,7 @@ import { inRect, l8EncounterGates, l8Route } from './data/bosses';
 import { pursueTarget } from '../../sim/ai/infected/reactions';
 import { l8Of } from './access';
 import { levelEightLayouts } from './layout';
+import { dHypot } from '../../core/deterministicMath';
 
 /**
  * The old elephant is protected during the calm tour. The breach starts the same transformation as the other zoo
@@ -38,13 +39,13 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
     !stage ||
     !gate ||
     !routeOpen ||
-    !(active || inRect(player.transform, stage.zone) || Math.hypot(player.transform.x - gate.x, player.transform.z - gate.z) <= 12)
+    !(active || inRect(player.transform, stage.zone) || dHypot(player.transform.x - gate.x, player.transform.z - gate.z) <= 12)
   )
     return null;
   if (!active) {
     const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2;
     const outwardZ = gate.z - (stage.zone.z0 + stage.zone.z1) / 2;
-    const length = Math.hypot(outwardX, outwardZ) || 1,
+    const length = dHypot(outwardX, outwardZ) || 1,
       nx = outwardX / length,
       nz = outwardZ / length;
     return { x: gate.x + nx * 2.8, z: gate.z + nz * 2.8 };
@@ -56,7 +57,7 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
     cached.epoch === world.entities.restoreEpoch &&
     world.tick >= cached.tick &&
     world.tick - cached.tick < 30 &&
-    Math.hypot(player.transform.x - cached.x, player.transform.z - cached.z) < 1.5
+    dHypot(player.transform.x - cached.x, player.transform.z - cached.z) < 1.5
   )
     return cached.at;
   // Wait beside the entry. Sample the outside rim so scenery and closed
@@ -83,11 +84,11 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
   const nav = world.infected!.nav,
     from = nav.nearestCell(dog.transform.x, dog.transform.z, actorRadius(dog)),
     path: number[] = [];
-  candidates.sort((a, b) => Math.hypot(a.x - gate.x, a.z - gate.z) - Math.hypot(b.x - gate.x, b.z - gate.z));
+  candidates.sort((a, b) => dHypot(a.x - gate.x, a.z - gate.z) - dHypot(b.x - gate.x, b.z - gate.z));
   const reachable = candidates.slice(0, 12).find(candidate => from >= 0 && nav.path(from, candidate.cell, path, 16000));
   const dx = gate.x - (bounds.x0 + bounds.x1) / 2,
     dz = gate.z - (bounds.z0 + bounds.z1) / 2;
-  const length = Math.hypot(dx, dz) || 1;
+  const length = dHypot(dx, dz) || 1;
   const at = reachable ?? { x: gate.x + (dx / length) * 2.8, z: gate.z + (dz / length) * 2.8 };
   lookoutCache.set(owner, {
     id: stage.id,

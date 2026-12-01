@@ -7,6 +7,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
 import { l4Of } from './access';
+import { dHypot } from '../../core/deterministicMath';
 
 const D = l4.director;
 const pt = (p: readonly [number, number]): Point => ({ x: p[0], z: p[1] });
@@ -464,7 +465,7 @@ export class L4Collapse {
         delete b.scripted;
         const dx = site.centre.x - e.transform.x,
           dz = site.centre.z - e.transform.z,
-          length = Math.hypot(dx, dz) || 1;
+          length = dHypot(dx, dz) || 1;
         if (
           !ai.startSpecial(
             e.id,
@@ -571,7 +572,7 @@ export class L4Collapse {
           to = slot ?? nearest.transform;
         const dx = to.x - e.transform.x,
           dz = to.z - e.transform.z,
-          length = Math.hypot(dx, dz) || 1;
+          length = dHypot(dx, dz) || 1;
         // Through the slot the sandbags block the sight line by design; the stage is straight outside it.
         const stage = slot && side ? this.h.snap(this.slotStage(side), 0.55) : null;
         if (stage ? dist(e.transform, stage) > 1.2 : length > 11 || !world.combat!.query.visible(e.transform, to)) {
@@ -595,7 +596,7 @@ export class L4Collapse {
       // Slam: close on the nearest crew member, then ground-slam within 3.5 m (knocks everyone in 4 m down); then the next charge.
       const cx = nearest.transform.x - e.transform.x,
         cz = nearest.transform.z - e.transform.z,
-        cl = Math.hypot(cx, cz) || 1;
+        cl = dHypot(cx, cz) || 1;
       if (cl > 3.5) {
         b.scripted = { x: nearest.transform.x, z: nearest.transform.z };
         continue;
@@ -674,7 +675,7 @@ export class L4Collapse {
       o = a[slot.anchors.outside],
       dx = o.x - c.x,
       dz = o.z - c.z,
-      n = Math.hypot(dx, dz) || 1;
+      n = dHypot(dx, dz) || 1;
     return { x: c.x + (dx / n) * 8, z: c.z + (dz / n) * 8 };
   }
   private slotInside(side: 'north' | 'south' | 'west'): Point | null {

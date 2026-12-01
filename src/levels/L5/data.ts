@@ -6,6 +6,7 @@
  */
 import { l4ConvoyStations, l4PhotoSpots, l4Route, l4RoutePose } from '../L4/data';
 import { survivorFollow, survivorRoster, type RosterSurvivor } from '../../data/survivorRoster';
+import { dHypot } from '../../core/deterministicMath';
 
 type P = readonly [number, number];
 
@@ -230,7 +231,7 @@ const l5StreetSingles = [
     const n = (i * 53) % 264;
     return { at: [l5StreetColumns[Math.floor(n / 24)], -46 + (n % 24) * 4] as P, n: 1, spread: true };
   }),
-].filter(({ at }) => l5ProtectedSpots.every(p => Math.hypot(p[0] - at[0], p[1] - at[1]) >= 8));
+].filter(({ at }) => l5ProtectedSpots.every(p => dHypot(p[0] - at[0], p[1] - at[1]) >= 8));
 const l5RescueStreetSingles = l5Survivors.flatMap(s =>
   [-1, 1].map(side => ({ at: [s.ringAt[0] + side * 4.5, s.ringAt[1]] as P, n: 1, spread: true })),
 );

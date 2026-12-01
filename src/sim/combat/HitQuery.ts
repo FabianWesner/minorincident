@@ -6,6 +6,7 @@ import type { SpatialHash } from '../spatial/SpatialHash';
 import type { Vec2 } from '../../input/InputFrame';
 import { combatHeightReachable } from './height';
 import type { ScenarioDefinition } from '../district/loader';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 type RayPoint = Vec2 & { y?: number };
 export type CoverWall = NonNullable<ScenarioDefinition['walls']>[number] & { entityId?: number };
 /** Reused neighbor/result buffers; stable IDs break ties. Walls are the scenario's full-cover colliders. */
@@ -199,8 +200,8 @@ export class HitQuery {
     // must not retain invisible cover in its broad-phase AABB corners.
     const f = wall.navFootprint;
     if (f) {
-      const c = Math.cos(f.yaw),
-        s = Math.sin(f.yaw),
+      const c = dCos(f.yaw),
+        s = dSin(f.yaw),
         x = origin.x - f.x,
         z = origin.z - f.z;
       return this.cover(
@@ -264,7 +265,7 @@ export class HitQuery {
   visible(origin: RayPoint, target: RayPoint, ignoreId?: number): boolean {
     const dx = target.x - origin.x,
       dz = target.z - origin.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     return (
       !distance ||
       this.clearDistance(
@@ -330,7 +331,7 @@ export class HitQuery {
     ground?: number,
   ): readonly EntitySnapshot[] {
     this.hits.length = 0;
-    const limit = Math.cos((arc * Math.PI) / 360);
+    const limit = dCos((arc * Math.PI) / 360);
     const friendly = this.friendlyFire();
     for (const id of this.nearby(origin, range + 1e-6)) {
       const target = this.entities.get(id)!;
@@ -351,7 +352,7 @@ export class HitQuery {
       if (source && !combatHeightReachable(source, target)) continue;
       const dx = target.transform.x - origin.x,
         dz = target.transform.z - origin.z,
-        distance = Math.hypot(dx, dz);
+        distance = dHypot(dx, dz);
       // Line of sight starts a little ahead of the attacker: standing against (or inside) a prop must not
       // swallow strikes at a target on its far side (QA2-01); walls between the two still block.
       const lead = distance > 1e-6 ? Math.min(0.45, distance * 0.5) / distance : 0;

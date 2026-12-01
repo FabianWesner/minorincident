@@ -5,6 +5,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
 import { resetResponse } from '../../sim/locomotion/MotionResponse';
+import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 /**
  * r32-l9fun (PO 2026-11-10 "some real fight action not just dumb zombies"): authored L9 set pieces on top of the
@@ -52,7 +53,7 @@ const lineDistance = (p: { x: number; z: number }, points: Point[]): number => {
       dx = bx - ax,
       dz = bz - az;
     const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)));
-    best = Math.min(best, Math.hypot(p.x - ax - dx * t, p.z - az - dz * t));
+    best = Math.min(best, dHypot(p.x - ax - dx * t, p.z - az - dz * t));
   }
   return best;
 };
@@ -81,11 +82,11 @@ export class LevelNineSetPieces {
             b = line[i + 1],
             dx = b[0] - a[0],
             dz = b[1] - a[1],
-            len = Math.hypot(dx, dz);
+            len = dHypot(dx, dz);
           const t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (len * len)));
           const qx = a[0] + dx * t,
             qz = a[1] + dz * t,
-            d = Math.hypot(p.x - qx, p.z - qz);
+            d = dHypot(p.x - qx, p.z - qz);
           if (!best || d < best.d) best = { line, seg: i, t, d, side: ((p.x - a[0]) * -dz + (p.z - a[1]) * dx) / len };
         }
     }
@@ -96,7 +97,7 @@ export class LevelNineSetPieces {
     for (; seg < line.length - 1; seg++, t = 0) {
       const a = line[seg],
         b = line[seg + 1],
-        len = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        len = dHypot(b[0] - a[0], b[1] - a[1]),
         rest = len * (1 - t);
       if (left <= rest || seg === line.length - 2) {
         const dx = (b[0] - a[0]) / len,
@@ -116,14 +117,14 @@ export class LevelNineSetPieces {
     if (ai.population.living + 1 > ai.population.cap || !ai.pool.length) return 0;
     for (let d = 0; d <= 4; d += 0.5)
       for (let i = 0; i < (d ? 12 : 1); i++) {
-        const x = at.x + Math.cos((i * Math.PI) / 6) * d,
-          z = at.z + Math.sin((i * Math.PI) / 6) * d;
-        if (Math.hypot(x - p.x, z - p.z) < (opts.minM ?? 105) || !this.w.chunks?.resident(x, z) || !ai.director.safe(archetype, { x, z }))
+        const x = at.x + dCos((i * Math.PI) / 6) * d,
+          z = at.z + dSin((i * Math.PI) / 6) * d;
+        if (dHypot(x - p.x, z - p.z) < (opts.minM ?? 105) || !this.w.chunks?.resident(x, z) || !ai.director.safe(archetype, { x, z }))
           continue;
         return ai.spawn(
           archetype,
           { x, z },
-          { state: 'chase', yaw: Math.atan2(p.z - z, p.x - x), ...(opts.alphaType ? { alphaType: opts.alphaType } : {}) },
+          { state: 'chase', yaw: dAtan2(p.z - z, p.x - x), ...(opts.alphaType ? { alphaType: opts.alphaType } : {}) },
         );
       }
     return 0;
@@ -249,7 +250,7 @@ export class LevelNineSetPieces {
     const w = this.w,
       p = this.car.entity.transform,
       st = (s.stall ??= { leaper: false, thrower: false, rush: false });
-    const ring = (angle: number, m: number) => ({ x: p.x + Math.cos(angle) * m, z: p.z + Math.sin(angle) * m });
+    const ring = (angle: number, m: number) => ({ x: p.x + dCos(angle) * m, z: p.z + dSin(angle) * m });
     if (!st.rush && w.tick - stallAt >= tune.stall.rushAtTicks) {
       let n = 0;
       for (const [i, type] of tune.stall.rush.entries()) {
@@ -297,7 +298,7 @@ export class LevelNineSetPieces {
   ): void {
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
-      d = Math.hypot(dx, dz) || 1;
+      d = dHypot(dx, dz) || 1;
     const area = { x: e.transform.x, z: e.transform.z, radius: move === 'alpha.pounce' ? 1 : 1.4, dx: dx / d, dz: dz / d };
     e.infected!.specialAttack = {
       move,
@@ -311,7 +312,7 @@ export class LevelNineSetPieces {
       area,
       hitIds: [],
     };
-    e.transform.yaw = -Math.atan2(dz, dx);
+    e.transform.yaw = -dAtan2(dz, dx);
     if (stage === 'telegraph')
       this.w.events.emit({
         type: 'telegraph',
@@ -366,7 +367,7 @@ export class LevelNineSetPieces {
     const p = car.entity.transform,
       hull = car.physics.hullDistance(e.transform.x, e.transform.z);
     // Ahead or alongside: positive when the Alpha is in front of the APC's nose along its heading.
-    const along = (e.transform.x - p.x) * Math.cos(p.yaw) - (e.transform.z - p.z) * Math.sin(p.yaw);
+    const along = (e.transform.x - p.x) * dCos(p.yaw) - (e.transform.z - p.z) * dSin(p.yaw);
     if (a.role === 'leaper') {
       const L = tune.leaper;
       if (a.phase === 'wait' && tick % 10 === 0) this.hold(a.id, a.post);
@@ -417,8 +418,8 @@ export class LevelNineSetPieces {
           this.w.vehicles!.active === car.entity.id &&
           tick >= (vehicle.nextBoardAt ?? 0)
         ) {
-          const c = Math.cos(p.yaw),
-            sn = Math.sin(p.yaw),
+          const c = dCos(p.yaw),
+            sn = dSin(p.yaw),
             side = (e.transform.x - p.x) * sn + (e.transform.z - p.z) * c >= 0 ? 1 : -1;
           // Clinging at the side rail, as the hull's boarder slots pose it; left at the landing point (inside the hull) a
           // shake-off on the next tick dropped it under the APC and the ram killed it outright.
@@ -445,7 +446,7 @@ export class LevelNineSetPieces {
             sourceId: car.entity.id,
             targetId: e.id,
             origin: e.transform,
-            direction: { x: Math.cos(p.yaw), z: -Math.sin(p.yaw) },
+            direction: { x: dCos(p.yaw), z: -dSin(p.yaw) },
             base: 0,
             multiplier: 1,
             type: 'vehicle',
@@ -512,7 +513,7 @@ export class LevelNineSetPieces {
           !item.body &&
           !item.airborne &&
           !reserved.has(item.entity.id) &&
-          Math.hypot(item.entity.transform.x - e.transform.x, item.entity.transform.z - e.transform.z) <= 25 &&
+          dHypot(item.entity.transform.x - e.transform.x, item.entity.transform.z - e.transform.z) <= 25 &&
           crossing.routes.some(
             route =>
               lineDistance(item.entity.transform, route.points) <= route.width / 2 ||
@@ -521,8 +522,8 @@ export class LevelNineSetPieces {
       );
       available.sort(
         (a, b) =>
-          Math.hypot(a.entity.transform.x - e.transform.x, a.entity.transform.z - e.transform.z) -
-            Math.hypot(b.entity.transform.x - e.transform.x, b.entity.transform.z - e.transform.z) || a.entity.id - b.entity.id,
+          dHypot(a.entity.transform.x - e.transform.x, a.entity.transform.z - e.transform.z) -
+            dHypot(b.entity.transform.x - e.transform.x, b.entity.transform.z - e.transform.z) || a.entity.id - b.entity.id,
       );
       if (!available.length) {
         a.phase = 'free';
@@ -578,17 +579,17 @@ export class LevelNineSetPieces {
       at = this.predict(ticks);
     if (car.physics.speed < 2) {
       const [a, l] = tune.thrower.stoppedOffsetsM[uses % tune.thrower.stoppedOffsetsM.length];
-      return { x: p.x + Math.cos(p.yaw) * a + Math.sin(p.yaw) * l, z: p.z - Math.sin(p.yaw) * a + Math.cos(p.yaw) * l };
+      return { x: p.x + dCos(p.yaw) * a + dSin(p.yaw) * l, z: p.z - dSin(p.yaw) * a + dCos(p.yaw) * l };
     }
     // A fast turn can put the constant-velocity prediction far off the road. Keep thrown props on the authored route,
     // preserving the same forward lead while using its lane tangent for the short flight.
     const route = crossing.routes.find(r => r.id === this.route());
     const onDetour = route && lineDistance(p, route.detour) + 4 < lineDistance(p, route.points);
-    const along = Math.hypot(at.x - p.x, at.z - p.z),
+    const along = dHypot(at.x - p.x, at.z - p.z),
       lateral = onDetour ? (uses % 2 === 0 ? 1 : -1) * 10 : 0;
     const target = this.lane(along + tune.thrower.leadM, lateral);
     if (target) return { x: target.x, z: target.z };
-    return { x: at.x + Math.cos(p.yaw) * tune.thrower.leadM, z: at.z - Math.sin(p.yaw) * tune.thrower.leadM };
+    return { x: at.x + dCos(p.yaw) * tune.thrower.leadM, z: at.z - dSin(p.yaw) * tune.thrower.leadM };
   }
   private flights(s: L9SetPieceState): void {
     const w = this.w,

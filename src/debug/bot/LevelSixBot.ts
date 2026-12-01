@@ -4,6 +4,7 @@ import { l6 } from '../../levels/L6/data';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 export type L6Profile = 'complete' | 'typical' | 'newbie' | 'evade-only' | 'idle' | 'early-close';
 /** Ordinary inputs only: defend the rear, collect injured people, close clear gates, walk to Northgate. */
 export class LevelSixBot {
@@ -67,7 +68,7 @@ export class LevelSixBot {
       ? s.survivors.filter(r => r.status === 'shelter' || r.status === 'following').map(r => w.entities.get(r.id)!)
       : [];
     const biteRisk = (e: (typeof exposed)[number]) =>
-      exposed.some(v => Math.hypot(e.transform.x - v.transform.x, e.transform.z - v.transform.z) < 1.6) ? 0 : 1;
+      exposed.some(v => dHypot(e.transform.x - v.transform.x, e.transform.z - v.transform.z) < 1.6) ? 0 : 1;
     // A visible bite on the group is an immediate rescue even beyond the newbie's normal 16 m threat scan.
     // The existing bite-priority ordering was ineffective there despite the machine gun reaching the victim.
     const enemies = w
@@ -77,18 +78,17 @@ export class LevelSixBot {
           !e.infectionRise &&
           !e.hidden &&
           w.combat!.query.shotVisible(p, e.transform, e.id) &&
-          Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < (this.profile === 'newbie' && biteRisk(e) > 0 ? 16 : typical ? 21 : 22),
+          dHypot(e.transform.x - p.x, e.transform.z - p.z) < (this.profile === 'newbie' && biteRisk(e) > 0 ? 16 : typical ? 21 : 22),
       )
       .sort(
         (a, b) =>
-          biteRisk(a) - biteRisk(b) ||
-          Math.hypot(a.transform.x - p.x, a.transform.z - p.z) - Math.hypot(b.transform.x - p.x, b.transform.z - p.z),
+          biteRisk(a) - biteRisk(b) || dHypot(a.transform.x - p.x, a.transform.z - p.z) - dHypot(b.transform.x - p.x, b.transform.z - p.z),
       );
     if (this.profile === 'complete' && s.phase === 'fails' && w.tick < s.breach2At + 225) {
       go({ x: -9, z: -4 }, 0.6, 'breach-courier');
       return f;
     }
-    if (this.profile === 'early-close' && s.phase === 'fails' && Math.hypot(p.x + 9, p.z + 4) > 1) {
+    if (this.profile === 'early-close' && s.phase === 'fails' && dHypot(p.x + 9, p.z + 4) > 1) {
       go({ x: -9, z: -4 }, 0.6, 'breach-courier');
       return f;
     }
@@ -99,7 +99,7 @@ export class LevelSixBot {
     if (this.profile === 'early-close' && (s.phase === 'retreat' || s.phase === 'exit')) {
       const sw = [...w.entities.iterate()]
         .filter(e => e.archetype === 'l6.entry-switch' && e.interactable?.enabled)
-        .map(e => ({ e, distance: Math.hypot(e.transform.x - p.x, e.transform.z - p.z) }))
+        .map(e => ({ e, distance: dHypot(e.transform.x - p.x, e.transform.z - p.z) }))
         .filter(row => row.e.transform.x >= p.x - 3)
         .sort((a, b) => a.e.transform.x - b.e.transform.x)[0];
       if (sw && sw.distance <= l6.hatch.promptM) {
@@ -115,10 +115,10 @@ export class LevelSixBot {
         g =>
           !g.closedAt &&
           p.x > g.x + 1 &&
-          Math.hypot(p.x - LevelSixSubway.gateWait(g.x).x, p.z - LevelSixSubway.gateWait(g.x).z) < 1.7 &&
+          dHypot(p.x - LevelSixSubway.gateWait(g.x).x, p.z - LevelSixSubway.gateWait(g.x).z) < 1.7 &&
           friends.every(r => w.entities.get(r.id)!.transform.x > g.x + 2),
       );
-    if (closeGate && (!enemies[0] || Math.hypot(enemies[0].transform.x - p.x, enemies[0].transform.z - p.z) > 2.2)) {
+    if (closeGate && (!enemies[0] || dHypot(enemies[0].transform.x - p.x, enemies[0].transform.z - p.z) > 2.2)) {
       if (!typical || w.tick % 180 >= 36) f.interact = true;
       return f;
     }
@@ -131,15 +131,15 @@ export class LevelSixBot {
       );
     if (
       crossing &&
-      Math.hypot(p.x - LevelSixSubway.gateWait(crossing.x).x, p.z - LevelSixSubway.gateWait(crossing.x).z) > 1 &&
-      (!enemies[0] || Math.hypot(enemies[0].transform.x - p.x, enemies[0].transform.z - p.z) > 2.2)
+      dHypot(p.x - LevelSixSubway.gateWait(crossing.x).x, p.z - LevelSixSubway.gateWait(crossing.x).z) > 1 &&
+      (!enemies[0] || dHypot(enemies[0].transform.x - p.x, enemies[0].transform.z - p.z) > 2.2)
     ) {
       go(LevelSixSubway.gateWait(crossing.x), 0.8, `wait-${crossing.id}`);
       return f;
     }
     if (fights && enemies[0] && (this.profile !== 'newbie' || w.tick % 60 < 45) && (!typical || w.tick % 60 < 45)) {
       const e = enemies[0],
-        d = Math.hypot(e.transform.x - p.x, e.transform.z - p.z);
+        d = dHypot(e.transform.x - p.x, e.transform.z - p.z);
       const rack = w.entities.get(1)!.weapons?.RIGHT.rack ?? [],
         shotgun = rack.findIndex(slot => slot.id === 'weapon.shotgun');
       // Counter armor or a riot shield with the carried shotgun, keeping that weapon
@@ -156,7 +156,7 @@ export class LevelSixBot {
         const angle = 0.3,
           x = f.aim!.x,
           z = f.aim!.z;
-        f.aim = { x: x * Math.cos(angle) - z * Math.sin(angle), z: x * Math.sin(angle) + z * Math.cos(angle) };
+        f.aim = { x: x * dCos(angle) - z * dSin(angle), z: x * dSin(angle) + z * dCos(angle) };
         f.aimPoint = { x: e.transform.x + f.aim.x * 2.6, z: e.transform.z + f.aim.z * 2.6 };
       }
       // Keep covering the column while retreating; replenishing pursuers must not pin the courier in place.

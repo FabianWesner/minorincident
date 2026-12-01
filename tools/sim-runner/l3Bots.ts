@@ -9,6 +9,7 @@ import { applyCampaign } from '../../src/sim/progression/apply';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { LevelThreeBot, type L3Profile, type L3StreetChoice } from '../../src/debug/bot/LevelThreeBot';
+import { dHypot } from '../../src/core/deterministicMath';
 
 /** E21 L3 bot battery (specs/epic-21 section 8). Bots write only InputFrames: no teleports, loadout injection or cheats. */
 export interface L3Report {
@@ -43,7 +44,7 @@ export async function loadL3(seed: number, tier: 'high' | 'low' = 'high'): Promi
   const mission = world.loadMission(resolveCampaignMission('L3', world.districts!)); mission.begin();
   return { world, mission };
 }
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 const camera = new PerspectiveCamera(25, 16 / 9, .1, 600), offset = new Vector3(), frustum = new Matrix4();
 /** The game camera's view volume (View.ts: 25 deg lens, radius 19, polar 0.30 pi, azimuth 45 deg, following the courier), so the
  * headless director spawns out of view exactly as it would in the browser (Game.simTick sets the same frustum). */

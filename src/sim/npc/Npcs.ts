@@ -12,6 +12,7 @@ import { moveAgent, trackingFor } from '../locomotion/AgentMotion';
 import type { Point } from './types';
 import type { NavGrid } from '../ai/NavGrid';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
+import { dHypot } from '../../core/deterministicMath';
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
   readonly civilians: Civilians;
@@ -40,7 +41,7 @@ export class Npcs {
     if (!c || c.state === 'hide') return;
     if (
       c.contactYield &&
-      (this.world.tick >= c.contactYield.until || Math.hypot(c.contactYield.x - e.transform.x, c.contactYield.z - e.transform.z) < 0.2)
+      (this.world.tick >= c.contactYield.until || dHypot(c.contactYield.x - e.transform.x, c.contactYield.z - e.transform.z) < 0.2)
     )
       delete c.contactYield;
     if (!c.contactYield && (c.contactRejected ?? 0) >= companionYieldTicks(this.world)) {
@@ -51,10 +52,10 @@ export class Npcs {
         const v =
           blocker.id === 1 ? blocker.survivor?.velocity : blocker.locomotion && { x: blocker.locomotion.vx, z: blocker.locomotion.vz };
         const along =
-          v && Math.hypot(v.x, v.z) > 0.2
+          v && dHypot(v.x, v.z) > 0.2
             ? { x: v.x, z: v.z }
             : { x: e.transform.x - blocker.transform.x, z: e.transform.z - blocker.transform.z };
-        const length = Math.hypot(along.x, along.z) || 1,
+        const length = dHypot(along.x, along.z) || 1,
           radius = actorRadius(e);
         search: for (const reach of [1.5, 1, 2])
           for (const sign of [-1, 1]) {
@@ -104,14 +105,14 @@ export class Npcs {
       // Sprinting into a moving slot repeatedly brakes individual officers.
       // A calm officer behind his slot gets headroom over her pace in proportion to the slot error;
       // capped at exactly her pace he could never close a gap once it opened.
-      const leaderSpeed = Math.hypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
-      const slotError = Math.max(0, Math.hypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
+      const leaderSpeed = dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
+      const slotError = Math.max(0, dHypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
       const catchUp = e.civilian!.ally!.targetId
         ? squad.catchUpCapMs !== null
           ? Math.min(squad.catchUpCapMs, slotError)
           : 0
         : slotError * 2;
-      if (leaderSpeed > 0.5 && Math.hypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) <= follow.maxM + 2)
+      if (leaderSpeed > 0.5 && dHypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) <= follow.maxM + 2)
         speed = Math.min(speed, leaderSpeed + catchUp);
     }
     const survivor = e.civilian?.survivor;
@@ -138,7 +139,7 @@ export class Npcs {
     }
     let dx = target.x - e.transform.x,
       dz = target.z - e.transform.z;
-    const distance = Math.hypot(dx, dz);
+    const distance = dHypot(dx, dz);
     if (distance <= stop) {
       if (e.companion?.velocity) e.companion.velocity.x = e.companion.velocity.z = 0;
       return true;
@@ -164,8 +165,7 @@ export class Npcs {
       // Rounded bodies can enter an alley narrower than the baked crowd grid. Walk out; never teleport.
       const last = this.escapes.get(e.id),
         tick = this.world.tick;
-      const fresh =
-        !last || tick < last.tick || tick - last.tick >= 30 || Math.hypot(last.x - e.transform.x, last.z - e.transform.z) >= 0.1;
+      const fresh = !last || tick < last.tick || tick - last.tick >= 30 || dHypot(last.x - e.transform.x, last.z - e.transform.z) >= 0.1;
       const escape = fresh ? nav.escapeCell(e.transform, footprint, 8, false) : last.cell;
       let step = fresh ? undefined : last.step;
       if (fresh && escape < 0 && followers.sweptEscapeStep) {
@@ -184,7 +184,7 @@ export class Npcs {
             nav.escapeCell(at, footprint, 8, false) < 0
           )
             continue;
-          if (!step || Math.hypot(at.x - target.x, at.z - target.z) < Math.hypot(step.x - target.x, step.z - target.z)) step = at;
+          if (!step || dHypot(at.x - target.x, at.z - target.z) < dHypot(step.x - target.x, step.z - target.z)) step = at;
         }
       }
       if (fresh) this.escapes.set(e.id, { x: e.transform.x, z: e.transform.z, tick, cell: escape, step });
@@ -245,7 +245,7 @@ export class Npcs {
     }
     dx = this.waypoint.x - e.transform.x;
     dz = this.waypoint.z - e.transform.z;
-    const routed = Math.hypot(dx, dz);
+    const routed = dHypot(dx, dz);
     if (routed < 0.01) return true;
     const velocity = Math.min(speed, Math.max(0, distance - stop) * 4, routeFollower ? routed * 4 : Infinity);
     const vx = (dx / routed) * velocity,
@@ -259,19 +259,18 @@ export class Npcs {
     const s = e.civilian!.survivor!,
       tick = this.world.tick,
       delay = startDelayTicks(e, this.world.rules.followers.startDelayScale);
-    if (s.restAt === undefined || tick - s.restAt < 30 || Math.hypot(target.x - e.transform.x, target.z - e.transform.z) <= stop)
-      return false;
+    if (s.restAt === undefined || tick - s.restAt < 30 || dHypot(target.x - e.transform.x, target.z - e.transform.z) <= stop) return false;
     if (s.stirAt === undefined || tick - s.stirAt > delay + 30) s.stirAt = tick;
     if (tick - s.stirAt >= delay) return false;
     // Fear is immediate: nobody dawdles with an infected anywhere near.
     return !this.world.infected!.active.some(
-      o => o.health.current > 0 && !o.hidden && Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) < 20,
+      o => o.health.current > 0 && !o.hidden && dHypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) < 20,
     );
   }
   /** Walking followers wander slowly to either side of their slot instead of moving on parallel rails. */
   private sway(e: EntitySnapshot, target: Point, nav: NavGrid): Point {
     const v = this.world.entities.get(1)?.survivor?.velocity,
-      speed = v ? Math.hypot(v.x, v.z) : 0;
+      speed = v ? dHypot(v.x, v.z) : 0;
     // Calm already includes slot wander in its bounded tracking velocity.
     const followers = this.world.rules.followers;
     if (!v || speed <= 0.8 || (followers.briskSkipsSway && e.civilian?.survivor?.briskAt === this.world.tick)) return target;

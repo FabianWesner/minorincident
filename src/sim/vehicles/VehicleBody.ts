@@ -1,4 +1,4 @@
-import { deterministicAtan2 } from '../../core/deterministicMath';
+import { dAtan2, dSin, dCos, dExp, dHypot, dAsin } from '../../core/deterministicMath';
 import { boxContact } from '../world/SolidGeometry';
 // Port of Bruno Simon folio-2025 PhysicsVehicle.js (MIT, 41046b5).
 // Four raycast wheels, low COM, engine taper, reverse braking and bounded stuck history.
@@ -58,7 +58,7 @@ export class VehicleBody {
     this.body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(position.x, height, position.z)
-        .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
+        .setRotation({ x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) })
         .setLinearDamping(0.01)
         .setAngularDamping(1.5)
         .setCanSleep(false)
@@ -119,7 +119,7 @@ export class VehicleBody {
     const taper = Math.max(0, Math.min(1, (1 - Math.abs(this.forwardSpeed) / limit) / (1 - h.engineTaperStart)));
     const force = brake || reversing ? 0 : throttle * this.def.engineForce * (boost ? 1.5 * this.boostScale : 1) * taper;
     const lock = this.def.steering + (h.highSpeedSteering - this.def.steering) * Math.min(1, this.speed / this.def.topSpeed);
-    this.steeringAngle += (Math.max(-1, Math.min(1, steer)) * lock - this.steeringAngle) * (1 - Math.exp(-h.steeringResponse * FIXED_DT));
+    this.steeringAngle += (Math.max(-1, Math.min(1, steer)) * lock - this.steeringAngle) * (1 - dExp(-h.steeringResponse * FIXED_DT));
     this.braking = brake || reversing || !!handbrake;
     for (let i = 0; i < 4; i++) {
       const rearDrift = !!handbrake && i >= 2;
@@ -135,7 +135,7 @@ export class VehicleBody {
     if (this.speedCap < 1) {
       // Momentum carried in from above the cap bleeds off smoothly; no second damage-speed penalty stacks on top.
       const v = this.body.linvel(),
-        horizontal = Math.hypot(v.x, v.z),
+        horizontal = dHypot(v.x, v.z),
         cap = this.def.topSpeed * this.speedCap;
       if (horizontal > cap * 1.02) {
         const k = Math.max(cap / horizontal, 1 - this.overspeedDamp);
@@ -157,10 +157,10 @@ export class VehicleBody {
     this.transform.x = p.x;
     this.transform.y = p.y;
     this.transform.z = p.z;
-    this.transform.yaw = deterministicAtan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
-    this.roll = deterministicAtan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.z * q.z));
-    this.speed = Math.hypot(v.x, v.z);
-    this.forwardSpeed = v.x * Math.cos(this.transform.yaw) - v.z * Math.sin(this.transform.yaw);
+    this.transform.yaw = dAtan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
+    this.roll = dAtan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.z * q.z));
+    this.speed = dHypot(v.x, v.z);
+    this.forwardSpeed = v.x * dCos(this.transform.yaw) - v.z * dSin(this.transform.yaw);
     this.upsideDown = 1 - 2 * (q.x * q.x + q.z * q.z) < 0.4;
     // Ram momentum and external pushes can keep an inverted chassis moving; speed must not disable roll recovery.
     this.upsideDownTicks = this.upsideDown ? this.upsideDownTicks + 1 : 0;
@@ -170,11 +170,11 @@ export class VehicleBody {
       w.steer = this.steeringAngle * (i < 2 ? 1 : 0);
       w.suspension +=
         ((this.controller.wheelSuspensionLength(i) ?? this.def.suspension) - w.suspension) *
-        (1 - Math.exp(-this.def.handling.suspensionResponse * FIXED_DT));
+        (1 - dExp(-this.def.handling.suspensionResponse * FIXED_DT));
       w.contact = this.controller.wheelIsInContact(i);
     }
     if (Math.abs(this.intent.throttle) > 0.5 && !this.braking && !this.upsideDown) {
-      const distance = Math.hypot(p.x - this.previous.x, p.z - this.previous.z);
+      const distance = dHypot(p.x - this.previous.x, p.z - this.previous.z);
       this.travelSum += distance - this.travel[this.travelIndex];
       this.travel[this.travelIndex] = distance;
       this.travelIndex = (this.travelIndex + 1) % 180;
@@ -190,9 +190,9 @@ export class VehicleBody {
     const p = this.transform,
       dx = x - p.x,
       dz = z - p.z,
-      c = Math.cos(p.yaw),
-      s = Math.sin(p.yaw);
-    return Math.hypot(
+      c = dCos(p.yaw),
+      s = dSin(p.yaw);
+    return dHypot(
       Math.max(0, Math.abs(dx * c - dz * s) - this.def.length / 2),
       Math.max(0, Math.abs(dx * s + dz * c) - this.def.width / 2),
     );
@@ -223,11 +223,10 @@ export class VehicleBody {
     if (this.upsideDownTicks < Math.ceil(this.def.handling.flipDelay / FIXED_DT)) return false;
     const q = this.body.rotation(),
       up = { x: 2 * (q.x * q.y - q.w * q.z), z: 2 * (q.y * q.z + q.w * q.x) };
-    const length = Math.hypot(up.x, up.z),
+    const length = dHypot(up.x, up.z),
       force = this.def.mass * this.def.handling.flipTorque;
     // up × worldUp rotates the chassis toward upright; choose its forward axis at exact inversion.
-    const axis =
-      length > 0.1 ? { x: -up.z / length, z: up.x / length } : { x: Math.cos(this.transform.yaw), z: -Math.sin(this.transform.yaw) };
+    const axis = length > 0.1 ? { x: -up.z / length, z: up.x / length } : { x: dCos(this.transform.yaw), z: -dSin(this.transform.yaw) };
     this.body.applyImpulse({ x: 0, y: this.def.mass * this.def.handling.flipLift, z: 0 }, true);
     this.body.applyTorqueImpulse({ x: axis.x * force, y: 0, z: axis.z * force }, true);
     this.upsideDownTicks = 0;
@@ -242,12 +241,12 @@ export class VehicleBody {
     const axes = [
       {
         axis: { x: 1 - 2 * (q.y * q.y + q.z * q.z), y: 2 * (q.x * q.y + q.w * q.z), z: 2 * (q.x * q.z - q.w * q.y) },
-        angle: Math.atan2(2 * (q.w * q.x - q.y * q.z), 1 - 2 * (q.x * q.x + q.z * q.z)),
+        angle: dAtan2(2 * (q.w * q.x - q.y * q.z), 1 - 2 * (q.x * q.x + q.z * q.z)),
         inertia: inertia.x,
       },
       {
         axis: { x: 2 * (q.x * q.z + q.w * q.y), y: 2 * (q.y * q.z - q.w * q.x), z: 1 - 2 * (q.x * q.x + q.y * q.y) },
-        angle: Math.asin(Math.max(-1, Math.min(1, 2 * (q.w * q.z + q.x * q.y)))),
+        angle: dAsin(Math.max(-1, Math.min(1, 2 * (q.w * q.z + q.x * q.y)))),
         inertia: inertia.z,
       },
     ];

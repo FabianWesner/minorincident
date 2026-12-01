@@ -1,3 +1,5 @@
+import { dCos, dSin } from '../core/deterministicMath';
+
 /**
  * Street doors that story actors (L1 depot clerk, lab technician) walk through, in the asset's glTF frame: +X is the
  * front, +Y up, local z = -Blender y (see the asset build.py `door_main` empties). A placement maps them to the world
@@ -106,8 +108,8 @@ export function placeLocal(
 ): { x: number; z: number } {
   const x = lx * p.scale[0],
     z = lz * p.scale[2],
-    c = Math.cos(p.yaw),
-    s = Math.sin(p.yaw);
+    c = dCos(p.yaw),
+    s = dSin(p.yaw);
   return { x: p.position[0] + origin[0] + x * c + z * s, z: p.position[2] + origin[1] - x * s + z * c };
 }
 
@@ -136,7 +138,7 @@ export function doorwayOf(
     inside,
     centre,
     apron: (d.apron - d.x) * p.scale[0],
-    out: { x: Math.cos(p.yaw), z: -Math.sin(p.yaw) },
+    out: { x: dCos(p.yaw), z: -dSin(p.yaw) },
     width: d.width * p.scale[2],
   };
 }

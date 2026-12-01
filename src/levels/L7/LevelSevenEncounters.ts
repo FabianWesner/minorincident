@@ -13,6 +13,7 @@ import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
+import { dAtan2, dHypot } from '../../core/deterministicMath';
 
 export interface L7EncounterState {
   started: boolean;
@@ -118,7 +119,7 @@ export class LevelSevenEncounters {
     // Form behind the escape direction, not the courier's briefing pose
     // facing the launcher. Otherwise the whole party crosses itself on departure.
     const road = l7Encounters.streets[0],
-      heading = leaderHeading(-Math.atan2(road.z - leader.z, road.x - leader.x));
+      heading = leaderHeading(-dAtan2(road.z - leader.z, road.x - leader.x));
     // The launcher is three metres behind the courier along this heading.
     // Stage the column beyond its two-metre objective ring, with room for a body.
     const formation = { x: leader.x - heading.x * 3.5, z: leader.z - heading.z * 3.5 };
@@ -347,7 +348,7 @@ export class LevelSevenEncounters {
     for (const e of runners) {
       const dx = e.transform.x - player.transform.x,
         dz = e.transform.z - player.transform.z;
-      const sector = Math.floor((Math.atan2(dz, dx) + Math.PI) / (Math.PI / 2)) % 4;
+      const sector = Math.floor((dAtan2(dz, dx) + Math.PI) / (Math.PI / 2)) % 4;
       if (!sectors.has(sector)) sectors.set(sector, e);
     }
     const selected = [...sectors.values()];
@@ -596,7 +597,7 @@ export class LevelSevenEncounters {
       // pickup. Keep each survivor in the same separate slot used at arrival.
       const exit = { x: launcher.transform.x - l7Rocket.exitOffset[0], z: launcher.transform.z - l7Rocket.exitOffset[1] };
       const road = l7Encounters.streets[0],
-        heading = leaderHeading(-Math.atan2(road.z - exit.z, road.x - exit.x));
+        heading = leaderHeading(-dAtan2(road.z - exit.z, road.x - exit.x));
       const origin = { x: exit.x - heading.x * 3.5, z: exit.z - heading.z * 3.5 };
       w.npcs!.move(e, formationSlot(origin, heading, s.slot, false), this.followerSpeedMs(), c, 0.3);
       w.spatial.set(e.id, e.transform.x, e.transform.z);
@@ -704,13 +705,13 @@ export class LevelSevenEncounters {
     // Safe point: beyond the courier on the line biter -> courier, so the courier stands between them.
     let ux = p.x - biter.transform.x,
       uz = p.z - biter.transform.z;
-    const ul = Math.hypot(ux, uz) || 1;
+    const ul = dHypot(ux, uz) || 1;
     ux /= ul;
     uz /= ul;
     const safe = { x: p.x + ux * 2, z: p.z + uz * 2 };
     const dx = safe.x - e.transform.x,
       dz = safe.z - e.transform.z,
-      dl = Math.hypot(dx, dz);
+      dl = dHypot(dx, dz);
     if (dl < 0.4) return false;
     const step = Math.min(4, dl),
       nav = this.followerNavigation();
@@ -761,7 +762,7 @@ export class LevelSevenEncounters {
   private yieldToCourier(e: EntitySnapshot): boolean {
     const w = this.world,
       move = w.inputFrame.move,
-      speed = Math.hypot(move.x, move.z);
+      speed = dHypot(move.x, move.z);
     if (speed < 0.1 || !w.solids.blockingBody(1)?.civilian?.survivor) return false;
     const p = w.entities.get(1)!.transform,
       dx = e.transform.x - p.x,
@@ -825,10 +826,10 @@ export class LevelSevenEncounters {
       newest = this.trail.at(-1);
     const walked = previous && newest ? { x: newest.x - previous.x, z: newest.z - previous.z } : velocity;
     const heading =
-      Math.hypot(velocity.x, velocity.z) > 0.8
+      dHypot(velocity.x, velocity.z) > 0.8
         ? leaderHeading(player.yaw, velocity)
-        : Math.hypot(walked.x, walked.z) > 0.01
-          ? { x: walked.x / Math.hypot(walked.x, walked.z), z: walked.z / Math.hypot(walked.x, walked.z) }
+        : dHypot(walked.x, walked.z) > 0.01
+          ? { x: walked.x / dHypot(walked.x, walked.z), z: walked.z / dHypot(walked.x, walked.z) }
           : leaderHeading(player.yaw);
     return formationSlot(player, heading, slot, false);
   }
@@ -852,7 +853,7 @@ export class LevelSevenEncounters {
         !nav.contains(x, z, radius) ||
           Math.abs(y - origin.y) > 0.45 ||
           !w.solids.clear({ x, y, z }, radius, e.id, false) ||
-          bodies.some(body => Math.hypot(x - body.transform.x, z - body.transform.z) < radius + actorRadius(body)),
+          bodies.some(body => dHypot(x - body.transform.x, z - body.transform.z) < radius + actorRadius(body)),
       );
     }
     const from = grid.nearestCell(origin.x, origin.z),
@@ -865,7 +866,7 @@ export class LevelSevenEncounters {
         z = grid.z(cell),
         global = nav.cell(x, z);
       if (global < 0 || nav.blocked[global] || nav.distance[global] < 0) continue;
-      const rank = Math.hypot(x - origin.x, z - origin.z) + nav.distance[global] * 0.001;
+      const rank = dHypot(x - origin.x, z - origin.z) + nav.distance[global] * 0.001;
       if (rank < score) {
         score = rank;
         best = cell;
@@ -897,7 +898,7 @@ export class LevelSevenEncounters {
     const target = route.points[0],
       dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
-      length = Math.hypot(dx, dz);
+      length = dHypot(dx, dz);
     const direction = { x: dx / length, z: dz / length };
     const wanted = Math.min(length, this.followerSpeedMs() / 60),
       radius = actorRadius(e);
@@ -929,7 +930,7 @@ export class LevelSevenEncounters {
     delete e.locomotion;
     e.transform.x += direction.x * step;
     e.transform.z += direction.z * step;
-    e.transform.yaw = -Math.atan2(dz, dx);
+    e.transform.yaw = -dAtan2(dz, dx);
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
   }

@@ -1,3 +1,5 @@
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+
 /** Shared APC circle/box contact, also used by the static bake and other vehicle hulls. */
 export interface SolidBox {
   x: number;
@@ -16,15 +18,15 @@ export interface Contact {
   inside: boolean;
 }
 export function boxContact(box: SolidBox, x: number, z: number, radius: number, out: Contact): Contact {
-  const c = Math.cos(box.yaw ?? 0),
-    s = Math.sin(box.yaw ?? 0),
+  const c = dCos(box.yaw ?? 0),
+    s = dSin(box.yaw ?? 0),
     dx = x - box.x,
     dz = z - box.z;
   const lx = dx * c - dz * s,
     lz = dx * s + dz * c;
   const ox = lx - Math.max(-box.halfX, Math.min(box.halfX, lx)),
     oz = lz - Math.max(-box.halfZ, Math.min(box.halfZ, lz));
-  const distance = Math.hypot(ox, oz);
+  const distance = dHypot(ox, oz);
   let nx: number, nz: number;
   out.inside = Math.abs(lx) < box.halfX && Math.abs(lz) < box.halfZ;
   if (distance > 0) {

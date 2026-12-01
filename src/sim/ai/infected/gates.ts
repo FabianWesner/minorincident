@@ -17,6 +17,7 @@ import { updateSpecial, type SpecialsContext } from './specials';
 import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import { steerHuman, seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
+import { dHypot } from '../../../core/deterministicMath';
 
 export type GatesContext = Pick<InfectedSystem, 'alphaSupport' | 'director' | 'hearing' | 'hooks' | 'infectedNav' | 'rules' | 'world'> &
   ArchetypeBrainContext &
@@ -108,7 +109,7 @@ export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
     b.specialAttack ||
     e.emerging ||
     sys.world.tick % 6 === e.id % 6 ||
-    Math.hypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z) <= 35 ||
+    dHypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z) <= 35 ||
     (e.combat?.reaction && sys.world.tick < e.combat.reaction.until) ||
     !sys.director.offscreen(e.transform, e.transform.y - 0.7) ||
     sys.hearing.humans.within(e.transform, 18).length !== 0
@@ -139,7 +140,7 @@ export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
       ? b.human?.runSpeed
       : undefined;
   const arrival = sys.hooks.infected?.scriptArrivalM?.(sys.world, e) ?? 0.6;
-  const remaining = Math.hypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
+  const remaining = dHypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
   if (remaining > arrival) {
     if (!Status.stunned(e, sys.world.tick)) {
       seek(sys, e, b.scripted, scriptedSpeed);

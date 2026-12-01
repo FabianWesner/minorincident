@@ -5,6 +5,7 @@ import { l5, l5Anchors, l5DroppedWeapons, l5Survivors } from './data';
 import { findClearSpot, footprints, moveOffSolids, freestanding, obstaclesOf } from '../../sim/district/placementClearance';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
 import { l4Dressing } from '../L4/layout';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 /**
  * Kinds of the W5 "devastated twin" dressing (E23 section 5.1), counted by the static AC06 test. Everything is static: nothing here
@@ -261,7 +262,7 @@ export function l5Frontages(
     let best: Placement | undefined,
       bestD = Infinity;
     for (const p of bld) {
-      const dd = Math.hypot(p.position[0] - door[0], p.position[2] - door[2]);
+      const dd = dHypot(p.position[0] - door[0], p.position[2] - door[2]);
       if (dd < bestD) {
         bestD = dd;
         best = p;
@@ -293,7 +294,7 @@ export function levelFiveLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     // current model and collider together while restoring the row's old
     // checkout-side approach clearance.
     for (const p of layout.placements)
-      if (p.assetId === 'bld.supermarket' && Math.cos(p.yaw) < -0.99) {
+      if (p.assetId === 'bld.supermarket' && dCos(p.yaw) < -0.99) {
         p.position[0] += 0.7;
         p.visualAabb.min[0] += 0.7;
         p.visualAabb.max[0] += 0.7;
@@ -311,8 +312,8 @@ export function levelFiveLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     if (metro) layout.anchors['pair-metro-entrance'] = { position: [metro.position[0], 0, metro.position[2]], yaw: 0 };
     if (door) layout.anchors['l5-cellar-door'] = { position: [...door.position], yaw: l4.cellar.outwardYaw };
     if (door) {
-      const x = door.position[0] + Math.cos(l4.cellar.outwardYaw),
-        z = door.position[2] - Math.sin(l4.cellar.outwardYaw);
+      const x = door.position[0] + dCos(l4.cellar.outwardYaw),
+        z = door.position[2] - dSin(l4.cellar.outwardYaw);
       layout.anchors['l5-out'] = { position: [x, 0, z], yaw: l4.cellar.outwardYaw };
       layout.anchors['photo-l5-basement-exit'] = structuredClone(layout.anchors['l5-out']);
     }
@@ -374,8 +375,7 @@ export function levelFiveLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     const litHouse = layout.anchors['cellar-yard-lit-house'];
     for (const p of layout.placements)
       if (p.assetId.startsWith('bld.house')) {
-        if (litHouse && Math.hypot(p.position[0] - litHouse.position[0], p.position[2] - litHouse.position[2]) < 0.5)
-          p.lightGroup = 'l5-cue';
+        if (litHouse && dHypot(p.position[0] - litHouse.position[0], p.position[2] - litHouse.position[2]) < 0.5) p.lightGroup = 'l5-cue';
         else p.decay = 'w3';
       }
     const w5 = layout.layers.find(l => l.tier === 5);

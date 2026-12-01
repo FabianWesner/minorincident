@@ -5,6 +5,7 @@ import type { Attack } from './ActionRunner';
 import type { Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import { groundBurn, Status } from './Status';
+import { dHypot, dAtan2, dAcos, dCos, dSin } from '../../core/deterministicMath';
 /** Arming → persistent effect → expiry follows Bruno's ExplosiveCrates (MIT), on sim time.
  * E07 consumes noise/targets; E27 can replace presentation without changing these definitions. */
 interface ActionZone extends ActionEffect {
@@ -160,7 +161,7 @@ export class ActionEffects {
         let target: import('../world/types').EntitySnapshot | undefined,
           nearest = zone.radius;
         for (const entity of this.world.entities.iterate()) {
-          const distance = Math.hypot(entity.transform.x - zone.x, entity.transform.z - zone.z);
+          const distance = dHypot(entity.transform.x - zone.x, entity.transform.z - zone.z);
           if (
             entity.faction === 'infected' &&
             entity.health.current > 0 &&
@@ -204,7 +205,7 @@ export class ActionEffects {
       if (brain.mode === 'idle' || Status.stunned(entity, this.world.tick)) continue;
       let dx = brain.target.x - entity.transform.x,
         dz = brain.target.z - entity.transform.z,
-        distance = Math.hypot(dx, dz);
+        distance = dHypot(dx, dz);
       if (distance < 0.1) {
         if (brain.mode !== 'lured') brain.mode = 'idle';
         continue;
@@ -213,21 +214,21 @@ export class ActionEffects {
         if (zone.kind !== 'fire' || zone.expires <= this.world.tick || this.contains(zone, brain.target)) continue;
         const px = entity.transform.x - zone.x,
           pz = entity.transform.z - zone.z,
-          radial = Math.hypot(px, pz),
+          radial = dHypot(px, pz),
           radius = zone.radius + 0.5;
         const along = -(px * dx + pz * dz) / distance,
           cross = (px * dz - pz * dx) / distance;
         if (radial > zone.radius && along > 0 && along < distance && Math.abs(cross) < radius) {
           const sign = cross === 0 ? (entity.id % 2 ? 1 : -1) : Math.sign(cross);
-          const tangentAngle = Math.atan2(pz, px) + sign * Math.acos(Math.min(1, radius / radial));
-          dx = zone.x + Math.cos(tangentAngle) * radius - entity.transform.x;
-          dz = zone.z + Math.sin(tangentAngle) * radius - entity.transform.z;
+          const tangentAngle = dAtan2(pz, px) + sign * dAcos(Math.min(1, radius / radial));
+          dx = zone.x + dCos(tangentAngle) * radius - entity.transform.x;
+          dz = zone.z + dSin(tangentAngle) * radius - entity.transform.z;
           // Already at tangent: follow the safe circle until the direct route opens.
-          if (Math.hypot(dx, dz) < 0.15) {
+          if (dHypot(dx, dz) < 0.15) {
             dx = -pz * sign;
             dz = px * sign;
           }
-          distance = Math.hypot(dx, dz);
+          distance = dHypot(dx, dz);
         }
       }
       this.direction.x = dx / distance;
@@ -237,7 +238,7 @@ export class ActionEffects {
       const step = Math.max(0, Math.min(move, clear - 0.4));
       entity.transform.x += this.direction.x * step;
       entity.transform.z += this.direction.z * step;
-      entity.transform.yaw = -Math.atan2(this.direction.z, this.direction.x);
+      entity.transform.yaw = -dAtan2(this.direction.z, this.direction.x);
       this.world.spatial.set(entity.id, entity.transform.x, entity.transform.z);
     }
   }

@@ -5,6 +5,7 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';
 import { combatHeightReachable } from '../combat/height';
+import { dHypot } from '../../core/deterministicMath';
 /** Hero followers share E07 pathing. Only these entities use the 20s downed/revive lifecycle. */
 export class Escorts {
   private readonly target = { x: 0, z: 0 };
@@ -52,13 +53,13 @@ export class Escorts {
     const player = this.world.entities.get(1)!,
       tick = this.world.tick,
       ai = this.world.infected!;
-    const stopped = Math.hypot(player.survivor?.velocity.x ?? 0, player.survivor?.velocity.z ?? 0) < 0.1;
+    const stopped = dHypot(player.survivor?.velocity.x ?? 0, player.survivor?.velocity.z ?? 0) < 0.1;
     for (const e of this.world.entities.iterate()) {
       const c = e.escort;
       if (e.passengerOf !== undefined) continue;
       if (!c || c.state === 'dead') continue;
       if (e.health.current <= 0) this.down(e);
-      const distance = Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z);
+      const distance = dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z);
       const near = distance <= 1.5 && stopped && player.health.current > 0 && ai.nav.visible(e.transform, player.transform, 0.1);
       if (c.state === 'downed') {
         if (c.failed) continue;
@@ -91,7 +92,7 @@ export class Escorts {
       }
       let threat: EntitySnapshot | undefined;
       for (const enemy of ai.active)
-        if (enemy.health.current > 0 && Math.hypot(enemy.transform.x - e.transform.x, enemy.transform.z - e.transform.z) < 8) {
+        if (enemy.health.current > 0 && dHypot(enemy.transform.x - e.transform.x, enemy.transform.z - e.transform.z) < 8) {
           threat = enemy;
           break;
         }
@@ -102,10 +103,10 @@ export class Escorts {
           for (const wall of ai.nav.walls) {
             const dx = wall.x - threat.transform.x,
               dz = wall.z - threat.transform.z,
-              d = Math.hypot(dx, dz) || 1;
+              d = dHypot(dx, dz) || 1;
             this.target.x = wall.x + (dx / d) * (wall.halfX + 0.9);
             this.target.z = wall.z + (dz / d) * (wall.halfZ + 0.9);
-            const distance = Math.hypot(this.target.x - e.transform.x, this.target.z - e.transform.z);
+            const distance = dHypot(this.target.x - e.transform.x, this.target.z - e.transform.z);
             if (
               distance < best &&
               ai.nav.clear(this.target.x, this.target.z, 0.65) &&
@@ -121,7 +122,7 @@ export class Escorts {
         else {
           const dx = e.transform.x - threat.transform.x,
             dz = e.transform.z - threat.transform.z,
-            d = Math.hypot(dx, dz) || 1;
+            d = dHypot(dx, dz) || 1;
           this.world.npcs!.moveStep(e, (dx / d) * 0.06, (dz / d) * 0.06);
         }
         // Children are knocked down, never infected/bitten or recorded as infected attack targets.
@@ -129,7 +130,7 @@ export class Escorts {
           !threat.infected?.specialAttack &&
           combatHeightReachable(threat, e) &&
           tick >= (threat.infected?.specialRecoveryUntil ?? 0) &&
-          Math.hypot(threat.transform.x - e.transform.x, threat.transform.z - e.transform.z) < 1.3 &&
+          dHypot(threat.transform.x - e.transform.x, threat.transform.z - e.transform.z) < 1.3 &&
           tick >= c.attackAt &&
           ai.nav.visible(threat.transform, e.transform, 0.1)
         ) {

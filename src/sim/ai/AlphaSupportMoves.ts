@@ -3,6 +3,7 @@ import { alphaTypes } from '../../data/alphaTypes';
 import { megaAlpha } from '../../data/megaAlpha';
 import type { EntitySnapshot } from '../world/types';
 import type { InfectedSystem } from './infected/InfectedSystem';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Alpha and zoo support moves use the shared scheduler and entity-owned checkpoint state. */
 export class AlphaSupportMoves {
@@ -33,7 +34,7 @@ export class AlphaSupportMoves {
       t = target.transform,
       dx = t.x - p.x,
       dz = t.z - p.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     const ready = (move: (typeof moves)[number]) =>
       moves.includes(move) &&
       tick +
@@ -99,7 +100,7 @@ export class AlphaSupportMoves {
         : ready('alpha.living-missile')
           ? this.ai.props.nearestLiving(e, 6)?.transform
           : undefined;
-      if (position && Math.hypot(position.x - p.x, position.z - p.z) > 1.25) {
+      if (position && dHypot(position.x - p.x, position.z - p.z) > 1.25) {
         this.ai.seek(e, position);
         this.ai.world.spatial.set(e.id, p.x, p.z);
         e.combat!.attacking = false;

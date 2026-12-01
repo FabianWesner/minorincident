@@ -9,6 +9,7 @@ import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { LevelFourBot, type L4Profile, type L4RouteChoice } from '../../src/debug/bot/LevelFourBot';
 import { followFrustum } from './l3Bots';
+import { dHypot } from '../../src/core/deterministicMath';
 
 /** E22 L4 single-seed pass (specs/epic-22 section 8; PO 10-09: no bot batteries). Bots write only InputFrames: no teleports, loadout injection or cheats. */
 export interface L4Report {
@@ -32,7 +33,7 @@ export async function loadL4(seed: number, tier: 'high' | 'low' = 'high'): Promi
   const mission = world.loadMission(resolveCampaignMission('L4', world.districts!)); mission.begin();
   return { world, mission };
 }
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 
 export function runL4(world: SimWorld, mission: Mission, profile: L4Profile, opts: { seed?: number; route?: L4RouteChoice; maxSeconds?: number; stopWhen?: (m: Mission) => boolean; god?: boolean; zoom?: number } = {}): L4Report {
   const bot = new LevelFourBot(world, profile, opts.route ?? 'auto'), maxTicks = (opts.maxSeconds ?? 600) * 60, start = world.tick;

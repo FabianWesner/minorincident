@@ -4,6 +4,7 @@ import type { Point } from '../../content/districts/types';
 import type { NavGrid } from '../../sim/ai/NavGrid';
 import { infectedDef } from '../../data/infected';
 import { finale } from './data/finale';
+import { dCos, dSin } from '../../core/deterministicMath';
 
 /** Survival-horror encounters for the PO 2026-11-08 fifteen-minute route.
  * Small moving groups punctuate quiet travel; the final console assault remains the only crowd fight.
@@ -330,10 +331,10 @@ export function cureEncounterSlots(group: CureEncounter, tier: 'high' | 'low') {
     return {
       key: `${slotOwner}:${archetype}:${index}`,
       archetype,
-      x: roadblock ? at[0] - 22 - Math.floor(i / 2) * 2 : at[0] + (militaryPatrol ? ((i % 4) - 1.5) * 3 : Math.cos(angle) * radius),
+      x: roadblock ? at[0] - 22 - Math.floor(i / 2) * 2 : at[0] + (militaryPatrol ? ((i % 4) - 1.5) * 3 : dCos(angle) * radius),
       z: roadblock
         ? at[1] + gateOffsets[i % gateOffsets.length]
-        : at[1] + (militaryPatrol ? -18 - Math.floor(i / 4) * 3 : Math.sin(angle) * radius),
+        : at[1] + (militaryPatrol ? -18 - Math.floor(i / 4) * 3 : dSin(angle) * radius),
     };
   });
 }
@@ -349,7 +350,7 @@ export function cureEncounterSpot(
   for (let attempt = 0; attempt < attempts; attempt++) {
     const angle = (attempt * Math.PI) / 4,
       distance = Math.ceil(attempt / 8) * 1.5;
-    const at = { x: slot.x + Math.cos(angle) * distance, z: slot.z + Math.sin(angle) * distance };
+    const at = { x: slot.x + dCos(angle) * distance, z: slot.z + dSin(angle) * distance };
     if (eligible(at.x, at.z) && nav.clear(at.x, at.z, radius)) return at;
   }
   return null;

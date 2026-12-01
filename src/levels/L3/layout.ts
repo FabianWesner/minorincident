@@ -2,6 +2,7 @@ import { highwayPoint } from '../../content/districts/highwayRamp';
 import { l3Anchors, l3ArmyOffset, l3Street } from './data';
 import { FootprintIndex, findClearSpot, firstOverlap, footprints, obstaclesOf } from '../../sim/district/placementClearance';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
+import { dHypot, dAtan2 } from '../../core/deterministicMath';
 
 /** Kinds of the W2 -> W3 "recently collapsed, still recognizable" dressing (E21 section 5.8); counted by the static AC15 test. */
 export type L3DressingKind =
@@ -522,7 +523,7 @@ export function levelThreeLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
           entry = p.yaw > 1 ? [132.7, side * 4.5] : [212, -side * 4];
         const dx = end[0] - entry[0],
           dz = end[2] - entry[1],
-          length = Math.hypot(dx, dz),
+          length = dHypot(dx, dz),
           n = Math.ceil(length / 2.8);
         for (let i = 0; i < n; i++) {
           const x = entry[0] + (dx * (i + 0.5)) / n,
@@ -531,7 +532,7 @@ export function levelThreeLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
             id: `l3-highway-edge-${p.id}-${side}-${i}`,
             assetId: 'prop.jersey-barrier',
             position: [x, 0, z],
-            yaw: -Math.atan2(dz, dx),
+            yaw: -dAtan2(dz, dx),
             scale: [length / n / 3, 1, 1],
             minTier: 0,
             maxTier: 5,

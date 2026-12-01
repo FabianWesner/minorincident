@@ -6,6 +6,7 @@ import { DistrictNavigation } from '../ai/DistrictNavigation';
 import { selectTerrainChunks, type TerrainChunk } from './TerrainChunks';
 import type { EntitySnapshot } from './types';
 import type { SimWorld } from './SimWorld';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 interface SleepingEntity {
@@ -255,7 +256,7 @@ export class ChunkResidency {
       const candidates = ai.active.filter(e => this.managed(e) && e.health.current > 0 && !e.emerging && !assault.has(e.id));
       candidates.sort(
         (a, b) =>
-          Math.hypot(b.transform.x - player.x, b.transform.z - player.z) - Math.hypot(a.transform.x - player.x, a.transform.z - player.z) ||
+          dHypot(b.transform.x - player.x, b.transform.z - player.z) - dHypot(a.transform.x - player.x, a.transform.z - player.z) ||
           b.id - a.id,
       );
       for (const e of candidates) {
@@ -477,9 +478,7 @@ export class ChunkResidency {
       const car = this.world.entities.values().find(e => e.vehicle?.driver === 1),
         p = car?.transform ?? this.world.entities.get(1)!.transform;
       const speed = car?.vehicle?.forwardSpeed ?? 0;
-      this.activate(
-        selectTerrainChunks(this.chunks, this.size, [p.x, p.z], [Math.cos(p.yaw) * speed, -Math.sin(p.yaw) * speed], this.tier),
-      );
+      this.activate(selectTerrainChunks(this.chunks, this.size, [p.x, p.z], [dCos(p.yaw) * speed, -dSin(p.yaw) * speed], this.tier));
     }
     this.sleepOutside();
     this.wakeInside();

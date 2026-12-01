@@ -1,4 +1,4 @@
-import { deterministicAtan2 } from '../../core/deterministicMath';
+import { dAtan2, dHypot, dSin, dCos } from '../../core/deterministicMath';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { faceMotion, motionResponse, resetResponse, respond, playerMotionLimits } from './MotionResponse';
 import { FIXED_DT } from '../../core/Clock';
@@ -46,7 +46,7 @@ export class KinematicController {
   constructor(private readonly physics: Physics) {}
   move(input: InputFrame, transform: Transform, enabled: boolean): void {
     transform.y = this.physics.playerBody!.translation().y;
-    const length = Math.hypot(input.move.x, input.move.z);
+    const length = dHypot(input.move.x, input.move.z);
     const magnitude = Math.min(1, length);
     const x = enabled && length > 0 ? input.move.x / length : 0;
     const z = enabled && length > 0 ? input.move.z / length : 0;
@@ -68,7 +68,7 @@ export class KinematicController {
     } else {
       const dx = x * magnitude * survivor.speed * this.speedScale - this.velocity.x;
       const dz = z * magnitude * survivor.speed * this.speedScale - this.velocity.z;
-      const delta = Math.hypot(dx, dz);
+      const delta = dHypot(dx, dz);
       const amount = Math.min(delta, (length > 0 && enabled ? survivor.acceleration : survivor.deceleration) * FIXED_DT);
       if (delta > 0) {
         this.velocity.x += (dx / delta) * amount;
@@ -76,7 +76,8 @@ export class KinematicController {
       }
     }
     this.navigating =
-      navigation && (length > 0 || Math.hypot(this.velocity.x, this.velocity.z, this.response.ax, this.response.az) > 0.002);
+      navigation &&
+      (length > 0 || Math.sqrt(this.velocity.x ** 2 + this.velocity.z ** 2 + this.response.ax ** 2 + this.response.az ** 2) > 0.002);
     if (!enabled) this.velocity.x = this.velocity.z = 0;
     this.displacement.x = this.velocity.x * FIXED_DT;
     this.displacement.z = this.velocity.z * FIXED_DT;
@@ -114,14 +115,14 @@ export class KinematicController {
       for (const prop of this.props) {
         const dx = transform.x - prop.transform.x,
           dz = transform.z - prop.transform.z,
-          distance = Math.hypot(dx, dz),
+          distance = dHypot(dx, dz),
           overlap = survivor.radius + prop.radius - distance;
         if (overlap > 0) {
           px += (distance > 1e-6 ? dx / distance : 1) * overlap;
           pz += (distance > 1e-6 ? dz / distance : 0) * overlap;
         }
       }
-      const length = Math.hypot(px, pz);
+      const length = dHypot(px, pz);
       if (length > 0) {
         const scale = Math.min(1, (4 * FIXED_DT) / length);
         this.displacement.x += px * scale;
@@ -137,7 +138,7 @@ export class KinematicController {
         if (neighbor.transform.y !== undefined && Math.abs(transform.y - neighbor.transform.y) >= survivor.height) continue;
         const dx = transform.x - neighbor.transform.x,
           dz = transform.z - neighbor.transform.z;
-        const distance = Math.hypot(dx, dz),
+        const distance = dHypot(dx, dz),
           overlap = survivor.radius + neighbor.radius - distance;
         if (overlap > 0) {
           pushX += (distance > 0 ? dx / distance : x) * overlap;
@@ -146,7 +147,7 @@ export class KinematicController {
         }
       }
     if (overlaps) {
-      const pushLength = Math.hypot(pushX, pushZ),
+      const pushLength = dHypot(pushX, pushZ),
         scale = pushLength > 0 ? Math.min(1, (2 * FIXED_DT) / pushLength) : 0;
       this.displacement.x += pushX * scale;
       this.displacement.z += pushZ * scale;
@@ -157,8 +158,7 @@ export class KinematicController {
         // already-slowed velocity compounds the resistance each tick, down to the escape crawl.
         // Retain a quarter of the requested pace, bounded by the current acceleration ramp.
         const pace = survivor.speed * this.speedScale * magnitude;
-        const minimum =
-          Math.max(survivor.minimumEscapeSpeed, Math.min(Math.hypot(this.velocity.x, this.velocity.z), pace * 0.25)) * FIXED_DT;
+        const minimum = Math.max(survivor.minimumEscapeSpeed, Math.min(dHypot(this.velocity.x, this.velocity.z), pace * 0.25)) * FIXED_DT;
         if (forward < minimum) {
           this.displacement.x += x * (minimum - forward);
           this.displacement.z += z * (minimum - forward);
@@ -205,8 +205,8 @@ export class KinematicController {
     // idle vibration; real falls, steps and horizontal pushes still move it.
     if (
       magnitude === 0 &&
-      Math.hypot(this.velocity.x, this.velocity.z) < 0.001 &&
-      Math.hypot(this.displacement.x, this.displacement.z) < 1e-6 &&
+      dHypot(this.velocity.x, this.velocity.z) < 0.001 &&
+      dHypot(this.displacement.x, this.displacement.z) < 1e-6 &&
       Math.abs(this.displacement.y) < 0.0001
     )
       this.displacement.y = 0;
@@ -214,21 +214,18 @@ export class KinematicController {
     this.next.y = transform.y + this.displacement.y;
     this.next.z = transform.z + this.displacement.z;
     this.physics.playerBody!.setNextKinematicTranslation(this.next);
-    if (
-      navigation &&
-      Math.hypot(this.displacement.x - this.velocity.x * FIXED_DT, this.displacement.z - this.velocity.z * FIXED_DT) > 0.001
-    ) {
+    if (navigation && dHypot(this.displacement.x - this.velocity.x * FIXED_DT, this.displacement.z - this.velocity.z * FIXED_DT) > 0.001) {
       this.response.vx = this.velocity.x = this.displacement.x / FIXED_DT;
       this.response.vz = this.velocity.z = this.displacement.z / FIXED_DT;
     }
     if (!enabled) return;
     const aim = input.aim;
     const aiming = aim && (input.left.held || input.right.held || input.left.down || input.right.down);
-    if (aiming && Math.hypot(aim.x, aim.z) > 0) transform.yaw = -deterministicAtan2(aim.z, aim.x);
+    if (aiming && dHypot(aim.x, aim.z) > 0) transform.yaw = -dAtan2(aim.z, aim.x);
     else if (navigation) transform.yaw = faceMotion(this.response, transform.yaw, this.velocity.x, this.velocity.z);
     else if (magnitude > 0) {
-      const target = -deterministicAtan2(z, x),
-        delta = deterministicAtan2(Math.sin(target - transform.yaw), Math.cos(target - transform.yaw));
+      const target = -dAtan2(z, x),
+        delta = dAtan2(dSin(target - transform.yaw), dCos(target - transform.yaw));
       transform.yaw += Math.sign(delta) * Math.min(Math.abs(delta), survivor.turnSpeed * FIXED_DT);
     }
   }
@@ -252,7 +249,7 @@ export class KinematicController {
       if (parent && !parent.isFixed()) continue;
       const nx = c.normal1.x,
         nz = c.normal1.z,
-        nl = Math.hypot(nx, nz);
+        nl = dHypot(nx, nz);
       // A mostly horizontal contact normal along her intent: the solid is straight ahead, not beside her.
       if (nl > 0.5 && Math.abs(nx * x + nz * z) / nl > 0.6) {
         hit = c;

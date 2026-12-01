@@ -8,6 +8,7 @@ import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { LevelFiveBot, type L5Profile } from '../../src/debug/bot/LevelFiveBot';
 import { followFrustum } from './l3Bots';
+import { dHypot } from '../../src/core/deterministicMath';
 
 /** E23 L5 single-seed pass (specs/epic-23 section 8; PO 10-09: no bot batteries). Bots write only InputFrames: no teleports, loadout injection or cheats. */
 export interface L5Report {
@@ -32,7 +33,7 @@ export async function loadL5(seed: number, tier: 'high' | 'low' = 'high', progre
   const mission = world.loadMission(resolveCampaignMission('L5', world.districts!)); mission.begin();
   return { world, mission };
 }
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 
 export function runL5(world: SimWorld, mission: Mission, profile: L5Profile, opts: { seed?: number; maxSeconds?: number; stopWhen?: (m: Mission) => boolean; god?: boolean; each?: (tick: number) => void } = {}): L5Report {
   const bot = new LevelFiveBot(world, profile), maxTicks = (opts.maxSeconds ?? 600) * 60, start = world.tick;

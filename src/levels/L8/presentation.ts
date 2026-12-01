@@ -4,6 +4,7 @@ import { l8BossArenas, l8Route, l8FlamingoLanding } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { l8Of } from './access';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Beat 1: the courier has arrived at the plaza and the calm runs until the (hidden) tunnel breach; "0 m" told the
  * player nothing. Only once Nadia's tour has ended: her route crosses the plaza ring on the way to the lion. */
@@ -17,7 +18,7 @@ function sanctuaryResting(mission: Mission): boolean {
     return false;
   const plaza = mission.def.anchors['central-plaza'],
     p = mission.world.entities.get(1)?.transform;
-  return !!plaza && !!p && Math.hypot(p.x - plaza.x, p.z - plaza.z) <= (plaza.radius ?? 6);
+  return !!plaza && !!p && dHypot(p.x - plaza.x, p.z - plaza.z) <= (plaza.radius ?? 6);
 }
 
 const soldierSpeakers = new WeakMap<SimWorld, { line: string; until: number; at: number; id: number }>();
@@ -45,7 +46,7 @@ function zooSoldier(world: SimWorld, line: string, until: number): number {
           .flatMap(id => {
             const actor = world.entities.get(id);
             return actor?.civilian && !actor.hidden && actor.health.current > 0 && !actor.infection && !actor.infected
-              ? [{ id, distance: Math.hypot(actor.transform.x - player.x, actor.transform.z - player.z) }]
+              ? [{ id, distance: dHypot(actor.transform.x - player.x, actor.transform.z - player.z) }]
               : [];
           })
           .sort((a, b) => a.distance - b.distance || a.id - b.id)
@@ -101,7 +102,7 @@ export const levelEightPresentation: LevelPresentation = {
   cameraPose: world => l8Of(world.missions)?.cameraPose() ?? null,
   canopyThinning: (world, at) => {
     if (world.scenario !== 'L8') return undefined;
-    const arena = l8BossArenas.find(a => Math.hypot(at.x - a.centre.x, at.z - a.centre.z) < a.radius + 2);
+    const arena = l8BossArenas.find(a => dHypot(at.x - a.centre.x, at.z - a.centre.z) < a.radius + 2);
     return arena ? { x: arena.centre.x, z: arena.centre.z, radius: arena.radius } : undefined;
   },
   // The breached east perimeter gate (L8 only) and the escape gate once the chase starts.

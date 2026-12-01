@@ -1,5 +1,5 @@
-import { deterministicSin, deterministicCos } from '../../core/deterministicMath';
 // Weather keyframes and seeded gusts adapt Bruno Simon Weather/YearCycles/Wind/Lightnings (MIT).
+import { dSin, dCos, dHypot, dPow, dAtan2 } from '../../core/deterministicMath';
 import { Rng } from '../../core/Rng';
 import { weatherKinds, weatherPresets, weatherTimelines, type WeatherKey, type WeatherKind, type WeatherPreset } from '../../data/weather';
 import type { SimWorld } from '../world/SimWorld';
@@ -118,8 +118,7 @@ export class WeatherSystem {
         if (
           local &&
           district &&
-          Math.hypot(player.x - (local.position[0] + district.origin[0]), player.z - (local.position[2] + district.origin[1])) <
-            zone.radiusM
+          dHypot(player.x - (local.position[0] + district.origin[0]), player.z - (local.position[2] + district.origin[1])) < zone.radiusM
         )
           kind = 'fog';
       }
@@ -167,15 +166,15 @@ export class WeatherSystem {
   update(): void {
     this.configure();
     const tick = this.world.tick;
-    this.wetness = this.rain ? Math.min(1, this.wetness + this.rain / 3600) : this.wetness * Math.pow(0.5, 1 / 5400);
+    this.wetness = this.rain ? Math.min(1, this.wetness + this.rain / 3600) : this.wetness * dPow(0.5, 1 / 5400);
     this.accumulation = this.flakes ? Math.min(1, this.accumulation + this.flakes / 1800) : Math.max(0, this.accumulation - 1 / 7200);
     this.gust *= 0.99;
     if (tick >= this.nextGust) {
       this.nextGust = tick + 180 + Math.floor(this.rng.next() * 240);
       this.gust = this.windStrength * (0.5 + this.rng.next());
       const angle = 0.25 + (this.rng.next() - 0.5) * 0.4;
-      this.wind.x = deterministicCos(angle);
-      this.wind.z = deterministicSin(angle);
+      this.wind.x = dCos(angle);
+      this.wind.z = dSin(angle);
       if (this.windStrength > 0.1) this.world.events.emit({ type: 'weather.gust', tick, wind: { ...this.wind }, strength: this.gust });
     }
     if (this.gust > 0.5 && this.world.props)
@@ -189,7 +188,7 @@ export class WeatherSystem {
       const player = this.world.entities.get(1)?.transform ?? { x: 0, z: 0 };
       const angle = this.rng.next() * Math.PI * 2,
         distance = 20 + this.rng.next() * 100;
-      this.strike({ x: player.x + deterministicCos(angle) * distance, y: 0, z: player.z + deterministicSin(angle) * distance });
+      this.strike({ x: player.x + dCos(angle) * distance, y: 0, z: player.z + dSin(angle) * distance });
     }
     for (let i = this.thunder.length - 1; i >= 0; i--)
       if (tick >= this.thunder[i].at) {
@@ -224,7 +223,7 @@ export class WeatherSystem {
         }
         const dx = at.x - last.x,
           dz = at.z - last.z,
-          distance = Math.hypot(dx, dz);
+          distance = dHypot(dx, dz);
         last.x = at.x;
         last.z = at.z;
         // perf-w6: the trail break needs neither foot class; the two pattern tests are memoized per string.
@@ -258,10 +257,10 @@ export class WeatherSystem {
         last.distance += distance;
         if (distance < 0.001 || last.distance < stride) continue;
         last.distance %= stride;
-        const yaw = -Math.atan2(dz, dx),
+        const yaw = -dAtan2(dz, dx),
           lateral = last.side * (paw ? 0.045 : child ? 0.065 : 0.085);
-        const x = at.x + deterministicSin(yaw) * lateral,
-          z = at.z + deterministicCos(yaw) * lateral;
+        const x = at.x + dSin(yaw) * lateral,
+          z = at.z + dCos(yaw) * lateral;
         const footSupport = this.world.districts?.groundHeight(x, z) ?? this.world.physics.floorHeight(x, z);
         // The alternating foot may straddle a bridge edge/barrier even when the body is supported.
         if (Math.abs(footSupport - support) > 0.08) continue;
@@ -277,11 +276,11 @@ export class WeatherSystem {
       player = this.world.entities.get(1)?.transform ?? { x: 0, z: 0 },
       revealed: number[] = [];
     for (const e of this.world.entities.iterate())
-      if (e.faction === 'infected' && e.health.current > 0 && Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= 40) {
+      if (e.faction === 'infected' && e.health.current > 0 && dHypot(e.transform.x - player.x, e.transform.z - player.z) <= 40) {
         this.reveals.set(e.id, tick + 30);
         revealed.push(e.id);
       }
-    const thunderAt = tick + Math.round((Math.hypot(position.x - player.x, position.z - player.z) / 340) * 60);
+    const thunderAt = tick + Math.round((dHypot(position.x - player.x, position.z - player.z) / 340) * 60);
     this.flashUntil = tick + 8;
     this.lightning = { ...position };
     this.thunder.push({ at: thunderAt, position: { ...position }, strikeTick: tick });

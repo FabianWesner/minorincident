@@ -12,6 +12,7 @@ import { respawnAtCheckpoint } from '../../sim/missions/Respawn';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
 
 /** Story-only numbers; spec section 3 beats 4 to 6. Everything systemic lives in the C/D lanes. */
 const story = {
@@ -144,7 +145,7 @@ export class LevelOneOutbreak {
     const live = (anchor: string, m = 4) => {
       const a = this.anchor(anchor),
         p = world.entities.get(1)?.transform;
-      return !!p && Math.hypot(p.x - a.x, p.z - a.z) <= Math.max(m, a.radius + 1);
+      return !!p && dHypot(p.x - a.x, p.z - a.z) <= Math.max(m, a.radius + 1);
     };
     if (id === 'pickup') {
       if (world.npcs?.civilians.outbreak && l1.phase === 'morning' && !l1.delivered && live('parcel-counter')) this.story.pickup();
@@ -215,14 +216,14 @@ export class LevelOneOutbreak {
   }
 
   private face(e: EntitySnapshot, at: { x: number; z: number }): void {
-    e.transform.yaw = -Math.atan2(at.z - e.transform.z, at.x - e.transform.x);
+    e.transform.yaw = -dAtan2(at.z - e.transform.z, at.x - e.transform.x);
   }
   private place(e: EntitySnapshot, x: number, z: number, towards: { x: number; z: number }): void {
     const dx = x - e.transform.x,
       dz = z - e.transform.z;
     e.transform.x = x;
     e.transform.z = z;
-    if (Math.hypot(dx, dz) > 1e-4) e.transform.yaw = -Math.atan2(dz, dx);
+    if (dHypot(dx, dz) > 1e-4) e.transform.yaw = -dAtan2(dz, dx);
     else this.face(e, towards);
     this.mission.world.spatial.set(e.id, x, z);
     this.mission.world.solids.admit(e, 'l1.technician.walk', 0, false);
@@ -245,7 +246,7 @@ export class LevelOneOutbreak {
       const bat = this.anchor('garage-bat'),
         cp = player.survivor!.checkpoint;
       const retry = bat && world.solids.find({ x: bat.x, z: bat.z, y: player.transform.y }, 0.35, 1, 4);
-      if (bat && retry && Math.hypot(cp.x - bat.x, cp.z - bat.z) > 25) this.mission.checkpoint('accident', retry);
+      if (bat && retry && dHypot(cp.x - bat.x, cp.z - bat.z) > 25) this.mission.checkpoint('accident', retry);
     }
     this.story.update();
     // The technician is script-driven until he turns: ambient civilian logic (alarm, flee) must not move him.
@@ -279,7 +280,7 @@ export class LevelOneOutbreak {
     }
     if (l1.phase === 'spread' && !l1.away) {
       const lab = this.anchor('lab-gate');
-      if (Math.hypot(player.transform.x - lab.x, player.transform.z - lab.z) >= story.awayFromLabM) {
+      if (dHypot(player.transform.x - lab.x, player.transform.z - lab.z) >= story.awayFromLabM) {
         l1.away = true;
         this.mission.setState('away', true);
       }
@@ -310,7 +311,7 @@ export class LevelOneOutbreak {
           from = way?.door ?? door;
         const dx = player.transform.x - from.x,
           dz = player.transform.z - from.z,
-          d = Math.hypot(dx, dz) || 1;
+          d = dHypot(dx, dz) || 1;
         l1.hx = player.transform.x - (dx / d) * story.standoffM;
         l1.hz = player.transform.z - (dz / d) * story.standoffM;
         // PO 2026-10-08: out through the annex door (the view swings both leaves open), around props on the walk grid, back the same way.
@@ -490,7 +491,7 @@ export class LevelOneOutbreak {
       front = this.anchor('lab-exit-front');
     if (!district || !front) return null;
     const door = layoutHouseDoors(district.layout, district.origin, undefined, id => id === 'bld.clinic-annex').sort(
-      (a, b) => Math.hypot(a.x - front.x, a.z - front.z) - Math.hypot(b.x - front.x, b.z - front.z),
+      (a, b) => dHypot(a.x - front.x, a.z - front.z) - dHypot(b.x - front.x, b.z - front.z),
     )[0];
     const exit = door && doorExit(world, door, front);
     // Panicked staff burst out at a run right behind the technician (a stumble here let the courier walk away unharmed).
@@ -534,7 +535,7 @@ export class LevelOneOutbreak {
         // so ordinary pursuit cannot interrupt the physical departure fan.
         let previous = { x: exit.x + exit.nx * walk.branchAt, z: exit.z + exit.nz * walk.branchAt };
         for (const [x, z] of walk.route) {
-          walk.until += Math.ceil((Math.hypot(x - previous.x, z - previous.z) / exit.speedMs!) * TICKS);
+          walk.until += Math.ceil((dHypot(x - previous.x, z - previous.z) / exit.speedMs!) * TICKS);
           previous = { x, z };
         }
       }
@@ -545,11 +546,11 @@ export class LevelOneOutbreak {
   private labDepartureRoute(staffIndex: number): [number, number][] {
     const exit = this.l1.labExit!,
       nav = this.mission.world.infected!.nav;
-    const outward = Math.atan2(exit.nz, exit.nx),
+    const outward = dAtan2(exit.nz, exit.nx),
       from = { x: exit.x + exit.nx * 1.1, z: exit.z + exit.nz * 1.1 };
     const point = (offset: number, distance: number): [number, number] | null => {
       const angle = outward + offset,
-        cell = nav.nearestCell(from.x + Math.cos(angle) * distance, from.z + Math.sin(angle) * distance, 0.35);
+        cell = nav.nearestCell(from.x + dCos(angle) * distance, from.z + dSin(angle) * distance, 0.35);
       return cell >= 0 ? [nav.x(cell), nav.z(cell)] : null;
     };
     const first = point(staffIndex === 1 ? Math.PI / 3 : -Math.PI / 3, 2);
@@ -578,10 +579,10 @@ export class LevelOneOutbreak {
       outbreak = world.npcs?.civilians.outbreak;
     for (let r = 0; r <= story.exitSearchM; r += 0.5)
       for (let k = 0; k < 8; k++) {
-        const p = { x: at.x + Math.cos((k * Math.PI) / 4) * r, z: at.z + Math.sin((k * Math.PI) / 4) * r };
+        const p = { x: at.x + dCos((k * Math.PI) / 4) * r, z: at.z + dSin((k * Math.PI) / 4) * r };
         if (
           !ai.nav.clear(p.x, p.z, 0.45) ||
-          ai.active.some(o => o.health.current > 0 && Math.hypot(o.transform.x - p.x, o.transform.z - p.z) < 0.9)
+          ai.active.some(o => o.health.current > 0 && dHypot(o.transform.x - p.x, o.transform.z - p.z) < 0.9)
         )
           continue;
         if (!outbreak) return ai.spawn('infected.runner', p, { variant });
@@ -630,7 +631,7 @@ export class LevelOneOutbreak {
       lab = this.anchor('lab-door');
     // Populate as the courier leaves the Annex toward the bat, so the streets are occupied before the final leg.
     // A stationary forecourt/perimeter observer does not start the authored street population.
-    if (!this.l1.streetGroups && (Math.hypot(p.x - bat.x, p.z - bat.z) > 70 || Math.hypot(p.x - lab.x, p.z - lab.z) < 12)) return;
+    if (!this.l1.streetGroups && (dHypot(p.x - bat.x, p.z - bat.z) > 70 || dHypot(p.x - lab.x, p.z - lab.z) < 12)) return;
     const groups = (this.l1.streetGroups ??= l1v2.street.groups.map(([x, z]) => ({ x, z, ids: [] })));
     derivePopulationPolicy(world);
     ai.population.reserve('L1.house', this.l1.house?.house === '' ? 0 : Math.max(0, l1v2.house.count - (this.l1.house?.ids.length ?? 0)));
@@ -670,7 +671,7 @@ export class LevelOneOutbreak {
       const bat = this.anchor('garage-bat');
       // "On leaving the garage": the courier steps out with the bat (or has been inside for 4 s).
       if (
-        Math.hypot(p.x - bat.x, p.z - bat.z) < campaignTuning.director.hordeLeaveGarageM &&
+        dHypot(p.x - bat.x, p.z - bat.z) < campaignTuning.director.hordeLeaveGarageM &&
         tick - state.steps.firestation.started < 4 * TICKS
       )
         return;
@@ -725,7 +726,7 @@ export class LevelOneOutbreak {
       [min, max] = l1v2.house.doorM;
     if (!nav || !district) return null;
     const doors = layoutHouseDoors(district.layout, district.origin, this.mission.def.anchors, id => id.startsWith('bld.house-'))
-      .map(d => ({ ...d, d: Math.hypot(d.x - garage.x, d.z - garage.z) }))
+      .map(d => ({ ...d, d: dHypot(d.x - garage.x, d.z - garage.z) }))
       .filter(d => d.d >= min && d.d <= max && d.nx + d.nz > 0)
       .sort((a, b) => a.d - b.d || a.house.localeCompare(b.house));
     for (const door of doors) {
@@ -753,7 +754,7 @@ export class LevelOneOutbreak {
     for (const e of this.mission.world.entities.iterate()) {
       if (!e.civilian?.l1 || e.hidden || e.infection || e.id === this.l1.techId || !['calm', 'alarmed', 'flee'].includes(e.civilian.state))
         continue;
-      const d = Math.hypot(e.transform.x - at.x, e.transform.z - at.z);
+      const d = dHypot(e.transform.x - at.x, e.transform.z - at.z);
       if (d < bestD) {
         bestD = d;
         best = { x: e.transform.x, z: e.transform.z };
@@ -769,14 +770,14 @@ export class LevelOneOutbreak {
       nav = world.infected?.nav;
     const dx = player.transform.x - v.x,
       dz = player.transform.z - v.z,
-      d = Math.hypot(dx, dz);
+      d = dHypot(dx, dz);
     if (!nav || d >= story.blastPushRangeM || d < 0.01) return;
-    const base = Math.atan2(dz, dx),
+    const base = dAtan2(dz, dx),
       p = player.transform;
     for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
       const a = base + turn,
-        ux = Math.cos(a),
-        uz = Math.sin(a);
+        ux = dCos(a),
+        uz = dSin(a);
       for (let dist = story.blastPushM; dist >= 1.2; dist -= 0.8) {
         const end = { x: p.x + ux * dist, z: p.z + uz * dist };
         if (!nav.clear(end.x, end.z, 0.6) || !nav.visible(p, end, 0.5)) continue;
@@ -785,7 +786,7 @@ export class LevelOneOutbreak {
             o =>
               o.id !== 1 &&
               (o.bicycle || o.interactable || o.hazard || o.destructible) &&
-              Math.hypot(o.transform.x - end.x, o.transform.z - end.z) < 1.6,
+              dHypot(o.transform.x - end.x, o.transform.z - end.z) < 1.6,
           )
         )
           continue;
@@ -797,8 +798,8 @@ export class LevelOneOutbreak {
   /** A point 32 m from the exit along a heading, snapped to clear ground. */
   private farPoint(at: { x: number; z: number }, rad: number): { x: number; z: number } {
     const nav = this.mission.world.infected!.nav,
-      x = at.x + Math.cos(rad) * 32,
-      z = at.z + Math.sin(rad) * 32,
+      x = at.x + dCos(rad) * 32,
+      z = at.z + dSin(rad) * 32,
       cell = nav.nearestCell(x, z);
     return cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : { x, z };
   }
@@ -823,7 +824,7 @@ export class LevelOneOutbreak {
       }
       const vx = run.via.x - e.transform.x,
         vz = run.via.z - e.transform.z,
-        d = Math.hypot(vx, vz);
+        d = dHypot(vx, vz);
       // Several infected share one doorstep: within 1.2 m of it (body spacing) counts as out.
       if (!e.pendingAdmission && (d < 1.2 || tick >= run.until)) {
         l1.runs.splice(i, 1);
@@ -836,7 +837,7 @@ export class LevelOneOutbreak {
       }
       e.transform.x += ((vx / d) * run.speed) / TICKS;
       e.transform.z += ((vz / d) * run.speed) / TICKS;
-      e.transform.yaw = -Math.atan2(vz, vx);
+      e.transform.yaw = -dAtan2(vz, vx);
       world.spatial.set(e.id, e.transform.x, e.transform.z);
       world.solids.admit(e, 'l1.technician.exit', 0, false);
     }

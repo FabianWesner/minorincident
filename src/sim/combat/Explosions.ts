@@ -7,6 +7,7 @@ import { blastDamage, explosionDef, type BlastClass, type ExplosionDef } from '.
 import type { ExplosionBeat } from '../../data/audioEvents';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { dPow, dHypot, dCos, dSin, dHypot3 } from '../../core/deterministicMath';
 
 interface BlastOptions {
   /** Entity credited with damage (hazard, car, thrower). Defaults to the player. */
@@ -45,7 +46,7 @@ type Scheduled =
   | { at: number; kind: 'beat'; beat: ExplosionBeat; size: 'small' | 'medium' | 'large' | 'mega'; x: number; z: number; sourceId: number };
 
 /** Bodies respond less as they get heavier: cones fly, benches tumble, cars hop (spec 07 §2 explosion column). */
-const massResponse = (mass: number): number => Math.min(1.25, Math.max(0.4, (50 / mass) ** 0.25));
+const massResponse = (mass: number): number => Math.min(1.25, Math.max(0.4, dPow(50 / mass, 0.25)));
 const audioSize = (c: BlastClass): 'small' | 'medium' | 'large' | 'mega' => (c === 'mega' || c === 'large' || c === 'medium' ? c : 'small');
 const MAX_FIRES = 24,
   MAX_PARTS = 12;
@@ -101,12 +102,7 @@ export class Explosions {
     if (opts.fires !== false) this.ignite(d, at, r, sourceId);
     if (d.gas) this.world.hazards?.spawn(d.gas.kind, at, { radius: r, duration: d.gas.seconds });
     const player = this.world.entities.get(1);
-    if (
-      d.slowMo &&
-      player &&
-      player.health.current > 0 &&
-      Math.hypot(player.transform.x - at.x, player.transform.z - at.z) <= d.slowMo.within
-    )
+    if (d.slowMo && player && player.health.current > 0 && dHypot(player.transform.x - at.x, player.transform.z - at.z) <= d.slowMo.within)
       this.world.events.emit({ type: 'explosion.slowmo', tick, defId: id, scale: d.slowMo.scale, seconds: d.slowMo.seconds });
   }
   private damage(d: ExplosionDef, at: { x: number; z: number }, r: number, sourceId: number, apply: boolean, opts: BlastOptions): void {
@@ -132,7 +128,7 @@ export class Explosions {
         continue;
       const dx = target.transform.x - at.x,
         dz = target.transform.z - at.z,
-        distance = Math.hypot(dx, dz);
+        distance = dHypot(dx, dz);
       if (distance > r || (query && !this.visible(query, candidates, at, target.transform, target.id))) continue;
       const amount = blastDamage(d, distance, r),
         scale = d.damage ? amount / d.damage : 0;
@@ -171,7 +167,7 @@ export class Explosions {
       const ax = s.b.x - s.a.x,
         az = s.b.z - s.a.z,
         t = Math.max(0, Math.min(1, ((at.x - s.a.x) * ax + (at.z - s.a.z) * az) / (ax * ax + az * az)));
-      const distance = Math.hypot(s.a.x + ax * t - at.x, s.a.z + az * t - at.z),
+      const distance = dHypot(s.a.x + ax * t - at.x, s.a.z + az * t - at.z),
         amount = blastDamage(d, distance, r) * d.barricade;
       if (amount > 0)
         damage.apply({
@@ -200,7 +196,7 @@ export class Explosions {
   ): boolean {
     const dx = to.x - at.x,
       dz = to.z - at.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     if (distance < 1e-6) return true;
     // perf-w5d: static walls come from this blast's candidates (those near its radius); dynamic walls are tested in full.
     for (const w of candidates) if (this.blocks(w, at, dx, dz, distance, targetId)) return false;
@@ -225,8 +221,8 @@ export class Explosions {
   ): boolean {
     const f = w.navFootprint;
     if (f) {
-      const c = Math.cos(f.yaw),
-        s = Math.sin(f.yaw),
+      const c = dCos(f.yaw),
+        s = dSin(f.yaw),
         x = at.x - f.x,
         z = at.z - f.z;
       return this.blocks(
@@ -274,13 +270,13 @@ export class Explosions {
     const p = body.translation(),
       dx = p.x - at.x,
       dz = p.z - at.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     const fade = Math.max(0, Math.min(1, (r - distance) / Math.max(1e-6, r - 1)));
     if (fade <= 0 || d.impulse <= 0) return;
     const h = 1 / d.upward,
       nx = distance > 1e-6 ? (dx / distance) * h : 0,
       nz = distance > 1e-6 ? (dz / distance) * h : 0,
-      length = Math.hypot(nx, 1, nz);
+      length = dHypot3(nx, 1, nz);
     const mass = body.mass(),
       speed = d.impulse * fade * massResponse(mass);
     this.pending.push({
@@ -296,7 +292,7 @@ export class Explosions {
     if (props) {
       let woken = 0;
       for (const item of props.items)
-        if (!item.fixed && !item.braced && Math.hypot(item.pose.p[0] - at.x, item.pose.p[2] - at.z) < r) {
+        if (!item.fixed && !item.braced && dHypot(item.pose.p[0] - at.x, item.pose.p[2] - at.z) < r) {
           if (item.body.isFixed()) item.body.setBodyType(RAPIER.RigidBodyType.Dynamic, false);
           this.push(d, at, r, item.body);
           woken++;
@@ -322,11 +318,11 @@ export class Explosions {
           continue;
         const dx = e.transform.x - at.x,
           dz = e.transform.z - at.z,
-          distance = Math.hypot(dx, dz);
+          distance = dHypot(dx, dz);
         const fade = Math.max(0, Math.min(1, (r - distance) / Math.max(1e-6, r - 1)));
         if (!fade || (query && !this.visible(query, candidates, at, e.transform, e.id))) continue;
         const horizontal = 1 / d.upward,
-          length = distance ? Math.hypot(horizontal, 1) : 1,
+          length = distance ? dHypot(horizontal, 1) : 1,
           speed = d.impulse * fade * massResponse(70);
         const previous = e.corpseBlast;
         e.corpseBlast = {
@@ -376,10 +372,7 @@ export class Explosions {
    * Conservatively stop before walls instead of settling a body through one. */
   private corpseClear(e: EntitySnapshot, at: { x: number; z: number }): boolean {
     const nav = this.world.infected?.nav;
-    return (
-      !nav ||
-      (nav.clear(at.x, at.z, 0.38) && nav.clear(at.x - Math.cos(e.transform.yaw) * 0.9, at.z + Math.sin(e.transform.yaw) * 0.9, 0.38))
-    );
+    return !nav || (nav.clear(at.x, at.z, 0.38) && nav.clear(at.x - dCos(e.transform.yaw) * 0.9, at.z + dSin(e.transform.yaw) * 0.9, 0.38));
   }
   /** Doors and hood fly off the wreck as cosmetic bodies (pooled, never more than 12). */
   private detachParts(carId: number): void {
@@ -387,8 +380,8 @@ export class Explosions {
       physics = this.world.physics.world!,
       t = car.physics.transform,
       def = car.physics.def;
-    const c = Math.cos(t.yaw),
-      s = Math.sin(t.yaw);
+    const c = dCos(t.yaw),
+      s = dSin(t.yaw);
     const specs: { kind: CarPart['kind']; half: [number, number, number]; local: [number, number, number]; v: [number, number, number] }[] =
       [
         { kind: 'hood', half: [0.55, 0.04, def.width * 0.42], local: [def.length * 0.3, 0.55, 0], v: [2.5, 7.5, 0] },
@@ -416,7 +409,7 @@ export class Explosions {
       part.until = this.world.tick + 1800;
       part.body.setEnabled(true);
       part.body.setTranslation({ x: t.x + lx * c + lz * s, y: t.y + ly, z: t.z - lx * s + lz * c }, true);
-      part.body.setRotation({ x: 0, y: Math.sin(t.yaw / 2), z: 0, w: Math.cos(t.yaw / 2) }, true);
+      part.body.setRotation({ x: 0, y: dSin(t.yaw / 2), z: 0, w: dCos(t.yaw / 2) }, true);
       part.body.setLinvel({ x: vx * c + vz * s, y: vy, z: -vx * s + vz * c }, true);
       part.body.setAngvel({ x: vz * 0.8, y: 1.5, z: -vx * 1.2 }, true);
     }
@@ -433,7 +426,7 @@ export class Explosions {
         distance = r * (0.18 + 0.12 * (i % 2));
       hazards.spawn(
         'fire',
-        { x: at.x + Math.cos(angle) * distance, z: at.z + Math.sin(angle) * distance },
+        { x: at.x + dCos(angle) * distance, z: at.z + dSin(angle) * distance },
         {
           radius: d.fires.radius,
           duration: d.fires.seconds,

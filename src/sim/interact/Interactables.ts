@@ -4,6 +4,7 @@ import type { InputFrame, Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import type { WalkGrid } from '../world/WalkGrid';
 import type { CoverWall } from '../combat/HitQuery';
+import { dHypot } from '../../core/deterministicMath';
 
 export const deviceKinds = [
   'barricade',
@@ -257,7 +258,7 @@ export class Interactables {
       }
       if (
         (!c.instant || c.kind === 'barricade') &&
-        (Math.hypot(input.move.x, input.move.z) > 0.05 || Math.hypot(p.survivor?.velocity.x ?? 0, p.survivor?.velocity.z ?? 0) > 0.1)
+        (dHypot(input.move.x, input.move.z) > 0.05 || dHypot(p.survivor?.velocity.x ?? 0, p.survivor?.velocity.z ?? 0) > 0.1)
       ) {
         c.progress = Math.max(0, c.progress - 2 / (c.holdTime * 60));
         continue;

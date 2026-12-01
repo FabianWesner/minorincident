@@ -12,6 +12,7 @@ import { Obstacles } from './Obstacles';
 import { VehicleBody } from './VehicleBody';
 import { emitEngine } from './ConvoySound';
 import type { LevelVehiclePolicy } from '../missions/level';
+import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */
 const hullEntryM = 2;
 /** Serialized vehicle component. Native handles live only in Vehicles.cars. */
@@ -235,7 +236,7 @@ export class Vehicles {
       const wide = !!policy?.wideDoor?.(car.entity.id) || !!car.entity.vehicle!.exitOpen;
       if (this.hullEntry(car, player.transform)) return true;
       this.localPoint(car, car.physics.def.doorX, car.physics.def.width / 2 + (wide ? 1 : 0.55));
-      if (Math.hypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : 0.7)) return true;
+      if (dHypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : 0.7)) return true;
     }
     return false;
   }
@@ -284,9 +285,9 @@ export class Vehicles {
         } else {
           const dx = scheme === 'mouse-only' ? (frame.aimPoint?.x ?? player.transform.x) - player.transform.x : frame.move.x;
           const dz = scheme === 'mouse-only' ? (frame.aimPoint?.z ?? player.transform.z) - player.transform.z : frame.move.z;
-          const distance = Math.hypot(dx, dz),
-            angle = Math.atan2(-dz, dx);
-          const delta = Math.atan2(Math.sin(angle - car.entity.transform.yaw), Math.cos(angle - car.entity.transform.yaw));
+          const distance = dHypot(dx, dz),
+            angle = dAtan2(-dz, dx);
+          const delta = dAtan2(dSin(angle - car.entity.transform.yaw), dCos(angle - car.entity.transform.yaw));
           drive.steer = Math.max(-1, Math.min(1, delta * 2));
           drive.throttle =
             scheme === 'mouse-only' ? (frame.left.held ? Math.min(1, Math.max(0, (distance - 1.2) / 2.8)) : 0) : Math.min(1, distance);
@@ -315,8 +316,8 @@ export class Vehicles {
       ) {
         const wide = !!policy?.wideDoor?.(car.entity.id) || !!car.entity.vehicle!.exitOpen;
         this.localPoint(car, car.physics.def.doorX, car.physics.def.width / 2 + (wide ? 1 : 0.55));
-        const near = Math.hypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : 0.7);
-        const still = Math.hypot(frame.move.x, frame.move.z) < 0.05;
+        const near = dHypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : 0.7);
+        const still = dHypot(frame.move.x, frame.move.z) < 0.05;
         car.doorTicks = near && still ? car.doorTicks + 1 : 0;
         if ((near && (car.doorTicks >= 36 || frame.interact)) || (frame.interact && this.hullEntry(car, player.transform))) this.enter(car);
       } else car.doorTicks = 0;
@@ -345,7 +346,7 @@ export class Vehicles {
     Object.assign(b.previous, b.transform);
     Object.assign(b.previousRotation, b.rotation);
     Object.assign(b.transform, pose);
-    Object.assign(b.rotation, rotation ?? { x: 0, y: Math.sin(pose.yaw / 2), z: 0, w: Math.cos(pose.yaw / 2) });
+    Object.assign(b.rotation, rotation ?? { x: 0, y: dSin(pose.yaw / 2), z: 0, w: dCos(pose.yaw / 2) });
     b.body.setTranslation(pose, true);
     b.body.setNextKinematicTranslation(pose);
     b.body.setRotation(b.rotation, true);
@@ -359,9 +360,9 @@ export class Vehicles {
       const side = car.entity.vehicle!.apcBoarders?.[actorId]?.side ?? (actorId % 2 ? 1 : -1),
         along = -car.physics.def.length * 0.25 + Math.floor(slot / 2) * 0.65;
       Object.assign(e.transform, {
-        x: pose.x + Math.cos(pose.yaw) * along + (Math.sin(pose.yaw) * side * car.physics.def.width) / 2,
+        x: pose.x + dCos(pose.yaw) * along + (dSin(pose.yaw) * side * car.physics.def.width) / 2,
         y: pose.y + 0.8,
-        z: pose.z - Math.sin(pose.yaw) * along + (Math.cos(pose.yaw) * side * car.physics.def.width) / 2,
+        z: pose.z - dSin(pose.yaw) * along + (dCos(pose.yaw) * side * car.physics.def.width) / 2,
         yaw: pose.yaw,
       });
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
@@ -450,8 +451,8 @@ export class Vehicles {
   }
   private localPoint(car: Car, x: number, z: number): void {
     const p = car.entity.transform,
-      c = Math.cos(p.yaw),
-      s = Math.sin(p.yaw);
+      c = dCos(p.yaw),
+      s = dSin(p.yaw);
     this.position.x = p.x + c * x + s * z;
     this.position.z = p.z - s * x + c * z;
   }
@@ -527,8 +528,8 @@ export class Vehicles {
   private impacts(car: Car): void {
     const p = car.entity.transform,
       speed = car.physics.speed,
-      c = Math.cos(p.yaw),
-      s = Math.sin(p.yaw);
+      c = dCos(p.yaw),
+      s = dSin(p.yaw);
     const velocity = car.physics.body.linvel();
     const extent = car.physics.def.length / 2 + speed / 60;
     // E11-authored light props share their own damage, nav and debris lifecycle.
@@ -581,8 +582,8 @@ export class Vehicles {
   private clearArmoredObstacle(car: Car, obstacle: (typeof this.obstacles.items)[number]): void {
     if (!car.entity.vehicle!.floor || !obstacle.body) return;
     const p = car.entity.transform,
-      c = Math.cos(p.yaw),
-      s = Math.sin(p.yaw),
+      c = dCos(p.yaw),
+      s = dSin(p.yaw),
       t = obstacle.body.translation();
     const dx = t.x - p.x,
       dz = t.z - p.z,
@@ -662,8 +663,8 @@ export class Vehicles {
         delete target.attachedTo;
         const boarder = state.apcBoarders?.[id],
           side = boarder?.side ?? (id % 2 ? 1 : -1);
-        target.transform.x = boarder ? target.transform.x + Math.sin(p.yaw) * side * 0.9 : p.x + Math.sin(p.yaw) * side * 2;
-        target.transform.z = boarder ? target.transform.z + Math.cos(p.yaw) * side * 0.9 : p.z + Math.cos(p.yaw) * side * 2;
+        target.transform.x = boarder ? target.transform.x + dSin(p.yaw) * side * 0.9 : p.x + dSin(p.yaw) * side * 2;
+        target.transform.z = boarder ? target.transform.z + dCos(p.yaw) * side * 0.9 : p.z + dCos(p.yaw) * side * 2;
         if (state.floor && boarder && target.health.current > 0) {
           target.transform.y = (this.world.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
           target.infected!.state = 'chase';
@@ -676,7 +677,7 @@ export class Vehicles {
             sourceId: car.entity.id,
             targetId: id,
             origin: p,
-            direction: { x: Math.sin(p.yaw) * side, z: Math.cos(p.yaw) * side },
+            direction: { x: dSin(p.yaw) * side, z: dCos(p.yaw) * side },
             base: 1,
             multiplier: 1,
             type: 'vehicle',
@@ -721,15 +722,15 @@ export class Vehicles {
       if (target.kind !== 'infected' || target.health.current <= 0 || target.hidden || target.attachedTo) continue;
       const dx = target.transform.x - p.x,
         dz = target.transform.z - p.z,
-        distance = Math.hypot(dx, dz);
+        distance = dHypot(dx, dz);
       if (occupied && speed < 3 && distance <= 1.5 && state.attached.length < 4 && Math.abs(car.physics.intent.steer) <= 0.8) {
         state.attached.push(target.id);
         target.attachedTo = car.entity.id;
         this.world.events.emit({ type: 'vehicle.grabbed', tick: this.world.tick, sourceId: car.entity.id, targetId: target.id });
         continue;
       }
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw),
+      const c = dCos(p.yaw),
+        s = dSin(p.yaw),
         radius = target.combat?.radius ?? 0.4;
       if (!occupied || speed < 0.25) continue;
       if (
@@ -772,7 +773,7 @@ export class Vehicles {
         sourceId: car.entity.id,
         targetId: target.id,
         origin: p,
-        direction: { x: Math.cos(p.yaw), z: -Math.sin(p.yaw) },
+        direction: { x: dCos(p.yaw), z: -dSin(p.yaw) },
         base: Math.max(1, speed * 30 * car.physics.def.ramStrength),
         multiplier: 1,
         type: 'vehicle',
@@ -793,8 +794,8 @@ export class Vehicles {
       if (target) {
         Object.assign(target.transform, p);
         const side = id % 2 ? 1 : -1;
-        target.transform.x += (Math.sin(p.yaw) * side * car.physics.def.width) / 2;
-        target.transform.z += (Math.cos(p.yaw) * side * car.physics.def.width) / 2;
+        target.transform.x += (dSin(p.yaw) * side * car.physics.def.width) / 2;
+        target.transform.z += (dCos(p.yaw) * side * car.physics.def.width) / 2;
         this.world.spatial.set(id, target.transform.x, target.transform.z);
       }
     }
@@ -822,11 +823,11 @@ export class Vehicles {
     const throwingBoarders = (speed > 2 && Math.abs(car.physics.body.angvel().y) > 0.35) || (car.physics.intent.handbrake && speed > 2);
     if (throwingBoarders) this.release(car);
     const ledger = (car.entity.vehicle!.apcContacts ??= { sequence: 0, infected: {} });
-    const c = Math.cos(p.yaw),
-      s = Math.sin(p.yaw);
+    const c = dCos(p.yaw),
+      s = dSin(p.yaw);
     // Spatial broad phase stays local even when the crossing owns many distant entities.
     this.world.spatial.query(
-      { x: p.x, z: p.z, r: Math.hypot(car.physics.def.length / 2, car.physics.def.width / 2) + tuning.surroundReach + speed / 60 },
+      { x: p.x, z: p.z, r: dHypot(car.physics.def.length / 2, car.physics.def.width / 2) + tuning.surroundReach + speed / 60 },
       this.infectedNeighbors,
     );
     this.hullAttackers.length = 0;
@@ -966,11 +967,11 @@ export class Vehicles {
       const side = climb.side ?? (id % 2 ? 1 : -1),
         slot = Math.floor(i / 2),
         localX = -car.physics.def.length * 0.25 + slot * 0.65;
-      target.transform.x = p.x + Math.cos(p.yaw) * localX + Math.sin(p.yaw) * side * (car.physics.def.width / 2 + 0.12);
-      target.transform.z = p.z - Math.sin(p.yaw) * localX + Math.cos(p.yaw) * side * (car.physics.def.width / 2 + 0.12);
+      target.transform.x = p.x + dCos(p.yaw) * localX + dSin(p.yaw) * side * (car.physics.def.width / 2 + 0.12);
+      target.transform.z = p.z - dSin(p.yaw) * localX + dCos(p.yaw) * side * (car.physics.def.width / 2 + 0.12);
       target.transform.y = p.y + 0.1 + 0.7 * Math.min(1, (tick - climb.startedAt) / 180);
       this.world.spatial.set(id, target.transform.x, target.transform.z);
-      target.transform.yaw = -Math.atan2(p.z - target.transform.z, p.x - target.transform.x);
+      target.transform.yaw = -dAtan2(p.z - target.transform.z, p.x - target.transform.x);
       target.infected!.state = 'attack';
       if (tick < climb.startedAt + 180 || tick >= climb.nextHit - 36) target.infected!.until = climb.nextHit;
       target.combat!.attacking = tick >= climb.nextHit - 36;
@@ -1039,8 +1040,8 @@ export class Vehicles {
   private floorContacts(car: Car): void {
     const p = car.entity.transform,
       def = car.physics.def,
-      c = Math.cos(p.yaw),
-      s = Math.sin(p.yaw);
+      c = dCos(p.yaw),
+      s = dSin(p.yaw);
     const ledger = (car.entity.vehicle!.apcContacts ??= { sequence: 0, infected: {} });
     const book = (ledger.obstacles ??= {});
     const seen = new Set<number>();
@@ -1262,8 +1263,8 @@ export class Vehicles {
     if (fixedContact) return;
     const floor = Math.min(physics.def.topSpeed * 0.9, physics.def.topSpeed * physics.speedCap);
     if (physics.speed >= floor) return;
-    const c = Math.cos(car.entity.transform.yaw),
-      s = Math.sin(car.entity.transform.yaw),
+    const c = dCos(car.entity.transform.yaw),
+      s = dSin(car.entity.transform.yaw),
       velocity = physics.body.linvel();
     physics.body.setLinvel({ x: c * floor, y: velocity.y, z: -s * floor }, true);
     physics.speed = physics.forwardSpeed = floor;
@@ -1294,7 +1295,7 @@ export class Vehicles {
     )
       return false;
     const entry = this.passengerDoor(carId);
-    if (Math.hypot(actor.transform.x - entry.x, actor.transform.z - entry.z) > (reach ?? (actor.companion ? 1.2 : 0.7))) return false;
+    if (dHypot(actor.transform.x - entry.x, actor.transform.z - entry.z) > (reach ?? (actor.companion ? 1.2 : 0.7))) return false;
     const c = actor.civilian;
     const passenger: VehiclePassenger = {
       id: actorId,
@@ -1361,7 +1362,7 @@ export class Vehicles {
               !e.hidden &&
               e.health.current > 0 &&
               (e.civilian || e.survivor) &&
-              Math.hypot(e.transform.x - this.position.x, e.transform.z - this.position.z) < 0.8,
+              dHypot(e.transform.x - this.position.x, e.transform.z - this.position.z) < 0.8,
           )
         )
           continue;
@@ -1450,7 +1451,7 @@ export class Vehicles {
           if (
             this.policy?.exitFinishes?.(actor.id) &&
             !actor.hidden &&
-            Math.hypot(reached.x - p.to!.x, reached.z - p.to!.z) <= 1.2 &&
+            dHypot(reached.x - p.to!.x, reached.z - p.to!.z) <= 1.2 &&
             this.world.solids.clear(reached, actor.combat?.radius ?? survivor.radius, actor.id)
           )
             p.to = reached;
@@ -1659,7 +1660,7 @@ export class Vehicles {
       physics.speed = state.speed;
       physics.forwardSpeed = state.forwardSpeed;
       physics.body.setLinvel(
-        { x: Math.cos(entity.transform.yaw) * state.forwardSpeed, y: 0, z: -Math.sin(entity.transform.yaw) * state.forwardSpeed },
+        { x: dCos(entity.transform.yaw) * state.forwardSpeed, y: 0, z: -dSin(entity.transform.yaw) * state.forwardSpeed },
         true,
       );
       this.cars.set(entity.id, { entity, physics, doorTicks: 0, noEnterUntil: this.world.tick, hits: new Map(), crashAt: this.world.tick });

@@ -1,6 +1,7 @@
 import { ticks, type StatusDef, type StatusKind } from '../../data/actions/schema';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
+import { dHypot } from '../../core/deterministicMath';
 export interface StatusState {
   attackId?: number;
   kind: StatusKind;
@@ -113,7 +114,7 @@ export class Status {
               other.combat.statuses.some(s => s.kind === 'burning')
             )
               continue;
-            if (Math.hypot(other.transform.x - entity.transform.x, other.transform.z - entity.transform.z) <= 1) {
+            if (dHypot(other.transform.x - entity.transform.x, other.transform.z - entity.transform.z) <= 1) {
               this.apply(other, status.def, status.sourceId, status.actionId, status.attackId);
               this.world.combat!.damage.apply({
                 attackId: status.attackId ?? 0,

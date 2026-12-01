@@ -5,6 +5,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import { downed } from '../../sim/combat/Damage';
 import { l9Course } from '../../levels/L9/data';
 import { l9Of } from '../../levels/L9/access';
+import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 
 /** Ordinary keyboard policy: follow a route, avoid heavy bodies, shake boarders,
  * defend stopped hatches and complete the scripted ending. No simulation writes. */
@@ -38,7 +39,7 @@ export class LevelNineBot {
           if (!b) return [a];
           const dx = b[0] - a[0],
             dz = b[1] - a[1],
-            length = Math.hypot(dx, dz);
+            length = dHypot(dx, dz);
           const along = (p: Point) => ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / length;
           return [
             a,
@@ -79,7 +80,7 @@ export class LevelNineBot {
       a = this.path[this.index - 1],
       b = this.path[this.index];
     const done = crossingRouteLength(this.path.slice(0, this.index)),
-      seg = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      seg = dHypot(b[0] - a[0], b[1] - a[1]) || 1;
     const along = car ? ((car.transform.x - a[0]) * (b[0] - a[0]) + (car.transform.z - a[1]) * (b[1] - a[1])) / seg : 0;
     return Math.min(1, (done + Math.max(0, Math.min(seg, along))) / this.length);
   }
@@ -90,9 +91,9 @@ export class LevelNineBot {
       c = this.path[i + 1];
     if (!a || !c) return 6;
     const turn = Math.abs(
-      Math.atan2(
-        Math.sin(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])),
-        Math.cos(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])),
+      dAtan2(
+        dSin(dAtan2(c[1] - b[1], c[0] - b[0]) - dAtan2(b[1] - a[1], b[0] - a[0])),
+        dCos(dAtan2(c[1] - b[1], c[0] - b[0]) - dAtan2(b[1] - a[1], b[0] - a[0])),
       ),
     );
     return 6 + 10 * Math.min(1, turn / (Math.PI / 2));
@@ -103,7 +104,7 @@ export class LevelNineBot {
       l9 = l9Of(w.missions);
     const car = l9 && w.entities.get(l9.state.carId);
     if (!car || this.profile === 'idle' || this.finished) return f;
-    if (this.previousPosition && Math.hypot(car.transform.x - this.previousPosition.x, car.transform.z - this.previousPosition.z) > 25) {
+    if (this.previousPosition && dHypot(car.transform.x - this.previousPosition.x, car.transform.z - this.previousPosition.z) > 25) {
       this.avoid = null;
       this.reverseUntil = 0;
       this.blockedAt = null;
@@ -122,7 +123,7 @@ export class LevelNineBot {
           .filter(e => e?.civilian && !e.hidden && !e.passengerOf && e.health.current > 0 && !e.infected)
           .map(e => e!.transform),
       ];
-      const risk = (p: { x: number; z: number }) => Math.min(...humans.map(h => Math.hypot(p.x - h.x, p.z - h.z)));
+      const risk = (p: { x: number; z: number }) => Math.min(...humans.map(h => dHypot(p.x - h.x, p.z - h.z)));
       // A climbing body will bite the courier even after the hatch closes.
       // Clear those visible hull attackers before covering the walking crew.
       const target = w
@@ -132,13 +133,13 @@ export class LevelNineBot {
             !e.infected?.hidden &&
             (e.health.current > 0 || (downed(e) && risk(e.transform) >= 8)) &&
             e.id !== driving.megaId &&
-            Math.hypot(e.transform.x - origin.x, e.transform.z - origin.z) < 40,
+            dHypot(e.transform.x - origin.x, e.transform.z - origin.z) < 40,
         )
         .sort((a, b) => Number(b.attachedTo === car.id) - Number(a.attachedTo === car.id) || risk(a.transform) - risk(b.transform))[0];
       if (target) {
         const dx = target.transform.x - origin.x,
           dz = target.transform.z - origin.z,
-          length = Math.hypot(dx, dz) || 1;
+          length = dHypot(dx, dz) || 1;
         f.selectedWeaponKey = length < 8 ? 3 : 4;
         /* no launcher in L9: MG at range, shotgun close */ f.aim = { x: dx / length, z: dz / length };
         f.aimPoint = { x: target.transform.x, z: target.transform.z };
@@ -173,7 +174,7 @@ export class LevelNineBot {
     // ~8 m and wedges it against the dressed verge (fork corner (-450, 0) of the road detour: utility pole + bush, T-E31-20).
     while (
       this.index < this.path.length - 1 &&
-      Math.hypot(this.path[this.index][0] - p.x, this.path[this.index][1] - p.z) < this.switchRadius(this.index)
+      dHypot(this.path[this.index][0] - p.x, this.path[this.index][1] - p.z) < this.switchRadius(this.index)
     )
       this.index++;
     // Camp is beyond the final bend; never turn back into the horde to visit
@@ -189,7 +190,7 @@ export class LevelNineBot {
         length2 = dx * dx + dz * dz;
       const t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / length2));
       const nearest: Point = [a[0] + dx * t, a[1] + dz * t];
-      if (Math.hypot(p.x - nearest[0], p.z - nearest[1]) > 12) {
+      if (dHypot(p.x - nearest[0], p.z - nearest[1]) > 12) {
         target = nearest;
         recoveringRoute = true;
         this.avoid = null;
@@ -209,7 +210,7 @@ export class LevelNineBot {
     if (p.x > l9Course.gate.x - 55 && Math.abs(p.z) < 35 && !driving.evacuationDone) {
       if (driving.gateClosed && p.x < l9Course.gate.x + 4) target = [l9Course.gate.x + 6, l9Course.gate.sideZ];
       else target = [l9Course.evacuation.x, l9Course.evacuation.z + l9Course.evacuation.radius - 2];
-      const distance = Math.hypot(target[0] - p.x, target[1] - p.z);
+      const distance = dHypot(target[0] - p.x, target[1] - p.z);
       // Ease in: at the old .6 x distance the floor-speed APC (11 m/s, bus ramming behind) orbited the bay at full lock and
       // slipped round the end of the bridge-gate wall (seed 1). Arrive at <= 0.35 x distance m/s.
       if (
@@ -225,12 +226,12 @@ export class LevelNineBot {
         target[0] === l9Course.evacuation.x &&
         p.x > l9Course.evacuation.x + 3 &&
         p.x < 471 &&
-        Math.cos(p.yaw) > 0.3 &&
+        dCos(p.yaw) > 0.3 &&
         car.vehicle!.speed < 4
       ) {
-        const back = Math.atan2(
-          Math.sin(-Math.atan2(p.z - target[1], p.x - target[0]) - p.yaw),
-          Math.cos(-Math.atan2(p.z - target[1], p.x - target[0]) - p.yaw),
+        const back = dAtan2(
+          dSin(-dAtan2(p.z - target[1], p.x - target[0]) - p.yaw),
+          dCos(-dAtan2(p.z - target[1], p.x - target[0]) - p.yaw),
         );
         f.drive = { throttle: -0.7, steer: Math.max(-1, Math.min(1, -back * 2)) };
         return f;
@@ -239,11 +240,11 @@ export class LevelNineBot {
     // Read nearby moving heavy bodies, just as the driver reads solid road
     // furniture. Ploughing into the same brute after every restart is not a
     // completion policy for the revised stop-on-impact mechanic.
-    if (this.avoid && (w.tick >= this.avoid.until || Math.hypot(this.avoid.x - p.x, this.avoid.z - p.z) < 4)) this.avoid = null;
+    if (this.avoid && (w.tick >= this.avoid.until || dHypot(this.avoid.x - p.x, this.avoid.z - p.z) < 4)) this.avoid = null;
     if (driving.evacuationDone) this.avoid = null;
     if (!this.avoid && !driving.evacuationDone && !recoveringRoute) {
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw);
+      const c = dCos(p.yaw),
+        s = dSin(p.yaw);
       const heavy =
         p.x < 405
           ? w.infected!.active.find(e => {
@@ -291,8 +292,8 @@ export class LevelNineBot {
     if (this.avoid) target = [this.avoid.x, this.avoid.z];
     const dx = target[0] - p.x,
       dz = target[1] - p.z,
-      want = -Math.atan2(dz, dx);
-    const delta = Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw));
+      want = -dAtan2(dz, dx);
+    const delta = dAtan2(dSin(want - p.yaw), dCos(want - p.yaw));
     const ramp = l9Course.ramps.some(r => Math.abs(p.z - r.z) < 4 && p.x > r.x - 45 && p.x < r.x + 20);
     f.drive = {
       throttle: driving.evacuationDone || ramp || recoveringRoute || this.profile === 'complete' ? 1 : this.throttle,

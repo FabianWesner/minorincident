@@ -1,5 +1,6 @@
 import { wreckRoofs } from '../../assets/wreckRoofs';
 import type { Placement } from './types';
+import { dCos, dSin } from '../../core/deterministicMath';
 
 /** Highest drawn upward surface under a point. No renderer objects enter the sim. */
 export function wreckRoofHeight(p: Placement, x: number, z: number): number | undefined {
@@ -7,8 +8,8 @@ export function wreckRoofHeight(p: Placement, x: number, z: number): number | un
   if (!roof) return undefined;
   const dx = x - p.position[0],
     dz = z - p.position[2],
-    cos = Math.cos(p.yaw),
-    sin = Math.sin(p.yaw);
+    cos = dCos(p.yaw),
+    sin = dSin(p.yaw);
   const px = (dx * cos - dz * sin) / p.scale[0],
     pz = (dx * sin + dz * cos) / p.scale[2];
   let height = 0;

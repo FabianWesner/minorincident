@@ -13,6 +13,7 @@ import { courierStill, startSearch, type AwarenessContext } from './awareness';
 import { wideBodyRadius } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
+import { dHypot } from '../../../core/deterministicMath';
 
 export type RoutingContext = Pick<
   InfectedSystem,
@@ -154,7 +155,7 @@ export function steerHuman(
   const nav = sys.navigation.grid(e.transform);
   if ((brain.escapeUntil ?? 0) > tick && walkOutOfPocket(sys, e, brain, speed)) return;
   const target = sys.navigation.target(e.transform, goal);
-  if ((tick + e.id) % 6 === 0 || brain.directTick < 0 || Math.hypot(target.x - brain.directX, target.z - brain.directZ) > 1.5) {
+  if ((tick + e.id) % 6 === 0 || brain.directTick < 0 || dHypot(target.x - brain.directX, target.z - brain.directZ) > 1.5) {
     brain.direct = nav.visible(e.transform, target, radius);
     brain.directTick = tick;
     brain.directX = target.x;
@@ -181,7 +182,7 @@ export function steerHuman(
   }
   const dx = x - e.transform.x,
     dz = z - e.transform.z,
-    distance = Math.hypot(dx, dz);
+    distance = dHypot(dx, dz);
   const remaining = x === target.x && z === target.z ? distance - (pursue ? radius + 0.36 : 0) : distance;
   if (remaining < 0.02) return;
   const velocity = Math.min(speed, remaining * (pursue && x === target.x && z === target.z ? 60 : 2));
@@ -194,7 +195,7 @@ function walkOutOfPocket(sys: RoutingContext, e: EntitySnapshot, brain: HumanBra
   const b = e.infected!;
   const ex = brain.escapeX! - e.transform.x,
     ez = brain.escapeZ! - e.transform.z,
-    d = Math.hypot(ex, ez);
+    d = dHypot(ex, ez);
   if (d > 0.15) {
     const v = Math.min(Math.max(speed, 1), d * 4);
     moveAgent(e, (ex / d) * v, (ez / d) * v, sys.infectedNav, sys.world.tick);
@@ -248,7 +249,7 @@ function followHumanPath(sys: RoutingContext, e: EntitySnapshot, nav: NavGrid): 
     radius = e.combat!.radius;
   while (
     b.pathIndex < b.path.length &&
-    Math.hypot(nav.x(b.path[b.pathIndex]) - e.transform.x, nav.z(b.path[b.pathIndex]) - e.transform.z) < 0.6
+    dHypot(nav.x(b.path[b.pathIndex]) - e.transform.x, nav.z(b.path[b.pathIndex]) - e.transform.z) < 0.6
   ) {
     const next = b.path[b.pathIndex + 1];
     if (sys.rules.strictHumanRoutes && next !== undefined && !nav.visible(e.transform, { x: nav.x(next), z: nav.z(next) }, radius)) break;
@@ -279,15 +280,15 @@ function courierDetour(
     p = sys.world.entities.get(1)!.transform,
     dx = x - e.transform.x,
     dz = z - e.transform.z,
-    length = Math.hypot(dx, dz),
+    length = dHypot(dx, dz),
     passM = 2.5 + radius;
   const t = length ? Math.max(0, Math.min(1, ((p.x - e.transform.x) * dx + (p.z - e.transform.z) * dz) / (length * length))) : 0;
   if (
     !(
       length > 0.01 &&
-      Math.hypot(goal.x - p.x, goal.z - p.z) > passM &&
-      Math.hypot(p.x - e.transform.x, p.z - e.transform.z) < 7 &&
-      Math.hypot(e.transform.x + dx * t - p.x, e.transform.z + dz * t - p.z) < passM
+      dHypot(goal.x - p.x, goal.z - p.z) > passM &&
+      dHypot(p.x - e.transform.x, p.z - e.transform.z) < 7 &&
+      dHypot(e.transform.x + dx * t - p.x, e.transform.z + dz * t - p.z) < passM
     )
   )
     return false;
@@ -314,7 +315,7 @@ export function watchStuck(sys: RoutingContext, e: EntitySnapshot, brain: HumanB
     brain.stuckCount = 0;
     return;
   } // was standing: fresh window
-  const moved = Math.hypot(e.transform.x - brain.stuckX, e.transform.z - brain.stuckZ);
+  const moved = dHypot(e.transform.x - brain.stuckX, e.transform.z - brain.stuckZ);
   brain.stuckTick = tick;
   brain.stuckX = e.transform.x;
   brain.stuckZ = e.transform.z;
@@ -453,12 +454,11 @@ function watchWideStuck(sys: RoutingContext, e: EntitySnapshot, nav: NavGrid, ta
     !(
       sys.wideNav &&
       nav === sys.wideNav &&
-      (breachApproach ||
-        Math.hypot(target.x - sys.world.entities.get(1)!.transform.x, target.z - sys.world.entities.get(1)!.transform.z) < 2)
+      (breachApproach || dHypot(target.x - sys.world.entities.get(1)!.transform.x, target.z - sys.world.entities.get(1)!.transform.z) < 2)
     )
   )
     return;
-  const gap = Math.hypot(e.transform.x - target.x, e.transform.z - target.z),
+  const gap = dHypot(e.transform.x - target.x, e.transform.z - target.z),
     mark = b.wideStuck;
   if (gap > 10 || !mark || gap < mark.d - 0.5) b.wideStuck = { d: gap, at: sys.world.tick };
   else if (sys.world.tick - mark.at >= 240 && gap > e.combat!.radius + 1.5) {
@@ -482,7 +482,7 @@ function seekUsesFlow(
   const courierApproach = b.breachApproach === 'inside' && b.pressureTarget?.id === 1 && b.pressureTarget.until > sys.world.tick;
   // The shared flow field is only built on the admission grid; a wide body on `wideNav` would read an empty field and stand still, so it searches.
   const courier = sys.world.entities.get(1)!.transform;
-  const sharedGoal = !b.scripted || (courierApproach && Math.hypot(target.x - courier.x, target.z - courier.z) < 2);
+  const sharedGoal = !b.scripted || (courierApproach && dHypot(target.x - courier.x, target.z - courier.z) < 2);
   return (
     nav !== sys.wideNav &&
     !heightGoal &&
@@ -572,7 +572,7 @@ function seekRoute(
     b.pathIndex++;
   }
   const next = b.path[b.pathIndex];
-  if (Math.hypot(nav.x(next) - e.transform.x, nav.z(next) - e.transform.z) < 0.15) return b.path[++b.pathIndex] ?? to;
+  if (dHypot(nav.x(next) - e.transform.x, nav.z(next) - e.transform.z) < 0.15) return b.path[++b.pathIndex] ?? to;
   return next;
 }
 
@@ -591,7 +591,7 @@ function searchOnStall(
   const b = e.infected!,
     stall = b.seekStall,
     tick = sys.world.tick;
-  if (!stall || Math.hypot(e.transform.x - stall.x, e.transform.z - stall.z) > 0.3)
+  if (!stall || dHypot(e.transform.x - stall.x, e.transform.z - stall.z) > 0.3)
     b.seekStall = { x: e.transform.x, z: e.transform.z, at: tick };
   else if (tick - stall.at >= 120 && from >= 0 && to >= 0) {
     b.seekStall = { x: e.transform.x, z: e.transform.z, at: tick };
@@ -616,7 +616,7 @@ function seekMove(
   const b = e.infected!;
   const dx = x - e.transform.x,
     dz = z - e.transform.z,
-    distance = Math.hypot(dx, dz);
+    distance = dHypot(dx, dz);
   // Scripted staging is a walking waypoint, not a melee target. Applying
   // attack clearance left Alphas outside the director's 1.2 m charge gate.
   const remaining =

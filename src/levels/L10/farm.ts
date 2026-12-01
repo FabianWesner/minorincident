@@ -1,5 +1,6 @@
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { DistrictLayout, Placement, Point } from '../../content/districts/types';
+import { dHypot } from '../../core/deterministicMath';
 
 type CropIndex = Map<string, Placement[]>;
 const indexes = new WeakMap<DistrictLayout, CropIndex>();
@@ -36,7 +37,7 @@ export function cornBlocksSight(world: Pick<SimWorld, 'districts'>, from: Point,
   if (Math.min(from[0], to[0]) > 1240 || Math.max(from[0], to[0]) < 500) return false;
   const dx = to[0] - from[0],
     dz = to[1] - from[1],
-    distance = Math.hypot(dx, dz);
+    distance = dHypot(dx, dz);
   if (distance <= 3) return false;
   const steps = Math.ceil(distance); // one metre < narrowest crop block; ordinary vision is only 14–16 m
   for (let i = 0; i <= steps; i++) if (inCorn(world, [from[0] + (dx * i) / steps, from[1] + (dz * i) / steps])) return true;

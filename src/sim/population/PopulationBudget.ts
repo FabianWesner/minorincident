@@ -8,6 +8,7 @@
  */
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { dHypot } from '../../core/deterministicMath';
 
 /** A transformation that still owns its future slot. A body waiting at the cap (holdUntil) does not: announced/authored
  * arrivals outrank it, and it rises only into a slot nobody else is owed. */
@@ -186,7 +187,7 @@ export class PopulationBudget {
     let far = 0;
     for (const a of this.host.active) {
       const b = a.infected,
-        d = player ? Math.hypot(a.transform.x - player.x, a.transform.z - player.z) : 0;
+        d = player ? dHypot(a.transform.x - player.x, a.transform.z - player.z) : 0;
       if (
         !b ||
         a.health.current <= 0 ||

@@ -8,6 +8,7 @@ import { l1Pedestrians } from '../../data/npcs';
 import { l6GateIsCurrent } from '../../sim/missions/interaction';
 import { LevelSixSubway } from './LevelSixSubway';
 import { l6Of } from './access';
+import { dHypot } from '../../core/deterministicMath';
 
 const clock = (ticks: number) => {
   const seconds = Math.max(0, Math.ceil(ticks / 60));
@@ -102,7 +103,7 @@ export const levelSixPresentation: LevelPresentation = {
     if (l6.phase === 'retreat') {
       const p = w.entities.get(1)!.transform;
       const gate = l6.gates.find(
-        g => !g.closedAt && Math.hypot(p.x - LevelSixSubway.gateWait(g.x).x, p.z - LevelSixSubway.gateWait(g.x).z) < 5,
+        g => !g.closedAt && dHypot(p.x - LevelSixSubway.gateWait(g.x).x, p.z - LevelSixSubway.gateWait(g.x).z) < 5,
       );
       if (gate) return `${fallback} · ${l6Of(mission)!.gateStatus(gate.id)}`;
     }

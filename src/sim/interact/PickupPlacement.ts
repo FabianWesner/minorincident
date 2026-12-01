@@ -2,6 +2,7 @@ import { worldAssets } from '../../assets/worldDefinitions';
 import type { Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import { ringSearch } from '../../core/maths';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 const pickupFootprint = 0.45;
 /** A vehicle footprint on the ground. */
@@ -16,9 +17,9 @@ export interface Hull {
 export function overlaps(p: Vec2, h: Hull, radius: number): boolean {
   const dx = p.x - h.x,
     dz = p.z - h.z,
-    c = Math.cos(h.yaw),
-    s = Math.sin(h.yaw);
-  return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - h.length / 2), Math.max(0, Math.abs(dx * s + dz * c) - h.width / 2)) < radius;
+    c = dCos(h.yaw),
+    s = dSin(h.yaw);
+  return dHypot(Math.max(0, Math.abs(dx * c - dz * s) - h.length / 2), Math.max(0, Math.abs(dx * s + dz * c) - h.width / 2)) < radius;
 }
 /** Shared placement check, including scripted convoy stop poses which have no physics vehicle. */
 function pickupPlacementClear(world: SimWorld, at: Vec2, radius = pickupFootprint): boolean {

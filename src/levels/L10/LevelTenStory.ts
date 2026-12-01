@@ -8,6 +8,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import { cureFinaleCheckpoints } from './mission';
 import { cureEncounterSlots, cureEncounters, curePaceEncounters, cureWeaponPickups } from './encounters';
 import { l10EncountersOf } from './services';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Exact scripted dialogue, continuity and the safe-hangar cast. All progress lives in the mission snapshot. */
 export class LevelTenStory {
@@ -57,7 +58,7 @@ export class LevelTenStory {
       mega &&
       mega.health.current > 0 &&
       !mega.infected?.hidden &&
-      Math.hypot(mega.transform.x - p.transform.x, mega.transform.z - p.transform.z) <= 40 &&
+      dHypot(mega.transform.x - p.transform.x, mega.transform.z - p.transform.z) <= 40 &&
       world.infected?.director.inFrame(mega.transform, 1, true)
     ) {
       state.states['mega-reveal-seen'] = true;
@@ -127,7 +128,7 @@ export class LevelTenStory {
       state.states['hangar-radio'] = true;
       this.say('L10.armory');
     }
-    if (!state.states['gap-hint'] && cureEscapeGaps.some(gap => Math.hypot(p.transform.x - gap.x, p.transform.z - gap.z) < 5)) {
+    if (!state.states['gap-hint'] && cureEscapeGaps.some(gap => dHypot(p.transform.x - gap.x, p.transform.z - gap.z) < 5)) {
       state.states['gap-hint'] = true;
       this.say('L10.hide-gap');
     }
@@ -188,7 +189,7 @@ export class LevelTenStory {
       let alpha = pursuer;
       let staged = false;
       if (pursuer?.infected?.pursuit) {
-        const separation = Math.hypot(p.transform.x - pursuer.transform.x, p.transform.z - pursuer.transform.z);
+        const separation = dHypot(p.transform.x - pursuer.transform.x, p.transform.z - pursuer.transform.z);
         // Hand off this one camera-side stunt only while the actual Mega is
         // far away and offscreen. MegaPursuit retains the persistent actor.
         if (separation > 35 && world.infected!.director.offscreen(pursuer.transform, pursuer.transform.y - 0.7)) {
@@ -208,7 +209,7 @@ export class LevelTenStory {
             ] as const;
             const spawn = offsets
               .map(([x, z]) => ({ x: crate.x + x, z: crate.z + z }))
-              .find(at => Math.hypot(at.x - crate.x, at.z - crate.z) <= 2.8 && world.infected!.nav.clear(at.x, at.z, 0.35));
+              .find(at => dHypot(at.x - crate.x, at.z - crate.z) <= 2.8 && world.infected!.nav.clear(at.x, at.z, 0.35));
             if (!spawn) return;
             const stuntId = world.infected!.spawn('infected.alpha', spawn, {
               state: 'chase',
@@ -228,7 +229,7 @@ export class LevelTenStory {
         // handoff above is safe; never assign a live pursuer's position.
         const dx = p.transform.x - alpha.transform.x,
           dz = p.transform.z - alpha.transform.z;
-        if (!staged && Math.hypot(dx, dz) > 4) return;
+        if (!staged && dHypot(dx, dz) > 4) return;
         if (!state.states['l10-overpass-mega-staged']) {
           alpha.infected.hidden = false;
           alpha.infected.megaPhase = 2;
@@ -247,7 +248,7 @@ export class LevelTenStory {
             alpha.combat.statuses.length = 0;
           }
         }
-        const distance = Math.hypot(dx, dz) || 1;
+        const distance = dHypot(dx, dz) || 1;
         const thrown = world.infected!.startSpecial(
           alpha.id,
           'alpha.grab-throw',

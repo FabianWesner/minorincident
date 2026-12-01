@@ -1,4 +1,4 @@
-import { deterministicAtan2 } from '../../core/deterministicMath';
+import { dAtan2, dHypot } from '../../core/deterministicMath';
 import type { SimWorld } from '../world/SimWorld';
 import type { DistrictLayout } from '../../content/districts/types';
 import { buildingDoors, doorwayOf } from '../../data/buildingDoors';
@@ -100,8 +100,8 @@ export function layoutHouseDoors(
       sz = way.centre.z + n.z * depth;
     // The refuge point sits on the pavement at this building's gate, on the line of the door path.
     const gate = refuges
-      .filter(r => Math.hypot(r.x - sx, r.z - sz) < 8 && Math.abs((r.x - sx) * n.z - (r.z - sz) * n.x) < 0.5)
-      .sort((a, b) => Math.hypot(a.x - sx, a.z - sz) - Math.hypot(b.x - sx, b.z - sz))[0];
+      .filter(r => dHypot(r.x - sx, r.z - sz) < 8 && Math.abs((r.x - sx) * n.z - (r.z - sz) * n.x) < 0.5)
+      .sort((a, b) => dHypot(a.x - sx, a.z - sz) - dHypot(b.x - sx, b.z - sz))[0];
     const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
     out.push({
       door: gate?.n ?? 0,
@@ -154,7 +154,7 @@ export function doorExit(
     for (let dx = -2.5; dx <= 2.5; dx += 0.25) {
       const x = door.gate.x + dx,
         z = door.gate.z + dz,
-        d = Math.hypot(dx, dz);
+        d = dHypot(dx, dz);
       // Out on the street side of the gate only (never back into the yard).
       if (d >= bestD || (x - door.gate.x) * door.nx + (z - door.gate.z) * door.nz < -0.1 || !nav.clear(x, z, 0.35) || !connected(x, z))
         continue;
@@ -206,11 +206,11 @@ export function emergeResident(
   const e = world.entities.get(id)!;
   if (!opts.archetype) outbreak!.turnNow(e, opts.tier);
   place(world, house, e, -(opts.inside ?? emergeInsideM), opts.lateral ?? 0);
-  e.transform.yaw = -deterministicAtan2(house.nz, house.nx);
-  let walk = (opts.inside ?? emergeInsideM) + Math.hypot(house.sx - house.x, house.sz - house.z),
+  e.transform.yaw = -dAtan2(house.nz, house.nx);
+  let walk = (opts.inside ?? emergeInsideM) + dHypot(house.sx - house.x, house.sz - house.z),
     from: [number, number] = [house.sx, house.sz];
   for (const p of house.route) {
-    walk += Math.hypot(p[0] - from[0], p[1] - from[1]);
+    walk += dHypot(p[0] - from[0], p[1] - from[1]);
     from = p;
   }
   walk /= house.speedMs ?? emergeSpeedMs;
@@ -228,7 +228,7 @@ export function emergeResident(
     oz: house.nz,
     half: (house.width ?? 1.2) / 2,
     start: -(opts.inside ?? emergeInsideM) - actorRadius(e),
-    end: Math.hypot(house.sx - house.x, house.sz - house.z) + 0.05,
+    end: dHypot(house.sx - house.x, house.sz - house.z) + 0.05,
   };
   world.solids.admit(e, 'house.emergence', 0, false);
   world.openDoor(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick);
@@ -293,7 +293,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
     // A scripted walker already outside its door hands over to the AI once the courier comes close or it is hurt.
     if (w.leg >= 0 && !house.strictRoute && !e.pendingAdmission) {
       const courier = world.entities.get(1)?.transform;
-      if ((courier && Math.hypot(courier.x - p.x, courier.z - p.z) <= SCRIPTED_WALKER_NOTICE_M) || e.health.current < e.health.max)
+      if ((courier && dHypot(courier.x - p.x, courier.z - p.z) <= SCRIPTED_WALKER_NOTICE_M) || e.health.current < e.health.max)
         w.leg = route.length;
     }
     if (swinging) {
@@ -317,7 +317,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
         lane = w.lane ?? 0;
       // Through the door in its lane (a double door takes two abreast), then onto the path line by the doorstep.
       place(world, house, e, s, s <= 0 ? lane : lane * Math.max(0, 1 - s / Math.max(0.5, end)));
-      p.yaw = -deterministicAtan2(house.nz, house.nx);
+      p.yaw = -dAtan2(house.nz, house.nx);
       if (w.branchAt !== undefined && s >= w.branchAt) w.leg = 0;
       else if (s >= end - 1e-6) w.leg = 0;
     } else if (w.leg < route.length) {
@@ -328,7 +328,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
       if (house.finishRoute) {
         // Crowd separation can move a walker sideways without advancing the
         // route. Measure progress toward this waypoint, not total movement.
-        if (w.lastX !== undefined && Math.hypot(tx - w.lastX, tz - w.lastZ!) - Math.hypot(tx - p.x, tz - p.z) < step * 0.25)
+        if (w.lastX !== undefined && dHypot(tx - w.lastX, tz - w.lastZ!) - dHypot(tx - p.x, tz - p.z) < step * 0.25)
           w.stall = (w.stall ?? 0) + 1;
         else w.stall = 0;
         w.lastX = p.x;
@@ -341,12 +341,12 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
       }
       const dx = tx - p.x,
         dz = tz - p.z,
-        d = Math.hypot(dx, dz),
+        d = dHypot(dx, dz),
         m = Math.min(step, d);
       if (d > 1e-6) {
         p.x += (dx / d) * m;
         p.z += (dz / d) * m;
-        p.yaw = -deterministicAtan2(dz, dx);
+        p.yaw = -dAtan2(dz, dx);
       }
       p.y = 0.7 + (world.districts?.groundHeight(p.x, p.z) ?? 0);
       world.spatial.set(e.id, p.x, p.z);
@@ -360,7 +360,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
       const last = route[route.length - 1];
       const dx = last ? last[0] - from[0] : house.nx,
         dz = last ? last[1] - from[1] : house.nz;
-      const d = Math.hypot(dx, dz) || 1;
+      const d = dHypot(dx, dz) || 1;
       p.x += (dx / d) * step;
       p.z += (dz / d) * step;
       p.y = 0.7 + (world.districts?.groundHeight(p.x, p.z) ?? 0);

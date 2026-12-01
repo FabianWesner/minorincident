@@ -3,6 +3,7 @@ import { Rng } from '../../core/Rng';
 import type { Placement, Point } from '../../content/districts/types';
 import { cureCrossingLines } from './crossingStories';
 import { cureEncounters, cureEncounterSlots } from './encounters';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Worn service paving follows the actual southern crossing, including the last
  * 100 m to the dispersal platform. Heights stay below the existing road paint;
@@ -18,7 +19,7 @@ export const cureAprons = (() => {
     for (let j = 1; j < path.length; j++) {
       const a = path[j - 1],
         b = path[j],
-        length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        length = dHypot(b[0] - a[0], b[1] - a[1]);
       const ux = (b[0] - a[0]) / length,
         uz = (b[1] - a[1]) / length;
       // Small axis-aligned poured panels retain unequal edges and visible seams.
@@ -103,7 +104,7 @@ export function cureForecourtDecor(placements: readonly Placement[]): Placement[
     for (let j = 1; j < path.length; j++) {
       const a = path[j - 1],
         b = path[j],
-        length = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        length = dHypot(b[0] - a[0], b[1] - a[1]),
         ux = (b[0] - a[0]) / length,
         uz = (b[1] - a[1]) / length;
       for (let s = 9, n = 0; s < length; s += 18, n++) {

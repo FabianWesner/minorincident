@@ -3,6 +3,7 @@ import { inside } from '../../content/districts/validate';
 import type { LosBlocker, LosBlockerRegistry, LosShape, Vec2 } from '../outbreak/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { dHypot, dSin } from '../../core/deterministicMath';
 
 /** Serialized toy component (dumpster, car alarm, car wash). Gates are plain `interactable` devices. */
 export interface ToyState {
@@ -115,7 +116,7 @@ export class Toys {
         if (!car?.interactable?.enabled) continue;
         const dx = car.transform.x - e.position.x,
           dz = car.transform.z - e.position.z,
-          d = Math.hypot(dx, dz);
+          d = dHypot(dx, dz);
         if (d <= ALARM_KICK_M && (d < 0.5 || (dx * e.direction.x + dz * e.direction.z) / d > 0)) this.completed(id);
       }
     });
@@ -182,7 +183,7 @@ export class Toys {
   }
   /** Yard gate: starts open; closing blocks movement (collider + nav) and sight (LOS blocker). */
   private gate(id: string, a: Vec2 & { yaw: number }): number {
-    const along = Math.abs(Math.sin(a.yaw)) > 0.7,
+    const along = Math.abs(dSin(a.yaw)) > 0.7,
       hx = along ? GATE_THICK : GATE_HALF,
       hz = along ? GATE_HALF : GATE_THICK;
     const e = this.device('gate', a, 'Gate', { halfX: hx, halfZ: hz, radius: 1.8 });
@@ -332,7 +333,7 @@ export class Toys {
       if (!e || !t) continue;
       if (t.pushing) {
         const end = t.to,
-          near = Math.hypot(player.transform.x - end.x, player.transform.z - end.z) < 1.5;
+          near = dHypot(player.transform.x - end.x, player.transform.z - end.z) < 1.5;
         t.progress = Math.min(1, t.progress + 1 / PUSH_TICKS);
         // Never drop the collider onto the player's capsule: wait at the very end until the spot is clear.
         if (t.progress >= 1 && near) t.progress = 1 - 1e-6;

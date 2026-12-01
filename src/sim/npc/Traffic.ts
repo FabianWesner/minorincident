@@ -2,6 +2,7 @@ import { actorRadius } from '../world/SolidRegistry';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';
+import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 /** Kinematic ambient lanes and convoy. Collision prediction uses braking distance, without Rapier cars. */
 export class Traffic {
   private readonly target = { x: 0, z: 0 };
@@ -53,7 +54,7 @@ export class Traffic {
             (-p0[axis] + p2[axis]) * u +
             (2 * p0[axis] - 5 * p1[axis] + 4 * p2[axis] - p3[axis]) * u * u +
             (-p0[axis] + 3 * p1[axis] - 3 * p2[axis] + p3[axis]) * u * u * u);
-      if (i) length += Math.hypot(p.x - samples[i - 1].x, p.z - samples[i - 1].z);
+      if (i) length += dHypot(p.x - samples[i - 1].x, p.z - samples[i - 1].z);
       samples.push(p);
     }
     for (let i = 0; i < count; i++) {
@@ -62,8 +63,8 @@ export class Traffic {
         archetype: ['veh.school-bus', 'veh.ambulance', 'veh.pickup'][i % 3],
         faction: 'escort',
         transform: {
-          x: route[0].x - ((route[1].x - route[0].x) / (Math.hypot(route[1].x - route[0].x, route[1].z - route[0].z) || 1)) * i * 7,
-          z: route[0].z - ((route[1].z - route[0].z) / (Math.hypot(route[1].x - route[0].x, route[1].z - route[0].z) || 1)) * i * 7,
+          x: route[0].x - ((route[1].x - route[0].x) / (dHypot(route[1].x - route[0].x, route[1].z - route[0].z) || 1)) * i * 7,
+          z: route[0].z - ((route[1].z - route[0].z) / (dHypot(route[1].x - route[0].x, route[1].z - route[0].z) || 1)) * i * 7,
           y: 0.5,
           yaw: 0,
         },
@@ -101,8 +102,8 @@ export class Traffic {
       if (e.traffic) {
         const dx = position.x - e.transform.x,
           dz = position.z - e.transform.z,
-          cosine = Math.cos(e.transform.yaw),
-          sine = Math.sin(e.transform.yaw);
+          cosine = dCos(e.transform.yaw),
+          sine = dSin(e.transform.yaw);
         if (Math.abs(dx * cosine - dz * sine) < 2.35 && Math.abs(dx * sine + dz * cosine) < 1.15) return true;
       }
     return false;
@@ -114,7 +115,7 @@ export class Traffic {
         const target = t.route[t.segment],
           dx = target.x - e.transform.x,
           dz = target.z - e.transform.z,
-          distance = Math.hypot(dx, dz);
+          distance = dHypot(dx, dz);
         if (distance < 0.1) {
           t.segment = (t.segment + 1) % t.route.length;
           continue;
@@ -134,12 +135,12 @@ export class Traffic {
         t.stopped = move < 0.001;
         e.transform.x += this.target.x * move;
         e.transform.z += this.target.z * move;
-        e.transform.yaw = -Math.atan2(dz, dx);
+        e.transform.yaw = -dAtan2(dz, dx);
         // Where the table allows it, player cars may hit ambient cars; reaction is cosmetic kinematic knockback/HP.
         if (this.world.npcs!.civilians.table.carsHitTraffic)
           for (const car of this.world.vehicles?.cars.values() ?? [])
             if (
-              Math.hypot(car.entity.transform.x - e.transform.x, car.entity.transform.z - e.transform.z) < 3 &&
+              dHypot(car.entity.transform.x - e.transform.x, car.entity.transform.z - e.transform.z) < 3 &&
               car.entity.vehicle!.speed > 4
             ) {
               e.health.current = Math.max(0, e.health.current - 20);
@@ -160,14 +161,14 @@ export class Traffic {
         while (segment < c.samples.length - 1) {
           const a = c.samples[segment - 1],
             b = c.samples[segment],
-            length = Math.hypot(b.x - a.x, b.z - a.z);
+            length = dHypot(b.x - a.x, b.z - a.z);
           if (remaining <= length) break;
           remaining -= length;
           segment++;
         }
         const a = c.samples[segment - 1],
           b = c.samples[segment],
-          length = Math.hypot(b.x - a.x, b.z - a.z) || 1,
+          length = dHypot(b.x - a.x, b.z - a.z) || 1,
           ratio = Math.min(1, remaining / length);
         this.target.x = (b.x - a.x) / length;
         this.target.z = (b.z - a.z) / length;
@@ -179,7 +180,7 @@ export class Traffic {
           c.distance = nextDistance;
           e.transform.x = nextDistance < 0 ? c.route[0].x + this.target.x * nextDistance : a.x + (b.x - a.x) * ratio;
           e.transform.z = nextDistance < 0 ? c.route[0].z + this.target.z * nextDistance : a.z + (b.z - a.z) * ratio;
-          e.transform.yaw = -Math.atan2(this.target.z, this.target.x);
+          e.transform.yaw = -dAtan2(this.target.z, this.target.x);
           if (c.distance >= c.length) c.state = 'arrived';
         }
       }

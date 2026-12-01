@@ -5,6 +5,7 @@ import { seatAnchor } from '../npc/seats';
 import type { CivilianActivity, CivilianProp, Point } from '../npc/types';
 import type { Outbreak, PedestrianOptions } from './Outbreak';
 import type { Vec2 } from './types';
+import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 type Plan = PedestrianOptions & { at: Point; jog?: boolean; dog?: boolean };
 
@@ -32,7 +33,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
     for (let dz = -reach; dz <= reach; dz += 0.5)
       for (let dx = -reach; dx <= reach; dx += 0.5) {
         const q = { x: p.x + dx, z: p.z + dz },
-          d = Math.hypot(dx, dz);
+          d = dHypot(dx, dz);
         if (d < distance && clear(q)) {
           best = q;
           distance = d;
@@ -47,7 +48,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
       const [a, b] = [road.points[i], road.points[i + 1]],
         dx = b[0] - a[0],
         dz = b[1] - a[1],
-        length = Math.hypot(dx, dz);
+        length = dHypot(dx, dz);
       if (length < 4) continue;
       const ux = dx / length,
         uz = dz / length,
@@ -75,10 +76,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
     .map(anchor)
     .filter((p): p is Point => !!p);
   const nearestDoor = (p: Point) =>
-    doors.reduce<Point | null>(
-      (best, d) => (!best || Math.hypot(d.x - p.x, d.z - p.z) < Math.hypot(best.x - p.x, best.z - p.z) ? d : best),
-      null,
-    );
+    doors.reduce<Point | null>((best, d) => (!best || dHypot(d.x - p.x, d.z - p.z) < dHypot(best.x - p.x, best.z - p.z) ? d : best), null);
   const plans: Plan[] = [];
   const pick = <T>(items: readonly T[]) => items[Math.floor(rng.next() * items.length)];
   const t = (min: number, max: number) => Math.round((min + rng.next() * (max - min)) * 60);
@@ -115,14 +113,14 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
   ]
     .map(anchor)
     .filter((p): p is Point => !!p);
-  const free = (p: Point | null): Point | null => (p && keepClear.every(c => Math.hypot(c.x - p.x, c.z - p.z) >= 4) ? p : null);
+  const free = (p: Point | null): Point | null => (p && keepClear.every(c => dHypot(c.x - p.x, c.z - p.z) >= 4) ? p : null);
   // Seats from the layout (benches, patio and garden sets) for sit/stand routines with coffee.
   const seats = layout.placements
     .filter(q => /^prop\.(bench|cafe-patio-set|garden-set|lawn-chair-[ab])$/.test(q.assetId))
     .map(q => {
       const anchored = seatAnchor(q.assetId, q.position, q.yaw, q.scale, { x: ox, z: oz }),
         seat = anchored ?? { x: q.position[0] + ox, z: q.position[2] + oz },
-        front = { x: Math.cos(q.yaw), z: -Math.sin(q.yaw) };
+        front = { x: dCos(q.yaw), z: -dSin(q.yaw) };
       return {
         seat,
         seatLift: anchored?.lift,
@@ -133,22 +131,22 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
     })
     .filter((q): q is { seat: Point; seatLift: number | undefined; target: Point; facing: Point; used: boolean } => !!free(q.target));
   const seatNear = (p: Point | null, radius: number) =>
-    p ? seats.find(q => !q.used && Math.hypot(q.seat.x - p.x, q.seat.z - p.z) <= radius) : undefined;
+    p ? seats.find(q => !q.used && dHypot(q.seat.x - p.x, q.seat.z - p.z) <= radius) : undefined;
   /** A facing circle of 2-3 people chatting (gestures) around `center`. */
   const circle = (center: Point | null, n: number, props: (string | null)[], role?: string) => {
     if (!center) return;
     const spin = rng.next() * Math.PI * 2;
     for (let i = 0; i < n; i++) {
       const angle = spin + (i * Math.PI * 2) / n,
-        at = free(snap({ x: center.x + Math.cos(angle) * 0.9, z: center.z + Math.sin(angle) * 0.9 }, 2));
+        at = free(snap({ x: center.x + dCos(angle) * 0.9, z: center.z + dSin(angle) * 0.9 }, 2));
       // Chats end: each partner strolls a few metres and comes back, so groups move instead of standing all morning.
-      const stroll = at && free(snap({ x: at.x + Math.cos(angle) * 6, z: at.z + Math.sin(angle) * 6 }, 3));
+      const stroll = at && free(snap({ x: at.x + dCos(angle) * 6, z: at.z + dSin(angle) * 6 }, 3));
       if (at)
         plans.push({
           at,
           role,
           handProp: props[i % props.length],
-          yaw: -Math.atan2(center.z - at.z, center.x - at.x),
+          yaw: -dAtan2(center.z - at.z, center.x - at.x),
           schedule: [
             { activity: 'chat', anchor: 'l1/chat', target: at, facing: center, ticks: t(6, 12), prop: prop(props[i % props.length]) },
             look(at, center, props[i % props.length], [1.5, 3]),
@@ -166,7 +164,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
     plans.push({
       at: q.target,
       handProp: 'coffee',
-      yaw: -Math.atan2(q.facing.z - q.seat.z, q.facing.x - q.seat.x),
+      yaw: -dAtan2(q.facing.z - q.seat.z, q.facing.x - q.seat.x),
       schedule: [
         {
           activity: 'sit',
@@ -217,7 +215,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
   // Gardener: water the nearest real flower bed or planter (live footprint), standing within 0.5 m of it and facing it.
   const gardeners: Plan[] = [];
   const gardenerAt = (ref: Point, reach = 30): Plan | null => {
-    const mid = (b: { x0: number; x1: number; z0: number; z1: number }) => Math.hypot((b.x0 + b.x1) / 2 - ref.x, (b.z0 + b.z1) / 2 - ref.z);
+    const mid = (b: { x0: number; x1: number; z0: number; z1: number }) => dHypot((b.x0 + b.x1) / 2 - ref.x, (b.z0 + b.z1) / 2 - ref.z);
     for (const bed of bedBoxes.filter(b => !usedBeds.has(b) && mid(b) < reach).sort((m, n) => mid(m) - mid(n))) {
       const cx = (bed.x0 + bed.x1) / 2,
         cz = (bed.z0 + bed.z1) / 2,
@@ -268,11 +266,11 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
   // Larch Street stays busy: the first walkers use the sidewalks near the facility (section 3, beats 3-7), so the
   // outbreak meets pedestrians there instead of an empty street.
   const lab = anchor('lab-door'),
-    nearLab = lab ? runs.filter(run => run.some(q => Math.hypot(q.x - lab.x, q.z - lab.z) < 45)) : [];
+    nearLab = lab ? runs.filter(run => run.some(q => dHypot(q.x - lab.x, q.z - lab.z) < 45)) : [];
   let larch = Math.min(8, nearLab.length * 3);
   // ...and Maple Corner (the start) gets the first eight walkers.
   const hub = anchor('player-start') ?? patio,
-    nearStart = hub ? runs.filter(run => run.some(q => Math.hypot(q.x - hub.x, q.z - hub.z) < 18)) : [];
+    nearStart = hub ? runs.filter(run => run.some(q => dHypot(q.x - hub.x, q.z - hub.z) < 18)) : [];
   let maple = Math.min(6, nearStart.length * 3);
   // ...and the beat 9 stretch from the garage to Fire Station 3 gets a dense share of the walkers and joggers: every sidewalk run
   // within 14 m of the straight garage -> station line (restored route of 2026-10-11: Elm Street west from the garage to the station).
@@ -282,7 +280,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
       const dx = fire.x - garage.x,
         dz = fire.z - garage.z,
         k = Math.max(0, Math.min(1, ((q.x - garage.x) * dx + (q.z - garage.z) * dz) / (dx * dx + dz * dz || 1)));
-      return Math.hypot(q.x - garage.x - dx * k, q.z - garage.z - dz * k) < 14;
+      return dHypot(q.x - garage.x - dx * k, q.z - garage.z - dz * k) < 14;
     };
   const nearElm = garage ? runs.filter(run => run.some(onElm)) : [];
   let elm = Math.min(14, nearElm.length * 2);
@@ -298,10 +296,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
       kind = rng.next();
     // Start-area walkers begin within a few metres of the courier so the opening frame is busy.
     const closest = hub
-      ? run.reduce(
-          (best, q, i) => (Math.hypot(q.x - hub.x, q.z - hub.z) < Math.hypot(run[best].x - hub.x, run[best].z - hub.z) ? i : best),
-          0,
-        )
+      ? run.reduce((best, q, i) => (dHypot(q.x - hub.x, q.z - hub.z) < dHypot(run[best].x - hub.x, run[best].z - hub.z) ? i : best), 0)
       : 0;
     const start = atStart ? Math.max(0, closest - Math.floor(rng.next() * 3)) : Math.floor(rng.next() * run.length);
     const span = kind < 0.2 ? run.length : 2 + Math.floor(rng.next() * 4),
@@ -315,7 +310,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
     // Keep right: outbound and return legs run 0.45 m apart, so oncoming walkers pass instead of blocking.
     const ux = points[points.length - 1].x - points[0].x,
       uz = points[points.length - 1].z - points[0].z,
-      ul = Math.hypot(ux, uz) || 1;
+      ul = dHypot(ux, uz) || 1;
     const shift = (p: Point, side: number) => {
       const q = { x: p.x - (uz / ul) * 0.45 * side, z: p.z + (ux / ul) * 0.45 * side };
       return clear(q) ? q : p;
@@ -356,7 +351,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
   const placed: { at: Point; key: string }[] = [],
     ids: number[] = [];
   for (const plan of plans.slice(0, count)) {
-    const near = new Set(placed.filter(p => Math.hypot(p.at.x - plan.at.x, p.at.z - plan.at.z) < 20).map(p => p.key));
+    const near = new Set(placed.filter(p => dHypot(p.at.x - plan.at.x, p.at.z - plan.at.z) < 20).map(p => p.key));
     const models = plan.model ? [plan.model] : l1Pedestrians.models.filter(m => m !== 'npc.civilian-elderly' || rng.next() < 0.5);
     const offset = Math.floor(rng.next() * 60);
     let model: string = plan.model ?? models[0],

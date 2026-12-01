@@ -14,6 +14,7 @@ import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions
 import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 /** Beat controller; all mutable state is checkpointed on the mission. Infection remains the shared outbreak system. */
 export class LevelSixSubway {
@@ -53,7 +54,7 @@ export class LevelSixSubway {
     for (let d = 0; d <= 8; d += 0.5) {
       let best: Point | null = null;
       for (let i = 0; i < (d ? 16 : 1); i++) {
-        const at = { x: p.x + Math.cos((i * Math.PI) / 8) * d, z: p.z + Math.sin((i * Math.PI) / 8) * d };
+        const at = { x: p.x + dCos((i * Math.PI) / 8) * d, z: p.z + dSin((i * Math.PI) / 8) * d };
         if (nav.clear(at.x, at.z, 0.4)) {
           if (!toward) return at;
           if (!best || dist(at, toward) < dist(best, toward)) best = at;
@@ -286,7 +287,7 @@ export class LevelSixSubway {
         const seat =
           bench && seatAnchor(bench.assetId, bench.position, bench.yaw, bench.scale, { x: district.origin[0], z: district.origin[1] });
         if (seat) {
-          const front = { x: Math.cos(bench.yaw), z: -Math.sin(bench.yaw) },
+          const front = { x: dCos(bench.yaw), z: -dSin(bench.yaw) },
             target = this.snap({ x: seat.x + front.x * 0.9, z: seat.z + front.z * 0.9 });
           Object.assign(e.transform, { ...target, y: 1.3, yaw: bench.yaw });
           w.spatial.set(e.id, target.x, target.z);
@@ -892,7 +893,7 @@ export class LevelSixSubway {
       len2 = dx * dx + dz * dz;
     const opening =
       !r.collected &&
-      Math.hypot(p.survivor!.velocity.x, p.survivor!.velocity.z) < 0.15 &&
+      dHypot(p.survivor!.velocity.x, p.survivor!.velocity.z) < 0.15 &&
       s.gates.some(g => !g.closedAt && Math.abs(p.transform.x - g.x) < 0.75 && Math.abs(p.transform.z - 15) < 0.8);
     if (around && (!opening || dist(e.transform, around) < 0.15)) {
       this.aroundCourier.delete(e.id);
@@ -906,7 +907,7 @@ export class LevelSixSubway {
       dist(e.transform, p.transform) < 2 &&
       t > 0 &&
       t < 1 &&
-      Math.hypot(e.transform.x + t * dx - p.transform.x, e.transform.z + t * dz - p.transform.z) < clearance
+      dHypot(e.transform.x + t * dx - p.transform.x, e.transform.z + t * dz - p.transform.z) < clearance
     ) {
       const length = Math.sqrt(len2),
         side = e.transform.z >= p.transform.z ? 1 : -1;

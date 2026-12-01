@@ -51,6 +51,7 @@ import type { CoverWall } from '../../sim/combat/HitQuery';
 import { dist, ringSearch, ticks } from '../../core/maths';
 import { emitGunfire, spawnMedkits } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 const NAV_CONVOY = 900_500,
   NAV_GATE = 900_520;
@@ -588,7 +589,7 @@ export class LevelFourWar {
         model: 'npc.national-guard',
         tint: '#4b5a3a',
         tier: 'average',
-        yaw: -Math.atan2(face.z - p.z, face.x - p.x),
+        yaw: -dAtan2(face.z - p.z, face.x - p.x),
         schedule: [{ activity: 'look', anchor: 'l4/post', target: p, facing: face, ticks: 60 * 60 * 6 }],
       });
       const e = this.world.entities.get(id)!,
@@ -602,7 +603,7 @@ export class LevelFourWar {
       };
       e.health = { current: l4.soldiers.hp, max: l4.soldiers.hp };
       e.appearance!.handProp = 'rifle';
-      e.transform.yaw = -Math.atan2(face.z - p.z, face.x - p.x);
+      e.transform.yaw = -dAtan2(face.z - p.z, face.x - p.x);
       s.soldierIds.push(id);
       if (post.role === 'qm') s.qmId = id;
       if (hmg) s.hmgIds.push(id);
@@ -690,13 +691,13 @@ export class LevelFourWar {
           transform: { ...e.transform, y: e.transform.y - 0.7 },
           droppedProp: 'coffee',
         });
-      const post = l4Posts.find(p => Math.hypot(p.at[0] - a.post!.x, p.at[1] - a.post!.z) < 1.5),
+      const post = l4Posts.find(p => dHypot(p.at[0] - a.post!.x, p.at[1] - a.post!.z) < 1.5),
         face = post ? { x: post.face[0], z: post.face[1] } : l4.map.centre;
       c!.schedule = [{ activity: 'look', anchor: 'l4/post', target: { ...a.post }, facing: face, ticks: 60 * 60 * 6 }];
       c!.scheduleStep = 0;
       c!.activityUntil = 0;
       a.hold = true;
-      if (Math.hypot(a.post.x - e.transform.x, a.post.z - e.transform.z) > 0.4) {
+      if (dHypot(a.post.x - e.transform.x, a.post.z - e.transform.z) > 0.4) {
         a.run = { ...a.post };
         a.runSpeed = l4.soldiers.moveMs;
       }
@@ -797,8 +798,8 @@ export class LevelFourWar {
     for (const [i, v] of l4.convoy.vehicles.entries()) {
       const e = world.entities.get(s.convoyIds[i]);
       if (!e) continue;
-      const c = Math.abs(Math.cos(e.transform.yaw)),
-        n = Math.abs(Math.sin(e.transform.yaw));
+      const c = Math.abs(dCos(e.transform.yaw)),
+        n = Math.abs(dSin(e.transform.yaw));
       // NPC routes use a .35 m capsule. Add the remaining posed-body radius
       // plus vehicle clearance, so their paths agree with the rendered-hull guard.
       const margin = 0.85;
@@ -835,7 +836,7 @@ export class LevelFourWar {
     const spec = l4.convoy.vehicles[this.playerBus()],
       off = spec.wid / 2 + 0.9,
       back = spec.len / 2 - 0.2,
-      f = { x: Math.cos(bus.transform.yaw), z: -Math.sin(bus.transform.yaw) };
+      f = { x: dCos(bus.transform.yaw), z: -dSin(bus.transform.yaw) };
     const out = this.clearance.safePoint(
       this.snap({ x: bus.transform.x + side.x * off - f.x * back, z: bus.transform.z + side.z * off - f.z * back }, 0.45),
       0.9,
@@ -875,7 +876,7 @@ export class LevelFourWar {
       if (!e) continue;
       const b = buses[k % buses.length],
         n = this.plazaSide(b),
-        f = { x: Math.cos(b.yaw), z: -Math.sin(b.yaw) },
+        f = { x: dCos(b.yaw), z: -dSin(b.yaw) },
         along = ((k % 5) - 2) * 1.4,
         w = 2.6 + (k % 2) * 0.6;
       const p = this.clearance.safePoint(this.snap({ x: b.x + n.x * w + f.x * along, z: b.z + n.z * w + f.z * along }, 0.4), 0.9);
@@ -892,7 +893,7 @@ export class LevelFourWar {
   }
   /** Unit normal of a parked vehicle toward the plaza centre (the side the courier and the evacuees step off). */
   private plazaSide(t: { x: number; z: number; yaw: number }): Point {
-    const n = { x: Math.sin(t.yaw), z: Math.cos(t.yaw) },
+    const n = { x: dSin(t.yaw), z: dCos(t.yaw) },
       c = l4.map.centre,
       sign = (c.x - t.x) * n.x + (c.z - t.z) * n.z >= 0 ? 1 : -1;
     return { x: n.x * sign, z: n.z * sign };
@@ -1505,7 +1506,7 @@ export class LevelFourWar {
             b = e.infected!;
           const dx = target.transform.x - e.transform.x,
             dz = target.transform.z - e.transform.z,
-            d = Math.hypot(dx, dz) || 1;
+            d = dHypot(dx, dz) || 1;
           b.heardTargetId = target.id;
           if (d > 11 || !this.combat.query.visible(e.transform, target.transform)) b.scripted = this.snap(target.transform, 0.55);
           else {
@@ -1861,7 +1862,7 @@ export class LevelFourWar {
       const id = ai.spawn('infected.alpha', at, {
         state: 'idle',
         alphaType: entry.job === 'armor' ? 'armoured' : entry.job === 'line' ? 'thrower' : 'brute',
-        yaw: -Math.atan2(l4.map.centre.z - at.z, l4.map.centre.x - at.x),
+        yaw: -dAtan2(l4.map.centre.z - at.z, l4.map.centre.x - at.x),
       });
       const e = world.entities.get(id)!;
       if (!this.outsidePerimeter(e.transform) || !ok(e.transform)) {
@@ -2154,7 +2155,7 @@ export class LevelFourWar {
       for (let quadrant = 0; quadrant < 4 && selected.length < maxExits; quadrant++) {
         const candidate = sources.find(
           ({ k, at }) =>
-            Math.floor((Math.atan2(at.z - p.z, at.x - p.x) + Math.PI) / (Math.PI / 2)) % 4 === quadrant && !selected.some(x => x.k === k),
+            Math.floor((dAtan2(at.z - p.z, at.x - p.x) + Math.PI) / (Math.PI / 2)) % 4 === quadrant && !selected.some(x => x.k === k),
         );
         if (candidate) selected.push(candidate);
       }
@@ -2383,7 +2384,7 @@ export class LevelFourWar {
         dx = bx - ax,
         dz = bz - az,
         t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)));
-      best = Math.min(best, Math.hypot(p.x - ax - dx * t, p.z - az - dz * t));
+      best = Math.min(best, dHypot(p.x - ax - dx * t, p.z - az - dz * t));
     }
     return best;
   }
@@ -2465,12 +2466,12 @@ export class LevelFourWar {
         t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)));
       const cx = ax + dx * t,
         cz = az + dz * t,
-        d = Math.hypot(p.x - cx, p.z - cz);
+        d = dHypot(p.x - cx, p.z - cz);
       if (d < best) {
         best = d;
         qx = cx;
         qz = cz;
-        const l = Math.hypot(dx, dz) || 1;
+        const l = dHypot(dx, dz) || 1;
         nx = -dz / l;
         nz = dx / l;
       }
@@ -2507,7 +2508,7 @@ export class LevelFourWar {
               dx = bx - ax,
               dz = bz - az,
               t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)));
-            return Math.hypot(p.x - ax - t * dx, p.z - az - t * dz);
+            return dHypot(p.x - ax - t * dx, p.z - az - t * dz);
           }),
         ) >= 4;
     const near = s.carIds
@@ -2859,7 +2860,7 @@ export class LevelFourWar {
             [-12, -37.4],
             [-44, -37.4],
             [-64, -39.5],
-          ].some(([x, z]) => Math.hypot(player.transform.x - x, player.transform.z - z) < 5)
+          ].some(([x, z]) => dHypot(player.transform.x - x, player.transform.z - z) < 5)
         ) {
           this.mission.requestCheckpoint('line-break');
         }

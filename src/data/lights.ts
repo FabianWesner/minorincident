@@ -1,3 +1,5 @@
+import { dHypot3, dAsin, dSin } from '../core/deterministicMath';
+
 /** E25 light anchor contract (specs/06 §6) and light palette (§7). Shared by the build tool and the runtime. */
 export const lightPalette = {
   light_sun_noon: '#fff4e0',
@@ -111,10 +113,10 @@ export function validateLight(a: LightAnchor): string[] {
 /** Distance along the cone's lowest ray to the asset ground plane (y = 0); Infinity when it never descends. */
 export function spotGroundDistance(a: Pick<LightAnchor, 'position' | 'direction' | 'angle'>): number {
   const [dx, dy, dz] = a.direction,
-    length = Math.hypot(dx, dy, dz) || 1;
-  const lowest = Math.asin(Math.max(-1, Math.min(1, dy / length))) - ((a.angle ?? 0) * Math.PI) / 360;
+    length = dHypot3(dx, dy, dz) || 1;
+  const lowest = dAsin(Math.max(-1, Math.min(1, dy / length))) - ((a.angle ?? 0) * Math.PI) / 360;
   if (lowest >= 0) return Infinity;
-  return Math.max(0, a.position[1]) / Math.sin(-Math.max(-Math.PI / 2, lowest));
+  return Math.max(0, a.position[1]) / dSin(-Math.max(-Math.PI / 2, lowest));
 }
 
 /** `public/assets/models/veh.sedan-green.glb` → `veh.sedan-green` (the light table key). */

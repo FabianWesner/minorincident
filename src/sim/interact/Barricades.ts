@@ -5,6 +5,7 @@ import type { CoverWall } from '../combat/HitQuery';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { PushProp } from './PropSystem';
+import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
 
 /** World-space authored rail. inward points toward the defended side; IDs remain stable for missions. */
 export interface BarricadeSlot {
@@ -101,7 +102,7 @@ export class Barricades {
     if (this.find(slot.id)) throw new Error(`Duplicate barricade slot: ${slot.id}`);
     if (
       ![slot.a.x, slot.a.z, slot.b.x, slot.b.z, slot.height, slot.depth ?? 0.7, slot.initialHp ?? 200].every(Number.isFinite) ||
-      Math.hypot(slot.b.x - slot.a.x, slot.b.z - slot.a.z) < 0.1 ||
+      dHypot(slot.b.x - slot.a.x, slot.b.z - slot.a.z) < 0.1 ||
       slot.height <= 0 ||
       (slot.depth ?? 0.7) <= 0 ||
       (slot.initialHp ?? 200) <= 0
@@ -120,7 +121,7 @@ export class Barricades {
     e.health = { current: 0, max: 200 };
     e.barricade = { slot: structuredClone(slot), coverage: 0, props: [], intact: false, hitTick: -60, breaks: 0 };
     e.combat = {
-      radius: Math.hypot(slot.b.x - slot.a.x, slot.b.z - slot.a.z) / 2,
+      radius: dHypot(slot.b.x - slot.a.x, slot.b.z - slot.a.z) / 2,
       armor: 0,
       shield: false,
       staggerUntil: 0,
@@ -172,7 +173,7 @@ export class Barricades {
     const s = e.barricade!.slot,
       dx = s.b.x - s.a.x,
       dz = s.b.z - s.a.z,
-      width = Math.hypot(dx, dz),
+      width = dHypot(dx, dz),
       nx = dx / width,
       nz = dz / width;
     const intervals: [number, number][] = [],
@@ -182,9 +183,9 @@ export class Barricades {
       const x = p.pose.p[0] - s.a.x,
         z = p.pose.p[2] - s.a.z;
       if (Math.abs(x * -nz + z * nx) > (s.depth ?? 0.7) / 2 + Math.min(p.half[0], p.half[2])) continue;
-      const yaw = 2 * Math.atan2(p.pose.q[1], p.pose.q[3]);
+      const yaw = 2 * dAtan2(p.pose.q[1], p.pose.q[3]);
       const half =
-        (Math.abs(nx * Math.cos(yaw) - nz * Math.sin(yaw)) * p.half[0] + Math.abs(nx * Math.sin(yaw) + nz * Math.cos(yaw)) * p.half[2]) *
+        (Math.abs(nx * dCos(yaw) - nz * dSin(yaw)) * p.half[0] + Math.abs(nx * dSin(yaw) + nz * dCos(yaw)) * p.half[2]) *
         (p.metadata.barricadeValue ?? 1);
       const center = x * nx + z * nz,
         a = Math.max(0, center - half),
@@ -207,7 +208,7 @@ export class Barricades {
     const s = e.barricade!.slot,
       dx = s.b.x - s.a.x,
       dz = s.b.z - s.a.z,
-      width = Math.hypot(dx, dz);
+      width = dHypot(dx, dz);
     for (const car of this.world.vehicles?.cars.values() ?? []) {
       const t = car.entity.transform,
         v = car.entity.vehicle!;
@@ -215,8 +216,8 @@ export class Barricades {
       if (Math.abs(((t.x - s.a.x) * -dz) / width + ((t.z - s.a.z) * dx) / width) > (s.depth ?? 0.7) / 2 + car.physics.def.width / 2)
         continue;
       const half =
-        (Math.abs((dx / width) * Math.cos(t.yaw) - (dz / width) * Math.sin(t.yaw)) * car.physics.def.length +
-          Math.abs((dx / width) * Math.sin(t.yaw) + (dz / width) * Math.cos(t.yaw)) * car.physics.def.width) /
+        (Math.abs((dx / width) * dCos(t.yaw) - (dz / width) * dSin(t.yaw)) * car.physics.def.length +
+          Math.abs((dx / width) * dSin(t.yaw) + (dz / width) * dCos(t.yaw)) * car.physics.def.width) /
         2;
       const center = ((t.x - s.a.x) * dx + (t.z - s.a.z) * dz) / width;
       if (center - half <= 0 && center + half >= width) return car;
@@ -371,11 +372,11 @@ export class Barricades {
       for (const e of this.world.entities.iterate())
         if (e.barricade?.intact) {
           const wall = this.wall(e);
-          this.obstacles.push([e, wall, Math.hypot(wall.halfX, wall.halfZ)]);
+          this.obstacles.push([e, wall, dHypot(wall.halfX, wall.halfZ)]);
         }
       for (const [id, wall] of this.world.props?.navWalls ?? []) {
         const e = this.world.entities.get(id);
-        if (e && e.health.current > 0) this.obstacles.push([e, wall, Math.hypot(wall.halfX, wall.halfZ)]);
+        if (e && e.health.current > 0) this.obstacles.push([e, wall, dHypot(wall.halfX, wall.halfZ)]);
       }
     }
     if (!this.obstacles.length) return;
@@ -386,7 +387,7 @@ export class Barricades {
       az = attacker.transform.z;
     const dx = goal.x - ax,
       dz = goal.z - az,
-      length = Math.hypot(dx, dz);
+      length = dHypot(dx, dz);
     const along = Math.max(0.01, length * length),
       across = Math.max(0.01, length);
     const minX = Math.min(ax, goal.x),
@@ -405,7 +406,7 @@ export class Barricades {
       const cross = Math.abs(wx * dz - wz * dx) / across;
       if (cross > radius) continue;
       const cache = this.decisions.get(attacker.id);
-      if (cache && cache.id === e.id && cache.until > this.world.tick && Math.hypot(cache.goalX - goal.x, cache.goalZ - goal.z) < 1) {
+      if (cache && cache.id === e.id && cache.until > this.world.tick && dHypot(cache.goalX - goal.x, cache.goalZ - goal.z) < 1) {
         if (cache.attack) return e;
         continue;
       }
@@ -464,7 +465,7 @@ export class Barricades {
     const travel = vault.height >= 1 ? Math.max(0, Math.min(1, (t - 0.3) / 0.4)) : t;
     attacker.transform.x = vault.from.x + (vault.to.x - vault.from.x) * travel;
     attacker.transform.z = vault.from.z + (vault.to.z - vault.from.z) * travel;
-    attacker.transform.y = 0.7 + Math.sin(t * Math.PI) * (vault.height + 0.35);
+    attacker.transform.y = 0.7 + dSin(t * Math.PI) * (vault.height + 0.35);
     this.world.spatial.set(attacker.id, attacker.transform.x, attacker.transform.z);
     if (t === 1) {
       delete brain.vault;
@@ -476,12 +477,10 @@ export class Barricades {
   /** Combat distance to the rail face, rather than its midpoint (wide gates remain attackable). */
   withinReach(attacker: EntitySnapshot, target: EntitySnapshot): boolean {
     const w = target.barricade ? this.wall(target) : this.world.props?.navWalls.get(target.id);
-    if (!w) return Math.hypot(attacker.transform.x - target.transform.x, attacker.transform.z - target.transform.z) <= 2;
+    if (!w) return dHypot(attacker.transform.x - target.transform.x, attacker.transform.z - target.transform.z) <= 2;
     return (
-      Math.hypot(
-        Math.max(0, Math.abs(attacker.transform.x - w.x) - w.halfX),
-        Math.max(0, Math.abs(attacker.transform.z - w.z) - w.halfZ),
-      ) <= 1.5
+      dHypot(Math.max(0, Math.abs(attacker.transform.x - w.x) - w.halfX), Math.max(0, Math.abs(attacker.transform.z - w.z) - w.halfZ)) <=
+      1.5
     );
   }
   /** Approach the near face when crowd spacing pushes an attacker out of reach. */
@@ -493,7 +492,7 @@ export class Barricades {
     const z = Math.max(w.z - w.halfZ, Math.min(w.z + w.halfZ, attacker.transform.z));
     const dx = attacker.transform.x - x,
       dz = attacker.transform.z - z,
-      length = Math.hypot(dx, dz);
+      length = dHypot(dx, dz);
     return { x: x + (length ? dx / length : 0) * pad, z: z + (length ? dz / length : -1) * pad };
   }
   /** Defined E07 attack cadence: one hit after windup followed by a one-second cooldown. */

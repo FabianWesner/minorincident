@@ -22,6 +22,7 @@ import {
 import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import { hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
+import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
 
 export type SpecialsContext = Pick<
   InfectedSystem,
@@ -50,7 +51,7 @@ export function startSpecial(
       e?.infected?.pursuit && move in megaAlpha.moves ? megaAlpha.moves[move as keyof typeof megaAlpha.moves] : infectedSpecialMoves[move],
     tick = sys.world.tick;
   if (!e || !b || !specialReady(e, b, move, timing, tick, target, area)) return false;
-  const megaCloseGrab = !!b.pursuit && move === 'alpha.grab-throw' && Math.hypot(target.x - e.transform.x, target.z - e.transform.z) <= 2.5;
+  const megaCloseGrab = !!b.pursuit && move === 'alpha.grab-throw' && dHypot(target.x - e.transform.x, target.z - e.transform.z) <= 2.5;
   const rageSupport =
     !!b.pursuit && !megaCloseGrab && ['alpha.grab-throw', 'alpha.barrage', 'alpha.living-missile', 'alpha.roar'].includes(move);
   const extendedMove = !!b.pursuit && (move === 'alpha.charge' || move === 'alpha.pounce');
@@ -60,7 +61,7 @@ export function startSpecial(
   if (rageSupport && (move === 'alpha.grab-throw' || move === 'alpha.living-missile')) {
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
-      length = Math.hypot(dx, dz) || 1;
+      length = dHypot(dx, dz) || 1;
     area = { ...area, dx: dx / length, dz: dz / length };
   }
   let members: EntitySnapshot[] | undefined;
@@ -141,7 +142,7 @@ function megaMoveInRange(
           : megaAlpha.closeM;
   return (
     move in megaAlpha.moves &&
-    !(Math.hypot(target.x - e.transform.x, target.z - e.transform.z) > specialRange) &&
+    !(dHypot(target.x - e.transform.x, target.z - e.transform.z) > specialRange) &&
     (rageSupport || extendedMove ? sys.infectedNav.clear(e.transform.x, e.transform.z, e.combat!.radius) : megaSpecialClear(sys, e))
   );
 }
@@ -163,7 +164,7 @@ function leadMovingTarget(sys: SpecialsContext, e: EntitySnapshot, target: Speci
     velocity &&
     victim &&
     !victim.hidden &&
-    Math.hypot(target.x - victim.transform.x, target.z - victim.transform.z) < 0.05 &&
+    dHypot(target.x - victim.transform.x, target.z - victim.transform.z) < 0.05 &&
     sys.world.combat!.query.visible(e.transform, victim.transform)
   )
     return { id: target.id, x: target.x + (velocity.x * windup) / 60, z: target.z + (velocity.z * windup) / 60 };
@@ -194,7 +195,7 @@ function gatherHerd(
       tick < (ob.specialRecoveryUntil ?? 0) ||
       tick + timing.windup < (ob.specialCooldowns?.[move] ?? 0) ||
       Status.stunned(other, tick) ||
-      Math.hypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) > 12 ||
+      dHypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) > 12 ||
       !sys.world.combat!.query.visible(e.transform, other.transform) ||
       !physicalPropVisible(sys, e.transform, other.transform)
     )
@@ -267,18 +268,18 @@ function aimCloseMove(
 ): { area: SpecialArea; destination?: { x: number; z: number } } {
   const dx = target.x - e.transform.x,
     dz = target.z - e.transform.z,
-    length = Math.hypot(dx, dz);
+    length = dHypot(dx, dz);
   const area: SpecialArea = {
     x: e.transform.x,
     z: e.transform.z,
     radius: closeMoveRadius[move] ?? 1,
-    dx: length > 0.001 ? dx / length : Math.cos(e.transform.yaw),
-    dz: length > 0.001 ? dz / length : -Math.sin(e.transform.yaw),
+    dx: length > 0.001 ? dx / length : dCos(e.transform.yaw),
+    dz: length > 0.001 ? dz / length : -dSin(e.transform.yaw),
   };
   let destination: { x: number; z: number } | undefined;
   if (move === 'zebra.kick') {
-    area.dx = -Math.cos(e.transform.yaw);
-    area.dz = Math.sin(e.transform.yaw);
+    area.dx = -dCos(e.transform.yaw);
+    area.dz = dSin(e.transform.yaw);
   }
   if (move === 'flamingo.dive') {
     area.x = target.x;
@@ -286,7 +287,7 @@ function aimCloseMove(
   }
   if (move === 'lion.flank') destination = flankDestination(e, target, area, length);
   if (e.locomotion) resetResponse(e.locomotion);
-  if (move !== 'zebra.kick') e.transform.yaw = -Math.atan2(area.dz, area.dx);
+  if (move !== 'zebra.kick') e.transform.yaw = -dAtan2(area.dz, area.dx);
   return { area, destination };
 }
 
@@ -295,12 +296,12 @@ function flankDestination(e: EntitySnapshot, target: SpecialTarget, area: Specia
   const side = e.id % 2 ? 1 : -1,
     r = Math.min(6, Math.max(2, length));
   const destination = {
-    x: target.x - area.dx * r * Math.cos((Math.PI * 5) / 12) - area.dz * side * r * Math.sin((Math.PI * 5) / 12),
-    z: target.z - area.dz * r * Math.cos((Math.PI * 5) / 12) + area.dx * side * r * Math.sin((Math.PI * 5) / 12),
+    x: target.x - area.dx * r * dCos((Math.PI * 5) / 12) - area.dz * side * r * dSin((Math.PI * 5) / 12),
+    z: target.z - area.dz * r * dCos((Math.PI * 5) / 12) + area.dx * side * r * dSin((Math.PI * 5) / 12),
   };
   const fx = destination.x - area.x,
     fz = destination.z - area.z,
-    d = Math.hypot(fx, fz);
+    d = dHypot(fx, fz);
   area.dx = fx / (d || 1);
   area.dz = fz / (d || 1);
   return destination;
@@ -311,9 +312,9 @@ function aimMegaMove(e: EntitySnapshot, move: InfectedSpecialMove, target: Speci
   const tune = megaAlpha.moves[move as keyof typeof megaAlpha.moves];
   const dx = target.x - e.transform.x,
     dz = target.z - e.transform.z,
-    length = Math.hypot(dx, dz);
+    length = dHypot(dx, dz);
   const area = { x: e.transform.x, z: e.transform.z, radius: tune.radius, dx: dx / (length || 1), dz: dz / (length || 1) };
-  e.transform.yaw = -Math.atan2(area.dz, area.dx);
+  e.transform.yaw = -dAtan2(area.dz, area.dx);
   return area;
 }
 
@@ -371,7 +372,7 @@ function startHerdFollowers(
     startSpecial(sys, member.id, move, target, memberArea, true);
     Object.assign(member.infected!.specialAttack!, { members: ids, leaderId: e.id });
     if (member.locomotion) resetResponse(member.locomotion);
-    member.transform.yaw = -Math.atan2(area.dz, area.dx);
+    member.transform.yaw = -dAtan2(area.dz, area.dx);
   }
 }
 export function tryZooSpecial(sys: SpecialsContext, e: EntitySnapshot, target: EntitySnapshot): boolean {
@@ -383,10 +384,10 @@ export function tryZooSpecial(sys: SpecialsContext, e: EntitySnapshot, target: E
     e.archetype !== 'infected.flamingo'
   )
     return false;
-  const distance = Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z);
+  const distance = dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z);
   if (!sys.hearing.tracks(e, target.transform)) return false;
   const rear =
-    (target.transform.x - e.transform.x) * -Math.cos(e.transform.yaw) + (target.transform.z - e.transform.z) * Math.sin(e.transform.yaw) >=
+    (target.transform.x - e.transform.x) * -dCos(e.transform.yaw) + (target.transform.z - e.transform.z) * dSin(e.transform.yaw) >=
     distance * Math.SQRT1_2;
   const moves: InfectedSpecialMove[] =
     e.archetype === 'infected.zebra'
@@ -441,8 +442,8 @@ export function updateSpecial(sys: SpecialsContext, e: EntitySnapshot): boolean 
     a.stage === 'telegraph' &&
     (a.move === 'alpha.grab-throw' || a.move === 'alpha.grab-human' || a.move === 'gorilla.grab-throw' || a.move === 'alpha.roar')
   ) {
-    const yaw = -Math.atan2(a.area.dz, a.area.dx),
-      delta = Math.atan2(Math.sin(yaw - e.transform.yaw), Math.cos(yaw - e.transform.yaw));
+    const yaw = -dAtan2(a.area.dz, a.area.dx),
+      delta = dAtan2(dSin(yaw - e.transform.yaw), dCos(yaw - e.transform.yaw));
     e.transform.yaw += Math.max(-hearingTurnRadS / 60, Math.min(hearingTurnRadS / 60, delta));
   }
   if (a.pickup) sys.props.holdSpecial(e, a);

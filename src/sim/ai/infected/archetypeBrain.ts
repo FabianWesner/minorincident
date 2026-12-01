@@ -31,6 +31,7 @@ import { startSpecial, tryZooSpecial, type SpecialsContext } from './specials';
 import { seek, waypoint, type RoutingContext } from './routing';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
+import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
 
 export type ArchetypeBrainContext = Pick<
   InfectedSystem,
@@ -64,7 +65,7 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
   if (
     b.grabUntil > sys.world.tick &&
     ((b.special === 'grab' && b.grabHits >= 3) ||
-      (b.special === 'cling' && Math.hypot(player.transform.x - b.grabX, player.transform.z - b.grabZ) >= 3))
+      (b.special === 'cling' && dHypot(player.transform.x - b.grabX, player.transform.z - b.grabZ) >= 3))
   )
     b.grabUntil = 0;
   if (b.special === 'dive' && !sys.world.inspectionGhost) {
@@ -77,7 +78,7 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
   }
   const dx = player.transform.x - e.transform.x,
     dz = player.transform.z - e.transform.z,
-    distance = Math.hypot(dx, dz);
+    distance = dHypot(dx, dz);
   if (updateCling(sys, e, b, player, distance)) return;
   if (b.state === 'idle' || b.state === 'wander') return idleOrWander(sys, e, b, player);
   if (b.state === 'migration') return;
@@ -149,7 +150,7 @@ function followLure(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedSt
   e.combat!.attacking = false;
   const dx = e.transform.x - lure.transform.x,
     dz = e.transform.z - lure.transform.z,
-    distance = Math.hypot(dx, dz);
+    distance = dHypot(dx, dz);
   const stop = (lure.combat?.radius ?? 0.6) + sys.infectedNav.clearance + sys.infectedNav.cellSize;
   if (distance > stop + 0.5) {
     lureTarget.x = lure.transform.x + (dx / distance) * stop;
@@ -252,7 +253,7 @@ export function chase(
     !b.pack ||
     b.special !== 'pounce' ||
     distance <= strikeRange(sys, e, player) ||
-    (-dx * Math.cos(packAngle) - dz * Math.sin(packAngle)) / Math.max(0.01, distance) >= 0.85;
+    (-dx * dCos(packAngle) - dz * dSin(packAngle)) / Math.max(0.01, distance) >= 0.85;
   // During the short scripted Mega reveal nobody starts a new swing at the courier; they keep closing in, so pressure resumes right after.
   const revealHold = !!sys.hooks.infected?.swingsHeld?.(sys.world);
   if (
@@ -268,8 +269,8 @@ export function chase(
     return;
   }
   if (b.special === 'pounce' && b.pack && combatHeightReachable(e, player) && (!packReady || distance > 4)) {
-    waypoint.x = player.transform.x + Math.cos(packAngle) * 3;
-    waypoint.z = player.transform.z + Math.sin(packAngle) * 3;
+    waypoint.x = player.transform.x + dCos(packAngle) * 3;
+    waypoint.z = player.transform.z + dSin(packAngle) * 3;
     seek(sys, e, waypoint);
   } else seek(sys, e, player.transform);
   place(sys, e);
@@ -343,7 +344,7 @@ function attackObstacleInWay(sys: ArchetypeBrainContext, e: EntitySnapshot, play
       !obstacle &&
       !target.barricade &&
       target.health.current > 0 &&
-      Math.hypot(e.transform.x - target.transform.x, e.transform.z - target.transform.z) <= 2
+      dHypot(e.transform.x - target.transform.x, e.transform.z - target.transform.z) <= 2
     ) {
       obstacle = target;
       break;
@@ -402,13 +403,13 @@ export function attackObstacle(sys: ArchetypeBrainContext, sourceId: number, tar
 }
 export function wanderDirection(sys: ArchetypeBrainContext, b: InfectedState): void {
   const angle = sys.rng.next() * Math.PI * 2;
-  b.dx = Math.cos(angle);
-  b.dz = Math.sin(angle);
+  b.dx = dCos(angle);
+  b.dz = dSin(angle);
 }
 /** Hearing reactions turn the body toward the source at a capped rate. */
 export function turnToward(e: EntitySnapshot, target: { x: number; z: number }): void {
-  const yaw = -Math.atan2(target.z - e.transform.z, target.x - e.transform.x);
-  const delta = Math.atan2(Math.sin(yaw - e.transform.yaw), Math.cos(yaw - e.transform.yaw));
+  const yaw = -dAtan2(target.z - e.transform.z, target.x - e.transform.x);
+  const delta = dAtan2(dSin(yaw - e.transform.yaw), dCos(yaw - e.transform.yaw));
   e.transform.yaw += Math.max(-hearingTurnRadS / 60, Math.min(hearingTurnRadS / 60, delta));
 }
 export function roarTelegraph(sys: ArchetypeBrainContext, e: EntitySnapshot): void {

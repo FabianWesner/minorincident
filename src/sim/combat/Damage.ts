@@ -8,6 +8,7 @@ import { combatHeightReachable } from './height';
 import type { Vec2 } from '../../input/InputFrame';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 export interface DamageEvent {
   attackId: number;
   actionId: string;
@@ -74,8 +75,8 @@ export function damageAmount(
   if (hit.type === 'bullet' && target.combat?.shield && !shieldOpen) {
     const dx = hit.origin.x - target.transform.x,
       dz = hit.origin.z - target.transform.z,
-      distance = Math.hypot(dx, dz);
-    const dot = distance ? (dx * Math.cos(target.transform.yaw) - dz * Math.sin(target.transform.yaw)) / distance : 1;
+      distance = dHypot(dx, dz);
+    const dot = distance ? (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / distance : 1;
     if (dot >= shieldFaceDot - 1e-8) return 0;
   }
   if (target.infected?.pursuit) {
@@ -93,8 +94,8 @@ export function damageAmount(
     if (target.infected?.alphaType === 'armoured' && hit.type === 'bullet') {
       const dx = hit.origin.x - target.transform.x,
         dz = hit.origin.z - target.transform.z,
-        distance = Math.hypot(dx, dz);
-      const front = distance ? (dx * Math.cos(target.transform.yaw) - dz * Math.sin(target.transform.yaw)) / distance : 1;
+        distance = dHypot(dx, dz);
+      const front = distance ? (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / distance : 1;
       if (front >= 0.5) multiplier = 0.25;
     }
     if (target.infected?.specialAttack?.stage === 'recovery') multiplier *= 1.5;
@@ -106,8 +107,8 @@ export function damageAmount(
     if (hit.actionId !== 'weapon.flamethrower' && hit.type !== 'explosive' && hit.type !== 'status') {
       const dx = hit.origin.x - target.transform.x,
         dz = hit.origin.z - target.transform.z,
-        distance = Math.hypot(dx, dz);
-      if (!distance || (dx * Math.cos(target.transform.yaw) - dz * Math.sin(target.transform.yaw)) / distance >= 0.5) amount *= 0.5;
+        distance = dHypot(dx, dz);
+      if (!distance || (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / distance >= 0.5) amount *= 0.5;
     }
     return Math.max(0, amount);
   }
@@ -129,8 +130,8 @@ export class Damage {
       (glance ||
         Status.stunned(target, this.world.tick) ||
         this.world.tick < (target.combat.shieldBrokenUntil ?? 0) ||
-        Math.hypot(origin.x - target.transform.x, origin.z - target.transform.z) <= target.combat.radius + 0.8);
-    const faceDot = target.archetype === 'infected.riot' ? Math.cos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) : 0.5;
+        dHypot(origin.x - target.transform.x, origin.z - target.transform.z) <= target.combat.radius + 0.8);
+    const faceDot = target.archetype === 'infected.riot' ? dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) : 0.5;
     const directionalHit = target.combat?.shield && hit.shotOrigin ? { ...hit, origin } : hit;
     let amount = damageAmount(
       directionalHit,
@@ -150,8 +151,8 @@ export class Damage {
     ) {
       const dx = origin.x - target.transform.x,
         dz = origin.z - target.transform.z,
-        d = Math.hypot(dx, dz) || 1;
-      const back = (dx * Math.cos(target.transform.yaw) - dz * Math.sin(target.transform.yaw)) / d < -0.3;
+        d = dHypot(dx, dz) || 1;
+      const back = (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / d < -0.3;
       if (!(back && (target.infected.megaWeakTicks ?? 0) > 0)) amount *= 0.35;
     }
     const arena = target.infected?.arenaBoss;
@@ -178,10 +179,10 @@ export class Damage {
     const origin = hit.shotOrigin ?? hit.origin,
       dx = origin.x - target.transform.x,
       dz = origin.z - target.transform.z,
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
     if (distance <= target.combat.radius + 0.8) return false;
-    const dot = distance ? (dx * Math.cos(target.transform.yaw) - dz * Math.sin(target.transform.yaw)) / distance : 1;
-    return dot >= Math.cos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) - 1e-8;
+    const dot = distance ? (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / distance : 1;
+    return dot >= dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) - 1e-8;
   }
   /** Cure bypasses armor, boss HP floors and recovery; uses death events without blast/gib feedback. */
   cure(target: EntitySnapshot, resident = true): void {
@@ -274,7 +275,7 @@ export class Damage {
       const gun = this.world.mountedGun,
         dx = source.transform.x - target.transform.x,
         dz = source.transform.z - target.transform.z;
-      const distance = Math.hypot(dx, dz) || 1;
+      const distance = dHypot(dx, dz) || 1;
       // The raised deck blocks ground melee; the rotating shield covers the forward hemisphere.
       if (hit.type === 'melee' && source.transform.y < target.transform.y - 1.2) return 0;
       if ((dx * gun.aim.x + dz * gun.aim.z) / distance >= 0 && (hit.type !== 'melee' || distance > 2.2)) return 0;

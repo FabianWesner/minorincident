@@ -1,4 +1,5 @@
 import { survivorRoster } from '../../data/survivorRoster';
+import { dCos } from '../../core/deterministicMath';
 /** E24 tuning in metres/seconds. The shelter falls on a seeded clock; losses never fail the mission. */
 export const l6 = {
   shelter: { high: 24, low: 24 },
@@ -40,7 +41,7 @@ export const l6ShelterSeats = Array.from({ length: Math.ceil((l6.shelter.high + 
     yaw = i % 2 ? Math.PI : 0;
   // The eastern first-row routine stood on the station stairs (x 4.3..7.7). Keep its
   // bench and standing approach on the shelter floor beside them.
-  const x = i === 6 ? 2.5 : -8 + (i % 8) * 2.3 - Math.cos(yaw) * 0.33;
+  const x = i === 6 ? 2.5 : -8 + (i % 8) * 2.3 - dCos(yaw) * 0.33;
   return { x, z: -11 + Math.floor(i / 8) * 2.5, yaw };
 });
 export const l6BreachModels = [

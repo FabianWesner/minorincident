@@ -7,6 +7,7 @@ import { allyState } from '../../sim/outbreak/Allies';
 import { civicAllies } from '../../data/allyRoster';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 import { deriveStoryLock } from '../../sim/missions/worldFlags';
+import { dAtan2, dHypot } from '../../core/deterministicMath';
 
 type BeatId = NonNullable<L1State['beat']>['id'];
 /** One speech line per beat (PO UAT: short in-world bubbles, no cut-scenes). */
@@ -144,7 +145,7 @@ export class L1Story {
   private place(e: EntitySnapshot, x: number, z: number, face: { x: number; z: number }): void {
     e.transform.x = x;
     e.transform.z = z;
-    e.transform.yaw = -Math.atan2(face.z - z, face.x - x);
+    e.transform.yaw = -dAtan2(face.z - z, face.x - x);
     this.world.spatial.set(e.id, x, z);
     if (!e.hidden || e.pendingAdmission) this.world.solids.admit(e, 'l1.story.walk', 0, false);
   }
@@ -169,13 +170,13 @@ export class L1Story {
       // apron props on the walk grid, to arm's length in front of the courier.
       const dx = way.door.x - player.transform.x,
         dz = way.door.z - player.transform.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       route = doorRoute(nav, way, { x: player.transform.x + (dx / d) * 1.05, z: player.transform.z + (dz / d) * 1.05 });
       // PO 10-22 (clerk vanished at the hand-over): a courier hugging the shopfront is met at the apron edge, often closer
       // than arm's length. Meet her beside the door instead when that keeps the hand-over gap.
       const gap = (r: { x: number; z: number }[]) => {
         const m = r[r.length - 1];
-        return Math.hypot(m.x - player.transform.x, m.z - player.transform.z);
+        return dHypot(m.x - player.transform.x, m.z - player.transform.z);
       };
       // The corgi can be waiting in the chosen hand-over spot. Navigation alone
       // does not see that body; admission would hide the clerk for the whole beat.
@@ -200,14 +201,14 @@ export class L1Story {
       // No depot placement (synthetic worlds): the old straight walk from behind the counter.
       const dx = counter.x - player.transform.x,
         dz = counter.z - player.transform.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       const behind = {
         x: player.transform.x + (dx / d) * Math.max(2.6, d + 1.4),
         z: player.transform.z + (dz / d) * Math.max(2.6, d + 1.4),
       };
       const mdx = player.transform.x - behind.x,
         mdz = player.transform.z - behind.z,
-        md = Math.hypot(mdx, mdz) || 1;
+        md = dHypot(mdx, mdz) || 1;
       route = [behind, { x: player.transform.x - (mdx / md) * 1.05, z: player.transform.z - (mdz / md) * 1.05 }];
     }
     const home = route[0],
@@ -293,7 +294,7 @@ export class L1Story {
     const walkTo = (m: number, forward: boolean) => {
       const p = routeAt(route, m),
         s = forward ? 1 : -1;
-      this.place(clerk, p.x, p.z, Math.hypot(p.dx, p.dz) > 1e-6 ? { x: p.x + p.dx * s, z: p.z + p.dz * s } : forward ? meet : home);
+      this.place(clerk, p.x, p.z, dHypot(p.dx, p.dz) > 1e-6 ? { x: p.x + p.dx * s, z: p.z + p.dz * s } : forward ? meet : home);
     };
     if (t < give) {
       walkTo((t / walk) * length, true);
@@ -340,7 +341,7 @@ export class L1Story {
     const player = world.entities.get(1)!;
     const dx = trigger.x - door.x,
       dz = trigger.z - door.z,
-      d = Math.hypot(dx, dz) || 1;
+      d = dHypot(dx, dz) || 1;
     // Beside the bay mouth, 0.6 m outside, on the side away from the game camera (it looks from +X +Z), so he never stands
     // between the camera and the floor ring, whichever way the station faces (east at the original south-west corner).
     const px = -dz / d,
@@ -368,7 +369,7 @@ export class L1Story {
     // "Get in!" every 4 s while the courier is within 14 m of the bay, also while he fights.
     const last = this.l1.say;
     if (
-      Math.hypot(player.transform.x - door.x, player.transform.z - door.z) <= beat.fireTriggerM &&
+      dHypot(player.transform.x - door.x, player.transform.z - door.z) <= beat.fireTriggerM &&
       (last?.id !== ff.id || world.tick - last.at >= 4 * TICKS)
     ) {
       this.say(ff.id, 'firestation.firefighter');
@@ -384,7 +385,7 @@ export class L1Story {
     // Fighting (target in sight or a swing under way): the ally layer drives him. Otherwise back to his spot and wave.
     const ally = ff.civilian.ally;
     if (ally && (ally.targetId || ally.strikeAt)) return;
-    if (Math.hypot(ff.transform.x - waving.x, ff.transform.z - waving.z) > 0.4) {
+    if (dHypot(ff.transform.x - waving.x, ff.transform.z - waving.z) > 0.4) {
       world.npcs?.move(ff, waving, 2.4, ff.civilian, 0.3);
       return;
     }

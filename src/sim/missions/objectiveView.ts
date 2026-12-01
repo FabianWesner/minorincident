@@ -9,6 +9,7 @@ import type { ObjectiveDef } from './types';
 import { levelViewConfig, missionPresentation, type MarkerPoint } from './levelPresentation';
 import { markerAnchor } from './markerAnchor';
 import { objectiveResting, objectiveText } from './objectiveText';
+import { dHypot } from '../../core/deterministicMath';
 
 export interface ObjectiveView {
   /** The active (non-optional first) step. */
@@ -48,7 +49,7 @@ export function objectiveView(mission: Mission | null | undefined, player: { x: 
   const distanceAnchor = override !== undefined ? override : anchor;
   const distance =
     distanceAnchor && player && mission && !objectiveResting(mission)
-      ? Math.hypot(distanceAnchor.x - player.x, distanceAnchor.z - player.z)
+      ? dHypot(distanceAnchor.x - player.x, distanceAnchor.z - player.z)
       : null;
   let text: string | undefined;
   return {

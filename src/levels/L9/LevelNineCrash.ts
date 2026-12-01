@@ -8,6 +8,7 @@ import { emptyEncounters, updateEncounters, type L9EncounterState } from './Leve
 import { LevelNineDriving, type L9DrivingState } from './LevelNineDriving';
 import { l9Course } from './data';
 import { levelNineDialogue as dialogue } from './dialogue';
+import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
 
 export interface L9CrashState {
   phase: 'driving' | 'approach' | 'fall' | 'impact' | 'dazed' | 'rise' | 'mega-exit' | 'mega-roar' | 'mega-leap' | 'done';
@@ -194,7 +195,7 @@ export class LevelNineCrash {
       // the deck, not when a player crosses the same strip while backing out.
       if (
         !this.driving.state.evacuationDone ||
-        Math.cos(car.transform.yaw) <= 0 ||
+        dCos(car.transform.yaw) <= 0 ||
         car.transform.x < l9Course.bridge.x ||
         car.transform.x > l9Course.bridge.endX ||
         Math.abs(car.transform.z) > l9Course.bridge.halfZ
@@ -211,7 +212,7 @@ export class LevelNineCrash {
       s.preCrashDurability = car.health.current;
       const lip = this.anchor('crash-impact'),
         velocity = w.vehicles!.cars.get(s.carId)!.physics.body.linvel();
-      const driven = Math.hypot(velocity.x, velocity.z),
+      const driven = dHypot(velocity.x, velocity.z),
         eastward = velocity.x >= 1;
       s.impactSpeed = Math.max(eastward ? 1 : 8, driven);
       s.heading = eastward ? { x: velocity.x / driven, z: velocity.z / driven } : { x: 1, z: 0 };
@@ -241,12 +242,12 @@ export class LevelNineCrash {
       t = w.tick - s.startedAt,
       lip = this.anchor('crash-impact'),
       wreck = this.anchor('crash-wreck');
-    const heading = s.heading ?? { x: Math.cos(s.from.yaw), z: -Math.sin(s.from.yaw) };
+    const heading = s.heading ?? { x: dCos(s.from.yaw), z: -dSin(s.from.yaw) };
     const travel = (ticks: number) => {
       const seconds = ticks / 60;
       return Math.min(
         (s.impactSpeed ?? 14) * seconds + 1.75 * Math.max(0, seconds - 1) ** 2,
-        Math.max(3, Math.hypot(lip.x - s.from.x, lip.z - s.from.z)),
+        Math.max(3, dHypot(lip.x - s.from.x, lip.z - s.from.z)),
       );
     };
     const approachPose = (): Transform => {
@@ -254,10 +255,10 @@ export class LevelNineCrash {
       return { x: s.from.x + heading.x * distance, y: s.from.y, z: s.from.z + heading.z * distance, yaw: s.from.yaw };
     };
     const rotation = (roll: number) => ({
-      x: Math.cos(s.from.yaw / 2) * Math.sin(roll / 2),
-      y: Math.sin(s.from.yaw / 2) * Math.cos(roll / 2),
-      z: -Math.sin(s.from.yaw / 2) * Math.sin(roll / 2),
-      w: Math.cos(s.from.yaw / 2) * Math.cos(roll / 2),
+      x: dCos(s.from.yaw / 2) * dSin(roll / 2),
+      y: dSin(s.from.yaw / 2) * dCos(roll / 2),
+      z: -dSin(s.from.yaw / 2) * dSin(roll / 2),
+      w: dCos(s.from.yaw / 2) * dCos(roll / 2),
     });
     const mega = w.entities.get(this.driving.state.megaId);
     if (mega && s.phase === 'approach' && t >= 60 && s.megaLandedAt === undefined) {
@@ -267,8 +268,8 @@ export class LevelNineCrash {
     if (mega && (s.phase === 'approach' || s.phase === 'fall') && s.megaLandedAt !== undefined) {
       // The Mega lands on the APC mid-span and rides the visible vehicle through
       // the section collapse. The ending after impact still has it climb out.
-      const c = Math.cos(car.transform.yaw),
-        sn = Math.sin(car.transform.yaw);
+      const c = dCos(car.transform.yaw),
+        sn = dSin(car.transform.yaw);
       mega.hidden = false;
       mega.infected!.hidden = false;
       Object.assign(mega.transform, {
@@ -316,13 +317,13 @@ export class LevelNineCrash {
       // The collapsing span launches the APC across the gap. It lands on the
       // authored far shoulder, where the courier can see her own wreck.
       const x = lerp(start.x, wreck.x, f),
-        y = lerp(start.y, height + wreck.y, f) + Math.sin(Math.PI * f) * 1.2;
+        y = lerp(start.y, height + wreck.y, f) + dSin(Math.PI * f) * 1.2;
       const sam = w.entities.get(this.driving.state.samId);
       if (sam && s.samFlightFrom) {
         Object.assign(sam.transform, {
           x: lerp(s.samFlightFrom.x, 528, f),
           z: lerp(s.samFlightFrom.z, -6, f),
-          y: lerp(s.samFlightFrom.y, 0.7, f) + Math.sin(Math.PI * f) * 3,
+          y: lerp(s.samFlightFrom.y, 0.7, f) + dSin(Math.PI * f) * 3,
           yaw: start.yaw,
         });
         w.spatial.set(sam.id, sam.transform.x, sam.transform.z);
@@ -452,7 +453,7 @@ export class LevelNineCrash {
         mega.transform.x = wreck.x + f * 2;
         mega.transform.z = wreck.z - f * 2;
         mega.transform.y = wreck.y + 1.5 * (1 - f) + 0.7 * f;
-        mega.transform.yaw = -Math.atan2(p.transform.z - mega.transform.z, p.transform.x - mega.transform.x);
+        mega.transform.yaw = -dAtan2(p.transform.z - mega.transform.z, p.transform.x - mega.transform.x);
         w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
       }
     } else if (s.phase === 'mega-roar' && w.tick - s.startedAt >= MEGA_ROAR) {
@@ -465,7 +466,7 @@ export class LevelNineCrash {
         const start = w.entities.get(s.carId)!.transform;
         mega.transform.x = start.x + 2 + f * 50;
         mega.transform.z = start.z - 2 - f * 6;
-        mega.transform.y = 0.7 + Math.sin(Math.PI * f) * 12;
+        mega.transform.y = 0.7 + dSin(Math.PI * f) * 12;
         mega.transform.yaw = 0;
         w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
         if (f >= 1) {
@@ -609,7 +610,7 @@ export class LevelNineCrash {
       return;
     }
     const yaw = car.transform.yaw;
-    this.w.vehicles!.scriptPose(s.carId, car.transform, 0, { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
+    this.w.vehicles!.scriptPose(s.carId, car.transform, 0, { x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) });
     if (s.phase !== 'done') this.lock();
   }
 }

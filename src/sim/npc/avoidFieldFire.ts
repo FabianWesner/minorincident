@@ -1,11 +1,12 @@
 import type { Vec2 } from '../../input/InputFrame';
 import type { FieldCell } from '../interact/FieldFire';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Choose a local waypoint around the first burning crop block on a direct route. */
 export function avoidFieldFire(from: Vec2, target: Vec2, cells: readonly FieldCell[], clear: (point: Vec2) => boolean): Vec2 | null {
   const dx = target.x - from.x,
     dz = target.z - from.z,
-    length = Math.hypot(dx, dz);
+    length = dHypot(dx, dz);
   if (length < 0.01) return target;
   const ux = dx / length,
     uz = dz / length;
@@ -34,8 +35,8 @@ export function avoidFieldFire(from: Vec2, target: Vec2, cells: readonly FieldCe
         z = cell.z - from.z;
       const t = Math.max(0, Math.min(1, (x * sx + z * sz) / length2));
       // An actor already inside fire may move out, but may not go deeper.
-      if (Math.hypot(x, z) < 7) return x * sx + z * sz <= 0;
-      return Math.hypot(x - sx * t, z - sz * t) >= 7;
+      if (dHypot(x, z) < 7) return x * sx + z * sz <= 0;
+      return dHypot(x - sx * t, z - sz * t) >= 7;
     });
     if (safe && clear(point)) return point;
   }

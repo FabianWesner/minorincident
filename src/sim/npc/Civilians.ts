@@ -9,6 +9,7 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { followSeat, leaveSeat, updateRoutine } from './MorningRoutines';
 import type { Civilian, CivilianActivity, CivilianState, Point, ZooSpecies } from './types';
+import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 const mobileStates = new Set<CivilianState>(['calm', 'alarmed', 'flee', 'hide']);
 const grabStates = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
 const immobileStates = new Set<CivilianState>(['grabbed', 'down', 'rising']);
@@ -144,7 +145,7 @@ export class Civilians {
     // Begin in the settled seat pose instead of standing through the initial
     // routine pause (including the mission's paused introductory frame).
     const first = civilian.schedule?.[0];
-    if (first?.activity === 'sit' && first.seat && Math.hypot(e.transform.x - first.target.x, e.transform.z - first.target.z) < 0.75) {
+    if (first?.activity === 'sit' && first.seat && dHypot(e.transform.x - first.target.x, e.transform.z - first.target.z) < 0.75) {
       civilian.activityStarted = this.world.tick - 36;
       civilian.activityUntil = this.world.tick + Math.max(1, first.ticks);
     }
@@ -323,7 +324,7 @@ export class Civilians {
           attacker.health.current <= 0 ||
           !combatHeightReachable(attacker, e) ||
           attacker.combat!.staggerUntil > tick ||
-          Math.hypot(attacker.transform.x - e.transform.x, attacker.transform.z - e.transform.z) > 1.8
+          dHypot(attacker.transform.x - e.transform.x, attacker.transform.z - e.transform.z) > 1.8
         ) {
           this.state(e, 'flee');
           c.dangerUntil = tick + 120;
@@ -388,15 +389,15 @@ export class Civilians {
       }
       if (defendHuman(this.world, e)) continue;
       if (c.state === 'alarmed') {
-        const yaw = -Math.atan2(c.threat.z - e.transform.z, c.threat.x - e.transform.x);
-        const delta = Math.atan2(Math.sin(yaw - e.transform.yaw), Math.cos(yaw - e.transform.yaw));
+        const yaw = -dAtan2(c.threat.z - e.transform.z, c.threat.x - e.transform.x);
+        const delta = dAtan2(dSin(yaw - e.transform.yaw), dCos(yaw - e.transform.yaw));
         e.transform.yaw += Math.max(-0.08, Math.min(0.08, delta));
       }
       if (c.state === 'alarmed' && tick >= c.until) {
         if (c.panicReaction === 'freeze') {
           if (
             ai.active.some(
-              a => a.health.current > 0 && Math.hypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) < npcs.panicRadius,
+              a => a.health.current > 0 && dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) < npcs.panicRadius,
             )
           )
             c.until = tick + 30;
@@ -407,11 +408,11 @@ export class Civilians {
       if (c.state === 'flee' || c.state === 'bitten') {
         let dx = e.transform.x - c.threat.x,
           dz = e.transform.z - c.threat.z,
-          distance = Math.hypot(dx, dz);
+          distance = dHypot(dx, dz);
         if (!distance) {
           dx = e.id % 2 ? 1 : -1;
           dz = 0.3;
-          distance = Math.hypot(dx, dz);
+          distance = dHypot(dx, dz);
         }
         const speed = c.state === 'bitten' ? 0.6 : c.outbreak ? 2.8 : npcs.fleeSpeed;
         const targetCell = ai.nav.nearestCell(e.transform.x + (dx / distance) * 5, e.transform.z + (dz / distance) * 5);
@@ -429,16 +430,12 @@ export class Civilians {
           // Following the owner's centre can leave a dog stopped ahead, body-blocking the walker forever.
           // Stay beside and behind the owner; the lateral gap clears their existing body circles.
           const p = owner!.transform,
-            cell = ai.nav.nearestCell(
-              p.x - Math.cos(p.yaw) * 1.4 + Math.sin(p.yaw) * 0.95,
-              p.z + Math.sin(p.yaw) * 1.4 + Math.cos(p.yaw) * 0.95,
-              0.35,
-            );
+            cell = ai.nav.nearestCell(p.x - dCos(p.yaw) * 1.4 + dSin(p.yaw) * 0.95, p.z + dSin(p.yaw) * 1.4 + dCos(p.yaw) * 0.95, 0.35);
           if (cell >= 0) target = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
         }
         const speed = dogWalker ? Math.max(npcs.routineSpeed, dogWalker.walkSpeed + 0.4) : c.routine === 'jog' ? 2.5 : npcs.routineSpeed;
         if (target) this.world.npcs!.move(e, target, speed, c, dogWalker ? 0.25 : c.owner ? 1 : 0.15);
-        if (!c.owner && target && Math.hypot(e.transform.x - target.x, e.transform.z - target.z) < 0.2) {
+        if (!c.owner && target && dHypot(e.transform.x - target.x, e.transform.z - target.z) < 0.2) {
           c.waypoint = (c.waypoint + 1) % c.waypoints.length;
           c.pauseUntil = tick + this.duration(c.routine === 'chat' || c.routine === 'bus-stop' ? [120, 240] : [45, 120]);
         }
@@ -451,7 +448,7 @@ export class Civilians {
             infected.health.current > 0 &&
             !infected.infectionRise &&
             combatHeightReachable(infected, e) &&
-            Math.hypot(infected.transform.x - e.transform.x, infected.transform.z - e.transform.z) <= 1.2 &&
+            dHypot(infected.transform.x - e.transform.x, infected.transform.z - e.transform.z) <= 1.2 &&
             this.grab(e.id, infected.id)
           )
             break;

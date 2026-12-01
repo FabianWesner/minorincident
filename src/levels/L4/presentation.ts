@@ -3,6 +3,7 @@ import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l4, l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks } from './data';
 import { l1Pedestrians } from '../../data/npcs';
 import { l4Of } from './access';
+import { dHypot } from '../../core/deterministicMath';
 
 const clock = (ticks: number) => {
   const seconds = Math.max(0, Math.ceil(ticks / 60));
@@ -79,7 +80,7 @@ export const levelFourPresentation: LevelPresentation = {
   ringThroughWalls: (mission, anchor) =>
     mission.def.id === 'L4' &&
     mission.state.steps.hide?.status === 'active' &&
-    Math.hypot(anchor.x - mission.def.anchors['l4-cellar-door'].x, anchor.z - mission.def.anchors['l4-cellar-door'].z) < 0.01,
+    dHypot(anchor.x - mission.def.anchors['l4-cellar-door'].x, anchor.z - mission.def.anchors['l4-cellar-door'].z) < 0.01,
   objectiveText: (mission, fallback) => {
     const s = mission.state,
       w = mission.world;
