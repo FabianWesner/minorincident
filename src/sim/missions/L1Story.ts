@@ -4,7 +4,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { CivilianProp } from '../npc/types';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
 import { allyState } from '../outbreak/Allies';
-import { l2 } from '../../data/l2';
+import { civicAllies } from '../../data/allyRoster';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 
 type BeatId = NonNullable<L1State['beat']>['id'];
@@ -346,7 +346,7 @@ export class L1Story {
       if (id) {
         const e = world.entities.get(id)!;
         e.civilian!.ally = { ...allyState('firefighter', waving, true), engaged: true };
-        e.health = { current: l2.allies.firefighter.hp, max: l2.allies.firefighter.hp };
+        e.health = { current: civicAllies.firefighter.hp, max: civicAllies.firefighter.hp };
         this.l1.firefighterId = id;
         ff = e;
       } else this.l1.firefighterNext = world.tick + TICKS;

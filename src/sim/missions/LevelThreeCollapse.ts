@@ -1,6 +1,6 @@
 import { ArmyCheckpointBoom } from './ArmyCheckpointBoom';
 import { Rng } from '../../core/Rng';
-import { l4 } from '../../data/l4';
+import { armyAllies } from '../../data/allyRoster';
 import { l3, l3ArmyOffset, l3Street, l3Segment, l3WeaponPickup } from '../../data/l3';
 import { l3Dressing, l3AlarmCoverId, l3AlarmCoverBox } from '../../levels/L3/layout';
 import { Outbreak } from '../outbreak/Outbreak';
@@ -312,7 +312,7 @@ export class LevelThreeCollapse {
     const e = this.world.entities.get(id)!;
     e.civilian!.ally = {
       ...allyState('soldier', p, true),
-      gun: { ...l4.soldiers.hmg },
+      gun: { ...armyAllies.hmg },
       weapon: 'hmg',
       cover: { x: l3.map.zoneX, z: 0 },
       range: l3.soldiers.coverM,

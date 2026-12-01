@@ -1,4 +1,4 @@
-import { l5Survivors } from './l5';
+import { survivorRoster } from './survivorRoster';
 /** E24 tuning in metres/seconds. The shelter falls on a seeded clock; losses never fail the mission. */
 export const l6 = {
   shelter: { high: 24, low: 24 },
@@ -35,7 +35,7 @@ export const l6 = {
   caption: 'Night. Still alive.',
 } as const;
 /** Benches for the shelter's sitting routine, including slots for carried L5 survivors. */
-export const l6ShelterSeats = Array.from({ length: Math.ceil((l6.shelter.high + l5Survivors.length - 1) / 5) }, (_, k) => {
+export const l6ShelterSeats = Array.from({ length: Math.ceil((l6.shelter.high + survivorRoster.length - 1) / 5) }, (_, k) => {
   const i = 1 + k * 5,
     yaw = i % 2 ? Math.PI : 0;
   // The eastern first-row routine stood on the station stairs (x 4.3..7.7). Keep its
@@ -60,7 +60,7 @@ export const l6CastModels = [
     'npc.shelter-survivor.sitting',
     'npc.civilian-man-b.aftermath',
     'npc.civilian-woman-b.aftermath',
-    ...l5Survivors.map(s => s.model),
+    ...survivorRoster.map(s => s.model),
   ]),
 ];
 export const l6Doors = [

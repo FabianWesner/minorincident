@@ -1,6 +1,6 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from '../../data/l9';
-import { l5Survivors } from '../../data/l5';
+import { survivorRoster } from '../../data/survivorRoster';
 import { spawnSetPiece } from './kit/setPiece';
 import { allyState, updateAlly } from '../outbreak/Allies';
 import { emitEngine, stopEngine } from '../vehicles/ConvoySound';
@@ -212,8 +212,8 @@ export class LevelNineDriving {
     // Standalone level starts use the surviving campaign keys; transferred
     // occupants retain their identities and losses from the zoo.
     if (!w.progression?.campaign?.transport)
-      for (const [slot, def] of l5Survivors.entries()) {
-        if (!(w.progression?.campaign?.survivors ?? l5Survivors.map(r => r.key)).includes(def.key)) continue;
+      for (const [slot, def] of survivorRoster.entries()) {
+        if (!(w.progression?.campaign?.survivors ?? survivorRoster.map(r => r.key)).includes(def.key)) continue;
         const id = outbreak.spawnPedestrian(warm, { role: 'cashier', model: def.model, waypoints: [warm] }, false);
         const e = w.entities.get(id)!;
         e.civilian!.survivor = { key: def.key, mode: 'follow', slot, leader: 1, cover: false, waitAt: 0, foundAt: 0 };

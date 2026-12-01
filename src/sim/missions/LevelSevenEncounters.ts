@@ -4,7 +4,7 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
 import { l7Encounters, l7Rocket } from '../../data/l7';
-import { l3 } from '../../data/l3';
+import { policeAllies } from '../../data/allyRoster';
 import { alphaMixFor } from '../../data/alphaTypes';
 import { infectedHumanBite } from '../../data/infected';
 import { corpseDetour, formationSlot, leaderHeading, requireClearPoint, snapToClear } from './missionHelpers';
@@ -189,10 +189,10 @@ export class LevelSevenEncounters {
         0.4,
       );
       const guard = w.entities.get(outbreak.spawnPedestrian(at, { model: 'npc.national-guard', role: 'cashier' }))!;
-      guard.health.current = guard.health.max = l3.soldiers.hp;
+      guard.health.current = guard.health.max = policeAllies.hp;
       guard.civilian!.ally = {
         ...allyState('soldier', at, true),
-        gun: { ...l3.soldiers.gun },
+        gun: { ...policeAllies.gun },
         weapon: 'rifle',
         engaged: true,
         ...(slot < 8 ? { follow: { targetId: 1, slot, minM: 3, maxM: 6, engageM: 18, leashM: 9, moveMs: 6.5 } } : {}),

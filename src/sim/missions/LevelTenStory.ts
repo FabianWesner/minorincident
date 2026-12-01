@@ -2,7 +2,7 @@ import { cureEscapeGaps, cureHangar, cureHangarConversation, insideCureHangar } 
 import { megaAlpha } from '../../data/megaAlpha';
 import { cure } from '../../levels/L10/district';
 import { allyState } from '../outbreak/Allies';
-import { l4 } from '../../data/l4';
+import { armyAllies } from '../../data/allyRoster';
 import type { EntitySnapshot } from '../world/types';
 import type { Mission } from './Mission';
 import { cureFinaleCheckpoints } from '../../levels/L10/mission';
@@ -322,7 +322,7 @@ export class LevelTenStory {
           hold: true,
           engaged: true,
           weapon: 'rifle',
-          gun: { ...l4.soldiers.rifle },
+          gun: { ...armyAllies.rifle },
           range: 20,
         };
     }

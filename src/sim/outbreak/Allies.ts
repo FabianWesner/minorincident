@@ -1,6 +1,6 @@
 import { l3 } from '../../data/l3';
 import { Rng } from '../../core/Rng';
-import { l2 } from '../../data/l2';
+import { civicAllies } from '../../data/allyRoster';
 import { l4 } from '../../data/l4';
 import { inRect, l8Route } from '../../data/l8Bosses';
 import { policeTactics as pt } from '../../data/l3';
@@ -15,14 +15,14 @@ import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 
 const civ = l4.civilians;
-const half = Math.cos(((l2.allies.coneDeg / 2) * Math.PI) / 180);
+const half = Math.cos(((civicAllies.coneDeg / 2) * Math.PI) / 180);
 /** Fresh allied-fighter component (E20 §5.2): no immunity, no survival flag; it is an ordinary live human otherwise. */
 export function allyState(role: AllyState['role'], post: { x: number; z: number } | null = null, hold = false): AllyState {
   return {
     role,
     engaged: false,
     run: null,
-    runSpeed: l2.allies.firefighter.moveMs,
+    runSpeed: civicAllies.firefighter.moveMs,
     post: post ? { ...post } : null,
     hold,
     targetId: 0,
@@ -328,14 +328,14 @@ export function updateAlly(
       post = a.post ?? e.transform;
     // Improvised melee (bat, pipe, crowbar) is the firefighter swing with the weapon's own numbers.
     const ff = a.melee
-      ? { ...l2.allies.firefighter, damage: a.melee.damage, reachM: a.melee.reachM, swingS: a.melee.swingS }
-      : l2.allies.firefighter;
+      ? { ...civicAllies.firefighter, damage: a.melee.damage, reachM: a.melee.reachM, swingS: a.melee.swingS }
+      : civicAllies.firefighter;
     const reachM = gun
       ? a.follow
         ? Math.min(gun.rangeM, a.follow.engageM)
         : gun.rangeM
       : shooter
-        ? l2.allies.officer.rangeM + 4
+        ? civicAllies.officer.rangeM + 4
         : ff.engageM;
     let target = c.state === 'grabbed' ? world.entities.get(c.attacker) : a.targetId ? world.entities.get(a.targetId) : undefined;
     // L4: a fresh breach cohort runs for the courier. Allies fire on it
@@ -431,7 +431,7 @@ export function updateAlly(
           !a.cover &&
           shooter &&
           !gun &&
-          Math.hypot(o.transform.x - post.x, o.transform.z - post.z) > (a.range ?? l2.allies.officer.rangeM)
+          Math.hypot(o.transform.x - post.x, o.transform.z - post.z) > (a.range ?? civicAllies.officer.rangeM)
         )
           continue;
         else if (
@@ -544,8 +544,8 @@ export function updateAlly(
               stagger: victim.archetype === 'infected.alpha' || plazaArrival ? 0 : stationArrival ? 0.1 : 0.25,
             });
         } else {
-          const def = shooter ? l2.allies.officer : ff,
-            reach = shooter ? (a.range ?? l2.allies.officer.rangeM) + 4 : ff.reachM * 1.1;
+          const def = shooter ? civicAllies.officer : ff,
+            reach = shooter ? (a.range ?? civicAllies.officer.rangeM) + 4 : ff.reachM * 1.1;
           if (d <= reach)
             world.combat.damage.apply({
               attackId: 0,
@@ -604,7 +604,7 @@ export function updateAlly(
       const dx = target.transform.x - e.transform.x,
         dz = target.transform.z - e.transform.z,
         d = Math.hypot(dx, dz);
-      const reach = defence(target) ? Math.max(reachM, pt.defendM) : gun ? reachM : shooter ? l2.allies.officer.rangeM + 4 : ff.reachM;
+      const reach = defence(target) ? Math.max(reachM, pt.defendM) : gun ? reachM : shooter ? civicAllies.officer.rangeM + 4 : ff.reachM;
       if (d > reach * 0.9 && !a.hold && !a.follow && !a.run) {
         npcs.move(e, target.transform, a.runSpeed, c, reach * 0.8);
         return true;
@@ -639,7 +639,7 @@ export function updateAlly(
           return true;
         }
         a.blockedAt = undefined;
-        a.nextAttack = tick + (shooter ? cadence(world, e, a, gun ? gun.shotS : l2.allies.officer.shotS) : ticks(ff.swingS));
+        a.nextAttack = tick + (shooter ? cadence(world, e, a, gun ? gun.shotS : civicAllies.officer.shotS) : ticks(ff.swingS));
         a.hits++;
         a.strikeAt = tick + Math.max(1, ticks(shooter ? 0 : ff.windupS));
         a.strikeTarget = target.id;
@@ -685,8 +685,8 @@ export function updateAlly(
   // Disengaged fighters follow their routine; a held post (officers) is kept regardless.
   if (!a.engaged && !a.hold) return false;
   const post = a.post;
-  if (post && Math.hypot(post.x - e.transform.x, post.z - e.transform.z) > (a.hold ? 0.4 : l2.allies.regroupM))
-    npcs.move(e, post, a.hold ? 2 : a.runSpeed * 0.8, c, a.hold ? 0.3 : l2.allies.regroupM * 0.5);
+  if (post && Math.hypot(post.x - e.transform.x, post.z - e.transform.z) > (a.hold ? 0.4 : civicAllies.regroupM))
+    npcs.move(e, post, a.hold ? 2 : a.runSpeed * 0.8, c, a.hold ? 0.3 : civicAllies.regroupM * 0.5);
   return true;
 }
 /** Squad: stay 3-8 m from the player on an own slot around it; regroup when the player moves on (E21 §5.4). Never teleports. */

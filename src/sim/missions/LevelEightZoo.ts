@@ -1,5 +1,5 @@
 import { deterministicAtan2 } from '../../core/deterministicMath';
-import { l3 } from '../../data/l3';
+import { policeAllies } from '../../data/allyRoster';
 import { l8EncounterGates, l8PlazaCell, l8Route, inRect } from '../../data/l8Bosses';
 import type { Mission } from './Mission';
 import { FIXED_DT } from '../../core/Clock';
@@ -314,7 +314,7 @@ export class LevelEightZoo {
         faces: [target, at],
       });
       if (soldier) {
-        w.entities.get(id)!.civilian!.ally = { ...allyState('soldier', at), gun: { ...l3.soldiers.gun }, weapon: 'rifle' };
+        w.entities.get(id)!.civilian!.ally = { ...allyState('soldier', at), gun: { ...policeAllies.gun }, weapon: 'rifle' };
         s.guards.push(id);
       }
     }
@@ -373,7 +373,7 @@ export class LevelEightZoo {
         handProp: 'rifle',
         waypoints: [at, { x, z: 66 }],
       });
-      w.entities.get(id)!.civilian!.ally = { ...allyState('soldier', at), gun: { ...l3.soldiers.gun }, weapon: 'rifle' };
+      w.entities.get(id)!.civilian!.ally = { ...allyState('soldier', at), gun: { ...policeAllies.gun }, weapon: 'rifle' };
       this.mission.state.actors[key] = id;
       if (key === 'majorHale') s.haleId = id;
       else s.reyesId = id;

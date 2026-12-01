@@ -6,7 +6,7 @@ import { Rng } from '../../core/Rng';
 import { seatAnchor } from '../npc/seats';
 import { leaveSeat } from '../npc/MorningRoutines';
 import { l6, l6Entries, l6BreachModels, l6Doors, l6InjuryLines, l6HatchAlphas, l6SpawnCandidates } from '../../data/l6';
-import { l5Survivors } from '../../data/l5';
+import { survivorRoster } from '../../data/survivorRoster';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
 import type { Mission } from './Mission';
@@ -189,7 +189,7 @@ export class LevelSixSubway {
           ? { x: 18 + Math.floor(pair / 10) * 2, z: pair % 10 === 0 ? 8 : 5.6 }
           : { x: -8 + (pair % 8) * 2.3, z: -11 + Math.floor(pair / 8) * 2.5 };
       const at = this.snap(key === 'rosa' ? { x: 16.9, z: 5.6 } : routine === 'treat' ? { x: base.x - 1.1, z: base.z } : base);
-      const previous = l5Survivors.find(s => s.key === key);
+      const previous = survivorRoster.find(s => s.key === key);
       const model =
         i === 0
           ? 'npc.marcus.aftermath'

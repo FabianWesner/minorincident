@@ -1,5 +1,6 @@
 import { deterministicAtan2, deterministicAngleDelta, deterministicSin, deterministicCos } from '../core/deterministicMath';
 import { l1Pedestrians } from './npcs';
+import { armyAllies } from './allyRoster';
 
 /** Exterior horde roster, shared with render preloading so every combat archetype keeps its silhouette. */
 export const l4InfectedArchetypes = [
@@ -348,17 +349,7 @@ export const l4 = {
     ] as readonly (readonly P[])[],
   },
   /** Section 5.4: allied fighters v3. */
-  soldiers: {
-    hp: 120,
-    /** PO 2026-10-13 ("they kill all Zombies before i see them myself"): near the player the view rule (Allies.ts, option 3) caps
-     * what an ally may shoot; away from the player these ranges apply as before. */
-    rifle: { damage: 18, shotS: 0.4, rangeM: 26, nearM: 20, hitNear: 0.65, hitFar: 0.35 },
-    hmg: { damage: 30, shotS: 0.16, rangeM: 40, nearM: 30, hitNear: 0.7, hitFar: 0.4 },
-    /** Engagement radius around the post: the line holds ground. */
-    postRangeM: 24,
-    hmgRangeM: 36,
-    moveMs: 3.8,
-  },
+  soldiers: armyAllies,
   civilians: {
     hp: 80,
     armedShare: 0.4,

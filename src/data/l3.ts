@@ -4,6 +4,8 @@
  * the police bridgehead and station yard at the west end, the army checkpoint at the east end (layouts/D-CORRIDOR/layout.py).
  * Progress is the X coordinate. Times in seconds, speeds in m/s. Every number is read by the L3 controller, bots and tests.
  */
+import { policeAllies } from './allyRoster';
+
 type P = readonly [number, number];
 /** PO 2026-10-11: checkpoint compound translated east, preserving its internal layout. */
 export const l3WeaponPickup = 'weapon.handgun' as const;
@@ -84,8 +86,8 @@ export const l3 = {
   soldiers: {
     deckY: 4.26,
     count: 8,
-    hp: 150,
-    gun: { damage: 25, shotS: 0.45, rangeM: 26, nearM: 20, hitNear: 0.85, hitFar: 0.5 },
+    hp: policeAllies.hp,
+    gun: policeAllies.gun,
     coverM: 20,
   },
   /** Section 5.3: each gunshot is a loud event for non-chasing infected within 20 m. */
