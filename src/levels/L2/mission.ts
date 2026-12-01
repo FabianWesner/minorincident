@@ -1,5 +1,5 @@
 import { dialogue } from '../../data/dialogue';
-import { l2 } from '../../data/l2';
+import { l2 } from './data';
 import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missions/types';
 import type { DistrictId } from '../districts/types';
 

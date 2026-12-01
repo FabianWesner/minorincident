@@ -1,5 +1,5 @@
 import { noiseForAction } from '../noise';
-import { l4 } from '../l4';
+import { l4 } from '../../levels/L4/data';
 import { actions as fixtures } from './fixtures';
 import { validateAction, type ActionDef } from './schema';
 

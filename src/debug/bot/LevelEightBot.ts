@@ -1,5 +1,5 @@
 import { L8ArenaBot } from './L8ArenaBot';
-import { l8BossArenas, l8Route } from '../../data/l8Bosses';
+import { l8BossArenas, l8Route } from '../../levels/L8/data/bosses';
 import { strikeAt } from './helpers';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
@@ -37,7 +37,7 @@ export class LevelEightBot {
       this.breachHoldStarted ||= w.tick;
       if (w.tick - this.breachHoldStarted < 60 * 60) return f;
     }
-    // r33-l8route: after the opening hold the courier walks the group back into the plaza; the doors shut once everyone is inside.
+    // After the opening hold the courier walks the group back into the plaza; the doors shut once everyone is inside.
     const unsealed = !calm && !zoo.protecting() && !zoo.state.sealedAt;
     if (!calm && !zoo.protecting() && !unsealed && this.profile === 'complete') {
       const next = zoo.state.arenas.find(a => a.phase !== 3);

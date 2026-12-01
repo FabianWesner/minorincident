@@ -18,9 +18,17 @@ try {
       });
       await session.step(spec.frames!);
       const metrics = await session.metrics();
-      writeJson(`test-results/lod-standins/negative/${backend}-${tier}.json`, { lodPlaceholders: metrics.lodPlaceholders, errors: session.errors });
-      if (!metrics.lodPlaceholders.frames || session.errors.length) throw new Error(`Missing prefetch escaped the zero gate (${backend}/${tier})`);
+      writeJson(`test-results/lod-standins/negative/${backend}-${tier}.json`, {
+        lodPlaceholders: metrics.lodPlaceholders,
+        errors: session.errors,
+      });
+      if (!metrics.lodPlaceholders.frames || session.errors.length)
+        throw new Error(`Missing prefetch escaped the zero gate (${backend}/${tier})`);
       console.log(`EXPECTED FAIL ${backend}/${tier}: lodPlaceholderFramesMax ${metrics.lodPlaceholders.frames} > 0`);
-    } finally { await session.close(); }
+    } finally {
+      await session.close();
+    }
   }
-} finally { stopServer(); }
+} finally {
+  stopServer();
+}

@@ -7,7 +7,7 @@ import { gearTier, modifiers, powerScore, rackSize, type CampaignSave } from './
 import { restoreSelectedAction } from './selection';
 export { restoreSelectedAction } from './selection';
 /** Materialize once at a level/loadout boundary, never in a simulation/render tick. */
-export function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
+function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
   const m = modifiers(save),
     defs: Record<string, ActionDef> = {};
   for (const original of Object.values(catalog)) {
@@ -39,7 +39,7 @@ export function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
 export function applyCampaign(world: SimWorld, save: CampaignSave): void {
   if (world.scenario === 'L10') enforceCureArsenal(save);
   if (!world.player) throw new Error('Progression needs a survivor');
-  // s178: the campaign's difficulty owns the live world (level select, checkpoint restore and restart keep it).
+  // The campaign's difficulty owns the live world (level select, checkpoint restore and restart keep it).
   world.difficulty = save.difficulty === 'hard' ? 'hard' : 'simple';
   if (world.scenario === 'L10' && save.crossingHandover?.corgi && world.npcs) {
     for (const e of [...world.entities.iterate()])

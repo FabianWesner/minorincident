@@ -5,7 +5,7 @@ import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicNodeMateria
 import { float, luminance, vec3 } from 'three/tsl';
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import { crossing } from '../levels/L9/district';
-import { l9Course } from '../data/l9';
+import { l9Course } from '../levels/L9/data';
 import { l6Camps } from '../levels/decor';
 import { cure } from '../levels/L10/district';
 import { cureEncounters } from '../levels/L10/encounters';
@@ -705,7 +705,7 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
         });
     }
   }
-  // Q-254 (batch-39 QA): the finale refuge (bld.cure-service-building beside the dispersal arena) read as a featureless black slab
+  // The finale refuge (bld.cure-service-building beside the dispersal arena) read as a featureless black slab
   // at the edge of the epilogue view. Three warm window lanterns (two low, one high on the near corner) light the facade; render-only.
   for (const p of placements) {
     if (p.assetId !== 'bld.cure-service-building' || Math.hypot(p.position[0] - consoleAt[0], p.position[2] - consoleAt[1]) > 70) continue;

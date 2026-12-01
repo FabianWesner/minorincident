@@ -42,7 +42,7 @@ export function interleaveTexturedCrowd(geometry: BufferGeometry): void {
   if (geometry.hasAttribute('uv')) interleaveCrowdSurface(geometry);
 }
 /** Interleave the immutable per-vertex surface (whichever of position/normal/color/uv/_parts/_skin exist) into one
- * buffer. Frozen corpse pages bind placement, colour and three instance channels on top (Q-201: <= 7 buffers). */
+ * buffer. Frozen corpse pages bind placement, colour and three instance channels on top (<= 7 buffers). */
 export function interleaveCrowdSurface(geometry: BufferGeometry): void {
   const names = ['position', 'normal', 'color', 'uv', '_parts', '_skin'].filter(name => geometry.hasAttribute(name));
   const attributes = names.map(name => geometry.getAttribute(name));

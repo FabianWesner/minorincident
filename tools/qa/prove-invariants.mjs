@@ -4,7 +4,21 @@ const ids = ['accessories', 'seats', 'actors', 'vehicles', 'waves', 'objectives'
 const receipts = [];
 for (const id of ids) {
   const start = performance.now();
-  const run = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'tests/qa/invariants/oracles.test.ts', '-t', `fixture ${id}$`, '--maxWorkers=1', '--configLoader', 'runner', '--no-color'], { env: { ...process.env, QA_INVARIANTS_BREAK_FIXTURE: id }, encoding: 'utf8' });
+  const run = spawnSync(
+    process.execPath,
+    [
+      'node_modules/vitest/vitest.mjs',
+      'run',
+      'tests/qa/invariants/oracles.test.ts',
+      '-t',
+      `fixture ${id}$`,
+      '--maxWorkers=1',
+      '--configLoader',
+      'runner',
+      '--no-color',
+    ],
+    { env: { ...process.env, QA_INVARIANTS_BREAK_FIXTURE: id }, encoding: 'utf8' },
+  );
   const output = `${run.stdout ?? ''}\n${run.stderr ?? ''}`;
   const proved = run.status === 1 && output.includes(`${id} invariant fixture`) && output.includes('expected true to be false');
   receipts.push({ id, exit: run.status, proved, elapsedMs: Math.round(performance.now() - start) });

@@ -28,7 +28,7 @@ export interface Attack {
   target?: number;
 }
 /** The weapon's crowd-sweep variant of a swing (00 §6.2, E20 §5.3); no chain beat, no knockdown. */
-export function roundhouseDefinition(def: ActionDef): ActionDef {
+function roundhouseDefinition(def: ActionDef): ActionDef {
   const r = def.roundhouse!,
     base = catalog[def.id],
     scale = base?.damage ? def.damage / base.damage : 1;

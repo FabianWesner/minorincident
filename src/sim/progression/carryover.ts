@@ -71,7 +71,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100 + 0,
  * stable order and rounded, so the same run always stores the same record. Scripted canon is never stored: L2 always
  * applies it.
  */
-export function captureL1Aftermath(world: SimWorld): L1Aftermath {
+function captureL1Aftermath(world: SimWorld): L1Aftermath {
   const props = (world.props?.snapshot() ?? [])
     .filter(p => p.id.startsWith('D-GROVE/'))
     .map(p => ({ id: p.id, p: p.p.map(r4) as [number, number, number], q: p.q.map(r4) as [number, number, number, number] }));

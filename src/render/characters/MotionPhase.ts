@@ -1,7 +1,9 @@
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 /** Distance-driven gait phase, measured from actual sim displacement. Stationary
  * characters cannot walk in place, even when their AI intent says 'wander'. */
 export class MotionPhase {
-  private readonly samples = new Map<number, { tick: number; x: number; z: number; distance: number; speed: number }>();
+  constructor(private readonly epochs: EpochClock = fixedEpoch) {}
+  private readonly samples = new EntityCache<{ tick: number; x: number; z: number; distance: number; speed: number }>(() => this.epochs());
   sample(id: number, tick: number, x: number, z: number) {
     let sample = this.samples.get(id);
     if (!sample) {

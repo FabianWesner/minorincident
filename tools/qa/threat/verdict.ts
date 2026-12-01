@@ -15,7 +15,7 @@ import { followerPaceVerdict, type FollowerPaceSeed, type FollowerPaceVerdict } 
 import { stageId, type StageResult } from './stageJobs';
 import type { L3SurvivalSeed } from './l3SurvivalSeeds';
 import type { KitingReceipt } from './kiting';
-import { l6Entries } from '../../../src/data/l6';
+import { l6Entries } from '../../../src/levels/L6/data';
 import { combatTargets, extraThreatWindows, kitingTargets, skilledTargets } from '../acceptance/targets';
 
 export interface LevelReceipt {

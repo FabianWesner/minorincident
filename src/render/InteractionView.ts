@@ -1,7 +1,7 @@
 import { groundDepth, groundLayers } from './GroundLayers';
 import { interactionPromptPosition, type PromptRect } from '../ui/promptPosition';
 export { interactionPromptPosition } from '../ui/promptPosition';
-import { LevelSixSubway } from '../sim/missions/LevelSixSubway';
+import { LevelSixSubway } from '../levels/L6/LevelSixSubway';
 import { isRingedInteraction, l6GateIsCurrent } from '../sim/missions/interaction';
 import { devicePrompt } from '../ui/devicePrompt';
 // Adapted from Bruno Simon InteractivePoints.js / RayCursor.js (MIT):
@@ -34,7 +34,8 @@ import { isDoor } from '../sim/interact/Interactables';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import './interaction.css';
-import { l6, l6Doors, l6Entries } from '../data/l6';
+import { l6, l6Doors, l6Entries } from '../levels/L6/data';
+import { EntityCache } from './EntityCache';
 const assetIds: Record<string, string> = {
   'hazard.propane': 'haz.propane-tank',
   'hazard.barrel': 'haz.propane-tank',
@@ -57,7 +58,7 @@ export function isMissionInteraction(world: SimWorld, entity: EntitySnapshot): b
   const mission = world.missions;
   if (!mission || mission.state.phase !== 'playing') return false;
   if (entity.archetype === 'pickup.headlamp') return !!entity.pickup && 'collected' in entity.pickup && !entity.pickup.collected;
-  // r31-megafight: the L10 arena gate switch wears the same ground ring as the console while the fight is on and she is within 16 m.
+  // The L10 arena gate switch wears the same ground ring as the console while the fight is on and she is within 16 m.
   if (mission.def.id === 'L10' && entity.id !== undefined && mission.state.actors['arena-gate-switch'] === entity.id) {
     const p = world.entities.get(1)?.transform;
     return (
@@ -78,18 +79,23 @@ export function interactionOwner(e: Pick<EntitySnapshot, 'archetype' | 'barricad
 /** Registry objects and a constant-contrast ring/DOM prompt. The sim never reads this view. */
 export class InteractionView extends Group {
   private readonly registry: AssetRegistry;
-  private readonly objects = new Map<number, Object3D>();
+  /** Owner key: `interactionOwner(e)`, so an id that now belongs to another entity rebuilds its object. */
+  private readonly objects = new EntityCache<Object3D>(
+    () => this.world.entities.restoreEpoch,
+    (object, id) => {
+      object.removeFromParent();
+      this.release(id);
+    },
+  );
+  /** Kept in step with `objects` (released together). */
   private readonly occluderMaterials = new Map<number, PaletteMaterial[]>();
   private readonly lods = new Map<number, AssetQuality>();
-  /** Which entity each id's object was built for. An in-place checkpoint restore rebuilds the store and hands old ids to other
-   * entities (L4 line-1: a medkit's id became an l4-wall barricade); a foreign object then threw every frame before the NPC view. */
-  private readonly owners = new Map<number, string>();
   private readonly prototypes = new Map<string, Promise<Group>>();
   // As in DistrictAssets, equivalent asset/LOD features share the warmed graph.
   private readonly materialGraphs = new Map<string, Material>();
   private readonly geometries = new Set<BufferGeometry>();
   private readonly batchMaterials = new Set<Material>();
-  private readonly pending = new Map<number, Promise<void>>();
+  private readonly pending = new EntityCache<Promise<void>>(() => this.world.entities.restoreEpoch);
   private readonly corgiToy = new SphereGeometry(0.14, 12, 8);
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly led = new SphereGeometry(0.06, 8, 6);
@@ -118,7 +124,7 @@ export class InteractionView extends Group {
   private readonly crateGuides: { id: string; ring: Mesh }[] = [];
   private readonly gateGuides: { x: number; line: Mesh }[] = [];
   private disposed = false;
-  /** r31-megafight: L10 arena set pieces (electric gate posts and wire, fuel-tank hazard rings, switch beacon). */
+  /** L10 arena set pieces (electric gate posts and wire, fuel-tank hazard rings, switch beacon). */
   private arena: { root: Group; wires: Mesh[]; sparks: Mesh[]; lamps: Mesh[]; rings: { id: number; mesh: Mesh }[]; beacon: Mesh } | null =
     null;
   private readonly stripeMaterial = new MeshBasicNodeMaterial({ color: '#ffc533', toneMapped: false });
@@ -186,7 +192,7 @@ export class InteractionView extends Group {
         const signal = new Mesh(this.led, entry.door % 2 ? this.teal : this.white);
         signal.position.set(0.6, 2.1, 0);
         hatch.add(signal, leaf);
-        // PO 10-20 #64: a yellow drop bar across the closed hatch reads as "locked" in the dark (albedo-lit by the emergency fill).
+        // A yellow drop bar across the closed hatch reads as "locked" in the dark (albedo-lit by the emergency fill).
         const bar = new Mesh(this.box, this.materials.get('schoolBusYellow'));
         bar.scale.set(1.7, 0.16, 0.1);
         bar.position.set(0, 1.05, source.z < 15 ? 0.12 : -0.12);
@@ -298,11 +304,9 @@ export class InteractionView extends Group {
     }
     await Promise.all(this.pending.values());
   }
-  private drop(id: number): void {
-    this.objects.get(id)?.removeFromParent();
-    this.objects.delete(id);
+  /** Frees the LOD and occluder materials of an object that left `objects`. */
+  private release(id: number): void {
     this.lods.delete(id);
-    this.owners.delete(id);
     for (const material of this.occluderMaterials.get(id) ?? []) {
       material.dispose();
       this.batchMaterials.delete(material);
@@ -310,14 +314,14 @@ export class InteractionView extends Group {
     this.occluderMaterials.delete(id);
   }
   private ensure(e: EntitySnapshot): void {
-    if (this.objects.has(e.id) && this.owners.get(e.id) !== interactionOwner(e)) this.drop(e.id);
+    const owner = interactionOwner(e);
+    const held = this.objects.get(e.id, owner);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
     // L4 military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
     if (e.barricade?.slot.groupId === 'l4-wall') return;
     const distance = Math.hypot(e.transform.x - this.view.cameraTarget.x, e.transform.z - this.view.cameraTarget.z);
     const lod = !this.assetId(e) ? 'lod0' : modelLod(distance, this.lods.get(e.id), this.low);
-    if (this.objects.has(e.id) && this.lods.get(e.id) === lod) return;
-    const owner = interactionOwner(e);
+    if (held && this.lods.get(e.id) === lod) return;
     const load = this.create(e, lod).then(object => {
       if (!this.disposed) {
         // Moving gate leaves are loaded outside DistrictAssets' static occluder batches.
@@ -352,7 +356,7 @@ export class InteractionView extends Group {
           this.occluderMaterials.set(e.id, [...copies.values()]);
         }
         if (e.pickup && 'kind' in e.pickup && e.pickup.kind !== 'medkit' && e.pickup.kind !== 'soda' && e.pickup.kind !== 'energy-drink') {
-          // PO 10-20: consumables (med packs, soda, energy drinks) need no ground ring
+          // Consumables (med packs, soda, energy drinks) need no ground ring
           const marker = new Mesh(this.outlineGeometry, this.teal);
           marker.name = 'pickup-ring';
           marker.rotation.x = -Math.PI / 2;
@@ -362,9 +366,8 @@ export class InteractionView extends Group {
           object.add(marker);
         }
         this.objects.get(e.id)?.removeFromParent();
-        this.objects.set(e.id, object);
+        this.objects.set(e.id, object, owner);
         this.lods.set(e.id, lod);
-        this.owners.set(e.id, owner);
         object.position.set(
           e.transform.x,
           e.archetype === 'l6.service-gate' ? e.transform.y : e.pickup && 'kind' in e.pickup ? e.transform.y - 0.3 : 0,
@@ -553,7 +556,7 @@ export class InteractionView extends Group {
     }
     if (e.interactable?.kind === 'switch' && this.world.missions?.state.actors['arena-gate-switch'] === e.id)
       return this.arenaSwitchObject();
-    // PO 10-20 #64: the entry hatch itself is drawn by entryHatches; its close prompt has no body of its own.
+    // The entry hatch itself is drawn by entryHatches; its close prompt has no body of its own.
     if (e.archetype === 'l6.entry-switch') return new Group();
     if (e.barricade) {
       const object = this.barricadeObject(e);
@@ -845,7 +848,7 @@ export class InteractionView extends Group {
   update(camera: Camera): void {
     this.updateGateGuides();
     this.updateArena();
-    // Warned hatches rattle, then swing open. PO 10-20 #64: a closed hatch stays shut and jolts on every bash; a broken one hangs open.
+    // Warned hatches rattle, then swing open. A closed hatch stays shut and jolts on every bash; a broken one hangs open.
     for (const hatch of this.entryHatches) {
       const state = this.world.missions?.state.l6?.entries?.find(e => e.door === hatch.door),
         tick = this.world.tick;
@@ -1096,7 +1099,6 @@ export class InteractionView extends Group {
     this.clear();
     this.objects.clear();
     this.lods.clear();
-    this.owners.clear();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.batchMaterials) material.dispose();
     this.geometries.clear();

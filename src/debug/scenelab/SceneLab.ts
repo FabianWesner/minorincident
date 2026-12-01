@@ -1,12 +1,12 @@
 import { setupL2Release, setupL6Subway, setupL3Rendezvous, setupL4Convoy, setupL7Group } from './missionFixtures';
-import { spawnSetPiece } from '../../sim/missions/L4Spectacle';
-import { l3 } from '../../data/l3';
+import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
+import { l3 } from '../../levels/L3/data';
 import { cure, curePursuitRoute } from '../../levels/L10/district';
 import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../levels/L10/encounters';
-import { cureReached } from '../../sim/missions/CureFront';
+import { cureReached } from '../../levels/L10/CureFront';
 import { levelTenMission } from '../../levels/L10/mission';
 import { resolveCampaignMission } from '../../levels/missions';
-import { convoyFootprint, convoyOverlaps } from '../../sim/missions/L4ConvoyClearance';
+import { convoyFootprint, convoyOverlaps } from '../../levels/L4/L4ConvoyClearance';
 import { preset } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
 import { completeCampaignLevel } from '../../sim/progression/carryover';
@@ -26,8 +26,8 @@ import {
   type InterleavedBufferAttribute,
   type SkinnedMesh,
 } from 'three';
-import { ArmyCheckpointBoom } from '../../sim/missions/ArmyCheckpointBoom';
-import { l2 } from '../../data/l2';
+import { ArmyCheckpointBoom } from '../../levels/L3/ArmyCheckpointBoom';
+import { l2 } from '../../levels/L2/data';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';
 import { AssetRegistry } from '../../assets/registry';
@@ -41,18 +41,18 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import { SimPhase } from '../../core/EventBus';
-import { l2TruckPath } from '../../data/l2';
+import { l2TruckPath } from '../../levels/L2/data';
 import { levelTwoLayouts } from '../../levels/L2/layout';
 import { levelEightLayouts } from '../../levels/L8/layout';
 import { levelTenLayouts } from '../../levels/L10/layout';
-import { L2TruckDrive, truckPoseAt, truckBodyOverlap, truckWallOverlap, type TruckRideState } from '../../sim/vehicles/L2TruckDrive';
+import { L2TruckDrive, truckPoseAt, truckBodyOverlap, truckWallOverlap, type TruckRideState } from '../../levels/L2/L2TruckDrive';
 import { installL1Outbreak } from '../../sim/outbreak/install';
 import { doorExit, emergeResident, layoutHouseDoors, walkResidents, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { standNear } from '../../sim/npc/gardening';
 import { seatAnchor } from '../../sim/npc/seats';
 import { allyState } from '../../sim/outbreak/Allies';
 import { infectedDef, type InfectedDef } from '../../data/infected';
-import { l4 } from '../../data/l4';
+import { l4 } from '../../levels/L4/data';
 import { cameraFraming } from '../../data/cameraFraming';
 import { levelThreeLayouts } from '../../levels/L3/layout';
 import { levelFourLayouts } from '../../levels/L4/layout';
@@ -62,7 +62,7 @@ import { inside } from '../../levels/districts/validate';
 import { CrowdFigureProbe } from '../../render/characters/CrowdFigureProbe';
 import type { TimeOfDay } from '../../data/timeOfDay';
 import { buildingDoors, doorwayOf, inDoorway, type Doorway } from '../../data/buildingDoors';
-import { doorRoute, routeAt, routeLength } from '../../sim/missions/doorRoute';
+import { doorRoute, routeAt, routeLength } from '../../levels/L1/doorRoute';
 import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
 import { megaAlpha } from '../../data/megaAlpha';
 import { alphaLooks } from '../../data/alphaLooks';
@@ -2115,7 +2115,7 @@ export class SceneLab {
   }
   /** Per-frame probes: foot/torso tracks, LOD and visibility of every actor; bone-vs-prop clipping every 3rd frame. */
   /**
-   * Infected pursuit QA (PO 10-09 "Zombies loose track", "not moving at all"), per L1-brain infected actor:
+   * Infected pursuit QA, per L1-brain infected actor:
    * `stuckRunMax` longest run of frames it should be moving (chasing beyond arm's reach, searching, attracted, wandering to a
    * goal; not pausing, winding up, biting, staggered or emerging) yet moves < 0.1 m/s; `lostNearFrames` frames it is not
    * chasing/attacking although the living courier is within 6 m in clear line of sight; `overshootMaxM` how far it got ahead
@@ -3119,7 +3119,7 @@ export class SceneLab {
         if (gap > old.gapMaxCm) Object.assign(old, { gapMaxCm: gap, maxFrame: this.frame });
       });
   }
-  /** Is the courier bike drawn where the sim has it (PO 10-08: it vanished after an infected knocked her off)? */
+  /** Is the courier bike drawn where the sim has it (it vanished after an infected knocked her off)? */
   private sampleBike(): void {
     const bike = [...this.vehicles].map(([, e]) => this.world.entities.get(e)).find(e => e?.bicycle),
       root = this.game.view.labProbes().bicycle?.drawnRoot();

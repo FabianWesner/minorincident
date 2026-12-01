@@ -377,7 +377,7 @@ bench + seated coffee drinker with the hole open; gates `seeThroughLowPropsMax`,
 `heldPropArmStraightMax`), `corgi-firestation-apron` (corgi over the 0.40 m apron slabs at zoom 0.5) and
 `area-grove-garden-path` (daisies vs the stone path).
 
-**Static guards in the unit suite (no browser, run with `npm run test:unit`, also on the Hetzner runner):**
+**Static guards in the unit suite (no browser, run with `npm test`, also on the Hetzner runner):**
 
 | Guard | File | Catches |
 | --- | --- | --- |

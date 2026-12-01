@@ -6,6 +6,7 @@ import { DistrictNavigation } from '../ai/DistrictNavigation';
 import { selectTerrainChunks, type TerrainChunk } from './TerrainChunks';
 import type { EntitySnapshot } from './types';
 import type { SimWorld } from './SimWorld';
+import { missionHooks, worldHooks } from '../missions/levelRules';
 
 type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 interface SleepingEntity {
@@ -115,7 +116,7 @@ export class ChunkResidency {
       velocity ?? [v?.x ?? 0, v?.z ?? 0],
       this.tier,
     );
-    const bus = w.missions?.l9?.driving.busSupport();
+    const bus = missionHooks(w).residencySupport?.(w);
     if (bus) {
       const support = this.chunk(bus.x, bus.z);
       if (support && !selected.some(chunk => chunk.id === support.id)) {
@@ -231,7 +232,7 @@ export class ChunkResidency {
   private managed(e: EntitySnapshot): boolean {
     return (
       e.id !== 1 &&
-      !((e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0) && this.world.l10Encounters?.holdsRoadblockMember(e.id)) &&
+      !((e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0) && worldHooks(this.world).residencyHolds?.(this.world, e.id)) &&
       !e.infected?.pursuit &&
       !e.companion &&
       e.attachedTo === undefined &&
@@ -249,17 +250,9 @@ export class ChunkResidency {
       const player = this.world.entities.get(1)!.transform;
       // Door walkers have a live scripted route keyed by entity ID. Sleeping one
       // during emergence makes its controller lose the route before it wakes.
-      // The finale's reservation belongs to these admitted actors as well as
-      // its still-unfilled wave slots. Trimming an admitted actor to make room
-      // for its own reservation parks it until it can wake in the camera.
-      const finale = this.world.missions?.state.states['cure-installed'] && !this.world.missions.state.states['cure-released'];
-      const assault = new Set(
-        finale
-          ? Object.entries(this.world.l10Encounters?.state.spawned ?? {})
-              .filter(([key]) => key.startsWith('dispersal-assault:'))
-              .map(([, id]) => id)
-          : [],
-      );
+      // A level reservation (a finale assault) belongs to its admitted actors as well as its still-unfilled wave slots.
+      // Trimming an admitted actor to make room for its own reservation parks it until it can wake in the camera.
+      const assault = worldHooks(this.world).residencyPinned?.(this.world) ?? new Set<number>();
       const candidates = ai.active.filter(e => this.managed(e) && e.health.current > 0 && !e.emerging && !assault.has(e.id));
       candidates.sort(
         (a, b) =>
@@ -507,7 +500,7 @@ export class ChunkResidency {
   }
   /** Living ordinary infected asleep within one chunk ring beyond the residency window around `at`. The director trims
    * bodies for cap room, and the prefetch lead drops the chunk behind a moving courier and loads it again when she
-   * stops; either way they wake as soon as the count allows, so a population budget that ignores them overfills (L10-04). */
+   * stops; either way they wake as soon as the count allows, so a population budget that ignores them overfills. */
   sleepingInfectedNear(at: { x: number; z: number }): number {
     const reach = (this.tier === 'high' ? 2 : 1) + 1,
       cx = Math.floor((at.x - this.min[0]) / this.size),

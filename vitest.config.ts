@@ -14,10 +14,16 @@ export default defineConfig({
     maxWorkers: process.platform === 'linux' ? 3 : 2,
     testTimeout: 30_000,
     restoreMocks: true,
-    setupFiles: ['tests/setup/node-gltf-images.ts'],
+    setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts'],
     projects: [
-      { extends: true, test: { name: 'default', include: ['tests/engine/**/*.test.ts', 'tests/shared/**/*.test.ts', 'tests/tools/**/*.test.ts'] } },
-      { extends: true, test: { name: 'nightly', include: ['tests/nightly/**/*.test.ts', 'tests/qa/invariants/**/*.test.ts'], testTimeout: 1_200_000 } },
+      {
+        extends: true,
+        test: { name: 'default', include: ['tests/engine/**/*.test.ts', 'tests/shared/**/*.test.ts', 'tests/tools/**/*.test.ts'] },
+      },
+      {
+        extends: true,
+        test: { name: 'nightly', include: ['tests/nightly/**/*.test.ts', 'tests/qa/invariants/**/*.test.ts'], testTimeout: 1_200_000 },
+      },
     ],
   },
 });

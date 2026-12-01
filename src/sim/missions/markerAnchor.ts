@@ -1,7 +1,7 @@
 import type { Mission } from './Mission';
 import { cureWeaponPickups } from '../../levels/L10/encounters';
-import { l5 as l5Rescue } from '../../data/l5';
-import { l9Course } from '../../data/l9';
+import { l5 as l5Rescue } from '../../levels/L5/data';
+import { l9Course } from '../../levels/L9/data';
 // (l5Rescue.firstRescue.route is the survivor order of the first rescue)
 
 type Anchored = { x: number; z: number; y?: number; radius?: number };

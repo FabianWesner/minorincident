@@ -2,7 +2,7 @@ import { emptyInput, type InputFrame } from '../../../src/input/InputFrame';
 import { LevelThreeBot } from '../../../src/debug/bot/LevelThreeBot';
 import { loadL3, followFrustum } from '../../sim-runner/l3Bots';
 import type { Tier } from './probe';
-import { l3 } from '../../../src/data/l3';
+import { l3 } from '../../../src/levels/L3/data';
 /** L3-10 band from the authored pressure count (PO 2026-11-29 halved 25–75 to 13–38). */
 const [minQ, maxQ] = l3.density.pressure.count;
 

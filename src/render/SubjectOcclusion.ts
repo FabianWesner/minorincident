@@ -19,7 +19,7 @@ export class SubjectOcclusion {
   }
 
   /** The courier's own chest (no corgi, no group union): an on-foot hull reveal needs the hull body to hide her torso,
-   * not a padded subject corner beside the cab or a sparse roof rack over her shoulder (vqa-1 P1). */
+   * not a padded subject corner beside the cab or a sparse roof rack over her shoulder. */
   private readonly chest = new Vector3();
   private readonly body = new Box3();
   private coreSet = false;

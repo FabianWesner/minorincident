@@ -3,16 +3,16 @@ import { observeAttackStarts } from './attackStarts';
 import { Status } from '../../../src/sim/combat/Status';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
-import type { L6State } from '../../../src/sim/missions/types';
+import type { L6State } from '../../../src/levels/L6/state';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import type { NavGrid } from '../../../src/sim/ai/NavGrid';
 import { phases, threatSteps, type Phase } from './phases';
 import { WaveObserver } from './waves';
-import { l3 } from '../../../src/data/l3';
-import { l5 } from '../../../src/data/l5';
+import { l3 } from '../../../src/levels/L3/data';
+import { l5 } from '../../../src/levels/L5/data';
 import { infectedDef } from '../../../src/data/infected';
 import { apcDurability } from '../../../src/data/vehicles';
-import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../src/data/l8Bosses';
+import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../src/levels/L8/data/bosses';
 
 export const median = (values: readonly number[]): number | null => {
   const sorted = [...values].sort((a, b) => a - b), n = sorted.length;

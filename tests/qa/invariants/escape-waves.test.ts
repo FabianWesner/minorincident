@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { loadLevel } from './world';
-import { l2 } from '../../../src/data/l2';
+import { l2 } from '../../../src/levels/L2/data';
 import { followFrustum } from '../../../tools/sim-runner/l3Bots';
 
 for (const tier of ['high', 'low'] as const)

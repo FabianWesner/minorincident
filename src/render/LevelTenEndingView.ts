@@ -16,7 +16,7 @@ import { staticBatchAsync } from '../assets/staticBatch';
 import { InstancedGroup } from './InstancedGroup';
 import { loadGate } from '../assets/loadGate';
 import { retargetClip } from './characters/clips';
-import { epiloguePull } from '../sim/missions/LevelTenEpilogue';
+import { epiloguePull } from '../levels/L10/LevelTenEpilogue';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Materials } from './Materials';
 import type { View } from './View';
@@ -27,7 +27,7 @@ import { l10Closing } from './characters/l10Closing';
 
 /** [asset, x, z, yaw?, scale?]. Shot space: the camera looks from +x/+z towards the origin. */
 /** The montage sets stand this far south of the console, beyond the level and its lights, so showing them never
- * hides the level (r30 run hitches: hiding scene children changed the light set and recompiled every program). */
+ * hides the level (run hitches: hiding scene children changed the light set and recompiled every program). */
 const away = 2600;
 type Item = [string, number, number, number?, number?];
 /** [infected look, cured person, x, z, yaw]. The dust wall turns the first into the second. */
@@ -283,7 +283,7 @@ interface Actor {
 }
 
 /** Bounded, prewarmed reconstructions using the journey's existing assets. The simulation stays at the console.
- * r31-epilogue: also owns the release's glowing dust (column, tide, settling motes) and the dust wall of the wave shots. */
+ * Also owns the release's glowing dust (column, tide, settling motes) and the dust wall of the wave shots. */
 export class LevelTenEndingView extends Group {
   private readonly registry: AssetRegistry;
   private readonly stage = new Group();

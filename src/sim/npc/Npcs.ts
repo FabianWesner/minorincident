@@ -7,12 +7,12 @@ import { civilianRoles, npcs } from '../../data/npcs';
 import { Traffic } from './Traffic';
 import { Companion } from './Companion';
 import { Escorts } from './Escorts';
-import { populateMorning } from './MorningRoutines';
 import { Civilians } from './Civilians';
 import { moveAgent, trackingFor } from '../locomotion/AgentMotion';
 import type { Point } from './types';
 import type { NavGrid } from '../ai/NavGrid';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
+import { missionHooks, missionRules, worldHooks, worldRules } from '../missions/levelRules';
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
   readonly civilians: Civilians;
@@ -20,7 +20,6 @@ export class Npcs {
   readonly escorts: Escorts;
   readonly traffic: Traffic;
   private ambientTarget = 0;
-  private slice = false;
   private readonly waypoint = { x: 0, z: 0 };
   /** Last walk-out search per follower: repeated only after the body moved or half a second passed (E18 sim budget). */
   private readonly escapes = new Map<number, { x: number; z: number; tick: number; cell: number; step?: Point }>();
@@ -37,7 +36,7 @@ export class Npcs {
   }
   /** The companion's body has held a follower or the courier (AgentMotion
    * counts it): pick a clear spot off that body's route, or let it pass. */
-  planYield(e: EntitySnapshot, nav = this.world.missions?.l6?.navigationFor(e) ?? this.world.infected!.nav): void {
+  planYield(e: EntitySnapshot, nav = this.navigationFor(e)): void {
     const c = e.companion;
     if (!c || c.state === 'hide') return;
     if (
@@ -85,10 +84,10 @@ export class Npcs {
     path: { path: number[]; goal: number; pathIndex: number },
     stop = 0.1,
     budget = 1600,
-    nav = this.world.missions?.l6?.navigationFor(e) ?? this.world.infected!.nav,
+    nav = this.navigationFor(e),
   ): boolean {
     const c = e.companion;
-    if (this.world.scenario === 'L5' && c && c.state !== 'hide') {
+    if (worldRules(this.world).companion.contactYield && c && c.state !== 'hide') {
       this.planYield(e, nav);
       // Keep the leg through its first successful step. The ordinary 2 m
       // follow stop would otherwise swallow this local 1.5 m yielding goal.
@@ -98,22 +97,27 @@ export class Npcs {
       }
     }
     const follow = e.civilian?.ally?.follow;
-    const leader = follow && this.world.missions?.def.l3 ? this.world.entities.get(follow.targetId) : null;
+    const squad = missionRules(this.world).squad;
+    const leader = follow && squad.routesSquad ? this.world.entities.get(follow.targetId) : null;
     if (follow && leader) {
       // Match nearby formation travel and tactical sidesteps to the courier.
       // Sprinting into a moving slot repeatedly brakes individual officers.
-      // fix67-a (L3-06): a calm officer behind his slot gets headroom over her pace in proportion to the slot error;
+      // A calm officer behind his slot gets headroom over her pace in proportion to the slot error;
       // capped at exactly her pace he could never close a gap once it opened.
       const leaderSpeed = Math.hypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
       const slotError = Math.max(0, Math.hypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
-      const catchUp = e.civilian!.ally!.targetId ? (this.world.missions?.def.l3 ? Math.min(1.5, slotError) : 0) : slotError * 2;
+      const catchUp = e.civilian!.ally!.targetId
+        ? squad.catchUpCapMs !== null
+          ? Math.min(squad.catchUpCapMs, slotError)
+          : 0
+        : slotError * 2;
       if (leaderSpeed > 0.5 && Math.hypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) <= follow.maxM + 2)
         speed = Math.min(speed, leaderSpeed + catchUp);
     }
     const survivor = e.civilian?.survivor;
     // R12 remains disabled for L7: its authored queue and encounter lanes stay exact.
-    if (this.world.scenario !== 'L7' && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
-      // r12-group: a resting follower sets off a personal beat after it is asked to.
+    if (worldRules(this.world).followers.groupNature && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
+      // A resting follower sets off a personal beat after it is asked to.
       if (this.reacting(e, target, stop)) return true;
       target = this.sway(e, target, nav);
     }
@@ -145,18 +149,19 @@ export class Npcs {
     // L5's corgi uses the same body-clear corner routing and waypoint braking:
     // extra padding/full-speed tiny waypoints left it circling plaza wreckage
     // while the courier moved nearly twenty metres away.
+    const followers = worldRules(this.world).followers,
+      routes = followers.routeFollowers;
     const routeFollower =
       !!e.infected?.arenaBoss ||
       !!e.infected?.arenaCarrier ||
-      (!!(e.civilian?.ally?.follow || e.companion) && !!this.world.missions?.def.l3) ||
-      (this.world.scenario === 'L5' && !!e.companion) ||
-      (this.world.scenario === 'L9' && !!e.companion) ||
-      (['L7', 'L8'].includes(this.world.scenario ?? '') && (!!e.companion || e.civilian?.survivor?.mode === 'follow'));
+      (!!(e.civilian?.ally?.follow || e.companion) && missionRules(this.world).squad.routesSquad) ||
+      (routes !== 'none' && !!e.companion) ||
+      (routes === 'companion-and-followers' && e.civilian?.survivor?.mode === 'follow');
     const cell = routeFollower ? nav.nearestCell(e.transform.x, e.transform.z, footprint) : -1;
     // Animal encounter goals are independent of the courier's reverse field.
-    const l8BreachCatchup = !!e.companion && this.world.scenario === 'L8' && !!this.world.missions?.l8?.breached && distance > 6;
+    const breachCatchup = !!e.companion && !!worldHooks(this.world).companionFlowCatchup?.(this.world) && distance > 6;
     const flowNext =
-      routeFollower && !e.infected?.arenaBoss && !e.infected?.arenaCarrier && !e.companion?.arenaWait && (distance > 30 || l8BreachCatchup)
+      routeFollower && !e.infected?.arenaBoss && !e.infected?.arenaCarrier && !e.companion?.arenaWait && (distance > 30 || breachCatchup)
         ? nav.flowNext(cell)
         : -1;
     if (routeFollower && cell < 0) {
@@ -167,7 +172,7 @@ export class Npcs {
         !last || tick < last.tick || tick - last.tick >= 30 || Math.hypot(last.x - e.transform.x, last.z - e.transform.z) >= 0.1;
       const escape = fresh ? nav.escapeCell(e.transform, footprint, 8, false) : last.cell;
       let step = fresh ? undefined : last.step;
-      if (fresh && escape < 0 && this.world.scenario === 'L8') {
+      if (fresh && escape < 0 && followers.sweptEscapeStep) {
         // A narrow corner can hide every crowd-grid cell despite having a clear
         // body-sized path around it. Take one swept step to reveal that path.
         for (const [x, z] of [
@@ -192,10 +197,10 @@ export class Npcs {
       this.waypoint.z = step?.z ?? nav.z(escape);
     } else if (flowNext >= 0 && flowNext !== cell) {
       // Reuse the shared reverse field rather than starving a long per-officer A* search.
-      // L3-14: the routed speed cap (4 × waypoint distance) held a far L3 corgi on the adjacent half-metre cell to ~2 m/s,
+      // The routed speed cap (4 × waypoint distance) held a far L3 corgi on the adjacent half-metre cell to ~2 m/s,
       // so it crawled 40 m to the army boom while the evacuation waited for it. Look further along the same field.
       const step =
-        e.companion && (this.world.missions?.def.l3 || this.world.scenario === 'L8')
+        e.companion && (missionRules(this.world).squad.routesSquad || followers.companionFlowWaypoint)
           ? nav.flowWaypoint(cell, e.transform, footprint)
           : flowNext;
       this.waypoint.x = nav.x(step);
@@ -225,7 +230,7 @@ export class Npcs {
         !nav.steer(e.transform, target, path, routeRadius, this.waypoint, budget) &&
         (routeRadius === footprint || !nav.steer(e.transform, target, path, footprint, this.waypoint, budget))
       ) {
-        // G-27 (blk-l3): an L3 corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
+        // An L3 corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
         // cut off from the street (the wreck's baked box closes the lane the courier and dog physically fit through).
         // Every route search from that pocket fails, so it stood there for the rest of the level and the army boom waited
         // for it forever. After 2 s without any route, body-swept movement toward the courier's own trail slides it back
@@ -257,7 +262,7 @@ export class Npcs {
   private reacting(e: EntitySnapshot, target: Point, stop: number): boolean {
     const s = e.civilian!.survivor!,
       tick = this.world.tick,
-      delay = startDelayTicks(e, this.world.scenario);
+      delay = startDelayTicks(e, worldRules(this.world).followers.startDelayScale);
     if (s.restAt === undefined || tick - s.restAt < 30 || Math.hypot(target.x - e.transform.x, target.z - e.transform.z) <= stop)
       return false;
     if (s.stirAt === undefined || tick - s.stirAt > delay + 30) s.stirAt = tick;
@@ -272,12 +277,17 @@ export class Npcs {
     const v = this.world.entities.get(1)?.survivor?.velocity,
       speed = v ? Math.hypot(v.x, v.z) : 0;
     // Calm L5 already includes slot wander in its bounded tracking velocity.
-    if (!v || speed <= 0.8 || (this.world.scenario === 'L5' && e.civilian?.survivor?.briskAt === this.world.tick)) return target;
-    const offset = swayOffset(e.id, this.world.tick, this.world.scenario === 'L5' ? 0.18 : 0.28);
+    const followers = worldRules(this.world).followers;
+    if (!v || speed <= 0.8 || (followers.briskSkipsSway && e.civilian?.survivor?.briskAt === this.world.tick)) return target;
+    const offset = swayOffset(e.id, this.world.tick, followers.swayM);
     const swayed = { x: target.x - (v.z / speed) * offset, z: target.z + (v.x / speed) * offset };
     return nav.clear(swayed.x, swayed.z, 0.4) && nav.visible(e.transform, swayed, 0.35) ? swayed : target;
   }
-  moveStep(e: EntitySnapshot, dx: number, dz: number, nav = this.world.missions?.l6?.navigationFor(e) ?? this.world.infected!.nav): void {
+  /** The grid an NPC routes on: the level's own (subway) or the infected grid. */
+  private navigationFor(e: EntitySnapshot): NavGrid {
+    return missionHooks(this.world).npcNavigation?.(this.world, e) ?? this.world.infected!.nav;
+  }
+  moveStep(e: EntitySnapshot, dx: number, dz: number, nav = this.navigationFor(e)): void {
     if (e.passengerOf !== undefined || e.pendingAdmission) return;
     this.world.solids.wrote(e, 'npc.move');
     const x = e.transform.x,
@@ -332,58 +342,6 @@ export class Npcs {
     this.world.infected!.director.tier = tier;
     this.ambientTarget = count;
     this.populate(Math.floor(count));
-  }
-  /** M1 morning is a small authored neighborhood, with exactly one companion. */
-  configureSlice(driver?: Point): void {
-    this.slice = true;
-    this.ambientTarget = 0;
-    for (const e of this.world.entities.iterate())
-      if (e.civilian?.ambient || e.traffic) {
-        this.world.entities.delete(e.id);
-        this.world.spatial.delete(e.id);
-      }
-    const nav = this.world.infected!.nav;
-    populateMorning(this.world);
-    if (driver) {
-      const cell = nav.nearestCell(driver.x, driver.z),
-        p = { x: nav.x(cell), z: nav.z(cell) };
-      if (nav.clear(p.x, p.z, 0.35)) this.civilians.spawn('delivery-driver', p, { waypoints: [p] });
-    }
-    this.world.infected!.director.levelCap = 15;
-  }
-  /** The healthy delivery driver becomes the slice's named infected actor at the incident. */
-  sliceIncident(position: Point): void {
-    for (const e of this.world.entities.iterate())
-      if (e.archetype === 'npc.delivery-driver' && e.civilian) {
-        e.civilian.state = 'infected';
-        e.hidden = true;
-        this.world.spatial.delete(e.id);
-        const infectedId = this.world.missions?.state.actors['incident-0'];
-        if (infectedId !== undefined)
-          this.world.events.emit({
-            type: 'civilian.turned',
-            tick: this.world.tick,
-            id: e.id,
-            infectedId,
-            variant: e.civilian.variant,
-            position: { ...e.transform },
-          });
-      }
-    this.civilians.alarm(position);
-  }
-  /** L1 story beat; placement is clamped to clear ground near the loaded diner anchor. */
-  dinerIncident(position: Point): void {
-    const nav = this.world.infected!.nav;
-    for (let radius = 1; radius <= 8; radius++)
-      for (let i = 0; i < 8; i++) {
-        const p = { x: position.x + Math.cos((i * Math.PI) / 4) * radius, z: position.z + Math.sin((i * Math.PI) / 4) * radius };
-        if (!nav.clear(p.x, p.z, 0.65)) continue;
-        const id = this.civilians.spawn('cashier', p, { waypoints: [p] }),
-          attacker = this.world.infected!.spawn('infected.runner', p);
-        this.civilians.grab(id, attacker, true);
-        return;
-      }
-    throw new Error('No safe diner incident placement');
   }
   /** Checkpoint restoration rebinds E07's pooled brains and preserves remaining NPC timer durations. */
   restore(delta: number): void {
@@ -472,9 +430,8 @@ export class Npcs {
     this.ambientTarget = count;
   }
   setQuality(tier: 'high' | 'low'): void {
-    if (this.slice) return;
-    // L10 is authored as an empty journey until the bounded epilogue cast emerges.
-    if (this.world.scenario === 'L10') {
+    // A level authored as an empty journey (until its bounded epilogue cast emerges) keeps no ambient population.
+    if (worldRules(this.world).world.noAmbientCast) {
       this.world.infected!.director.setTier(tier);
       this.ambientTarget = 0;
       return;

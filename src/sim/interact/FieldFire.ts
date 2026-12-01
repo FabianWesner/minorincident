@@ -1,7 +1,7 @@
 import type { Placement } from '../../levels/districts/types';
 import type { Vec2 } from '../../input/InputFrame';
 
-export type FieldCellState = 'intact' | 'burning' | 'scorched';
+type FieldCellState = 'intact' | 'burning' | 'scorched';
 export interface FieldCell {
   id: string;
   x: number;

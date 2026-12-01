@@ -410,7 +410,7 @@ export class CourierLiving {
           next.sub(parent).setLength(particle.length).add(parent);
         }
       }
-      // Crown plane (Q-172): the tail never swings forward past the skull centre's vertical plane in the head frame, so a 180°
+      // Crown plane: the tail never swings forward past the skull centre's vertical plane in the head frame, so a 180°
       // run turn cannot flip it over the crown onto her forehead. The forward overshoot is removed and its velocity dropped.
       const limited = this.crownLimit(next);
       if (limited) {

@@ -1,6 +1,6 @@
 import { strikeAt } from './helpers';
-import { LevelSixSubway } from '../../sim/missions/LevelSixSubway';
-import { l6 } from '../../data/l6';
+import { LevelSixSubway } from '../../levels/L6/LevelSixSubway';
+import { l6 } from '../../levels/L6/data';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';

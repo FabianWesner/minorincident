@@ -3,9 +3,9 @@ import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import type { L1Aftermath } from '../../levels/continuity';
-import { l7DefaultArsenal } from '../../data/l7';
-import { cureRackCapacity } from '../../data/l10Story';
-import { isSanctuaryHeavy } from '../../data/l8Gate';
+import { l7DefaultArsenal } from '../../levels/L7/data';
+import { cureRackCapacity } from '../../levels/L10/data/story';
+import { isSanctuaryHeavy } from '../../levels/L8/data/gate';
 /** Campaign through L10 The Cure (specs/po-levels-9-10-2026-10-13.md). */
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -52,7 +52,7 @@ export interface CampaignSave {
   shelterEntry?: { x: number; z: number; yaw: number };
   /** L8/E31: the same unarmed APC and its complete living roster, retained across handover/save. */
   /** L9 authored crash resume payload; the S7 handover clears this after committing L10. */
-  l9Crash?: ReturnType<import('../missions/LevelNineCrash').LevelNineCrash['save']>;
+  l9Crash?: ReturnType<import('../../levels/L9/LevelNineCrash').LevelNineCrash['save']>;
   /** Committed crash transaction: history only; never usable equipment or L10 followers. */
   crossingHandover?: {
     applied: true;
@@ -78,7 +78,7 @@ export interface CampaignSave {
   /** Campaign world-state continuity: what this run's L1 left behind in the town (src/levels/continuity.ts). */
   world?: { L1?: L1Aftermath; infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
 }
-export const fixedUnlocks: Readonly<Record<Level, readonly string[]>> = {
+const fixedUnlocks: Readonly<Record<Level, readonly string[]>> = {
   // L1 v2 (spec section 10): the baseball bat found in the garage is the permanent unlock, not a choice.
   // E21: the handgun from the L3 armory is carried on (L4 starts with it). L2's fire axe is a pickup, not an unlock.
   1: ['weapon.bat'],

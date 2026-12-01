@@ -8,11 +8,15 @@ import { generateStumpCaps, normalizeForward, normalizeScale, optimizeAsset } fr
 import { validateDocument } from './validate';
 
 const def = manifest.find(a => a.id === 'inf.common-worker') as AssetDef;
-const io = await assetIO(), results = [];
+const io = await assetIO(),
+  results = [];
 for (const [index, lod] of (['lod1', 'lod2'] as const).entries()) {
-  const source = `.cache/crowd-feel/model.${lod}.glb`, stage = `.cache/crowd-feel/delivered.${lod}.glb`;
+  const source = `.cache/crowd-feel/model.${lod}.glb`,
+    stage = `.cache/crowd-feel/delivered.${lod}.glb`;
   const document = await io.read(source);
-  normalizeForward(document, def); normalizeScale(document, def); generateStumpCaps(document, def);
+  normalizeForward(document, def);
+  normalizeScale(document, def);
+  generateStumpCaps(document, def);
   await io.write(source, document);
   await optimizeAsset(source, stage, def);
   const validation = validateDocument(await io.read(stage), def, readFileSync(stage).length, index + 1);
@@ -23,5 +27,12 @@ for (const { lod, source, stage } of results) {
   copyFileSync(source, `assets/inf.common-worker/model.${lod}.glb`);
   copyFileSync(stage, def.lods![lod]!);
 }
-writeFileSync('test-results/epics/E07/crowd-feel/worker-delivery.json', JSON.stringify(results.map(({ lod, validation }) => ({ lod, ...validation })), null, 2));
+writeFileSync(
+  'test-results/epics/E07/crowd-feel/worker-delivery.json',
+  JSON.stringify(
+    results.map(({ lod, validation }) => ({ lod, ...validation })),
+    null,
+    2,
+  ),
+);
 console.log(results.map(({ lod, validation }) => ({ lod, ...validation })));

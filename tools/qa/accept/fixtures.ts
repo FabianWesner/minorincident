@@ -12,7 +12,7 @@ import { survivor } from '../../../src/data/survivor';
 import { loadLevel, type RunnerLevel } from '../../sim-runner/levels';
 import { runL1 } from '../../sim-runner/l1Bots';
 import { loadL2 } from '../../sim-runner/l2Bots';
-import { l1v2 } from '../../../src/data/l1v2';
+import { campaignTuning } from '../../../src/data/campaignTuning';
 import type { Clause } from './evaluate';
 import type { Tier } from './probe';
 import { finaleFixtures } from './finale-fixtures';
@@ -27,7 +27,7 @@ import { shotgunStart, shotgunDamage } from './l5-shotgun';
 import { l5Alphas, l5AlphasPass } from './l5-alphas';
 import { l6Trajectories, firstBreachPass } from './l6-trajectories';
 import { l3PressureProbe } from './l3-pressure';
-import { l3 } from '../../../src/data/l3';
+import { l3 } from '../../../src/levels/L3/data';
 
 export const fixtureHash = () =>
   createHash('sha256')
@@ -143,8 +143,8 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
                 distance = Math.hypot(dx, dz);
               const facing = (dx * Math.cos(e.transform.yaw) - dz * Math.sin(e.transform.yaw)) / (distance || 1);
               if (
-                distance <= l1v2.civilians.noticeRangeM &&
-                facing >= Math.cos((l1v2.civilians.noticeConeDeg * Math.PI) / 360) &&
+                distance <= campaignTuning.civilians.noticeRangeM &&
+                facing >= Math.cos((campaignTuning.civilians.noticeConeDeg * Math.PI) / 360) &&
                 world.combat!.query.visible(e.transform, p, runner.id) &&
                 (!outbreak.blockers || outbreak.blockers.clear(e.transform, p))
               ) {
@@ -397,7 +397,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       const world = await arena(tier);
       try {
         world.scenario = 'L1';
-        world.infected!.configureL1v2();
+        world.infected!.configureHumanBrain();
         const cells: { id: number; tier: string; speed: number; upper: number }[] = [];
         // Absolute E19/acceptance bounds, independent of the production tuning.
         for (const [speedTier, base] of [

@@ -5,7 +5,7 @@ import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { PathProbe } from '../threat/observer';
-import { l6Doors } from '../../../src/data/l6';
+import { l6Doors } from '../../../src/levels/L6/data';
 import { provenance } from './probe';
 import { reportRoot } from './report';
 import type { EntitySnapshot } from '../../../src/sim/world/types';

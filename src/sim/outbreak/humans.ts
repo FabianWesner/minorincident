@@ -2,11 +2,11 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { HumanTarget, HumanTargetQuery, Vec2 } from './types';
 import { SpatialHash } from '../spatial/SpatialHash';
-import { l8AnimalDormant } from '../npc/storyProtection';
+import { missionHooks } from '../missions/levelRules';
 
 /** Civilian states in which a pedestrian is a live human (perceivable, chaseable, biteable). */
 const liveStates = new Set(['calm', 'alarmed', 'flee', 'hide']);
-export function isLiveHuman(e: EntitySnapshot): boolean {
+function isLiveHuman(e: EntitySnapshot): boolean {
   if (e.hidden || e.health.current <= 0) return false;
   if (e.id === 1) return e.kind === 'player';
   if (e.escort && !e.escort.child && e.escort.state !== 'dead' && e.escort.state !== 'downed') return true;
@@ -34,10 +34,9 @@ export class HumanTargets implements HumanTargetQuery {
     this.list.length = 0;
     this.byId.clear();
     for (const e of this.world.entities.iterate()) {
-      if (!isLiveHuman(e) || this.world.missions?.state.l3?.waitingIds?.includes(e.id) || (e.id === 1 && this.world.inspectionGhost))
-        continue;
-      if (this.world.missions?.l9?.driving.protectsCrew(e) || (e.civilian?.zooAnimal === 'elephant' && l8AnimalDormant(this.world, e)))
-        continue;
+      const hooks = missionHooks(this.world);
+      if (!isLiveHuman(e) || hooks.ignoredByInfected?.(this.world, e) || (e.id === 1 && this.world.inspectionGhost)) continue;
+      if (hooks.crewProtected?.(this.world, e)) continue;
       let target = this.records.get(e);
       if (!target) {
         target = {

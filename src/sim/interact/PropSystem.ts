@@ -6,6 +6,7 @@ import { pushableProps } from '../../data/pushableProps';
 import type { Placement } from '../../levels/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { SimWorld } from '../world/SimWorld';
+import { compositionRules, worldRules } from '../missions/levelRules';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
 export interface PropPose {
@@ -33,7 +34,7 @@ export interface PushProp {
 export type PropSnapshot = { id: string; p: [number, number, number]; q: [number, number, number, number] }[];
 
 /** Simultaneously simulated props; the farthest settle first beyond this (Bruno keeps most asleep). */
-export const MAX_AWAKE_PROPS = 12;
+const MAX_AWAKE_PROPS = 12;
 /** Running infected shove props up to this speed (m/s) along their approach. */
 const SHOVE_SPEED = 1.6;
 const yawPose = (p: Placement): PropPose => ({ p: [...p.position], q: [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)] });
@@ -80,7 +81,7 @@ export class PropSystem {
         const id = `${d.id}/${placement.id}`,
           savedPose = poses.get(id);
         // Level assembly rejects displaced furniture on roads. Checkpoint restore below keeps gameplay poses.
-        if (savedPose && districts.composition.id === 'L2' && !preserveDisplaced) {
+        if (savedPose && compositionRules(districts.composition.id).props.rejectsDisplacedOnRoads && !preserveDisplaced) {
           const dx = savedPose.p[0] - d.origin[0] - placement.position[0],
             dz = savedPose.p[2] - d.origin[1] - placement.position[2];
           const box = {
@@ -562,7 +563,7 @@ export class PropSystem {
    * The authored home is outside this strip; returning a displaced prop there also repairs old checkpoints. */
   private clearGarageExit(item: PushProp): void {
     const districts = this.world.districts;
-    if (districts?.composition.id !== 'L1') return;
+    if (!districts || !compositionRules(districts.composition.id).props.clearsGarageExit) return;
     const district = districts.districts[0],
       door = district.layout.anchors['garage-door']?.position;
     if (!door) return;
@@ -622,7 +623,7 @@ export class PropSystem {
     // L9's regenerated route dressing changed placement IDs. Preserve a
     // streamed prop from an older campaign save at its saved pose and with
     // its entity identity, rather than failing the whole checkpoint load.
-    if (this.world.scenario === 'L9' && entity && pushableProps[entity.archetype]) {
+    if (worldRules(this.world).props.keepsUnknownPushables && entity && pushableProps[entity.archetype]) {
       const p = saved.p,
         placement: Placement = {
           id: saved.id,

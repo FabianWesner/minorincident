@@ -667,7 +667,7 @@ export class CourierGroundContacts {
     }
     // No foot to stand on and no pelvis yet (a crowd figure whose footwork starts mid-run with both feet in swing):
     // keep the clip's hip height. Infinity here made the filter Infinity - Infinity = NaN, and the NaN pelvis then
-    // stuck, so the figure drew no pixels while the sim kept it biting (PO "invisible zombie").
+    // stuck, so the figure drew no pixels while the sim kept it biting.
     if (height === Infinity)
       height =
         this.pelvisHeight === undefined ? this.joint.setFromMatrixPosition(rig.hip.matrixWorld).y : this.origin.y + this.pelvisHeight;

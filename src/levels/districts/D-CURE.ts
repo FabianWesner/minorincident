@@ -1,4 +1,4 @@
-import { finale } from '../../data/l10Finale';
+import { finale } from '../L10/data/finale';
 import { anchor, type DistrictGameplay } from './types';
 
 /** R1–R7 layout seams; encounter and weapon transactions remain with E1/S1. */

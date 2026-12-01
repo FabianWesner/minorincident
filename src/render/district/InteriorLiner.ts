@@ -1,7 +1,7 @@
 import { BufferGeometry, FrontSide, Float32BufferAttribute, InstancedMesh, Object3D } from 'three/webgpu';
 import type { Materials } from '../Materials';
 
-/** r27-visp2 (PO QA batch 60, L10 farm hide gap): a solid-shell house cut by the courier see-through disc showed "a flat black void with
+/** A solid-shell house cut by the courier see-through disc showed "a flat black void with
  * loose window frames": the walls and roof are closed boxes, so once their near faces are discarded the far faces are back faces (culled)
  * and nothing is behind them. The liner is a thin room drawn just inside the shell with its faces pointing inward: far walls, floor and
  * the roof underside show through the cut, while the near faces face away from the lens and stay culled (the courier is never covered).

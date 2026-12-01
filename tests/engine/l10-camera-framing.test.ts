@@ -9,7 +9,7 @@ import { cameraFraming } from '../../src/data/cameraFraming';
 import { l10Framing, l10RoadFraming, l10RoadWeight } from '../../src/levels/L10/cameraFraming';
 import { cure } from '../../src/levels/L10/district';
 import { View } from '../../src/render/View';
-import { l2RescueView, l2RescueZoom } from '../../src/data/l2';
+import { l2RescueView, l2RescueZoom } from '../../src/levels/L2/data';
 import { preset } from '../../src/sim/progression/Campaign';
 
 describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {

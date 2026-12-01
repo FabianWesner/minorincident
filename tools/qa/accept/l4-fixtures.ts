@@ -2,7 +2,7 @@ import { loadLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { relocatePlayer } from '../../../src/sim/missions/missionHelpers';
 import { emptyInput } from '../../../src/input/InputFrame';
-import { l4 } from '../../../src/data/l4';
+import { l4 } from '../../../src/levels/L4/data';
 import type { Tier } from './probe';
 
 /** Isolated production timers. Objective advances below are fixture setup only;

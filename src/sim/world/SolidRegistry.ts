@@ -7,6 +7,7 @@ import { SpatialHash, type ContactCells } from '../spatial/SpatialHash';
 import type { SimWorld } from './SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { boxContact, type SolidBox, type Contact } from './SolidGeometry';
+import { missionHooks } from '../missions/levelRules';
 
 type Point = { x: number; z: number; y: number; yaw?: number };
 interface BodyProof {
@@ -29,7 +30,7 @@ interface Hull {
   navYaw?: number;
   navGrid?: import('../ai/NavGrid').NavGrid;
 }
-export interface CollisionOffender {
+interface CollisionOffender {
   tick: number;
   actor: number;
   other: number | string;
@@ -50,7 +51,7 @@ export function actorRadius(e: EntitySnapshot): number {
   return e.companion ? 0.44 : e.survivor ? survivor.radius : (e.combat?.radius ?? 0.35);
 }
 export function solidLargeCorpse(e: EntitySnapshot): boolean {
-  // r31-flamingo: the flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
+  // The flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
   if (e.archetype === 'infected.flamingo') return false;
   // Rage can die across the platform's sole 1.3 m stair. Keep its rendered
   // body, but let the courier step over it like other fallen infected there.
@@ -300,7 +301,7 @@ export class SolidRegistry {
     this.barrierRevision++;
   }
 
-  /** r36-l8gates: does the straight centre path from `a` to `b` cross the drawn core of a sim barrier (a closed gate)?
+  /** Does the straight centre path from `a` to `b` cross the drawn core of a sim barrier (a closed gate)?
    * End-point clearance alone let a shove, a projection or a nearest-free-spot search put a body on the far side of a 0.5 m gate. */
   crossesBarrier(a: Point, b: Point): boolean {
     if (!this.barriers.size) return false;
@@ -494,7 +495,7 @@ export class SolidRegistry {
         // L6 followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column.
         if (
           (box as { navOnly?: boolean }).navOnly &&
-          (e?.id === 1 || e?.companion || this.world.missions?.state.l6?.survivors.some(r => r.id === e?.id && r.status === 'following'))
+          (e?.id === 1 || e?.companion || (!!e && missionHooks(this.world).crossesNavOnly?.(this.world, e)))
         )
           return;
         // Navigation uses an AABB for the route bake; exact contact uses its canonical OBB below.
@@ -508,7 +509,7 @@ export class SolidRegistry {
         visit(box.navFootprint ? { ...box, ...box.navFootprint } : box, id);
       });
     if (!this.hulls.size) return;
-    const passenger = owner ?? (e?.hidden ? this.world.missions?.l4?.passengerHull(e) : undefined);
+    const passenger = owner ?? (e?.hidden ? missionHooks(this.world).passengerHull?.(this.world, e) : undefined);
     this.hullIndex.query({ x: at.x, z: at.z, r: this.maxHull + radius }, this.hullNeighbors, false);
     const worldBox: SolidBox = { x: 0, y: 0, z: 0, halfX: 0, halfZ: 0, halfY: 0 };
     for (const id of this.hullNeighbors) {
@@ -577,7 +578,7 @@ export class SolidRegistry {
     this.bodyConflict = false;
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y) || !Number.isFinite(at.z) || !Number.isFinite(radius) || radius <= 0) return false;
     const e = ignoreId === undefined ? undefined : this.world.entities.get(ignoreId);
-    if (e && this.world.missions?.l4?.clearOfConvoy(at, e, radius) === false) return false;
+    if (e && missionHooks(this.world).clearOfConvoy?.(this.world, at, e, radius) === false) return false;
     if (this.hasSolids() && !this.clearStatics(at, radius, e, e?.companion ? Math.min(limit, skin) : limit)) return false;
     if (!bodies) return true;
     this.query.x = at.x;

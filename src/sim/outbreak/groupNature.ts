@@ -84,15 +84,15 @@ export function swayOffset(id: number, tick: number, amplitude = 0.28): number {
 }
 
 /** Reaction delay (ticks) before a resting follower sets off; the injured are slower. */
-export function startDelayTicks(e: EntitySnapshot, scenario: string | null | undefined): number {
+export function startDelayTicks(e: EntitySnapshot, scale = 1): number {
   const base = 5 + personal(e.id, 21) * 22 + (e.civilian?.survivor?.injured ? 8 : 0);
-  // L5-08 (followers 2–5 m behind the moving courier) is judged right after stops: keep that group brisk.
-  return Math.round(scenario === 'L5' ? base * 0.3 : base);
+  // A level judged right after stops keeps its group brisk with a scale below 1 (`followers.startDelayScale`).
+  return Math.round(base * scale);
 }
 
 /** Tracking acceleration scale: a little individual temperament, the injured lag a little. */
-export function responseScale(e: EntitySnapshot, scenario: string | null | undefined): number {
-  if (scenario === 'L5') return 1;
+export function responseScale(e: EntitySnapshot, temperament = true): number {
+  if (!temperament) return 1;
   return (0.88 + personal(e.id, 31) * 0.24) * (e.civilian?.survivor?.injured ? 0.88 : 1);
 }
 

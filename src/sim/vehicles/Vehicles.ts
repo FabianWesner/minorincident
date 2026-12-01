@@ -14,7 +14,7 @@ import { emitEngine } from './ConvoySound';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */
 const hullEntryM = 2;
 /** Serialized vehicle component. Native handles live only in Vehicles.cars. */
-export interface VehiclePassenger {
+interface VehiclePassenger {
   id: number;
   seat?: number;
   /** Persist transition and civilian routine ownership with the ordinary entity checkpoint. */
@@ -35,7 +35,7 @@ export interface VehicleTransfer {
   tick: number;
 }
 /** Entity-owned overlap and attack timers survive ordinary checkpoint rebuilds. */
-export interface APCContact {
+interface APCContact {
   contactId: number | null;
   separatedAt: number | null;
   windupAt: number | null;
@@ -43,12 +43,12 @@ export interface APCContact {
   cooldownUntil: number;
 }
 /** Obstacle/wreck contact onset ledger entry (one per logical obstacle, whatever its collider count). */
-export interface APCObstacleContact {
+interface APCObstacleContact {
   contactId: number | null;
   separatedAt: number | null;
 }
 /** Authored wreck: several colliders, one logical obstacle id (an entity id or any caller-owned unique number). */
-export interface WreckBox {
+interface WreckBox {
   x: number;
   z: number;
   halfX: number;
@@ -58,7 +58,7 @@ export interface VehicleState {
   apcContacts?: { sequence: number; infected: Record<number, APCContact>; obstacles?: Record<number, APCObstacleContact> };
   /** L9 boarders retain their climb and next bite across saves/checkpoints. */
   apcBoarders?: Record<number, { startedAt: number; nextHit: number; side?: number }>;
-  /** r33-l9polish: L9 stall hatch fairness. While `boardSpacing` > 0 the next infected may only climb aboard `boardSpacing` ticks after the previous one (`nextBoardAt`). */
+  /** L9 stall hatch fairness. While `boardSpacing` > 0 the next infected may only climb aboard `boardSpacing` ticks after the previous one (`nextBoardAt`). */
   boardSpacing?: number;
   nextBoardAt?: number;
   /** Legacy serialized diagnostic field; player drive code no longer applies impact stalls. */
@@ -99,7 +99,7 @@ interface Car {
   bumpAt?: number;
   zooParked?: boolean;
 }
-export interface CarTransition {
+interface CarTransition {
   carId: number;
   kind: 'enter' | 'exit';
   tick: number;
@@ -290,8 +290,8 @@ export class Vehicles {
         drive.handbrake = frame.handbrake ?? frame.right.held;
         if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0)) this.noise(car);
         // Recovery reverses on the opposite lock to the held steer (a three-point turn), so it adds to the turn the driver asks for
-        // instead of undoing it; with right held the old fixed lock swung the nose straight back into the wall (r29-l9pin).
-        // r42-l9pin: the handbrake (Space, the L9 shake-off hint) no longer locks the rear wheels of the recovery reverse.
+        // instead of undoing it; with right held the old fixed lock swung the nose straight back into the wall.
+        // The handbrake (Space, the L9 shake-off hint) no longer locks the rear wheels of the recovery reverse.
         if (state.recoveringUntil > this.world.tick && !drive.brake) {
           drive.steer = drive.throttle > 0 && drive.steer > 0.1 ? -0.6 : 0.6;
           drive.throttle = -0.8;
@@ -314,7 +314,7 @@ export class Vehicles {
         if ((near && (car.doorTicks >= 36 || frame.interact)) || (frame.interact && this.hullEntry(car, player.transform))) this.enter(car);
       } else car.doorTicks = 0;
       state.boosting = drive.boost;
-      // The stuck-recovery reverse outranks a heavy stall: a pack hitting the reversing hull cancelled every recovery (r29-l9pin).
+      // The stuck-recovery reverse outranks a heavy stall: a pack hitting the reversing hull cancelled every recovery.
       if (this.world.missions?.l9?.driving.holding(car.entity.id)) {
         drive.throttle = drive.steer = 0;
         drive.brake = true;
@@ -969,7 +969,7 @@ export class Vehicles {
       target.combat!.attacking = tick >= climb.nextHit - 36;
       if (occupied && tick >= climb.nextHit) {
         const player = this.world.entities.get(1)!;
-        // r34-l9qa: hatch boarders bypassed Damage.apply, so the god cheat (and the inspection ghost) did not protect the courier.
+        // Hatch boarders bypassed Damage.apply, so the god cheat (and the inspection ghost) did not protect the courier.
         if (player.health.current > 0 && !player.hidden && !this.world.combat?.damage.god && !this.world.inspectionGhost)
           this.world.player?.damage(10, tick, true);
         climb.nextHit = tick + 60;
@@ -1148,7 +1148,7 @@ export class Vehicles {
               ? 0
               : apcDurability.contactDamage;
     this.damage(car.entity.id, amount);
-    // r36-l9l5: on the bridge run (evacuation done) heavies cost durability but never stop the hull, so the approach cannot become a stall wall.
+    // On the bridge run (evacuation done) heavies cost durability but never stop the hull, so the approach cannot become a stall wall.
     if (bloated) {
       this.release(car);
       this.world.combat?.damage.apply({

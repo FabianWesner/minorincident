@@ -55,12 +55,12 @@ export class GameUI {
   private fpsSamples: { at: number; fps: number }[] | null = null;
   private readonly screens = new Map<Exclude<Screen, null>, HTMLElement>();
   private readonly pauseButton = button('pause-button', 'Ⅱ Pause', () => this.pause());
-  /** HUD Home button (PO 10-12): one tap back to the initial menu; progress stays at the last checkpoint. */
+  /** HUD Home button: one tap back to the initial menu; progress stays at the last checkpoint. */
   private readonly homeButton = homeButton('home-button', () => this.show('title'));
   constructor(private readonly game: Game) {
     this.debugInfoEnabled = debugFlagEnabled(game.params);
-    this.debugEnabled = __QA_HOOKS__ && this.debugInfoEnabled;
-    this.enabled = !__QA_HOOKS__ || game.params.get('test') !== '1' || game.params.get('ui') === '1';
+    this.debugEnabled = !!game.view.qa?.ui.unlockLevels;
+    this.enabled = game.view.qa?.ui.fullUi ?? true;
     let storage: Storage | undefined;
     try {
       storage = localStorage;
@@ -76,7 +76,7 @@ export class GameUI {
     if (force) this.enabled = true;
     if (!this.enabled) return;
     document.body.classList.add('full-ui');
-    document.body.classList.toggle('debug-ui', __QA_HOOKS__ && this.game.params.has('debug'));
+    document.body.classList.toggle('debug-ui', !!this.game.view.qa?.ui.debugClass);
     document.body.classList.toggle('touch-ui', navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches);
     this.root.className = 'menus';
     this.root.prepend(homeArt());
@@ -166,8 +166,8 @@ export class GameUI {
     for (let i = 1; i <= 10; i++) {
       const b = button(`level-L${i}`, `L${i} · ${levelTitles[i - 1]}`, () => {
         // Locked levels stay focusable (aria-disabled) so a tap or keyboard focus can explain why; activation is blocked.
-        // Debug builds (?debug=1) keep the lock styling but let a click start the level anyway (PO 10-20 #76).
-        if (b.getAttribute('aria-disabled') === 'true' && (!__QA_HOOKS__ || !this.debugEnabled)) {
+        // Debug builds (?debug=1) keep the lock styling but let a click start the level anyway.
+        if (b.getAttribute('aria-disabled') === 'true' && !this.debugEnabled) {
           lockHint.textContent = `Complete Level ${i - 1} first`;
           lockHint.hidden = false;
           return;
@@ -192,7 +192,7 @@ export class GameUI {
     }
     levels.append(lockHint);
     levels.append(button('levels-back', 'Back', () => this.show(this.levelsBack)));
-    // PO: pausing freezes the game but leaves the scene fully visible; the menu is a compact bar on top (screenshots).
+    // Pausing freezes the game but leaves the scene fully visible; the menu is a compact bar on top (screenshots).
     const pause = this.panel(
       'pause',
       'Paused',
@@ -262,7 +262,7 @@ export class GameUI {
       a.rel = 'noopener';
       return a;
     };
-    // Hand-authored makers first (PO 10-15), then the generated licence list, unchanged.
+    // Hand-authored makers first, then the generated licence list, unchanged.
     list.append(node('h2', 'credits-made-heading', madeBy.headline));
     list.append(node('p', 'credits-scope', 'All LLMs and harnesses, all libraries and all technologies used to make Minor Incident.'));
     const author = node('p', 'credits-made-author');
@@ -504,8 +504,7 @@ export class GameUI {
         }
     this.show('loading');
     try {
-      if (__QA_HOOKS__ && this.debugEnabled && !resume)
-        this.game.campaign = debugCampaign(Number(id.slice(1)) as Level, this.game.campaign);
+      if (this.debugEnabled && !resume) this.game.campaign = debugCampaign(Number(id.slice(1)) as Level, this.game.campaign);
       if (this.game.campaign) await this.game.continueCampaign(this.game.campaign, resume ? undefined : (Number(id.slice(1)) as Level));
       else {
         await this.game.loadLevel(id);
@@ -681,7 +680,7 @@ export class GameUI {
       !this.game.campaignUI.root.hidden || this.screen !== null || (!!mission && !['playing', 'cinematic'].includes(mission.state.phase)),
     );
     // Home is hidden during cutscenes, briefings, results and loading (only live play), and via CSS while the UI is hidden (H).
-    // PO 10-31: "This home symbol is not needed"; Home stays in the pause menu.
+    // "This home symbol is not needed"; Home stays in the pause menu.
     setHidden(this.homeButton, true);
     if (this.debugInfo && this.screen === 'pause') this.updateDebugInfo();
     this.updateMs = performance.now() - start;
@@ -822,7 +821,7 @@ function homeButton(id: string, click: () => void, withLabel = false): HTMLButto
 }
 
 /**
- * Title-screen background (PO #1): art-directed landscape/portrait crops, AVIF with WebP fallback at several widths
+ * Title-screen background: art-directed landscape/portrait crops, AVIF with WebP fallback at several widths
  * (public/ui/home, < 250 KB each), object-fit cover, a tiny blurred placeholder behind it while the image loads.
  */
 function homeArt(): HTMLElement {

@@ -1,14 +1,14 @@
 import type { Rng } from '../../core/Rng';
 import type { InfectedSpeedTier } from '../../data/infected';
-import { l1v2 } from '../../data/l1v2';
+import { campaignTuning } from '../../data/campaignTuning';
 
-export type L1Mode = 'wander' | 'chase' | 'search' | 'attracted' | 'bite';
+type L1Mode = 'wander' | 'chase' | 'search' | 'attracted' | 'bite';
 /**
  * Search episode (specs/epic-19 section 5.3): go to the origin (last-known position or the alarm car), then visit 3-6
  * probe points 4-12 m around it, biased toward the target's last heading and toward cover edges, pausing to look around
  * at each, with an optional double-back to an earlier probe. Plain data: snapshots and replays copy it as is.
  */
-export interface SearchPlan {
+interface SearchPlan {
   startTick: number;
   until: number;
   originX: number;
@@ -104,7 +104,7 @@ export function searchPlan(): SearchPlan {
   };
 }
 /** Walkability and cover tests the planner needs from the navigation grid. */
-export interface ProbeTerrain {
+interface ProbeTerrain {
   clear(x: number, z: number, radius?: number): boolean;
 }
 const coverProbeM = 1.7,
@@ -124,9 +124,9 @@ export function planSearch(
   origin: { x: number; z: number },
   heading: { x: number; z: number },
   durationTicks: number,
-  radius: readonly [number, number] = l1v2.infected.search.probeRadiusM,
+  radius: readonly [number, number] = campaignTuning.infected.search.probeRadiusM,
 ): void {
-  const tuning = l1v2.infected.search;
+  const tuning = campaignTuning.infected.search;
   plan.completeApproach = false;
   plan.startTick = tick;
   plan.until = tick + durationTicks;

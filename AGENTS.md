@@ -6,7 +6,7 @@ Source of truth: `specs/` (start with `specs/README.md`). Per epic read `specs/0
 the epic file, `specs/02-technical-architecture.md` and `specs/90-test-concept.md` / `91-test-plan.md`.
 Bruno Simon's `folio-2025/` is a read-only technology reference (`specs/08-bruno-reuse-map.md`). Never edit it.
 
-Validation: `npm run typecheck`, `npm run lint`, `npm run test:unit`, `npm run verify -- E<NN>`.
+Validation: `npm run typecheck`, `npm run lint`, `npm test`, `npm run verify -- E<NN>`.
 
 Rules:
 - Implement the smallest clean change that satisfies the epic. Reuse existing code and patterns; no speculative abstractions.

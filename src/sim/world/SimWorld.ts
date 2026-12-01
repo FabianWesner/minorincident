@@ -1,40 +1,25 @@
 import { SolidRegistry, actorRadius } from './SolidRegistry';
 import { Destruction } from '../destruction/Destruction';
 import { cloneData } from '../../core/clone';
-import { finaleGunPlacement } from '../../data/minigun';
-import { curePursuitRoute } from '../../levels/L10/district';
-import { levelTenLayouts } from '../../levels/L10/layout';
-import { inCorn } from '../../levels/L10/farm';
-import { installMegaPursuit } from '../ai/MegaPursuit';
 import { ChunkResidency } from './ChunkResidency';
 import { layoutTerrainChunks } from './TerrainChunks';
 import { TrapRescue } from './TrapRescue';
-import { LevelTenEncounters } from '../missions/LevelTenEncounters';
-import { LevelSevenEncounters } from '../missions/LevelSevenEncounters';
-import { LevelSevenDeparture } from '../missions/LevelSevenDeparture';
 import { isWorldTier, type Tier } from '../../levels/districts/types';
 import { WeatherSystem } from '../weather/WeatherSystem';
 import { LightPower } from '../lighting/LightPower';
-import { levelFourLayouts } from '../../levels/L4/layout';
-import { installL7Dressing } from '../../levels/L7/dressing';
-import { levelEightLayouts } from '../../levels/L8/layout';
-import { levelSevenLayouts } from '../../levels/L7/layout';
-import { levelFiveLayouts } from '../../levels/L5/layout';
-import { levelThreeLayouts } from '../../levels/L3/layout';
-import { levelOneLayouts } from '../../levels/L1/layout';
 import { destructionRollout } from '../../levels/destructionRollout';
 import type { L1Aftermath } from '../../levels/continuity';
-import { levelTwoLayouts } from '../../levels/L2/layout';
 import { ControlIntent } from '../entities/ControlIntent';
-import { installCampaignNpcs, rebuildNpcNavigation, prepareNpcNavigation } from '../npc/install';
+import { installCampaignNpcs, rebuildNpcNavigation } from '../npc/install';
 import { Npcs } from '../npc/Npcs';
-import { populateHorde } from '../../../tests/fixtures/scenarios/performance';
-import { InfectedSystem } from '../ai/InfectedSystem';
+import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
+import { levelPackage } from '../missions/levelRegistry';
+import { defaultLevelRules, missionHooks, worldHooks } from '../missions/levelRules';
+import type { LevelId, LevelWorldServices } from '../missions/level';
 import type { ActorDef, MissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
-import { installVfxScenario } from '../../../tests/fixtures/scenarios/vfx';
-import { installBlastScenario } from '../../../tests/fixtures/scenarios/blasts';
+import { runScenarioSetup } from './scenarioSetups';
 import { survivor } from '../../data/survivor';
 import { Combat } from '../combat/Combat';
 import { MountedGun } from '../combat/MountedGun';
@@ -49,7 +34,8 @@ import { campaignBarricadeSlots } from '../../levels/barricadeSlots';
 import { PropSystem } from '../interact/PropSystem';
 import { Status } from '../combat/Status';
 import { Player } from '../entities/Player';
-import { EventBus, SimPhase } from '../../core/EventBus';
+import { EventBus } from '../../core/EventBus';
+import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { Rng } from '../../core/Rng';
 import type { Lifecycle } from '../../core/Lifecycle';
 import { DistrictWorld } from './DistrictWorld';
@@ -71,7 +57,7 @@ import type { Difficulty } from '../progression/Campaign';
 
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */
 /** An open building door (see SimWorld.openDoors). */
-export interface OpenDoor {
+interface OpenDoor {
   x: number;
   z: number;
   nx: number;
@@ -95,25 +81,6 @@ export class SimWorld implements Lifecycle {
   chunks: ChunkResidency | null = null;
   /** L1 decay is baked during loading, before its first objective can fire. */
   readonly preparedDistricts = new Map<number, DistrictWorld>();
-  readonly preparedNpcNavigation = new Map<number, Uint8Array>();
-  prepareTier(tier: Tier): void {
-    if (!isWorldTier(tier)) throw new RangeError('Tier must be W0…W6');
-    const current = this.districts;
-    if (!current) return;
-    if (!this.preparedDistricts.has(tier))
-      this.preparedDistricts.set(
-        tier,
-        new DistrictWorld(
-          { ...current.composition, tier },
-          current.districts.map(d => d.layout),
-          this.seed,
-        ),
-      );
-    if (!this.preparedNpcNavigation.has(tier)) {
-      const blocked = prepareNpcNavigation(this, this.preparedDistricts.get(tier)!);
-      if (blocked) this.preparedNpcNavigation.set(tier, blocked);
-    }
-  }
   player: Player | null = null;
   combat: Combat | null = null;
   infected: InfectedSystem | null = null;
@@ -133,9 +100,8 @@ export class SimWorld implements Lifecycle {
   pickups: Pickups | null = null;
   missions: Mission | null = null;
   carriedSurvivors: readonly EntitySnapshot[] | undefined;
-  l7Encounters: LevelSevenEncounters | null = null;
-  l10Encounters: LevelTenEncounters | null = null;
-  l7Departure: LevelSevenDeparture | null = null;
+  /** World services a level installs before its Mission (L7 encounters/departure, L10 encounters); see LevelPackage.installWorld. */
+  levelServices: Partial<Record<LevelId, LevelWorldServices>> = {};
   /** E32 L10 Mega Alpha global pursuit (one persistent boss); null outside L10 and its fixtures. */
   megaPursuit: import('../ai/MegaPursuit').MegaPursuit | null = null;
   /** E32 L10-S6 the manned rotary minigun of the finale deck; null elsewhere. See `installMountedGun`. */
@@ -262,7 +228,7 @@ export class SimWorld implements Lifecycle {
     this.scenario = name;
     this.rng = new Rng(seed, 'fixture');
     this.weather = new WeatherSystem(this, seed);
-    this.events.on('sim.tick', () => this.weather?.update(), SimPhase.input - 1);
+    this.events.on('sim.tick', () => this.weather?.update(), TickSlot.weather);
     this.physics.load(definition);
     this.entities.create({
       kind: 'player',
@@ -284,15 +250,6 @@ export class SimWorld implements Lifecycle {
     if (this.player) {
       this.lightPower = new LightPower(this);
       this.events.on('sim.tick', () => this.lightPower?.update(), SimPhase.input);
-    }
-    if (name === 'drive-course') {
-      this.vehicles!.spawn('vehicle.sedan', { x: 0, z: 0 });
-      this.vehicles!.spawn('vehicle.police', { x: 0, z: 12 });
-      for (let x = 25; x <= 575; x += 25) {
-        const z = Math.sin(x / 40) * 3;
-        this.vehicles!.obstacles.spawn('cone', { x, z: z - 2 });
-        this.vehicles!.obstacles.spawn('cone', { x, z: z + 2 });
-      }
     }
     this.events.on(
       'sim.tick',
@@ -326,7 +283,7 @@ export class SimWorld implements Lifecycle {
       () => {
         const input = this.effectiveInput;
         if (this.infected?.struggleLion(input.interact || input.left.down || input.right.down)) return;
-        if (this.combat && (this.vehicles?.active == null || this.missions?.l9?.driving.hatch) && !this.mountedGun?.mounted)
+        if (this.combat && (this.vehicles?.active == null || missionHooks(this).hatchCombat?.(this)) && !this.mountedGun?.mounted)
           this.combat.intent(input);
       },
       SimPhase.input,
@@ -341,12 +298,7 @@ export class SimWorld implements Lifecycle {
           body.setTranslation(player.transform, true);
           return;
         }
-        if (
-          this.vehicles?.active != null ||
-          this.mountedGun?.mounted ||
-          ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(this.missions?.l9?.state.phase ?? '')
-        )
-          return;
+        if (this.vehicles?.active != null || this.mountedGun?.mounted || missionHooks(this).playerHeld?.(this)) return;
         if (this.player) {
           Object.assign(this.previousPlayer!, player.transform);
           this.player.locomotion.speedScale =
@@ -357,7 +309,8 @@ export class SimWorld implements Lifecycle {
             Status.speed(player) *
             (this.combat?.effects.speedMultiplier ?? 1) *
             (this.infected?.playerSpeedScale() ?? 1) *
-            (inCorn(this, [player.transform.x, player.transform.z]) ? 0.85 : 1) *
+            // Concealing cover (crops) slows the courier.
+            (worldHooks(this).concealedAt?.(this, player.transform.x, player.transform.z) ? 0.85 : 1) *
             (player.speedBuff && this.tick < player.speedBuff.until ? player.speedBuff.multiplier : 1);
           this.player.locomotion.cornerSlip = !(this.vehicles?.bicycle.riding ?? false);
           this.player.prePhysics(
@@ -407,27 +360,13 @@ export class SimWorld implements Lifecycle {
       this.events.on('sim.tick', () => this.props?.postPhysics(), SimPhase.physics);
     }
     for (const slot of definition.barricadeSlots ?? []) this.barricades!.spawn(slot);
-    if (name === 'barricade-stress') {
-      this.props!.awakeBudget = 60;
-      for (let i = 0; i < 30; i++) this.infected!.spawn('infected.runner', { x: (i - 15) * 0.65, z: -1.2 }, { state: 'chase' });
-      this.events.on(
-        'sim.tick',
-        () => {
-          for (const p of this.props!.items) {
-            const v = p.body.linvel();
-            p.body.setLinvel({ x: 0.1, y: v.y, z: 0 }, true);
-          }
-        },
-        SimPhase.ai,
-      );
-    }
     this.events.on('sim.tick', () => this.physics.update(), SimPhase.physics);
     this.events.on(
       'sim.tick',
       () => {
         for (const entity of this.entities.iterate()) if (entity.knockbackSlide) this.slideKnockback(entity);
       },
-      SimPhase.combat - 0.1,
+      TickSlot.knockback,
     );
     this.events.on(
       'sim.tick',
@@ -442,7 +381,7 @@ export class SimWorld implements Lifecycle {
           }
           this.infected?.props.update();
           this.combat.update(
-            (this.vehicles?.active != null && !this.missions?.l9?.driving.hatch) || this.mountedGun?.mounted
+            (this.vehicles?.active != null && !missionHooks(this).hatchCombat?.(this)) || this.mountedGun?.mounted
               ? this.drivingCombatInput
               : this.effectiveInput,
           );
@@ -470,7 +409,7 @@ export class SimWorld implements Lifecycle {
           this.entities.get(1)!.pendingAdmission ||
           this.vehicles?.active != null ||
           this.mountedGun?.mounted ||
-          ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(this.missions?.l9?.state.phase ?? '')
+          missionHooks(this).playerHeld?.(this)
         )
           return;
         if (this.player) {
@@ -484,13 +423,8 @@ export class SimWorld implements Lifecycle {
       },
       SimPhase.cleanup,
     );
-    this.events.on('sim.tick', () => this.solids.commit(), SimPhase.cleanup + 0.75);
-    installVfxScenario(this);
-    installBlastScenario(this);
-    if (name === 'perf-horde-200' || name === 'perf-horde-100') {
-      this.infected!.director.tier = name === 'perf-horde-100' ? 'low' : 'high';
-      populateHorde(this, name === 'perf-horde-100' ? 100 : 200);
-    }
+    this.events.on('sim.tick', () => this.solids.commit(), TickSlot.solidsCommit);
+    runScenarioSetup(this, name);
     this.events.emit({ tick: 0, type: 'scenario.loaded', name, seed });
   }
   /** E10 composition hook; missions/controllers continue to use their existing scenario lifecycle. */
@@ -504,41 +438,26 @@ export class SimWorld implements Lifecycle {
     reservedIds?: readonly number[],
     prepared?: DistrictWorld,
   ): void {
-    const preparedLayouts =
-      composition.id === 'L8'
-        ? levelEightLayouts(layouts)
-        : composition.id === 'L10'
-          ? levelTenLayouts(layouts)
-          : composition.id === 'L7'
-            ? levelSevenLayouts(layouts)
-            : composition.id === 'L5'
-              ? levelFiveLayouts(layouts)
-              : composition.id === 'L4'
-                ? levelFourLayouts(layouts)
-                : composition.id === 'L3'
-                  ? levelThreeLayouts(layouts)
-                  : composition.id === 'L2'
-                    ? levelTwoLayouts(layouts, aftermath)
-                    : composition.id === 'L1'
-                      ? levelOneLayouts(layouts)
-                      : layouts;
+    const pkg = levelPackage(composition.id),
+      rules = pkg?.rules ?? defaultLevelRules;
+    const preparedLayouts = pkg?.prepareLayouts ? pkg.prepareLayouts(layouts, aftermath) : layouts;
     const districts = prepared ?? new DistrictWorld(composition, destructionRollout(preparedLayouts, composition.id), seed);
     this.loadScenario('survivor', seed);
-    if ((composition.id === 'L7' || composition.id === 'L8') && carriedSurvivors) this.entities.reserveIds(carriedSurvivors.map(e => e.id));
+    if (rules.world.reservesCarriedIds && carriedSurvivors) this.entities.reserveIds(carriedSurvivors.map(e => e.id));
     if (carriedCompanion) this.entities.reserveIds([carriedCompanion.id]);
     // L9: the L8 transport (APC + occupants) is restored after the dressed crossing has spawned its props; keep its IDs free.
     if (reservedIds?.length) this.entities.reserveIds(reservedIds);
     this.carriedSurvivors = carriedSurvivors;
     this.scenario = composition.id;
     this.districts = districts;
-    this.aftermath = composition.id === 'L2' ? aftermath : null;
+    this.aftermath = rules.world.keepsAftermath ? aftermath : null;
     this.weather = new WeatherSystem(this, seed);
     this.hazards?.installFieldFire();
     this.lightPower?.install(districts);
     // Relative to the feet: a courier under a raised deck (L10 finale platform) must not be lifted through it.
     this.player!.locomotion.groundHeight = (x, z) =>
       this.districts?.groundBelow(x, z, (this.entities.get(1)?.transform.y ?? 0.7) - 0.7) ?? 0;
-    this.player!.locomotion.supportWhenDisabled = composition.id === 'L7';
+    this.player!.locomotion.supportWhenDisabled = rules.world.playerSupportWhenDisabled;
     this.interactables!.nav = districts.nav;
     const { min, max } = districts.nav;
     // Respect the authored floor at load; relative grounding can then keep bodies below overhead decks.
@@ -557,7 +476,7 @@ export class SimWorld implements Lifecycle {
     if (streamed) {
       this.chunks = new ChunkResidency(this, layoutTerrainChunks(streamed.layout, streamed.origin), streamed.layout.terrainChunks![0].size);
       this.chunks.update();
-      this.events.on('sim.tick', () => this.chunks?.update(), SimPhase.input - 0.5);
+      this.events.on('sim.tick', () => this.chunks?.update(), TickSlot.chunks);
     } else {
       for (const d of districts.districts)
         for (const aabb of d.decay.colliders.map(c => c.aabb).concat(d.blockers)) this.physics.addStatic(aabb, d.origin);
@@ -589,27 +508,9 @@ export class SimWorld implements Lifecycle {
     installCampaignNpcs(this, carriedCompanion);
     if (districts.districts.some(d => d.decay.placements.some(p => p.destruction))) {
       this.destruction = new Destruction(this);
-      this.events.on('sim.tick', () => this.destruction?.update(), SimPhase.missions + 0.1);
+      this.events.on('sim.tick', () => this.destruction?.update(), TickSlot.destruction);
     }
-    if (composition.id === 'L10') {
-      // s213: one reusable ride for the evac road trial; s212 owns later route placements.
-      if (![...this.entities.iterate()].some(e => e.bicycle)) this.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
-      installMegaPursuit(this, { route: curePursuitRoute });
-      const d = districts.districts.find(d => d.id === 'D-CURE');
-      const at = d?.layout.anchors['dispersal-origin'];
-      if (d && at) this.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));
-      this.l10Encounters = new LevelTenEncounters(this);
-      this.events.on('sim.tick', () => this.l10Encounters?.update(), SimPhase.missions - 0.1);
-    }
-    if (composition.id === 'L7') {
-      installL7Dressing(this);
-      this.l7Encounters = new LevelSevenEncounters(this, carriedSurvivors);
-      this.events.on('sim.tick', () => this.l7Encounters?.reserveSlots(), SimPhase.ai - 0.1);
-      this.events.on('sim.tick', () => this.l7Encounters?.update(), SimPhase.missions);
-      this.l7Departure = new LevelSevenDeparture(this);
-      this.l7Departure.install();
-      this.events.on('sim.tick', () => this.l7Departure?.update(), SimPhase.missions);
-    }
+    pkg?.installWorld?.(this, { aftermath, carriedSurvivors, carriedCompanion });
     if (districts.districts.some(d => d.layout.anchors['bike-start'] || d.layout.anchors['alarm-car-1'] || d.layout.anchors['gate-1'])) {
       this.toys = new Toys(this);
       this.toys.install();
@@ -792,10 +693,8 @@ export class SimWorld implements Lifecycle {
       ...(this.destruction ? { destruction: this.destruction.snapshot() } : {}),
       collision: this.solids.snapshot(),
       ...(this.chunks ? { chunks: this.chunks.snapshot(), chunkResidency: this.chunks.stats() } : {}),
-      ...(this.missions?.l9 ? { l9: structuredClone(this.missions.l9.state) } : {}),
-      ...(this.missions?.l8 ? { l8: structuredClone(this.missions.l8.state) } : {}),
-      ...(this.l7Encounters ? { l7: structuredClone(this.l7Encounters.state) } : {}),
-      ...(this.l7Departure ? { l7Departure: structuredClone(this.l7Departure.state) } : {}),
+      ...this.missions?.controller?.stateSnapshot?.(),
+      ...Object.assign({}, ...Object.values(this.levelServices).map(services => services.stateSnapshot())),
       ...(this.megaPursuit ? { megaPursuit: this.megaPursuit.snapshot() } : {}),
       weather: this.weather?.snapshot() ?? null,
       ...(controls ? { controls } : {}),
@@ -883,7 +782,7 @@ export class SimWorld implements Lifecycle {
     this.solids.wrote(entity, 'combat.knockback');
     const distance = this.combat!.query.clearDistance(entity.transform, direction, impulse + (entity.combat?.radius ?? 0.4));
     let move = Math.max(0, Math.min(impulse, distance - (entity.combat?.radius ?? 0.4)));
-    // r36-l8gates: sim barriers (arena/plaza gates, yard walls) are neither combat cover nor Rapier colliders. A one-tick
+    // Sim barriers (arena/plaza gates, yard walls) are neither combat cover nor Rapier colliders. A one-tick
     // shove (charge 3.2 m, zebra kick/elephant swipe 3 m, Alpha throw 6 m, blasts) moved the courier's capsule straight
     // past a 0.5 m gate and the commit only validated the clear far side. Sweep the real footprint against every static solid.
     if (entity.id === 1 && move > 0) move = Math.min(move, this.solids.sweep(entity, direction, move, actorRadius(entity), false, false));
@@ -941,9 +840,7 @@ export class SimWorld implements Lifecycle {
     this.vehicles?.dispose();
     this.vehicles = null;
     this.carriedSurvivors = undefined;
-    this.l7Encounters = null;
-    this.l10Encounters = null;
-    this.l7Departure = null;
+    this.levelServices = {};
     this.megaPursuit?.dispose();
     this.megaPursuit = null;
     this.mountedGun = null;
@@ -969,7 +866,6 @@ export class SimWorld implements Lifecycle {
     this.spatial.reset();
     this.events.reset();
     this.preparedDistricts.clear();
-    this.preparedNpcNavigation.clear();
     this.tick = 0;
     this.districts = null;
     this.aftermath = null;

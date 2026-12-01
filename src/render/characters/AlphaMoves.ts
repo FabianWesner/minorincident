@@ -2,6 +2,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { InfectedSpecialMove } from '../../data/infected';
 import type { AlphaType } from '../../data/alphaTypes';
 import type { alphaMoveClips } from './crowdClipNames';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 export type AlphaMoveClip = (typeof alphaMoveClips)[number] | 'stagger-left';
 /** Presentation-only: one authored clip per move; `split` = end of the telegraph, `end` = end of the strike section. */
@@ -26,17 +27,18 @@ const shapes: Partial<Record<InfectedSpecialMove, MoveShape>> = {
 };
 /** Typed Alpha recovery after a special (InfectedSystem.finishSpecial / cancelSpecial: 48 ticks). */
 const recoveryTicks = 48;
-/** Visible strike after the sim resolves an ordinary hit on the windup's last tick (r31 P1-A: "attack ends on the strike tick"). */
+/** Visible strike after the sim resolves an ordinary hit on the windup's last tick. */
 export const alphaStrikeTicks = 27;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 /**
- * r32-alphas: which authored Alpha clip a humanoid Alpha shows and at which phase (0..1). Never read by the sim. The ordinary
+ * Which authored Alpha clip a humanoid Alpha shows and at which phase (0..1). Never read by the sim. The ordinary
  * attack shows the coil during the sim windup and keeps the rake/recovery playing for 0.45 s after the strike tick, even
  * though the brain is already back in chase. A special interrupted during its telegraph (roar hit, arm shot) staggers.
  */
 export class AlphaMoves {
-  private readonly strikes = new Map<number, number>();
+  constructor(private readonly epochs: EpochClock = fixedEpoch) {}
+  private readonly strikes = new EntityCache<number>(() => this.epochs());
   sample(e: EntitySnapshot, renderTick: number, windupSeconds: number, speed: number): { clip: AlphaMoveClip; phase: number } | undefined {
     const b = e.infected;
     if (!b || e.archetype !== 'infected.alpha' || b.pursuit || b.state === 'dead' || e.health.current <= 0) {

@@ -46,7 +46,7 @@ export class QuadrupedAnimator {
   update(time: number, speed: number, distance: number, warning?: CorgiWarning | null): void {
     const dt = Math.max(0, time - this.time);
     this.time = time;
-    // Smoothed ground speed: follow-steering noise must not flip gaits (PO #4 flicker).
+    // Smoothed ground speed: follow-steering noise must not flip gaits.
     this.speed += (speed - this.speed) * (1 - Math.exp(-dt / 0.15));
     speed = this.speed;
     if (speed > 0.08) this.stoppedAt = time;

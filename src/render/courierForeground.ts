@@ -15,8 +15,7 @@ export function crowdSurroundsCourier(at: { x: number; z: number }, figures: Ite
 /**
  * When the courier draws in the near-camera depth slice (CharacterView.setForeground): she then clears every blocker,
  * including nearer people, the corgi and props. Boss contact, L7's packed following group and corpse piles use this treatment.
- * Building and roof blockers are handled by the placement cut (SeeThrough), which keeps nearer actors in front of her
- * (PO #9 L2 start, #26 L1 shutter: the slice drew her over firefighter "2", the closed bay leaf and the horde).
+ * Building and roof blockers are handled by the placement cut (SeeThrough), which keeps nearer actors in front of her.
  */
 /** A nearby Mega only triggers the foreground slice when its body actually crosses the camera-to-courier view segment. */
 export function megaOccludesCourier(
@@ -79,7 +78,7 @@ export function bodiesOccludeCourier(
 }
 
 export function courierForegroundWanted(nearBodies: boolean, megaOccludes: boolean, onFootBehindVehicle = false): boolean {
-  // vqa-3 P1 (L2 doors): on foot, vehicle hulls stay whole (no disc); a hull hiding her chest/head shows her through the
+  // On foot, vehicle hulls stay whole (no disc); a hull hiding her chest/head shows her through the
   // slice + gold contour instead, as in the hordes. Riding/driving keeps the separate hull cut and seated cutaway.
   return onFootBehindVehicle || nearBodies || megaOccludes;
 }

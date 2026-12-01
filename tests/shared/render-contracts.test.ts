@@ -100,6 +100,7 @@ import { resolveRig, disposeCharacter } from '../../src/render/characters/rig';
 import { heroineStandingHeight } from '../../src/render/npc/figureHeight';
 import { CorpseLayout } from '../../src/render/characters/CorpseLayout';
 import { Vfx } from '../../src/render/vfx/Vfx';
+import { EntityCache } from '../../src/render/EntityCache';
 
 async function checkWarmPipelineDraws(): Promise<void> {
   {
@@ -835,6 +836,18 @@ function checkStaticArtworkBatches(): void {
   }
 }
 
+test('highway models: invalid lantern transforms never poison the ramp bounds', checkHighwayModels, 60_000);
+
+test('foreground cut: bodies between camera and courier occlude; vehicle hulls veto the cut', checkVehicleForegroundVeto, 60_000);
+
+test('seated vehicle occupants keep the standing-height scale', checkSeatedBodyFrame, 60_000);
+
+test('foot planting follows a changing ground support', checkChangingSupport, 60_000);
+
+test('static artwork batches share material, not placement attributes', checkStaticArtworkBatches, 60_000);
+
+test('a hidden passenger takes its bounds from the vehicle it rides', checkPassengerReveal, 60_000);
+
 test('static placement batches reuse their graph and narrow barriers keep the foreground cut', async () => {
   const supportField = new GroundField(),
     supportGeometry = new BoxGeometry(10, 0.2, 10),
@@ -851,12 +864,6 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
   expect(supportField.height(0, 0)).toBeCloseTo(7.9);
   supportGeometry.dispose();
   supportMaterial.dispose();
-  await checkHighwayModels();
-  checkVehicleForegroundVeto();
-  await checkSeatedBodyFrame();
-  checkChangingSupport();
-  checkStaticArtworkBatches();
-  checkPassengerReveal();
   expect(isStructuralOccluder('prop.privacy-fence')).toBe(true);
   expect(isStructuralOccluder('prop.picket-fence')).toBe(true);
   expect(isStructuralOccluder('prop.trash-bags')).toBe(false);
@@ -1301,7 +1308,7 @@ test('textured corpse draws bind their surface and upload placements added after
   packCrowdParts(baked.geometry);
   const lighting = new Lighting(new Scene()),
     shading = new Materials(lighting);
-  const crowd = new CrowdView({ scenario: 'L1' } as SimWorld, false, shading);
+  const crowd = new CrowdView({ scenario: 'L1', entities: { restoreEpoch: 0 } } as unknown as SimWorld, false, shading);
   const pool = crowd.children.find(o => o instanceof StaticCorpses) as StaticCorpses;
   const material = shading.shaded(vec3(0.5)),
     bind = vi.fn();
@@ -1373,12 +1380,21 @@ test('textured corpse draws bind their surface and upload placements added after
   }
 });
 
+test('the shipped flamingo keeps its animated feather pivots through the prebuilt atlas path', checkFlamingoWingRig, 60_000);
+
+test('crowd picking works at fractional instance positions', checkFractionalCrowdPicking, 60_000);
+
+test('every humanoid Alpha look ships the authored move set and each type maps to its own clip', checkAlphaMoveSet, 60_000);
+
+test(
+  'ordinary infected attacks persist through render-only recovery; one-tick gun reactions stay visible',
+  checkOrdinaryInfectedPresentation,
+  60_000,
+);
+
+test('retargeted in-place action clips stay finite, rigid and skinned', checkFiniteActionClips, 60_000);
+
 test('skinned crowd: four-influence packing, joint·bind⁻¹ atlas rows, and corpse freezing with the shader blend', async () => {
-  await checkFlamingoWingRig();
-  checkFractionalCrowdPicking();
-  checkAlphaMoveSet();
-  checkOrdinaryInfectedPresentation();
-  checkFiniteActionClips();
   const pose = (x: number, angle: number) =>
     new Matrix4().compose(new Vector3(x, 1, 0), new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), angle), new Vector3(1, 1, 1));
   const { dominant, skin } = packSkin([3, 7, 12, 0], [0.2, 0.5, 0.3, 0], 1);
@@ -1440,6 +1456,175 @@ test('skinned crowd: four-influence packing, joint·bind⁻¹ atlas rows, and co
   composite.dispose();
   body.dispose();
   accessory.dispose();
+});
+
+test('death poses: delivered humanoid death clips end lying on the floor without stretched skin; animals and crawlers keep their fall; repair is idempotent', () => {
+  // r2-corpse (G-14, L4-17): delivered humanoid death clips end lying on the floor; animals and crawlers keep their fall; repair is idempotent.
+  const deliveries = JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8')) as Record<string, string>;
+  const delivered = (model: string) => {
+    const bytes = gunzipSync(readFileSync(`public${deliveries[`${model}:lod0:infected`]}`));
+    const bake = decodeCivilianBake(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+    packCrowdParts(bake.geometry);
+    return bake;
+  };
+  const lying = (bake: ReturnType<typeof delivered>, death: (typeof infectedClips)[number]) => {
+    const g = bake.geometry,
+      p = g.getAttribute('position'),
+      parts = g.getAttribute('_parts'),
+      skin = g.getAttribute('_skin'),
+      P = bake.clip.parts.length;
+    const offset = (infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1) * P * 16,
+      pose = new Float32Array(P * 16),
+      m = new Float32Array(16);
+    premultiplyRow(bake.clip.matrices, pose, bake.clip.binds!, offset, P, 0);
+    let min = Infinity,
+      max = -Infinity;
+    for (let i = 0; i < p.count; i++) {
+      if (parts.getZ(i) > 1.5 || parts.getW(i) >= 1024) continue;
+      skinnedVertexMatrix(bake.clip, offset, parts, skin, i, m, pose);
+      const y = m[1] * p.getX(i) + m[5] * p.getY(i) + m[9] * p.getZ(i) + m[13];
+      min = Math.min(min, y);
+      max = Math.max(max, y);
+    }
+    return { min, max };
+  };
+  const worker = delivered('inf.common-worker'),
+    tallBefore = lying(worker, 'death-back').max;
+  expect(repairDeathPoses(worker.clip, worker.geometry)).toBe(true);
+  for (const death of ['death-back', 'death-side', 'death-crumple'] as const) {
+    const { min, max } = lying(worker, death);
+    expect(Math.abs(min)).toBeLessThan(0.02);
+    expect(max).toBeLessThan(0.7);
+  }
+  expect(lying(worker, 'death-back').max).toBeLessThan(tallBefore);
+  // r3-corpse: no skin triangle edge of a visible part stretches past 2x its bind length (limbs keep close to their rest relation to the body).
+  const stretch = (bake: ReturnType<typeof delivered>, death: (typeof infectedClips)[number]) => {
+    const g = bake.geometry,
+      p = g.getAttribute('position'),
+      parts = g.getAttribute('_parts'),
+      skin = g.getAttribute('_skin'),
+      index = g.index!,
+      P = bake.clip.parts.length;
+    const offset = (infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1) * P * 16,
+      pose = new Float32Array(P * 16),
+      m = new Float32Array(16),
+      at: number[][] = [];
+    premultiplyRow(bake.clip.matrices, pose, bake.clip.binds!, offset, P, 0);
+    for (let i = 0; i < p.count; i++) {
+      skinnedVertexMatrix(bake.clip, offset, parts, skin, i, m, pose);
+      at.push([
+        m[0] * p.getX(i) + m[4] * p.getY(i) + m[8] * p.getZ(i) + m[12],
+        m[1] * p.getX(i) + m[5] * p.getY(i) + m[9] * p.getZ(i) + m[13],
+        m[2] * p.getX(i) + m[6] * p.getY(i) + m[10] * p.getZ(i) + m[14],
+      ]);
+    }
+    let worst = 0;
+    for (let t = 0; t < index.count; t += 3)
+      for (const [a, b] of [
+        [0, 1],
+        [1, 2],
+        [2, 0],
+      ]) {
+        const i = index.getX(t + a),
+          j = index.getX(t + b);
+        if ([i, j].some(v => parts.getZ(v) > 1.5 || parts.getW(v) >= 1024)) continue;
+        const rest = Math.hypot(p.getX(i) - p.getX(j), p.getY(i) - p.getY(j), p.getZ(i) - p.getZ(j));
+        if (rest < 0.04) continue;
+        worst = Math.max(worst, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1], at[i][2] - at[j][2]) / rest);
+      }
+    return worst;
+  };
+  for (const model of ['inf.common-worker', 'inf.cashier', 'inf.delivery-driver']) {
+    const bake = model === 'inf.common-worker' ? worker : delivered(model);
+    repairDeathPoses(bake.clip, bake.geometry);
+    for (const death of ['death-back', 'death-side', 'death-crumple'] as const) expect(stretch(bake, death)).toBeLessThan(2);
+  }
+  const alpha = delivered('inf.alpha');
+  expect(repairDeathPoses(alpha.clip, alpha.geometry, { prone: true })).toBe(true);
+  const settled = Array.from(alpha.clip.matrices);
+  repairDeathPoses(alpha.clip, alpha.geometry, { prone: true });
+  expect(Array.from(alpha.clip.matrices)).toEqual(settled);
+  for (const death of ['death-back', 'death-side', 'death-crumple'] as const) expect(lying(alpha, death).max).toBeLessThan(1.5);
+  for (const model of ['inf.dog', 'inf.crawler']) {
+    const bake = delivered(model),
+      before = Array.from(bake.clip.matrices);
+    expect(repairDeathPoses(bake.clip, bake.geometry)).toBe(false);
+    expect(Array.from(bake.clip.matrices)).toEqual(before);
+  }
+  // A transferred worker repair retains its exact pose rows and reach. The renderer
+  // must recognize the completed work instead of blending the fall a second time.
+  for (const model of ['inf.common-worker', 'inf.alpha']) {
+    const raw = gunzipSync(readFileSync(`public${deliveries[`${model}:lod0:infected`]}`));
+    const bytes = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer;
+    const prepared = decodeCivilianBake(bytes),
+      prone = model === 'inf.alpha';
+    expect(repairDeathPoses(prepared.clip, prepared.geometry, { prone })).toBe(true);
+    const matrices = Array.from(prepared.clip.matrices),
+      reach = deathReach.get(prepared.clip)!;
+    const received = decodeCivilianBake(structuredClone(bytes, { transfer: [bytes] }));
+    registerDeathPoseRepair(received.clip, { prone, reach });
+    expect(repairDeathPoses(received.clip, received.geometry, { prone })).toBe(true);
+    expect(Array.from(received.clip.matrices)).toEqual(matrices);
+    expect(deathReach.get(received.clip)).toBe(reach);
+    expect(repairDeathPoses(received.clip, received.geometry, { prone: !prone })).toBe(false);
+    prepared.geometry.dispose();
+    received.geometry.dispose();
+  }
+});
+
+test('corpse layout: L8 flight deaths keep separate ground footprints across all four flights', () => {
+  // L8 flight deaths retain separate ground footprints across all four flights.
+  const records = new Map<number, EntitySnapshot>();
+  const world = {
+    scenario: 'L8',
+    entities: {
+      revision: 0,
+      get: (id: number) => records.get(id),
+      *iterate() {
+        yield* records.values();
+      },
+    },
+    districts: { districts: [], supportBelow: () => 0 },
+    infected: {
+      nav: {
+        clear: () => true,
+        move: (p: { x: number; z: number }, dx: number, dz: number) => {
+          p.x += dx;
+          p.z += dz;
+        },
+      },
+    },
+  } as unknown as SimWorld;
+  const layout = new CorpseLayout(world);
+  layout.beginFrame(Infinity);
+  const birds = Array.from(
+    { length: 26 },
+    (_, index) =>
+      ({
+        id: 2000 + index,
+        archetype: 'infected.flamingo',
+        health: { current: 0 },
+        transform: { x: 0, y: 3.1, z: 0, yaw: 0 },
+        combat: { radius: 0.3 },
+        corpse: true,
+      }) as unknown as EntitySnapshot,
+  );
+  for (const bird of birds) {
+    records.set(bird.id, bird);
+    const pose = layout.place(bird);
+    expect('ax' in pose).toBe(true);
+    if ('ax' in pose) expect(pose.y, 'flight height is discarded for the frozen corpse').toBeCloseTo(0);
+  }
+  const placements = [...layout.bodies.values()];
+  expect(placements).toHaveLength(birds.length);
+  expect(layout.audit().heapPairs, 'no flamingo corpse footprints overlap or form vertical layers').toBe(0);
+  for (let i = 0; i < placements.length; i++)
+    for (let j = i + 1; j < placements.length; j++) {
+      expect(
+        Math.hypot(placements[i].x - placements[j].x, placements[i].z - placements[j].z),
+        'corpse centers remain separated',
+      ).toBeGreaterThan(0.6);
+    }
 });
 
 test('corpse pages: bodies persist past the old cap, bounds stay conservative, culling restores identity/pose/tint, normals survive vec4 padding', () => {
@@ -1732,172 +1917,6 @@ test('corpse pages: bodies persist past the old cap, bounds stay conservative, c
     paddedGeometry.dispose();
     material.dispose();
   }
-  // r2-corpse (G-14, L4-17): delivered humanoid death clips end lying on the floor; animals and crawlers keep their fall; repair is idempotent.
-  const deliveries = JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8')) as Record<string, string>;
-  const delivered = (model: string) => {
-    const bytes = gunzipSync(readFileSync(`public${deliveries[`${model}:lod0:infected`]}`));
-    const bake = decodeCivilianBake(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
-    packCrowdParts(bake.geometry);
-    return bake;
-  };
-  const lying = (bake: ReturnType<typeof delivered>, death: (typeof infectedClips)[number]) => {
-    const g = bake.geometry,
-      p = g.getAttribute('position'),
-      parts = g.getAttribute('_parts'),
-      skin = g.getAttribute('_skin'),
-      P = bake.clip.parts.length;
-    const offset = (infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1) * P * 16,
-      pose = new Float32Array(P * 16),
-      m = new Float32Array(16);
-    premultiplyRow(bake.clip.matrices, pose, bake.clip.binds!, offset, P, 0);
-    let min = Infinity,
-      max = -Infinity;
-    for (let i = 0; i < p.count; i++) {
-      if (parts.getZ(i) > 1.5 || parts.getW(i) >= 1024) continue;
-      skinnedVertexMatrix(bake.clip, offset, parts, skin, i, m, pose);
-      const y = m[1] * p.getX(i) + m[5] * p.getY(i) + m[9] * p.getZ(i) + m[13];
-      min = Math.min(min, y);
-      max = Math.max(max, y);
-    }
-    return { min, max };
-  };
-  const worker = delivered('inf.common-worker'),
-    tallBefore = lying(worker, 'death-back').max;
-  expect(repairDeathPoses(worker.clip, worker.geometry)).toBe(true);
-  for (const death of ['death-back', 'death-side', 'death-crumple'] as const) {
-    const { min, max } = lying(worker, death);
-    expect(Math.abs(min)).toBeLessThan(0.02);
-    expect(max).toBeLessThan(0.7);
-  }
-  expect(lying(worker, 'death-back').max).toBeLessThan(tallBefore);
-  // r3-corpse: no skin triangle edge of a visible part stretches past 2x its bind length (limbs keep close to their rest relation to the body).
-  const stretch = (bake: ReturnType<typeof delivered>, death: (typeof infectedClips)[number]) => {
-    const g = bake.geometry,
-      p = g.getAttribute('position'),
-      parts = g.getAttribute('_parts'),
-      skin = g.getAttribute('_skin'),
-      index = g.index!,
-      P = bake.clip.parts.length;
-    const offset = (infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1) * P * 16,
-      pose = new Float32Array(P * 16),
-      m = new Float32Array(16),
-      at: number[][] = [];
-    premultiplyRow(bake.clip.matrices, pose, bake.clip.binds!, offset, P, 0);
-    for (let i = 0; i < p.count; i++) {
-      skinnedVertexMatrix(bake.clip, offset, parts, skin, i, m, pose);
-      at.push([
-        m[0] * p.getX(i) + m[4] * p.getY(i) + m[8] * p.getZ(i) + m[12],
-        m[1] * p.getX(i) + m[5] * p.getY(i) + m[9] * p.getZ(i) + m[13],
-        m[2] * p.getX(i) + m[6] * p.getY(i) + m[10] * p.getZ(i) + m[14],
-      ]);
-    }
-    let worst = 0;
-    for (let t = 0; t < index.count; t += 3)
-      for (const [a, b] of [
-        [0, 1],
-        [1, 2],
-        [2, 0],
-      ]) {
-        const i = index.getX(t + a),
-          j = index.getX(t + b);
-        if ([i, j].some(v => parts.getZ(v) > 1.5 || parts.getW(v) >= 1024)) continue;
-        const rest = Math.hypot(p.getX(i) - p.getX(j), p.getY(i) - p.getY(j), p.getZ(i) - p.getZ(j));
-        if (rest < 0.04) continue;
-        worst = Math.max(worst, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1], at[i][2] - at[j][2]) / rest);
-      }
-    return worst;
-  };
-  for (const model of ['inf.common-worker', 'inf.cashier', 'inf.delivery-driver']) {
-    const bake = model === 'inf.common-worker' ? worker : delivered(model);
-    repairDeathPoses(bake.clip, bake.geometry);
-    for (const death of ['death-back', 'death-side', 'death-crumple'] as const) expect(stretch(bake, death)).toBeLessThan(2);
-  }
-  const alpha = delivered('inf.alpha');
-  expect(repairDeathPoses(alpha.clip, alpha.geometry, { prone: true })).toBe(true);
-  const settled = Array.from(alpha.clip.matrices);
-  repairDeathPoses(alpha.clip, alpha.geometry, { prone: true });
-  expect(Array.from(alpha.clip.matrices)).toEqual(settled);
-  for (const death of ['death-back', 'death-side', 'death-crumple'] as const) expect(lying(alpha, death).max).toBeLessThan(1.5);
-  for (const model of ['inf.dog', 'inf.crawler']) {
-    const bake = delivered(model),
-      before = Array.from(bake.clip.matrices);
-    expect(repairDeathPoses(bake.clip, bake.geometry)).toBe(false);
-    expect(Array.from(bake.clip.matrices)).toEqual(before);
-  }
-  // A transferred worker repair retains its exact pose rows and reach. The renderer
-  // must recognize the completed work instead of blending the fall a second time.
-  for (const model of ['inf.common-worker', 'inf.alpha']) {
-    const raw = gunzipSync(readFileSync(`public${deliveries[`${model}:lod0:infected`]}`));
-    const bytes = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer;
-    const prepared = decodeCivilianBake(bytes),
-      prone = model === 'inf.alpha';
-    expect(repairDeathPoses(prepared.clip, prepared.geometry, { prone })).toBe(true);
-    const matrices = Array.from(prepared.clip.matrices),
-      reach = deathReach.get(prepared.clip)!;
-    const received = decodeCivilianBake(structuredClone(bytes, { transfer: [bytes] }));
-    registerDeathPoseRepair(received.clip, { prone, reach });
-    expect(repairDeathPoses(received.clip, received.geometry, { prone })).toBe(true);
-    expect(Array.from(received.clip.matrices)).toEqual(matrices);
-    expect(deathReach.get(received.clip)).toBe(reach);
-    expect(repairDeathPoses(received.clip, received.geometry, { prone: !prone })).toBe(false);
-    prepared.geometry.dispose();
-    received.geometry.dispose();
-  }
-
-  // L8 flight deaths retain separate ground footprints across all four flights.
-  {
-    const records = new Map<number, EntitySnapshot>();
-    const world = {
-      scenario: 'L8',
-      entities: {
-        revision: 0,
-        get: (id: number) => records.get(id),
-        *iterate() {
-          yield* records.values();
-        },
-      },
-      districts: { districts: [], supportBelow: () => 0 },
-      infected: {
-        nav: {
-          clear: () => true,
-          move: (p: { x: number; z: number }, dx: number, dz: number) => {
-            p.x += dx;
-            p.z += dz;
-          },
-        },
-      },
-    } as unknown as SimWorld;
-    const layout = new CorpseLayout(world);
-    layout.beginFrame(Infinity);
-    const birds = Array.from(
-      { length: 26 },
-      (_, index) =>
-        ({
-          id: 2000 + index,
-          archetype: 'infected.flamingo',
-          health: { current: 0 },
-          transform: { x: 0, y: 3.1, z: 0, yaw: 0 },
-          combat: { radius: 0.3 },
-          corpse: true,
-        }) as unknown as EntitySnapshot,
-    );
-    for (const bird of birds) {
-      records.set(bird.id, bird);
-      const pose = layout.place(bird);
-      expect('ax' in pose).toBe(true);
-      if ('ax' in pose) expect(pose.y, 'flight height is discarded for the frozen corpse').toBeCloseTo(0);
-    }
-    const placements = [...layout.bodies.values()];
-    expect(placements).toHaveLength(birds.length);
-    expect(layout.audit().heapPairs, 'no flamingo corpse footprints overlap or form vertical layers').toBe(0);
-    for (let i = 0; i < placements.length; i++)
-      for (let j = i + 1; j < placements.length; j++) {
-        expect(
-          Math.hypot(placements[i].x - placements[j].x, placements[i].z - placements[j].z),
-          'corpse centers remain separated',
-        ).toBeGreaterThan(0.6);
-      }
-  }
 });
 
 test('LOD selection: authored distance bands with hysteresis; game-camera-size crowd figures never take the far silhouette', () => {
@@ -1919,6 +1938,21 @@ test('LOD selection: authored distance bands with hysteresis; game-camera-size c
   expect(propLod(129)).toBe('lod0');
   expect(propLod(111, 'lod0')).toBe('lod1');
   expect(propLod(145, 'lod1')).toBe('lod0');
+  // Per-id view caches: a restore epoch clears them; an owner key makes a reused id with another owner miss.
+  let epoch = 0;
+  const dropped: number[] = [];
+  const cache = new EntityCache<string>(
+    () => epoch,
+    (_, id) => dropped.push(id),
+  );
+  cache.set(7, 'medkit', 'pickup.medkit').set(8, 'car');
+  expect(cache.get(7, 'pickup.medkit')).toBe('medkit');
+  expect(cache.get(7, 'l4-wall')).toBeUndefined();
+  expect(dropped).toEqual([7]);
+  expect(cache.get(8)).toBe('car');
+  epoch++;
+  expect(cache.has(8)).toBe(false);
+  expect(dropped).toEqual([7, 8]);
 });
 
 test('materials: palette program keys match Three through weather and node changes; uniforms share a render group per material only', () => {
@@ -2152,6 +2186,8 @@ test('materials: palette program keys match Three through weather and node chang
   }
 });
 
+test('warm pipelines wait for program linking before drawing', checkWarmPipelineDraws, 60_000);
+
 test('texture route: lossless 256-byte-aligned float uploads; cold WebGPU atlases map, warm ones reuse Three, ranges write rows', async () => {
   let bytes = new ArrayBuffer(0);
   const buffer = { getMappedRange: () => bytes, unmap: vi.fn(), destroy: vi.fn() };
@@ -2197,7 +2233,6 @@ test('texture route: lossless 256-byte-aligned float uploads; cold WebGPU atlase
   backend.updateTexture(texture, {});
   expect(write).toHaveBeenCalledOnce();
   texture.dispose();
-  await checkWarmPipelineDraws();
 });
 
 test('switching equal-version colour and pose textures refreshes the GPU binding, including cloned render bindings', () => {
@@ -2310,8 +2345,9 @@ function checkCivilianShaderBindings(): void {
 }
 
 // Soldiers and armed civilians in L3/L4 share the courier's real gun contracts.
+test('civilian materials share one program per shading key', checkCivilianShaderBindings, 60_000);
+
 test('crowd long guns use asset grip/muzzle sockets and the courier support-hand offsets', async () => {
-  checkCivilianShaderBindings();
   const props = new RoutineProps();
   let release!: () => void;
   const downloaded = new Promise<void>(resolve => {

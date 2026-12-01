@@ -1,13 +1,14 @@
 import { megaCueInterval } from '../../data/megaPresentation';
-import { SimPhase } from '../../core/EventBus';
+import { TickSlot } from '../../core/SimPhase';
 import { megaAlpha } from '../../data/megaAlpha';
-import { finale } from '../../data/l10Finale';
+import { missionRules, worldRules } from '../missions/levelRules';
 import { Status } from '../combat/Status';
 import { motionResponse } from '../locomotion/MotionResponse';
 import { moveAgent } from '../locomotion/AgentMotion';
 import { NavGrid } from './NavGrid';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { dist } from '../../core/maths';
 
 /**
  * E32 §5.4 / AC10 (lane L10-S3): the one persistent Mega Alpha and its global pursuit.
@@ -23,7 +24,7 @@ import type { EntitySnapshot } from '../world/types';
  *
  * The residency query is the seam to L9-S4 streaming: `resident(x, z)` is true where collision/nav for that point is loaded.
  */
-export interface PursuitNode {
+interface PursuitNode {
   id: string;
   x: number;
   z: number;
@@ -36,7 +37,7 @@ export interface PursuitRoute {
   /** Final courier approach: close the distant gap on connected offscreen links, then resume ordinary cruise and detailed steering. */
   pressure?: { from: string; trailM: number };
 }
-export interface PursuitOptions {
+interface PursuitOptions {
   route?: PursuitRoute;
   /** L9-S4 seam: true where detailed collision/nav is loaded. Default: inside the AI nav grid and its active-district mask. */
   resident?: (x: number, z: number) => boolean;
@@ -45,7 +46,7 @@ export interface PursuitOptions {
   /** Absolute tick of the automatic introduction; null = the mission calls introduce(). Default: install tick + introduceS. */
   introduceTick?: number | null;
 }
-export type PursuitMode = 'dormant' | 'detailed' | 'close' | 'coarse' | 'recover' | 'breach' | 'dead';
+type PursuitMode = 'dormant' | 'detailed' | 'close' | 'coarse' | 'recover' | 'breach' | 'dead';
 export type PursuitBand = 'distant' | 'approaching' | 'near';
 export interface MegaPursuitState {
   /** Capture tick: restore shifts every stored tick by the checkpoint delta, like entity timers. */
@@ -70,7 +71,7 @@ export interface MegaPursuitState {
   breach: { link: string; until: number } | null;
   stuck: { level: number; since: number; sampleAt: number; x: number; z: number; noPath: number; goal: { x: number; z: number } | null };
   lastDamage: { tick: number; amount: number; sourceId: number } | null;
-  /** L10-02: true once the Mega has stood unoccluded in the widest frame; until then it closes the gap faster (megaAlpha.firstSightingSurge). */
+  /** True once the Mega has stood unoccluded in the widest frame; until then it closes the gap faster (megaAlpha.firstSightingSurge). */
   sighted?: boolean;
   /** Metres advanced while coarse (telemetry). */
   coarseM: number;
@@ -78,7 +79,6 @@ export interface MegaPursuitState {
   audio?: { next: number; step: number; index: number; last?: { x: number; z: number } };
 }
 const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const BLOCKED_COST = 1e6;
 
 export class MegaPursuit {
@@ -102,7 +102,7 @@ export class MegaPursuit {
   }
   /** Fleet-feet upgrades must not turn the terrain-escape stalker into a slower pursuer. */
   private get cruiseSpeed(): number {
-    const l10 = this.world.scenario === 'L10';
+    const l10 = worldRules(this.world).mega.finalePursuit;
     const surge = l10 && this.state.id && !this.state.sighted ? megaAlpha.firstSightingSurge : 1;
     return megaAlpha.cruiseMs * surge * (l10 ? Math.max(1, this.world.player?.progressionSpeed ?? 1) : 1);
   }
@@ -172,7 +172,7 @@ export class MegaPursuit {
     // Its slot is held from install, so the one introduction can never fail on a full cap.
     ai.director.reserved++;
     this.reservation = true;
-    this.stops.push(world.events.on('sim.tick', () => this.tick(), SimPhase.ai - 0.05));
+    this.stops.push(world.events.on('sim.tick', () => this.tick(), TickSlot.megaPursuit));
     this.stops.push(
       world.events.on('combat.hit', ev => {
         if (ev.type === 'combat.hit' && ev.targetId === this.state.id && ev.amount > 0)
@@ -216,7 +216,7 @@ export class MegaPursuit {
     if (this.state.id) return this.state.id;
     const ai = this.world.infected!;
     let spot = at ?? this.options.spawn ?? this.behind();
-    if (this.world.scenario === 'L10' && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
+    if (worldRules(this.world).mega.finalePursuit && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
       const player = this.world.entities.get(1)!.transform;
       // An idle courier may still be at the trail origin. Enter from clear offscreen ground, never materialize beside her.
       for (let i = 0; i < 16; i++) {
@@ -362,11 +362,13 @@ export class MegaPursuit {
       return false;
     }
     const mission = this.world.missions,
-      arena = mission?.def.anchors['cure-console'];
+      arena = mission?.def.anchors['cure-console'],
+      leash = missionRules(this.world).mega.arenaLeashM;
     if (
       b.megaPhase === 3 &&
       arena &&
-      dist(e.transform, arena) <= finale.leashRadius &&
+      leash !== null &&
+      dist(e.transform, arena) <= leash &&
       dist(e.transform, arena) > 3 &&
       !Status.stunned(e, tick) &&
       b.grabUntil <= tick &&
@@ -383,6 +385,7 @@ export class MegaPursuit {
     }
     if (
       arena &&
+      leash !== null &&
       mission?.state.states['charge-active'] &&
       !mission.state.states['cure-released'] &&
       this.resident(e.transform.x, e.transform.z) &&
@@ -396,8 +399,7 @@ export class MegaPursuit {
       // it belongs to the arena. A courier who leaves the leash disc does not drag it down the cleared road: it waits at the edge on the
       // line to her (and fights her there if she is within reach), and returns with her. Ongoing specials finish; HP and cooldowns are untouched.
       const states = mission.state.states,
-        dm = dist(e.transform, arena),
-        leash = finale.leashRadius;
+        dm = dist(e.transform, arena);
       if (dm <= leash + 4) states['mega-in-arena'] = true;
       if (states['mega-in-arena'] && dist(player.transform, arena) > leash) {
         const gap = dist(e.transform, player.transform);
@@ -1000,9 +1002,10 @@ export class MegaPursuit {
   /** Introduction point: the route node closest to `startBehindM` route-metres from the player's node; else straight behind her. */
   private behind(): { x: number; z: number } {
     const player = this.world.entities.get(1)!.transform,
-      want = this.world.scenario === 'L10' ? megaAlpha.walkStartBehindM : megaAlpha.startBehindM;
+      finalePursuit = worldRules(this.world).mega.finalePursuit,
+      want = finalePursuit ? megaAlpha.walkStartBehindM : megaAlpha.startBehindM;
     if (this.nodes.size) {
-      if (this.world.scenario === 'L10') {
+      if (finalePursuit) {
         // Sample the ordered eastbound trail behind the courier. Choosing an
         // arbitrary graph node at least60m away could select a future node ahead.
         const trail = [...this.nodes.values()];
@@ -1058,7 +1061,7 @@ export class MegaPursuit {
     const e = this.entity();
     if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
-    const l10 = this.world.scenario === 'L10';
+    const l10 = worldRules(this.world).mega.finalePursuit;
     // L10 keeps the 500 m fairness gap on the road. A retry at the console checkpoint (cure installed) is
     // the original install arrival distance instead (~285 m), so a death does not add two minutes of empty waiting.
     const installed = !!this.world.missions?.state.states['cure-installed'];

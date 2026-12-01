@@ -158,8 +158,7 @@ export class StaticCorpses extends Group {
     }
     if (movedPages) for (const pages of this.chunks.values()) for (const page of pages) if (movedPages.has(page.mesh)) this.bounds(page);
     if (gone) for (const key of gone) this.drop(key);
-    if (__QA_HOOKS__)
-      for (const pages of this.chunks.values()) for (const page of pages) for (const figure of page.probe.figures) figure.drawn = false;
+    for (const pages of this.chunks.values()) for (const page of pages) for (const figure of page.probe.figures) figure.drawn = false;
   }
   place(
     e: EntitySnapshot,
@@ -254,7 +253,7 @@ export class StaticCorpses extends Group {
     page.spheres[index] = this.placedSphere.clone();
     if (index === 0) (page.mesh.boundingSphere ??= new Sphere()).copy(this.placedSphere);
     else page.mesh.boundingSphere!.union(this.placedSphere);
-    if (__QA_HOOKS__)
+    if (page.probe.recording)
       page.probe.figures.push({
         id: e.id,
         instanceKey,
@@ -294,10 +293,10 @@ export class StaticCorpses extends Group {
       page.keys[index] = moved;
       this.slots.get(moved)!.index = index;
       page.spheres[index] = page.spheres[last];
-      if (__QA_HOOKS__) page.probe.figures[index] = page.probe.figures[last];
+      if (page.probe.recording) page.probe.figures[index] = page.probe.figures[last];
     }
     page.keys.length = page.spheres.length = last;
-    if (__QA_HOOKS__) page.probe.figures.length = last;
+    if (page.probe.recording) page.probe.figures.length = last;
     mesh.count = last;
     mesh.visible = last > 0;
     mesh.instanceMatrix.needsUpdate = page.tint.needsUpdate = page.overlay.needsUpdate = true;
@@ -332,7 +331,8 @@ export class StaticCorpses extends Group {
                 }
               [page.keys[i], page.keys[visible]] = [page.keys[visible], page.keys[i]];
               [page.spheres[i], page.spheres[visible]] = [page.spheres[visible], page.spheres[i]];
-              if (__QA_HOOKS__) [page.probe.figures[i], page.probe.figures[visible]] = [page.probe.figures[visible], page.probe.figures[i]];
+              if (page.probe.recording)
+                [page.probe.figures[i], page.probe.figures[visible]] = [page.probe.figures[visible], page.probe.figures[i]];
               this.slots.get(page.keys[i])!.index = i;
               this.slots.get(page.keys[visible])!.index = visible;
               changed = true;
@@ -606,7 +606,7 @@ export class StaticCorpses extends Group {
     geometry.setIndex(frozen.geometry.getIndex());
     geometry.boundingSphere = frozen.geometry.boundingSphere!.clone();
     // Frozen pages also bind placement, colour and three instance channels: keep the immutable surface (textured or
-    // not) in one buffer so every page stays within WebGPU's eight with headroom (Q-201). Pages of one pose share it.
+    // not) in one buffer so every page stays within WebGPU's eight with headroom. Pages of one pose share it.
     const shared = interleavedSurfaces.get(frozen.geometry);
     if (shared) for (const [name, attribute] of Object.entries(shared)) geometry.setAttribute(name, attribute);
     else {
@@ -654,7 +654,7 @@ export class StaticCorpses extends Group {
     mesh.userData.preRenderTextures = surface?.textures ?? material.userData.preRenderTextures ?? [];
     const probe = new CrowdFigureProbe();
     probe.lod = source.userData.crowdLod ?? 'lod2';
-    if (__QA_HOOKS__)
+    if (probe.recording)
       mesh.onAfterRender = () => {
         for (let i = 0; i < mesh.count && i < probe.figures.length; i++) probe.figures[i].drawn = true;
       };

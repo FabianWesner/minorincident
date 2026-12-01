@@ -30,7 +30,7 @@ export const seeThrough = {
   cover: uniform(0).setGroup(renderGroup),
   /** World height of the subject's lowest point (feet or tyres). Solid occluders retain the support surface below it. */
   floor: uniform(0).setGroup(renderGroup),
-  /** Share of an occluder that survives inside the clear disc. 0 for the courier and her corgi (PO #45: no dither dots over the figures; the disc is cut clean),
+  /** Share of an occluder that survives inside the clear disc. 0 for the courier and her corgi (no dither dots over the figures; the disc is cut clean),
    * .35 while the player drives or rides a vehicle so a faded car or bus still reads as one. */
   retain: uniform(0).setGroup(renderGroup),
   /** 1 while the courier is on foot: vehicle hulls cut a clean, depth-limited disc (no retained dither share). */
@@ -39,11 +39,11 @@ export const seeThrough = {
   hullCenter: uniform(new Vector2(-10, -10)).setGroup(renderGroup),
   hullRadius: uniform(0).setGroup(renderGroup),
   hullDepth: uniform(0).setGroup(renderGroup),
-  /** L6 (metro tunnel and station) uses a clean silhouette cut instead of fragment dither (Q-241: stipple on the arches). */
+  /** L6 (metro tunnel and station) uses a clean silhouette cut instead of fragment dither (stipple on the arches). */
   solidSilhouette: uniform(0).setGroup(renderGroup),
-  /** Height above her feet that solid occluders always keep (vertical faces; support faces keep .08 m more). 0.22 everywhere
-   * (QA #48, PO #5); horizontal support faces retain at least .45 m. 0.42 in the L6 metro, whose rails rise 0.4 m above the track bed she walks on: a lower band sliced the
-   * rail web and crown into a saw-tooth around her (Q-241). */
+  /** Height above her feet that solid occluders always keep (vertical faces; support faces keep .08 m more). 0.22 everywhere;
+   * horizontal support faces retain at least .45 m. 0.42 in the L6 metro, whose rails rise 0.4 m above the track bed she walks on: a lower band sliced the
+   * rail web and crown into a saw-tooth around her. */
   keepBand: uniform(0.22).setGroup(renderGroup),
   /** Legacy boss-mask diagnostic: the current Alpha-sized Mega stays opaque. */
   bossStrength: uniform(0).setGroup(renderGroup),
@@ -52,7 +52,7 @@ export const seeThrough = {
 };
 
 /** Placements lower than this never count as occluders (DistrictView's camera-to-courier tests) and are never cut.
- * PO 2026-10-13 "Bank isn't fully rendered": at zoom 0.66 the group-sized solid hole spans most of the frame, and a
+ * At zoom 0.66 the group-sized solid hole spans most of the frame, and a
  * bench nearer the camera than the courier lost everything above 0.3 m (planks, back) while a building occluded her. */
 export const occluderMinHeight = 1.1;
 /** LOD0 carries detail (lids, handles) the lower LODs lack, so a prop just under the limit at LOD1 (the height DistrictView classifies by) can draw a few cm above it at LOD0.
@@ -76,12 +76,12 @@ export const seeThroughHole = (scale = 1, radius: Node<'float'> = seeThrough.rad
 /** Solid occluders use a tighter circle than leaf crowns: a lamp post beside the courier stays whole.
  * They dissolve with an ordered (interleaved gradient noise) dither instead of blending, so
  * they stay opaque, depth-writing and in their batch. Horizontal supports through 0.45 m above the courier's feet (ground, kerbs, lawns, and the deck or stair she stands on) are kept:
- * PO 10-14 (minigun deck): the cut dissolved a jagged hole in the floor under the gunner. */
+ * The cut dissolved a jagged hole in the floor under the gunner. */
 export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
   // fix68-a (L3-13): `deck` (the raised highway ramp) keeps everything up to 1.6 m above her feet, so the 0.95 m jersey rails and the
   // deck edge she walks along stay whole; only the gantry and lamp heads above head height dissolve.
   // QA #48 (L5 pharmacy): the kept 0.3 m band of a wall standing right in front of her drew its top edge across her feet, so she read as
-  // standing on the roof edge. Support surfaces (facing up) keep the 0.3 m band; vertical faces keep 0.22 m, so 20 cm kerbs stay whole (PO #5).
+  // standing on the roof edge. Support surfaces (facing up) keep the 0.3 m band; vertical faces keep 0.22 m, so 20 cm kerbs stay whole.
   // A courier on the street must not cut the adjacent 0.4 m station apron.
   // Preserve step-height horizontal tops while vertical cover keeps its tight band.
   const cuttable = positionWorld.y
@@ -112,7 +112,7 @@ export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
   // Buildings (placements): fully clear the centre. A retained opaque core stacked foreground walls into a dark floating blob.
   const keep = seeThrough.solidSilhouette.greaterThan(0.5).select(hole.greaterThan(0.5), hole.greaterThan(noise));
   // Vehicles and props retain a screen-stable share of their surface inside the disc (retain = .35 while the player drives or
-  // rides, 0 for the courier and her corgi on foot: PO #45 no dither dots over the figures). Shared noise across layers keeps the rest open.
+  // rides, 0 for the courier and her corgi on foot: no dither dots over the figures). Shared noise across layers keeps the rest open.
   const retained = hole.mul(seeThrough.retain.oneMinus()).add(seeThrough.retain);
   const silhouette = seeThrough.solidSilhouette.greaterThan(0.5).select(retained.greaterThan(0.5), retained.greaterThan(noise));
   const ordinary = lens ? keep.and(lens.not()) : keep;
@@ -132,7 +132,7 @@ export const seeThroughKeepHull = () => {
   const hole = mix(1, smoothstep(seeThrough.solidRadius.mul(0.85), seeThrough.solidRadius, distance), seeThrough.strength);
   const noise = fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
   const retained = hole.mul(seeThrough.retain.oneMinus()).add(seeThrough.retain);
-  // vqa-1 P1 (L2 doors): on foot the cut is a clean disc edge with no dither and only hull fragments nearer the lens than
+  // On foot the cut is a clean disc edge with no dither and only hull fragments nearer the lens than
   // the courier go, so a truck she stands beside keeps its far half instead of dissolving into road-coloured noise.
   // The disc is her own projected box, so only hull pixels over her body and nearer than her are removed.
   const own = screenUV
@@ -166,7 +166,7 @@ export function projectReveal(camera: Camera & { aspect: number }, box: Box3): v
   seeThrough.solidRadius.value = radius / 0.85;
   seeThrough.depth.value = depth - 0.05;
 }
-/** The courier's own on-foot hull disc (vqa-1 P1): no union, enclosing circle of her projected box. */
+/** The courier's own on-foot hull disc: no union, enclosing circle of her projected box. */
 export function projectHullReveal(camera: Camera & { aspect: number }, box: Box3 | undefined): void {
   if (!box) {
     seeThrough.hullCenter.value.set(-10, -10);

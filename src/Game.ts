@@ -13,7 +13,7 @@ import { LevelFiveBot } from './debug/bot/LevelFiveBot';
 import type { LevelTwoBot } from './debug/bot/LevelTwoBot';
 import { LevelTransition, transitionPaint } from './ui/LevelTransition';
 import { RescueFade } from './ui/RescueFade';
-import { l5 } from './data/l5';
+import { l5 } from './levels/L5/data';
 import { GameUI } from './ui/GameUI';
 import { debugFlagEnabled } from './ui/debugFlag';
 import { CampaignUI } from './ui/CampaignUI';
@@ -40,11 +40,14 @@ import { Quality, type QualitySetting } from './core/Quality';
 import { PerfOverlay } from './debug/performance/PerfOverlay';
 import type { BarricadeBot } from './debug/bot/BarricadeBot';
 import { Driver } from './debug/bot/Driver';
+import { createViewQa } from './debug/viewQa';
 import { AudioService } from './audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
 import { missionSandbox } from '../tests/fixtures/scenarios/mission-sandbox';
-import { missionIds, resolveCampaignMission, type MissionId } from './levels/missions';
+import { resolveCampaignMission } from './levels/missions';
+import { levelIds, type LevelId } from './sim/missions/level';
+import { levelPackage } from './sim/missions/levelRegistry';
 import { Combat } from './sim/combat/Combat';
 import type { TelemetrySink } from './telemetry/sink';
 import { InputSystem } from './input/InputSystem';
@@ -56,7 +59,7 @@ import { gpuDeviceLostEvent, gpuErrorEvent } from './render/Renderer';
 import { loadLayouts } from './levels/layouts';
 import type { DistrictLayout, LevelComposition, Tier } from './levels/districts/types';
 import { SimWorld } from './sim/world/SimWorld';
-import { warmL4Alarm } from './sim/missions/l4AlarmWarmup';
+import { warmL4Alarm } from './levels/L4/l4AlarmWarmup';
 import { DistrictWorld } from './sim/world/DistrictWorld';
 import { loadMeasure } from './assets/loadTiming';
 import { assetUrl } from './assets/assetUrl';
@@ -157,7 +160,7 @@ export class Game {
       memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
     });
     this.clock = new Clock(__QA_HOOKS__ && params.get('test') === '1' ? 20 : 5, SIM_FRAME_BUDGET_MS);
-    this.view = this.services.add(new GameView(this.world, params, this.quality.tier));
+    this.view = this.services.add(new GameView(this.world, this.quality.tier, __QA_HOOKS__ ? createViewQa(params) : null));
     this.view.onMissionChange = () => {
       // Begin/retry is a UI handoff. Its synchronous work is not elapsed play
       // time, and the active ticker will render the changed scene next frame.
@@ -435,7 +438,7 @@ export class Game {
         if (quality === 'low' || (quality === 'auto' && matchMedia('(pointer:coarse)').matches)) this.world.npcs?.setQuality('low');
         if (this.campaign) {
           this.applyCampaign();
-          if (id === 'L1') this.world.combat?.clearLoadout();
+          if (levelPackage(id)?.campaign.startsUnarmed) this.world.combat?.clearLoadout();
           this.watchCampaign();
         }
         this.quality.startLevel();
@@ -514,17 +517,15 @@ export class Game {
         this.clock.reset();
         if (id === 'L8') await transitionPaint();
         const worldStart = performance.now();
+        const level = levelPackage(id),
+          carry = level?.campaign.carryIn?.(this.campaign) ?? { aftermath: null };
         this.world.loadComposition(
           composition,
           layouts,
           opts?.seed ?? 1,
-          id === 'L2' ? (this.campaign?.world?.L1 ?? null) : null,
-          id === 'L7'
-            ? this.campaign?.results?.L6?.escapedSurvivors
-            : id === 'L8'
-              ? this.campaign?.results?.L7?.escapedSurvivors
-              : undefined,
-          id === 'L8' ? this.campaign?.results?.L7?.companion : undefined,
+          carry.aftermath,
+          carry.carriedSurvivors,
+          carry.carriedCompanion,
           reservedCampaignIds(id, this.campaign ?? undefined),
           prepared?.district,
         );
@@ -537,7 +538,7 @@ export class Game {
         if (quality === 'low' || quality === 'high' || quality === 'auto') this.quality.set(quality);
         if (quality === 'low' || (quality === 'auto' && matchMedia('(pointer:coarse)').matches)) this.world.npcs?.setQuality('low');
         if (cosmetic) this.world.player!.select(cosmetic.variant, cosmetic.gearTier);
-        if (missionIds.includes(id as MissionId)) {
+        if (levelIds.includes(id as LevelId)) {
           this.world.combat ??= new Combat(this.world, {
             name: id,
             survivor: true,
@@ -552,13 +553,13 @@ export class Game {
             this.world.combat.rackCapacity = size;
             this.world.combat.setLoadout(LEFT, RIGHT);
           }
-          if (id === 'L1') this.world.combat.clearLoadout();
-          const campaign = resolveCampaignMission(id as MissionId, this.world.districts!);
+          if (level?.campaign.startsUnarmed) this.world.combat.clearLoadout();
+          const campaign = resolveCampaignMission(id as LevelId, this.world.districts!);
           const mission = this.world.loadMission(campaign);
           if (opts?.checkpoint) mission.loadCheckpoint(opts.checkpoint);
         }
-        if (id === 'L7') {
-          this.world.l7Encounters!.prepare();
+        if (level?.campaign.onLoaded) {
+          level.campaign.onLoaded(this.world);
           this.world.missions!.begin();
         }
         opts?.setup?.(this.world);
@@ -661,7 +662,7 @@ export class Game {
   ): void {
     // Scene Lab / test setups are not player runs; the campaign handover's own setup (`record`) is, and a restart repeats it.
     this.levelStart =
-      !perf && !opts?.source && (!opts?.setup || opts.record) && missionIds.includes(id as MissionId)
+      !perf && !opts?.source && (!opts?.setup || opts.record) && levelIds.includes(id as LevelId)
         ? {
             id,
             seed: opts?.seed,

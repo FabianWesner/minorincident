@@ -9,22 +9,41 @@ import { basename, resolve } from 'node:path';
 import { decodeSave, migrate, validateSave } from '../../src/sim/progression/Save';
 import { loadLevel, type RunnerLevel } from '../sim-runner/levels';
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'no-resume': { type: 'boolean', default: false }, json: { type: 'string' } } });
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { 'no-resume': { type: 'boolean', default: false }, json: { type: 'string' } },
+});
 const dir = resolve(positionals[0] ?? '.');
-const files = readdirSync(dir).filter(f => f.endsWith('.json.gz')).sort();
+const files = readdirSync(dir)
+  .filter(f => f.endsWith('.json.gz'))
+  .sort();
 const rows: Record<string, unknown>[] = [];
 let failed = 0;
 for (const f of files) {
   const text = gunzipSync(readFileSync(`${dir}/${f}`)).toString();
-  const r = decodeSave(text), label = basename(f, '.json.gz');
+  const r = decodeSave(text),
+    label = basename(f, '.json.gz');
   const row: Record<string, unknown> = { label, decode: r.status };
   if (r.status !== 'ok') {
     failed++;
-    try { const m = migrate(JSON.parse(text)); row.validate = validateSave(m); } catch { row.validate = 'not-json'; }
-    rows.push(row); console.log('FAIL decode', label, row); continue;
+    try {
+      const m = migrate(JSON.parse(text));
+      row.validate = validateSave(m);
+    } catch {
+      row.validate = 'not-json';
+    }
+    rows.push(row);
+    console.log('FAIL decode', label, row);
+    continue;
   }
   const save = r.save;
-  Object.assign(row, { unlocked: save.unlockedLevel, completed: save.completedLevels, l9Crash: !!save.l9Crash, cureResume: save.cureResume?.current.state.checkpoint, dropped: r.dropped });
+  Object.assign(row, {
+    unlocked: save.unlockedLevel,
+    completed: save.completedLevels,
+    l9Crash: !!save.l9Crash,
+    cureResume: save.cureResume?.current.state.checkpoint,
+    dropped: r.dropped,
+  });
   if (!values['no-resume']) {
     try {
       const level = `L${save.unlockedLevel}` as RunnerLevel;
@@ -34,13 +53,31 @@ for (const f of files) {
         const before = world.tick;
         for (let i = 0; i < 120; i++) world.update();
         const player = world.entities.get(1)!;
-        Object.assign(row, { resume: 'ok', ticks: world.tick - before, playerHp: player.health.current, checkpointAfter: world.missions!.state.checkpoint, phase: world.missions!.state.phase });
-        if (save.cureResume && world.missions!.state.checkpoint !== save.cureResume.current.state.checkpoint) { row.resume = 'checkpoint-mismatch'; failed++; }
-        if (player.health.current <= 0) { row.resume = 'player-dead'; failed++; }
-      } finally { world.dispose(); }
-    } catch (err) { row.resume = `error: ${String(err).slice(0, 200)}`; failed++; }
+        Object.assign(row, {
+          resume: 'ok',
+          ticks: world.tick - before,
+          playerHp: player.health.current,
+          checkpointAfter: world.missions!.state.checkpoint,
+          phase: world.missions!.state.phase,
+        });
+        if (save.cureResume && world.missions!.state.checkpoint !== save.cureResume.current.state.checkpoint) {
+          row.resume = 'checkpoint-mismatch';
+          failed++;
+        }
+        if (player.health.current <= 0) {
+          row.resume = 'player-dead';
+          failed++;
+        }
+      } finally {
+        world.dispose();
+      }
+    } catch (err) {
+      row.resume = `error: ${String(err).slice(0, 200)}`;
+      failed++;
+    }
   }
-  rows.push(row); console.log(row.resume && row.resume !== 'ok' ? 'FAIL' : 'ok  ', JSON.stringify(row));
+  rows.push(row);
+  console.log(row.resume && row.resume !== 'ok' ? 'FAIL' : 'ok  ', JSON.stringify(row));
 }
 if (values.json) writeFileSync(values.json, JSON.stringify(rows, null, 1));
 console.log(`${files.length} saves, ${failed} failures`);

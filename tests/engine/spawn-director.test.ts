@@ -5,6 +5,7 @@ import { Matrix4, Vector3 } from 'three';
 import { View } from '../../src/render/View';
 import { missionControls } from '../../src/sim/missions/controls';
 import { SimWorld } from '../../src/sim/world/SimWorld';
+import type { SpawnDirector } from '../../src/sim/ai/SpawnDirector';
 import { loadLevel } from '../../tools/sim-runner/levels';
 
 const worlds: SimWorld[] = [];
@@ -103,12 +104,22 @@ test('placement: never inside the courier radius, the expanded camera volume (al
   expect(z.infected!.active).toHaveLength(1);
 });
 
-test('caps: waves queue and resume inside both tier caps; reserved slots wait for residents; revivals and migrations never exceed the cap', async () => {
+/** Queue `count` chasing runners on a 52 m ring around the origin (16 points, outside the default camera envelope). */
+function wave(d: SpawnDirector, count: number): void {
+  for (let i = 0; i < count; i++)
+    d.request(
+      'infected.runner',
+      { x: Math.cos(((i % 16) * Math.PI) / 8) * 52, z: Math.sin(((i % 16) * Math.PI) / 8) * 52 },
+      { state: 'chase' },
+    );
+}
+
+test('caps: waves queue and resume inside both tier caps; reserved slots wait for residents; revivals never exceed the cap', async () => {
   for (const tier of ['high', 'low'] as const) {
     const w = await arena(),
       d = w.infected!.director;
     d.tier = tier;
-    d.wave('infected.runner', 230);
+    wave(d, 230);
     step(w, 1);
     expect(d.count, tier).toBe(d.cap);
     expect(d.queue.length).toBe(230 - d.cap);
@@ -120,7 +131,7 @@ test('caps: waves queue and resume inside both tier caps; reserved slots wait fo
     d = r.infected!.director;
   d.levelCap = 6;
   d.reserved = 2;
-  d.wave('infected.runner', 6);
+  wave(d, 6);
   step(r, 1);
   expect(d.cap).toBe(6);
   expect(d.count).toBe(4);
@@ -146,24 +157,6 @@ test('caps: waves queue and resume inside both tier caps; reserved slots wait fo
   expect(ai.director.count).toBe(2);
   expect(runner.health.current).toBe(runner.health.max);
 
-  const m = await arena(),
-    mai = m.infected!;
-  mai.director.levelCap = 1;
-  const blocker = spawn(m, 'runner', 20, 0, 'idle');
-  const migration = mai.director.migration(
-    [
-      { x: -48, z: -20 },
-      { x: 48, z: -20 },
-    ],
-    1,
-  );
-  expect(migration.members).toHaveLength(0);
-  expect(mai.director.queue).toHaveLength(1);
-  blocker.health.current = 0;
-  step(m, 1);
-  expect(migration.members).toHaveLength(1);
-  expect(mai.director.queue).toHaveLength(0);
-
   const zoo = await loadLevel('L8', 1);
   worlds.push(zoo);
   zoo.missions!.begin();
@@ -175,25 +168,6 @@ test('caps: waves queue and resume inside both tier caps; reserved slots wait fo
   zd.levelCap = 200;
   step(zoo, 4);
   expect(outbreak.state.arrivals.length, 'blocked gate cohorts retry when capacity returns').toBeGreaterThan(0);
-});
-
-test('a 150-infected migration follows its spline on time and fans out at the goal', async () => {
-  const w = await arena(),
-    d = w.infected!.director;
-  const m = d.migration([
-    { x: -48, z: -20 },
-    { x: -10, z: -18 },
-    { x: 25, z: -24 },
-    { x: 48, z: -20 },
-  ]);
-  step(w, Math.ceil(m.expectedSeconds * 60));
-  expect(m.arrived).toBe(150);
-  expect(w.tick / 60 / m.expectedSeconds).toBeGreaterThanOrEqual(0.8);
-  expect(w.tick / 60 / m.expectedSeconds).toBeLessThanOrEqual(1.2);
-  for (const id of m.members) {
-    const e = w.entities.get(id)!;
-    expect(Math.hypot(e.transform.x - 48, e.transform.z + 20)).toBeLessThan(4.5);
-  }
 });
 
 test('pooling: spawn/kill cycles reuse prewarmed records, keep every corpse, and refresh borrowed collision radii', async () => {

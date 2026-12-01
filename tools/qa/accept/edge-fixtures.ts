@@ -2,7 +2,7 @@ import { loadLevel, runLevel, type RunnerLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { completeCampaignLevel } from '../../../src/sim/progression/carryover';
 import type { MissionResult } from '../../../src/sim/missions/types';
-import { LevelSixSubway } from '../../../src/sim/missions/LevelSixSubway';
+import { LevelSixSubway } from '../../../src/levels/L6/LevelSixSubway';
 import type { Tier } from './probe';
 import { runL6 } from '../../sim-runner/l6Bots';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';

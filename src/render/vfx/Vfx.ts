@@ -14,6 +14,7 @@ import type { VehicleFeedbackEvent } from './VehicleFeedback';
 import { HitStop } from './HitStop';
 import { Blasts } from './Blasts';
 import { ashPosition } from '../characters/CorpseLayout';
+import { EntityCache } from '../EntityCache';
 /** Mounted guns (the L10 rotary minigun) draw the same tracer and muzzle as a carried gun. */
 const actions: Readonly<Record<string, ActionDef>> = { ...catalog, ...mountedActions };
 
@@ -95,12 +96,12 @@ const effectColors = {
 } as const;
 /** Seconds between two hit flashes on one target: a 0.1 s pulse, then at least 0.25 s in its own colours. */
 export const hitFlashRest = 0.35;
-/** PO #29 (Alphas "flashing pale under fire"): the first hit of a burst flashes at full strength, every further pulse of the
+/** The first hit of a burst flashes at full strength, every further pulse of the
  * same sustained fire (another pulse due within hitFlashStreak) at about half, so a near-black Alpha shot by the MG and several
  * allies keeps its own look instead of strobing slate-grey three times a second. */
-/** r26-l8hitreact: an arena boss takes 0.6x outside its exposed windows and has no stagger, so every damaging hit gets a
+/** An arena boss takes 0.6x outside its exposed windows and has no stagger, so every damaging hit gets a
  * stronger, longer flash (render-only). Strengths above 1 mark a boss flash for the crowd shader; this is the amplitude on top. */
-// r28-vqa P2: rest 0.12 s < flash 0.18 s kept a boss under machine-gun fire permanently lit (flat pale cut-out). The rest now
+// Rest 0.12 s < flash 0.18 s kept a boss under machine-gun fire permanently lit (flat pale cut-out). The rest now
 // leaves a visible dark gap between pulses, peaks are lower, and a sustained streak pulses at half strength.
 export const bossHitFlashSeconds = 0.18,
   bossHitFlashRest = 0.32,
@@ -114,6 +115,8 @@ export const hitFlashPeak = 0.45,
 /** Event-driven view. All randomness, time, masks and bodies belong here, outside simulation.
  * Infrastructure presets deliberately leave E27's seven-beat choreography to E27. */
 export class Vfx extends Group {
+  /** Restore epoch for the per-id caches below (EntityCache). */
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
   readonly particles = new FxPool(2048, 'particle');
   readonly decals = new FxPool(600, 'ground', undefined, true);
   readonly surfaceSplats = new FxPool(64, 'wall', undefined, true);
@@ -143,14 +146,14 @@ export class Vfx extends Group {
   private readonly flameTraceDirection = { x: 0, y: 0, z: 0 };
   private readonly flameFallbackMuzzle = { x: 0, y: 0, z: 0 };
   private flameEmberAt = 0;
-  private readonly ashPuffAt = new Map<number, number>();
+  private readonly ashPuffAt = new EntityCache<number>(this.epoch);
   private lastSpray = { actionId: '', direction: { x: 1, z: 0 }, droplets: 0, chunks: 0, gravity: 9.81 };
   private readonly stops: (() => void)[] = [];
   private readonly tells = new Map<number, TelegraphThreat & { kind: TelegraphKind; spawned: number; sourceId?: number; color?: number }>();
-  /** r32: per-attack cue counter for the animal telegraph effects (dust, stamps, eye glint), keyed by attack id. */
+  /** Per-attack cue counter for the animal telegraph effects (dust, stamps, eye glint), keyed by attack id. */
   private readonly animalCues = new Map<number, number>();
   /** Emission clock for the L3 Alpha's render-only thrown-body streak. */
-  private readonly thrownBodyTrails = new Map<number, number>();
+  private readonly thrownBodyTrails = new EntityCache<number>(this.epoch);
   private readonly hitIds = new Uint32Array(512);
   private readonly hitUntil = new Float64Array(512);
   private readonly hitPeak = new Float32Array(512);
@@ -160,8 +163,8 @@ export class Vfx extends Group {
   private hitCursor = 0;
   /** alpha-white: start time of each target's last hit flash. Sustained fire (a soldier line, pellets) re-flashed
    * every 0.1 s and left Alphas a permanent white mass; a target flashes at most once per rest period. */
-  private readonly hitStarted = new Map<number, number>();
-  private readonly vehicles = new Map<number, VehicleFeedbackEvent>();
+  private readonly hitStarted = new EntityCache<number>(this.epoch);
+  private readonly vehicles = new EntityCache<VehicleFeedbackEvent>(this.epoch);
   private enabled = true;
   private colorblind = false;
   private gore: Gore = 'Full';
@@ -190,7 +193,7 @@ export class Vfx extends Group {
       ...direction,
       y: target && source ? (target.transform.y - source.transform.y) / range : (direction.y ?? 0),
     }) ?? { x: fallback.x, y: (source?.transform.y ?? 0.7) + 0.45, z: fallback.z };
-    // r39-l10nan: a drawn pose that went non-finite (a NaN clip) must not reach the hit query (one RangeError per shot);
+    // A drawn pose that went non-finite (a NaN clip) must not reach the hit query (one RangeError per shot);
     // fall back to the sim origin and say so once.
     if (!Number.isFinite(muzzle.x + muzzle.y + muzzle.z)) {
       if (!this.warnedMuzzle) {
@@ -788,7 +791,7 @@ export class Vfx extends Group {
   };
   private readonly onCombatKill = (event: GameEvent): void => {
     if (!(event.type === 'combat.kill')) return;
-    // A knocked-down infected (PO "Infected recover") bleeds like a hard hit, without the kill pool or lost limbs: it gets up again.
+    // A knocked-down infected bleeds like a hard hit, without the kill pool or lost limbs: it gets up again.
     const down = event.downed !== undefined;
     const fire = !!this.world.entities.get(event.targetId)?.ashDeath;
     this.kills++;
@@ -1095,7 +1098,7 @@ export class Vfx extends Group {
     // The zebra's moving dust is supplemented by a defined directional lane
     // so the herd's pass remains readable against the savanna floor.
     const animalShape = move === 'zebra.stampede' ? 2 : move === 'elephant.charge' ? 12 : undefined;
-    // r34-l8qa: a lion's ordinary windup (special 'pin', no authored move: Scene Lab / free chase) used the shared red
+    // A lion's ordinary windup (special 'pin', no authored move: Scene Lab / free chase) used the shared red
     // charge lane; it gets the same amber landing ring as the authored pounce.
     const lionOrdinary = !move && (source?.archetype === 'infected.lion' || source?.archetype === 'infected.lioness');
     const animalRing =
@@ -1421,7 +1424,7 @@ export class Vfx extends Group {
         this.flashUntil = this.time + 0.1;
         this.flashNear = near;
       }
-      // vqa-fix-3: a point-blank ring (the courier inside it) is dimmed so the wide white ellipse does not swallow her.
+      // A point-blank ring (the courier inside it) is dimmed so the wide white ellipse does not swallow her.
       const ring = 1 - 0.55 * Blasts.pointBlank(focus, x, z),
         shade = (hex: number) => ((((hex >> 16) & 255) * ring) << 16) | ((((hex >> 8) & 255) * ring) << 8) | ((hex & 255) * ring);
       this.waves.spawn(this.time, 0.8, x, ground + 0.035, z, 0, 0, 0, radius * 2, groundShape.pressure, shade(0xffe19a), 1);
@@ -1667,7 +1670,7 @@ export class Vfx extends Group {
         );
     }
   }
-  /** r32: time-based animal telegraph/strike effects, read from the fixed-tick special (dust, stamps, glint, pound). */
+  /** Time-based animal telegraph/strike effects, read from the fixed-tick special (dust, stamps, glint, pound). */
   private animalCue(e: EntitySnapshot, a: SpecialAttack): void {
     const tick = this.world.tick,
       span = Math.max(1, a.activeTick - a.startTick),

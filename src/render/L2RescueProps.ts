@@ -1,5 +1,5 @@
 import { BoxGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
-import { l2 } from '../data/l2';
+import { l2 } from '../levels/L2/data';
 import type { SimWorld } from '../sim/world/SimWorld';
 
 /** Front doors (east face) and loading door (south face) of Grove Market: outer face of the L2Props storefront wall. */
@@ -19,7 +19,7 @@ const hash = (n: number): number => {
 };
 
 /**
- * E20 rescue set piece code art (PO 10-08 "there is no emergency"), driven by the L2 sim state: the chains across Grove
+ * E20 rescue set piece code art, driven by the L2 sim state: the chains across Grove
  * Market's glass doors (walls and doors are L2Props'), jerking and spitting sparks while the crew heaves on their halligan
  * bars, dropping to the ground at `l2.doorsOpen`, and a smoke column rising
  * from a side street behind the market from the ride on. Instanced boxes and puffs, unlit colours (read at midday).

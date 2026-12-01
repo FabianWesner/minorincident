@@ -27,26 +27,58 @@ export const stations: { id: string; region: string; at: [number, number] }[] = 
 ];
 /** `walk`: one station every 320 m of the critical route (between anchors, where most play happens). */
 const walk = (() => {
-  const pts = routes.regions.flatMap((r, i) => (i ? r.route.slice(1) : r.route) as [number, number][]), out: typeof stations = [];
+  const pts = routes.regions.flatMap((r, i) => (i ? r.route.slice(1) : r.route) as [number, number][]),
+    out: typeof stations = [];
   let carry = 160;
   for (let i = 1; i < pts.length; i++) {
-    const [a, b] = [pts[i - 1], pts[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    while (carry <= d) { const t = carry / d; out.push({ id: `walk-${out.length}`, region: `walk${Math.floor(out.length / 4)}`, at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] }); carry += 320; }
+    const [a, b] = [pts[i - 1], pts[i]],
+      d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    while (carry <= d) {
+      const t = carry / d;
+      out.push({
+        id: `walk-${out.length}`,
+        region: `walk${Math.floor(out.length / 4)}`,
+        at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+      });
+      carry += 320;
+    }
     carry -= d;
   }
   return out;
 })();
 const picked = only === 'walk' ? walk : only ? stations.filter(s => only.split(',').includes(s.id)) : stations;
-const out = `test-results/look-l10/${label}/${backend}-${tier}`; mkdirSync(out, { recursive: true });
-const session = new SceneSession({ tier: tier as 'high' | 'low', backend: backend as Backend, viewport: { width: 1280, height: 720 }, ...(process.env.L10CAM ? { query: { l10cam: process.env.L10CAM } } : {}) });
+const out = `test-results/look-l10/${label}/${backend}-${tier}`;
+mkdirSync(out, { recursive: true });
+const session = new SceneSession({
+  tier: tier as 'high' | 'low',
+  backend: backend as Backend,
+  viewport: { width: 1280, height: 720 },
+  ...(process.env.L10CAM ? { query: { l10cam: process.env.L10CAM } } : {}),
+});
 const zooms = only === 'walk' ? [1] : [0.5, 1, 1.5];
 const metrics: unknown[] = [];
 try {
-  await session.open(); const p = session.page;
-  await p.evaluate(async () => { const a = window.__SS__!; await a.loadLevel('L10', { seed: 32, checkpoint: 'cure-crash' }); if (a.missions.state()?.phase === 'briefing') a.missions.begin(); a.pause(); a.cheats.god(true); a.camera.follow(); });
+  await session.open();
+  const p = session.page;
+  await p.evaluate(async () => {
+    const a = window.__SS__!;
+    await a.loadLevel('L10', { seed: 32, checkpoint: 'cure-crash' });
+    if (a.missions.state()?.phase === 'briefing') a.missions.begin();
+    a.pause();
+    a.cheats.god(true);
+    a.camera.follow();
+  });
   const cells = new Map<string, { frame: number; jpeg: Buffer }[]>();
   for (const s of picked) {
-    await p.evaluate(async ({ x, z }) => { const a = window.__SS__!; a.teleport('player', { x, z }); a.camera.follow(); await a.step(240); }, { x: s.at[0], z: s.at[1] });
+    await p.evaluate(
+      async ({ x, z }) => {
+        const a = window.__SS__!;
+        a.teleport('player', { x, z });
+        a.camera.follow();
+        await a.step(240);
+      },
+      { x: s.at[0], z: s.at[1] },
+    );
     for (const zoom of zooms) {
       await p.mouse.move(640, 360);
       // Wheel notches are 0.14 in log space and clamp at the 0.5 / 1.5 limits; reset to 1 by going wide then back.
@@ -56,12 +88,22 @@ try {
       await p.evaluate(() => window.__SS__!.step(45));
       const jpeg = await session.snapshot();
       writeFileSync(`${out}/${s.id}-z${zoom}.jpg`, jpeg);
-      const perf = await p.evaluate(() => { const a = window.__SS__!, f = a.perf(), cam = (a.getState().render as unknown as { camera?: { zoom?: number } }).camera; return { draws: f.drawCalls, triangles: f.triangles, zoom: cam?.zoom, lighting: f.lighting }; });
+      const perf = await p.evaluate(() => {
+        const a = window.__SS__!,
+          f = a.perf(),
+          cam = (a.getState().render as unknown as { camera?: { zoom?: number } }).camera;
+        return { draws: f.drawCalls, triangles: f.triangles, zoom: cam?.zoom, lighting: f.lighting };
+      });
       metrics.push({ station: s.id, ...perf, zoom });
-      const key = s.region; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push({ frame: Number(`${picked.indexOf(s)}${zooms.indexOf(zoom)}`), jpeg });
+      const key = s.region;
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key)!.push({ frame: Number(`${picked.indexOf(s)}${zooms.indexOf(zoom)}`), jpeg });
     }
   }
   for (const [region, list] of cells) await session.makeSheet(list, `${out}/sheet-${region}.jpg`, 420, 700);
   writeFileSync(`${out}/metrics.json`, JSON.stringify({ errors: session.errors, metrics }, null, 1));
   console.log('errors', session.errors.length, JSON.stringify(metrics));
-} finally { await session.close(); stopServer(); }
+} finally {
+  await session.close();
+  stopServer();
+}

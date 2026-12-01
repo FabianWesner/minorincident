@@ -1,6 +1,6 @@
 import { strikeAt } from './helpers';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
-import { l7Rocket } from '../../data/l7';
+import { l7Rocket } from '../../levels/L7/data';
 import { l7CorridorAnchors } from '../../levels/L7/corridor';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';

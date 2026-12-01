@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { runLevel, type RunnerLevel, type LevelReport } from '../../sim-runner/levels';
 import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
-import { l5 } from '../../../src/data/l5';
+import { l5 } from '../../../src/levels/L5/data';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { ThreatObserver } from '../threat/observer';

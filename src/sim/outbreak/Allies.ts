@@ -1,9 +1,9 @@
-import { l3 } from '../../data/l3';
+import { l3 } from '../../levels/L3/data';
 import { Rng } from '../../core/Rng';
-import { l2 } from '../../data/l2';
-import { l4 } from '../../data/l4';
-import { inRect, l8Route } from '../../data/l8Bosses';
-import { policeTactics as pt } from '../../data/l3';
+import { civicAllies } from '../../data/allyRoster';
+import { l4 } from '../../levels/L4/data';
+import { inRect, l8Route } from '../../levels/L8/data/bosses';
+import { policeTactics as pt } from '../../levels/L3/data';
 import { policeTargetInView, policeShotRangeM } from '../../data/cameraFraming';
 import { allyCadence, allyCallout, allyOffscreenDefenceM, allyTactics, allyViewM, type AllyTactic } from '../../data/allyCombat';
 import type { SimWorld } from '../world/SimWorld';
@@ -11,17 +11,18 @@ import type { SpawnDirector } from '../ai/SpawnDirector';
 import type { EntitySnapshot } from '../world/types';
 import type { AllyGun, AllyState, Point } from '../npc/types';
 import { combatHeightReachable } from '../combat/height';
+import { dist, ticks } from '../../core/maths';
+import { isLiveInfected } from '../../core/liveInfected';
 
 const civ = l4.civilians;
-const half = Math.cos(((l2.allies.coneDeg / 2) * Math.PI) / 180);
-const ticks = (s: number) => Math.round(s * 60);
+const half = Math.cos(((civicAllies.coneDeg / 2) * Math.PI) / 180);
 /** Fresh allied-fighter component (E20 §5.2): no immunity, no survival flag; it is an ordinary live human otherwise. */
 export function allyState(role: AllyState['role'], post: { x: number; z: number } | null = null, hold = false): AllyState {
   return {
     role,
     engaged: false,
     run: null,
-    runSpeed: l2.allies.firefighter.moveMs,
+    runSpeed: civicAllies.firefighter.moveMs,
     post: post ? { ...post } : null,
     hold,
     targetId: 0,
@@ -64,11 +65,10 @@ export function readyCarriedAlly(e: EntitySnapshot, tick: number): void {
     delete a[key];
 }
 /** v2 hit chance: flat to `nearM`, then linear down to `hitFar` at the gun's range. */
-export function gunHitChance(gun: AllyGun, distance: number): number {
+function gunHitChance(gun: AllyGun, distance: number): number {
   if (distance <= gun.nearM) return gun.hitNear;
   return gun.hitNear + (gun.hitFar - gun.hitNear) * Math.min(1, (distance - gun.nearM) / Math.max(1e-6, gun.rangeM - gun.nearM));
 }
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 // A retreat order (`a.run`) can cross a whole district: the L3 straggler route from the station to the relocated army
 // boom needs ~32k A* nodes, far beyond the 1600-node per-tick NPC budget. The route is cached once found.
 const runBudget = 48_000;
@@ -211,8 +211,7 @@ export function updateAlly(
   // Hearing only controls civilian panic and forced work. An ordinary soldier
   // already fighting has no use for this extra line-of-sight scan.
   const audibleThreat =
-    (a.role === 'civilian' || a.forceUntil > tick) &&
-    ai.active.some(o => o.health.current > 0 && !o.hidden && !o.infected?.hidden && !o.infectionRise && !o.emerging && heard(o));
+    (a.role === 'civilian' || a.forceUntil > tick) && ai.active.some(o => isLiveInfected(o, { notEmerging: true }) && heard(o));
   // E22 §5.4: an armed civilian fights, but flees (the ordinary pedestrian flight) when 3 infected are within 4 m.
   if (
     !c.survivor &&
@@ -281,11 +280,7 @@ export function updateAlly(
     (!a.engaged || follower) &&
     ai.active.some(
       o =>
-        (o.health.current > 0 || finishable(o)) &&
-        !o.hidden &&
-        !o.infected?.hidden &&
-        !o.infectionRise &&
-        !o.emerging &&
+        isLiveInfected(o, { notEmerging: true, downed: finishable }) &&
         combatHeightReachable(e, o) &&
         (!follower || !world.missions?.def.l3 || (dist(o.transform, e.transform) <= a.follow!.engageM && policeCanEngage(o))) &&
         (defence(o) || heard(o)) &&
@@ -333,17 +328,17 @@ export function updateAlly(
       post = a.post ?? e.transform;
     // Improvised melee (bat, pipe, crowbar) is the firefighter swing with the weapon's own numbers.
     const ff = a.melee
-      ? { ...l2.allies.firefighter, damage: a.melee.damage, reachM: a.melee.reachM, swingS: a.melee.swingS }
-      : l2.allies.firefighter;
+      ? { ...civicAllies.firefighter, damage: a.melee.damage, reachM: a.melee.reachM, swingS: a.melee.swingS }
+      : civicAllies.firefighter;
     const reachM = gun
       ? a.follow
         ? Math.min(gun.rangeM, a.follow.engageM)
         : gun.rangeM
       : shooter
-        ? l2.allies.officer.rangeM + 4
+        ? civicAllies.officer.rangeM + 4
         : ff.engageM;
     let target = c.state === 'grabbed' ? world.entities.get(c.attacker) : a.targetId ? world.entities.get(a.targetId) : undefined;
-    // L4 G-22: a fresh breach cohort runs for the courier. Allies fire on it
+    // L4: a fresh breach cohort runs for the courier. Allies fire on it
     // only in close self-defence until it has made its first windup.
     const spared = (o: EntitySnapshot) =>
       (o.infected?.spearheadUntil ?? -1) > tick && dist(o.transform, e.transform) > l4.war.spearhead.selfDefenceM;
@@ -436,7 +431,7 @@ export function updateAlly(
           !a.cover &&
           shooter &&
           !gun &&
-          Math.hypot(o.transform.x - post.x, o.transform.z - post.z) > (a.range ?? l2.allies.officer.rangeM)
+          Math.hypot(o.transform.x - post.x, o.transform.z - post.z) > (a.range ?? civicAllies.officer.rangeM)
         )
           continue;
         else if (
@@ -549,8 +544,8 @@ export function updateAlly(
               stagger: victim.archetype === 'infected.alpha' || plazaArrival ? 0 : stationArrival ? 0.1 : 0.25,
             });
         } else {
-          const def = shooter ? l2.allies.officer : ff,
-            reach = shooter ? (a.range ?? l2.allies.officer.rangeM) + 4 : ff.reachM * 1.1;
+          const def = shooter ? civicAllies.officer : ff,
+            reach = shooter ? (a.range ?? civicAllies.officer.rangeM) + 4 : ff.reachM * 1.1;
           if (d <= reach)
             world.combat.damage.apply({
               attackId: 0,
@@ -609,7 +604,7 @@ export function updateAlly(
       const dx = target.transform.x - e.transform.x,
         dz = target.transform.z - e.transform.z,
         d = Math.hypot(dx, dz);
-      const reach = defence(target) ? Math.max(reachM, pt.defendM) : gun ? reachM : shooter ? l2.allies.officer.rangeM + 4 : ff.reachM;
+      const reach = defence(target) ? Math.max(reachM, pt.defendM) : gun ? reachM : shooter ? civicAllies.officer.rangeM + 4 : ff.reachM;
       if (d > reach * 0.9 && !a.hold && !a.follow && !a.run) {
         npcs.move(e, target.transform, a.runSpeed, c, reach * 0.8);
         return true;
@@ -644,7 +639,7 @@ export function updateAlly(
           return true;
         }
         a.blockedAt = undefined;
-        a.nextAttack = tick + (shooter ? cadence(world, e, a, gun ? gun.shotS : l2.allies.officer.shotS) : ticks(ff.swingS));
+        a.nextAttack = tick + (shooter ? cadence(world, e, a, gun ? gun.shotS : civicAllies.officer.shotS) : ticks(ff.swingS));
         a.hits++;
         a.strikeAt = tick + Math.max(1, ticks(shooter ? 0 : ff.windupS));
         a.strikeTarget = target.id;
@@ -690,8 +685,8 @@ export function updateAlly(
   // Disengaged fighters follow their routine; a held post (officers) is kept regardless.
   if (!a.engaged && !a.hold) return false;
   const post = a.post;
-  if (post && Math.hypot(post.x - e.transform.x, post.z - e.transform.z) > (a.hold ? 0.4 : l2.allies.regroupM))
-    npcs.move(e, post, a.hold ? 2 : a.runSpeed * 0.8, c, a.hold ? 0.3 : l2.allies.regroupM * 0.5);
+  if (post && Math.hypot(post.x - e.transform.x, post.z - e.transform.z) > (a.hold ? 0.4 : civicAllies.regroupM))
+    npcs.move(e, post, a.hold ? 2 : a.runSpeed * 0.8, c, a.hold ? 0.3 : civicAllies.regroupM * 0.5);
   return true;
 }
 /** Squad: stay 3-8 m from the player on an own slot around it; regroup when the player moves on (E21 §5.4). Never teleports. */
@@ -782,11 +777,11 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
     const usable = (q: Point) => d <= 10 && nav.clear(q.x, q.z, 0.4) && nav.visible(e.transform, q, 0.4) && nav.visible(q, p, 0.4);
     // Settle into individual spots even after the courier stops. Sending every
     // blocked slot to her feet left the pull-back squad packed over the van.
-    // fix67-a (L3-06): a slot beside a kerb car or frontage is blocked on most street samples. Falling back to the
+    // A slot beside a kerb car or frontage is blocked on most street samples. Falling back to the
     // courier herself (stop at minM, speed capped to hers) froze rear officers ~6.45 m back; try the same row centred,
     // the mirrored side and a short row before that.
     let goal: Point = [at(behind, side), at(behind, 0), at(behind, -side), at(f.minM + 0.7, side), at(f.minM + 0.7, 0)].find(usable) ?? p;
-    // fix67-a (L3-06): a calm officer walking to a moving slot settles where the arrival ramp ((distance - stop) * 4) matches
+    // A calm officer walking to a moving slot settles where the arrival ramp ((distance - stop) * 4) matches
     // her pace, i.e. stop + pace / 4 behind it (1.2 m at the street pace). Aim that far ahead of the slot so the officer
     // stands on it; Npcs.move grants the matching catch-up headroom. Fights keep the old movement.
     if (calm && moving && world.missions?.def.l3 && velocity && goal !== p) {

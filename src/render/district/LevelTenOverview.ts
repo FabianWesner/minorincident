@@ -13,7 +13,7 @@ import {
 import { float, mix, positionGeometry, positionWorld, sin, smoothstep, step, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { cure } from '../../levels/L10/district';
-import { cureHangar } from '../../data/l10Story';
+import { cureHangar } from '../../levels/L10/data/story';
 import { Rng } from '../../core/Rng';
 import { noise } from '../SurfaceDetail';
 import type { Materials } from '../Materials';
@@ -71,7 +71,7 @@ export class LevelTenOverview extends Group {
     const parcelEdge = parcel.fract().sub(0.5).abs(),
       verge = parcelEdge.x.max(parcelEdge.y).smoothstep(0.46, 0.49);
     const countryside = materials.look.nodes.grass.mul(1.1).mul(float(0.88).add(shade.mul(0.3)).sub(verge.mul(0.12)));
-    // r31-epilogue (PO: "could even zoom higher, so the entire level can be overseen"): the journey's places read as
+    // The journey's places read as
     // separate regions from the air — farm parcels, the fenced restricted zone, the hangar apron, the burned corridor
     // and the dark complex — instead of one olive plain.
     const region = (id: string) => cure.regions.find(r => r.id === id)!.envelope;

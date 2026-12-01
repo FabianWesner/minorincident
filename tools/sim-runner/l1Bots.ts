@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { l1Frames, type L1Report } from '../../src/debug/bot/LevelOneBot';
 export type { L1Profile, L1Report } from '../../src/debug/bot/LevelOneBot';
 export { Walker } from '../../src/debug/bot/Walker';

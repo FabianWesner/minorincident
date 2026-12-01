@@ -6,13 +6,13 @@ import type { Aabb, Placement } from '../../levels/districts/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { CoverWall } from '../combat/HitQuery';
 import type { PushProp, PropPose } from '../interact/PropSystem';
-export interface DamageMark {
+interface DamageMark {
   part: number;
   at: [number, number, number];
   normal: [number, number, number];
   kind: 'hole' | 'chip' | 'scorch';
 }
-export interface ObjectDamage {
+interface ObjectDamage {
   hp: number[];
   burning: number;
   fireClock: number;
@@ -41,7 +41,7 @@ interface Blocker {
   wall: CoverWall;
   active: boolean;
 }
-export interface WorldHit {
+interface WorldHit {
   object: DestructionObject;
   part: number;
   distance: number;

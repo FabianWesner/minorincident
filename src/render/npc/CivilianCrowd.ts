@@ -10,7 +10,7 @@ import {
   zooGateGuard,
 } from './talkingNpc';
 import { l10ClosingPose } from '../characters/l10Closing';
-import { cureHangar } from '../../data/l10Story';
+import { cureHangar } from '../../levels/L10/data/story';
 import {
   resolveCrowdAppearance,
   markCrowdAppearance,
@@ -29,7 +29,7 @@ import { corpseLayout, corpsePose, corpsePoses } from '../characters/CorpseLayou
 import { CrowdFootwork, CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { InfectedMoves, getUpSpan } from '../characters/InfectedMoves';
 import { infectedDefinitions } from '../../data/infected';
-import { l6CastModels } from '../../data/l6';
+import { l6CastModels } from '../../levels/L6/data';
 import { GaitPhase } from '../characters/GaitPhase';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
 import {
@@ -65,7 +65,7 @@ const coffeeGripInset: Record<string, readonly [number, number]> = {
   'npc.civilian-man-b': [0.005, 0.0075],
   'npc.civilian-woman-a': [0.002, 0.002],
 };
-/** Q-299 (PO 10-31 "she is not holding it right"): a carried (not aimed) pistol leaves the arm to the clip and turns only the drawn
+/** A carried (not aimed) pistol leaves the arm to the clip and turns only the drawn
  * prop, muzzle forward and 0.8 rad down. The older IK low ready (-0.75 rad at 80 % reach) bent the arm in front of the belly; on
  * the pre-slim npc.civilian-woman-a, whose sleeve and forearm are weighted to the hand bone, every hand-bone turn swung the arm
  * into the torso, so the pistol floated at her chest with no hand on it. */
@@ -84,6 +84,7 @@ import { loadCivilianBake } from '../../assets/civilianBake';
 import { keepsLook } from '../../sim/outbreak/appearance';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } from './prepareCivilianGeometry';
+import { EntityCache, fixedEpoch } from '../EntityCache';
 const finishedPose = (e: EntitySnapshot) => ({ ...e.transform, y: e.transform.y - 0.7 });
 // Cache prepared CPU geometry, including LOD simplification; each scene owns a clone.
 const preparedCrowds = new Map<string, PreparedCivilian>();
@@ -175,7 +176,8 @@ class CivilianBatch extends Group {
   private texture!: DataTexture;
   private readonly transform = new Matrix4();
   private readonly sway = new Matrix4();
-  private readonly motion = new MotionPhase();
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
+  private readonly motion = new MotionPhase(this.epoch);
   private strideScale = 1;
   private seatHipCorrection = 0;
   private readonly capacity: number;
@@ -207,7 +209,7 @@ class CivilianBatch extends Group {
     private readonly presentation = new MotionPresentation(crowdTurnRate),
     private readonly accessories?: CrowdAccessories,
     private readonly sharedRegistry?: AssetRegistry,
-    private readonly conversationPositions = new Map<number, ConversationPosition>(),
+    private readonly conversationPositions = new EntityCache<ConversationPosition>(fixedEpoch),
   ) {
     super();
     this.registry = sharedRegistry;
@@ -299,7 +301,7 @@ class CivilianBatch extends Group {
     baked.geometry.setAttribute('_variant', this.tint);
     baked.geometry.setAttribute('_overlay', this.overlay);
     this.bakedClip = baked.clip;
-    this.poses = new CrowdPosePalette(baked.clip, this.capacity);
+    this.poses = new CrowdPosePalette(baked.clip, this.capacity, undefined, this.epoch);
     this.texture = this.poses.texture;
     const shared = civilianMaterial(this.shading, baked.doubleSided, this.texture, {
       bindRow: this.poses.bindRow,
@@ -395,7 +397,7 @@ class CivilianBatch extends Group {
       }
       if ((speaking || joining) && !conversation) {
         let start = e.transform;
-        // PO 11-30 ("this policeman spawns out of nothing"): the L3 sergeant's briefing walk starts at his real post and walks in; only the zoo gate guard may still start beside the courier.
+        // The L3 sergeant's briefing walk starts at his real post and walks in; only the zoo gate guard may still start beside the courier.
         if (gateGuard && !armoryBriefing && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)) {
           const player = this.world.entities.get(1)!.transform,
             dx = e.transform.x - player.x,
@@ -749,7 +751,7 @@ class CivilianBatch extends Group {
         (c.story ? c.story.prop : activity?.prop) ??
         weaponFirst ??
         (carried ? (carried as CivilianProp) : c.ally?.role === 'officer' ? 'pistol' : c.ally?.gun ? 'rifle' : undefined);
-      // Q-304 (PO 10-31 "What is that"): a gun is only held in an upright pose. Seated, lying (the L6 'rest' routine), cowering
+      // A gun is only held in an upright pose. Seated, lying (the L6 'rest' routine), cowering
       // and downed bodies stow it: the aim layer squares the torso to the barrel and twisted a lying survivor around a vertical rifle.
       const stowed =
         !!handProp &&
@@ -883,9 +885,9 @@ class CivilianBatch extends Group {
         const aiming = c.story?.clip === 'shoot' || (!!firing && firing.until >= this.world.tick);
         const age = firing ? this.world.tick - (firing.until - 24) : Infinity;
         const recoil = hold && age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.025 : 0;
-        // L4 off duty (PO 10-13 "before the alarm let solidiers be relaxed"): a soldier who is not engaged carries the rifle muzzle down.
+        // L4 off duty: a soldier who is not engaged carries the rifle muzzle down.
         const relaxed = !aiming && c.ally?.role === 'soldier' && !c.ally.engaged && !c.ally.targetId && !!this.world.missions?.def.l4;
-        // Q-299: a carried pistol leaves the arm to the clip; only the drawn prop is turned below (see pistolCarry).
+        // A carried pistol leaves the arm to the clip; only the drawn prop is turned below (see pistolCarry).
         pistolAtSide = handProp === 'pistol' && !aiming && !target;
         if (!pistolAtSide)
           frame = this.poses.correct(e.id, frame, ...blend, pose =>
@@ -979,7 +981,7 @@ class CivilianBatch extends Group {
     else this.shirt.copy(crowdShirt(e.id));
     writeCrowdAppearance(this.tint, index, e.id, this.shirt, blend, this.accessories?.slot(e), this.accessories?.hidesHair(e, this.lod));
     const figure = this.probe.figures.at(-1);
-    if (__QA_HOOKS__ && this.probe.details && figure?.id === e.id)
+    if (this.probe.details && figure?.id === e.id)
       figure.appearance = renderedCrowdLook(
         e.id,
         this.model,
@@ -988,7 +990,7 @@ class CivilianBatch extends Group {
         this.accessories?.drawnSlot(e, this.lod) ?? null,
       );
   }
-  private readonly deadFeet = new Map<number, { id: number; x: number; y: number; z: number }>();
+  private readonly deadFeet = new EntityCache<{ id: number; x: number; y: number; z: number }>(this.epoch);
   /** Scene Lab probe: dead pedestrian-look infected as drawn (feet position), frozen corpses included. */
   drawnCorpses(): { id: number; x: number; y: number; z: number }[] {
     const frozen = this.corpses.drawn(),
@@ -1051,7 +1053,7 @@ class CivilianBatch extends Group {
     const presented = this.presentation.sample(e.id, e.transform, tick, alpha);
     // Hunched silhouette: the whole body leans forward (pivot at the feet) on top of the tier gait's arms-forward pose.
     // QA2b: the read holds in every state - standing/searching infected sway and twitch on top of the hunch.
-    // Q-292: "standing" is exactly "no gait clip" (infectedClip stands below 0.1 m/s). The old 0.2 m/s cut-off left a band
+    // "standing" is exactly "no gait clip" (infectedClip stands below 0.1 m/s). The old 0.2 m/s cut-off left a band
     // in which a figure pressing into a crowd played its walk with the standing hunch (+0.5 rad at the hips) - and on far
     // (LOD2) batches the whole body tipped forward and sideways from the feet: "walks super strange".
     const still = !strides[clip] && b.state !== 'dead',
@@ -1226,14 +1228,15 @@ export class CivilianCrowd extends Group {
   private readonly batches: CivilianBatch[];
   private readonly props: RoutineProps;
   private propRegistry?: AssetRegistry;
-  private readonly visibility = new CrowdVisibility();
-  private readonly gait = new GaitPhase();
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
+  private readonly visibility = new CrowdVisibility(this.epoch);
+  private readonly gait = new GaitPhase(this.epoch);
   /** Fully solved footwork figures per frame: every close pedestrian on desktop, the closest few on phones. */
-  private readonly footwork = new CrowdFootwork(48);
-  private readonly moves = new InfectedMoves();
+  private readonly footwork = new CrowdFootwork(48, this.epoch);
+  private readonly moves = new InfectedMoves(this.epoch);
   /** Shared across the near/far batches so a figure crossing the band keeps its displayed turn. */
-  private readonly presentation = new MotionPresentation(crowdTurnRate);
-  private readonly conversationPositions = new Map<number, ConversationPosition>();
+  private readonly presentation = new MotionPresentation(crowdTurnRate, this.epoch);
+  private readonly conversationPositions = new EntityCache<ConversationPosition>(this.epoch);
   private readonly figures = new Map<string, EntitySnapshot[]>();
   private low = false;
   setQuality(tier: 'high' | 'low'): void {
@@ -1279,7 +1282,7 @@ export class CivilianCrowd extends Group {
     private readonly registry?: AssetRegistry,
   ) {
     super();
-    this.props = new RoutineProps(shading);
+    this.props = new RoutineProps(shading, this.epoch);
     this.add(this.props);
     this.shading = shading;
     if (world.scenario === 'L4') this.matrixAutoUpdate = false;
@@ -1349,7 +1352,7 @@ export class CivilianCrowd extends Group {
       this.conversationPositions,
     );
   }
-  /** PO P1 10-08 ("her mesh looks shredded/faceted up close"): the near band is the ~7k-triangle LOD1, so the few
+  /** The near band is the ~7k-triangle LOD1, so the few
    * figures that fill the screen (the CrowdView infected hero rule: > 196 px tall, 164 px to leave, at most 4, nearest
    * to the camera) draw the full LOD0 model. Its batch per model is loaded on first use (desktop tier only). */
   private readonly heroLoads = new Map<string, Promise<void>>();

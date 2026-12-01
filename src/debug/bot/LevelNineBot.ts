@@ -3,7 +3,7 @@ import { crossing, crossingRouteLength } from '../../levels/L9/district';
 import type { Point } from '../../levels/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { downed } from '../../sim/combat/Damage';
-import { l9Course } from '../../data/l9';
+import { l9Course } from '../../levels/L9/data';
 
 /** Ordinary keyboard policy: follow a route, avoid heavy bodies, shake boarders,
  * defend stopped hatches and complete the scripted ending. No simulation writes. */
@@ -12,7 +12,7 @@ export class LevelNineBot {
   private avoid: { x: number; z: number; until: number } | null = null;
   private blockedAt: number | null = null;
   private reverseUntil = 0;
-  /** Reverse on the lock opposite to the last forward steer (three-point turn); a fixed +0.6 undid right turns (r29-l9pin). */
+  /** Reverse on the lock opposite to the last forward steer (three-point turn); a fixed +0.6 undid right turns. */
   private reverseSteer = 0.6;
   private lastSteer = 0;
   private previousPosition: { x: number; z: number } | null = null;
@@ -46,7 +46,7 @@ export class LevelNineBot {
               .sort((p, q) => along(p) - along(q)),
           ];
         });
-    // The safe completion driver keeps to its detour; the risky driver takes the jumps head on (r32-l9fun):
+    // The safe completion driver keeps to its detour; the risky driver takes the jumps head on:
     // a straight run-up on the ramp axis and full throttle from 45 m before the lip to the landing.
     this.path = detour
       ? base
@@ -139,7 +139,7 @@ export class LevelNineBot {
           dz = target.transform.z - origin.z,
           length = Math.hypot(dx, dz) || 1;
         f.selectedWeaponKey = length < 8 ? 3 : 4;
-        /* no launcher in L9 (PO 2026-11-10): MG at range, shotgun close */ f.aim = { x: dx / length, z: dz / length };
+        /* no launcher in L9: MG at range, shotgun close */ f.aim = { x: dx / length, z: dz / length };
         f.aimPoint = { x: target.transform.x, z: target.transform.z };
         f.aimSource = 'keyboard';
         f.activeAttack = true;
@@ -147,7 +147,7 @@ export class LevelNineBot {
       }
       return f;
     }
-    // A slow reverse is not a new block: counting it chained 90-tick reverses forever (r29-l9pin, --zero crept backwards 200 m).
+    // A slow reverse is not a new block: counting it chained 90-tick reverses forever (--zero crept backwards 200 m).
     if (!l9.driving.holding(car.id) && car.vehicle!.speed < 1 && w.tick >= this.reverseUntil) this.blockedAt ??= w.tick;
     else this.blockedAt = null;
     if (this.blockedAt !== null && w.tick - this.blockedAt >= 90) {
@@ -210,7 +210,7 @@ export class LevelNineBot {
       else target = [l9Course.evacuation.x, l9Course.evacuation.z + l9Course.evacuation.radius - 2];
       const distance = Math.hypot(target[0] - p.x, target[1] - p.z);
       // Ease in: at the old .6 x distance the floor-speed APC (11 m/s, bus ramming behind) orbited the bay at full lock and
-      // slipped round the end of the bridge-gate wall (r32-l9fun seed 1). Arrive at <= 0.35 x distance m/s.
+      // slipped round the end of the bridge-gate wall (seed 1). Arrive at <= 0.35 x distance m/s.
       if (
         target[0] === l9Course.evacuation.x &&
         (distance < l9Course.evacuation.radius - 1 || car.vehicle!.speed > Math.max(2, distance * 0.35))
@@ -264,7 +264,7 @@ export class LevelNineBot {
       const dx = (bus?.transform.x ?? p.x) - p.x,
         dz = (bus?.transform.z ?? p.z) - p.z;
       const ahead = dx * c - dz * s;
-      // A thrown concrete block is a wall: read it like a brute (r32-l9fun). Light debris is ploughed through.
+      // A thrown concrete block is a wall: read it like a brute. Light debris is ploughed through.
       const block =
         p.x < 405
           ? w.vehicles!.obstacles.items.find(o => {

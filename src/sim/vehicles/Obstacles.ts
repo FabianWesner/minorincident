@@ -1,9 +1,9 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-export const lightObstacles = ['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'] as const;
-export const heavyObstacles = ['jersey-barrier', 'wall', 'truck'] as const;
-export type ObstacleKind = (typeof lightObstacles)[number] | (typeof heavyObstacles)[number];
+const lightObstacles = ['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'] as const;
+const heavyObstacles = ['jersey-barrier', 'wall', 'truck'] as const;
+type ObstacleKind = (typeof lightObstacles)[number] | (typeof heavyObstacles)[number];
 interface Obstacle {
   entity: EntitySnapshot;
   collider: RAPIER.Collider;
@@ -13,7 +13,7 @@ interface Obstacle {
   halfZ: number;
   light: boolean;
   broken: boolean;
-  /** r32-l9fun: thrown by an L9 Thrower, no contact until it lands. */ airborne?: boolean;
+  /** Thrown by an L9 Thrower, no contact until it lands. */ airborne?: boolean;
 }
 /** Light obstacles have a fixed 24-body debris pool; heavy blockers remain Rapier geometry. */
 export class Obstacles {
@@ -139,7 +139,7 @@ export class Obstacles {
     item.collider = collider;
     item.airborne = true;
   }
-  /** r32-l9fun: a thrown obstacle has no collider or contact until it lands. */
+  /** A thrown obstacle has no collider or contact until it lands. */
   launch(id: number, airborne: boolean): void {
     const item = this.items.find(o => o.entity.id === id);
     if (!item || item.broken) return;
@@ -147,7 +147,7 @@ export class Obstacles {
     item.collider.setEnabled(!airborne);
     if (!airborne) item.collider.setTranslation({ x: item.entity.transform.x, y: 0.5, z: item.entity.transform.z });
   }
-  /** A thrown obstacle that lands on a hull bursts into debris (r32-l9fun), whatever its weight. */
+  /** A thrown obstacle that lands on a hull bursts into debris, whatever its weight. */
   smash(id: number, velocity: RAPIER.Vector, tick: number): void {
     const item = this.items.find(o => o.entity.id === id);
     if (item && !item.broken) this.break(item, velocity, tick);

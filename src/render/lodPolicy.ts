@@ -43,7 +43,7 @@ export function modelLod(distance: number, previous: string | undefined, low: bo
  * figure is 120-180 CSS px (2-3x that on retina/phones), where LOD2 reads as a broken kite torso with floating parts
  * (PROD "this guy looks terrible"). Both tiers therefore keep LOD1 down to ~96 px; the low tier used to force LOD2. */
 export const crowdLodPixels = { enter: 104, leave: 88 } as const;
-/** Q-284: a standing human figure is sized for its LOD band by at least this height (m). Several authored infected
+/** A standing human figure is sized for its LOD band by at least this height (m). Several authored infected
  * (nurse 1.33 m, jogger 1.17 m, cashier 1.30 m bind-pose boxes) are hunched or short in the manifest, but stand at the
  * reference runner's height (inf.common-worker 1.62 m) in their gait: sizing by the box dropped them to the crude LOD2 at
  * the default low-tier zoom while a runner beside them kept LOD1 ("This type of Zombie looks strange and walks strange"). */

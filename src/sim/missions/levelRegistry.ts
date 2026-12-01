@@ -1,0 +1,23 @@
+/**
+ * The level registry: the one place shared code looks up a level package by id. The composition roots install it by
+ * importing src/levels/install (main.ts, the Vitest setup, tools/sim-runner). Looking up a level id before that is a
+ * loud error, never a silent fall-back to default behaviour.
+ */
+import { levelIds, type LevelId, type LevelPackage } from './level';
+
+let packages: Readonly<Record<LevelId, LevelPackage>> | null = null;
+
+export function registerLevels(all: Readonly<Record<LevelId, LevelPackage>>): void {
+  packages = all;
+}
+
+export function isLevelId(id: string | null | undefined): id is LevelId {
+  return !!id && (levelIds as readonly string[]).includes(id);
+}
+
+/** The package of a level id; undefined for any other scenario or mission id (fixtures, sandboxes). */
+export function levelPackage(id: string | null | undefined): LevelPackage | undefined {
+  if (!isLevelId(id)) return undefined;
+  if (!packages) throw new Error(`level registry not installed (looking up ${id}): import src/levels/install first`);
+  return packages[id];
+}

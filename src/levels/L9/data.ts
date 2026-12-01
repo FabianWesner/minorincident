@@ -1,0 +1,255 @@
+import { crossing } from './district';
+import type { Point } from '../districts/types';
+
+/**
+ * L9 encounters. Mixed infected enter around the authored risk anchors and follow the APC's engine (`layouts/D-CROSSING/routes.json`),
+ * so the road has 2 risk groups (plus roadside wanderers), the countryside 3 and the dry shortcut 6: the shortcut is shorter and has 3x the opportunities.
+ * Every route also has an authored detour at least `avoidM` from each of its groups (infected sight is 14 m), so any
+ * group can be driven around without contact. Groups are not a gate: ramming is optional and costs durability.
+ */
+export interface L9Group {
+  id: string;
+  route: string;
+  at: Point;
+  runners: number;
+  alphas: number;
+}
+const perRoute: Record<string, { runners: number; alphaAt?: number[] }> = {
+  road: { runners: 6 },
+  countryside: { runners: 6 },
+  'dry-shortcut': { runners: 8, alphaAt: [2, 5] },
+};
+// The authored risk anchors cover the middle/end of each drive, after the
+// approach can already exceed the 60 s visibility target at ordinary speed.
+// Move the first existing group along each route's opening leg; this keeps
+// counts/detours intact and streams it well outside the starting camera.
+const openingEncounters: Record<string, Point> = {
+  road: [-300, -330],
+  countryside: [-250, 240],
+  'dry-shortcut': [-300, -22.5],
+};
+const riskGroups: readonly L9Group[] = crossing.routes.flatMap(r =>
+  r.risks.map((at, i) => {
+    const alphas = perRoute[r.id].alphaAt?.includes(i) ? 1 : 0;
+    // The acceptance count includes Alphas. Preserve eight bodies in every
+    // shortcut pack while replacing one runner in the two Alpha formations.
+    const runners = r.id === 'dry-shortcut' ? 8 - alphas : perRoute[r.id].runners;
+    return { id: `${r.id}-${i + 1}`, route: r.id, at: i === 0 ? (openingEncounters[r.id] ?? at) : at, runners, alphas };
+  }),
+);
+// Fixed roadside wanderers fill the long asphalt interval between the two
+// risk groups. They exist once, preserve their identities on revisits, and
+// leave the authored detour open; driving contact remains optional.
+// The gravel return leg slows at its bends; near-verge singles keep that
+// final approach visible while remaining over 20 m from its detour trace.
+export const l9Groups: readonly L9Group[] = [
+  ...riskGroups,
+  ...(
+    [
+      // Road singles cover the long diagonal entry and the straight asphalt
+      // interval, keeping each moving camera window within the 60 s threat target.
+      [-410, -132],
+      [-170, -326],
+      [10, -334],
+      [125, -346],
+      [410, -132],
+      [-390, -198],
+      [-370, -264],
+    ] as Point[]
+  ).map((at, i) => ({ id: `road-wanderer-${i}`, route: 'road', at, runners: 1, alphas: 0 })),
+  // Following the city objective across the open sightline is a valid drive,
+  // 30 m north of the shortcut packs. Those bodies only grazed its camera.
+  // Singles on the near verge keep this real-input route visibly threatened;
+  // the authored z10 detour still clears every one by more than 20 m.
+  ...(
+    [
+      [380, 152],
+      [410, 104],
+    ] as Point[]
+  ).map((at, i) => ({ id: `countryside-wanderer-${i}`, route: 'countryside', at, runners: 1, alphas: 0 })),
+  ...(
+    [
+      [-380, -18],
+      [-180, -12],
+      [0, -12],
+      [180, -12],
+      [380, -18],
+    ] as Point[]
+  ).map((at, i) => ({ id: `shortcut-wanderer-${i}`, route: 'dry-shortcut', at, runners: 1, alphas: 0 })),
+];
+
+export const l9Encounters = {
+  /** Required clearance between a group's centre and its route's detour trace (sight 14 m + hull). */
+  avoidM: 20,
+  /** Members stand in a blob of this spacing and spread around the anchor. */
+  spacing: 1.3,
+  columns: 4,
+  /** Authored fixture progress for the zero-HP tests (share of the route length driven). */
+  fixtures: { earlyZero: 0.15, lateZero: 0.85 },
+};
+
+/** Shared by the native mission, the presentation and the real-input driver. */
+export const l9Course = {
+  railX: 380,
+  repair: { x: 423, z: 18, radius: 8, ticks: 1200, durability: 300 },
+  gate: { x: 440, z: 0, halfZ: 7, seconds: 60, announceX: 240, sideZ: 11 },
+  /**
+   * r42-l9pin (r41-vqa P2-4: 0/4 saved twice): the chase pack that follows the APC into the bay turned every survivor 2-7 s after
+   * stepping out. Survivors now stay seated while a live infected is within `doorClearM` of the passenger door (the guard soldiers
+   * and the hatch gun thin the pack), after `waitMaxTicks` they go once at most `releaseThreats` remain, and at `capTicks` regardless (fail-forward, no soft-lock).
+   */
+  // Trucks sit on the north-side shoulder beside the survivor egress line.
+  // The old south row made evacuees cross the horde massed behind the APC.
+  /** l9-evac-redesign (PO 2026-11-30): `defendTicks` is the whole bridgehead hand-off (fixed HUD countdown, then the gate opens);
+   * survivors wait inside for a clear door at most `doorWaitTicks`, and from `fallbackTicks` the last ones walk straight to the trucks. */
+  evacuation: {
+    x: 457,
+    z: 0,
+    radius: 11,
+    defendTicks: 1500,
+    doorWaitTicks: 480,
+    fallbackTicks: 900,
+    runMs: 6,
+    hugClearM: 15,
+    truckX: 450,
+    truckZ: 20,
+    doorClearM: 8,
+    waitMaxTicks: 2700,
+    /** r42 follow-up (orchestrator): after the 45 s wait they go once <= 2 infected are at the door; at 90 s they go regardless. */
+    releaseThreats: 2,
+    capTicks: 5400,
+    releaseCourierHp: 0.5,
+    /** r42 follow-up: during the evacuation the guards fan out this far from the passenger door (posts 3 m apart). */
+    guardOutM: 7,
+  },
+  /** r42 follow-up: the guard line takes its posts when the APC is this far west of the gate (earlier, the ambient pack killed it). */
+  guardDeployM: 60,
+  /** r42-l9pin: a driver holding the gas whose hull has not moved `moveM` for `ticks` is set free (any cause: pile, wedge, stall). */
+  pin: { ticks: 660, moveM: 5, bayTicks: 150 },
+  bridge: { x: 482, z: 0, halfZ: 6, endX: 508 },
+  /** r33-l9polish: the bridge-gate wall (was halfZ 13: an APC circling the bay drove round its open end). It now runs to +-34 m, and the evacuation also starts from anywhere in the bay box. */
+  bridgeGate: { x: 472, halfZ: 34 },
+  bay: { x0: 443, x1: 484, halfZ: 40 },
+  /** r30-l9bridge: authored restart pose of the `bridge` checkpoint (clear lane east to the deck) and where the chasing bus is set back to. */
+  bridgeStart: { x: 452, z: 0, yaw: 0, busBehindM: [60, 50, 42], busZ: [12, 0, -12] },
+  /** Jumps on the route lines (r32-l9fun, PO 11-10 "driving fun, incl jumps"): road 2, countryside 2, shortcut 1. The detours skip them. */
+  // PO 2026-11-22 "That place to jump is not on the road anymore": s227 curved the route lines; every ramp, boost strip and
+  // route set piece sits on its route's centre line again (z read from layouts/D-CROSSING/routes.json at the same x).
+  ramps: [
+    { id: 'overpass', x: -65, z: -344.2 },
+    { id: 'ditch', x: 80, z: -22.1 },
+    { id: 'wreck-pile', x: 135, z: -326.4 },
+    { id: 'embankment', x: -105, z: 255 },
+    { id: 'creek-bank', x: 115, z: 230.8 },
+  ],
+  /** r32-l9fun: painted boost strips on the long straights (route lines); crossing one at speed gives the APC a 4 s engine boost. */
+  boosts: [
+    { x: -280, z: -335.6 },
+    { x: 230, z: -328 },
+    { x: -230, z: 245.4 },
+    { x: 225, z: 236.2 },
+    { x: -160, z: -26.7 },
+  ],
+  boost: { ticks: 240, halfX: 4, halfZ: 6, minSpeed: 4 },
+  tanker: { x: -25, z: -337.5 },
+  fire: { x: -20, z: 255.7, closeTicks: 900 },
+} as const;
+
+/**
+ * r32-l9fun (PO 2026-11-10: "make sure L9 has some driving fun ... and some real fight action not just dumb zombies").
+ * Set pieces fire once when the APC passes `atX` on any route (every route runs west to east) and are staged ~110 m
+ * ahead on the lane the APC is actually driving (route line or detour), outside the driving camera. Their encounter
+ * point is roughly `atX + 100`; the Mega sightings (-260, -90, 100) stay quiet beats between them.
+ * Kinds use the L9 Alpha types (leaper, thrower) and existing archetypes only; no infected stat changes.
+ */
+export type L9SetPieceKind = 'chase-pack' | 'leapers' | 'thrower' | 'roadblock' | 'smash' | 'stall-ambush';
+export interface L9SetPiece {
+  id: string;
+  kind: L9SetPieceKind;
+  atX: number;
+  atXByRoute?: Record<string, number>;
+}
+export const l9SetPieces: readonly L9SetPiece[] = [
+  { id: 'pack-1', kind: 'chase-pack', atX: -500 },
+  { id: 'smash-1', kind: 'smash', atX: -450 },
+  { id: 'leapers-1', kind: 'leapers', atX: -300 },
+  { id: 'thrower-1', kind: 'thrower', atX: -150 },
+  { id: 'smash-2', kind: 'smash', atX: -60 },
+  { id: 'roadblock-1', kind: 'roadblock', atX: 40 },
+  { id: 'pack-2', kind: 'chase-pack', atX: 120 },
+  { id: 'leapers-2', kind: 'leapers', atX: 160 },
+  // Stage before the countryside bend: at x=200 the curved 112 m lane
+  // puts this post only 97 m from the APC, inside the 105 m admission limit.
+  { id: 'thrower-2', kind: 'thrower', atX: 200, atXByRoute: { countryside: 180 } },
+  /** Waits at the rail crossing for the stall: a leaper beside the track and a thrower further out (they also hit an APC that drives on). */
+  { id: 'stall-ambush', kind: 'stall-ambush', atX: 265 },
+];
+export const l9SetPieceTuning = {
+  /** Staging distance ahead of the APC along its lane (spawn admission keeps >= 105 m, outside the zoomed-out frame). */
+  aheadM: 112,
+  /** Ambient patrol cadence once the set pieces carry the pacing (was 480 ticks: a dumb pack every 8 s). */
+  patrolTicks: 840,
+  pack: { types: ['infected.dog', 'infected.runner', 'infected.dog', 'infected.sprinter', 'infected.dog', 'infected.runner'], sideM: 16 },
+  leaper: {
+    count: 2,
+    sideM: 7.5,
+    /** crouch telegraph before the leap */ windupTicks: 30,
+    flightTicks: 34,
+    rangeM: 17,
+    cooldownTicks: 240,
+    uses: 3,
+    /** durability the clinging Alpha tears off the hull, per strike (r36-l9l5: 30 -> 20, so the armour reaches the bay) */ hullDamage: 20,
+    strikeTicks: 90,
+  },
+  thrower: {
+    sideM: 13,
+    windupTicks: 48,
+    flightTicks: 54,
+    throws: 4,
+    intervalTicks: 80,
+    startM: 60,
+    stopM: 12,
+    /** objects land this far ahead of the predicted hull */ leadM: 9,
+    /** Light debris is smashed (10 durability); the concrete block (3rd throw) must be dodged and is only thrown at a fast APC (>= heavyMinSpeed). */
+    items: ['barricade', 'trash-can', 'jersey-barrier', 'barricade'] as const,
+    heavyMinSpeed: 7,
+    hullDamage: 20,
+    /** A stopped hull is bracketed: [along, lateral] metres from the hull centre. The near ones (along +-1.2) hit and are smashed; the far ones land 6 m to the side of the road axis, where an unsmashed barricade cannot wedge the APC when it restarts. r33-l9polish: was +-3.5/1.05 along the axis (all four hit, 120 of 1000). */
+    stoppedOffsetsM: [
+      [0, 6],
+      [-1.2, 0],
+      [0, -6],
+      [1.2, 0],
+    ],
+  },
+  /** Junk across the lane to plough through (light obstacles: 10 durability each, debris). */
+  smash: {
+    items: ['trash-can', 'cone', 'mailbox', 'barricade', 'cone', 'trash-can', 'cone'] as const,
+    slots: [-4.5, -3, -1.5, 0, 1.5, 3, 4.5],
+  },
+  roadblock: {
+    slots: [
+      -6, -3.6, -1.2, 1.2, 3.6, 6,
+    ] /** Light bodies only: ploughing through is the payoff, heavy stalls belong to the ambient groups. */,
+    horde: [
+      'infected.runner',
+      'infected.sprinter',
+      'infected.runner',
+      'infected.screamer',
+      'infected.runner',
+      'infected.crawler',
+      'infected.sprinter',
+      'infected.dog',
+      'infected.runner',
+      'infected.runner',
+    ],
+  },
+  /** Rail stall: the hatch defence gets the waiting ambush (leaper + thrower, see stall-ambush) and a mixed rush on top of the reinforcement waves. */
+  stall: {
+    /** r33-l9polish: a hatch fight must be winnable: the next infected may only climb aboard this many ticks after the previous boarder (passive courier: >= 8 s from first bite to death). */ boardSpacingTicks: 300,
+    ambushLeaperSideM: 9,
+    ambushThrowerSideM: 26,
+    rushAtTicks: 840,
+    rush: ['infected.brute', 'infected.screamer', 'infected.runner', 'infected.sprinter', 'infected.armored', 'infected.runner'],
+  },
+} as const;

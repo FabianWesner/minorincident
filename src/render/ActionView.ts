@@ -29,7 +29,7 @@ import {
 import { actionIconUrl } from '../assets/icons';
 import { heldActionScale } from './heldActionScale';
 import { catalog, action } from '../data/actions/catalog';
-import { l4 } from '../data/l4';
+import { l4 } from '../levels/L4/data';
 import { lightPalette } from '../data/lights';
 import { AssetRegistry, type PlaceholderLog } from '../assets/registry';
 import type { SimWorld } from '../sim/world/SimWorld';
@@ -37,6 +37,7 @@ import type { Materials } from './Materials';
 import type { CharacterView } from './characters/CharacterView';
 import type { Side } from '../data/actions/schema';
 import type { PaletteMaterial } from './PaletteMaterial';
+import { EntityCache } from './EntityCache';
 
 interface LoadedActionAsset {
   model: Object3D;
@@ -81,7 +82,11 @@ export class ActionView extends Group {
   private readonly heldMaterials = new Map<Material, Material>();
   private readonly bloodMaterials: PaletteMaterial[] = [];
   private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tilt: number }>> = {};
-  private readonly pickups = new Map<number, Object3D>();
+  /** Owner key: weapon, survivor-only and reach, so a reused id with another pickup rebuilds its model. */
+  private readonly pickups = new EntityCache<Object3D>(
+    () => this.world.entities.restoreEpoch,
+    model => model.removeFromParent(),
+  );
   /** Same drawn paving height field used by vehicles; sim support height is the fallback. */
   ground: ((x: number, z: number) => number | null) | null = null;
   private readonly pickupRingGeometry = new RingGeometry(0.58, 0.63, 48).rotateX(-Math.PI / 2);
@@ -164,11 +169,11 @@ export class ActionView extends Group {
   }
   private selected: Side = 'LEFT';
   private shape = 'cone';
-  /** PO 2026-11-19: the L10 assault rifle's under-barrel torch, shown only while GameView's rifleTorch condition holds. */
+  /** The L10 assault rifle's under-barrel torch, shown only while GameView's rifleTorch condition holds. */
   private rifleTorchOn = false;
   private readonly torchGeometries: BufferGeometry[] = [];
   private readonly torchGlowMaterials: SpriteMaterial[] = [];
-  /** PO 10-12: the yellow/cyan melee sector on the ground is not wanted in normal play; debug (?debug) or ?aimcone=1 brings it back. */
+  /** The yellow/cyan melee sector on the ground is not wanted in normal play; debug (?debug) or ?aimcone=1 brings it back. */
   showCone = false;
   private landing = { x: 0, z: 0 };
   constructor(
@@ -214,7 +219,7 @@ export class ActionView extends Group {
     // perf-w6: the L4 quartermaster issues the machine gun on the alarm tick (no pickup entity). Loading it on first
     // equip compiled its six held materials inside the alarm frame (92 ms render at low/4x CPU).
     if (this.world.missions?.l4) needed.add(l4.machineGun.id);
-    // Q-211: weapons a level hands over later (L2 fire axe, L3 handgun, L5 shotgun) must be loaded and warmed up too.
+    // Weapons a level hands over later (L2 fire axe, L3 handgun, L5 shotgun) must be loaded and warmed up too.
     for (const id of this.world.combat?.withheld ?? []) needed.add(id);
     // Mission arsenal transactions are deferred until the player reaches a checkpoint. Load their view assets now,
     // while the level loading card is up; otherwise a later pickup builds held-weapon shaders during gameplay (L10 rocket).
@@ -283,14 +288,14 @@ export class ActionView extends Group {
         if (!(node instanceof Mesh)) return;
         const remap = (source: Material): Material => {
           // All weapons use the same shading and blood/depth controls. An identical swatch can share its graph;
-          // per-asset names used to compile the same colors again for every checkpoint weapon (Q-228).
+          // per-asset names used to compile the same colors again for every checkpoint weapon.
           const swatch = (source as import('three').MeshStandardMaterial).color;
           const material = this.materials.fromColor('action:swatch', swatch);
           const heldMaterial = this.materials.fromColor('action-held:swatch', swatch);
           heldMaterial.movingFigure.value = 1;
           heldMaterial.heroFigure.value = 1;
           heldMaterial.userData.sharedPalette = true;
-          // Q-209: the courier's switchable depth before the loading warm-up compiles the held copy; applying it on attach
+          // The courier's switchable depth before the loading warm-up compiles the held copy; applying it on attach
           // (CharacterView.setForeground) rebuilt the bat at the L1 pickup (4 programs) and the fire axe at the L2 start (7).
           useCourierDepth(heldMaterial);
           this.heldMaterials.set(material, heldMaterial);
@@ -306,7 +311,7 @@ export class ActionView extends Group {
       model.updateMatrixWorld(true);
       grip.getWorldPosition(this.gripPosition);
       model.position.sub(this.gripPosition);
-      // PO 2026-11-19 ("let the gun show this light"): a code-built torch child under the rifle's barrel near the
+      // A code-built torch child under the rifle's barrel near the
       // muzzle, so the asset GLB is never re-exported and both LODs get the same lamp. Gated by GameView's rifleTorch.
       if (def.id === 'weapon.assault-rifle') this.attachRifleTorch(model);
       const log = this.placeholders.find(e => e.id === def.viewAssetId);
@@ -734,17 +739,11 @@ export class ActionView extends Group {
       if (entity.pickup && 'actionId' in entity.pickup) {
         const { x, z } = entity.transform;
         const support = this.ground?.(x, z) ?? this.world.districts?.pavingHeight(x, z) ?? 0;
-        let pickup = this.pickups.get(entity.id);
-        // Ids are reused after an in-place checkpoint restore: a model built for another weapon (or ring style) is rebuilt.
         const owner = `${entity.pickup.actionId}|${entity.pickup.survivorOnly ? 1 : 0}|${entity.pickup.reachM ?? ''}`;
-        if (pickup && pickup.userData.owner !== owner) {
-          pickup.removeFromParent();
-          this.pickups.delete(entity.id);
-          pickup = undefined;
-        }
+        let pickup = this.pickups.get(entity.id, owner);
         if (!pickup) {
           const group = new Group();
-          // Q-302 (PO 10-31 "All the weapons that can be picked up by peds should not look like checkpoints"): the L5 street
+          // The L5 street
           // firearms that only survivors take lie on the street without the yellow ring.
           if (!entity.pickup.survivorOnly) {
             const marker = this.prewarmedPickupMarker ?? new Mesh(this.pickupRingGeometry, this.pickupRingMaterial);
@@ -756,8 +755,7 @@ export class ActionView extends Group {
             group.add(marker);
           }
           pickup = group;
-          pickup.userData.owner = owner;
-          this.pickups.set(entity.id, pickup);
+          this.pickups.set(entity.id, pickup, owner);
           this.add(pickup);
         }
         // The marker is usable while the weapon GLB streams; loading art must not hide the pickup.

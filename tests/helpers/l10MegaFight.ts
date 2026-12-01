@@ -2,7 +2,7 @@ import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { emptyInput } from '../../src/input/InputFrame';
 import { readFixture } from '../../tools/qa/fixture-io';
-import { cureFinaleText } from '../../src/sim/missions/LevelTenFinale';
+import { cureFinaleText } from '../../src/levels/L10/LevelTenFinale';
 
 // r31-megafight (called from tests/engine/missions.test.ts next to the resume check; the test budget forbids a new case): the fight stays
 // in the arena, "Back to the dispersal arena" never shows while the Mega is in melee with her, the gate switch works by interact,

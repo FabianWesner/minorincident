@@ -7,7 +7,7 @@ import type { SimWorld } from '../world/SimWorld';
 import { groundBurn, Status } from './Status';
 /** Arming → persistent effect → expiry follows Bruno's ExplosiveCrates (MIT), on sim time.
  * E07 consumes noise/targets; E27 can replace presentation without changing these definitions. */
-export interface ActionZone extends ActionEffect {
+interface ActionZone extends ActionEffect {
   x: number;
   z: number;
   created: number;
@@ -89,7 +89,7 @@ export class ActionEffects {
   inSmoke(position: Vec2): boolean {
     return this.zones.some(z => z.kind === 'smoke' && this.contains(z, position) && z.expires > this.world.tick);
   }
-  /** E27-AC08: a live smoke cloud covers either end or crosses the segment (sight line) between them. */
+  /** A live smoke cloud covers either end or crosses the segment (sight line) between them. */
   smokeBlocks(from: Vec2, to: Vec2): boolean {
     for (const z of this.zones) {
       if (z.kind !== 'smoke' || z.expires <= this.world.tick) continue;

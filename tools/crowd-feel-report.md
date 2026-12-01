@@ -19,19 +19,19 @@ Branch: `lane/crowd-feel`. Main was merged into the lane through `8ee60c74` (lan
 - `39cf8e65`: W2+ parks existing traffic at its current pose instead of deleting cars; displaced-prop guards require the same identity/pose through all five decay transitions. Current Grove pushables retain all 88 authored identities at every tier.
 - `b0e8fa9b`, `84c24ad1`, `45f078f7`, `e05bffd6`: fair single-slot browser waiting, stable lock inodes (`lockf -k`) and internal simulation locks for verify/smoke. npm verify/smoke/e2e commands were not wrapped externally.
 
-The cadence cap had lengthened the *distance-to-phase stride divisor*, while the authored foot travel stayed fixed. Contact correction now holds each supporting heel/paw in world space and uses a reach-limited support phase. Dividing lifetime distance by a changing stride also jumped phase during speed changes; phase now integrates distance increments. Matrix interpolation between opposing rotations could collapse a rigid part; clip fades now interpolate TRS and retain the displayed pose on interruption.
+The cadence cap had lengthened the _distance-to-phase stride divisor_, while the authored foot travel stayed fixed. Contact correction now holds each supporting heel/paw in world space and uses a reach-limited support phase. Dividing lifetime distance by a changing stride also jumped phase during speed changes; phase now integrates distance increments. Matrix interpolation between opposing rotations could collapse a rigid part; clip fades now interpolate TRS and retain the displayed pose on interruption.
 
 ## Measurements
 
 Evidence: `test-results/epics/E07/crowd-feel/`.
 
 | Stance clip, maximum across production human looks, headings and scales | Before cm | After cm |
-| --- | ---: | ---: |
-| npc-walk, 1.4 m/s | 6.983 | 0.164 |
-| civ-flee, 4 m/s | 13.167 | 0.340 |
-| infected-frail, 4.7 m/s | 25.147 | 0.167 |
-| infected-lurch, 5.1 m/s | 22.219 | 0.333 |
-| infected-sprint, 5.6 m/s | 13.164 | 0.501 |
+| ----------------------------------------------------------------------- | --------: | -------: |
+| npc-walk, 1.4 m/s                                                       |     6.983 |    0.164 |
+| civ-flee, 4 m/s                                                         |    13.167 |    0.340 |
+| infected-frail, 4.7 m/s                                                 |    25.147 |    0.167 |
+| infected-lurch, 5.1 m/s                                                 |    22.219 |    0.333 |
+| infected-sprint, 5.6 m/s                                                |    13.164 |    0.501 |
 
 `feet.json` contains all 40 rows: civilian man, civilian woman, lab tech and common-worker LOD1; scales 1 and .7; both feet and headings 0/45/90 degrees. Each row measures authored stance versus corrected stance, sampled over 95% of the reach-limited support phase. Baseline numbers use the authored capped atlas without contact correction, rather than an old binary with different asset geometry.
 
@@ -39,15 +39,15 @@ Corgi walk/trot/gallop: **5.918 / 15.759 / 23.205 cm before → less than 0.001 
 
 L1 accident, seed 1, game follow camera, 60 seconds:
 
-| Renderer continuity | Before | After |
-| --- | ---: | ---: |
-| Frames sampled | 3,601 | 3,479 |
-| On-screen figure samples | 20,227 | 19,331 |
-| Moving infected samples | 5,478 | 5,348 |
-| Civilian samples | 2,660 | 2,255 |
-| Brief 1–3-frame disappearance events/minute | 0 | 0 |
-| Sustained disappearance / duplicate draw events | 0 / 0 | 0 / 0 |
-| Unexplained recently-seen sim departures | not recorded | 0 |
+| Renderer continuity                             |       Before |  After |
+| ----------------------------------------------- | -----------: | -----: |
+| Frames sampled                                  |        3,601 |  3,479 |
+| On-screen figure samples                        |       20,227 | 19,331 |
+| Moving infected samples                         |        5,478 |  5,348 |
+| Civilian samples                                |        2,660 |  2,255 |
+| Brief 1–3-frame disappearance events/minute     |            0 |      0 |
+| Sustained disappearance / duplicate draw events |        0 / 0 |  0 / 0 |
+| Unexplained recently-seen sim departures        | not recorded |      0 |
 
 The PO blink was **not reproduced** in the baseline submission probe. Counts come from each instance's renderer submission (`onAfterRender`), not pixel occlusion/readback. These guards detect missing handovers, culling and duplicate submissions; the separate opposing-rotation unit guard detects pose collapse. Pixel-level visibility through occluders is not claimed. On-screen is the inner 90% of NDC; legitimate building/refuge escape is an explicit sim cause. Baseline and after captures use the same seeded setup, but browser scheduling changes precise frame coverage.
 

@@ -6,11 +6,11 @@ export interface InfectedState {
   hitByPlayer?: boolean;
   /** L8 arena ownership and punish window; copied with the actor on retries. */
   thrownBy?: number;
-  /** r42-arenas: a wide body (brute, butcher, riot) that made no progress toward a courier within 10 m for 4 s walks the admission grid for 10 s instead of its wide grid (L4 shop-shelf pocket). */
+  /** A wide body (brute, butcher, riot) that made no progress toward a courier within 10 m for 4 s walks the admission grid for 10 s instead of its wide grid (L4 shop-shelf pocket). */
   wideStuck?: { d: number; at: number };
   wideFallbackUntil?: number;
   arenaBoss?: {
-    arena: import('../../data/l8Bosses').L8BossId;
+    arena: import('../../levels/L8/data/bosses').L8BossId;
     slot: number;
     engaged: boolean;
     exposedUntil: number;
@@ -91,7 +91,7 @@ export interface InfectedState {
     | 'l8-north-gate'
     | 'l8-north-side'
     | 'l8-north-attack';
-  /** L4: first cohort through a newly opened breach. Allies leave it to the courier (G-22) until its first windup or this tick, except in close self-defence. */
+  /** L4: first cohort through a newly opened breach. Allies leave it to the courier until its first windup or this tick, except in close self-defence. */
   spearheadUntil?: number;
   /** L4: finish a defender flank when the courier's corpse field is saturated. */
   l4FlankTarget?: number;

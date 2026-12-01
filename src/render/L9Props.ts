@@ -16,7 +16,7 @@ import {
 } from 'three/webgpu';
 import { AssetRegistry } from '../assets/registry';
 import { catalog } from '../data/actions/catalog';
-import { l9Course as cfg } from '../data/l9';
+import { l9Course as cfg } from '../levels/L9/data';
 import type { Materials } from './Materials';
 import type { SimWorld } from '../sim/world/SimWorld';
 
@@ -73,7 +73,7 @@ export class L9Props extends Group {
     for (let i = 0; i < 10; i++)
       fixed(fuel, [cfg.tanker.x - 1.5 * i, 0.055, cfg.tanker.z + Math.sin(i) * 0.4], [2, 0.035, 0.45 + (i % 3) * 0.3]);
     // Physical ramp plates and their broken landing obstacles are authored together with the Rapier boxes in
-    // LevelNineDriving.rebuild. r33-l9polish: each jump is dressed as what it is (a flat grey slab read as one for all five):
+    // LevelNineDriving.rebuild. Each jump is dressed as what it is (a flat grey slab read as one for all five):
     // a broken overpass span with spalled edges, cracks and rebar; grass-topped earth banks (embankment, creek bank, ditch);
     // a pile of crushed cars. Colliders are unchanged; every added box stays inside the plate / landing-block volume.
     const earth = materials.fromColor('l9-ramp-earth', new Color('#5a4630'), 0, true);
@@ -159,7 +159,7 @@ export class L9Props extends Group {
           }
         for (const side of [-1, 1])
           for (const u of [-4.2, -1.4, 1.4, 4.2]) fixed(tyre, [along(u), surface(u) - 0.75, ramp.z + side * 3.28], [0.85, 0.85, 0.3], 0.18);
-        // Landing: one layer of crushed car bodies (r36-l9l5: the landing block is 0.5 m high so a floored APC lands on it cleanly).
+        // Landing: one layer of crushed car bodies (the landing block is 0.5 m high so a floored APC lands on it cleanly).
         for (const [layer, y] of [[0, 0.27]] as const)
           for (const zc of layer ? [-1.6, 1.6] : [-2.2, 0, 2.2])
             fixed(
@@ -175,7 +175,7 @@ export class L9Props extends Group {
         for (let i = 0; i < 6; i++) fixed(paint, [ramp.x - 10 + i * 1.5, 0.08, ramp.z + side * 3.6], [0.7, 0.04, 0.2]);
       this.sign('RAMP  /  DETOUR', ramp.x - 13, ramp.z + 7, paint);
     }
-    // r32-l9fun boost strips: orange bars across the lane and a roadside board.
+    // Boost strips: orange bars across the lane and a roadside board.
     for (const b of cfg.boosts) {
       for (let i = 0; i < 4; i++) fixed(red, [b.x - 3 + i * 2, 0.07, b.z], [0.7, 0.04, 9]);
       this.sign('OPEN ROAD  ·  FLOOR IT', b.x - 6, b.z + 8, paint);
@@ -295,7 +295,7 @@ export class L9Props extends Group {
     this.add(post);
   }
   async load(): Promise<void> {
-    // r32-l9fun: the wreck-pile jump reads as one: crushed cars flank its landing block (render only, outside the flight path). r33-l9polish: all on the far (north) side; one on the camera side drew see-through when it stood between the camera and the APC.
+    // The wreck-pile jump reads as one: crushed cars flank its landing block (render only, outside the flight path). All on the far (north) side; one on the camera side drew see-through when it stood between the camera and the APC.
     const pile = cfg.ramps.find(r => r.id === 'wreck-pile');
     if (pile)
       for (const [dx, dz, yaw, roll] of [

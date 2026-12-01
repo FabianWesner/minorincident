@@ -11,7 +11,7 @@ import {
   ShapeGeometry,
 } from 'three/webgpu';
 import { l3Dressing } from '../levels/L3/layout';
-import { L3_GATES } from '../sim/missions/LevelThreeCollapse';
+import { L3_GATES } from '../levels/L3/LevelThreeCollapse';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Materials } from './Materials';
 import { AssetRegistry } from '../assets/registry';
@@ -69,7 +69,7 @@ export class L3Props extends Group {
           list.push({ x: d.x - az * side * 0.35 + ax * 0.2, y, z: d.z + ax * side * 0.35 + az * 0.2, sx: 0.3, sy: 0.14, sz: 0.3 });
       }
     this.bars.push(instanced(this.red, red), instanced(this.blue, blue));
-    // Old turn-lane paint at the open cross-links: part of the street, not navigation UI (vqa-3 #5, G-08 no route
+    // Old turn-lane paint at the open cross-links: part of the street, not navigation UI (G-08 no route
     // steering). Lit like the asphalt, faded and low contrast, and worn through in two cracks; it never glows.
     const piece = (points: [number, number][]) => {
       const shape = new Shape();

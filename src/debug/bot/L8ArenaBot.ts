@@ -1,5 +1,5 @@
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
-import { l8BossArenas, l8Route, inRect, type L8BossId } from '../../data/l8Bosses';
+import { l8BossArenas, l8Route, inRect, type L8BossId } from '../../levels/L8/data/bosses';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
 import { strikeAt } from './helpers';

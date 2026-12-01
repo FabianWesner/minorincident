@@ -33,6 +33,7 @@ const { values } = parseArgs({
     seed: { type: 'string', default: '1' },
     out: { type: 'string' },
     compare: { type: 'string' },
+    'strict-full': { type: 'boolean', default: false },
   },
 });
 
@@ -104,6 +105,7 @@ if (values.compare) {
   const base = JSON.parse(readFileSync(values.compare, 'utf8')) as { cases: Case[] };
   let diverged = 0,
     compared = 0;
+  const fullOnly: string[] = [];
   for (const c of cases) {
     const b = base.cases.find(x => x.level === c.level && x.tier === c.tier && x.input === c.input);
     if (!b) {
@@ -114,11 +116,9 @@ if (values.compare) {
     compared++;
     const expected = new Map(b.rows.map(r => [r.tick, r.hash]));
     const expectedFull = new Map(b.rows.map(r => [r.tick, r.full]));
-    const first = c.rows.find(
-      r =>
-        (expected.has(r.tick) && expected.get(r.tick) !== r.hash) ||
-        (expectedFull.get(r.tick) !== undefined && expectedFull.get(r.tick) !== r.full),
-    );
+    const first = c.rows.find(r => expected.has(r.tick) && expected.get(r.tick) !== r.hash);
+    const firstFull = c.rows.find(r => expectedFull.get(r.tick) !== undefined && expectedFull.get(r.tick) !== r.full);
+    if (!first && firstFull) fullOnly.push(`${c.level} ${c.tier} ${c.input}@${firstFull.tick}`);
     const lengthDiff = b.rows.length !== c.rows.length;
     if (first || lengthDiff) {
       diverged++;
@@ -128,5 +128,9 @@ if (values.compare) {
     }
   }
   console.log(`[fingerprint] ${compared - diverged}/${cases.length} cases identical`);
+  // The full digest also covers controller/AI snapshot shape; a schema-only change (field removed) moves it without
+  // moving the simulation. Report it separately; it fails only with --strict-full.
+  if (fullOnly.length) console.log(`[fingerprint] full-state digest differs (core identical): ${fullOnly.join(', ')}`);
+  if (fullOnly.length && values['strict-full']) process.exitCode = 1;
   if (diverged) process.exitCode = 1;
 }

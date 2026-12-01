@@ -14,13 +14,19 @@ import { atLeast, variantPath } from '../../src/assets/types';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 export async function staticSource(url: string) {
-  const bytes = readFileSync(`public${url}`), parsed = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
-  parsed.scene.traverse(node => { const index = parsed.parser.associations.get(node)?.nodes; if (index !== undefined) node.name = parsed.parser.json.nodes[index].name ?? node.name; });
+  const bytes = readFileSync(`public${url}`),
+    parsed = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  parsed.scene.traverse(node => {
+    const index = parsed.parser.associations.get(node)?.nodes;
+    if (index !== undefined) node.name = parsed.parser.json.nodes[index].name ?? node.name;
+  });
   return parsed.scene;
 }
-const directory = 'public/assets/statics'; mkdirSync(directory, { recursive: true });
+const directory = 'public/assets/statics';
+mkdirSync(directory, { recursive: true });
 const selected = new Set(process.argv.slice(2));
-const files: Record<string, string> = selected.size ? JSON.parse(readFileSync('src/assets/staticBakes.json', 'utf8')) : {}; let total = 0;
+const files: Record<string, string> = selected.size ? JSON.parse(readFileSync('src/assets/staticBakes.json', 'utf8')) : {};
+let total = 0;
 if (selected.size) for (const key of Object.keys(files)) if (selected.has(key.split(':')[0])) delete files[key];
 const ids = new Set<string>(selected);
 for (const district of ['D-GROVE', 'D-CORRIDOR']) {
@@ -31,7 +37,9 @@ for (const id of [...ids].sort()) {
   if (selected.size && !selected.has(id)) continue;
   // Gun sockets, canvas artwork and the coach's transparent glazing stay on the source path.
   if (id === 'prop.hmg-nest' || id === 'bld.joes-diner' || id === 'veh.evac-bus') continue;
-  const lighting = new Lighting(new Scene()), materials = new Materials(lighting), registry = new DistrictAssets(materials, undefined, staticSource);
+  const lighting = new Lighting(new Scene()),
+    materials = new Materials(lighting),
+    registry = new DistrictAssets(materials, undefined, staticSource);
   try {
     const manifest = JSON.parse(readFileSync('src/assets/manifest.json', 'utf8'));
     const def = manifest.find((entry: { id: string }) => entry.id === (productionIds[id] ?? id));
@@ -39,7 +47,8 @@ for (const id of [...ids].sort()) {
     for (const lod of ['lod0', 'lod1', 'lod2'] as const) {
       const canonical = def.lods?.[lod] ? lod : 'lod0';
       for (const decay of ['', ...def.decayVariants]) {
-        const key = `${id}:${canonical}:${decay}`; if (!selected.size && files[key]) continue;
+        const key = `${id}:${canonical}:${decay}`;
+        if (!selected.size && files[key]) continue;
         const root = await registry.asset(id, true, lod, decay || undefined);
         if (root.userData.placeholder || root.children.some(child => !(child instanceof Mesh) || child.children.length)) continue;
         const bytes = gzipSync(encodeStaticBake(root), { level: 9 });
@@ -48,10 +57,16 @@ for (const id of [...ids].sort()) {
         const source = def.lods?.[lod] ?? def.glb;
         if (source && bytes.length > readFileSync(variantPath(source, decay || undefined)).length * 2) continue;
         const name = `${id}.${canonical}.${decay || 'base'}.${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}.bin.gz`;
-        writeFileSync(`${directory}/${name}`, bytes); files[key] = `/assets/statics/${name}`; total += bytes.length;
+        writeFileSync(`${directory}/${name}`, bytes);
+        files[key] = `/assets/statics/${name}`;
+        total += bytes.length;
       }
     }
-  } finally { registry.dispose(); materials.dispose(); lighting.dispose(); }
+  } finally {
+    registry.dispose();
+    materials.dispose();
+    lighting.dispose();
+  }
 }
 writeFileSync('src/assets/staticBakes.json', JSON.stringify(files, null, 2) + '\n');
 console.log(`${Object.keys(files).length} lossless static bakes: ${(total / 1048576).toFixed(2)} MiB gzip`);

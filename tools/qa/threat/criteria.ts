@@ -1,6 +1,6 @@
 import type { LevelReceipt } from '../threat-audit';
 import { l3SeedVerdict } from './l3SeedVote';
-import { l3WaveCount } from '../../../src/data/l3';
+import { l3WaveCount } from '../../../src/levels/L3/data';
 import { combatTargets, l3Targets, l4HoldTargets, skilledTargets } from '../acceptance/targets';
 
 export interface CriterionRow {

@@ -1,10 +1,9 @@
 import { megaAlpha } from '../../data/megaAlpha';
-import { insideCureHangar } from '../../data/l10Story';
 import { alphaDamageMultiplier, infectedDef, riotShieldResponse } from '../../data/infected';
 import { cureCanKill, storyProtected } from '../npc/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
 import { Status } from './Status';
-import { l1v2 } from '../../data/l1v2';
+import { worldHooks, worldRules } from '../missions/levelRules';
 import { combatHeightReachable } from './height';
 // Splash falloff/impulse adapted from Bruno Simon folio-2025 Explosions.js (MIT, 41046b5).
 import type { Vec2 } from '../../input/InputFrame';
@@ -139,11 +138,11 @@ export class Damage {
       target,
       open,
       faceDot,
-      this.world.scenario === 'L10' && !!this.world.missions?.state.states['cure-installed'],
+      !!worldHooks(this.world).megaVulnerable?.(this.world),
       hardFullExplosive,
     );
     if (
-      this.world.scenario === 'L10' &&
+      worldRules(this.world).combat.megaArmour &&
       target.infected?.pursuit &&
       target.infected.megaPhase === 2 &&
       !target.infected.megaArmourBroken &&
@@ -157,7 +156,7 @@ export class Damage {
       if (!(back && (target.infected.megaWeakTicks ?? 0) > 0)) amount *= 0.35;
     }
     const arena = target.infected?.arenaBoss;
-    // r31-flamingo: allies (soldiers, group) only scratch the animals, so the courier owns the boss fight and the flock is not gone before its title shows.
+    // Allies (soldiers, group) only scratch the animals, so the courier owns the boss fight and the flock is not gone before its title shows.
     if (arena && hit.actionId !== 'arena.elephant.wall') {
       const exposed = this.world.tick < arena.exposedUntil;
       // The gorilla keeps its authored 1,200 HP. Its thick hide and shorter
@@ -264,30 +263,15 @@ export class Damage {
     else if (hit.actionId === 'weapon.rocket-launcher' && target.faction === 'infected')
       hit = { ...hit, knockdownTicks: Math.max(hit.knockdownTicks ?? 0, 90) };
     if (hit.type === 'melee' && !combatHeightReachable(source, target)) return 0;
-    // L7's power weapon opens a route for the column. Civilian splash already
-    // deals no HP damage, but its generic reaction knocked the living followers
-    // flat for 90 ticks and shoved them into the attackers they were escaping.
-    if (
-      this.world.scenario === 'L7' &&
-      source.id === 1 &&
-      hit.actionId === 'weapon.rocket-launcher' &&
-      hit.type === 'explosive' &&
-      !target.infected &&
-      !target.infection &&
-      this.world.l7Encounters?.state.roster.some(r => r.id === target.id && r.status === 'following')
-    )
-      return 0;
-    // L1's authored combat target is 6–7 strikes unarmed and two bat hits against its 60 HP
-    // regular. Keep those level-specific values at the damage seam so later levels retain the
-    // shared weapon roster and their own melee caps.
-    if (this.world.scenario === 'L1' && source.id === 1 && hit.type === 'melee') {
-      if (hit.actionId === 'weapon.fists') hit = { ...hit, base: l1v2.combat.unarmedDamage[0] };
-      else if (hit.actionId === 'weapon.bat')
-        hit = { ...hit, base: hit.base >= 30 ? l1v2.combat.batFinisherDamage : l1v2.combat.batDamage };
+    if (worldHooks(this.world).damageImmune?.(this.world, hit, source, target)) return 0;
+    // A level's authored courier melee values (fists, bat, bat finisher) replace the weapon roster's at the damage seam.
+    const melee = worldRules(this.world).combat.playerMelee;
+    if (melee && source.id === 1 && hit.type === 'melee') {
+      if (hit.actionId === 'weapon.fists') hit = { ...hit, base: melee.fists };
+      else if (hit.actionId === 'weapon.bat') hit = { ...hit, base: hit.base >= melee.finisherFromBase ? melee.batFinisher : melee.bat };
     }
     if (this.world.missions?.state.states['cure-released'] && (source.infected || target.id === 1 || target.companion)) return 0;
-    if (this.world.scenario === 'L10' && target.id === 1 && insideCureHangar(target.transform)) return 0;
-    if (this.world.scenario === 'L10' && target.id === 1 && source.infected && this.world.mountedGun?.mounted) {
+    if (worldRules(this.world).combat.mountedGunShield && target.id === 1 && source.infected && this.world.mountedGun?.mounted) {
       const gun = this.world.mountedGun,
         dx = source.transform.x - target.transform.x,
         dz = source.transform.z - target.transform.z;
@@ -319,8 +303,7 @@ export class Damage {
     )
       return 0;
     // The installed cure makes the final Mega mortal with every returned weapon.
-    if (this.world.scenario === 'L10' && target.infected?.pursuit && this.world.missions?.state.states['cure-installed'])
-      hit = { ...hit, permanent: true };
+    if (target.infected?.pursuit && worldHooks(this.world).megaVulnerable?.(this.world)) hit = { ...hit, permanent: true };
     if (target.health.current <= 0) {
       // Explosives and lethal fire finish a downed infected in every level.
       if (downed(target) && this.amount(hit, target) > 0) {
@@ -355,7 +338,7 @@ export class Damage {
     }
     const megaThrownFall = hit.actionId === 'infected.throw-fall' && !!source.infected?.pursuit && !!target.infected;
     if (hit.type !== 'explosive' && hit.type !== 'status' && target.faction === source.faction && !hardHit && !megaThrownFall) return 0;
-    // s178: in Simple, friendly-capable bullets never damage the courier. No path produces such a hit today
+    // In Simple, friendly-capable bullets never damage the courier. No path produces such a hit today
     // (allies only ever aim at infected and hold fire through humans, HitQuery.alliedShotClear); the guard
     // makes the no-friendly-fire rule explicit at the damage seam. Hard removes it.
     if ((hit.type === 'bullet' || hit.type === 'projectile') && target.id === 1 && !hardHit && friendlyCapable(source)) return 0;
@@ -445,18 +428,12 @@ export class Damage {
     }
     let megaReact = false;
     const overpassAttack = target.infected?.specialAttack;
-    const authoredOverpassWindup =
-      this.world.scenario === 'L10' &&
-      this.world.missions?.state.states['l10-overpass-mega-staged'] &&
-      !!overpassAttack &&
-      overpassAttack.attackId === this.world.missions.state.counters['l10-overpass-mega-attack'] &&
-      overpassAttack.move === 'alpha.grab-throw' &&
-      overpassAttack.stage !== 'recovery';
+    const authoredOverpassWindup = !!overpassAttack && !!worldHooks(this.world).megaAuthoredWindup?.(this.world, target);
     if (
       !authoredOverpassWindup &&
       mega &&
       hit.base * hit.multiplier > 0 &&
-      (hit.stagger > 0 || hit.knockback > 0 || hit.knockdown || hit.knockdownTicks || this.world.scenario === 'L10') &&
+      (hit.stagger > 0 || hit.knockback > 0 || hit.knockdown || hit.knockdownTicks || worldRules(this.world).combat.megaAlwaysStaggers) &&
       this.world.tick >= (target.infected!.megaStaggerReady ?? 0)
     ) {
       megaReact = true;
@@ -467,7 +444,8 @@ export class Damage {
       target.infected!.specialRecoveryUntil = Math.max(recovery, this.world.tick + megaAlpha.staggerTicks);
       target.combat!.staggerUntil = Math.max(
         target.combat!.staggerUntil,
-        this.world.tick + Math.min(megaAlpha.staggerTicks, Math.max(this.world.scenario === 'L10' ? 30 : 1, Math.ceil(hit.stagger * 60))),
+        this.world.tick +
+          Math.min(megaAlpha.staggerTicks, Math.max(worldRules(this.world).combat.megaStaggerFloorTicks, Math.ceil(hit.stagger * 60))),
       );
     }
     if (mega)

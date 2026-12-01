@@ -164,7 +164,7 @@ test('pickups: exact one-time effects with caps, rack join, dead players wait, i
   // Breaking a convoy crate yields exactly one targeted supply, even if its
   // break event is repeated after a checkpoint or duplicate notification.
   const crateWorld = await world(),
-    { LevelTenEncounters } = await import('../../src/sim/missions/LevelTenEncounters');
+    { LevelTenEncounters } = await import('../../src/levels/L10/LevelTenEncounters');
   const crateEncounters = new LevelTenEncounters(crateWorld),
     crate = crateWorld.hazards!.spawn('crate', { x: 2, z: 0 });
   crateEncounters.state.convoyCrates = [crate];
@@ -657,7 +657,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   const dispersalBeats = curePaceEncounters.filter(g => g.setPiece);
   // A checkpoint captured during the billboard fall must preserve its phase
   // when the simulation clock has advanced before restore.
-  const { LevelTenEncounters } = await import('../../src/sim/missions/LevelTenEncounters');
+  const { LevelTenEncounters } = await import('../../src/levels/L10/LevelTenEncounters');
   const clockWorld = { tick: 1000, events: { on: () => {} }, infected: null } as unknown as import('../../src/sim/world/SimWorld').SimWorld;
   const encounterClock = new LevelTenEncounters(clockWorld);
   encounterClock.state.billboardFallAt = 970;
@@ -1008,7 +1008,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(bare.pavingHeight(px, pz)).toBeCloseTo(3.08);
   expect(bare.supportBelow(px, pz, 0), 'a ground-level infected under the deck stays below it').toBe(0);
   expect(bare.supportBelow(px + 8.1, pz, 0), 'the lowest stair tread remains a valid first step').toBeCloseTo(0.1);
-  const { heightRouteWaypoint } = await import('../../src/sim/ai/InfectedSystem');
+  const { heightRouteWaypoint } = await import('../../src/sim/ai/infected/InfectedSystem');
   const waypoint = heightRouteWaypoint(bare, { transform: { x: px + 10, y: 0.7, z: pz, yaw: 0 } } as never, { x: px, y: 3.78, z: pz });
   expect(waypoint?.x).toBeCloseTo(px + 8.07, 1);
   const chase = await world('survivor', true);

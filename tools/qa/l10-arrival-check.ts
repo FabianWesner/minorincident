@@ -6,7 +6,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { runFinaleCalibration } from '../sim-runner/l10-finale-calibration';
 import { withLegacyPropIds } from '../sim-runner/propVariants';
 
-const args = process.argv.slice(2), variants = args.includes('--variants');
+const args = process.argv.slice(2),
+  variants = args.includes('--variants');
 const positional = args.filter(arg => !arg.startsWith('--'));
 const tiers = (positional[0] ? [positional[0]] : ['high', 'low']) as ('high' | 'low')[];
 if (tiers.some(tier => tier !== 'high' && tier !== 'low')) throw new Error('Tier must be high or low');
@@ -16,15 +17,25 @@ const rows: object[] = [];
 try {
   for (const tier of tiers) {
     let baseline: Awaited<ReturnType<typeof runFinaleCalibration>> | undefined;
-    for (const props of variants ? [0, 0, -4, 4] as const : [delta]) {
+    for (const props of variants ? ([0, 0, -4, 4] as const) : [delta]) {
       const legacy = variants && baseline === undefined;
       const run = () => runFinaleCalibration(tier, props);
       const r = legacy ? await withLegacyPropIds(run) : await run();
       const mode = legacy ? 'main' : 'candidate';
-      const row = { mode, tier, props, arrival: r.arrival, released: r.released, deaths: r.deaths, peak: r.peak,
-        fullChargeBossGate: r.fullChargeBossGate, bossIdChanged: r.bossIdChanged,
-        outcomeHash: createHash('sha256').update(JSON.stringify(r)).digest('hex').slice(0, 16) };
-      rows.push({ ...row, result: r }); console.log(JSON.stringify(row));
+      const row = {
+        mode,
+        tier,
+        props,
+        arrival: r.arrival,
+        released: r.released,
+        deaths: r.deaths,
+        peak: r.peak,
+        fullChargeBossGate: r.fullChargeBossGate,
+        bossIdChanged: r.bossIdChanged,
+        outcomeHash: createHash('sha256').update(JSON.stringify(r)).digest('hex').slice(0, 16),
+      };
+      rows.push({ ...row, result: r });
+      console.log(JSON.stringify(row));
       equal(r.released, true, `${tier}/${props}: cure must release`);
       equal(r.deaths, 0, `${tier}/${props}: no deaths`);
       if (legacy) baseline = r;

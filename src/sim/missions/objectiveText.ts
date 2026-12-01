@@ -1,8 +1,8 @@
 import type { Mission } from './Mission';
-import { l3EvacuationText } from './LevelThreeCollapse';
-import { cureFinaleText } from './LevelTenFinale';
-import { LevelSixSubway } from './LevelSixSubway';
-import { l4 } from '../../data/l4';
+import { l3EvacuationText } from '../../levels/L3/LevelThreeCollapse';
+import { cureFinaleText } from '../../levels/L10/LevelTenFinale';
+import { LevelSixSubway } from '../../levels/L6/LevelSixSubway';
+import { l4 } from '../../levels/L4/data';
 import { survivorName } from './survivorName';
 
 const clock = (ticks: number) => {
@@ -77,7 +77,7 @@ export function objectiveText(mission: Mission, fallback: string): string {
     const zoo = mission.l8!,
       seated = w.vehicles!.active === zoo.state.carId;
     if (zoo.protecting()) {
-      // c8-D3: one stable message for the whole hold (it used to flip with the nearest-infected distance every 5-7 s).
+      // One stable message for the whole hold (it used to flip with the nearest-infected distance every 5-7 s).
       return 'Protect the group!';
     }
     if (l8SanctuaryResting(mission)) return 'Rest at the plaza with the group';

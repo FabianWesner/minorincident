@@ -1,5 +1,6 @@
 import type { SimWorld } from '../world/SimWorld';
-import { l3 } from '../../data/l3';
+import { missionHooks, worldHooks, worldRules } from './levelRules';
+import { dist, ticks } from '../../core/maths';
 
 /**
  * The one respawn path of every level (PO 2026-10-13: "After dying at the house where I got the baseball stick, I re-spawn at a totally
@@ -9,10 +10,7 @@ import { l3 } from '../../data/l3';
  * and she is invulnerable for `graceS`.
  */
 export const respawnRule = { snapM: 1.5, clearM: 9, pursueM: 30, delayS: 4, graceS: 2 } as const;
-const TICKS = 60,
-  ticks = (s: number) => Math.round(s * TICKS);
 type Spot = { x: number; z: number };
-const dist = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** The anchor itself when the player fits there, else the nearest clear spot within `snapM` (never farther). */
 function snap(world: SimWorld, anchor: Spot): (Spot & { y: number }) | null {
@@ -50,7 +48,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
   // Returning L3 crowds need time to stand without immediately reacquiring the just-respawned courier.
   const clearM = mercy?.clearM ?? r.clearM,
     pursueM = mercy?.pursueM ?? r.pursueM;
-  const delay = ticks(world.scenario === 'L3' ? l3.mercy.respawnDelayS : (mercy?.delayS ?? r.delayS));
+  const delay = ticks(worldRules(world).respawn.threatDelayS ?? mercy?.delayS ?? r.delayS);
   for (const e of ai.active) {
     const d = dist(e.transform, at);
     // E32 Mega Alpha: never pushed or blinded here; its pursuit seam already restored it ≥ respawnGapM away.
@@ -58,15 +56,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
     // Downed infected that will recover are threats too: leaving their bodies inside the ring revived them beside the courier.
     const pushed = d < clearM;
     if (pushed) {
-      if (world.missions?.l9 && e.attachedTo !== undefined) {
-        const vehicle = world.entities.get(e.attachedTo)?.vehicle;
-        if (vehicle) {
-          vehicle.attached = vehicle.attached.filter(id => id !== e.id);
-          if (vehicle.apcBoarders) delete vehicle.apcBoarders[e.id];
-          delete e.attachedTo;
-          e.transform.y = (world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
-        }
-      }
+      missionHooks(world).onRespawnPush?.(world, e);
       const k = d > 0.1 ? 1 / d : 0,
         dx = k ? (e.transform.x - at.x) * k : Math.cos(e.id),
         dz = k ? (e.transform.z - at.z) * k : Math.sin(e.id);
@@ -106,7 +96,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       brain.ignoreUntil = tick + delay;
       // L4 alarm pressure ends with the death. L6's finite arrival assignment
       // survives the delay so a retry does not redirect the breach into the column.
-      if (brain.focusId === 1 && world.scenario !== 'L6') {
+      if (brain.focusId === 1 && !worldRules(world).respawn.keepsFocus) {
         brain.focusId = 0;
         brain.focusUntil = 0;
       }
@@ -148,26 +138,21 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
 export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = true): void {
   const player = world.entities.get(1)!;
   const checkpoint = world.missions?.state.checkpoint;
-  const l10RetryMercy =
-    world.scenario === 'L10' && ['l10-quarantine-gate', 'l10-convoy-7', 'cure-complex', 'cure-disperse-ready'].includes(checkpoint ?? '')
-      ? { clearM: 150, pursueM: 160, delayS: 15 }
+  const mercyRule = worldRules(world).respawn.retryMercy;
+  const retryMercy =
+    mercyRule && mercyRule.checkpoints.includes(checkpoint ?? '')
+      ? { clearM: mercyRule.clearM, pursueM: mercyRule.pursueM, delayS: mercyRule.delayS }
       : undefined;
-  clearThreat(world, anchor, l10RetryMercy);
-  // L10 death-retry survivors are re-admitted after this clear; they must respect the same ring and delay.
-  world.l10Encounters?.holdCarried(
+  clearThreat(world, anchor, retryMercy);
+  // Level actors re-admitted after this clear (death-retry survivors) must respect the same ring and delay.
+  worldHooks(world).afterRespawnClear?.(
+    world,
     anchor,
-    l10RetryMercy?.pursueM ?? respawnRule.pursueM,
-    ticks(l10RetryMercy?.delayS ?? respawnRule.delayS),
+    retryMercy?.pursueM ?? respawnRule.pursueM,
+    ticks(retryMercy?.delayS ?? respawnRule.delayS),
   );
   if (player.survivor) player.survivor.invulnerableUntil = world.tick + ticks(respawnRule.graceS);
-  if (world.missions?.l9?.state.phase === 'driving' && world.vehicles?.active != null) {
-    // The checkpoint restored the occupied APC. An on-foot admission at the
-    // same anchor is inside its hull and would suppress all driving input.
-    world.missions.l9.driving.safeBridgeStart(true);
-    world.missions.l9.driving.poseHatch();
-    world.physics.playerCollider!.setEnabled(false);
-    return;
-  }
+  if (missionHooks(world).respawnOverride?.(world)) return;
   const at = snap(world, anchor);
   if (!at) {
     Object.assign(player.transform, anchor, { y: player.survivor?.checkpoint.y ?? player.transform.y });

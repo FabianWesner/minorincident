@@ -5,7 +5,7 @@ import { storyProtected } from '../npc/storyProtection';
 import type { InfectedSpecialAttack } from './types';
 import type { EntitySnapshot } from '../world/types';
 /** Borrowed E26 medium-prop body. E26 owns its lifetime and visual synchronization. */
-export interface ThrowableProp {
+interface ThrowableProp {
   id: number;
   body: RigidBody;
   mass: number;

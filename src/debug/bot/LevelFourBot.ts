@@ -1,5 +1,5 @@
 import { Rng } from '../../core/Rng';
-import { l4 } from '../../data/l4';
+import { l4 } from '../../levels/L4/data';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';

@@ -1,24 +1,22 @@
 import { deterministicAtan2, deterministicAngleDelta } from '../../core/deterministicMath';
-import { l5 } from '../../data/l5';
+import { survivorFollow } from '../../data/survivorRoster';
+import { levelHooks, missionHooks, worldRules } from '../missions/levelRules';
 import { corpseDetour, formationBack, formationSlot } from '../missions/missionHelpers';
 import { idleEligible, looseSlotOffset, swayOffset } from './groupNature';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
+import { dist, ticks } from '../../core/maths';
+import { isLiveInfected } from '../../core/liveInfected';
 
-const ticks = (s: number) => Math.round(s * 60);
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 /** The shared L5 follower combat state: a visible threat near the follower or courier. */
 export function followerInCombat(world: SimWorld, follower: EntitySnapshot): boolean {
   const player = world.entities.get(1);
   if (!player) return false;
-  const f = l5.follow;
+  const f = survivorFollow;
   return world.infected!.active.some(
     o =>
-      o.health.current > 0 &&
-      !o.hidden &&
-      !o.infected?.hidden &&
-      !o.infectionRise &&
+      isLiveInfected(o) &&
       ((dist(o.transform, follower.transform) <= f.coverM && world.infected!.nav.visible(follower.transform, o.transform, 0)) ||
         (dist(o.transform, player.transform) <= f.waitCallM && world.infected!.nav.visible(player.transform, o.transform, 0))),
   );
@@ -47,11 +45,10 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const c = e.civilian!,
     s = c.survivor!,
     tick = world.tick,
-    f = l5.follow;
+    f = survivorFollow;
   // Every level: a hurt follower out of danger patches up at a nearby kit first (it stays for the courier).
   if (s.mode === 'follow' && world.pickups?.seekSurvivorMedkit(e)) return true;
-  if (world.missions?.l8?.follower(e)) return true;
-  if (world.l7Encounters?.follower(e) || world.missions?.l6?.follower(e)) return true;
+  for (const hooks of levelHooks(world)) if (hooks.followerOverride?.(world, e)) return true;
   if (s.mode !== 'follow') return false;
   // Ordinary formation resumes only after the shared defence/release reaction has finished.
   if (c.state !== 'calm') {
@@ -63,7 +60,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const player = world.entities.get(1)!,
     me = e.transform,
     p = player.transform;
-  const ingress = world.missions?.l5?.ingress(e);
+  const ingress = missionHooks(world).survivorIngress?.(world, e);
   c.supportFeet = !!ingress;
   if (ingress) {
     s.cover = false;
@@ -76,14 +73,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   // Keep the reaction latched until the threat leaves so proximity cannot restart it every tick.
   let threat: EntitySnapshot | undefined;
   for (const o of world.infected!.active)
-    if (
-      o.health.current > 0 &&
-      !o.hidden &&
-      !o.infected?.hidden &&
-      !o.infectionRise &&
-      dist(o.transform, me) <= f.coverM &&
-      world.infected!.nav.visible(me, o.transform, 0)
-    ) {
+    if (isLiveInfected(o) && dist(o.transform, me) <= f.coverM && world.infected!.nav.visible(me, o.transform, 0)) {
       if (!threat || dist(o.transform, me) < dist(threat.transform, me)) threat = o;
     }
   if (!threat) delete s.fearUntil;
@@ -109,7 +99,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const inCombat = followerInCombat(world, e);
   if (inCombat) delete s.corpseRoute;
   const stop = formationBack(slot);
-  // Outside combat a follower behind its slot closes at 1.05x (L5-08). Waiting
+  // Outside combat a follower behind its slot closes at 1.05x. Waiting
   // until it is past the 5 m band edge let the column hover on that edge at the
   // courier's own speed (equal pace never closes a gap).
   const catchingUp = !inCombat && speed > 0.2 && behind > stop + 0.8;
@@ -119,7 +109,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     // Calm escort travel tracks the moving formation slot: walk with the
     // courier's velocity plus a correction toward the slot. A follower ahead
     // of its slot eases off instead of standing until it is passed, and one
-    // behind it closes at no more than 1.05x the courier's speed (L5-08), so
+    // behind it closes at no more than 1.05x the courier's speed, so
     // the group does not lag a full braking distance after every start. In
     // combat the authored 3.8 m/s run and defensive slot below apply. The
     // perceived pace rides through a courier's momentary stops, and beside a
@@ -146,13 +136,13 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
         cap = paceSpeed * l5CatchUp(behind);
       // A follower left in front of a courier who turned back towards it steps
       // out of her lane on its own side at once; easing towards a slot across
-      // her line kept it pinned in front of her body for over a second (L5-08).
+      // her line kept it pinned in front of her body for over a second.
       const ownBehind = (p.x - me.x) * heading.x + (p.z - me.z) * heading.z,
         ownSide = (me.z - p.z) * heading.x - (me.x - p.x) * heading.z;
       const inLane = ownBehind < 1.2 && Math.abs(ownSide) < 0.9;
       // A follower ahead of its slot (left beside her at a stop) drops back twice as briskly,
       // but only near her (within 2.2 m) or in her lane: inside the band it keeps at least
-      // 0.95x her pace, so a small slot error never reads as a slow follower (G-13).
+      // 0.95x her pace, so a small slot error never reads as a slow follower.
       const ahead = ex * heading.x + ez * heading.z;
       const along = Math.max(
         ahead < 0 && ownBehind > 2.2 && !inLane ? paceSpeed * 0.95 : 0,
@@ -236,7 +226,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
 
 /** Keep the L7 swept legs until reached; recomputing an arc every tick can orbit the body. */
 function aroundCorpse(world: SimWorld, e: EntitySnapshot, goal: Point): Point {
-  if (world.scenario !== 'L5') return goal;
+  if (!worldRules(world).followers.corpseDetour) return goal;
   const s = e.civilian!.survivor!;
   while (s.corpseRoute?.length && dist(e.transform, s.corpseRoute[0]) < 0.15) s.corpseRoute.shift();
   if (!s.corpseRoute?.length) s.corpseRoute = corpseDetour(world, e, goal);

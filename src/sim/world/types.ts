@@ -354,13 +354,13 @@ export interface GameStateSnapshot {
   collision?: ReturnType<import('./SolidRegistry').SolidRegistry['snapshot']>;
   chunks?: import('./ChunkResidency').ChunkSnapshot;
   chunkResidency?: ReturnType<import('./ChunkResidency').ChunkResidency['stats']>;
-  l9?: import('../missions/LevelNineCrash').L9CrashState;
-  l8?: import('../missions/LevelEightZoo').L8ZooState;
-  l7?: import('../missions/LevelSevenEncounters').L7EncounterState;
-  l7Departure?: import('../missions/LevelSevenDeparture').L7DepartureState;
+  l9?: import('../../levels/L9/LevelNineCrash').L9CrashState;
+  l8?: import('../../levels/L8/LevelEightZoo').L8ZooState;
+  l7?: import('../../levels/L7/LevelSevenEncounters').L7EncounterState;
+  l7Departure?: import('../../levels/L7/LevelSevenDeparture').L7DepartureState;
   weather: ReturnType<import('../weather/WeatherSystem').WeatherSystem['snapshot']> | null;
   tick: number;
-  ai?: ReturnType<import('../ai/InfectedSystem').InfectedSystem['snapshot']>;
+  ai?: ReturnType<import('../ai/infected/InfectedSystem').InfectedSystem['snapshot']>;
   interactions?: {
     activeId: number | null;
     debris: ReturnType<import('../../physics/DebrisPool').DebrisPool['snapshot']>;

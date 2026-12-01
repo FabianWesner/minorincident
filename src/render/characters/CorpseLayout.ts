@@ -3,6 +3,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { staticCollision } from '../../assets/staticCollision';
 import type { Aabb } from '../../levels/districts/types';
+import { EntityCache } from '../EntityCache';
 
 export const corpsePoses = ['death-back', 'death-side', 'death-crumple'] as const;
 export const corpsePose = (id: number) => corpsePoses[Math.abs(Math.imul(id ^ (id >>> 16), 0x45d9f3b)) % corpsePoses.length];
@@ -235,7 +236,9 @@ function evaluateCandidate(state: SearchState, x: number, z: number, yaw: number
   return pose;
 }
 export class CorpseLayout {
-  readonly bodies = new Map<number, RestingPose>();
+  /** Restore epoch for the per-id caches below (EntityCache). */
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
+  readonly bodies = new EntityCache<RestingPose>(this.epoch, (_, id) => this.spatial.delete(id));
   private readonly spatial = new SpatialHash();
   private readonly neighbors: number[] = [];
   private readonly query = { x: 0, z: 0, r: 5 };
@@ -253,7 +256,7 @@ export class CorpseLayout {
   private readonly bestScratch = {} as RestingPose;
   private readonly swept = { x: 0, z: 0 };
   private readonly candidateNumbers = new Float64Array(8);
-  private readonly deferred = new Map<number, DeferredPose>();
+  private readonly deferred = new EntityCache<DeferredPose>(this.epoch);
   private remainingMs = Infinity;
   private searchDeadline = Infinity;
   private search:

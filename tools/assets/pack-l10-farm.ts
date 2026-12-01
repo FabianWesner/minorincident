@@ -11,10 +11,25 @@ if (!report) throw Error('--report requires a directory');
 mkdirSync(report, { recursive: true });
 const rows: { id: string; lod: string; triangles: number }[] = [];
 for (const def of manifest as AssetDef[]) {
-  if (!['veg.corn-block', 'prop.farm-scarecrow', 'prop.farm-carcass', 'prop.tree.dead', 'bld.farm-barn-ruin', 'bld.farm-house-ruin', 'prop.farm-tractor', 'prop.farm-combine', 'prop.farm-irrigator'].includes(def.id)) continue;
+  if (
+    ![
+      'veg.corn-block',
+      'prop.farm-scarecrow',
+      'prop.farm-carcass',
+      'prop.tree.dead',
+      'bld.farm-barn-ruin',
+      'bld.farm-house-ruin',
+      'prop.farm-tractor',
+      'prop.farm-combine',
+      'prop.farm-irrigator',
+    ].includes(def.id)
+  )
+    continue;
   await packAsset(def);
   const io = await assetIO();
-  for (const decay of [undefined, ...def.decayVariants]) for (const [lod, file] of Object.entries({ lod0: def.glb, ...def.lods })) rows.push({ id: def.id + (decay ? `.${decay}` : ''), lod, triangles: triangleCount(await io.read(variantPath(file!, decay))) });
+  for (const decay of [undefined, ...def.decayVariants])
+    for (const [lod, file] of Object.entries({ lod0: def.glb, ...def.lods }))
+      rows.push({ id: def.id + (decay ? `.${decay}` : ''), lod, triangles: triangleCount(await io.read(variantPath(file!, decay))) });
 }
 writeFileSync(`${report}/runtime-budgets.json`, JSON.stringify(rows, null, 2) + '\n');
 const selected = (manifest as AssetDef[]).filter(def => def.script === 'tools/blender/build_l10_farm.py');

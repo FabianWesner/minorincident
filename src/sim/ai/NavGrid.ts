@@ -266,7 +266,7 @@ export class NavGrid {
    * a blocked target cell costs up to 169 line tests). Invalidate only answers near changed blockers. */
   private readonly nearestMemo: { x: number; z: number; r: number; cell: number }[] = [];
   private readonly nearestBlockers = new Map<number, Pick<Wall, 'x' | 'z' | 'halfX' | 'halfZ'>>();
-  /** Geometry each live blocker was last baked with; a repeated identical announcement skips the cell re-bake (r29-respawn). */
+  /** Geometry each live blocker was last baked with; a repeated identical announcement skips the cell re-bake. */
   private readonly blockerGeometry = new Map<number, string>();
   /** Test hook: false forces the full re-bake of every announcement (the pre-r29 path). */
   static fastReannounce = true;
@@ -450,11 +450,7 @@ export class NavGrid {
     for (const [id, wall] of this.blockers) grid.setBlocker(id, wall, true);
     return grid;
   }
-  /** E08 campaign tier swaps replace static walls, retaining the fixed search workspace. */
-  prepare(walls: readonly Wall[]): Uint8Array {
-    return new NavGrid(this.ground, walls, this.clearance, this.center, this.mask, this.cellSize).blocked;
-  }
-  rebake(prepared?: Uint8Array): void {
+  rebake(): void {
     this.playerRoutes = null;
     this.reachMemo = null;
     this.previousReachMemo = null;
@@ -467,10 +463,7 @@ export class NavGrid {
       this.nearestBlockers.set(id, { x: wall.x, z: wall.z, halfX: wall.halfX, halfZ: wall.halfZ });
       this.blockerGeometry.set(id, NavGrid.geometryKey(wall));
     }
-    if (prepared) {
-      this.blocked.set(prepared);
-      for (const wall of this.blockers.values()) this.updateBlockerCells(wall);
-    } else this.bake();
+    this.bake();
     this.target = -1;
     this.searching = false;
     this.head = this.tail = 0;
@@ -702,7 +695,7 @@ export class NavGrid {
             i--;
             continue;
           }
-          // fix55-l3: a body shoved deeper than the largest margin cut (the L3 corgi pressed 0.12 m into a kerb blocker by
+          // A body shoved deeper than the largest margin cut (the L3 corgi pressed 0.12 m into a kerb blocker by
           // a crowd) refused every step, outward ones included, and stood wedged for good. Accept steps that do not push it
           // further in, so it can slide along the face and out; inward steps stay refused.
           wedged = this.penetration(x, z, radius);

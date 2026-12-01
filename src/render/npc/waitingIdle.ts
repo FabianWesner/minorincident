@@ -1,10 +1,9 @@
 /** Quiet, independent waiting gestures. Stable across LOD changes and checkpoint reloads. */
 const waitingClips = ['npc-cower', 'npc-hug', 'npc-glance', 'npc-look-around'] as const;
-/** PO 10-22 #115 "What are they doing?": armed civilians holding the L4 plaza cowered with their guns. Someone who
- * holds a weapon waits alert (glancing or looking around), never crouched or hugging. */
+/** Someone who holds a weapon waits alert (glancing or looking around), never crouched or hugging. */
 const armedClips = ['npc-glance', 'npc-look-around'] as const;
 const weapons = new Set(['pistol', 'hunting-rifle', 'rifle', 'shotgun', 'pipe', 'bat', 'crowbar', 'machete', 'axe']);
-/** PO 10-23 Q-159 ("Also in L4 people behave strange"): chatting pairs crouched face to face in the open with no threat in sight.
+/** Chatting pairs crouched face to face in the open with no threat in sight.
  * Nobody cowers without a threat; a calm waiter (`threatened` false) glances instead. */
 export function waitingIdle(id: number, handProp?: string | null, threatened = false): (typeof waitingClips)[number] {
   const hash = Math.imul(id, 2654435761) >>> 16;

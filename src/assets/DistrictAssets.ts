@@ -86,7 +86,7 @@ function asphaltRoofDeck(asset: Object3D, materials: Materials): void {
     node.material = Array.isArray(node.material) ? node.material.map(swap) : swap(node.material);
   });
 }
-/** vqa-1 P2 #9 (L1 shutter finale): with its roof lifted the fire-station bay floor (`interior`, authored in asphalt) sat in
+/** With its roof lifted the fire-station bay floor (`interior`, authored in asphalt) sat in
  * the walls' morning shadow and read as a black void around the courier and corgi. Draw it as the concrete apron instead;
  * the GLB stays unchanged. */
 export const CONCRETE_INTERIOR_FLOORS = new Set(['bld.fire-station']);
@@ -413,7 +413,7 @@ export class DistrictAssets {
       this.geometries.add(sign.geometry);
     }
     // Furniture lower than an occluder (benches, hydrants, beds) is never cut by the courier hole: it cannot hide her,
-    // and the group-sized hole at close zoom otherwise dissolved everything above 0.3 m (PO 10-13 bench without planks).
+    // and the group-sized hole at close zoom otherwise dissolved everything above 0.3 m (bench without planks).
     const solid = isUncutProp(id, new Box3().setFromObject(root).getSize(new Vector3()).y);
     // fix68-a (L3-13): the raised ramp is a deck the courier walks ON: the full courier hole dissolved the near jersey rail into a sawtooth
     // fan, cut the inner edge away and left a lighter slab beside her. Its materials keep everything within 1.6 m of her feet; only the

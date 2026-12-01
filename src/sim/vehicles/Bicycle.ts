@@ -2,7 +2,7 @@ import { FIXED_DT } from '../../core/Clock';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { bicycleGeometry as geometry } from '../../data/bicycleGeometry';
 import { inside } from '../../levels/districts/validate';
-import { l1v2 } from '../../data/l1v2';
+import { campaignTuning } from '../../data/campaignTuning';
 import { survivor } from '../../data/survivor';
 import { bicycleHandling } from '../../data/vehicles';
 import type { InputFrame } from '../../input/InputFrame';
@@ -33,14 +33,14 @@ export interface BicycleState {
   /**
    * The courier walked into mount range (moved while within it) since she was last out of range or in a story beat. Stand-to-mount
    * counts only a stop after such an approach: standing still where a scene left her (the depot counter beside the parked bike)
-   * must not mount it (r2-bike). Optional for older checkpoints.
+   * must not mount it. Optional for older checkpoints.
    */
   approached?: boolean;
   /** Knocked over by an infected: the tick it fell and the side it lies on (+1/-1, the frame's local +Z/-Z). Cleared on mount. */
   fallen?: { at: number; side: number };
 }
 const ARCHETYPE = 'veh.courier-bike';
-const { speedMs, accelToMs, accelS, mountInteractS } = l1v2.bicycle;
+const { speedMs, accelToMs, accelS, mountInteractS } = campaignTuning.bicycle;
 const MOUNT_RANGE = 1.5,
   MOTORBIKE_MOUNT_RANGE = 1.7,
   BUMP_RANGE = 1.15;
@@ -476,7 +476,7 @@ export class Bicycle {
     return next;
   }
   /**
-   * Q-130: the rider's capsule is only 0.3 m round, but the frame reaches 0.85 m ahead of her, so a hydrant or post stopped the
+   * The rider's capsule is only 0.3 m round, but the frame reaches 0.85 m ahead of her, so a hydrant or post stopped the
    * capsule with the prop inside the front cargo box. After physics, a ridden frame that overlaps a solid is walked back along
    * its own axis (the way it came, or out of a prop it turned into) to the first clear pose and stops there. A frame that
    * cannot be cleared within 1.2 m (a bad spawn) is left alone, so the rider is never trapped.

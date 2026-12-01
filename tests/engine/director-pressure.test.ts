@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { NavGrid } from '../../src/sim/ai/NavGrid';
+import { steerHuman } from '../../src/sim/ai/infected/routing';
 import { infectedDef } from '../../src/data/infected';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { loadLevel } from '../../tools/sim-runner/levels';
@@ -12,7 +13,6 @@ test('director pressure brings every native role to its human without replacing 
     try {
       const ai = world.infected!;
       for (const e of [...ai.active]) ai.release(e);
-      ai.director.ambientTarget = 0;
       ai.director.queue.length = 0;
       world.npcs!.setAmbient(0);
       const at = { x: 12, z: 12 },
@@ -101,16 +101,11 @@ async function railingRouteKeepsItsStartingStep(): Promise<void> {
     const e = world.entities.get(ai.spawn('infected.runner', { x: 12, z: 12 }))!;
     Object.assign(e.transform, { x: 4.065538176560123, z: 34.29496506297734 });
     const brain = e.infected!.l1!;
-    const steering = ai as unknown as {
-      budget: number;
-      routes: number;
-      steerL1(entity: typeof e, brainState: typeof brain, goal: { x: number; z: number }, speed: number): void;
-    };
     for (let tick = 0; tick < 120; tick++) {
       world.tick++;
-      steering.budget = 2000;
-      steering.routes = 0;
-      steering.steerL1(e, brain, { x: 28.280864715576172, z: 32.09096145629883 }, 5.3);
+      ai.budget = 2000;
+      ai.routes = 0;
+      steerHuman(ai, e, brain, { x: 28.280864715576172, z: 32.09096145629883 }, 5.3);
       expect(nav.clear(e.transform.x, e.transform.z, e.combat!.radius), 'the full body clears the railing').toBe(true);
     }
     expect(e.transform.x, 'walk back around the first post before continuing east').toBeGreaterThan(8);

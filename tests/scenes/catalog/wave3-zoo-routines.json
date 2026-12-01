@@ -1,6 +1,6 @@
 {
   "name": "wave3-zoo-routines",
-  "note": "L8 zoo staff (src/data/zooStaff.ts) beside ordinary visitors at the game camera, golden light. Look for: staff uniform green clearly distinct from the visitors' shirts, cap/backpack/prop attached, no sunk feet or clipping, same silhouettes as the civilian bases.",
+  "note": "L8 zoo staff (src/levels/L8/data/zooStaff.ts) beside ordinary visitors at the game camera, golden light. Look for: staff uniform green clearly distinct from the visitors' shirts, cap/backpack/prop attached, no sunk feet or clipping, same silhouettes as the civilian bases.",
   "seed": 8,
   "ground": "sidewalk",
   "size": 24,

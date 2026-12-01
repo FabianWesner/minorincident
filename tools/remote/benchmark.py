@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure four real test:gate runs: three remote-only, then three remote + Mac.
+"""Measure four real npm test runs: three remote-only, then three remote + Mac.
 Run in an orchestrator-scheduled idle window, after tests-cleanup has supplied
 its gate/nightly tags. Never creates runners, bypasses admission, or uses browsers.
 python3 tools/remote/benchmark.py <worktree> before|after <evidence-directory>
@@ -43,7 +43,7 @@ def main():
     out = Path(sys.argv[3]).resolve() / phase
     out.mkdir(parents=True, exist_ok=False)
     package = (wt / 'package.json').read_bytes()
-    if 'test:gate' not in json.loads(package)['scripts']: raise SystemExit('test:gate script missing')
+    if 'test' not in json.loads(package)['scripts']: raise SystemExit('test script missing')
     env = dict(os.environ, RUNNER_SLOTS='2', MI_LOCAL_FALLBACK='0' if phase == 'before' else '1')
     events = []
     children, child_lock, cancelled = {}, threading.Lock(), threading.Event()
@@ -61,7 +61,7 @@ def main():
         relative = f'test-results/mac-runner-benchmark/{phase}-{index}.json'
         command = ['sh', str(HERE / 'run.sh'), str(wt), '--pull', relative, '--',
                    'bash', 'tools/remote/timing-isolated.sh', '--whole-run',
-                   'npm', 'run', 'test:gate', '--', '--reporter=default', '--reporter=json', f'--outputFile={relative}']
+                   'npm', 'run', 'test', '--', '--reporter=default', '--reporter=json', f'--outputFile={relative}']
         at = time.time()
         if cancelled.is_set(): return {'job': index, 'cancelled': True}
         p = subprocess.Popen(command, env=dict(env, MI_LANE=f'benchmark-{phase}-{index}'), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

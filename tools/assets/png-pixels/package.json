@@ -5,5 +5,8 @@
   "license": "MIT",
   "type": "module",
   "exports": "./index.js",
-  "dependencies": { "ndarray": "1.0.19", "pngjs": "7.0.0" }
+  "dependencies": {
+    "ndarray": "1.0.19",
+    "pngjs": "7.0.0"
+  }
 }

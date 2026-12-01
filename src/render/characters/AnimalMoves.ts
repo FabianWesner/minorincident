@@ -1,8 +1,9 @@
 import type { EntitySnapshot } from '../../sim/world/types';
-import { l8FlamingoLanding } from '../../data/l8Bosses';
+import { l8FlamingoLanding } from '../../levels/L8/data/bosses';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /**
- * r32-animalmoves: the L8 animal signature moves as presentation only (never read by the sim). Each species gets its
+ * The L8 animal signature moves as presentation only (never read by the sim). Each species gets its
  * own body language for its telegraph and its strike, layered on the baked animal atlas by CrowdLocomotion:
  * - lion / lioness: low stalk with a shoulder roll, crouch + butt wiggle before the pounce, a leap with forelegs
  *   reaching and hind legs stretched, a rear-up pin with a biting jaw, a head-up roar;
@@ -55,6 +56,7 @@ export function animalSpecies(e: EntitySnapshot): AnimalSpecies | undefined {
 export const flamingoCruise = 2.4;
 
 export class AnimalMoves {
+  constructor(private readonly epochs: EpochClock = fixedEpoch) {}
   private readonly pose: AnimalPose = {
     crouch: 0,
     pitch: 0,
@@ -71,8 +73,10 @@ export class AnimalMoves {
     airborne: false,
   };
   /** Smoothed render height per flying/leaping animal (m above its sim position). */
-  private readonly heights = new Map<number, { y: number; tick: number; pitch: number; hind?: number; bodyPitch?: number }>();
-  private readonly dogStrikes = new Map<number, number>();
+  private readonly heights = new EntityCache<{ y: number; tick: number; pitch: number; hind?: number; bodyPitch?: number }>(() =>
+    this.epochs(),
+  );
+  private readonly dogStrikes = new EntityCache<number>(() => this.epochs());
   /** Embedded dog bite phase, including render-only recovery; -1 outside an attack. */
   dogPhase = -1;
   /** Render-only height above the sim transform for this frame (flight, monkey leap/cling). */

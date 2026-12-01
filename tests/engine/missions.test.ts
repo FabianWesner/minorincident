@@ -1,6 +1,7 @@
 // Mission runtime: one objective graph engine (schema, triggers, timers, checkpoints, retry) runs all ten levels.
 // Level content itself is covered by the nightly campaign bot, not here.
 import { afterEach, expect, test, vi } from 'vitest';
+import { herdTurn } from '../../src/sim/ai/infected/humanBrain';
 import { SimPhase } from '../../src/core/EventBus';
 import { emptyInput } from '../../src/input/InputFrame';
 import { respawnAtCheckpoint } from '../../src/sim/missions/Respawn';
@@ -10,10 +11,10 @@ import { objectiveTypes, type MissionDef } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { isCurrentOpenL6Gate } from '../../src/sim/missions/interaction';
 import { LevelSixBot } from '../../src/debug/bot/LevelSixBot';
-import { LevelSixSubway } from '../../src/sim/missions/LevelSixSubway';
+import { LevelSixSubway } from '../../src/levels/L6/LevelSixSubway';
 import { loadLevel as loadMissionLevel } from '../qa/invariants/world';
 import { missionSandbox } from '../fixtures/scenarios/mission-sandbox';
-import { l6, l6Entries, l6SpawnCandidates } from '../../src/data/l6';
+import { l6, l6Entries, l6SpawnCandidates } from '../../src/levels/L6/data';
 
 let world: SimWorld | undefined;
 afterEach(() => {
@@ -407,7 +408,7 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       try {
         brain.cueYaw = actor.transform.yaw;
         brain.cueUntil = w.tick;
-        (ai as unknown as { herdTurn(...args: unknown[]): void }).herdTurn(actor, actor.infected!, brain);
+        herdTurn(ai, actor, actor.infected!, brain);
         expect(brain.targetId, 'a herd turn retains normal human perception during a finite courier assignment (G-18)').toBe(bystander.id);
       } finally {
         closest.mockRestore();
