@@ -137,3 +137,18 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   at tick 9000, was 100 %) → FAIL; L7 (extra run) L7-05 high/complete bounded-path share 88 % (main 94 %) → FAIL, L7-10
   high controlled-fixture NOT CHECKED (was PASS: the fixture recorded no door entries, not yet explained). L8-06 and L7-05
   are one-sample minimums of the bounded-path measure; the L7 high complete bot was already marginal on main.
+
+## Lane A2 outcome (review round 2 N12 + test hygiene, 2026-12-01)
+- One sim observer: `SimObserver` (tools/qa/accept/observer.ts) produces the acceptance and the threat observation from
+  one hook set (`finishAcceptance`, `finishThreat`; options `acceptance`, `threat`, `paths`, `followersOnly`). Level code
+  lives in probes `tools/qa/acceptance/levels/LN.ts` (contract `probe.ts`, registry `registry.ts`, which also owns
+  `followerPaceChecks`/`followerCoverageFlags`); generic census helpers in tools/qa/accept/census.ts. Not moved:
+  `WaveObserver` (tools/qa/threat/waves.ts) still holds per-level wave sources.
+- 79 unreferenced one-off scripts deleted (tools/qa, perf, playtest, scenelab). Kept because a doc names them as a
+  procedure: release-ab-handover/mouse/effects and visual-p1-bounds/captures (acceptance-status NEXT steps), r6-l3-kite
+  (L3-11 method), lod-pop-probe, lod-standins-negative, l10-q2-negative, probe-baseline, cold-load-time, l8-apc,
+  trapped-glass, make-checkpoint/r28-* (save fixtures README), fix55-l2-visibility (hashed by the fixtures).
+- Tests call 49 former private members (20 src files) directly (private modifier dropped, no runtime change); 52 -> 16
+  `as unknown as {` casts in tests (left: browser globals, data shapes, GameView view internals).
+- Prettier now covers tools/qa/accept, tools/qa/threat and tools/sim-runner. Still over 100 lines after the expansion:
+  checkpointProbe, runFinaleCalibration, runL3 (ratchet 333 -> 331 overall).
