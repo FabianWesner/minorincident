@@ -1,10 +1,10 @@
 /**
  * Fair path-request queue for the infected routes: every agent owns at most one `PathRequest` with its own A* frontier
- * (`PathSearch`), and the queue serves the open requests once per tick strictly by waiting time (`queuedAt`, then the
- * owner's agent key): the oldest request expands until it finishes or the lane's cell budget is spent, then the next.
- * A request only waits for requests that arrived before it, so an agent elsewhere that asks later never delays anyone's
- * route (a round-robin share would). Results are read by the owner on a later tick (`take`). Requests whose owner
- * stopped asking are dropped after `idleTicks`.
+ * (`PathSearch`). Once per tick every open request expands up to its own allowance (`perRequest` cells of its lane), so
+ * how fast a route is found depends only on that route, not on how many other agents search. The lane cap (`lane`
+ * cells per tick) is a safety valve for alarm bursts: when it runs out, requests are served strictly by waiting time
+ * (`queuedAt`, then the owner's agent key), so a request only ever waits for requests that arrived before it. Results
+ * are read by the owner on a later tick (`take`). Requests whose owner stopped asking are dropped after `idleTicks`.
  */
 import { PathSearch, type NavGrid } from '../ai/NavGrid';
 
@@ -29,10 +29,14 @@ export interface PathRequest {
   readonly search: PathSearch;
 }
 
-/** Cells expanded per tick per lane. */
+/** Cells per tick for one lane: each request's own allowance and the lane's safety cap. */
+export interface LaneBudget {
+  perRequest: number;
+  lane: number;
+}
 export interface PathBudget {
-  crowd: number;
-  wide: number;
+  crowd: LaneBudget;
+  wide: LaneBudget;
 }
 
 /** A request nobody asked for in this many ticks (dead, released, script-held owner) is dropped. */
@@ -92,7 +96,7 @@ export class PathQueue {
   pending(): readonly PathRequest[] {
     return this.open.sort(byAge);
   }
-  /** Spend this tick's cell budget per lane on the open requests, oldest first. */
+  /** Expand every open request by its allowance, oldest first, until a lane cap is spent. */
   serve(tick: number): void {
     for (const [owner, request] of this.byOwner) if (tick - request.touched > idleTicks) this.cancel(owner);
     this.open.sort(byAge);
@@ -101,13 +105,13 @@ export class PathQueue {
     for (let i = this.open.length - 1; i >= 0; i--)
       if (this.open[i].status === 'found' || this.open[i].status === 'failed') this.open.splice(i, 1);
   }
-  private serveLane(lane: PathLane, cells: number): void {
-    let left = cells;
+  private serveLane(lane: PathLane, budget: LaneBudget): void {
+    let left = budget.lane;
     for (const request of this.open) {
       if (left <= 0) break;
       if (request.lane !== lane) continue;
       const nav = request.nav,
-        state = nav.search(request.search, request.from, request.to, left, request.path);
+        state = nav.search(request.search, request.from, request.to, Math.min(budget.perRequest, left), request.path);
       left -= Math.max(1, nav.expansions);
       request.status = state === 'partial' ? 'searching' : state;
     }

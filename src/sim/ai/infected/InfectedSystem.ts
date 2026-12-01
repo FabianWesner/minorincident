@@ -73,9 +73,9 @@ export class InfectedSystem {
   /** Runner/sprinter spawns so far (the level's sprinter cadence, `rules.sprinterEvery`). */
   humanSpawns = 0;
   // ---- Module-owned state (each object is declared, read and written by the named module)
-  /** steering/route.ts: the fair A* request queue (crowd lane `rules.routeBudget` cells per tick, wide bodies 12000),
-   * served at the start of `update()`; brains read their finished routes on a later tick. */
-  readonly paths = new PathQueue({ crowd: 0, wide: 12000 });
+  /** steering/route.ts: the fair A* request queue (crowd lane from `rules.routeBudget`, see `routeBudget`; wide bodies
+   * 3000 cells per request, 24000 per tick), served at the start of `update()`; brains read finished routes a tick later. */
+  readonly paths = new PathQueue({ crowd: { perRequest: 0, lane: 0 }, wide: { perRequest: 3000, lane: 24000 } });
   /** humanBrain.ts: the per-tier speed jitter sequences. */
   readonly speedTiers = new SpeedTiers();
   /** humanSearch.ts: the panic flow toward populated blocks after the accident exits. */
@@ -104,7 +104,7 @@ export class InfectedSystem {
     );
     this.grids = new NavSet(nav, new DistrictNavigation(definition, nav));
     const rules = this.rules;
-    this.paths.budget.crowd = rules.routeBudget;
+    this.routeBudget(rules.routeBudget);
     if (rules.infectedOnlyWalls) this.excludeInfected(rules.infectedOnlyWalls);
     if (rules.concealedPathCost !== null) this.concealedPathCost(rules.concealedPathCost);
     this.population = new PopulationBudget(this);
@@ -276,7 +276,7 @@ export class InfectedSystem {
     if (worldFlag(this.world, 'infectionCleared') && this.rules.clearedInfectionCures && this.world.rules.infected.clearedInfectionCures)
       for (const e of this.active) this.world.combat?.damage.cure(e);
     const courier = this.world.entities.get(1)!;
-    this.paths.budget.crowd = this.rules.routeBudget;
+    this.routeBudget(this.rules.routeBudget);
     this.paths.serve(this.world.tick);
     this.director.update();
     this.approachParty.length = 0;
@@ -295,6 +295,11 @@ export class InfectedSystem {
     // The player consumes borrowed transform references, never renderer state.
     for (const e of this.active) if (e.health.current > 0) this.crowd.push(this.obstacleOf(e));
     if (this.world.player) this.world.player.locomotion.crowd = this.crowd;
+  }
+  /** Crowd-lane A* cells: a quarter of the level's route budget per request per tick, four budgets per tick in all. */
+  private routeBudget(cells: number): void {
+    this.paths.budget.crowd.perRequest = Math.max(1, Math.floor(cells / 4));
+    this.paths.budget.crowd.lane = cells * 4;
   }
   private obstacleOf(e: EntitySnapshot) {
     let obstacle = this.obstacles.get(e);

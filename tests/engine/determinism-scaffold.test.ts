@@ -135,7 +135,7 @@ describe('per-request A* state', () => {
 describe('PathQueue', () => {
   it('serves oldest first and only spends the lane budget', () => {
     const nav = grid(),
-      queue = new PathQueue({ crowd: 40, wide: 0 });
+      queue = new PathQueue({ crowd: { perRequest: 40, lane: 40 }, wide: { perRequest: 0, lane: 0 } });
     queue.request(9, 'crowd', nav, nav.cell(-6, 2), nav.cell(6, 2), 3);
     queue.request(2, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 3);
     queue.request(1, 'crowd', nav, nav.cell(-6, -2), nav.cell(6, -2), 5);
@@ -155,10 +155,10 @@ describe('PathQueue', () => {
     expect(request.path).toEqual(expected);
     expect(queue.take(2, tick)).toBeUndefined();
   });
-  it('a newer request never delays an older one', () => {
+  it('each request expands by its own allowance: a newer request never delays an older one', () => {
     const nav = grid(),
-      alone = new PathQueue({ crowd: 30, wide: 0 }),
-      crowded = new PathQueue({ crowd: 30, wide: 0 });
+      alone = new PathQueue({ crowd: { perRequest: 10, lane: 30 }, wide: { perRequest: 0, lane: 0 } }),
+      crowded = new PathQueue({ crowd: { perRequest: 10, lane: 30 }, wide: { perRequest: 0, lane: 0 } });
     alone.request(4, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 1);
     crowded.request(4, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 1);
     crowded.request(3, 'crowd', nav, nav.cell(-6, 2), nav.cell(6, 2), 2);
@@ -174,7 +174,7 @@ describe('PathQueue', () => {
   });
   it('request() replaces the owner request; cancel, clear and idle owners drop it', () => {
     const nav = grid(),
-      queue = new PathQueue({ crowd: 10, wide: 0 });
+      queue = new PathQueue({ crowd: { perRequest: 10, lane: 10 }, wide: { perRequest: 0, lane: 0 } });
     const first = queue.request(1, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 1);
     const second = queue.request(1, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 4), 4);
     expect(second).not.toBe(first);
