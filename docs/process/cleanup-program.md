@@ -52,3 +52,9 @@ forbidden in shared folders; `max-lines-per-function`; Prettier formatting.
 | 4 | per level, measured | M one follower controller; N one boarding service; O unstick service + findClear; P relative timers + factory reset; Q encounter kit; R level set pieces (group B/C) into level packages via hooks; S trim mission-graph engine, one cinematic + one marker mechanism |
 | 2b | after F2 + I | T contract consolidation (review M1–M5: controller methods instead of mission hooks, delete compat, ~12 hook concepts, one world.level binding, rules without level identity, district infra out of src/levels, lint selector); U infected context narrowing (M8: module-private scratch, narrow context types, no intra-package cycles); V progression + objective/marker policy through level packages (M6); W EntityCache gaps + AudioService/side maps (review minor) |
 | 5 | review loop | Opus code reviews of the whole tree against this document; fix every major finding; repeat until clean |
+
+## Known pre-existing failures (exist on b2c3f1e9, before the cleanup; not caused by refactors)
+- `tests/qa/invariants/contract.test.ts` nightly: "L6/low/32: no seat (npc-sit)" (LOW-only seated pose without support) → tier-unification lane J.
+- Native vehicle motion `l4-tank` LOW: hull-ground foot slide 18.3 cm (actors 358/219) → wave 3/4 steering + foot contact.
+- qa:threat: L4-07 first attack 10.33 s (LOW standing courier), L8 SLOW_FOLLOWER 356/392 → follower controller (wave 4 M) / tier unification.
+- Mac vs Linux sim divergence (L4 low / L5 high / L8 high complete bot) → wave 3 platform-identical math.
