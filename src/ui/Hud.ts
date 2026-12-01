@@ -166,137 +166,10 @@ export class Hud {
   private loadedScenario: string | null = null;
   constructor(private readonly game: Game) {
     this.onboarding = new Onboarding(game.world, game.input.bindings);
-    this.civilianBark.className = 'hud-panel';
-    this.civilianBark.style.cssText = 'position:absolute;pointer-events:none';
-    this.civilianBark.hidden = true;
-    this.root.append(this.civilianBark);
-    this.vehicleHint.style.cssText =
-      'position:absolute;left:50%;bottom:118px;transform:translateX(-50%);padding:7px 14px;border-radius:10px;background:#171b20d8;color:#ffd083;font:700 15px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap';
-    this.vehicleHint.hidden = true;
-    this.root.append(this.vehicleHint);
-    this.checkpointToast.style.cssText =
-      'position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:9px 16px;border-radius:10px;background:#171b20e8;color:#fff;font:700 16px/1.2 system-ui,sans-serif;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap';
-    this.checkpointToast.hidden = true;
-    this.root.append(this.checkpointToast);
-    // Story bubbles read comfortably: larger outlined text, fade in/out, kept inside the frame above the speaker.
-    this.storyBubble.className = 'hud-panel story-bubble';
-    this.storyBubble.style.cssText =
-      'position:absolute;pointer-events:none;transform:translate(-50%,-100%);width:max-content;max-width:min(340px,80vw);padding:8px 14px;border-radius:12px;font:700 19px/1.3 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #0b0f18,0 0 3px #0b0f18,1px 1px 0 #0b0f18,-1px -1px 0 #0b0f18,1px -1px 0 #0b0f18,-1px 1px 0 #0b0f18;white-space:normal;text-align:center;opacity:0';
-    this.storyBubble.hidden = true;
-    this.root.append(this.storyBubble);
-    this.survivorCue.className = 'hud-panel survivor-world-cue';
-    this.survivorCue.style.cssText = this.storyBubble.style.cssText;
-    this.survivorCue.style.width = 'min(340px,80vw)';
-    this.survivorCue.style.boxSizing = 'border-box';
-    this.survivorCue.style.transform = 'none';
-    this.survivorCueArrow.style.cssText = 'position:absolute;font:700 26px/1 system-ui,sans-serif;transform-origin:center';
-    this.survivorCueArrow.setAttribute('aria-hidden', 'true');
-    this.survivorCue.hidden = this.survivorCueArrow.hidden = true;
-    this.survivorCue.append(this.survivorCueArrow, this.survivorCueLine);
-    this.root.append(this.survivorCue);
-    // E31 vehicle durability: only while seated in the APC; no repair affordance exists.
-    this.durabilityPanel.className = 'hud-durability-panel hud-panel';
-    this.durabilityPanel.hidden = true;
-    this.durabilityPanel.setAttribute('aria-label', 'Vehicle durability');
-    this.durabilityPanel.append(this.durability.root);
-    this.root.append(this.durabilityPanel);
-    this.heatPanel.className = 'hud-heat-panel hud-panel';
-    this.heatPanel.hidden = true;
-    this.heatPanel.setAttribute('aria-label', 'Minigun heat');
-    this.heatPanel.append(this.heat.root);
-    this.root.append(this.heatPanel);
-    this.root.className = 'hud';
-    this.root.hidden = true;
-    const vitals = node('div', 'vitals');
-    vitals.className = 'hud-vitals hud-panel';
-    this.portrait.className = 'hud-portrait';
-    this.portrait.setAttribute('aria-label', 'Survivor portrait');
-    const bars = node('div', 'vital-bars');
-    bars.className = 'hud-bars';
-    bars.append(this.health.root);
-    this.corgiBadge.className = 'hud-corgi-badge';
-    this.weaponRack.className = 'hud-weapon-rack hud-panel';
-    this.weaponRack.setAttribute('aria-label', 'Carried weapons and number keys');
-    this.rackTooltip.className = 'weapon-rack-tooltip';
-    this.rackTooltip.hidden = true;
-    this.rackTooltip.setAttribute('role', 'tooltip');
-    this.bindRackTooltip(this.corgiLure);
-    this.corgiLure.addEventListener('mousedown', event => event.preventDefault());
-    vitals.append(this.portrait, bars, this.weapon.root, this.corgiBadge);
-    const companion = node('div', 'corgi-companion');
-    companion.className = 'hud-companion hud-panel';
-    const face = node('div', 'corgi-portrait');
-    face.className = 'hud-portrait';
-    face.style.backgroundImage = 'url(/assets/ui/portrait-corgi.png)';
-    companion.append(face, this.companion);
-    this.survivorVitals.className = 'hud-survivor-vitals';
-    for (const card of this.survivorCards) {
-      card.root.className = 'hud-survivor-card hud-panel';
-      card.root.hidden = true;
-      card.face.className = 'hud-portrait';
-      card.face.style.backgroundImage = `url(/assets/ui/portrait-survivor-${['rosa', 'mia'].includes(card.def.key) ? 'f' : 'm'}.png)`;
-      card.face.setAttribute('aria-label', card.def.name);
-      card.face.title = card.def.name;
-      card.root.append(card.face, node('span', `survivor-name-${card.def.key}`, card.def.name), card.health.root);
-      this.survivorVitals.append(card.root);
-    }
-    this.root.append(this.survivorVitals);
-    this.map.className = 'hud-map';
-    this.map.setAttribute('aria-label', 'North-up minimap, range 30 meters');
-    const north = node('span', 'minimap-north', 'N');
-    north.className = 'hud-map-n';
-    this.cuePin.hidden = true;
-    this.survivorText.hidden = this.cueText.hidden = true;
-    this.routePin.style.background = '#64d9ee';
-    this.routePin.setAttribute('aria-label', 'Next turn on the cellar route');
-    this.arenaBoundary.className = 'minimap-arena-boundary';
-    this.arenaBoundary.hidden = true;
-    this.map.append(north, this.arenaBoundary, this.routePin, this.playerPin, this.objectivePin, this.homePin, this.cuePin);
-    // Allocated once; no entity snapshots, DOM creation, or pin lists per frame.
-    for (let i = 0; i < 256; i++) {
-      const pin = this.pin(`threat-${i}`);
-      pin.classList.add('hud-pin-threat');
-      pin.hidden = true;
-      this.threats.push(pin);
-      this.map.append(pin);
-    }
-    for (let i = 0; i < 16; i++) {
-      const pin = this.pin(`discovery-${i}`, '✦');
-      pin.classList.add('hud-pin-discovery');
-      pin.hidden = true;
-      this.discoveries.push(pin);
-      this.map.append(pin);
-    }
-    this.tracker.className = 'hud-tracker hud-panel';
-    this.tracker.append(this.trackerText, this.survivorText, this.cueText);
-    this.detail.className = 'hud-objective-detail hud-panel';
-    this.detail.setAttribute('aria-label', 'Current objective');
-    this.detail.append(
-      this.fullText,
-      button('objective-close', 'Close', () => this.detail.close()),
-    );
-    const activate = (element: HTMLElement, callback: () => void): void => {
-      if (!(navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches)) return;
-      element.setAttribute('role', 'button');
-      element.tabIndex = 0;
-      element.addEventListener('click', callback);
-      element.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          event.stopPropagation();
-          callback();
-        }
-      });
-    };
-    activate(this.map, () => {
-      const collapsed = this.map.classList.toggle('is-collapsed');
-      this.map.setAttribute('aria-expanded', String(!collapsed));
-    });
-    if (this.map.getAttribute('role') === 'button') this.map.setAttribute('aria-expanded', 'true');
-    activate(this.tracker, () => {
-      text(this.fullText, this.trackerText.textContent ?? '');
-      this.detail.showModal();
-    });
+    this.buildOverlays();
+    const { vitals, companion } = this.buildVitals();
+    this.buildMap();
+    this.buildTracker();
     this.vignette.className = 'hud-vignette';
     this.damage.className = 'hud-damage';
     this.bark.className = 'hud-bark';
@@ -346,6 +219,147 @@ export class Hud {
       this.weaponRack,
       this.onboarding.element,
     ];
+  }
+  /** World-anchored bubbles, toasts, the vehicle hint and the vehicle/minigun gauges. */
+  private buildOverlays(): void {
+    this.civilianBark.className = 'hud-panel';
+    this.civilianBark.style.cssText = 'position:absolute;pointer-events:none';
+    this.civilianBark.hidden = true;
+    this.root.append(this.civilianBark);
+    this.vehicleHint.style.cssText =
+      'position:absolute;left:50%;bottom:118px;transform:translateX(-50%);padding:7px 14px;border-radius:10px;background:#171b20d8;color:#ffd083;font:700 15px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap';
+    this.vehicleHint.hidden = true;
+    this.root.append(this.vehicleHint);
+    this.checkpointToast.style.cssText =
+      'position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:9px 16px;border-radius:10px;background:#171b20e8;color:#fff;font:700 16px/1.2 system-ui,sans-serif;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap';
+    this.checkpointToast.hidden = true;
+    this.root.append(this.checkpointToast);
+    // Story bubbles read comfortably: larger outlined text, fade in/out, kept inside the frame above the speaker.
+    this.storyBubble.className = 'hud-panel story-bubble';
+    this.storyBubble.style.cssText =
+      'position:absolute;pointer-events:none;transform:translate(-50%,-100%);width:max-content;max-width:min(340px,80vw);padding:8px 14px;border-radius:12px;font:700 19px/1.3 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #0b0f18,0 0 3px #0b0f18,1px 1px 0 #0b0f18,-1px -1px 0 #0b0f18,1px -1px 0 #0b0f18,-1px 1px 0 #0b0f18;white-space:normal;text-align:center;opacity:0';
+    this.storyBubble.hidden = true;
+    this.root.append(this.storyBubble);
+    this.survivorCue.className = 'hud-panel survivor-world-cue';
+    this.survivorCue.style.cssText = this.storyBubble.style.cssText;
+    this.survivorCue.style.width = 'min(340px,80vw)';
+    this.survivorCue.style.boxSizing = 'border-box';
+    this.survivorCue.style.transform = 'none';
+    this.survivorCueArrow.style.cssText = 'position:absolute;font:700 26px/1 system-ui,sans-serif;transform-origin:center';
+    this.survivorCueArrow.setAttribute('aria-hidden', 'true');
+    this.survivorCue.hidden = this.survivorCueArrow.hidden = true;
+    this.survivorCue.append(this.survivorCueArrow, this.survivorCueLine);
+    this.root.append(this.survivorCue);
+    // E31 vehicle durability: only while seated in the APC; no repair affordance exists.
+    this.durabilityPanel.className = 'hud-durability-panel hud-panel';
+    this.durabilityPanel.hidden = true;
+    this.durabilityPanel.setAttribute('aria-label', 'Vehicle durability');
+    this.durabilityPanel.append(this.durability.root);
+    this.root.append(this.durabilityPanel);
+    this.heatPanel.className = 'hud-heat-panel hud-panel';
+    this.heatPanel.hidden = true;
+    this.heatPanel.setAttribute('aria-label', 'Minigun heat');
+    this.heatPanel.append(this.heat.root);
+    this.root.append(this.heatPanel);
+    this.root.className = 'hud';
+    this.root.hidden = true;
+  }
+  private buildVitals() {
+    const vitals = node('div', 'vitals');
+    vitals.className = 'hud-vitals hud-panel';
+    this.portrait.className = 'hud-portrait';
+    this.portrait.setAttribute('aria-label', 'Survivor portrait');
+    const bars = node('div', 'vital-bars');
+    bars.className = 'hud-bars';
+    bars.append(this.health.root);
+    this.corgiBadge.className = 'hud-corgi-badge';
+    this.weaponRack.className = 'hud-weapon-rack hud-panel';
+    this.weaponRack.setAttribute('aria-label', 'Carried weapons and number keys');
+    this.rackTooltip.className = 'weapon-rack-tooltip';
+    this.rackTooltip.hidden = true;
+    this.rackTooltip.setAttribute('role', 'tooltip');
+    this.bindRackTooltip(this.corgiLure);
+    this.corgiLure.addEventListener('mousedown', event => event.preventDefault());
+    vitals.append(this.portrait, bars, this.weapon.root, this.corgiBadge);
+    const companion = node('div', 'corgi-companion');
+    companion.className = 'hud-companion hud-panel';
+    const face = node('div', 'corgi-portrait');
+    face.className = 'hud-portrait';
+    face.style.backgroundImage = 'url(/assets/ui/portrait-corgi.png)';
+    companion.append(face, this.companion);
+    this.survivorVitals.className = 'hud-survivor-vitals';
+    for (const card of this.survivorCards) {
+      card.root.className = 'hud-survivor-card hud-panel';
+      card.root.hidden = true;
+      card.face.className = 'hud-portrait';
+      card.face.style.backgroundImage = `url(/assets/ui/portrait-survivor-${['rosa', 'mia'].includes(card.def.key) ? 'f' : 'm'}.png)`;
+      card.face.setAttribute('aria-label', card.def.name);
+      card.face.title = card.def.name;
+      card.root.append(card.face, node('span', `survivor-name-${card.def.key}`, card.def.name), card.health.root);
+      this.survivorVitals.append(card.root);
+    }
+    this.root.append(this.survivorVitals);
+    return { vitals, companion };
+  }
+  private buildMap(): void {
+    this.map.className = 'hud-map';
+    this.map.setAttribute('aria-label', 'North-up minimap, range 30 meters');
+    const north = node('span', 'minimap-north', 'N');
+    north.className = 'hud-map-n';
+    this.cuePin.hidden = true;
+    this.survivorText.hidden = this.cueText.hidden = true;
+    this.routePin.style.background = '#64d9ee';
+    this.routePin.setAttribute('aria-label', 'Next turn on the cellar route');
+    this.arenaBoundary.className = 'minimap-arena-boundary';
+    this.arenaBoundary.hidden = true;
+    this.map.append(north, this.arenaBoundary, this.routePin, this.playerPin, this.objectivePin, this.homePin, this.cuePin);
+    // Allocated once; no entity snapshots, DOM creation, or pin lists per frame.
+    for (let i = 0; i < 256; i++) {
+      const pin = this.pin(`threat-${i}`);
+      pin.classList.add('hud-pin-threat');
+      pin.hidden = true;
+      this.threats.push(pin);
+      this.map.append(pin);
+    }
+    for (let i = 0; i < 16; i++) {
+      const pin = this.pin(`discovery-${i}`, '✦');
+      pin.classList.add('hud-pin-discovery');
+      pin.hidden = true;
+      this.discoveries.push(pin);
+      this.map.append(pin);
+    }
+  }
+  private buildTracker(): void {
+    this.tracker.className = 'hud-tracker hud-panel';
+    this.tracker.append(this.trackerText, this.survivorText, this.cueText);
+    this.detail.className = 'hud-objective-detail hud-panel';
+    this.detail.setAttribute('aria-label', 'Current objective');
+    this.detail.append(
+      this.fullText,
+      button('objective-close', 'Close', () => this.detail.close()),
+    );
+    const activate = (element: HTMLElement, callback: () => void): void => {
+      if (!(navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches)) return;
+      element.setAttribute('role', 'button');
+      element.tabIndex = 0;
+      element.addEventListener('click', callback);
+      element.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          event.stopPropagation();
+          callback();
+        }
+      });
+    };
+    activate(this.map, () => {
+      const collapsed = this.map.classList.toggle('is-collapsed');
+      this.map.setAttribute('aria-expanded', String(!collapsed));
+    });
+    if (this.map.getAttribute('role') === 'button') this.map.setAttribute('aria-expanded', 'true');
+    activate(this.tracker, () => {
+      text(this.fullText, this.trackerText.textContent ?? '');
+      this.detail.showModal();
+    });
   }
   private bar(name: string) {
     const root = node('div', `${name}-bar`),

@@ -6,6 +6,7 @@ import { checkpointName, presentationOf, viewConfigOf } from '../presentation/le
 import { Vector3 } from 'three';
 import type { PerspectiveCamera } from 'three';
 import type { SimWorld } from '../sim/world/SimWorld';
+import type { EntitySnapshot } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
 import type { MissionResult } from '../sim/missions/types';
 import './mission.css';
@@ -173,47 +174,8 @@ export class MissionUI {
     setHidden(this.tracker, !playing);
     setHidden(this.map, !playing);
     setHidden(this.result, state.phase !== 'result');
-    if (this.phase !== state.phase) {
-      this.phase = state.phase;
-      const presentation = presentationOf(mission.world).objective;
-      const failure = (state.failure && presentation?.failureText?.(mission, state.failure)) || state.failure;
-      const card = presentation?.resultCard?.(mission);
-      const last = !!card?.campaignEnd && !nextLevelAfter(Number(mission.def.id.slice(1)));
-      const labels = {
-        briefing: ['Mission briefing', mission.def.briefing, 'Begin mission'],
-        retry: ['Mission failed', `${failure}. Retry from ${checkpointName(mission.world.level, state.checkpoint)}.`, 'Retry'],
-        result: card
-          ? [card.title, last ? this.campaignSummary() : card.detail, last ? 'Credits' : card.button]
-          : ['Level complete', 'Mission results', 'Continue'],
-        progression: ['Progression', 'Next: upgrades and loadout setup.', ''],
-        playing: ['', '', ''],
-        cinematic: ['', '', ''],
-      };
-      const [title, detail, button] = labels[state.phase];
-      this.text(this.heading, title);
-      this.text(this.detail, detail);
-      this.text(this.button, button);
-      this.button.hidden = !button;
-      if (!this.panel.hidden && !this.button.hidden) this.button.focus({ preventScroll: true });
-    }
-    if (state.result)
-      for (const [key, element] of this.rows) {
-        const value = state.result[key],
-          row = element.previousElementSibling as HTMLElement;
-        row.hidden = element.hidden = value === undefined;
-        this.text(
-          element,
-          value === undefined
-            ? ''
-            : Array.isArray(value)
-              ? value.join(', ') || 'None'
-              : typeof value === 'boolean'
-                ? value
-                  ? '✓'
-                  : '✗'
-                : String(Math.round(value * 100) / 100),
-        );
-      }
+    if (this.phase !== state.phase) this.showPhase(mission);
+    if (state.result) this.showResult(state.result);
     const player = this.world.entities.get(1);
     const view = objectiveView(mission, player?.transform),
       objective = view.active,
@@ -240,78 +202,133 @@ export class MissionUI {
       const boundary = this.world.controls.blockedMove && this.world.controls.blockedMove.until > this.world.tick;
       if (boundary) this.text(this.toast, 'MILITARY ZONE · Stay inside the perimeter');
       setHidden(this.toast, !boundary && this.world.tick - state.steps[objective.id].started >= 180);
-      if (anchor) {
-        const direction = this.routePin.hidden ? anchor : this.cellarTurn;
-        this.point.set(direction.x, (this.world.districts?.groundHeight(direction.x, direction.z) ?? anchor.y ?? 0) + 1.8, direction.z);
-        const behind = this.cameraPoint.copy(this.point).applyMatrix4(camera.matrixWorldInverse).z >= 0;
-        this.point.project(camera);
-        attribute(this.marker, 'data-guidance', this.routePin.hidden ? 'destination' : 'street-route');
-        const margin = 42,
-          cx = width / 2,
-          cy = height / 2,
-          top = document.body.classList.contains('debug-ui') ? 78 : margin;
-        let dx = this.point.x * cx,
-          dy = -this.point.y * cy;
-        // Beyond the far plane is still in front of the camera. Reversing it
-        // like a behind-camera target sent long-range guidance into HUD panels.
-        if (behind) {
-          dx = -dx;
-          dy = -dy;
-        }
-        const offscreen =
-          behind || this.point.z > 1 || this.point.z < -1 || Math.abs(dx) > cx - margin || dy < -cy + top || dy > cy - margin;
-        if (offscreen && Math.abs(dx) + Math.abs(dy) < 1e-6) {
-          dy = behind ? 1 : -1;
-        }
-        const scale = offscreen
-          ? Math.min((cx - margin) / Math.max(1e-6, Math.abs(dx)), (cy - (dy < 0 ? top : margin)) / Math.max(1e-6, Math.abs(dy)))
-          : 1;
-        const markerX = cx + dx * scale;
-        let markerY = cy + dy * scale;
-        // The off-screen arrow sat on top of hotbar slot 1 (bottom-left weapon rack): keep it above the rack.
-        if (offscreen) {
-          const rack = document.querySelector('.hud-weapon-rack')?.getBoundingClientRect();
-          if (rack && rack.width > 0 && markerX < rack.right + 30 && markerY > rack.top - 30) markerY = rack.top - 30;
-        }
-        style(this.marker, 'left', `${markerX}px`);
-        style(this.marker, 'top', `${markerY}px`);
-        attribute(this.marker, 'data-offscreen', String(offscreen));
-        attribute(this.marker, 'data-anchor', state.marker!);
-        style(this.marker, '--direction', `${Math.atan2(dy, dx)}rad`);
-        this.text(this.marker, offscreen ? '➜' : '◆');
-        this.marker.classList.toggle('offscreen', offscreen);
-      }
-      const extent = 100;
-      if (!this.routePin.hidden) {
-        const dx = ((this.cellarTurn.x - player.transform.x) / extent) * 40,
-          dy = ((this.cellarTurn.z - player.transform.z) / extent) * 40,
-          scale = Math.min(1, 40 / Math.max(1, Math.hypot(dx, dy)));
-        style(this.routePin, 'left', `${50 + dx * scale}%`);
-        style(this.routePin, 'top', `${50 + dy * scale}%`);
-      }
-      for (const s of mission.def.steps) {
-        let pin = this.pins.get(s.id);
-        if (!pin) {
-          pin = document.createElement('span');
-          pin.className = 'mission-map-pin';
-          pin.dataset.testid = `mission-pin-${s.id}`;
-          pin.dataset.objective = s.id;
-          this.map.append(pin);
-          this.pins.set(s.id, pin);
-        }
-        setHidden(pin, state.steps[s.id].status !== 'active' || s.waypoint === false || !anchor);
-        if (pin.hidden) continue;
-        const a = anchor!;
-        const dx = ((a.x - player.transform.x) / extent) * 40,
-          dy = ((a.z - player.transform.z) / extent) * 40,
-          scale = Math.min(1, 40 / Math.max(1, Math.hypot(dx, dy)));
-        style(pin, 'left', `${50 + dx * scale}%`);
-        style(pin, 'top', `${50 + dy * scale}%`);
-      }
+      if (anchor) this.placeMarker(camera, width, height, anchor, state.marker!);
+      this.placeMapPins(mission, player, anchor);
     } else {
       setHidden(this.toast, true);
       const done = playing ? view.done : undefined;
       if (done) this.text(this.tracker, `✓ ${done.text}`);
+    }
+  }
+  /** Briefing / retry / result / progression panel texts for a new phase. */
+  private showPhase(mission: Mission): void {
+    const state = mission.state;
+    this.phase = state.phase;
+    const presentation = presentationOf(mission.world).objective;
+    const failure = (state.failure && presentation?.failureText?.(mission, state.failure)) || state.failure;
+    const card = presentation?.resultCard?.(mission);
+    const last = !!card?.campaignEnd && !nextLevelAfter(Number(mission.def.id.slice(1)));
+    const labels = {
+      briefing: ['Mission briefing', mission.def.briefing, 'Begin mission'],
+      retry: ['Mission failed', `${failure}. Retry from ${checkpointName(mission.world.level, state.checkpoint)}.`, 'Retry'],
+      result: card
+        ? [card.title, last ? this.campaignSummary() : card.detail, last ? 'Credits' : card.button]
+        : ['Level complete', 'Mission results', 'Continue'],
+      progression: ['Progression', 'Next: upgrades and loadout setup.', ''],
+      playing: ['', '', ''],
+      cinematic: ['', '', ''],
+    };
+    const [title, detail, button] = labels[state.phase];
+    this.text(this.heading, title);
+    this.text(this.detail, detail);
+    this.text(this.button, button);
+    this.button.hidden = !button;
+    if (!this.panel.hidden && !this.button.hidden) this.button.focus({ preventScroll: true });
+  }
+  private showResult(result: MissionResult): void {
+    for (const [key, element] of this.rows) {
+      const value = result[key],
+        row = element.previousElementSibling as HTMLElement;
+      row.hidden = element.hidden = value === undefined;
+      this.text(
+        element,
+        value === undefined
+          ? ''
+          : Array.isArray(value)
+            ? value.join(', ') || 'None'
+            : typeof value === 'boolean'
+              ? value
+                ? '✓'
+                : '✗'
+              : String(Math.round(value * 100) / 100),
+      );
+    }
+  }
+  /** The objective marker: on the target, or an edge arrow when it is off-screen or behind the camera. */
+  private placeMarker(
+    camera: PerspectiveCamera,
+    width: number,
+    height: number,
+    anchor: NonNullable<ReturnType<typeof objectiveView>['anchor']>,
+    markerId: string,
+  ): void {
+    const direction = this.routePin.hidden ? anchor : this.cellarTurn;
+    this.point.set(direction.x, (this.world.districts?.groundHeight(direction.x, direction.z) ?? anchor.y ?? 0) + 1.8, direction.z);
+    const behind = this.cameraPoint.copy(this.point).applyMatrix4(camera.matrixWorldInverse).z >= 0;
+    this.point.project(camera);
+    attribute(this.marker, 'data-guidance', this.routePin.hidden ? 'destination' : 'street-route');
+    const margin = 42,
+      cx = width / 2,
+      cy = height / 2,
+      top = document.body.classList.contains('debug-ui') ? 78 : margin;
+    let dx = this.point.x * cx,
+      dy = -this.point.y * cy;
+    // Beyond the far plane is still in front of the camera. Reversing it
+    // like a behind-camera target sent long-range guidance into HUD panels.
+    if (behind) {
+      dx = -dx;
+      dy = -dy;
+    }
+    const offscreen = behind || this.point.z > 1 || this.point.z < -1 || Math.abs(dx) > cx - margin || dy < -cy + top || dy > cy - margin;
+    if (offscreen && Math.abs(dx) + Math.abs(dy) < 1e-6) {
+      dy = behind ? 1 : -1;
+    }
+    const scale = offscreen
+      ? Math.min((cx - margin) / Math.max(1e-6, Math.abs(dx)), (cy - (dy < 0 ? top : margin)) / Math.max(1e-6, Math.abs(dy)))
+      : 1;
+    const markerX = cx + dx * scale;
+    let markerY = cy + dy * scale;
+    // The off-screen arrow sat on top of hotbar slot 1 (bottom-left weapon rack): keep it above the rack.
+    if (offscreen) {
+      const rack = document.querySelector('.hud-weapon-rack')?.getBoundingClientRect();
+      if (rack && rack.width > 0 && markerX < rack.right + 30 && markerY > rack.top - 30) markerY = rack.top - 30;
+    }
+    style(this.marker, 'left', `${markerX}px`);
+    style(this.marker, 'top', `${markerY}px`);
+    attribute(this.marker, 'data-offscreen', String(offscreen));
+    attribute(this.marker, 'data-anchor', markerId);
+    style(this.marker, '--direction', `${Math.atan2(dy, dx)}rad`);
+    this.text(this.marker, offscreen ? '➜' : '◆');
+    this.marker.classList.toggle('offscreen', offscreen);
+  }
+  private placeMapPins(mission: Mission, player: EntitySnapshot, anchor: ReturnType<typeof objectiveView>['anchor']): void {
+    const state = mission.state;
+    const extent = 100;
+    if (!this.routePin.hidden) {
+      const dx = ((this.cellarTurn.x - player.transform.x) / extent) * 40,
+        dy = ((this.cellarTurn.z - player.transform.z) / extent) * 40,
+        scale = Math.min(1, 40 / Math.max(1, Math.hypot(dx, dy)));
+      style(this.routePin, 'left', `${50 + dx * scale}%`);
+      style(this.routePin, 'top', `${50 + dy * scale}%`);
+    }
+    for (const s of mission.def.steps) {
+      let pin = this.pins.get(s.id);
+      if (!pin) {
+        pin = document.createElement('span');
+        pin.className = 'mission-map-pin';
+        pin.dataset.testid = `mission-pin-${s.id}`;
+        pin.dataset.objective = s.id;
+        this.map.append(pin);
+        this.pins.set(s.id, pin);
+      }
+      setHidden(pin, state.steps[s.id].status !== 'active' || s.waypoint === false || !anchor);
+      if (pin.hidden) continue;
+      const a = anchor!;
+      const dx = ((a.x - player.transform.x) / extent) * 40,
+        dy = ((a.z - player.transform.z) / extent) * 40,
+        scale = Math.min(1, 40 / Math.max(1, Math.hypot(dx, dy)));
+      style(pin, 'left', `${50 + dx * scale}%`);
+      style(pin, 'top', `${50 + dy * scale}%`);
     }
   }
   reset(): void {
