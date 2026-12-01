@@ -34,6 +34,7 @@ import { vehiclePlaceholder } from '../assets/vehiclePlaceholder';
 import { color, Fn, mix, positionGeometry, sin, uniform } from 'three/tsl';
 import { PaletteMaterial } from './PaletteMaterial';
 import type { VehicleFeedbackEvent } from './vfx/VehicleFeedback';
+import type { VehicleDef } from '../data/vehicles';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { View } from './View';
 import type { AssetQuality } from '../assets/types';
@@ -46,6 +47,8 @@ import { EntityCache } from './EntityCache';
 const lampPosition = new Vector3(),
   lampDirection = new Vector3(),
   beamColor = new Color();
+type Car = NonNullable<SimWorld['vehicles']>['cars'] extends Map<number, infer C> ? C : never;
+type Occupancy = { actorId: number; seat: string; driver: boolean };
 /** What a car id holds besides its active record. */
 interface CarState {
   /** Built variants by `${lod}:${decay}` (the active record is one of them). */
@@ -84,6 +87,16 @@ interface Record {
   blood: number;
   charred: boolean;
   feel: { tick: number; speed: number; accel: number; roll: number; pitch: number; restRoll: number; restPitch: number };
+}
+/** The hull reveal mask: hidden inside the screen-space disc around the courier, never in the shadow pass. */
+function carReveal(): NonNullable<CarState['reveal']> {
+  const on = uniform(0);
+  // The screen-space hull disc does not apply in the shadow pass (its screen position is meaningless in the light's view).
+  const perPass = Fn((builder: { material?: { isShadowPassMaterial?: boolean } }) =>
+    builder.material?.isShadowPassMaterial ? on.greaterThanEqual(0) : on.lessThan(0.5).or(seeThroughKeepHull()),
+  ) as unknown as () => Node;
+  const mask = perPass();
+  return { on, mask };
 }
 /** Registry models follow authoritative chassis/wheel snapshots; no render state feeds physics. */
 export class VehicleView extends Group {
@@ -299,18 +312,7 @@ export class VehicleView extends Group {
     const variants = this.car(id).variants;
     const cached = variants.get(key);
     if (cached) {
-      if (activate) {
-        const previous = this.records.get(id);
-        if (previous && previous !== cached) {
-          previous.parent.visible = false;
-          cached.doorHeldAt = previous.doorHeldAt;
-          Object.assign(cached.feel, previous.feel);
-        }
-        cached.parent.visible = true;
-        this.records.set(id, cached);
-        const feedback = this.cars.get(id)?.feedback;
-        if (feedback) this.feedback(feedback, this.bloodEnabled);
-      }
+      if (activate) this.activateCached(id, cached);
       return;
     }
     const asset = def.asset,
@@ -326,17 +328,7 @@ export class VehicleView extends Group {
     model.userData.assetId = def.asset;
     prepareTransportModel(model, def);
     const state = this.car(id);
-    let reveal = state.reveal;
-    if (!reveal) {
-      const on = uniform(0);
-      // The screen-space hull disc does not apply in the shadow pass (its screen position is meaningless in the light's view).
-      const perPass = Fn((builder: { material?: { isShadowPassMaterial?: boolean } }) =>
-        builder.material?.isShadowPassMaterial ? on.greaterThanEqual(0) : on.lessThan(0.5).or(seeThroughKeepHull()),
-      ) as unknown as () => Node;
-      const mask = perPass();
-      reveal = { on, mask };
-      state.reveal = reveal;
-    }
+    const reveal = (state.reveal ??= carReveal());
     const paint = this.paintModel(model, id, reveal.mask);
     if (!decay) openTransportCab(model, def);
     const parent = new Group();
@@ -344,28 +336,7 @@ export class VehicleView extends Group {
     this.add(parent);
     parent.visible = activate;
     model.position.y = -(def.suspension + def.wheelRadius + 0.15);
-    const wheels = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR', ...(def.transport ? ['wheelML', 'wheelMR'] : [])]
-      .filter(name => model.getObjectByName(name))
-      .map(name => {
-        const node = model.getObjectByName(name)!;
-        node.rotation.order = 'YXZ';
-        const contactKey = `${asset}:${lod}:${shell ?? ''}:${name}`;
-        let contacts = this.tyreContacts.get(contactKey);
-        if (!contacts) {
-          contacts = tyreSurface(node);
-          this.tyreContacts.set(contactKey, contacts);
-        }
-        return {
-          node,
-          y: node.position.y,
-          steer: node.rotation.y,
-          spin: node.rotation.z,
-          contacts,
-          contactPose: new Matrix4(),
-          contactOffset: 0,
-          contactGround: null,
-        };
-      });
+    const wheels = this.carWheels(model, def, `${asset}:${lod}:${shell ?? ''}`);
     const lamp = (name: string, color: string) => {
       const material = new MeshBasicNodeMaterial({ color });
       material.maskNode = reveal.mask;
@@ -391,18 +362,7 @@ export class VehicleView extends Group {
     door.position.set(0.2, 0.025, def.width / 2 + 0.55);
     door.position.x = def.doorX;
     model.add(door);
-    const smoke = new Group();
-    parent.add(smoke);
-    for (let i = 0; i < 5; i++) {
-      const mesh = new Mesh(this.puffGeometry, this.smokeMaterial);
-      mesh.position.set(def.length * 0.3, 1 + i * 0.32, (i % 2 ? 1 : -1) * 0.12);
-      mesh.scale.setScalar(1 + i * 0.25);
-      smoke.add(mesh);
-    }
-    const fire = new Mesh(this.puffGeometry, this.fireMaterial);
-    fire.position.set(def.length * 0.3, 0.9, 0);
-    fire.scale.set(1.8, 2.8, 1.3);
-    parent.add(fire);
+    const { smoke, fire } = this.carEffects(parent, def);
     const apc = car.entity.vehicle!.floor && def.asset === 'veh.military-apc' ? new ApcDamage(model) : undefined;
     const record = {
       bounds,
@@ -439,6 +399,60 @@ export class VehicleView extends Group {
     }
     const feedback = this.cars.get(id)?.feedback;
     if (feedback) this.feedback(feedback, this.bloodEnabled);
+  }
+  /** Show an already built variant (LOD/decay), carrying door and feel state over from the one it replaces. */
+  private activateCached(id: number, cached: Record): void {
+    const previous = this.records.get(id);
+    if (previous && previous !== cached) {
+      previous.parent.visible = false;
+      cached.doorHeldAt = previous.doorHeldAt;
+      Object.assign(cached.feel, previous.feel);
+    }
+    cached.parent.visible = true;
+    this.records.set(id, cached);
+    const feedback = this.cars.get(id)?.feedback;
+    if (feedback) this.feedback(feedback, this.bloodEnabled);
+  }
+  /** Wheel nodes with their cached tyre contact surfaces. */
+  private carWheels(model: Object3D, def: VehicleDef, contactPrefix: string): Record['wheels'] {
+    return ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR', ...(def.transport ? ['wheelML', 'wheelMR'] : [])]
+      .filter(name => model.getObjectByName(name))
+      .map(name => {
+        const node = model.getObjectByName(name)!;
+        node.rotation.order = 'YXZ';
+        const contactKey = `${contactPrefix}:${name}`;
+        let contacts = this.tyreContacts.get(contactKey);
+        if (!contacts) {
+          contacts = tyreSurface(node);
+          this.tyreContacts.set(contactKey, contacts);
+        }
+        return {
+          node,
+          y: node.position.y,
+          steer: node.rotation.y,
+          spin: node.rotation.z,
+          contacts,
+          contactPose: new Matrix4(),
+          contactOffset: 0,
+          contactGround: null,
+        };
+      });
+  }
+  /** Damage smoke puffs and the engine fire. */
+  private carEffects(parent: Group, def: VehicleDef): { smoke: Group; fire: Mesh } {
+    const smoke = new Group();
+    parent.add(smoke);
+    for (let i = 0; i < 5; i++) {
+      const mesh = new Mesh(this.puffGeometry, this.smokeMaterial);
+      mesh.position.set(def.length * 0.3, 1 + i * 0.32, (i % 2 ? 1 : -1) * 0.12);
+      mesh.scale.setScalar(1 + i * 0.25);
+      smoke.add(mesh);
+    }
+    const fire = new Mesh(this.puffGeometry, this.fireMaterial);
+    fire.position.set(def.length * 0.3, 0.9, 0);
+    fire.scale.set(1.8, 2.8, 1.3);
+    parent.add(fire);
+    return { smoke, fire };
   }
   /** The state of a car id (created on first use). */
   private car(id: number): CarState {
@@ -488,23 +502,7 @@ export class VehicleView extends Group {
         prev = body.previous,
         state = car.entity.vehicle!;
       record.parent.visible = !car.entity.hidden;
-      if (body.body.isKinematic()) {
-        const feel = record.feel,
-          elapsed = (this.world.tick - feel.tick) / 60;
-        if (elapsed > 0) {
-          feel.accel = (state.speed - feel.speed) / elapsed;
-          feel.speed = state.speed;
-          feel.tick = this.world.tick;
-        }
-        // Small suspension response on the passenger ride; tyres still settle independently on drawn ground below.
-        const roll = Math.max(-0.02, Math.min(0.02, ((state.speed ** 2 * Math.tan(state.steer)) / body.def.wheelbase) * 0.008));
-        const pitch = Math.max(-0.016, Math.min(0.016, feel.accel * 0.004));
-        const response = 1 - Math.exp(-6 / 60);
-        feel.roll += (roll - feel.roll) * response;
-        feel.pitch += (pitch - feel.pitch) * response;
-        record.model.rotation.x = feel.restRoll + feel.roll;
-        record.model.rotation.z = feel.restPitch + feel.pitch;
-      }
+      if (body.body.isKinematic()) this.rideFeel(record, body, state);
       record.parent.position.set(lerp(prev.x, p.x, alpha), lerp(prev.y, p.y, alpha), lerp(prev.z, p.z, alpha));
       record.parent.quaternion.copy(body.previousRotation).slerp(this.chassisRotation.copy(body.rotation), alpha);
       // The squash reaction is presentation only: keep Rapier's hull grounded
@@ -518,141 +516,177 @@ export class VehicleView extends Group {
           record.parent.position.y += 0.12 * bump;
         }
       }
-      for (let i = 0; i < record.wheels.length; i++) {
-        const index = i < 4 ? i : i - 2;
-        const wheel = record.wheels[i],
-          physics = body.wheels[index],
-          previous = body.previousWheels[index];
-        wheel.node.rotation.y = wheel.steer + lerp(previous.steer, physics.steer, alpha);
-        wheel.node.rotation.z = wheel.spin + lerp(previous.rotation, physics.rotation, alpha);
-        wheel.node.position.y = wheel.y + body.def.suspension - lerp(previous.suspension, physics.suspension, alpha);
-      }
+      this.poseWheels(record, body, alpha);
       // Rapier drives on the flat y = 0 plane while the district draws its roads 5 cm above it (and kerbs, paint, paving
       // higher): rest the car on the drawn ground, each wheel on its own spot.
       // A scripted fall already supplies world height. Ground settling would pull the hull
       // into the gully a second time and lift each wheel back onto a different road lip.
-      if (this.ground && !state.scripted) {
-        // Terrain fitting is a visual correction for supported tyres. Applying it to
-        // airborne wheels snaps them down to the road below a ramp, hiding the tyres
-        // inside the ramp while the chassis is still in the air.
-        const supported = record.wheels.map((_, i) => {
-          const index = i < 4 ? i : i - 2;
-          return body.previousWheels[index].contact || body.wheels[index].contact;
-        });
-        const supportedCount = supported.filter(Boolean).length;
-        if (supportedCount > 0) {
-          updateTyreMatrices(record.wheels);
-          const heights = record.wheels.map((w, i) => (supported[i] ? (this.ground!(...this.wheelSpot(w.node)) ?? 0) : 0));
-          const mean = heights.reduce((sum, height, i) => sum + (supported[i] ? height : 0), 0) / supportedCount;
-          record.parent.position.y += mean;
-          for (let i = 0; i < record.wheels.length; i++) if (supported[i]) record.wheels[i].node.position.y += heights[i] - mean;
-          // Tyre faces can meet a paving edge between mesh vertices, especially with steering and body lean.
-          updateTyreMatrices(record.wheels);
-          for (let i = 0; i < record.wheels.length; i++) {
-            if (!supported[i]) continue;
-            const wheel = record.wheels[i];
-            // Parked wheels meet the same immutable ground every frame. Reuse their correction until the pose changes;
-            // the matrix tolerance is below a micron, so this also covers sleeping physics jitter without visible sink.
-            if (
-              wheel.contactGround === this.ground &&
-              wheel.contactPose.elements.every((v, i) => Math.abs(v - wheel.node.matrixWorld.elements[i]) < 1e-7)
-            ) {
-              wheel.node.position.y += wheel.contactOffset;
-              continue;
-            }
-            wheel.contactPose.copy(wheel.node.matrixWorld);
-            wheel.contactGround = this.ground;
-            const baseY = wheel.node.position.y;
-            // Moving a wheel along a leaning chassis also moves its tread sideways. Recheck the contact after settling:
-            // at the station's paving boundary that small shift can put a face over a different ground triangle.
-            for (let pass = 0; pass < 3; pass++) {
-              if (pass > 0) wheel.node.updateWorldMatrix(false, false);
-              let gap = Infinity;
-              for (const local of wheel.contacts) {
-                this.contact.copy(local).applyMatrix4(wheel.node.matrixWorld);
-                const ground = this.ground(this.contact.x, this.contact.z);
-                if (ground !== null) gap = Math.min(gap, this.contact.y - ground);
-              }
-              // Only resolve penetration. A positive gap can be a real ramp or
-              // airborne pose above the road sampled by drawnGround.
-              if (!Number.isFinite(gap) || gap >= 0) break;
-              const vertical = wheel.node.parent!.matrixWorld.elements[5];
-              if (vertical > 0.1) wheel.node.position.y -= (gap - 0.001) / vertical;
-            }
-            wheel.contactOffset = wheel.node.position.y - baseY;
-          }
-        }
-      }
-      const transition = this.world.vehicles!.transition;
-      const l2Approach = transition?.kind === 'enter' && presentationOf(this.world).vehicle?.storyVehicle?.(this.world)?.id === id;
-      const driverElapsed =
-        transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick - (l2Approach ? 60 : 0) : carTransitionTicks;
-      const passenger = state.passengers?.find(p => p.phase !== 'seated');
-      const elapsed =
-        driverElapsed < carTransitionTicks
-          ? driverElapsed
-          : passenger
-            ? this.world.tick + alpha - 1 - passenger.started
-            : carTransitionTicks;
-      const side = driverElapsed < carTransitionTicks ? transition!.side : (passenger?.side ?? transition?.side ?? 1),
-        player = this.world.entities.get(1)!;
-      const dx = player.transform.x - p.x,
-        dz = player.transform.z - p.z;
-      const along = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw),
-        out = side * (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw));
-      // An exiting courier stands in the door sweep: keep it open until she steps clear.
-      if (
-        transition?.carId === id &&
-        transition.kind === 'exit' &&
-        elapsed >= 12 &&
-        !player.hidden &&
-        player.health.current > 0 &&
-        Math.abs(along - body.def.doorX) < 0.8 &&
-        out > body.def.width / 2 + 0.2 &&
-        out < body.def.width / 2 + 1.25
-      )
-        record.doorHeldAt = this.world.tick + alpha - 1;
-      const sinceHeld = (this.world.tick + alpha - 1 - record.doorHeldAt) / 18;
-      const open = Math.max(carDoorWeight(elapsed), 1 - Math.max(0, Math.min(1, sinceHeld)));
-      for (const [name, sign] of [
-        ['doorL', 1],
-        ['doorR', -1],
-        ['door_near_0', 1],
-        ['door_near_1', 1],
-        ['door_far_0', -1],
-        ['door_far_1', -1],
-      ] as const) {
-        const leaf = record.model.getObjectByName(name);
-        if (!leaf) continue;
-        leaf.userData.closedYaw ??= leaf.rotation.y;
-        leaf.rotation.y = leaf.userData.closedYaw + (side === sign ? sign * open * 1.15 : 0);
-      }
+      if (this.ground && !state.scripted) this.settleOnGround(record, body, this.ground);
+      this.updateDoors(id, record, body, alpha);
       this.updateOccupants(id, record, alpha);
-      record.apc?.update(state.stage ?? 0, this.world.tick + alpha, state.braking);
-      // Night readability (specs/06 §6): the survivor's rim moves to the hull she drives; she is hidden inside it.
-      const rim = this.world.vehicles!.active === id ? 1 : 0;
-      for (const material of record.paint) if (material instanceof PaletteMaterial) material.figureRim.value = rim;
-      record.brake.color.set('#ff2d2d').multiplyScalar(record.decay || (record.apc && !record.apc.lightsOn) ? 0 : state.braking ? 4 : 0.15);
-      for (let i = 0; i < record.sirens.length; i++)
-        record.sirens[i].color
-          .set(i === 0 ? '#ff2d2d' : '#2f6bff')
-          .multiplyScalar(record.decay ? 0 : Math.floor(this.world.tick / 30) % 2 === i ? 4 : 0.1);
-      record.door.position.y = 0.025 + body.def.suspension + body.def.wheelRadius + 0.15 - p.y;
-      record.door.visible =
-        presentationOf(this.world).vehicle?.driverDoorOpen?.(this.world, id) !== false &&
-        !state.floor &&
-        this.world.vehicles!.active === null &&
-        car.entity.health.current > 0 &&
-        this.world.tick >= car.noEnterUntil;
-      // E27 burned variant: an exploded car chars to soot once (shared paint copies, no new materials).
-      if ((state.damage === 'exploded') !== record.charred) {
-        record.charred = state.damage === 'exploded';
-        for (const m of record.paint) if ('char' in m) (m as unknown as { char: { value: number } }).char.value = record.charred ? 0.88 : 0;
-      }
-      record.smoke.visible = !state.floor && state.damage !== 'normal';
-      record.fire.visible = state.damage === 'burning' || state.damage === 'exploded';
-      record.smoke.position.y = (this.world.tick % 60) / 120;
+      this.updateLamps(id, car, record, alpha);
     }
+    this.updateObstacles();
+  }
+  /** Small suspension response on the passenger ride; tyres still settle independently on drawn ground below. */
+  private rideFeel(record: Record, body: Car['physics'], state: NonNullable<Car['entity']['vehicle']>): void {
+    const feel = record.feel,
+      elapsed = (this.world.tick - feel.tick) / 60;
+    if (elapsed > 0) {
+      feel.accel = (state.speed - feel.speed) / elapsed;
+      feel.speed = state.speed;
+      feel.tick = this.world.tick;
+    }
+    // Small suspension response on the passenger ride; tyres still settle independently on drawn ground below.
+    const roll = Math.max(-0.02, Math.min(0.02, ((state.speed ** 2 * Math.tan(state.steer)) / body.def.wheelbase) * 0.008));
+    const pitch = Math.max(-0.016, Math.min(0.016, feel.accel * 0.004));
+    const response = 1 - Math.exp(-6 / 60);
+    feel.roll += (roll - feel.roll) * response;
+    feel.pitch += (pitch - feel.pitch) * response;
+    record.model.rotation.x = feel.restRoll + feel.roll;
+    record.model.rotation.z = feel.restPitch + feel.pitch;
+  }
+  private poseWheels(record: Record, body: Car['physics'], alpha: number): void {
+    for (let i = 0; i < record.wheels.length; i++) {
+      const index = i < 4 ? i : i - 2;
+      const wheel = record.wheels[i],
+        physics = body.wheels[index],
+        previous = body.previousWheels[index];
+      wheel.node.rotation.y = wheel.steer + lerp(previous.steer, physics.steer, alpha);
+      wheel.node.rotation.z = wheel.spin + lerp(previous.rotation, physics.rotation, alpha);
+      wheel.node.position.y = wheel.y + body.def.suspension - lerp(previous.suspension, physics.suspension, alpha);
+    }
+  }
+  /** Rapier drives on the flat y = 0 plane while the district draws its roads above it: rest each supported wheel on its drawn ground. */
+  private settleOnGround(record: Record, body: Car['physics'], drawnGround: NonNullable<VehicleView['ground']>): void {
+    // Terrain fitting is a visual correction for supported tyres. Applying it to
+    // airborne wheels snaps them down to the road below a ramp, hiding the tyres
+    // inside the ramp while the chassis is still in the air.
+    const supported = record.wheels.map((_, i) => {
+      const index = i < 4 ? i : i - 2;
+      return body.previousWheels[index].contact || body.wheels[index].contact;
+    });
+    const supportedCount = supported.filter(Boolean).length;
+    if (supportedCount > 0) {
+      updateTyreMatrices(record.wheels);
+      const heights = record.wheels.map((w, i) => (supported[i] ? (drawnGround(...this.wheelSpot(w.node)) ?? 0) : 0));
+      const mean = heights.reduce((sum, height, i) => sum + (supported[i] ? height : 0), 0) / supportedCount;
+      record.parent.position.y += mean;
+      for (let i = 0; i < record.wheels.length; i++) if (supported[i]) record.wheels[i].node.position.y += heights[i] - mean;
+      // Tyre faces can meet a paving edge between mesh vertices, especially with steering and body lean.
+      updateTyreMatrices(record.wheels);
+      for (let i = 0; i < record.wheels.length; i++) {
+        if (!supported[i]) continue;
+        const wheel = record.wheels[i];
+        // Parked wheels meet the same immutable ground every frame. Reuse their correction until the pose changes;
+        // the matrix tolerance is below a micron, so this also covers sleeping physics jitter without visible sink.
+        if (
+          wheel.contactGround === drawnGround &&
+          wheel.contactPose.elements.every((v, i) => Math.abs(v - wheel.node.matrixWorld.elements[i]) < 1e-7)
+        ) {
+          wheel.node.position.y += wheel.contactOffset;
+          continue;
+        }
+        wheel.contactPose.copy(wheel.node.matrixWorld);
+        wheel.contactGround = drawnGround;
+        const baseY = wheel.node.position.y;
+        // Moving a wheel along a leaning chassis also moves its tread sideways. Recheck the contact after settling:
+        // at the station's paving boundary that small shift can put a face over a different ground triangle.
+        for (let pass = 0; pass < 3; pass++) {
+          if (pass > 0) wheel.node.updateWorldMatrix(false, false);
+          let gap = Infinity;
+          for (const local of wheel.contacts) {
+            this.contact.copy(local).applyMatrix4(wheel.node.matrixWorld);
+            const ground = drawnGround(this.contact.x, this.contact.z);
+            if (ground !== null) gap = Math.min(gap, this.contact.y - ground);
+          }
+          // Only resolve penetration. A positive gap can be a real ramp or
+          // airborne pose above the road sampled by drawnGround.
+          if (!Number.isFinite(gap) || gap >= 0) break;
+          const vertical = wheel.node.parent!.matrixWorld.elements[5];
+          if (vertical > 0.1) wheel.node.position.y -= (gap - 0.001) / vertical;
+        }
+        wheel.contactOffset = wheel.node.position.y - baseY;
+      }
+    }
+  }
+  /** Door leaves open through enter/exit transitions and while an exiting courier stands in the sweep. */
+  private updateDoors(id: number, record: Record, body: Car['physics'], alpha: number): void {
+    const p = body.transform,
+      state = this.world.vehicles!.cars.get(id)!.entity.vehicle!;
+    const transition = this.world.vehicles!.transition;
+    const l2Approach = transition?.kind === 'enter' && presentationOf(this.world).vehicle?.storyVehicle?.(this.world)?.id === id;
+    const driverElapsed =
+      transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick - (l2Approach ? 60 : 0) : carTransitionTicks;
+    const passenger = state.passengers?.find(p => p.phase !== 'seated');
+    const elapsed =
+      driverElapsed < carTransitionTicks ? driverElapsed : passenger ? this.world.tick + alpha - 1 - passenger.started : carTransitionTicks;
+    const side = driverElapsed < carTransitionTicks ? transition!.side : (passenger?.side ?? transition?.side ?? 1),
+      player = this.world.entities.get(1)!;
+    const dx = player.transform.x - p.x,
+      dz = player.transform.z - p.z;
+    const along = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw),
+      out = side * (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw));
+    // An exiting courier stands in the door sweep: keep it open until she steps clear.
+    if (
+      transition?.carId === id &&
+      transition.kind === 'exit' &&
+      elapsed >= 12 &&
+      !player.hidden &&
+      player.health.current > 0 &&
+      Math.abs(along - body.def.doorX) < 0.8 &&
+      out > body.def.width / 2 + 0.2 &&
+      out < body.def.width / 2 + 1.25
+    )
+      record.doorHeldAt = this.world.tick + alpha - 1;
+    const sinceHeld = (this.world.tick + alpha - 1 - record.doorHeldAt) / 18;
+    const open = Math.max(carDoorWeight(elapsed), 1 - Math.max(0, Math.min(1, sinceHeld)));
+    for (const [name, sign] of [
+      ['doorL', 1],
+      ['doorR', -1],
+      ['door_near_0', 1],
+      ['door_near_1', 1],
+      ['door_far_0', -1],
+      ['door_far_1', -1],
+    ] as const) {
+      const leaf = record.model.getObjectByName(name);
+      if (!leaf) continue;
+      leaf.userData.closedYaw ??= leaf.rotation.y;
+      leaf.rotation.y = leaf.userData.closedYaw + (side === sign ? sign * open * 1.15 : 0);
+    }
+  }
+  /** Hero rim, brake/siren lamps, the entry ring, char and damage smoke/fire. */
+  private updateLamps(id: number, car: Car, record: Record, alpha: number): void {
+    const body = car.physics,
+      p = body.transform,
+      state = car.entity.vehicle!;
+    record.apc?.update(state.stage ?? 0, this.world.tick + alpha, state.braking);
+    // Night readability (specs/06 §6): the survivor's rim moves to the hull she drives; she is hidden inside it.
+    const rim = this.world.vehicles!.active === id ? 1 : 0;
+    for (const material of record.paint) if (material instanceof PaletteMaterial) material.figureRim.value = rim;
+    record.brake.color.set('#ff2d2d').multiplyScalar(record.decay || (record.apc && !record.apc.lightsOn) ? 0 : state.braking ? 4 : 0.15);
+    for (let i = 0; i < record.sirens.length; i++)
+      record.sirens[i].color
+        .set(i === 0 ? '#ff2d2d' : '#2f6bff')
+        .multiplyScalar(record.decay ? 0 : Math.floor(this.world.tick / 30) % 2 === i ? 4 : 0.1);
+    record.door.position.y = 0.025 + body.def.suspension + body.def.wheelRadius + 0.15 - p.y;
+    record.door.visible =
+      presentationOf(this.world).vehicle?.driverDoorOpen?.(this.world, id) !== false &&
+      !state.floor &&
+      this.world.vehicles!.active === null &&
+      car.entity.health.current > 0 &&
+      this.world.tick >= car.noEnterUntil;
+    // E27 burned variant: an exploded car chars to soot once (shared paint copies, no new materials).
+    if ((state.damage === 'exploded') !== record.charred) {
+      record.charred = state.damage === 'exploded';
+      for (const m of record.paint) if ('char' in m) (m as unknown as { char: { value: number } }).char.value = record.charred ? 0.88 : 0;
+    }
+    record.smoke.visible = !state.floor && state.damage !== 'normal';
+    record.fire.visible = state.damage === 'burning' || state.damage === 'exploded';
+    record.smoke.position.y = (this.world.tick % 60) / 120;
+  }
+  /** Placeholder obstacle props and pooled obstacle debris. */
+  private updateObstacles(): void {
     const stamp = ++this.propStamp;
     for (const item of this.world.vehicles!.obstacles.items) {
       if (productionObstacleAssets[item.entity.archetype]) continue;
@@ -694,27 +728,9 @@ export class VehicleView extends Group {
   private updateOccupants(id: number, record: Record, alpha: number): void {
     const car = this.world.vehicles!.cars.get(id)!,
       l2 = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
-    const wanted: { actorId: number; seat: string; driver: boolean }[] = [];
     const transition = this.world.vehicles!.transition,
       elapsed = transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick : carTransitionTicks;
-    if (transition?.carId === id && transition.kind === 'exit' && elapsed < 12)
-      wanted.push({ actorId: 1, seat: l2?.id === id ? 'crewSeat0' : 'driverSeat', driver: l2?.id !== id });
-    if (car.entity.vehicle!.driver !== null) wanted.push({ actorId: car.entity.vehicle!.driver!, seat: 'driverSeat', driver: true });
-    for (const [i, passenger] of (car.entity.vehicle!.passengers ?? []).slice(0, car.physics.def.transport?.seats.length ?? 0).entries()) {
-      if (this.world.entities.get(passenger.id)?.companion) continue; // Retained in the closed troop bay.
-      if (passenger.phase !== 'exit' || this.world.tick - passenger.started < 12)
-        wanted.push({ actorId: passenger.id, seat: `passenger${passenger.seat ?? i}`, driver: false });
-    }
-    // The scripted rescue ride owns its passengers outside the vehicle roster.
-    // Add their seated copies explicitly while the world actors are hidden.
-    if (l2?.id === id) {
-      if (l2.seated && this.world.entities.get(1)?.hidden) wanted.push({ actorId: 1, seat: 'crewSeat0', driver: false });
-      for (const [i, actorId] of l2.crewIds.entries()) {
-        const actor = this.world.entities.get(actorId);
-        if (actor?.hidden && actor.passengerOf === id)
-          wanted.push({ actorId, seat: i === 0 ? 'driverSeat' : `crewSeat${i}`, driver: false });
-      }
-    }
+    const wanted = this.wantedOccupants(id, car, transition, elapsed, l2);
     const ids = new Set(wanted.map(o => o.actorId));
     for (const occupant of this.occupants.values())
       if ((occupant.parent === record.model || occupant.parent === record.parent) && !ids.has(occupant.actorId)) occupant.visible = false;
@@ -748,40 +764,7 @@ export class VehicleView extends Group {
       }
       if (occupant.parent !== record.model) record.model.add(occupant);
       occupant.visible = !(w.actorId === 1 && boarding);
-      let seat = record.model.getObjectByName(w.seat);
-      if (!seat) {
-        // Older fire-engine exports have only driverSeat. Keep the seven cab positions distinct until authored nodes load.
-        const index = Number(w.seat.replace('crewSeat', ''));
-        const fallback = this.occupants.seat(w.actorId);
-        fallback.position.set(
-          index === 0 ? 3.2 : index <= 2 ? 2.25 : 1.4,
-          1.25,
-          index === 0 ? 0.65 : index <= 2 ? (index === 1 ? -0.65 : 0.65) : (index - 4) * 0.65,
-        );
-        if (fallback.parent !== record.model) record.model.add(fallback);
-        seat = fallback;
-      }
-      const wheel = w.driver ? record.model.getObjectByName('steeringWheel') : undefined;
-      const target = w.driver ? new Vector3() : undefined;
-      if (target) {
-        if (wheel) record.model.worldToLocal(wheel.getWorldPosition(target));
-        else {
-          record.model.worldToLocal(seat.getWorldPosition(target));
-          const offsets: { [id: string]: [number, number] } = {
-            'vehicle.sedan': [0.56, 0.29],
-            'vehicle.pickup': [0.58, 0.39],
-            'vehicle.suv': [0.34, 0.35],
-            'vehicle.police': [0.45, 0.22],
-            'vehicle.ambulance': [0.49, 0.33],
-            'vehicle.school-bus': [0.5, 0.35],
-            'vehicle.fire-engine': [0.5, 0.35],
-            'vehicle.military-apc': [0.4, 0.35],
-          };
-          const [x, y] = offsets[car.physics.def.id] ?? [0.5, 0.35];
-          target.x += x;
-          target.y += y;
-        }
-      }
+      const { seat, target } = this.seatAndHands(record, w, car);
       const fit =
         car.physics.def.transport && w.driver
           ? 0.85
@@ -809,6 +792,73 @@ export class VehicleView extends Group {
         viewConfigOf(this.world).actors.talkingPassengers ? record.model.getObjectByName('driverSeat') : undefined,
       );
     }
+  }
+  /** Who sits in this car this frame: the exiting courier, the driver, transport passengers and the scripted rescue crew. */
+  private wantedOccupants(
+    id: number,
+    car: Car,
+    transition: NonNullable<SimWorld['vehicles']>['transition'],
+    elapsed: number,
+    l2: ReturnType<NonNullable<NonNullable<ReturnType<typeof presentationOf>['vehicle']>['storyVehicle']>>,
+  ): Occupancy[] {
+    const wanted: { actorId: number; seat: string; driver: boolean }[] = [];
+    if (transition?.carId === id && transition.kind === 'exit' && elapsed < 12)
+      wanted.push({ actorId: 1, seat: l2?.id === id ? 'crewSeat0' : 'driverSeat', driver: l2?.id !== id });
+    if (car.entity.vehicle!.driver !== null) wanted.push({ actorId: car.entity.vehicle!.driver!, seat: 'driverSeat', driver: true });
+    for (const [i, passenger] of (car.entity.vehicle!.passengers ?? []).slice(0, car.physics.def.transport?.seats.length ?? 0).entries()) {
+      if (this.world.entities.get(passenger.id)?.companion) continue; // Retained in the closed troop bay.
+      if (passenger.phase !== 'exit' || this.world.tick - passenger.started < 12)
+        wanted.push({ actorId: passenger.id, seat: `passenger${passenger.seat ?? i}`, driver: false });
+    }
+    // The scripted rescue ride owns its passengers outside the vehicle roster.
+    // Add their seated copies explicitly while the world actors are hidden.
+    if (l2?.id === id) {
+      if (l2.seated && this.world.entities.get(1)?.hidden) wanted.push({ actorId: 1, seat: 'crewSeat0', driver: false });
+      for (const [i, actorId] of l2.crewIds.entries()) {
+        const actor = this.world.entities.get(actorId);
+        if (actor?.hidden && actor.passengerOf === id)
+          wanted.push({ actorId, seat: i === 0 ? 'driverSeat' : `crewSeat${i}`, driver: false });
+      }
+    }
+    return wanted;
+  }
+  /** The occupant's seat node (or a fallback crew position) and, for drivers, the steering-wheel hand target. */
+  private seatAndHands(record: Record, w: Occupancy, car: Car): { seat: Object3D; target: Vector3 | undefined } {
+    let seat = record.model.getObjectByName(w.seat);
+    if (!seat) {
+      // Older fire-engine exports have only driverSeat. Keep the seven cab positions distinct until authored nodes load.
+      const index = Number(w.seat.replace('crewSeat', ''));
+      const fallback = this.occupants.seat(w.actorId);
+      fallback.position.set(
+        index === 0 ? 3.2 : index <= 2 ? 2.25 : 1.4,
+        1.25,
+        index === 0 ? 0.65 : index <= 2 ? (index === 1 ? -0.65 : 0.65) : (index - 4) * 0.65,
+      );
+      if (fallback.parent !== record.model) record.model.add(fallback);
+      seat = fallback;
+    }
+    const wheel = w.driver ? record.model.getObjectByName('steeringWheel') : undefined;
+    const target = w.driver ? new Vector3() : undefined;
+    if (target) {
+      if (wheel) record.model.worldToLocal(wheel.getWorldPosition(target));
+      else {
+        record.model.worldToLocal(seat.getWorldPosition(target));
+        const offsets: { [id: string]: [number, number] } = {
+          'vehicle.sedan': [0.56, 0.29],
+          'vehicle.pickup': [0.58, 0.39],
+          'vehicle.suv': [0.34, 0.35],
+          'vehicle.police': [0.45, 0.22],
+          'vehicle.ambulance': [0.49, 0.33],
+          'vehicle.school-bus': [0.5, 0.35],
+          'vehicle.fire-engine': [0.5, 0.35],
+          'vehicle.military-apc': [0.4, 0.35],
+        };
+        const [x, y] = offsets[car.physics.def.id] ?? [0.5, 0.35];
+        target.x += x;
+        target.y += y;
+      }
+    }
+    return { seat, target };
   }
   /** E25: the driven car's headlights/brake lights and emergency light bars, from the asset's authored anchors.
    * `aura` is the preset's survivor aura: while she drives, it becomes a soft pool around the hull. */
