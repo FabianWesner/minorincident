@@ -17,6 +17,7 @@ import { action } from '../../data/actions/catalog';
 import type { InputFrame, Vec2 } from '../../input/InputFrame';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
+import { missionHooks } from '../missions/levelRules';
 import type { ScenarioDefinition } from '../../levels/loader';
 interface Projectile {
   attack: Attack;
@@ -103,7 +104,7 @@ export class Combat {
   intent(frame: InputFrame): void {
     if (!this.world.entities.get(1)!.weapons) return;
     this.runner.loadout.update(this.world.tick, this.switched);
-    if (this.world.missions?.l8?.bosses.swapBlocked())
+    if (missionHooks(this.world).weaponSwapBlocked?.(this.world))
       frame = {
         ...frame,
         selector: 0,
@@ -125,8 +126,8 @@ export class Combat {
       side => frame[side === 'LEFT' ? 'left' : 'right'].down && !loadout.hasAmmo(loadout.current(side)),
     );
     const canUseCarriedWeapon =
-      (this.world.vehicles?.active == null || !!this.world.missions?.l9?.driving.hatch) &&
-      !['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(this.world.missions?.l9?.state.phase ?? '');
+      (this.world.vehicles?.active == null || !!missionHooks(this.world).hatchCombat?.(this.world)) &&
+      !missionHooks(this.world).playerHeld?.(this.world);
     if (
       emptySide &&
       player.health.current > 0 &&
@@ -437,7 +438,7 @@ export class Combat {
   private readonly resolve = (attack: Attack): void => {
     const source = this.world.entities.get(attack.sourceId)!,
       def = attack.def;
-    if (def.category === 'ranged' && source.id === 1 && this.world.missions?.l9?.driving.hatch) {
+    if (def.category === 'ranged' && source.id === 1 && missionHooks(this.world).hatchCombat?.(this.world)) {
       // Like the deck gun, an elevated hatch aims down at the first visible
       // body on its bearing. A horizontal round passes over ground enemies.
       const muzzle = { ...source.transform, y: source.transform.y + 0.45 };

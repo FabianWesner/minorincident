@@ -1,0 +1,98 @@
+/** Level 10 behaviour at the shared systems' hook points (LevelSimHooks in src/sim/missions/level.ts). */
+import type { LevelSimHooks } from '../../sim/missions/level';
+import { megaAlpha } from '../../data/megaAlpha';
+import { actorRadius } from '../../sim/world/SolidRegistry';
+import { cureHangar, insideCureHangar } from './data/story';
+import { markL10Solids } from './layout';
+import { applyFarmLandscape } from './farmLayout';
+import { cure } from './district';
+import { cureCrossingLines } from './crossingStories';
+import { cureEvacuationLane } from './vignettes';
+
+/** Authored road lanes a vegetation fire never crosses. */
+const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
+function crossesRoad(a: { x: number; z: number }, b: { x: number; z: number }): boolean {
+  const side = (p: { x: number; z: number }, q: { x: number; z: number }, x: number, z: number) =>
+    (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x);
+  return roads.some(line =>
+    line.slice(1).some((end, i) => {
+      const start = line[i],
+        c = { x: start[0], z: start[1] },
+        d = { x: end[0], z: end[1] };
+      return (
+        Math.max(Math.min(a.x, b.x), Math.min(c.x, d.x)) <= Math.min(Math.max(a.x, b.x), Math.max(c.x, d.x)) &&
+        Math.max(Math.min(a.z, b.z), Math.min(c.z, d.z)) <= Math.min(Math.max(a.z, b.z), Math.max(c.z, d.z)) &&
+        side(a, b, c.x, c.z) * side(a, b, d.x, d.z) <= 0 &&
+        side(c, d, a.x, a.z) * side(c, d, b.x, b.z) <= 0
+      );
+    }),
+  );
+}
+import { cornBlocksSight, inCorn } from './farm';
+import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount } from './alphaContracts';
+
+export const level10Hooks: LevelSimHooks = {
+  fireSurfaces: (districtId, placements) => (districtId === 'D-CURE' ? cureEvacuationLane(placements) : undefined),
+  fireBreak: crossesRoad,
+  districtLayout(districtId, layout) {
+    if (districtId !== 'D-CURE') return;
+    applyFarmLandscape(layout);
+    markL10Solids(layout.placements);
+  },
+  /** The hangar crew. */
+  storyProtected(world, e, playing) {
+    const s = world.missions?.state;
+    return playing && !!s && Object.entries(s.actors).some(([key, actor]) => key.startsWith('hangar-') && actor === e.id);
+  },
+  concealedAt: (world, x, z) => inCorn(world, [x, z]),
+  alphaWave: world => world.l10Encounters?.callWave(),
+  residencyHolds: (world, id) => !!world.l10Encounters?.holdsRoadblockMember(id),
+  /** The finale's reservation belongs to its admitted assault actors as well as its still-unfilled wave slots. */
+  residencyPinned(world) {
+    const finale = world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released'];
+    return new Set(
+      finale
+        ? Object.entries(world.l10Encounters?.state.spawned ?? {})
+            .filter(([key]) => key.startsWith('dispersal-assault:'))
+            .map(([, id]) => id)
+        : [],
+    );
+  },
+  /** Death-retry survivors are re-admitted after the respawn clear and respect its ring and delay. */
+  afterRespawnClear: (world, anchor, pursueM, delayTicks) => world.l10Encounters?.holdCarried(anchor, pursueM, delayTicks),
+  /** Nothing hurts the courier inside the cure hangar. */
+  damageImmune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),
+  /** The installed cure makes the final Mega mortal with every returned weapon. */
+  megaVulnerable: world => !!world.missions?.state.states['cure-installed'],
+  /** The staged overpass grab-throw keeps its windup through hits. */
+  megaAuthoredWindup(world, mega) {
+    const attack = mega.infected?.specialAttack,
+      s = world.missions?.state;
+    return (
+      !!s?.states['l10-overpass-mega-staged'] &&
+      !!attack &&
+      attack.attackId === s.counters['l10-overpass-mega-attack'] &&
+      attack.move === 'alpha.grab-throw' &&
+      attack.stage !== 'recovery'
+    );
+  },
+  /** The follow band could stop the corgi across the hangar threshold when the courier pauses just inside: it continues
+   *  until its full elongated footprint clears the boundary. */
+  companionThreshold: (_world, player, dog) =>
+    insideCureHangar(player.transform) && !insideCureHangar(dog.transform, actorRadius(dog) + 0.4)
+      ? { x: cureHangar.entrance.x, z: Math.max(player.transform.z, cureHangar.entrance.z + 6) }
+      : null,
+  sightBlocked: (world, from, to) => cornBlocksSight(world, [from.x, from.z], [to.x, to.z]),
+  spawnRequested(_world, archetype, options, tier) {
+    if (archetype === 'infected.alpha' && options.variant !== megaAlpha.asset && !options.cureRegion)
+      throw new RangeError('L10 regular Alpha requires an authored cure region');
+    if (options.cureRegion) cureAlphaCap(options.cureRegion, tier);
+  },
+  /** Regular Alphas keep their authored per-region quota. */
+  spawnAdmitted: (world, archetype, options, tier) =>
+    !(
+      archetype === 'infected.alpha' &&
+      options.cureRegion &&
+      cureRegularAlphaCount(cureAlphaPopulation(world), options.cureRegion) >= cureAlphaCap(options.cureRegion, tier)
+    ),
+};

@@ -4,7 +4,8 @@
  */
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
-import { levelRules } from '../../sim/missions/levelRules';
+import { level7Rules } from './rules';
+import { level7Hooks } from './hooks';
 import { LevelSevenEncounters } from './LevelSevenEncounters';
 import { LevelSevenDeparture } from './LevelSevenDeparture';
 import type { SimWorld } from '../../sim/world/SimWorld';
@@ -65,7 +66,8 @@ export class L7Controller implements LevelController {
 
 export const levelSeven: LevelPackage = {
   id: 'L7',
-  rules: levelRules({ world: { reservesCarriedIds: true, playerSupportWhenDisabled: true } }),
+  rules: level7Rules,
+  hooks: level7Hooks,
   mission: resolve => levelSevenMission(resolve),
   prepareLayouts: layouts => levelSevenLayouts(layouts),
   installWorld: (world, carry) => installWorld(world, carry.carriedSurvivors),

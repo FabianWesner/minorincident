@@ -9,7 +9,8 @@ import type { Anchor } from '../../sim/missions/types';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
-import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { level10Rules } from './rules';
+import { level10Hooks } from './hooks';
 import { LevelTenFinale } from './LevelTenFinale';
 import { LevelTenEncounters } from './LevelTenEncounters';
 import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
@@ -147,7 +148,8 @@ export class L10Controller implements LevelController {
 
 export const levelTen: LevelPackage = {
   id: 'L10',
-  rules: defaultLevelRules,
+  rules: level10Rules,
+  hooks: level10Hooks,
   mission: (resolve, districts) =>
     levelTenMission(
       districts ? districtAnchors(districts) : name => (name === 'cure-crash' ? resolve('D-CROSSING', 'crawl-end') : undefined),

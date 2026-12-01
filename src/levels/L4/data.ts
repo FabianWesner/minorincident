@@ -1,6 +1,6 @@
 import { deterministicAtan2, deterministicAngleDelta, deterministicSin, deterministicCos } from '../../core/deterministicMath';
 import { l1Pedestrians } from '../../data/npcs';
-import { armyAllies } from '../../data/allyRoster';
+import { armedCivilians, armyAllies } from '../../data/allyRoster';
 
 /** Exterior horde roster, shared with render preloading so every combat archetype keeps its silhouette. */
 export const l4InfectedArchetypes = [
@@ -350,17 +350,7 @@ export const l4 = {
   },
   /** Section 5.4: allied fighters v3. */
   soldiers: armyAllies,
-  civilians: {
-    hp: 80,
-    armedShare: 0.4,
-    panicInfected: 3,
-    panicRadiusM: 4,
-    panicS: 6,
-    pistol: { damage: 20, shotS: 0.7, rangeM: 12, nearM: 8, hitNear: 0.5, hitFar: 0.25 },
-    rifle: { damage: 60, shotS: 0.6 / 1, rangeM: 16, nearM: 10, hitNear: 0.6, hitFar: 0.4 },
-    /** Improvised melee (bat, pipe, crowbar): the firefighter swing with these numbers. */
-    melee: { damage: 24, reachM: 1.9, swingS: 0.8 },
-  },
+  civilians: armedCivilians,
   /** Section 5.5: military spectacle (sim-light, view-heavy). */
   tank: {
     asset: 'veh.tank',

@@ -4,7 +4,8 @@
  */
 import type { LevelController, LevelPackage, SnapshotSeam } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
-import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { level9Rules } from './rules';
+import { level9Hooks } from './hooks';
 import { LevelNineCrash } from './LevelNineCrash';
 import { levelNineMission } from './mission';
 import './compat';
@@ -37,7 +38,8 @@ export class L9Controller implements LevelController {
 
 export const levelNine: LevelPackage = {
   id: 'L9',
-  rules: defaultLevelRules,
+  rules: level9Rules,
+  hooks: level9Hooks,
   mission: resolve => levelNineMission(resolve),
   createController: (mission: Mission) => (mission.def.l9 ? new L9Controller(new LevelNineCrash(mission)) : null),
   campaign: {},

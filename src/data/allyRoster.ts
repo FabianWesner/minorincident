@@ -38,3 +38,16 @@ export const armyAllies = {
   hmgRangeM: 36,
   moveMs: 3.8,
 } as const;
+
+/** Armed civilians (first armed in L4): HP, armed share, panic, the civilian pistol and hunting rifle, improvised melee. */
+export const armedCivilians = {
+  hp: 80,
+  armedShare: 0.4,
+  panicInfected: 3,
+  panicRadiusM: 4,
+  panicS: 6,
+  pistol: { damage: 20, shotS: 0.7, rangeM: 12, nearM: 8, hitNear: 0.5, hitFar: 0.25 },
+  rifle: { damage: 60, shotS: 0.6 / 1, rangeM: 16, nearM: 10, hitNear: 0.6, hitFar: 0.4 },
+  /** Improvised melee (bat, pipe, crowbar): the firefighter swing with these numbers. */
+  melee: { damage: 24, reachM: 1.9, swingS: 0.8 },
+};

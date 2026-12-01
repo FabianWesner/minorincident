@@ -1,5 +1,6 @@
 import { deterministicAtan2, deterministicAngleDelta } from '../../core/deterministicMath';
-import { l5 } from '../../levels/L5/data';
+import { survivorFollow } from '../../data/survivorRoster';
+import { levelHooks, missionHooks, worldRules } from '../missions/levelRules';
 import { corpseDetour, formationBack, formationSlot } from '../missions/missionHelpers';
 import { idleEligible, looseSlotOffset, swayOffset } from './groupNature';
 import type { SimWorld } from '../world/SimWorld';
@@ -12,7 +13,7 @@ import { isLiveInfected } from '../../core/liveInfected';
 export function followerInCombat(world: SimWorld, follower: EntitySnapshot): boolean {
   const player = world.entities.get(1);
   if (!player) return false;
-  const f = l5.follow;
+  const f = survivorFollow;
   return world.infected!.active.some(
     o =>
       isLiveInfected(o) &&
@@ -44,11 +45,10 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const c = e.civilian!,
     s = c.survivor!,
     tick = world.tick,
-    f = l5.follow;
+    f = survivorFollow;
   // Every level: a hurt follower out of danger patches up at a nearby kit first (it stays for the courier).
   if (s.mode === 'follow' && world.pickups?.seekSurvivorMedkit(e)) return true;
-  if (world.missions?.l8?.follower(e)) return true;
-  if (world.l7Encounters?.follower(e) || world.missions?.l6?.follower(e)) return true;
+  for (const hooks of levelHooks(world)) if (hooks.followerOverride?.(world, e)) return true;
   if (s.mode !== 'follow') return false;
   // Ordinary formation resumes only after the shared defence/release reaction has finished.
   if (c.state !== 'calm') {
@@ -60,7 +60,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const player = world.entities.get(1)!,
     me = e.transform,
     p = player.transform;
-  const ingress = world.missions?.l5?.ingress(e);
+  const ingress = missionHooks(world).survivorIngress?.(world, e);
   c.supportFeet = !!ingress;
   if (ingress) {
     s.cover = false;
@@ -226,7 +226,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
 
 /** Keep the L7 swept legs until reached; recomputing an arc every tick can orbit the body. */
 function aroundCorpse(world: SimWorld, e: EntitySnapshot, goal: Point): Point {
-  if (world.scenario !== 'L5') return goal;
+  if (!worldRules(world).followers.corpseDetour) return goal;
   const s = e.civilian!.survivor!;
   while (s.corpseRoute?.length && dist(e.transform, s.corpseRoute[0]) < 0.15) s.corpseRoute.shift();
   if (!s.corpseRoute?.length) s.corpseRoute = corpseDetour(world, e, goal);

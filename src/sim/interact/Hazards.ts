@@ -11,11 +11,9 @@ import type { Vec2 } from '../../input/InputFrame';
 import { FieldFire } from './FieldFire';
 import { VegetationFire } from './VegetationFire';
 import { groundBurn } from '../combat/Status';
-import { cure } from '../../levels/L10/district';
-import { cureCrossingLines } from '../../levels/L10/crossingStories';
 import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../levels/districts/validate';
 import { lawnFireCells } from '../../levels/lawnFire';
-import { cureEvacuationLane } from '../../levels/L10/vignettes';
+import { compositionHooks } from '../missions/levelRules';
 import type { DistrictLayout } from '../../levels/districts/types';
 export const hazardKinds = [
   'propane',
@@ -106,30 +104,15 @@ export class Hazards {
   }
   installFieldFire(): void {
     const districts = this.world.districts;
-    this.fireLayouts = (districts?.districts ?? []).map(d => ({
-      origin: d.origin,
-      layout: d.id === 'D-CURE' ? { ...d.layout, surfaces: [...d.layout.surfaces, ...cureEvacuationLane(d.decay.placements)] } : d.layout,
-    }));
-    const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
+    const hooks = compositionHooks(districts?.composition.id);
+    this.fireLayouts = (districts?.districts ?? []).map(d => {
+      const extra = hooks.fireSurfaces?.(d.id, d.decay.placements);
+      return { origin: d.origin, layout: extra ? { ...d.layout, surfaces: [...d.layout.surfaces, ...extra] } : d.layout };
+    });
+    const fireBreak = hooks.fireBreak;
     const blocked = (a: Vec2, b: Vec2): boolean => {
-      const side = (p: Vec2, q: Vec2, x: number, z: number) => (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x);
-      const crossing =
-        this.world.scenario === 'L10' &&
-        roads.some(line =>
-          line.slice(1).some((end, i) => {
-            const start = line[i],
-              c = { x: start[0], z: start[1] },
-              d = { x: end[0], z: end[1] };
-            return (
-              Math.max(Math.min(a.x, b.x), Math.min(c.x, d.x)) <= Math.min(Math.max(a.x, b.x), Math.max(c.x, d.x)) &&
-              Math.max(Math.min(a.z, b.z), Math.min(c.z, d.z)) <= Math.min(Math.max(a.z, b.z), Math.max(c.z, d.z)) &&
-              side(a, b, c.x, c.z) * side(a, b, d.x, d.z) <= 0 &&
-              side(c, d, a.x, a.z) * side(c, d, b.x, b.z) <= 0
-            );
-          }),
-        );
       return (
-        crossing ||
+        !!fireBreak?.(a, b) ||
         this.fireLayouts.some(d => {
           const footprint = {
             min: [Math.min(a.x, b.x) - d.origin[0], 0, Math.min(a.z, b.z) - d.origin[1]] as [number, number, number],
@@ -148,7 +131,7 @@ export class Hazards {
               position: [p.position[0] + d.origin[0], p.position[1], p.position[2] + d.origin[1]] as [number, number, number],
             })),
           ),
-          districts.composition.id === 'L10' ? blocked : undefined,
+          fireBreak ? blocked : undefined,
         )
       : null;
     // A burning field cell affects a five metre square, so exclude cells whose
