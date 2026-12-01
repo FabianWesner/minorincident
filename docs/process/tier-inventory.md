@@ -183,3 +183,25 @@ After F3 every line above must read equal; that is lane J's acceptance (design Â
   L10 LOW 0.24 / 0.39 / 0.70 â†’ 0.30 / 0.46 / 0.89 (the 240 s window ends before the L10 finale).
   `qualityBudgets.low.simMs` is 6 ms: L4 and L8 LOW p95 on this desktop already sit at 5.9 / 8.2 ms, so a phone at the
   LOW budget is at risk (measure on a device profile; no gameplay difference was reintroduced).
+
+## 7. Store removed (lane S3, 2026-12-01)
+
+- Views read `GameView`'s quality: `CivilianCrowd`/`NpcView` take it in the constructor (pose-row capacity, corpse LOD,
+  skin texture size and shadow casting follow the crowd's own `setQuality`); `LevelViewHost.quality()` feeds
+  `LevelTenEndingView` (cure-glow and burst counts).
+- Deleted: `SpawnDirector.tier`/`setTier`, `ChunkResidency.tier`/`setQuality`, `ChunkSnapshot.tier`, the Outbreak and
+  grove-install `tier` options, `Npcs.configure`'s tier argument, `ScenarioDefinition.npcs.tier`, the `warmup` tier
+  argument (`warmL4Alarm`), `testApi` `civilians.quality`, the bot loaders' tier argument (`loadL2..loadL6`) and every
+  fixture `setTier`. `Npcs.setQuality` became `resetAmbient()` (the ambient-target refresh it always did);
+  `Game.applyQuality`, `GameUI` and the sim-runner `quality` hook still call it and `chunks.update()`, so a quality
+  change does to the sim exactly what it did before. QA receipt labels take the quality from their caller
+  (`ObserverOptions.quality`, `L4HoldCensus(world, tier)`).
+- Saves: old campaign saves carry `chunks.state.tier`; `ChunkResidency.load` no longer reads it, so no migration is
+  needed (the extra key is ignored). New snapshots lack the key.
+- `tests/shared/tier-accessor.test.ts` asserts no sim tier field or write exists anywhere in src/tools/tests.
+- Kept: `selectTerrainChunks`' tier parameter (TerrainView prefetch; the sim passes 'high') and the authored
+  `cure.threatDepth[].resident` `{ high, low }` pairs (L10 reads `.high`).
+- Render-only drift: the perf fixtures `perf-horde-100`/`perf-horde-200`/`perf-l1-foliage-200` used to force the stored
+  tier, which only the crowd view still read; their crowd now renders on the page's quality.
+- Open: whether a render-quality change should still call `npcs.resetAmbient()` and `chunks.update()` (sim effect of
+  a UI setting; removing it is a behaviour change, own decision).
