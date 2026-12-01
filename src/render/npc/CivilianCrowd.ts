@@ -91,6 +91,16 @@ const preparedCrowds = new Map<string, PreparedCivilian>();
 // Retain at most the twelve core models' two common tiers. Different campaign casts
 // must not accumulate pose atlases across repeated loads.
 const preparedCrowdLimit = coreCivilianModels.length * 2;
+/** Keeps a pristine copy of a body's bake for the next level (most recently used last, oldest evicted). */
+function rememberPreparedCrowd(key: string, cached: PreparedCivilian | undefined, baked: PreparedCivilian): void {
+  preparedCrowds.delete(key);
+  preparedCrowds.set(key, cached || { ...baked, geometry: baked.geometry.clone(), shirtColor: baked.shirtColor?.clone() });
+  if (preparedCrowds.size > preparedCrowdLimit) {
+    const oldest = preparedCrowds.keys().next().value!;
+    preparedCrowds.get(oldest)!.geometry.dispose();
+    preparedCrowds.delete(oldest);
+  }
+}
 const noFigures: readonly EntitySnapshot[] = [];
 type Clip = (typeof civilianClips)[number];
 type ConversationPosition = { x: number; z: number; tick: number; distance: number; speed: number; yaw: number };
@@ -240,6 +250,51 @@ class CivilianBatch extends Group {
     await loadGate.foreground();
     await loadGate.wait();
     const key = `${this.model}:${this.lod}`;
+    const { model, cached, baked } = await this.loadBakedBody(key);
+    this.gunAim = new CrowdGunAim(model, baked.clip.parts);
+    this.strideScale = baked.strideScale;
+    // Retargeted bodies have different pelvis heights. Seat anchors describe
+    // the shared authored rig; compensate once from this body's baked sit pose.
+    const hip = baked.clip.parts.indexOf('hip');
+    if (hip >= 0)
+      this.seatHipCorrection =
+        sitHipHeight - baked.clip.matrices[(civilianClips.indexOf('npc-sit') * framesPerClip * baked.clip.parts.length + hip) * 16 + 13];
+    this.locomotion = new CrowdLocomotion(model, baked.clip, this.footwork);
+    this.probe.sole = this.locomotion.sole;
+    if (key) rememberPreparedCrowd(key, cached, baked);
+    this.gripTriangles = baked.gripTriangles!;
+    this.gripReach = baked.gripReach!;
+    this.coffeeReach = this.gripReach - (this.lod === 'lod2' ? 0 : (coffeeGripInset[this.model]?.[this.lod === 'lod0' ? 0 : 1] ?? 0));
+    baked.geometry.userData.crowdLod = this.lod;
+    this.accessories?.registerSkull(this.model, baked.geometry);
+    baked.geometry.setAttribute('_clip_frame', this.frame);
+    baked.geometry.setAttribute('_variant', this.tint);
+    baked.geometry.setAttribute('_overlay', this.overlay);
+    this.bakedClip = baked.clip;
+    this.poses = new CrowdPosePalette(baked.clip, this.capacity, undefined, this.epoch);
+    this.texture = this.poses.texture;
+    const material = this.buildInstancedMesh(baked);
+    // Every cast can die; warm all three frozen poses in the exact LOD band
+    // used by settled bodies so first deaths never bake geometry or shaders.
+    if (this.lod === this.corpseLod)
+      for (const death of corpsePoses) {
+        // Stream the same poses one at a time; baking all three beside shader
+        // compilation can otherwise consume a whole gameplay frame.
+        if (this.world.missions?.state.phase === 'playing') await loadGate.wait();
+        this.corpses.prepare(
+          `${this.model}:${death}`,
+          baked.geometry,
+          material,
+          baked.clip,
+          civilianClips.indexOf(death) * framesPerClip + framesPerClip - 1,
+          true,
+        );
+      }
+    this.add(this.mesh);
+    this.update();
+  }
+  /** Loads the GLB rig and the baked crowd geometry (from the retained cache when possible) and checks the v2 contract. */
+  private async loadBakedBody(key: string) {
     const loadedSkin = (this.registry ??= new AssetRegistry(() => {}, {
       materials: this.shading,
       textureSize: this.world.infected?.director.tier === 'low' ? 512 : 1024,
@@ -275,36 +330,10 @@ class CivilianBatch extends Group {
       markCrowdAppearance(baked.geometry);
       baked.marked = true;
     }
-    this.gunAim = new CrowdGunAim(model, baked.clip.parts);
-    this.strideScale = baked.strideScale;
-    // Retargeted bodies have different pelvis heights. Seat anchors describe
-    // the shared authored rig; compensate once from this body's baked sit pose.
-    const hip = baked.clip.parts.indexOf('hip');
-    if (hip >= 0)
-      this.seatHipCorrection =
-        sitHipHeight - baked.clip.matrices[(civilianClips.indexOf('npc-sit') * framesPerClip * baked.clip.parts.length + hip) * 16 + 13];
-    this.locomotion = new CrowdLocomotion(model, baked.clip, this.footwork);
-    this.probe.sole = this.locomotion.sole;
-    if (key) {
-      preparedCrowds.delete(key);
-      preparedCrowds.set(key, cached || { ...baked, geometry: baked.geometry.clone(), shirtColor: baked.shirtColor?.clone() });
-      if (preparedCrowds.size > preparedCrowdLimit) {
-        const oldest = preparedCrowds.keys().next().value!;
-        preparedCrowds.get(oldest)!.geometry.dispose();
-        preparedCrowds.delete(oldest);
-      }
-    }
-    this.gripTriangles = baked.gripTriangles!;
-    this.gripReach = baked.gripReach!;
-    this.coffeeReach = this.gripReach - (this.lod === 'lod2' ? 0 : (coffeeGripInset[this.model]?.[this.lod === 'lod0' ? 0 : 1] ?? 0));
-    baked.geometry.userData.crowdLod = this.lod;
-    this.accessories?.registerSkull(this.model, baked.geometry);
-    baked.geometry.setAttribute('_clip_frame', this.frame);
-    baked.geometry.setAttribute('_variant', this.tint);
-    baked.geometry.setAttribute('_overlay', this.overlay);
-    this.bakedClip = baked.clip;
-    this.poses = new CrowdPosePalette(baked.clip, this.capacity, undefined, this.epoch);
-    this.texture = this.poses.texture;
+    return { model, cached, baked };
+  }
+  /** The shared civilian material and the instanced mesh whose matrices feed the graph through geometry attributes. */
+  private buildInstancedMesh(baked: PreparedCivilian) {
     const shared = civilianMaterial(this.shading, baked.doubleSided, this.texture, {
       bindRow: this.poses.bindRow,
       atlas: baked.texture,
@@ -343,24 +372,7 @@ class CivilianBatch extends Group {
     this.mesh.userData.staticInstanceAttributes = true;
     this.mesh.userData.staticInstancePosition = material.positionNode;
     this.mesh.onAfterRender = () => this.probe.draw();
-    // Every cast can die; warm all three frozen poses in the exact LOD band
-    // used by settled bodies so first deaths never bake geometry or shaders.
-    if (this.lod === this.corpseLod)
-      for (const death of corpsePoses) {
-        // Stream the same poses one at a time; baking all three beside shader
-        // compilation can otherwise consume a whole gameplay frame.
-        if (this.world.missions?.state.phase === 'playing') await loadGate.wait();
-        this.corpses.prepare(
-          `${this.model}:${death}`,
-          baked.geometry,
-          material,
-          baked.clip,
-          civilianClips.indexOf(death) * framesPerClip + framesPerClip - 1,
-          true,
-        );
-      }
-    this.add(this.mesh);
-    this.update();
+    return material;
   }
   update(alpha = 1, low = false, shotId?: number, figures?: readonly EntitySnapshot[]): void {
     this.probe.begin();
