@@ -1,3 +1,4 @@
+import { tickFields } from '../../core/ticks';
 import type { Tier } from '../../content/districts/types';
 import type { DeviceOptions } from '../interact/Interactables';
 import type { TimeOfDay } from '../../data/timeOfDay';
@@ -192,6 +193,15 @@ export interface MissionState extends LevelStates {
   stats: MissionResult;
   result: MissionResult | null;
 }
+/**
+ * Mission-level tick fields (level states `l1`... carry their own descriptors). `Mission.restore` shifts the
+ * `started` of active steps only; `subtitle` and `runOutUntil` are not shifted today (flip F7).
+ */
+export const missionStateTicks = tickFields<MissionState>({
+  steps: { values: { obj: { started: 'manual' } } },
+  subtitle: { obj: { until: 'skip' } },
+  runOutUntil: 'skip',
+});
 export interface MissionCheckpoint {
   tick: number;
   state: MissionState;
