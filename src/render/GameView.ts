@@ -5,7 +5,7 @@ import { solidLargeCorpse } from '../sim/world/SolidRegistry';
 import { l6Doors, l6Entries } from '../data/l6';
 import { MilitaryPerimeter } from './MilitaryPerimeter';
 import { l3, l3AttackView } from '../data/l3';
-import { l2RescueView, l2Station } from '../data/l2';
+import { l2RescueView, l2Station } from '../levels/L2/data';
 import { epiloguePull } from '../sim/missions/LevelTenEpilogue';
 import { l10Framing, l10RoadFraming } from '../levels/L10/cameraFraming';
 import { CrowdAccessories } from './characters/CrowdAccessories';

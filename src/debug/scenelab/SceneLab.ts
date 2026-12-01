@@ -27,7 +27,7 @@ import {
   type SkinnedMesh,
 } from 'three';
 import { ArmyCheckpointBoom } from '../../sim/missions/ArmyCheckpointBoom';
-import { l2 } from '../../data/l2';
+import { l2 } from '../../levels/L2/data';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';
 import { AssetRegistry } from '../../assets/registry';
@@ -41,7 +41,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import { SimPhase } from '../../core/EventBus';
-import { l2TruckPath } from '../../data/l2';
+import { l2TruckPath } from '../../levels/L2/data';
 import { levelTwoLayouts } from '../../levels/L2/layout';
 import { levelEightLayouts } from '../../levels/L8/layout';
 import { levelTenLayouts } from '../../levels/L10/layout';

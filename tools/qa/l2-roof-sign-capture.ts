@@ -4,7 +4,7 @@
  * browser reservation; TRUCK=0 skips the ride). */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SceneSession, stopServer } from '../scenelab/session';
-import { stationPoint } from '../../src/data/l2';
+import { stationPoint } from '../../src/levels/L2/data';
 
 type Game = import('../../src/Game').Game;
 const out = process.env.OUT ?? 'test-results/l2-roof-sign';

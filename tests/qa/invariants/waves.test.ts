@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { loadLevel } from './world';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
-import { l2, l2TruckPath } from '../../../src/data/l2';
+import { l2, l2TruckPath } from '../../../src/levels/L2/data';
 import { l3 } from '../../../src/data/l3';
 import { l6, l6Entries, l6Doors, l6SpawnCandidates } from '../../../src/data/l6';
 import { LevelSevenEncounters } from '../../../src/sim/missions/LevelSevenEncounters';

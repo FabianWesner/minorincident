@@ -1,6 +1,6 @@
 import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
-import { l2, l2RescueView } from '../../src/data/l2';
+import { l2, l2RescueView } from '../../src/levels/L2/data';
 import type { L1Aftermath } from '../../src/levels/continuity';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';

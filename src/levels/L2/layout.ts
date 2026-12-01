@@ -2,7 +2,7 @@ import { applyL1Aftermath, type L1Aftermath } from '../continuity';
 import { overlapsRoad, inside } from '../districts/validate';
 import { pushableProps } from '../../data/pushableProps';
 import { truckWallOverlap } from '../../sim/vehicles/L2TruckDrive';
-import { l2, l2Anchors, l2Station, l2TruckPath, stationPoint } from '../../data/l2';
+import { l2, l2Anchors, l2Station, l2TruckPath, stationPoint } from './data';
 import {
   FootprintIndex,
   findClearSpot,

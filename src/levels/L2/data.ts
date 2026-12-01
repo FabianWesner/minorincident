@@ -4,7 +4,7 @@
  * (orchestrator default, see the E20 report: the 56 m district slabs cannot be joined to the 170 x 110 m D-GROVE).
  * Times in seconds, speeds in m/s. Starting tuning; every number is read by the L2 controller, bots and tests.
  */
-import { civicAllies } from './allyRoster';
+import { civicAllies } from '../../data/allyRoster';
 
 type P = readonly [number, number];
 /** L2's market shifts west to keep the rebuilt checkout's current collider clear of the east-side ambush approach. */

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { l2 } from '../../src/data/l2';
+import { l2 } from '../../src/levels/L2/data';
 import type { Game } from '../../src/Game';
 import { SceneSession, stopServer } from '../scenelab/session';
 

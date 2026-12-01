@@ -1,5 +1,5 @@
 /** Compatibility accessor `mission.l2` (see ../missionCompat.ts). */
-import type { LevelTwoRescue } from '../../sim/missions/LevelTwoRescue';
+import type { LevelTwoRescue } from './LevelTwoRescue';
 import { defineMissionCompat } from '../missionCompat';
 
 declare module '../../sim/missions/Mission' {

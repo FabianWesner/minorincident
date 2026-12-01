@@ -17,7 +17,7 @@ import { highwayPoint } from '../../../src/levels/L3/highway';
 import { inside } from '../../../src/levels/districts/validate';
 import { ObjectiveMarker } from '../../../src/render/ObjectiveMarker';
 import { objectiveText } from '../../../src/sim/missions/objectiveText';
-import { l2TruckPath } from '../../../src/data/l2';
+import { l2TruckPath } from '../../../src/levels/L2/data';
 import { vehicleDef } from '../../../src/data/vehicles';
 import { findDoorway } from '../../../src/levels/L1/doorRoute';
 

@@ -1,7 +1,7 @@
 import type { DistrictLayout, Placement, StaticCollider } from './districts/types';
 import type { PropSnapshot } from '../sim/interact/PropSystem';
 import { findClearSpot, obstaclesOf } from './placementClearance';
-import { l2Station, l2TruckRoute } from '../data/l2';
+import { l2Station, l2TruckRoute } from './L2/data';
 import { inside } from './districts/validate';
 
 /**
