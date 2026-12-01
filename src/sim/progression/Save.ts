@@ -1,3 +1,4 @@
+import { corgiArchetype } from '../../data/npcs';
 import { vehicleTraits } from '../../data/vehicles';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'three/addons/libs/fflate.module.js';
 import { levelPackages } from '../missions/levelRegistry';
@@ -129,7 +130,7 @@ export function validCorgi(raw: unknown): boolean {
   return (
     Number.isSafeInteger(raw.id) &&
     Number(raw.id) > 1 &&
-    raw.archetype === 'char.corgi' &&
+    raw.archetype === corgiArchetype &&
     raw.kind === 'companion' &&
     ['x', 'y', 'z', 'yaw'].every(k => Number.isFinite(pose[k])) &&
     Number(raw.health.current) > 0 &&

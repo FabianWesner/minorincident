@@ -4,7 +4,7 @@ import { actorRadius } from '../world/SolidRegistry';
 import { combatHeightReachable } from '../combat/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
-import { npcs } from '../../data/npcs';
+import { npcs, corgiArchetype } from '../../data/npcs';
 import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
 import { companionYieldTicks } from '../locomotion/AgentMotion';
 import type { SimWorld } from '../world/SimWorld';
@@ -45,7 +45,7 @@ export class Companion {
     }
     const e = this.world.entities.create({
       kind: 'companion',
-      archetype: 'char.corgi',
+      archetype: corgiArchetype,
       faction: 'survivor',
       transform: { ...this.target, y: 0.3 + (this.world.districts?.groundBelow(this.target.x, this.target.z, p.y - 0.7) ?? 0), yaw: 0 },
       health: { current: 100, max: 100 },

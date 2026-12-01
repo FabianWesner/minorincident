@@ -26,6 +26,8 @@ export interface RosterSurvivor {
   role: string;
 }
 
+/** The shelter's first survivor outside the roster (shelter slot 0, or drawn with the aftermath skin). */
+export const shelterLead = { key: 'shelter-0', model: 'npc.marcus.aftermath', name: 'Marcus' } as const;
 export const survivorRoster: readonly RosterSurvivor[] = [
   {
     key: 'dale',

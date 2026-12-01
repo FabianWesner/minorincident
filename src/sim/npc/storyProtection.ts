@@ -1,3 +1,4 @@
+import { corgiArchetype } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
@@ -19,7 +20,7 @@ export function storyProtected(world: SimWorld, entity: EntitySnapshot): boolean
  * are other dogs and keep their ordinary outbreak rules.
  */
 export function isCorgi(entity: { companion?: unknown; archetype?: string } | undefined): boolean {
-  return !!entity && (!!entity.companion || entity.archetype === 'char.corgi');
+  return !!entity && (!!entity.companion || entity.archetype === corgiArchetype);
 }
 /** Asset/variant spellings that would draw the corgi as an enemy (spawn substitution guard). */
 export function isCorgiModel(model: string | undefined): boolean {

@@ -79,6 +79,10 @@ export const pedestrianLooks = {
    * and stays in only `share` of the crowd's model rolls. */
   frail: { model: 'npc.civilian-elderly', walkFactor: 0.7, routineMs: 0.85, share: 0.5 },
 } as const;
+/** The courier's own corgi (the companion entity). */
+export const corgiArchetype = 'char.corgi';
+/** Escorts that follow as a child (the brother, as a scripted NPC or a spawned escort). */
+export const childEscortArchetypes: ReadonlySet<string> = new Set(['npc.brother', 'escort.brother']);
 /** The elderly pedestrian look (pedestrianLooks.frail). */
 export const frailLook = (model: string | undefined): boolean => model === pedestrianLooks.frail.model;
 
