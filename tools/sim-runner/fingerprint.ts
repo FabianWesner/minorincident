@@ -34,6 +34,7 @@ const { values } = parseArgs({
     out: { type: 'string' },
     compare: { type: 'string' },
     'strict-full': { type: 'boolean', default: false },
+    'tiers-equal': { type: 'boolean', default: false },
   },
 });
 
@@ -97,7 +98,17 @@ for (const level of values.levels!.split(',') as RunnerLevel[])
 
 if (values.out) {
   mkdirSync(dirname(values.out), { recursive: true });
-  writeFileSync(values.out, JSON.stringify({ seed, every, ticks: Number(values.ticks), seconds: Number(values.seconds), cases }) + '\n');
+  writeFileSync(
+    values.out,
+    JSON.stringify({
+      seed,
+      every,
+      ticks: Number(values.ticks),
+      seconds: Number(values.seconds),
+      platform: { node: process.version, arch: process.arch, os: process.platform },
+      cases,
+    }) + '\n',
+  );
   console.log(`[fingerprint] wrote ${values.out}`);
 }
 
@@ -133,4 +144,22 @@ if (values.compare) {
   if (fullOnly.length) console.log(`[fingerprint] full-state digest differs (core identical): ${fullOnly.join(', ')}`);
   if (fullOnly.length && values['strict-full']) process.exitCode = 1;
   if (diverged) process.exitCode = 1;
+}
+
+// --tiers-equal: LOW and HIGH must run the same gameplay simulation (tier unification, lane J): every (level, input, tick)
+// core hash of the low case equals the high case.
+if (values['tiers-equal']) {
+  let unequal = 0;
+  for (const low of cases.filter(c => c.tier === 'low')) {
+    const high = cases.find(c => c.tier === 'high' && c.level === low.level && c.input === low.input);
+    if (!high) continue;
+    const byTick = new Map(high.rows.map(r => [r.tick, r.hash]));
+    const first = low.rows.find(r => byTick.has(r.tick) && byTick.get(r.tick) !== r.hash);
+    if (first || low.rows.length !== high.rows.length) {
+      unequal++;
+      console.log(`[fingerprint] TIERS DIFFER ${low.level} ${low.input}: first tick ${first?.tick ?? 'length'}`);
+    }
+  }
+  console.log(`[fingerprint] tiers-equal: ${unequal ? `${unequal} case(s) differ` : 'all cases equal'}`);
+  if (unequal) process.exitCode = 1;
 }
