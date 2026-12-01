@@ -1,3 +1,4 @@
+import { tickFields } from '../../core/ticks';
 import type { InfectedSpecialMove } from '../../data/infected';
 
 /** Serializable AI and crowd animation intent; all timers are fixed sim ticks. */
@@ -243,3 +244,76 @@ export interface InfectedSpecialAttack {
   barrageRemaining?: number;
   barrageNextTick?: number;
 }
+
+/**
+ * Checkpoint rebase of the special-move timers (`restoreSpecialTimers`, shared by every restore path). The
+ * `restoreVelocity` flags and the attack sequence stay in `infected/restore.ts`.
+ */
+export const infectedSpecialTicks = tickFields<InfectedState>({
+  arenaBoss: {
+    obj: {
+      scavengeProgress: { obj: { at: 'always' } },
+      approachProgress: { obj: { at: 'always' } },
+      motionProgress: { obj: { at: 'always' } },
+      hunt: { obj: { until: 'always' } },
+      traversal: { obj: { start: 'always' } },
+      exposedUntil: 'always',
+      readyAt: 'always',
+      cover: { obj: { until: 'skip' } },
+      coverAt: 'skip',
+      hpMark: { obj: { at: 'skip' } },
+    },
+  },
+  proximityNotice: { obj: { until: 'always' } },
+  alphaSpecialStarted: 'defined',
+  pressureTarget: { obj: { until: 'always' } },
+  shotRefreshAt: 'defined',
+  megaStaggerReady: 'defined',
+  pipeBombReady: 'defined',
+  staggerReady: 'defined',
+  roar: { obj: { until: 'always', speedUntil: 'defined' } },
+  specialAttack: {
+    obj: {
+      grabReleaseTick: 'defined',
+      projectile: { obj: { started: 'always' } },
+      barrageProjectiles: { each: { obj: { started: 'always' } } },
+      barrageNextTick: 'defined',
+      impactTick: 'defined',
+      obstructionUntil: 'truthy',
+      startTick: 'always',
+      activeTick: 'always',
+      cooldownExpiry: 'always',
+      recoveryUntil: 'truthy',
+    },
+  },
+  specialRecoveryUntil: 'truthy',
+  specialCooldowns: { values: 'always' },
+});
+
+/**
+ * Brain timers rebased by `Npcs.restore` and chunk wake-up. `recoverAt`/`deadAt` are shifted by the caller (both move
+ * only while `recoverAt >= 0`). The `skip` entries are tick fields no restore path shifts today (flip F7).
+ */
+export const infectedTimerTicks = tickFields<InfectedState>({
+  until: 'truthy',
+  cooldown: 'truthy',
+  activeUntil: 'truthy',
+  grabUntil: 'truthy',
+  grabNextTick: 'truthy',
+  scatterUntil: 'truthy',
+  recoverAt: 'manual',
+  deadAt: 'manual',
+  wideStuck: { obj: { at: 'skip' } },
+  wideFallbackUntil: 'skip',
+  seekStall: { obj: { at: 'skip' } },
+  chargeStep: { obj: { tick: 'skip' } },
+  vault: { obj: { started: 'skip', pausedAt: 'skip' } },
+  pathRetryAt: 'skip',
+  spearheadUntil: 'skip',
+  provoked: { obj: { until: 'skip' } },
+  downedAt: 'skip',
+  human: 'skip',
+});
+
+/** The shorter list of the mission's no-NPC restore and the L9 crash handover (a subset of `infectedTimerTicks`). */
+export const infectedRetryTicks = tickFields<InfectedState>({ until: 'truthy', cooldown: 'truthy', recoverAt: 'manual', deadAt: 'manual' });

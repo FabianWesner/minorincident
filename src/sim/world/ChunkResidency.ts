@@ -4,7 +4,9 @@ import type { ScenarioDefinition } from '../district/loader';
 import { NavGrid } from '../ai/NavGrid';
 import { DistrictNavigation } from '../ai/DistrictNavigation';
 import { selectTerrainChunks, type TerrainChunk } from './TerrainChunks';
-import type { EntitySnapshot } from './types';
+import { sleepEntityTicks, type EntitySnapshot } from './types';
+import { rebaseTicks } from '../../core/ticks';
+import { rebaseRecovery } from '../ai/infected/restore';
 import type { SimWorld } from './SimWorld';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { gameplayTierOf } from '../ai/SpawnDirector';
@@ -327,54 +329,10 @@ export class ChunkResidency {
     }
   }
   private shiftTimers(e: EntitySnapshot, delta: number): void {
-    const b = e.infected;
-    if (b) {
-      for (const key of ['until', 'cooldown', 'activeUntil', 'grabUntil', 'grabNextTick', 'scatterUntil'] as const)
-        if (b[key]) b[key] += delta;
-      if (b.recoverAt >= 0) {
-        b.recoverAt += delta;
-        b.deadAt += delta;
-      }
-      this.world.infected?.restoreSpecialTimers(b, delta);
-    }
-    const c = e.civilian;
-    if (c) {
-      c.entered += delta;
-      for (const key of ['until', 'pauseUntil', 'knockedUntil', 'activityUntil', 'activityStarted'] as const) if (c[key]) c[key]! += delta;
-      if (c.vehicleYield) c.vehicleYield.until += delta;
-      if (c.lastTravelProgress !== undefined) c.lastTravelProgress += delta;
-      if (c.survivor?.waitAt) c.survivor.waitAt += delta;
-      if (c.panic) {
-        c.panic.repickAt += delta;
-        if (c.panic.noticed >= 0) c.panic.noticed += delta;
-        if (c.panic.graceUntil) c.panic.graceUntil += delta;
-        if (c.panic.progressAt !== undefined) c.panic.progressAt += delta;
-        if (c.panic.doorAt !== undefined) c.panic.doorAt += delta;
-      }
-    }
-    if (e.infectionRise) {
-      e.infectionRise.started += delta;
-      e.infectionRise.until += delta;
-    }
-    if (e.infection) {
-      e.infection.startedTick += delta;
-      e.infection.endsTick += delta;
-    }
-    if (e.escort) {
-      e.escort.downedAt += delta;
-      if (e.escort.attackAt) e.escort.attackAt += delta;
-      if (e.escort.knockedUntil) e.escort.knockedUntil += delta;
-    }
-    if (e.combat?.reaction) {
-      e.combat.reaction.started += delta;
-      e.combat.reaction.until += delta;
-    }
-    if (e.combat) {
-      if (e.combat.staggerUntil) e.combat.staggerUntil += delta;
-      for (const status of e.combat.statuses) {
-        status.expires += delta;
-        status.nextDot += delta;
-      }
+    rebaseTicks(e, sleepEntityTicks, delta);
+    if (e.infected) {
+      rebaseRecovery(e.infected, delta);
+      this.world.infected?.restoreSpecialTimers(e.infected, delta);
     }
   }
   setQuality(tier: QualityTier): void {

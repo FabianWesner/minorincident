@@ -1,3 +1,5 @@
+import { tickFields } from '../../core/ticks';
+
 export type ZooSpecies = 'lion' | 'gorilla' | 'elephant' | 'zebra' | 'flamingo' | 'monkey' | 'lioness';
 export interface Point {
   x: number;
@@ -296,3 +298,96 @@ export type NpcEvent =
     }
   | { tick: number; type: 'escort.order'; id: number; order: 'wait' | 'follow' }
   | { tick: number; type: 'escort.downed' | 'escort.revived'; id: number };
+
+/** Checkpoint rebase of an armed ally (`Npcs.restore`). */
+export const allyTicks = tickFields<AllyState>({
+  nextAttack: 'gt0',
+  strikeAt: 'gt0',
+  forceUntil: 'gt0',
+  stepAfter: 'gt0',
+  reloadUntil: 'gt0',
+  flinchUntil: 'gt0',
+  panicUntil: 'gt0',
+  calloutAt: 'gt0',
+  blockedAt: 'gt0',
+  aimMoveAt: 'gt0',
+  aimMoveRestUntil: 'gt0',
+  step: { obj: { until: 'always' } },
+  still: { obj: { tick: 'always' } },
+  follow: { obj: { breakoutUntil: 'truthy', spacingAt: 'skip' } },
+});
+
+/** Checkpoint rebase of a civilian (`Npcs.restore`); `skip` = tick fields no checkpoint restore shifts today (flip F7). */
+export const civilianTicks = tickFields<Civilian>({
+  entered: 'always',
+  until: 'truthy',
+  pauseUntil: 'truthy',
+  knockedUntil: 'truthy',
+  activityUntil: 'truthy',
+  activityStarted: 'truthy',
+  dangerUntil: 'truthy',
+  vehicleYield: { obj: { until: 'always' } },
+  lastTravelProgress: 'defined',
+  ally: { obj: allyTicks },
+  survivor: {
+    obj: {
+      waitAt: 'truthy',
+      fearUntil: 'truthy',
+      restAt: 'defined',
+      stirAt: 'defined',
+      foundAt: 'skip',
+      briskAt: 'skip',
+      pace: { obj: { tick: 'skip' } },
+    },
+  },
+  panic: { obj: { repickAt: 'always', noticed: 'gte0', graceUntil: 'truthy', progressAt: 'defined', doorAt: 'defined' } },
+  story: { obj: { start: 'skip' } },
+  animalActivity: { obj: { started: 'skip', until: 'skip' } },
+});
+
+/** Wake-up of a civilian slept in an unloaded chunk (`ChunkResidency`): `civilianTicks` without dangerUntil, ally and the survivor rest timers. */
+export const civilianSleepTicks = tickFields<Civilian>({
+  entered: 'always',
+  until: 'truthy',
+  pauseUntil: 'truthy',
+  knockedUntil: 'truthy',
+  activityUntil: 'truthy',
+  activityStarted: 'truthy',
+  vehicleYield: { obj: { until: 'always' } },
+  lastTravelProgress: 'defined',
+  survivor: { obj: { waitAt: 'truthy' } },
+  panic: { obj: { repickAt: 'always', noticed: 'gte0', graceUntil: 'truthy', progressAt: 'defined', doorAt: 'defined' } },
+});
+
+/** A civilian carried to the next level in a transport (`Vehicles.restoreTransfer`); "forever" pauses stay forever. */
+export const civilianTransferTicks = tickFields<Civilian>({
+  entered: 'always',
+  until: 'belowMax',
+  pauseUntil: 'belowMax',
+  knockedUntil: 'belowMax',
+  activityUntil: 'belowMax',
+  activityStarted: 'belowMax',
+  story: { obj: { start: 'always' } },
+  survivor: { obj: { foundAt: 'always', waitAt: 'truthy' } },
+});
+
+/** Checkpoint rebase of the corgi (`Npcs.restore`). */
+export const companionTicks = tickFields<Companion>({
+  until: 'truthy',
+  barkAt: 'truthy',
+  hurtAt: 'truthy',
+  transitionUntil: 'truthy',
+  contactFrom: { obj: { at: 'skip' } },
+  contactYield: { obj: { until: 'skip' } },
+  letPass: { obj: { until: 'skip' } },
+  warn: { obj: { nervousUntil: 'skip' } },
+});
+
+/** The corgi carried in a transport (`Vehicles.restoreTransfer`). */
+export const companionTransferTicks = tickFields<Companion>({ until: 'truthy', barkAt: 'truthy', hurtAt: 'truthy' });
+
+/** Escort timers; the same list on every restore path. */
+export const escortTicks = tickFields<Escort>({ downedAt: 'always', attackAt: 'truthy', knockedUntil: 'truthy' });
+
+/** Traffic has no rebase site today. */
+export const trafficTicks = tickFields<Traffic>({ yieldUntil: 'skip' });

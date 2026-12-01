@@ -1,7 +1,9 @@
 import { actorRadius } from '../world/SolidRegistry';
 import { companionYieldTicks, yieldsTo } from '../locomotion/AgentMotion';
 import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot } from '../world/types';
+import { npcEntityTicks, type EntitySnapshot } from '../world/types';
+import { rebaseTicks } from '../../core/ticks';
+import { rebaseRecovery } from '../ai/infected/restore';
 import { civilianRoles, type NpcTable } from '../../data/npcs';
 import { Traffic } from './Traffic';
 import { Companion } from './Companion';
@@ -189,73 +191,9 @@ export class Npcs {
         ai.pool.pop();
         ai.active.push(e);
       }
-      const c = e.civilian;
-      if (c) {
-        c.entered += delta;
-        for (const key of ['until', 'pauseUntil', 'knockedUntil', 'activityUntil', 'activityStarted', 'dangerUntil'] as const)
-          if (c[key]) c[key]! += delta;
-        if (c.vehicleYield) c.vehicleYield.until += delta;
-        if (c.lastTravelProgress !== undefined) c.lastTravelProgress += delta;
-      }
-      if (c?.ally) {
-        const a = c.ally;
-        for (const key of [
-          'nextAttack',
-          'strikeAt',
-          'forceUntil',
-          'stepAfter',
-          'reloadUntil',
-          'flinchUntil',
-          'panicUntil',
-          'calloutAt',
-          'blockedAt',
-          'aimMoveAt',
-          'aimMoveRestUntil',
-        ] as const)
-          if (a[key] !== undefined && a[key]! > 0) a[key]! += delta;
-        if (a.step) a.step.until += delta;
-        if (a.still) a.still.tick += delta;
-        if (a.follow?.breakoutUntil) a.follow.breakoutUntil += delta;
-      }
-      if (e.companion) {
-        if (e.companion.until) e.companion.until += delta;
-        if (e.companion.barkAt) e.companion.barkAt += delta;
-        if (e.companion.hurtAt) e.companion.hurtAt += delta;
-        if (e.companion.transitionUntil) e.companion.transitionUntil += delta;
-      }
-      if (e.escort) {
-        e.escort.downedAt += delta;
-        if (e.escort.attackAt) e.escort.attackAt += delta;
-        if (e.escort.knockedUntil) e.escort.knockedUntil += delta;
-      }
-      if (e.infectionRise) {
-        e.infectionRise.started += delta;
-        e.infectionRise.until += delta;
-      }
-      if (c?.survivor?.waitAt) c.survivor.waitAt += delta;
-      if (c?.survivor?.fearUntil) c.survivor.fearUntil += delta;
-      if (c?.survivor?.restAt !== undefined) c.survivor.restAt += delta;
-      if (c?.survivor?.stirAt !== undefined) c.survivor.stirAt += delta;
-      const panic = e.civilian?.panic;
-      if (panic) {
-        panic.repickAt += delta;
-        if (panic.noticed >= 0) panic.noticed += delta;
-        if (panic.graceUntil) panic.graceUntil += delta;
-        if (panic.progressAt !== undefined) panic.progressAt += delta;
-        if (panic.doorAt !== undefined) panic.doorAt += delta;
-      }
-      if (e.infection) {
-        e.infection.startedTick += delta;
-        e.infection.endsTick += delta;
-      }
-      if (e.infected)
-        for (const key of ['until', 'cooldown', 'activeUntil', 'grabUntil', 'grabNextTick', 'scatterUntil'] as const)
-          if (e.infected[key]) e.infected[key] += delta;
+      rebaseTicks(e, npcEntityTicks, delta);
       if (e.infected) ai.restoreSpecialTimers(e.infected, delta);
-      if (e.infected && e.infected.recoverAt >= 0) {
-        e.infected.recoverAt += delta;
-        e.infected.deadAt += delta;
-      }
+      if (e.infected) rebaseRecovery(e.infected, delta);
     }
     this.civilians.restore();
     this.civilians.outbreak?.restore(delta);

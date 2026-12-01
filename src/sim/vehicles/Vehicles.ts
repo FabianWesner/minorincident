@@ -5,7 +5,8 @@ import { vehicleExplosion } from '../../data/explosions';
 import { survivor } from '../../data/survivor';
 import type { InputFrame, Scheme } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot } from '../world/types';
+import { transferEntityTicks, vehicleRebuildTicks, vehicleTransferTicks, type EntitySnapshot } from '../world/types';
+import { rebaseTicks } from '../../core/ticks';
 import { Status } from '../combat/Status';
 import { Bicycle } from './Bicycle';
 import { Obstacles } from './Obstacles';
@@ -1526,42 +1527,8 @@ export class Vehicles {
     for (const entity of [vehicle, ...payload.occupants])
       if (entity.id !== 1 && this.world.entities.get(entity.id)) throw new Error(`Transport identity collision: ${entity.id}`);
     const delta = this.world.tick - payload.tick;
-    for (const actor of payload.occupants) {
-      const c = actor.civilian;
-      if (c) {
-        c.entered += delta;
-        for (const key of ['until', 'pauseUntil', 'knockedUntil', 'activityUntil', 'activityStarted'] as const)
-          if (c[key] && c[key] !== Number.MAX_SAFE_INTEGER) c[key]! += delta;
-        if (c.story) c.story.start += delta;
-        if (c.survivor) {
-          c.survivor.foundAt += delta;
-          if (c.survivor.waitAt) c.survivor.waitAt += delta;
-        }
-      }
-      if (actor.companion)
-        for (const key of ['until', 'barkAt', 'hurtAt'] as const) if (actor.companion[key]) actor.companion[key] += delta;
-      if (actor.escort) {
-        actor.escort.downedAt += delta;
-        for (const key of ['attackAt', 'knockedUntil'] as const) if (actor.escort[key]) actor.escort[key]! += delta;
-      }
-      if (actor.infection) {
-        actor.infection.startedTick += delta;
-        actor.infection.endsTick += delta;
-      }
-      if (actor.weapons)
-        for (const side of [actor.weapons.LEFT, actor.weapons.RIGHT]) {
-          if (side.swapUntil) side.swapUntil += delta;
-          for (const slot of side.rack)
-            for (const key of ['nextCharge', 'reloadUntil', 'readyAt'] as const) if (slot[key]) slot[key] += delta;
-        }
-    }
-    for (const passenger of vehicle.vehicle.passengers ?? []) {
-      passenger.started += delta;
-      passenger.pauseUntil += delta;
-      if (passenger.story) passenger.story.start += delta;
-    }
-    if (vehicle.vehicle.explodeAt !== null) vehicle.vehicle.explodeAt += delta;
-    if (vehicle.vehicle.recoveringUntil) vehicle.vehicle.recoveringUntil += delta;
+    for (const actor of payload.occupants) rebaseTicks(actor, transferEntityTicks, delta);
+    rebaseTicks(vehicle.vehicle, vehicleTransferTicks, delta);
     vehicle.vehicle.attached = [];
     delete vehicle.vehicle.scripted; // The destination level owns driving after the departure shot.
     // A campaign handover leaves the old district's infected behind, retaining the ID sequence.
@@ -1633,24 +1600,7 @@ export class Vehicles {
     for (const entity of this.world.entities.iterate()) {
       if (!entity.vehicle) continue;
       const state = entity.vehicle;
-      for (const contact of Object.values(state.apcContacts?.infected ?? {})) {
-        if (contact.separatedAt !== null) contact.separatedAt += delta;
-        if (contact.windupAt !== null) contact.windupAt += delta;
-        if (contact.cooldownUntil) contact.cooldownUntil += delta;
-      }
-      for (const contact of Object.values(state.apcContacts?.obstacles ?? {}))
-        if (contact.separatedAt !== null) contact.separatedAt += delta;
-      for (const boarder of Object.values(state.apcBoarders ?? {})) {
-        boarder.startedAt += delta;
-        boarder.nextHit += delta;
-      }
-      if (state.ramImpactUntil) state.ramImpactUntil += delta;
-      if (state.nextBoardAt) state.nextBoardAt += delta;
-      for (const passenger of state.passengers ?? []) {
-        passenger.started += delta;
-        passenger.pauseUntil += delta;
-        if (passenger.story) passenger.story.start += delta;
-      }
+      rebaseTicks(state, vehicleRebuildTicks, delta);
       const physics = new VehicleBody(vehicleDef(entity.archetype), this.world.physics.world!, entity.transform, entity.transform.yaw);
       physics.overspeedDamp = apcFloor.overspeedDamp;
       Object.assign(physics.transform, entity.transform);

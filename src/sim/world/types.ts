@@ -1,4 +1,16 @@
 import type { SurvivorState } from '../../data/survivor';
+import { tickFields } from '../../core/ticks';
+import { infectedSpecialTicks, infectedTimerTicks } from '../ai/types';
+import {
+  civilianTicks,
+  companionTicks,
+  escortTicks,
+  civilianSleepTicks,
+  civilianTransferTicks,
+  companionTransferTicks,
+  trafficTicks,
+} from '../npc/types';
+import { infectionTicks } from '../outbreak/types';
 import type { InputFrame, Scheme } from '../../input/InputFrame';
 export { emptyInput, type InputFrame } from '../../input/InputFrame';
 export interface Transform {
@@ -385,3 +397,117 @@ export interface EntityFilter {
   detectable?: boolean;
   within?: { x: number; z: number; r: number };
 }
+
+// --- Checkpoint tick descriptors (src/core/ticks.ts). Several restore paths still shift different subsets; each
+// --- keeps its own descriptor until flip F7 applies one rule. `skip` = a tick field that path does not shift today.
+type Combat = NonNullable<EntitySnapshot['combat']>;
+type VehicleState = import('../vehicles/Vehicles').VehicleState;
+type SideState = import('../combat/Loadout').LoadoutState['LEFT'];
+type ActionSlot = SideState['rack'][number];
+
+/** Mission retry: status effects and stagger (not the player's, whose vitals reset). */
+export const combatRetryTicks = tickFields<Combat>({
+  staggerUntil: 'truthy',
+  statuses: { each: { obj: { expires: 'always', nextDot: 'always' } } },
+  reaction: { obj: { started: 'skip', until: 'skip' } },
+  shieldBrokenAt: 'skip',
+  shieldBrokenUntil: 'skip',
+});
+/** Chunk wake-up: `combatRetryTicks` plus the hit-reaction window. */
+export const combatSleepTicks = tickFields<Combat>({
+  reaction: { obj: { started: 'always', until: 'always' } },
+  staggerUntil: 'truthy',
+  statuses: { each: { obj: { expires: 'always', nextDot: 'always' } } },
+});
+export const infectionRiseTicks = tickFields<NonNullable<EntitySnapshot['infectionRise']>>({ started: 'always', until: 'always' });
+/** Mission retry and the L9 crash handover. */
+export const lightTicks = tickFields<NonNullable<EntitySnapshot['light']>>({ startedAt: 'gte0' });
+/** Mission retry and the L9 crash handover. */
+export const vehicleRetryTicks = tickFields<VehicleState>({ explodeAt: 'nonNull', recoveringUntil: 'truthy' });
+const passengerTicks = { each: { obj: { started: 'always', pauseUntil: 'always', story: { obj: { start: 'always' } } } } } as const;
+/** `Vehicles.rebuild` (every checkpoint restore; `delta` 0 on a plain rebuild). */
+export const vehicleRebuildTicks = tickFields<VehicleState>({
+  apcContacts: {
+    obj: {
+      infected: { values: { obj: { separatedAt: 'nonNull', windupAt: 'nonNull', cooldownUntil: 'truthy' } } },
+      obstacles: { values: { obj: { separatedAt: 'nonNull' } } },
+    },
+  },
+  apcBoarders: { values: { obj: { startedAt: 'always', nextHit: 'always' } } },
+  ramImpactUntil: 'truthy',
+  nextBoardAt: 'truthy',
+  passengers: passengerTicks,
+  explodeAt: 'skip',
+  recoveringUntil: 'skip',
+  impactStallUntil: 'skip',
+});
+/** A transport carried to the next level (`Vehicles.restoreTransfer`). */
+export const vehicleTransferTicks = tickFields<VehicleState>({
+  passengers: passengerTicks,
+  explodeAt: 'nonNull',
+  recoveringUntil: 'truthy',
+});
+const slotTicks = tickFields<ActionSlot>({ nextCharge: 'truthy', reloadUntil: 'truthy', readyAt: 'truthy', lastFuelUse: 'skip' });
+/** Mission retry of the player's racks, including the unarmed slot. */
+export const loadoutSideTicks = tickFields<SideState>({
+  swapUntil: 'truthy',
+  rack: { each: { obj: slotTicks } },
+  unarmed: { obj: slotTicks },
+});
+/** Transport handover of the player's racks (no unarmed slot). */
+export const loadoutSideTransferTicks = tickFields<SideState>({ swapUntil: 'truthy', rack: { each: { obj: slotTicks } } });
+
+/** Mission retry, every restored entity. */
+export const retryEntityTicks = tickFields<EntitySnapshot>({ light: { obj: lightTicks }, vehicle: { obj: vehicleRetryTicks } });
+/** `Npcs.restore`, per entity (the infected special timers and `recoverAt`/`deadAt` follow by hand). */
+export const npcEntityTicks = tickFields<EntitySnapshot>({
+  civilian: { obj: civilianTicks },
+  companion: { obj: companionTicks },
+  escort: { obj: escortTicks },
+  infectionRise: { obj: infectionRiseTicks },
+  infection: { obj: infectionTicks },
+  infected: { obj: infectedTimerTicks },
+});
+/** `ChunkResidency` wake-up of a slept entity (the infected special timers and `recoverAt`/`deadAt` follow by hand). */
+export const sleepEntityTicks = tickFields<EntitySnapshot>({
+  infected: { obj: infectedTimerTicks },
+  civilian: { obj: civilianSleepTicks },
+  infectionRise: { obj: infectionRiseTicks },
+  infection: { obj: infectionTicks },
+  escort: { obj: escortTicks },
+  combat: { obj: combatSleepTicks },
+});
+/** `Vehicles.restoreTransfer`, per occupant. */
+export const transferEntityTicks = tickFields<EntitySnapshot>({
+  civilian: { obj: civilianTransferTicks },
+  companion: { obj: companionTransferTicks },
+  escort: { obj: escortTicks },
+  infection: { obj: infectionTicks },
+  weapons: { obj: { LEFT: { obj: loadoutSideTransferTicks }, RIGHT: { obj: loadoutSideTransferTicks } } },
+});
+/**
+ * Every tick field of an entity as one checkpoint restore (Mission.restore + Npcs.restore + Vehicles.rebuild) sees it:
+ * the coverage reference of tests/engine/tick-fields.test.ts and the single rule flip F7 will apply. Components no
+ * restore path shifts today are listed as `skip`.
+ */
+export const entityTicks = tickFields<EntitySnapshot>({
+  ...npcEntityTicks,
+  infected: { obj: { ...infectedTimerTicks, ...infectedSpecialTicks } },
+  combat: { obj: combatRetryTicks },
+  light: { obj: lightTicks },
+  vehicle: { obj: { ...vehicleRebuildTicks, ...vehicleRetryTicks } },
+  weapons: { obj: { corgiReady: 'truthy', LEFT: { obj: loadoutSideTicks }, RIGHT: { obj: loadoutSideTicks } } },
+  traffic: { obj: trafficTicks },
+  ashDeath: { obj: { at: 'skip' } },
+  noiseTarget: { obj: { until: 'skip' } },
+  speedBuff: { obj: { until: 'skip' } },
+  hearing: { obj: { lureUntil: 'skip' } },
+  barricade: { obj: { hitTick: 'skip' } },
+  bicycle: { obj: { lockUntil: 'skip', squashBumpAt: 'skip' } },
+  hazard: { obj: { fuseAt: 'skip', activeUntil: 'skip', spreadAt: 'skip' } },
+  destructible: { obj: { burningUntil: 'skip' } },
+  toy: { obj: { until: 'skip', rearmAt: 'skip' } },
+  interactable: { obj: { interruptedAt: 'skip' } },
+  locomotion: { obj: { updatedAt: 'skip' } },
+  survivor: 'skip',
+});

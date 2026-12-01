@@ -14,7 +14,10 @@ import { SimPhase } from '../../core/EventBus';
 import { WorldHumans } from '../ai/Perception';
 import type { InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot, GameEvent } from '../world/types';
+import { combatRetryTicks, loadoutSideTicks, retryEntityTicks, type EntitySnapshot, type GameEvent } from '../world/types';
+import { infectedRetryTicks } from '../ai/types';
+import { rebaseRecovery } from '../ai/infected/restore';
+import { rebaseTicks } from '../../core/ticks';
 import { validateMission } from './schema';
 import { deriveWorldFlags } from './worldFlags';
 import type { FailReason, MissionCheckpoint, MissionDef, MissionState, ObjectiveDef, ScriptAction, StepState, Trigger } from './types';
@@ -830,14 +833,7 @@ export class Mission {
     this.controller?.patchRestoredEntities?.(entities, retained);
     // Combat timers are absolute ticks. A live-save resume restarts the clock, so a Mega staggered at capture (tick ~50000) stayed stunned
     // for minutes after loading. Keep the remaining time instead (the player's own vitals are reset separately).
-    for (const e of entities)
-      if (e.id !== 1 && e.combat) {
-        if (e.combat.staggerUntil) e.combat.staggerUntil += delta;
-        for (const status of e.combat.statuses) {
-          status.expires += delta;
-          status.nextDot += delta;
-        }
-      }
+    for (const e of entities) if (e.id !== 1 && e.combat) rebaseTicks(e.combat, combatRetryTicks, delta);
     // Mid-front saves may contain a fall still in flight; preserve its age on a fresh tick-zero clock.
     if (this.state.cureFront)
       for (const e of entities) if (e.infected?.state === 'dead' && e.infected.recoverAt < 0 && !e.corpse) e.infected.deadAt += delta;
@@ -869,12 +865,7 @@ export class Mission {
     player.survivor!.diedAt = null;
     if (player.pendingAdmission) this.world.physics.playerCollider!.setEnabled(false);
     else if (pendingCollider !== undefined) this.world.physics.playerCollider!.setEnabled(pendingCollider);
-    for (const entity of entities) if (entity.light && entity.light.startedAt >= 0) entity.light.startedAt += delta;
-    for (const entity of entities)
-      if (entity.vehicle) {
-        if (entity.vehicle.explodeAt !== null) entity.vehicle.explodeAt += delta;
-        if (entity.vehicle.recoveringUntil) entity.vehicle.recoveringUntil += delta;
-      }
+    for (const entity of entities) rebaseTicks(entity, retryEntityTicks, delta);
     if (!this.world.npcs && this.world.infected) {
       this.world.infected.pool.push(...this.world.infected.active);
       this.world.infected.active.length = 0;
@@ -890,12 +881,8 @@ export class Mission {
       for (const entity of this.world.entities.iterate())
         if (entity.infected) {
           ai.restoreSpecialTimers(entity.infected, delta);
-          if (entity.infected.until) entity.infected.until += delta;
-          if (entity.infected.cooldown) entity.infected.cooldown += delta;
-          if (entity.infected.recoverAt >= 0) {
-            entity.infected.recoverAt += delta;
-            entity.infected.deadAt += delta;
-          }
+          rebaseTicks(entity.infected, infectedRetryTicks, delta);
+          rebaseRecovery(entity.infected, delta);
           entity.infected.path.length = 0;
           if (!entity.corpse) ai.active.push(entity);
         }
@@ -924,11 +911,7 @@ export class Mission {
       Object.assign(this.world.combat.runner.loadout.state, saved);
       for (const side of [saved.LEFT, saved.RIGHT])
         if (side.rack[side.index]?.id === 'ability.corgi-lure') side.index = side.rack.findIndex(slot => slot.id !== 'ability.corgi-lure');
-      for (const side of [saved.LEFT, saved.RIGHT]) {
-        if (side.swapUntil) side.swapUntil += delta;
-        for (const slot of side.unarmed ? [...side.rack, side.unarmed] : side.rack)
-          for (const key of ['nextCharge', 'reloadUntil', 'readyAt'] as const) if (slot[key]) slot[key] = slot[key] + delta;
-      }
+      for (const side of [saved.LEFT, saved.RIGHT]) rebaseTicks(side, loadoutSideTicks, delta);
       this.world.combat.projectiles.length = 0;
       this.world.combat.effects.zones.length = 0;
     }

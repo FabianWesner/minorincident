@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../core/maths';
+import { tickFields } from '../../core/ticks';
 /**
- * Outbreak contracts (specs/epic-19, section 5). Types only: lane C (infected AI), D (civilians/outbreak),
+ * Outbreak contracts (specs/epic-19, section 5). Types plus their tick descriptors: lane C (infected AI), D (civilians/outbreak),
  * E (mission), F (toys/companions) and H (audio/VFX) build against these without importing each other.
  * Positions are world metres on the XZ plane; yaw is radians; time is sim ticks unless named `...S`.
  */
@@ -40,6 +41,8 @@ export interface InfectionState {
    * free slot and stays dead only if none frees before this tick. */
   holdUntil?: number;
 }
+/** Checkpoint rebase of a bitten pedestrian's transformation (every restore path). */
+export const infectionTicks = tickFields<InfectionState>({ startedTick: 'always', endsTick: 'always', holdUntil: 'skip' });
 export type SpeedTier = 'frail' | 'average' | 'athletic';
 
 /** Emitted when an infected completes a bite (after the 1.0 s grab and the rescue window). */

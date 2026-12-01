@@ -1,7 +1,10 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { stopEngine } from '../../sim/vehicles/ConvoySound';
 import { survivor } from '../../data/survivor';
-import type { Transform } from '../../sim/world/types';
+import { retryEntityTicks, type Transform } from '../../sim/world/types';
+import { infectedRetryTicks } from '../../sim/ai/types';
+import { rebaseRecovery } from '../../sim/ai/infected/restore';
+import { rebaseTicks } from '../../core/ticks';
 import type { Mission } from '../../sim/missions/Mission';
 import { deriveStoryLock, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { emptyEncounters, updateEncounters, type L9EncounterState } from './LevelNineEncounters';
@@ -114,19 +117,11 @@ export class LevelNineCrash {
       // froze it for 2.5 min after Continue). Rebase them as Mission.restore does for a retry.
       const delta = w.tick - saved.tick;
       for (const e of w.entities.iterate()) {
-        if (e.vehicle) {
-          if (e.vehicle.explodeAt !== null) e.vehicle.explodeAt += delta;
-          if (e.vehicle.recoveringUntil) e.vehicle.recoveringUntil += delta;
-        }
-        if (e.light && e.light.startedAt >= 0) e.light.startedAt += delta;
+        rebaseTicks(e, retryEntityTicks, delta);
         if (e.infected) {
           w.infected?.restoreSpecialTimers(e.infected, delta);
-          if (e.infected.until) e.infected.until += delta;
-          if (e.infected.cooldown) e.infected.cooldown += delta;
-          if (e.infected.recoverAt >= 0) {
-            e.infected.recoverAt += delta;
-            e.infected.deadAt += delta;
-          }
+          rebaseTicks(e.infected, infectedRetryTicks, delta);
+          rebaseRecovery(e.infected, delta);
         }
       }
       w.vehicles!.rebuild(false, delta);
