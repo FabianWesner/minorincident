@@ -1116,9 +1116,17 @@ export class NavGrid {
    * The nearest walkable cell within `range` metres (at least `minRange` away) that the body (`radius`) can walk to in a
    * straight line, or -1. With `explored` (the caller's own failed search): only cells that search never reached, i.e.
    * outside the start's pocket. A fence gap or porch alley narrower than the baked clearance leaves a few isolated cells;
-   * this is the way out of them.
+   * this is the way out of them. `accept` (the solid registry's straight-leg test) also rules out cells behind solids the
+   * grid does not know.
    */
-  escapeCell(position: { x: number; z: number }, radius: number, range = 6, explored: PathSearch | null = null, minRange = 0): number {
+  escapeCell(
+    position: { x: number; z: number },
+    radius: number,
+    range = 6,
+    explored: PathSearch | null = null,
+    minRange = 0,
+    accept?: (x: number, z: number) => boolean,
+  ): number {
     const outsideSearch = !!explored;
     if (explored) {
       this.evict();
@@ -1141,7 +1149,8 @@ export class NavGrid {
       if (
         (d < distance || (d === distance && cell < best)) &&
         d >= minRange * minRange &&
-        this.visible(position, { x: this.x(cell), z: this.z(cell) }, radius)
+        this.visible(position, { x: this.x(cell), z: this.z(cell) }, radius) &&
+        (!accept || accept(this.x(cell), this.z(cell)))
       ) {
         best = cell;
         distance = d;

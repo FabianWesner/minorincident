@@ -777,6 +777,7 @@ export class MegaPursuit {
       stop: Math.max(0, stop - (d - d * scale)),
       gain: 60,
       solve: { budget: 40000 },
+      stall: null,
       unstick: { radius: this.radius },
       // Hidden travel: the bounded grid's own clamp, no locomotion response.
       move: (vx, vz) => grid.move(p, vx / 60, vz / 60, this.radius),
@@ -828,6 +829,7 @@ export class MegaPursuit {
       radius: this.radius,
       gain: 60,
       solve: { budget: 20000 },
+      stall: null,
       unstick: { radius: this.radius },
       move: (vx, vz) => moveAgent(e, vx, vz, this.grid, this.world.tick, this.radius),
     });

@@ -169,6 +169,44 @@ export class SolidRegistry {
   blockingBody(id: number): EntitySnapshot | undefined {
     return this.live[this.bodyRejections[id]];
   }
+  /**
+   * True when the last commit rolled this body's step back against something that does not walk away: a static, a hull
+   * or a solid large corpse. A living neighbour's rejection is crowd contact and is not counted.
+   */
+  pinned(id: number): boolean {
+    if (!this.rejected[id]) return false;
+    const blocker = this.live[this.bodyRejections[id]];
+    return !blocker || blocker.health.current <= 0;
+  }
+  /**
+   * Whether body `e` can walk straight from `from` to `to` past the dynamic solids the route grids do not know: no static
+   * or hull stops a `reach`-radius sweep (callers pass a fraction of the body for a body pressed against a wall), and its
+   * full footprint never goes deeper into a solid large corpse (a body touching one may walk along or away from it).
+   * Living bodies are not counted (they make room).
+   */
+  clearLeg(e: EntitySnapshot, from: { x: number; z: number }, to: { x: number; z: number }, reach: number): boolean {
+    const dx = to.x - from.x,
+      dz = to.z - from.z,
+      length = dHypot(dx, dz);
+    if (length < 1e-6) return true;
+    this.syncHulls();
+    const start = { x: from.x, y: e.transform.y, z: from.z },
+      direction = { x: dx / length, z: dz / length };
+    if (this.sweepSolids(start, reach, e, direction, length) < length - 1e-3) return false;
+    const radius = actorRadius(e),
+      near = this.world.spatial.query({ x: from.x + dx / 2, z: from.z + dz / 2, r: length / 2 + radius + this.maxActor }, [], false);
+    for (const id of near) {
+      const body = this.world.entities.get(id);
+      if (!body || body === e || body.health.current > 0 || !actor(body) || !layers(start, body.transform)) continue;
+      const need = radius + actorRadius(body),
+        bx = body.transform.x - from.x,
+        bz = body.transform.z - from.z,
+        along = Math.max(0, Math.min(length, bx * direction.x + bz * direction.z)),
+        closest = dHypot(bx - direction.x * along, bz - direction.z * along);
+      if (closest < Math.min(need, dHypot(bx, bz)) - 1e-6) return false;
+    }
+    return true;
+  }
   private readonly movedIds: boolean[] = [];
   private rollbackX = 0;
   private rollbackZ = 0;

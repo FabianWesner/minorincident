@@ -3,7 +3,8 @@
  * followers/companion/allies/civilians through `Npcs.move`, the Mega Alpha's detailed and coarse travel). Per call it
  * walks an open pocket escape, else looks for the goal in straight view, else takes the shared courier flow field, else
  * a grid route (queued on the fair `PathQueue`, or an immediate bounded solve), follows the route with a sampled
- * look-ahead, brakes on arrival and samples the one stall detector. Route memory is the actor's `RouteState`
+ * look-ahead, brakes on arrival and samples the one stall detector (the caller's window, or the pinned window while the
+ * solid registry rolls the body's steps back against a solid). Route memory is the actor's `RouteState`
  * (route.ts); stuck handling is the Unstick service (Unstick.ts). Callers keep only *what* to walk to and the body's
  * motor (`move`). `steerRoute` is the bounded grid-route primitive behind it, also used by the bots and playtest tools.
  */
@@ -63,8 +64,9 @@ export interface SteerOptions {
   reach?: number;
   /** Transform of the chosen waypoint (the courier ring detour): a side point, or null to keep it. */
   detour?: (x: number, z: number) => Point | null;
-  /** Stall detection; on a fire Unstick walks the body out (`no-progress`) and the result is 'stuck'. */
-  stall?: StallWindow;
+  /** Stall detection; on a fire Unstick walks the body out (`no-progress`) and the result is 'stuck'. Without it a body
+   * pinned against a solid still stalls (`pinnedStall`); `null`: the caller runs its own stall detector (the Mega). */
+  stall?: StallWindow | null;
   unstick: UnstickPolicy;
 }
 
@@ -78,6 +80,9 @@ export type SteerResult = 'moving' | 'arrived' | 'waiting' | 'escaping' | 'no-ro
 const goal = { x: 0, z: 0 };
 const waypoint = { x: 0, z: 0 };
 const probe = { x: 0, z: 0 };
+/** Stall window of a body pinned against a solid (`SolidRegistry.pinned`) when the caller has none: two 0.5 s windows
+ * with under 0.2 m of travel. */
+const pinnedStall: StallWindow = { mode: 'moved', ticks: 30, minM: 0.2, strikes: 2 };
 /** Same-goal tolerance (Manhattan) of the immediate solve's back-off: formation slots move every tick. */
 const immediateSameGoalM = 0.25;
 
@@ -143,10 +148,14 @@ export function steer(world: SimWorld, e: EntitySnapshot, route: RouteState, gx:
   const velocity = Math.min(speed, remaining * (melee ? 60 : gain), o.waypointBrake ? toWaypoint * 4 : Infinity);
   o.move((dx / toWaypoint) * velocity, (dz / toWaypoint) * velocity);
   if (escaping) return 'escaping';
-  if (o.stall && velocity > 0.5 && watchStall(route, p, goal, tick, o.stall)) {
+  // A body whose steps the solid registry keeps rolling back against a solid the grid does not know (a large corpse, a
+  // hull, a loose prop) stalls like any other: the caller's window, else the pinned one.
+  const window = o.stall === undefined && world.solids.pinned(e.id) ? pinnedStall : o.stall;
+  if (window && velocity > 0.5 && watchStall(route, p, goal, tick, window)) {
     dropPath(route);
-    // Out of the stalled spot with the full body (a pocket walk-out may use a fraction of it).
-    const out = tryEscape(world, e, o.nav, 'no-progress', { radius: o.radius });
+    // Out of the stalled spot with the full body (a pocket walk-out may use a fraction of it), preferring an exit from
+    // which the waypoint lies past the solid.
+    const out = tryEscape(world, e, o.nav, 'no-progress', { radius: o.radius, onward: { x: waypoint.x, z: waypoint.z } });
     if (out) route.escape = { x: out.x, z: out.z, until: tick + 120 };
     return 'stuck';
   }
