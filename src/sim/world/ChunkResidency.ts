@@ -1,6 +1,6 @@
 import type { QualityTier } from '../../core/Quality';
-import type { Aabb, Point } from '../../levels/districts/types';
-import type { ScenarioDefinition } from '../../levels/loader';
+import type { Aabb, Point } from '../../content/districts/types';
+import type { ScenarioDefinition } from '../district/loader';
 import { NavGrid } from '../ai/NavGrid';
 import { DistrictNavigation } from '../ai/DistrictNavigation';
 import { selectTerrainChunks, type TerrainChunk } from './TerrainChunks';

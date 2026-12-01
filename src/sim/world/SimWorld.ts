@@ -4,10 +4,10 @@ import { cloneData } from '../../core/clone';
 import { ChunkResidency } from './ChunkResidency';
 import { layoutTerrainChunks } from './TerrainChunks';
 import { TrapRescue } from './TrapRescue';
-import { isWorldTier, type Tier } from '../../levels/districts/types';
+import { isWorldTier, type Tier } from '../../content/districts/types';
 import { WeatherSystem } from '../weather/WeatherSystem';
 import { LightPower } from '../lighting/LightPower';
-import type { L1Aftermath } from '../../levels/continuity';
+import type { L1Aftermath } from '../district/continuity';
 import { ControlIntent } from '../entities/ControlIntent';
 import { installCampaignNpcs, rebuildNpcNavigation } from '../npc/install';
 import { Npcs } from '../npc/Npcs';
@@ -38,8 +38,8 @@ import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { Rng } from '../../core/Rng';
 import type { Lifecycle } from '../../core/Lifecycle';
 import { DistrictWorld } from './DistrictWorld';
-import type { DistrictLayout, LevelComposition } from '../../levels/districts/types';
-import { loadScenarioDefinition, type InteractionPlacements } from '../../levels/loader';
+import type { DistrictLayout, LevelComposition } from '../../content/districts/types';
+import { loadScenarioDefinition, type InteractionPlacements } from '../district/loader';
 import { Physics } from '../../physics/Physics';
 import { SpatialHash } from '../spatial/SpatialHash';
 import { EntityStore } from './EntityStore';
@@ -94,7 +94,7 @@ export class SimWorld implements Lifecycle {
   /** PO #15 pushable small props (dynamic Rapier bodies); null outside district compositions. */
   props: PropSystem | null = null;
   destruction: Destruction | null = null;
-  /** L1 player-caused carryover applied to this level (L2 in L1's town); null = scripted canon only (src/levels/continuity.ts). */
+  /** L1 player-caused carryover applied to this level (L2 in L1's town); null = scripted canon only (src/sim/district/continuity.ts). */
   aftermath: L1Aftermath | null = null;
   barricades: Barricades | null = null;
   pickups: Pickups | null = null;

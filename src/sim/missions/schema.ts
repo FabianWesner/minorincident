@@ -1,6 +1,6 @@
 import { catalog } from '../../data/actions/catalog';
 import { timeOfDay } from '../../data/timeOfDay';
-import { isWorldTier } from '../../levels/districts/types';
+import { isWorldTier } from '../../content/districts/types';
 import { dialogue } from '../../data/dialogue';
 import { objectiveTypes, type MissionDef, type ScriptAction, type Trigger } from './types';
 

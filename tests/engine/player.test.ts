@@ -7,7 +7,7 @@ import { survivor } from '../../src/data/survivor';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { highwayPoint } from '../../src/levels/L3/highway';
 import { readFileSync } from 'node:fs';
-import { compositions } from '../../src/levels/compositions';
+import { compositions } from '../../src/content/compositions';
 
 const worlds: SimWorld[] = [];
 async function setup(scenario = 'survivor'): Promise<SimWorld> {

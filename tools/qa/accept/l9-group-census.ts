@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { loadLevel } from '../../sim-runner/levels';
 import { LevelNineBot } from '../../../src/debug/bot/LevelNineBot';
 import { l9Groups } from '../../../src/levels/L9/data';
-import type { Point } from '../../../src/levels/districts/types';
+import type { Point } from '../../../src/content/districts/types';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { provenance, type Tier } from './probe';

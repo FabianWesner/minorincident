@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, Mesh, type BufferGeometry, type Material } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { DistrictLayout } from '../../levels/districts/types';
+import type { DistrictLayout } from '../../content/districts/types';
 import type { PaletteToken } from '../../data/palette';
 import type { Materials } from '../Materials';
 

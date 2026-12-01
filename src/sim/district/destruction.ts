@@ -3,7 +3,7 @@
  * metal props) before the district colliders and the sim destruction owner are built. The level package decides which
  * placements (its `layout.prepare` hook); this module owns the copy-and-mark mechanics and the shared stock rules.
  */
-import type { DistrictLayout, Placement } from '../../levels/districts/types';
+import type { DistrictLayout, Placement } from '../../content/districts/types';
 
 /** A parked civilian car or wreck (the ordinary street stock). */
 export const civilianCar = (assetId: string): boolean => /^(veh\.(?:sedan|suv|pickup|wreck)(?:-|$))/.test(assetId);

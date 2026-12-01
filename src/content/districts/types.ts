@@ -148,7 +148,7 @@ export interface DistrictGameplay {
   interactables: { id: string; position: PositionRef }[];
   /** E11 runtime objects, distinct from E10's landmark placement markers. */
   barricades?: import('../../sim/interact/Barricades').BarricadeSlot[];
-  interactions?: import('../loader').InteractionPlacements;
+  interactions?: import('../../sim/district/loader').InteractionPlacements;
   civilianRoutes: PositionRef[][];
   safePoints: PositionRef[];
   photoSpots: {

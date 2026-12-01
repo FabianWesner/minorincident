@@ -1,6 +1,6 @@
 import { Mesh, Vector3, type BufferGeometry, type Object3D } from 'three/webgpu';
-import { strayDecorations } from '../levels/districts/decorationSurface';
-import type { DistrictLayout } from '../levels/districts/types';
+import { strayDecorations } from '../content/districts/decorationSurface';
+import type { DistrictLayout } from '../content/districts/types';
 
 /** Name of the merged baked daisy mesh in the district GLBs (tools/blender/sslib/l1_dressing.py flower()). */
 export const decorationMeshName = 'daisy';

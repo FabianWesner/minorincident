@@ -36,7 +36,7 @@ import { loadLevel } from '../../tools/sim-runner/levels';
 import { cureHangarWeapons, levelTenMission } from '../../src/levels/L10/mission';
 import { surrenderHeavyWeapons } from '../../src/levels/L8/L8Gate';
 import { weaponKey } from '../../src/data/weaponKeys';
-import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../src/levels/districts/validate';
+import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../src/content/districts/validate';
 import { cureEvacuationLane } from '../../src/levels/L10/vignettes';
 import { cureEncounterSlots, cureEncounterSpot, cureEncounters, curePaceEncounters } from '../../src/levels/L10/encounters';
 import { l9Of } from '../../src/levels/L9/access';

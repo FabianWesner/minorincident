@@ -7,14 +7,14 @@ import type { SimWorld } from '../world/SimWorld';
 import type { Mission } from './Mission';
 import type { EntitySnapshot } from '../world/types';
 import type { Anchor, FailReason, MissionCheckpoint, MissionDef, MissionResult, ObjectiveDef, Trigger } from './types';
-import type { DistrictId, DistrictLayout, Placement } from '../../levels/districts/types';
+import type { DistrictId, DistrictLayout, Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
-import type { L1Aftermath } from '../../levels/continuity';
+import type { L1Aftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
 import type { LevelPresentation } from './levelPresentation';
 import type { NavGrid } from '../ai/NavGrid';
-import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/infected/InfectedSystem';
+import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/types';
 
 type Vec2 = { x: number; z: number };
 

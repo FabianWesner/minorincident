@@ -11,9 +11,9 @@ import type { Vec2 } from '../../input/InputFrame';
 import { FieldFire } from './FieldFire';
 import { VegetationFire } from './VegetationFire';
 import { groundBurn } from '../combat/Status';
-import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../levels/districts/validate';
-import { lawnFireCells } from '../../levels/lawnFire';
-import type { DistrictLayout } from '../../levels/districts/types';
+import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../content/districts/validate';
+import { lawnFireCells } from '../district/lawnFire';
+import type { DistrictLayout } from '../../content/districts/types';
 import { hooksOf } from '../missions/levelRules';
 export const hazardKinds = [
   'propane',

@@ -4,7 +4,7 @@
  * instead of importing level data; the composition root registers the packages' art through src/levels/views.ts.
  */
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
-import type { DistrictLayout, Placement } from '../levels/districts/types';
+import type { DistrictLayout, Placement } from '../content/districts/types';
 import type { AccentSet } from './NightAccents';
 
 /** A ground box [x, y, z, size] in district-local coordinates. */

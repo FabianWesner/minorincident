@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { compositions } from '../../../src/levels/compositions';
-import { resolveCampaignMission } from '../../../src/levels/missions';
+import { compositions } from '../../../src/content/compositions';
+import { resolveCampaignMission } from '../../../src/sim/missions/campaignMission';
 import { type LevelId } from '../../../src/sim/missions/level';
 import { newCampaign, preset, reservedCampaignIds, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { applyCampaign } from '../../../src/sim/progression/apply';

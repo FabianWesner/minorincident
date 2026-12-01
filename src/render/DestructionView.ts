@@ -13,7 +13,7 @@ import {
 } from 'three/webgpu';
 import type { Destruction, DestructionObject } from '../sim/destruction/Destruction';
 import type { DestructionPart } from '../data/destructionModel';
-import type { Aabb } from '../levels/districts/types';
+import type { Aabb } from '../content/districts/types';
 import { InstancedGroup } from './InstancedGroup';
 
 type Vertex = number[];

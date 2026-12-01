@@ -1,6 +1,6 @@
 import { worldAssets } from '../../assets/worldDefinitions';
 import { l8BossArenas, l8EnclosureFootprints } from './data/bosses';
-import type { DistrictLayout, Placement } from '../districts/types';
+import type { DistrictLayout, Placement } from '../../content/districts/types';
 /** Encounter cover is installed before physics/destruction assembly, with the same stable IDs on both tiers. */
 export function levelEightLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   return structuredClone(layouts).map(layout => {

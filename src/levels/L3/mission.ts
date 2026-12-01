@@ -1,7 +1,7 @@
 import { dialogue } from '../../data/dialogue';
 import { l3, l3Anchors } from './data';
 import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missions/types';
-import type { DistrictId } from '../districts/types';
+import type { DistrictId } from '../../content/districts/types';
 
 /**
  * L3 "The Police Collapse" objective graph (E21 section 4): armory -> defend the station -> fallback -> reach the army

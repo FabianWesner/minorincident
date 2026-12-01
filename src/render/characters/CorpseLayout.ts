@@ -3,7 +3,7 @@ import { SpatialHash } from '../../sim/spatial/SpatialHash';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { staticCollision } from '../../assets/staticCollision';
-import type { Aabb } from '../../levels/districts/types';
+import type { Aabb } from '../../content/districts/types';
 import { EntityCache } from '../EntityCache';
 
 export const corpsePoses = ['death-back', 'death-side', 'death-crumple'] as const;

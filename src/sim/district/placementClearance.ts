@@ -1,7 +1,7 @@
-import { staticCollision } from '../assets/staticCollision';
-import { inside } from './districts/validate';
-import { placementColliders } from './districts/staticCollision';
-import type { DistrictLayout, Placement, Tier } from './districts/types';
+import { staticCollision } from '../../assets/staticCollision';
+import { inside } from '../../content/districts/validate';
+import { placementColliders } from '../../content/districts/staticCollision';
+import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
 
 /**
  * Footprint test shared by the level layout rules (L2 dressing, L3 additions) and the layout overlap gate. A footprint is the

@@ -1,7 +1,7 @@
 import { l4BreakableLine } from './L4/layout';
 import { l4 } from './L4/data';
 import { worldAssets } from '../assets/worldDefinitions';
-import type { DistrictId } from './districts/types';
+import type { DistrictId } from '../content/districts/types';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
 import type { BarricadeSlot } from '../sim/interact/Barricades';
 /** Core campaign rails, resolved from authored building anchors. Content lanes can add district slots. */

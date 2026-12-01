@@ -1,5 +1,5 @@
-import type { Aabb, DistrictLayout, Point } from '../../levels/districts/types';
-import { inside } from '../../levels/districts/validate';
+import type { Aabb, DistrictLayout, Point } from '../../content/districts/types';
+import { inside } from '../../content/districts/validate';
 export interface NavDistrict {
   layout: DistrictLayout;
   origin: Point;

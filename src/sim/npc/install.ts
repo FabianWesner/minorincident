@@ -3,11 +3,11 @@ import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Combat } from '../combat/Combat';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
-import type { ScenarioDefinition } from '../../levels/loader';
+import type { ScenarioDefinition } from '../district/loader';
 import { Npcs } from './Npcs';
 import type { DistrictWorld } from '../world/DistrictWorld';
-import { inside } from '../../levels/districts/validate';
-import { isOutbreakDistrict } from '../../levels/districts/types';
+import { inside } from '../../content/districts/validate';
+import { isOutbreakDistrict } from '../../content/districts/types';
 import { hooksOf, rulesOf } from '../missions/levelRules';
 /** Minimal campaign integration: assemble navigation from the loaded, decayed district colliders. */
 export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySnapshot): void {

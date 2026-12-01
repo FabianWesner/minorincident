@@ -1,5 +1,5 @@
 import { dialogue } from '../../data/dialogue';
-import type { DistrictId } from '../districts/types';
+import type { DistrictId } from '../../content/districts/types';
 import type { Anchor, MissionDef, ObjectiveDef, ObjectiveType, Trigger } from '../../sim/missions/types';
 
 /** L1 v2 (specs/epic-19 section 3): courier job, hand-over, accident, systemic spread, bat, fire station.

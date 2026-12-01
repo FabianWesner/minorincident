@@ -8,7 +8,7 @@ import { HealthBars } from '../../src/render/HealthBars';
 import { pickBodies } from '../../src/render/characters/PickBodies';
 import { removeL7LakeWall } from '../../src/render/district/l7LakeWall';
 import fair from '../../public/assets/layouts/D-FAIR.layout.json';
-import type { DistrictLayout } from '../../src/levels/districts/types';
+import type { DistrictLayout } from '../../src/content/districts/types';
 import { goalReach } from '../../src/sim/world/TrapRescue';
 import { emptyInput } from '../../src/input/InputFrame';
 import { actorRadius } from '../../src/sim/world/SolidRegistry';

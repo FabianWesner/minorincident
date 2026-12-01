@@ -1,4 +1,4 @@
-import type { Aabb, Placement, StaticCollider } from '../districts/types';
+import type { Aabb, Placement, StaticCollider } from '../../content/districts/types';
 /** The existing S-ramp's authored centreline (assets/kit.highway-onramp/build.py), in game space. */
 export function highwayPoint(p: Placement, t: number, offset = 0): [number, number, number] {
   const slope = ((-4.3 * 2 * Math.PI) / 24) * Math.cos(2 * Math.PI * t),

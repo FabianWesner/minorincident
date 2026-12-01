@@ -9,27 +9,14 @@ import { megaAlpha } from '../../../data/megaAlpha';
 import { leastCrowdedModel, regularInfectedModels } from '../../../data/crowdAppearance';
 import { isCorgiModel } from '../../npc/storyProtection';
 import { motionResponse } from '../../locomotion/MotionResponse';
-import { INFECTED_TOUGHNESS, infectedDef, l1SpeedTier, type InfectedSpeedTier } from '../../../data/infected';
+import { INFECTED_TOUGHNESS, infectedDef, l1SpeedTier } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
-import { alphaTypeFor, alphaTypes, hasAlphaMix, type AlphaType } from '../../../data/alphaTypes';
-import type { InfectedState } from '../types';
+import { alphaTypeFor, alphaTypes, hasAlphaMix } from '../../../data/alphaTypes';
+import type { InfectedSpawn, InfectedState } from '../types';
+export type { InfectedSpawn } from '../types';
 import { initHumanBrain, perceive } from './humanBrain';
 import type { InfectedSystem } from './InfectedSystem';
 
-export interface InfectedSpawn {
-  /** Authored region an Alpha belongs to (its level's quota, `spawnChecked`). */
-  cureRegion?: string;
-  state?: InfectedState['state'];
-  yaw?: number;
-  variant?: string;
-  alphaType?: AlphaType;
-  pack?: number;
-  packIndex?: number;
-  perched?: boolean;
-  birds?: number;
-  /** L1 v2 speed tier; derived from the variant when omitted. */ tier?: InfectedSpeedTier;
-  /** E32 Mega Alpha introduced in a non-resident region (no loaded nav to validate against). */ offNav?: boolean;
-}
 const transientEntityKeys = [
   'motion',
   'ashDeath',

@@ -4,9 +4,9 @@ import { BufferGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, M
 import { attribute, cos, mix, positionLocal, sin, uniform, renderGroup, vec3, cameraViewMatrix, float } from 'three/tsl';
 import { Rng } from '../core/Rng';
 import { worldLook } from '../data/worldLook';
-import type { DistrictLayout } from '../levels/districts/types';
+import type { DistrictLayout } from '../content/districts/types';
 import type { Materials } from './Materials';
-import { lawnCellId, lawnGrid } from '../levels/lawnFire';
+import { lawnCellId, lawnGrid } from '../sim/district/lawnFire';
 
 /** Dense, crossed tapered blades. Sparse prefix covers every lawn for mobile. */
 export class Grass extends Mesh {

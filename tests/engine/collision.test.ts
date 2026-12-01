@@ -3,11 +3,11 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { l4Dressing, levelFourLayouts } from '../../src/levels/L4/layout';
-import type { DistrictLayout } from '../../src/levels/districts/types';
-import { placementColliders } from '../../src/levels/districts/staticCollision';
+import type { DistrictLayout } from '../../src/content/districts/types';
+import { placementColliders } from '../../src/content/districts/staticCollision';
 import { levelFourMission } from '../../src/levels/L4/mission';
 import { objectiveRingRadius } from '../../src/sim/missions/markerAnchor';
-import { compositions } from '../../src/levels/compositions';
+import { compositions } from '../../src/content/compositions';
 import { spawnSetPiece } from '../../src/sim/missions/kit/setPiece';
 import type { MissionDef } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/world/SimWorld';

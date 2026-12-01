@@ -3,7 +3,7 @@ import { cureEscapeGaps, cureHangar } from './data/story';
 import { cure } from './district';
 import { staticCollision } from '../../assets/staticCollision';
 import { worldAssets } from '../../assets/worldDefinitions';
-import type { DistrictLayout, Placement } from '../districts/types';
+import type { DistrictLayout, Placement } from '../../content/districts/types';
 
 /** Gameplay structures and anchors, composed before collision/nav and the separate scenery passes. */
 export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {

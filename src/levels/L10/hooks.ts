@@ -5,7 +5,7 @@ import { actorRadius } from '../../sim/world/SolidRegistry';
 import { cureHangar, insideCureHangar } from './data/story';
 import { levelTenLayouts, markL10Solids } from './layout';
 import { civilianCar, markDestructible } from '../../sim/district/destruction';
-import type { Placement } from '../districts/types';
+import type { Placement } from '../../content/districts/types';
 import { applyFarmLandscape } from './farmLayout';
 import { cure } from './district';
 import { cureCrossingLines } from './crossingStories';

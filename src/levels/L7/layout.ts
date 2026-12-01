@@ -2,7 +2,7 @@ import subway from '../../../public/assets/layouts/D-SUBWAY.layout.json' with { 
 import { l5Fires } from '../L5/data';
 import { l7Rocket } from './data';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
-import type { DistrictLayout, Placement, PlacementTransform, Point } from '../districts/types';
+import type { DistrictLayout, Placement, PlacementTransform, Point } from '../../content/districts/types';
 import { levelFiveLayouts, l5ShellAssets } from '../L5/layout';
 import { l7CorridorAnchors, l7CorridorItems } from './corridor';
 import northgateGround from '../../../public/assets/layouts/D-FAIR.w6.ground.json' with { type: 'json' };

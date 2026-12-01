@@ -3,7 +3,7 @@ import { LevelEightBot } from './bot/LevelEightBot';
 import { LevelSevenBot } from './bot/LevelSevenBot';
 import { LevelNineBot } from './bot/LevelNineBot';
 import { LevelTenBot } from './bot/LevelTenBot';
-import type { Tier } from '../levels/districts/types';
+import type { Tier } from '../content/districts/types';
 import type { MissionCheckpoint } from '../sim/missions/types';
 import { LevelSixBot, type L6Profile } from './bot/LevelSixBot';
 import { weatherRayDither, weatherSurface } from '../render/WeatherView';

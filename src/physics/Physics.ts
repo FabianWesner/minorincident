@@ -3,8 +3,8 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { survivor } from '../data/survivor';
 import { FIXED_DT } from '../core/Clock';
 import type { Lifecycle } from '../core/Lifecycle';
-import type { Aabb } from '../levels/districts/types';
-import type { ScenarioDefinition } from '../levels/loader';
+import type { Aabb } from '../content/districts/types';
+import type { ScenarioDefinition } from '../sim/district/loader';
 
 let initialized: Promise<void> | undefined;
 /** Identical pinned WASM build in Node and the browser. Owns all native allocations. */

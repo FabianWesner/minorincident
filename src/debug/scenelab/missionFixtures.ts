@@ -5,7 +5,7 @@ import type { LabActor } from './SceneLab';
 import type { SceneSpec } from './spec';
 import { applyCampaign } from '../../sim/progression/apply';
 import { preset } from '../../sim/progression/Campaign';
-import { resolveCampaignMission } from '../../levels/missions';
+import { resolveCampaignMission } from '../../sim/missions/campaignMission';
 import { l3, l3Anchors } from '../../levels/L3/data';
 import { l3BaseCollision } from '../../levels/L3/collision';
 import { missionControls } from '../../sim/missions/controls';

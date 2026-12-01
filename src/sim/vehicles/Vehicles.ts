@@ -1,4 +1,4 @@
-import { surfaceUnder } from '../../levels/districts/decorationSurface';
+import { surfaceUnder } from '../../content/districts/decorationSurface';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { apcDurability, apcFloor, vehicleBoardingTicks, vehicleDef } from '../../data/vehicles';
 import { vehicleExplosion } from '../../data/explosions';

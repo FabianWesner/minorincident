@@ -1,8 +1,8 @@
-import { isWorldTier } from './districts/types';
-import { compositions } from './compositions';
-import type { DistrictId, DistrictLayout, LevelComposition, Tier } from './districts/types';
-import { validateLayout } from './districts/validate';
-import { worldAssets as manifest } from '../assets/worldDefinitions';
+import { isWorldTier } from '../../content/districts/types';
+import { compositions, sandboxTimeOfDay } from '../../content/compositions';
+import type { DistrictId, DistrictLayout, LevelComposition, Tier } from '../../content/districts/types';
+import { validateLayout } from '../../content/districts/validate';
+import { worldAssets as manifest } from '../../assets/worldDefinitions';
 const cache = new Map<DistrictId, Promise<DistrictLayout>>();
 /** Load all selected districts before sim/render assembly. No background streaming during play. */
 export async function loadLayouts(
@@ -37,7 +37,7 @@ export async function loadLayouts(
     }),
   );
   const resolvedTier = tier ?? composition.tier;
-  const timeOfDay = level.startsWith('D-') ? (['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L6'] as const)[resolvedTier] : composition.timeOfDay;
+  const timeOfDay = level.startsWith('D-') ? sandboxTimeOfDay[resolvedTier] : composition.timeOfDay;
   return {
     composition: { ...composition, tier: resolvedTier, timeOfDay },
     layouts,

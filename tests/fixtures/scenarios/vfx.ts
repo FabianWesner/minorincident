@@ -1,6 +1,6 @@
 import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
 import { combatArena } from './combat-arena';
-import type { ScenarioDefinition } from '../../../src/levels/loader';
+import type { ScenarioDefinition } from '../../../src/sim/district/loader';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 
 /** Reproducible, isolated E15 photo spots. Every effect is a view of a typed sim event. */

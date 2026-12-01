@@ -1,6 +1,6 @@
 import { Group, Mesh, Object3D } from 'three/webgpu';
 import type { DistrictAssets } from '../assets/DistrictAssets';
-import type { Point } from '../levels/districts/types';
+import type { Point } from '../content/districts/types';
 import type { QualityTier } from '../core/Quality';
 import { selectTerrainChunks, terrainChunkBudgets, terrainPrefetchSeconds, type TerrainChunk } from '../sim/world/TerrainChunks';
 import { InstancedGroup } from './InstancedGroup';

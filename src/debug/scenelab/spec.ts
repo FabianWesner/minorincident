@@ -1,9 +1,9 @@
 import { infectedDefinitions } from '../../data/infected';
-import { isWorldTier } from '../../levels/districts/types';
+import { isWorldTier } from '../../content/districts/types';
 import { vehicleDecayFallback } from '../../assets/vehicleDecay';
 import { districtDecor } from '../../levels/decor';
 import type { TimeOfDay } from '../../data/timeOfDay';
-import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition, Placement, Point, Tier } from '../../levels/districts/types';
+import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition, Placement, Point, Tier } from '../../content/districts/types';
 import type { AssetDef } from '../../assets/types';
 
 /**

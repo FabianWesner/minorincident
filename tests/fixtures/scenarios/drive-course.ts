@@ -1,5 +1,5 @@
 import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
-import type { ScenarioDefinition } from '../../../src/levels/loader';
+import type { ScenarioDefinition } from '../../../src/sim/district/loader';
 /** 600 metre course; cone chicanes are authored by the vehicle scenario system. */
 export const driveCourse: ScenarioDefinition = {
   name: 'drive-course',

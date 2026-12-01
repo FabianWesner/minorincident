@@ -1,8 +1,8 @@
-import { levelPackage } from '../sim/missions/levelRegistry';
-import type { DistrictId } from './districts/types';
-import type { DistrictWorld } from '../sim/world/DistrictWorld';
-import type { Anchor, MissionDef } from '../sim/missions/types';
-import type { LevelId } from '../sim/missions/level';
+import { levelPackage } from './levelRegistry';
+import type { DistrictId } from '../../content/districts/types';
+import type { DistrictWorld } from '../world/DistrictWorld';
+import type { Anchor, MissionDef } from './types';
+import type { LevelId } from './level';
 
 /** Campaign graph authoring, distinct from encounter tuning and bots owned by E19–E24: each level package builds its graph.
  * Coordinates come from loaded district GLB anchors; no duplicate placement coordinates. */

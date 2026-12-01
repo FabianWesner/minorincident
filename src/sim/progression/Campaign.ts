@@ -2,7 +2,7 @@ import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import type { L1Aftermath } from '../../levels/continuity';
+import type { L1Aftermath } from '../district/continuity';
 import { cureRackCapacity, isSanctuaryHeavy, l7DefaultArsenal } from '../../data/campaignArsenal';
 import { levelPackage } from '../missions/levelRegistry';
 /** Campaign through L10 The Cure (specs/po-levels-9-10-2026-10-13.md). */
@@ -75,7 +75,7 @@ export interface CampaignSave extends CampaignLevelRecords {
   rescuedSurvivors?: import('../world/types').EntitySnapshot[];
   results?: Record<string, import('../missions/types').MissionResult>;
   pending?: { level: Level; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
-  /** Campaign world-state continuity: what this run's L1 left behind in the town (src/levels/continuity.ts). */
+  /** Campaign world-state continuity: what this run's L1 left behind in the town (src/sim/district/continuity.ts). */
   world?: { L1?: L1Aftermath; infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
 }
 const fixedUnlocks: Readonly<Record<Level, readonly string[]>> = {

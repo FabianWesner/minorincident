@@ -739,7 +739,7 @@ Notes:
 - `src/debug/bot/Level*Bot.ts` stay (debug is exempt). Moving them to `src/levels/LN/bot.ts` is optional and later.
 - `src/data/l2Glass.ts` has no importer: report it as dead.
 - Unread `l1v2` keys (`map`, `bots`, `checkpoints`, `perf`): report, per audit 3.2. Delete in wave 1 lane B if not already done.
-- `src/levels/districts/D-CURE.ts` importing `l10Finale` remains a transitive district → level edge. Districts are campaign content, not covered by the ban.
+- `src/content/districts/D-CURE.ts` importing `l10Finale` remains a transitive district → level edge. Districts are campaign content, not covered by the ban.
 - Cross-level imports after E1: none. Today these are L8→l3, L7→l3, L3→l4, L10→l4, L1Story→l2, L6/L9→l5, and L7/L8/L9→L4Spectacle; all are resolved by E1.
 
 ### 5.1 ESLint (flat config, ESLint 10.12 / typescript-eslint 8.71)

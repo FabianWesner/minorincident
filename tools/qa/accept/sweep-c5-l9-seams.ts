@@ -7,7 +7,7 @@ import {MeshoptDecoder} from 'meshoptimizer';
 import {BufferAttribute,BufferGeometry,Matrix4,Mesh,MeshBasicMaterial,Vector3} from 'three/webgpu';
 import {GroundField} from '../../../src/render/GroundField';
 import {layoutTerrainChunks,type TerrainChunk} from '../../../src/sim/world/TerrainChunks';
-import type {DistrictLayout} from '../../../src/levels/districts/types';
+import type {DistrictLayout} from '../../../src/content/districts/types';
 import {provenance} from './probe';
 import {atomicJson} from './report';
 const identity=provenance(),sha=(b:Buffer)=>createHash('sha256').update(b).digest('hex'),layoutPath='public/assets/layouts/D-CROSSING.layout.json',layoutBytes=readFileSync(layoutPath),layout=JSON.parse(layoutBytes.toString()) as DistrictLayout,chunks=layoutTerrainChunks(layout);

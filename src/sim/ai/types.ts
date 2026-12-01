@@ -1,6 +1,22 @@
 import type { InfectedSpecialMove } from '../../data/infected';
 
 /** Serializable AI and crowd animation intent; all timers are fixed sim ticks. */
+/** Options of an infected spawn request (the spawn director, the pool and a level's `admitSpawn`). */
+export interface InfectedSpawn {
+  /** Authored region an Alpha belongs to (its level's quota, `admitSpawn`). */
+  cureRegion?: string;
+  state?: InfectedState['state'];
+  yaw?: number;
+  variant?: string;
+  alphaType?: import('../../data/alphaTypes').AlphaType;
+  pack?: number;
+  packIndex?: number;
+  perched?: boolean;
+  birds?: number;
+  /** L1 v2 speed tier; derived from the variant when omitted. */ tier?: import('../../data/infected').InfectedSpeedTier;
+  /** E32 Mega Alpha introduced in a non-resident region (no loaded nav to validate against). */ offNav?: boolean;
+}
+
 export interface InfectedState {
   /** Persistent player damage attribution for health-bar visibility. */
   hitByPlayer?: boolean;

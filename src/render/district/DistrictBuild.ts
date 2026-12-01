@@ -1,7 +1,7 @@
 import { levelViewConfig } from '../../sim/missions/levelPresentation';
 import { groundDepth, groundLayers } from '../GroundLayers';
 import { texture as sampleTexture } from 'three/tsl';
-import { worldTiers } from '../../levels/districts/types';
+import { worldTiers } from '../../content/districts/types';
 // Assembly/reference pattern adapted from folio-2025 World.js / References.js (Bruno Simon, MIT).
 import {
   BoxGeometry,
@@ -41,7 +41,7 @@ import type { AssetDef } from '../../assets/types';
 import type { PaletteToken } from '../../data/palette';
 import { InstancedGroup } from '../InstancedGroup';
 import { Grass } from '../Grass';
-import { resolvePosition } from '../../levels/districts/validate';
+import { resolvePosition } from '../../content/districts/validate';
 import type { CameraPose } from '../View';
 import { AmbientLife } from '../AmbientLife';
 import { timeOfDay } from '../../data/timeOfDay';

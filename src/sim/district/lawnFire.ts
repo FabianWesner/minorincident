@@ -1,5 +1,5 @@
-import type { DistrictLayout } from './districts/types';
-import { overlapsBuilding, overlapsPaving, overlapsRoad } from './districts/validate';
+import type { DistrictLayout } from '../../content/districts/types';
+import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../content/districts/validate';
 
 /** Stable grid shared by lawn rendering and simulation. */
 export function lawnGrid(lawn: DistrictLayout['lawns'][number]) {

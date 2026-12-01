@@ -1,18 +1,18 @@
-import { barricadeScenarios } from '../../tests/fixtures/scenarios/barricades';
-import { blastScenarios } from '../../tests/fixtures/scenarios/blasts';
-import { npcScenarios } from '../../tests/fixtures/scenarios/npc';
-import { performanceScenarios } from '../../tests/fixtures/scenarios/performance';
-import { infectedScenarios } from '../../tests/fixtures/scenarios/infected';
-import { driveCourse } from '../../tests/fixtures/scenarios/drive-course';
-import { vfxScenarios } from '../../tests/fixtures/scenarios/vfx';
-import { combatArena } from '../../tests/fixtures/scenarios/combat-arena';
-import { survivorScenarios } from '../../tests/fixtures/scenarios/survivor';
-import { lookdev } from '../../tests/fixtures/scenarios/lookdev';
-import { empty } from '../../tests/fixtures/scenarios/empty';
-import { interactYard } from '../../tests/fixtures/scenarios/interact-yard';
-import type { DeviceKind, DeviceOptions } from '../sim/interact/Interactables';
-import type { HazardKind, DestructibleKind, HazardOptions } from '../sim/interact/Hazards';
-import type { PickupKind } from '../sim/interact/Pickups';
+import { barricadeScenarios } from '../../../tests/fixtures/scenarios/barricades';
+import { blastScenarios } from '../../../tests/fixtures/scenarios/blasts';
+import { npcScenarios } from '../../../tests/fixtures/scenarios/npc';
+import { performanceScenarios } from '../../../tests/fixtures/scenarios/performance';
+import { infectedScenarios } from '../../../tests/fixtures/scenarios/infected';
+import { driveCourse } from '../../../tests/fixtures/scenarios/drive-course';
+import { vfxScenarios } from '../../../tests/fixtures/scenarios/vfx';
+import { combatArena } from '../../../tests/fixtures/scenarios/combat-arena';
+import { survivorScenarios } from '../../../tests/fixtures/scenarios/survivor';
+import { lookdev } from '../../../tests/fixtures/scenarios/lookdev';
+import { empty } from '../../../tests/fixtures/scenarios/empty';
+import { interactYard } from '../../../tests/fixtures/scenarios/interact-yard';
+import type { DeviceKind, DeviceOptions } from '../interact/Interactables';
+import type { HazardKind, DestructibleKind, HazardOptions } from '../interact/Hazards';
+import type { PickupKind } from '../interact/Pickups';
 /** Authored E11 placements; shared by scenarios and district gameplay overrides. */
 export interface InteractionPlacements {
   devices?: { kind: DeviceKind; position: { x: number; z: number }; options?: DeviceOptions }[];
@@ -28,9 +28,9 @@ export interface ScenarioDefinition extends InteractionPlacements {
   infected?: boolean;
   npcs?: { ambient?: number; companion?: boolean; level?: number; tier?: 'high' | 'low' };
   physicsProps?: { assetId: string; x: number; z: number; yaw?: number }[];
-  barricadeSlots?: import('../sim/interact/Barricades').BarricadeSlot[];
+  barricadeSlots?: import('../interact/Barricades').BarricadeSlot[];
   navigationClearance?: number;
-  navigation?: import('../sim/ai/DistrictNavigation').NavDistrict[];
+  navigation?: import('../ai/DistrictNavigation').NavDistrict[];
   perches?: { x: number; z: number; y: number }[];
   walls?: {
     playerHalfX?: number;

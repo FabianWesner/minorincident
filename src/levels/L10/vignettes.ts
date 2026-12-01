@@ -1,5 +1,5 @@
 import { worldAssets } from '../../assets/worldDefinitions';
-import type { DistrictLayout, Placement, Point } from '../districts/types';
+import type { DistrictLayout, Placement, Point } from '../../content/districts/types';
 import { cure } from './district';
 import { farmLanes } from './farmLayout';
 import { cureCrossingLines } from './crossingStories';

@@ -1,4 +1,4 @@
-import type { Placement } from '../districts/types';
+import type { Placement } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { cure } from './district';
 import type { CureRegion } from './alphaContracts';

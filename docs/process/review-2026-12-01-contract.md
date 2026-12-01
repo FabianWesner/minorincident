@@ -1,6 +1,6 @@
 # Review 2026-12-01: level-package contract on main 3c1e8408 (Opus, read-only)
 
-Status: open. Each finding gets fixed in the lane named; the next review round re-checks.
+Status: M1–M3 fixed, M5 mostly fixed by lane T (2026-12-01); M4 and the M5 leftovers are listed in cleanup-program.md. Each finding gets fixed in the lane named; the next review round re-checks.
 
 ## Major
 - **M1 Mission hooks duplicate LevelController and depend on compat getters.** Mission-bound hooks forward to the

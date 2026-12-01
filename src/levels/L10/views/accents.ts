@@ -2,7 +2,7 @@
 import { accentDims as dims, lineDistance, type Accent, type AccentFire, type AccentSet, type P2 } from '../../../render/NightAccents';
 import type { DistrictArt } from '../../../render/districtArt';
 import { Rng } from '../../../core/Rng';
-import type { Placement } from '../../districts/types';
+import type { Placement } from '../../../content/districts/types';
 import { cure } from '../district';
 import { cureEncounters } from '../encounters';
 import { cureBeltGroundLantern } from '../roadsideBelt';

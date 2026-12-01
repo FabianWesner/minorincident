@@ -1,4 +1,4 @@
-import type { DistrictLayout, Placement } from '../districts/types';
+import type { DistrictLayout, Placement } from '../../content/districts/types';
 
 /**
  * fix65-a (L1-16): the depot side lawn between shop 3 (x -50.8) and the depot kiosk (x -40.4) opened Main Row's frontage onto

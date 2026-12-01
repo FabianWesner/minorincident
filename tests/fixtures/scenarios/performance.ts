@@ -1,5 +1,5 @@
 import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
-import type { ScenarioDefinition } from '../../../src/levels/loader';
+import type { ScenarioDefinition } from '../../../src/sim/district/loader';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { InfectedSystem } from '../../../src/sim/ai/infected/InfectedSystem';
 import { Combat } from '../../../src/sim/combat/Combat';

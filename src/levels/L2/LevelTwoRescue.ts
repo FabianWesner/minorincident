@@ -6,7 +6,7 @@ import { allyState } from '../../sim/outbreak/Allies';
 import { seatAnchor } from '../../sim/npc/seats';
 import { groundAgent } from '../../sim/locomotion/AgentMotion';
 import { l2Dressing } from './layout';
-import { clearOfL2Script } from '../continuity';
+import { clearOfL2Script } from '../../sim/district/continuity';
 import type { Mission } from '../../sim/missions/Mission';
 import { emitBlocker, relocatePlayer, setWall, snapToClear } from '../../sim/missions/missionHelpers';
 import type { L2State } from './state';
@@ -320,7 +320,7 @@ export class LevelTwoRescue {
         const p = this.snap({ x: d.x, z: d.z }, 0.35);
         spawnCorpse(this.world, o, p, { model: d.assetId, yaw: d.yaw, schedule: this.schedule(p, p) });
       }
-    // Campaign continuity: the pedestrians who died in this run's L1 still lie where they fell (src/levels/continuity.ts).
+    // Campaign continuity: the pedestrians who died in this run's L1 still lie where they fell (src/sim/district/continuity.ts).
     for (const body of this.world.aftermath?.bodies ?? [])
       if (clearOfL2Script(body)) {
         const p = this.snap({ x: body.x, z: body.z }, 0.35);

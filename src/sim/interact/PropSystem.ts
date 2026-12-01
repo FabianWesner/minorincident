@@ -1,9 +1,9 @@
 // Adapted from Bruno Simon folio-2025 Objects.js (MIT): sleeping dynamic bodies, sync only while awake, reset when fallen.
-import { clearOfL2Script } from '../../levels/continuity';
-import { overlapsRoad } from '../../levels/districts/validate';
+import { clearOfL2Script } from '../district/continuity';
+import { overlapsRoad } from '../../content/districts/validate';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { pushableProps } from '../../data/pushableProps';
-import type { Placement } from '../../levels/districts/types';
+import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { SimWorld } from '../world/SimWorld';
 import { rulesOf } from '../missions/levelRules';

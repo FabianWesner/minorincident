@@ -1,4 +1,4 @@
-import type { ScenarioDefinition } from '../../../src/levels/loader';
+import type { ScenarioDefinition } from '../../../src/sim/district/loader';
 /** 30×30 m isolated arena. Infected are stationary, configurable sim dummies, never AI bodies. */
 export const combatArena: ScenarioDefinition = {
   name: 'combat-arena',

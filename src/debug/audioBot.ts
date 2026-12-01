@@ -1,7 +1,7 @@
 import type { Game } from '../Game';
-import { resolvePosition } from '../levels/districts/validate';
+import { resolvePosition } from '../content/districts/validate';
 import type { NavGrid } from '../sim/world/NavGrid';
-import type { Point } from '../levels/districts/types';
+import type { Point } from '../content/districts/types';
 /** Audio coverage bot for the currently available L1 composition. Walks every authored objective
  * using the real nav grid/controller; campaign mission completion remains the E19 bot's contract. */
 function route(nav: NavGrid, start: Point, end: Point): Point[] {

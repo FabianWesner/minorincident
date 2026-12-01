@@ -1,9 +1,9 @@
-import { moveFairhavenCellar } from '../fairhavenCellar';
+import { moveFairhavenCellar } from '../../content/fairhavenCellar';
 import { l4, l4FuelCrater, l4Anchors, l4Cars, l4ConvoyStations, l4Line, l4Route, l4RoutePose } from '../L4/data';
 import subwayLayout from '../../../public/assets/layouts/D-SUBWAY.layout.json' with { type: 'json' };
 import { l5, l5Anchors, l5DroppedWeapons, l5Survivors } from './data';
-import { findClearSpot, footprints, moveOffSolids, freestanding, obstaclesOf } from '../placementClearance';
-import type { DistrictLayout, Placement } from '../districts/types';
+import { findClearSpot, footprints, moveOffSolids, freestanding, obstaclesOf } from '../../sim/district/placementClearance';
+import type { DistrictLayout, Placement } from '../../content/districts/types';
 import { l4Dressing } from '../L4/layout';
 
 /**

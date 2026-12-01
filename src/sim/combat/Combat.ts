@@ -17,7 +17,7 @@ import { action } from '../../data/actions/catalog';
 import type { InputFrame, Vec2 } from '../../input/InputFrame';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
-import type { ScenarioDefinition } from '../../levels/loader';
+import type { ScenarioDefinition } from '../district/loader';
 interface Projectile {
   attack: Attack;
   x: number;

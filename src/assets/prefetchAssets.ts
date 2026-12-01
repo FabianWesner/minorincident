@@ -1,6 +1,6 @@
 import manifest from './manifest.json' with { type: 'json' };
-import { compositions } from '../levels/compositions';
-import type { DistrictLayout } from '../levels/districts/types';
+import { compositions } from '../content/compositions';
+import type { DistrictLayout } from '../content/districts/types';
 import { assetUrl } from './assetUrl';
 import { districtAssetUrls } from './DistrictAssets';
 import { l2Dressing } from '../levels/L2/layout';
@@ -8,7 +8,7 @@ import { l3Dressing } from '../levels/L3/layout';
 import { l4Dressing } from '../levels/L4/layout';
 import { l5Dressing, l5ShellAssets } from '../levels/L5/layout';
 import { atLeast, type AssetDef } from './types';
-import { l1AftermathDressing } from '../levels/continuity';
+import { l1AftermathDressing } from '../sim/district/continuity';
 import { catalog } from '../data/actions/catalog';
 
 const definitions = new Map((manifest as AssetDef[]).map(def => [def.id, def]));
