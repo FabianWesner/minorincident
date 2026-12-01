@@ -1,5 +1,5 @@
 import { dAtan2, dAngleDelta, dSin, dCos, dHypot } from '../../core/deterministicMath';
-import { l1Pedestrians } from '../../data/npcs';
+import { pedestrianLooks } from '../../data/npcs';
 import { armedCivilians, armyAllies } from '../../data/allyRoster';
 
 /** Exterior horde roster, shared with render preloading so every combat archetype keeps its silhouette. */
@@ -44,7 +44,7 @@ export const l4EncounterRoster: readonly string[] = [
 export function l4EncounterDraw(index: number): readonly string[] {
   return Math.abs(index) % 3 === 0 ? l4EncounterRoster : l4EncounterRoster.filter(a => a !== 'infected.butcher');
 }
-export const l4InfectedLooks = ['inf.common-worker', 'npc.national-guard', ...l1Pedestrians.models] as const;
+export const l4InfectedLooks = ['inf.common-worker', 'npc.national-guard', ...pedestrianLooks.models] as const;
 /** Two registered responder bodies share the same firefighter combat role. */
 export const l4FirefighterLooks = ['infected.firefighter', 'npc.firefighter-alive'] as const;
 

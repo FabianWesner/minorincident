@@ -137,30 +137,31 @@ const renamedInfectedKeys: Readonly<Record<string, string>> = {
   l4ArmyApproach: 'armyApproach',
   l8ShotRefreshAt: 'shotRefreshAt',
 };
+/** Civilian state keys renamed since saves were written: the panic layer was `l1`. */
+const renamedCivilianKeys: Readonly<Record<string, string>> = { l1: 'panic' };
 /* eslint-enable level/no-level-identity */
 /** Older gate breach approaches carried a level prefix (`l8-north-gate`). */
 const legacyApproach = /^l8-(gate|south-gate|west-gate|north-gate|north-side|north-attack)$/;
-function migrateInfectedState(infected: Record<string, unknown>): Record<string, unknown> {
-  const renamed = Object.keys(infected).some(
-    k => Object.hasOwn(renamedInfectedKeys, k) && !Object.hasOwn(infected, renamedInfectedKeys[k]),
-  );
-  const approach = typeof infected.breachApproach === 'string' ? legacyApproach.exec(infected.breachApproach) : null;
-  if (!renamed && !approach) return infected;
+/** `state` with its old keys under their current names (`renames`); the same object when nothing is renamed. */
+function renameKeys(state: Record<string, unknown>, renames: Readonly<Record<string, string>>): Record<string, unknown> {
+  const renamed = (key: string) => Object.hasOwn(renames, key) && !Object.hasOwn(state, renames[key]);
+  if (!Object.keys(state).some(renamed)) return state;
   const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(infected)) {
-    const next =
-      Object.hasOwn(renamedInfectedKeys, key) && !Object.hasOwn(infected, renamedInfectedKeys[key]) ? renamedInfectedKeys[key] : key;
-    out[next] = value;
-  }
-  if (approach) out.breachApproach = approach[1];
+  for (const [key, value] of Object.entries(state)) out[renamed(key) ? renames[key] : key] = value;
   return out;
 }
-/** Saved infected bodies (mid-level resume records) under their current state keys (`renamedInfectedKeys`). */
-function migrateInfectedBodies(raw: unknown): unknown {
+function migrateInfectedState(infected: Record<string, unknown>): Record<string, unknown> {
+  const approach = typeof infected.breachApproach === 'string' ? legacyApproach.exec(infected.breachApproach) : null;
+  const out = renameKeys(infected, renamedInfectedKeys);
+  if (!approach) return out;
+  return { ...out, breachApproach: approach[1] };
+}
+/** Saved bodies (mid-level resume records) under their current state keys (`renamedInfectedKeys`, `renamedCivilianKeys`). */
+function migrateSavedBodies(raw: unknown): unknown {
   if (Array.isArray(raw)) {
     let out: unknown[] | undefined;
     raw.forEach((value, i) => {
-      const next = migrateInfectedBodies(value);
+      const next = migrateSavedBodies(value);
       if (next !== value) (out ??= [...raw])[i] = next;
     });
     return out ?? raw;
@@ -168,7 +169,7 @@ function migrateInfectedBodies(raw: unknown): unknown {
   if (!record(raw)) return raw;
   let out: Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(raw)) {
-    const next = migrateInfectedBodies(value);
+    const next = migrateSavedBodies(value);
     if (next !== value) (out ??= { ...raw })[key] = next;
   }
   const infected = (out ?? raw).infected;
@@ -176,11 +177,16 @@ function migrateInfectedBodies(raw: unknown): unknown {
     const next = migrateInfectedState(infected);
     if (next !== infected) (out ??= { ...raw }).infected = next;
   }
+  const civilian = (out ?? raw).civilian;
+  if (record(civilian)) {
+    const next = renameKeys(civilian, renamedCivilianKeys);
+    if (next !== civilian) (out ??= { ...raw }).civilian = next;
+  }
   return out ?? raw;
 }
 /** v0 renamed level; v2 persists completion before navigation. Existing v1 aftermath is retained; absent records keep level defaults. */
 export function migrate(raw: unknown): unknown {
-  raw = migrateInfectedBodies(raw);
+  raw = migrateSavedBodies(raw);
   // Older saves may carry a now-retired desktop control choice. Keep them loadable, but
   // discard the field so every subsequent save has only the supported control scheme.
   if (record(raw) && record(raw.settings) && Object.hasOwn(raw.settings, 'controlMode')) {

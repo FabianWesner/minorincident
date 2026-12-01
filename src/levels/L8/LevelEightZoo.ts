@@ -277,7 +277,7 @@ export class LevelEightZoo {
       c.entered = w.tick;
       c.until = 0;
       c.knockedUntil = 0;
-      if (c.l1) c.l1.target = null;
+      if (c.panic) c.panic.target = null;
       // Recovery also expires effects whose timestamps belong to L7's clock.
       if (e.combat) {
         e.combat.staggerUntil = 0;
@@ -292,7 +292,7 @@ export class LevelEightZoo {
         leader: 1,
         mode: 'follow',
         cover: false,
-        injured: c.survivor?.injured ?? c.l1?.walkSpeed === 1.4,
+        injured: c.survivor?.injured ?? c.panic?.walkSpeed === 1.4,
         waitAt: 0,
         foundAt: w.tick,
       };
@@ -368,7 +368,7 @@ export class LevelEightZoo {
     s.pondKeeperId = outbreak.spawnPedestrian(pondPost, { ...zooStaffLook(0), waypoints: [pondPost, { x: 1, z: -57 }] });
     // The keeper stands outside the pond's north fence, reachable by the
     // opening cohort and still rescuable through ordinary outbreak rules.
-    w.entities.get(s.pondKeeperId)!.civilian!.l1!.haven = { ...pondPost, route: [], leg: 0 };
+    w.entities.get(s.pondKeeperId)!.civilian!.panic!.haven = { ...pondPost, route: [], leg: 0 };
     for (const [key, x] of [
       ['majorHale', -4],
       ['privateReyes', -2],

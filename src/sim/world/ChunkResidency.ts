@@ -343,12 +343,12 @@ export class ChunkResidency {
       if (c.vehicleYield) c.vehicleYield.until += delta;
       if (c.lastTravelProgress !== undefined) c.lastTravelProgress += delta;
       if (c.survivor?.waitAt) c.survivor.waitAt += delta;
-      if (c.l1) {
-        c.l1.repickAt += delta;
-        if (c.l1.noticed >= 0) c.l1.noticed += delta;
-        if (c.l1.graceUntil) c.l1.graceUntil += delta;
-        if (c.l1.progressAt !== undefined) c.l1.progressAt += delta;
-        if (c.l1.doorAt !== undefined) c.l1.doorAt += delta;
+      if (c.panic) {
+        c.panic.repickAt += delta;
+        if (c.panic.noticed >= 0) c.panic.noticed += delta;
+        if (c.panic.graceUntil) c.panic.graceUntil += delta;
+        if (c.panic.progressAt !== undefined) c.panic.progressAt += delta;
+        if (c.panic.doorAt !== undefined) c.panic.doorAt += delta;
       }
     }
     if (e.infectionRise) {

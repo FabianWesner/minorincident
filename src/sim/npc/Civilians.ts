@@ -135,7 +135,7 @@ export class Civilians {
         statuses: [],
       },
     });
-    if (animal) civilian.l1 = { walkSpeed: 1, fleeSpeed: 2, startleTicks: 30, refuge: null, target: null, repickAt: 0, noticed: -1 };
+    if (animal) civilian.panic = { walkSpeed: 1, fleeSpeed: 2, startleTicks: 30, refuge: null, target: null, repickAt: 0, noticed: -1 };
     if (options.pet === 'dog') {
       civilian.model = dogModel(this.world.seed, e.id, false);
       civilian.variant = civilian.model.replace(/^amb\./, 'inf.');
@@ -295,7 +295,7 @@ export class Civilians {
       tick = this.world.tick;
     for (const e of this.world.entities.iterate()) {
       const c = e.civilian;
-      if (e.pendingAdmission || !c || c.l1 || c.state === 'infected' || c.state === 'finished') continue;
+      if (e.pendingAdmission || !c || c.panic || c.state === 'infected' || c.state === 'finished') continue;
       if (!c.adult) continue;
       if (e.combat && e.combat.staggerUntil > tick && c.knockedUntil <= tick) continue;
       if (c.vehicleYield && c.vehicleYield.until > tick && ['calm', 'hide', 'alarmed', 'flee'].includes(c.state)) {
@@ -426,7 +426,7 @@ export class Civilians {
       } else if (c.state === 'calm' && tick >= c.pauseUntil) {
         const owner = c.owner ? this.world.entities.get(c.owner) : undefined;
         let target: Point | undefined = c.owner ? owner?.transform : c.waypoints[c.waypoint];
-        const dogWalker = c.pet && owner?.civilian?.l1;
+        const dogWalker = c.pet && owner?.civilian?.panic;
         if (dogWalker) {
           // Following the owner's centre can leave a dog stopped ahead, body-blocking the walker forever.
           // Stay beside and behind the owner; the lateral gap clears their existing body circles.

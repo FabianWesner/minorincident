@@ -1301,7 +1301,7 @@ export class GameView implements Lifecycle {
   }
   /** The level's camera framing by position; QA builds accept `l10cam=<scale>,<fovDeg>` to compare wide framings. */
   private levelFraming(): ((x: number, z: number) => { scale: number; fovDeg: number }) | null {
-    const qa = this.qa?.l10Camera;
+    const qa = this.qa?.wideFraming;
     const wide = qa && qa.every(Number.isFinite) ? { scale: qa[0], fovDeg: qa[1] } : undefined;
     return presentationOf(this.world).camera?.framing?.(this.world, wide) ?? null;
   }

@@ -11,7 +11,7 @@ import { megaAlpha } from '../../../data/megaAlpha';
 import { leastCrowdedModel, regularInfectedModels } from '../../../data/crowdAppearance';
 import { isCorgiModel } from '../../npc/storyProtection';
 import { motionResponse } from '../../locomotion/MotionResponse';
-import { INFECTED_TOUGHNESS, infectedDef, l1SpeedTier } from '../../../data/infected';
+import { INFECTED_TOUGHNESS, infectedDef, humanSpeedTier } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypeFor, alphaTypes } from '../../../data/alphaTypes';
 import type { InfectedSpawn, InfectedState } from '../types';
@@ -309,7 +309,7 @@ function initRecord(
     entity.infected!.birdPositions[bird * 3 + 2] = position.z + dSin(bird * 2.399963) * 2;
   }
   if (id === 'infected.crow') entity.health.current = entity.health.max = entity.infected!.birds * INFECTED_TOUGHNESS;
-  if (sys.humanPerception && def.special === 'lunge') initHumanBrain(sys, entity, opts.tier ?? l1SpeedTier(entity.infected!.variant));
+  if (sys.humanPerception && def.special === 'lunge') initHumanBrain(sys, entity, opts.tier ?? humanSpeedTier(entity.infected!.variant));
   else delete entity.infected!.human;
 }
 /** Alpha type, cure region and the visible model (dogs by seed, runners by the least crowded model nearby). */

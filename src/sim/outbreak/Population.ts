@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../core/maths';
-import { l1Pedestrians } from '../../data/npcs';
+import { pedestrianLooks } from '../../data/npcs';
 import { soilDecorations } from '../../content/districts/decorationSurface';
 import { flowerClusterBoxes, standNear } from '../npc/gardening';
 import { seatAnchor } from '../npc/seats';
@@ -352,13 +352,13 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
     ids: number[] = [];
   for (const plan of plans.slice(0, count)) {
     const near = new Set(placed.filter(p => dHypot(p.at.x - plan.at.x, p.at.z - plan.at.z) < 20).map(p => p.key));
-    const models = plan.model ? [plan.model] : l1Pedestrians.models.filter(m => m !== 'npc.civilian-elderly' || rng.next() < 0.5);
+    const models = plan.model ? [plan.model] : pedestrianLooks.models.filter(m => m !== 'npc.civilian-elderly' || rng.next() < 0.5);
     const offset = Math.floor(rng.next() * 60);
     let model: string = plan.model ?? models[0],
-      tint: string = l1Pedestrians.shirts[0];
+      tint: string = pedestrianLooks.shirts[0];
     for (let k = 0; k < 60; k++) {
       const m = models[(offset + k) % models.length],
-        t = l1Pedestrians.shirts[Math.floor((offset + k) / models.length) % l1Pedestrians.shirts.length];
+        t = pedestrianLooks.shirts[Math.floor((offset + k) / models.length) % pedestrianLooks.shirts.length];
       if (!near.has(`${m}|${t}`)) {
         model = m;
         tint = t;
@@ -370,9 +370,9 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
       ...plan,
       model,
       tint,
-      accessories: [pick(l1Pedestrians.accessories)].filter(a => a !== 'none'),
+      accessories: [pick(pedestrianLooks.accessories)].filter(a => a !== 'none'),
     });
-    if (plan.jog) world.entities.get(id)!.civilian!.l1!.walkSpeed = 2.4 + rng.next() * 0.4;
+    if (plan.jog) world.entities.get(id)!.civilian!.panic!.walkSpeed = 2.4 + rng.next() * 0.4;
     // Dog walk: the healthy pet follows its owner (E08 pet path; never in the infection chain, leaves with the owner).
     if (plan.dog) {
       const p = snap({ x: plan.at.x + 0.8, z: plan.at.z + 0.6 }, 1.5);

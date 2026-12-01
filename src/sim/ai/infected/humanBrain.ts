@@ -6,7 +6,7 @@
  * speedTiers, world; plus what awareness.ts, bites.ts, bodies.ts, humanSearch.ts, melee.ts, routing.ts need.
  */
 import { infectedContactDistance } from '../CharacterSeparation';
-import { infectedDef, l1ReactionS, l1TierSpeed, type InfectedSpeedTier } from '../../../data/infected';
+import { infectedDef, humanReactionS, humanTierSpeed, type InfectedSpeedTier } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget, HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
@@ -100,8 +100,8 @@ export function initHumanBrain(sys: HumanBrainContext, e: EntitySnapshot, tier: 
     hearingUntil: 0,
     leashM: 0,
     tier,
-    runSpeed: l1TierSpeed(tier, u),
-    reaction: ticks(l1ReactionS(u)),
+    runSpeed: humanTierSpeed(tier, u),
+    reaction: ticks(humanReactionS(u)),
     wanderSpeed: low + rng.next() * (high - low),
     targetId: 0,
     headingX: 0,

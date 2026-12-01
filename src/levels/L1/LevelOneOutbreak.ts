@@ -2,7 +2,7 @@ import { Rng } from '../../core/Rng';
 import { l1v2 } from './data';
 import { campaignTuning } from '../../data/campaignTuning';
 import type { L1AccidentEventName } from './events';
-import { installL1Outbreak } from '../../sim/outbreak/install';
+import { installGroveOutbreak } from '../../sim/outbreak/install';
 import type { Mission } from '../../sim/missions/Mission';
 import type { L1State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -117,7 +117,7 @@ export class LevelOneOutbreak {
     }
     if (!ai || !npcs) return;
     // Lane D: pedestrians, panic, bites and transformations (after setQuality, so the tier is already known).
-    const outbreak = npcs.civilians.outbreak ?? installL1Outbreak(world);
+    const outbreak = npcs.civilians.outbreak ?? installGroveOutbreak(world);
     // The technician is a pedestrian entity driven by the script alone; he turns in place (same id, look) at the exit.
     const spawn = this.anchor('lab-tech-spawn'),
       nav = ai.nav;
@@ -752,7 +752,13 @@ export class LevelOneOutbreak {
     let best: { x: number; z: number } | null = null,
       bestD = maxM;
     for (const e of this.mission.world.entities.iterate()) {
-      if (!e.civilian?.l1 || e.hidden || e.infection || e.id === this.l1.techId || !['calm', 'alarmed', 'flee'].includes(e.civilian.state))
+      if (
+        !e.civilian?.panic ||
+        e.hidden ||
+        e.infection ||
+        e.id === this.l1.techId ||
+        !['calm', 'alarmed', 'flee'].includes(e.civilian.state)
+      )
         continue;
       const d = dHypot(e.transform.x - at.x, e.transform.z - at.z);
       if (d < bestD) {

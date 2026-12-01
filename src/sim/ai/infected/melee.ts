@@ -361,7 +361,7 @@ export function nativeCivilianContact(sys: MeleeContext, e: EntitySnapshot, targ
   if (
     e.infected!.human ||
     !sys.rules.nativeContactArchetypes.includes(e.archetype) ||
-    !c?.l1 ||
+    !c?.panic ||
     target.health.current <= 0 ||
     target.infection ||
     !combatHeightReachable(e, target)
@@ -371,7 +371,7 @@ export function nativeCivilianContact(sys: MeleeContext, e: EntitySnapshot, targ
   // that reaction releases an existing grab as though the player rescued it.
   if (c.state === 'grabbed') return true;
   if (
-    sys.world.tick < (c.l1.graceUntil ?? 0) ||
+    sys.world.tick < (c.panic.graceUntil ?? 0) ||
     !['calm', 'alarmed', 'flee'].includes(c.state) ||
     distance > strikeRange(sys, e, target) ||
     !sys.world.combat!.query.visible(e.transform, target.transform)

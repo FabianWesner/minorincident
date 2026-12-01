@@ -29,7 +29,7 @@ export function captureL1Aftermath(world: SimWorld): TownAftermath {
   const bodies: TownAftermath['bodies'] = [];
   for (const e of [...world.entities.iterate()].sort((a, b) => a.id - b.id)) {
     if (bodies.length >= MAX_BODIES) break;
-    if (!e.civilian?.l1 || e.civilian.state !== 'finished' || e.infection || e.hidden || !e.appearance) continue;
+    if (!e.civilian?.panic || e.civilian.state !== 'finished' || e.infection || e.hidden || !e.appearance) continue;
     // The next level in the town clears its set pieces; record only bodies it can actually restore, before the body cap.
     if (heldByLaterSetPiece(e.transform)) continue;
     bodies.push({

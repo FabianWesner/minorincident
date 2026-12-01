@@ -187,3 +187,23 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   sim); content/districts/staticCollision.ts -> placementColliders.ts.
 - Bug found, not fixed (behaviour change): MissionUI.campaignSummary merges the current result as `L6` although the
   last level is L10, so the final summary counts the L10 result under L6's key.
+
+## Lane U2 outcome (review round 2 N8, level-identity ratchet, 2026-12-01)
+- N8: the civilian panic layer is `CivilianState.panic` (was `l1`; 118 sites, renamed with the TypeScript language
+  service, locals holding it renamed too); data/npcs `pedestrianLooks` (was `l1Pedestrians`), data/infected
+  `humanSpeedTier` / `humanTierSpeed` / `humanReactionS`, Search.ts `HumanMode`, sim/outbreak `installGroveOutbreak` /
+  `GroveOutbreakSetup` (the D-GROVE morning populator). The L1 and L3 cast lists (`l1CivilianModels`,
+  `l3CivilianModels`) moved out of data/npcs into their packages' presentation.ts. Save.migrate renames a saved
+  `civilian.l1` to `civilian.panic` (`renamedCivilianKeys`, next to `renamedInfectedKeys`; asserted in the
+  save-progression migration case). RNG stream labels unchanged (`infected-l1`).
+- Fingerprint: all 60 cases identical against base.json with the renamed key mapped back (`panic` → `l1` in every
+  `civilian` record before hashing, core and full digest). Entities are part of the core hash, so the plain compare
+  diverges at tick 0 from the key name alone: base.json is re-recorded on the Mac after the rename (K0: Mac == Linux);
+  every case keeps its sample ticks and bot outcome.
+- `level/no-level-identity` ratchet 91 → 25. Left: 12 src/render district ids (I3), 6 data/audioCues `musicLevels`
+  keys (stem bank asset names `music-LN`), 6 data/timeOfDay preset keys L1–L6 (simulated + saved state: needs a save
+  migration and moves the fingerprint), data/placedLights D-CURE flood tweak (needs a layout or L10 hook).
+- Not counted by the rule, left: activity anchor strings `'l1/look'`, `'l1/walk'`, `'l1/chat'`, `'l1/seat'`,
+  `'l1/flowers'` (sim/outbreak; stored in civilian schedules, so a rename moves the digest), the `l1` test API
+  (`l1Outbreak`, `l1Stats`, `l1Bot`) and Scene Lab `l1Placement` (debug), CrowdView local `l1Roles` and ViewQa
+  `l10Camera` (render, I3), `mission.state.l1` (the L1 package's own state slot).

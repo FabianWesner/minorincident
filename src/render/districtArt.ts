@@ -72,6 +72,8 @@ export interface DistrictArt {
   /** The accent fires were burning before the courier arrived: wreck smoke shows on its first visible frame and a
    *  camera snap reframes it at once. */
   readonly burningOnArrival?: boolean;
+  /** Building id prefixes whose facade sign stands free on two posts in front of the building (an entrance marker). */
+  readonly freestandingSigns?: readonly string[];
 }
 
 let arts: readonly (readonly [string, DistrictArt])[] = [];

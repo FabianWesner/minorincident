@@ -47,7 +47,7 @@ import { levelTwoLayouts } from '../../levels/L2/layout';
 import { levelEightLayouts } from '../../levels/L8/layout';
 import { levelTenLayouts } from '../../levels/L10/layout';
 import { L2TruckDrive, truckPoseAt, truckBodyOverlap, truckWallOverlap, type TruckRideState } from '../../levels/L2/L2TruckDrive';
-import { installL1Outbreak } from '../../sim/outbreak/install';
+import { installGroveOutbreak } from '../../sim/outbreak/install';
 import { doorExit, emergeResident, layoutHouseDoors, walkResidents, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { standNear } from '../../sim/npc/gardening';
 import { seatAnchor } from '../../sim/npc/seats';
@@ -461,7 +461,7 @@ export class SceneLab {
       }
     if (spec.layout?.level === 'L5' || spec.layout?.level === 'L1' || spec.layout?.level === 'L7' || spec.layout?.level === 'L3')
       world.scenario = spec.layout.level;
-    const outbreak = installL1Outbreak(world, { civilians: 0 });
+    const outbreak = installGroveOutbreak(world, { civilians: 0 });
     // Simulation ownership follows the authored actor/vehicle, independently of the shot camera.
     const focus = spec.actors?.find(a => a.kind === 'courier')?.at ?? spec.vehicles?.[0]?.at;
     if (focus) world.chunks?.update(focus);
@@ -1323,7 +1323,7 @@ export class SceneLab {
       else if ('turn' in a) reset([this.stand(e.transform, rad(a.turn))]);
       else if ('walk' in a || 'run' in a) {
         const points = ('walk' in a ? a.walk : a.run).map(toPoint);
-        if (c.l1) c.l1.walkSpeed = 'run' in a ? 3.2 : c.l1.walkSpeed;
+        if (c.panic) c.panic.walkSpeed = 'run' in a ? 3.2 : c.panic.walkSpeed;
         reset(points.map(p => ({ activity: 'walk', anchor: 'lab/walk', target: p, ticks: 1 })));
         if (!a.loop) c.schedule!.push(this.stand(points[points.length - 1], e.transform.yaw));
       } else if ('moveTo' in a) {

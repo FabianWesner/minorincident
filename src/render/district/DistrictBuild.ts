@@ -973,6 +973,8 @@ function buildFacadeSigns(
   placements: { id: string; position: [number, number, number]; yaw: number; scale: [number, number, number] }[],
   materials: Materials,
 ): void {
+  // A district art's freestanding signs (DistrictArt.freestandingSigns) stand on two posts in front of their building.
+  const freestanding = (id: string) => artsOf(district).some(art => art.freestandingSigns?.some(prefix => id.startsWith(prefix)));
   const generic =
     /^(?:.*\bhouse|residential fringe|countryside|city edge|next city|farm outbuilding|outbuilding|building|kessler's cellar)$/i;
   const chosen = new Map<string, (typeof buildings)[number]>();
@@ -1068,7 +1070,7 @@ function buildFacadeSigns(
       vertex(1, -1);
       vertex(1, 1);
       vertex(-1, 1);
-    } else if (district === 'D-PARK' && b.id.startsWith('bld.park-lodge:')) {
+    } else if (freestanding(b.id)) {
       const p = placements.find(row => row.id === b.id)!;
       const c = Math.cos(p.yaw),
         s = Math.sin(p.yaw),
@@ -1262,7 +1264,7 @@ function buildFacadeSigns(
   const indicesBySign = rows.map((_, i) => indices.slice(i * 6, i * 6 + 6));
   // The lodge entrance marker is freestanding; its two posts share the sign batch.
   rows.forEach((b, i) => {
-    if (district !== 'D-PARK' || !b.id.startsWith('bld.park-lodge:')) return;
+    if (!freestanding(b.id)) return;
     const p = placements.find(row => row.id === b.id)!,
       c = Math.cos(p.yaw),
       s = Math.sin(p.yaw);

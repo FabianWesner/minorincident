@@ -146,7 +146,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   const goal = shielded
     ? { x: p.x + (toPlayerX / toPlayer) * 4, z: p.z + (toPlayerZ / toPlayer) * 4 }
     : { x: p.x + (x / n) * 4, z: p.z + (z / n) * 4 };
-  const speed = injured && !column ? 1.4 : (c.l1?.fleeSpeed ?? 3.8);
+  const speed = injured && !column ? 1.4 : (c.panic?.fleeSpeed ?? 3.8);
   const stepX = shielded ? toPlayerX / toPlayer : awayX,
     stepZ = shielded ? toPlayerZ / toPlayer : awayZ;
   if (!world.npcs!.move(e, goal, speed, c, 0.1)) world.npcs!.moveStep(e, (stepX * speed) / 60, (stepZ * speed) / 60);

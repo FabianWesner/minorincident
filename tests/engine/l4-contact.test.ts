@@ -1082,7 +1082,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     ai.release(arrival);
     soldier.hidden = false;
     soldier.civilian!.state = 'calm';
-    soldier.civilian!.l1!.graceUntil = 0;
+    soldier.civilian!.panic!.graceUntil = 0;
     const riot = world.entities.get(ai.spawn('infected.riot', { x: -17, z: 3.8 }))!;
     const before = world.tick;
     for (let tick = 0; tick < 90; tick++) {
@@ -1218,7 +1218,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     people.forEach(person => {
       person.transform.x = door.x - 8;
       person.transform.z = door.z;
-      person.civilian!.l1!.target = null;
+      person.civilian!.panic!.target = null;
     });
     const assigned: { x: number; z: number }[] = [],
       refugeInternals = refugeOutbreak as unknown as RefugeInternals;
@@ -1229,7 +1229,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
           assigned.every(other => Math.hypot(other.x - spot.x, other.z - spot.z) >= 0.85),
           'shelter spots keep a body-width gap',
         ).toBe(true);
-        person.civilian!.l1!.target = spot;
+        person.civilian!.panic!.target = spot;
         assigned.push(spot);
       }
     }
@@ -1238,14 +1238,14 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     last.civilian!.state = 'flee';
     last.civilian!.threat.x = door.x + 5;
     last.civilian!.threat.z = door.z;
-    last.civilian!.l1!.target = null;
-    last.civilian!.l1!.refuge = null;
-    last.civilian!.l1!.repickAt = 0;
+    last.civilian!.panic!.target = null;
+    last.civilian!.panic!.refuge = null;
+    last.civilian!.panic!.repickAt = 0;
     refugeInternals.flee(last);
-    expect(last.civilian!.l1!.target, 'a full refuge must route elsewhere instead of overlapping a settled person').not.toEqual(
+    expect(last.civilian!.panic!.target, 'a full refuge must route elsewhere instead of overlapping a settled person').not.toEqual(
       assigned[0],
     );
-    expect(last.civilian!.l1!.refuge).not.toBe(door.id);
+    expect(last.civilian!.panic!.refuge).not.toBe(door.id);
     for (const [i, spot] of assigned.entries()) {
       const person = people[i],
         c = person.civilian!,
@@ -1254,10 +1254,10 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       c.state = 'flee';
       c.story = null;
       Object.assign(person.transform, { x: spot.x + (spot.x - door.x) / d, z: spot.z + (spot.z - door.z) / d });
-      c.l1!.target = spot;
-      c.l1!.refuge = door.id;
-      c.l1!.repickAt = world.tick + 100_000;
-      delete c.l1!.doorAt;
+      c.panic!.target = spot;
+      c.panic!.refuge = door.id;
+      c.panic!.repickAt = world.tick + 100_000;
+      delete c.panic!.doorAt;
       c.path.length = 0;
       c.goal = -1;
     }
