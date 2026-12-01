@@ -3,8 +3,9 @@
  * checkpoint restore (EntityStore.restore resets the id counter), so every per-id cache in render/ui goes through this
  * helper: it clears itself when the store's `restoreEpoch` changes (read through an EpochClock), and an optional owner key (archetype, asset id, …)
  * makes a lookup miss when the id now belongs to a different owner. `onDrop` releases whatever an invalidated value holds
- * (scene nodes, materials); it runs only for invalidation (epoch change, owner miss), never for the caller's own
- * `set`/`delete`/`clear`, which keep plain Map semantics. Call sites read like a `Map<number, V>`.
+ * (scene nodes, materials); it runs for invalidation (epoch change, owner miss, a `set` over a value held for another
+ * owner), never for the caller's own `delete`/`clear` or a `set` for the same owner. Every member first applies a
+ * pending epoch change. Call sites read like a `Map<number, V>`.
  */
 /** Reads the current restore epoch (normally `() => world.entities.restoreEpoch`). Read lazily, so a field
  * initializer can build a cache before the owning view's constructor has assigned its world. */
@@ -29,16 +30,19 @@ export class EntityCache<V> implements Iterable<[number, V]> {
   }
   set(id: number, value: V, owner?: unknown): this {
     this.sync();
+    const previous = this.items.get(id);
+    if (this.onDrop && previous !== undefined && previous !== value && this.owners.get(id) !== owner) this.onDrop(previous, id);
     this.items.set(id, value);
     if (owner === undefined) this.owners.delete(id);
     else this.owners.set(id, owner);
     return this;
   }
   delete(id: number): boolean {
-    this.owners.delete(id);
-    return this.items.delete(id);
+    this.sync();
+    return this.forget(id);
   }
   clear(): void {
+    this.sync();
     this.items.clear();
     this.owners.clear();
   }
@@ -70,9 +74,13 @@ export class EntityCache<V> implements Iterable<[number, V]> {
     this.sync();
     if (owner === undefined || !this.items.has(id) || this.owners.get(id) === owner) return true;
     const value = this.items.get(id) as V;
-    this.delete(id);
+    this.forget(id);
     this.onDrop?.(value, id);
     return false;
+  }
+  private forget(id: number): boolean {
+    this.owners.delete(id);
+    return this.items.delete(id);
   }
   private sync(): void {
     const now = this.clock();
@@ -81,7 +89,8 @@ export class EntityCache<V> implements Iterable<[number, V]> {
     this.epoch = now;
     if (first) return;
     const dropped = this.onDrop ? [...this.items] : [];
-    this.clear();
+    this.items.clear();
+    this.owners.clear();
     for (const [id, value] of dropped) this.onDrop!(value, id);
   }
 }

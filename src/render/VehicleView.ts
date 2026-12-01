@@ -46,6 +46,17 @@ import { EntityCache } from './EntityCache';
 const lampPosition = new Vector3(),
   lampDirection = new Vector3(),
   beamColor = new Color();
+/** What a car id holds besides its active record. */
+interface CarState {
+  /** Built variants by `${lod}:${decay}` (the active record is one of them). */
+  variants: Map<string, Record>;
+  /** The car's own damage/reveal material copies, shared by its retained LODs. */
+  paintCopies: Map<import('three').Material, Record['paint'][number]>;
+  /** `on`: 0 off, 1 bounded hull disc. A vehicle never opens its roof over riders: riders stay under the closed roof. */
+  reveal?: { on: UniformNode<'float', number>; mask: Node };
+  /** The last feedback event, replayed onto a variant built later. */
+  feedback?: VehicleFeedbackEvent;
+}
 interface Record {
   bounds: Box3;
   apc?: ApcDamage;
@@ -78,14 +89,10 @@ interface Record {
 export class VehicleView extends Group {
   private readonly registry: AssetRegistry;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
-  /** The active record per car id. A restore epoch drops every car's records; `variants`, `paintCopies`, `reveal` and
-   * `feedbackEvents` are kept in step by `dropCar`. */
-  private readonly records = new EntityCache<Record>(this.epoch, (record, id) => this.dropCar(id, record));
-  private readonly variants = new Map<number, Map<string, Record>>();
-  /** Each car keeps its own damage/reveal uniforms, shared by its retained LODs. */
-  private readonly paintCopies = new Map<number, Map<import('three').Material, Record['paint'][number]>>();
-  /** `on`: 0 off, 1 bounded hull disc. A vehicle never opens its roof over riders: riders stay under the closed roof. */
-  private readonly reveal = new Map<number, { on: UniformNode<'float', number>; mask: Node }>();
+  /** The active record per car id (always one of the car's `variants`; the car state releases it). */
+  private readonly records = new EntityCache<Record>(this.epoch);
+  /** Everything else a car id holds; a restore epoch releases every car's state, `dropCar` one car's. */
+  private readonly cars = new EntityCache<CarState>(this.epoch, state => this.releaseCar(state));
   /** Immutable wheel-local samples are identical for copies of the same shell. */
   private readonly tyreContacts = new Map<string, Vector3[]>();
   /** Seated copies of the courier, crews and passengers. They live as long as this view (it is rebuilt per level), so
@@ -103,7 +110,6 @@ export class VehicleView extends Group {
   private readonly smokeMaterial = new MeshBasicNodeMaterial({ color: '#696073', transparent: true, opacity: 0.6 });
   private readonly fireMaterial = new MeshBasicNodeMaterial({ color: '#ff7d22' });
   private bloodEnabled = true;
-  private readonly feedbackEvents = new Map<number, VehicleFeedbackEvent>();
   private disposed = false;
   private readonly contact = new Vector3();
   private readonly chassisRotation = new Quaternion();
@@ -224,7 +230,7 @@ export class VehicleView extends Group {
   }
   /** Both occluding and ridden hull graphs belong to the level warm-up. */
   prewarmReveal(enabled: boolean): () => void {
-    const saved = [...this.reveal.values()].map(({ on }) => [on, on.value] as const);
+    const saved = [...this.cars.values()].flatMap(({ reveal }) => (reveal ? [[reveal.on, reveal.on.value] as const] : []));
     for (const [on] of saved) on.value = +enabled;
     return () => {
       for (const [on, value] of saved) on.value = value;
@@ -232,11 +238,7 @@ export class VehicleView extends Group {
   }
   private paintModel(model: Object3D, id: number, mask: Node): Record['paint'] {
     const paint: Record['paint'] = [];
-    let copies = this.paintCopies.get(id);
-    if (!copies) {
-      copies = new Map();
-      this.paintCopies.set(id, copies);
-    }
+    const copies = this.car(id).paintCopies;
     model.traverse(node => {
       if (!(node instanceof Mesh)) return;
       const convert = (material: import('three').Material) => {
@@ -294,11 +296,7 @@ export class VehicleView extends Group {
     const lod = requestedLod ?? modelLod(distance, this.records.get(id)?.lod, this.low);
     const decay = decayOverride ?? car.entity.vehicle!.decay,
       key = `${lod}:${decay ?? ''}`;
-    let variants = this.variants.get(id);
-    if (!variants) {
-      variants = new Map();
-      this.variants.set(id, variants);
-    }
+    const variants = this.car(id).variants;
     const cached = variants.get(key);
     if (cached) {
       if (activate) {
@@ -310,7 +308,7 @@ export class VehicleView extends Group {
         }
         cached.parent.visible = true;
         this.records.set(id, cached);
-        const feedback = this.feedbackEvents.get(id);
+        const feedback = this.cars.get(id)?.feedback;
         if (feedback) this.feedback(feedback, this.bloodEnabled);
       }
       return;
@@ -327,7 +325,8 @@ export class VehicleView extends Group {
     if (this.disposed) return;
     model.userData.assetId = def.asset;
     prepareTransportModel(model, def);
-    let reveal = this.reveal.get(id);
+    const state = this.car(id);
+    let reveal = state.reveal;
     if (!reveal) {
       const on = uniform(0);
       // The screen-space hull disc does not apply in the shadow pass (its screen position is meaningless in the light's view).
@@ -336,7 +335,7 @@ export class VehicleView extends Group {
       ) as unknown as () => Node;
       const mask = perPass();
       reveal = { on, mask };
-      this.reveal.set(id, reveal);
+      state.reveal = reveal;
     }
     const paint = this.paintModel(model, id, reveal.mask);
     if (!decay) openTransportCab(model, def);
@@ -438,21 +437,28 @@ export class VehicleView extends Group {
       if (previous) previous.parent.visible = false;
       this.records.set(id, record);
     }
-    const feedback = this.feedbackEvents.get(id);
+    const feedback = this.cars.get(id)?.feedback;
     if (feedback) this.feedback(feedback, this.bloodEnabled);
   }
-  /** Forget every variant built for an id (`active`: the record already taken out of `records`). */
-  private dropCar(id: number, active = this.records.get(id)): void {
-    for (const variant of new Set([...(this.variants.get(id)?.values() ?? []), ...[active].filter(r => !!r)])) {
+  /** The state of a car id (created on first use). */
+  private car(id: number): CarState {
+    let state = this.cars.get(id);
+    if (!state) this.cars.set(id, (state = { variants: new Map(), paintCopies: new Map() }));
+    return state;
+  }
+  /** Forget every variant built for an id. */
+  private dropCar(id: number): void {
+    const state = this.cars.get(id);
+    this.records.delete(id);
+    this.cars.delete(id);
+    if (state) this.releaseCar(state);
+  }
+  private releaseCar(state: CarState): void {
+    for (const variant of state.variants.values()) {
       variant.parent.removeFromParent();
       this.releaseRecord(variant);
     }
-    for (const material of this.paintCopies.get(id)?.values() ?? []) material.dispose();
-    this.records.delete(id);
-    this.variants.delete(id);
-    this.reveal.delete(id);
-    this.paintCopies.delete(id);
-    this.feedbackEvents.delete(id);
+    for (const material of state.paintCopies.values()) material.dispose();
   }
   update(alpha: number): void {
     const cars = this.world.vehicles!.cars;
@@ -901,7 +907,7 @@ export class VehicleView extends Group {
     );
   }
   feedback(event: VehicleFeedbackEvent, enabled: boolean): void {
-    this.feedbackEvents.set(event.id, { ...event, position: { ...event.position } });
+    this.car(event.id).feedback = { ...event, position: { ...event.position } };
     this.bloodEnabled = enabled;
     const record = this.records.get(event.id);
     if (!record) return;
@@ -957,7 +963,7 @@ export class VehicleView extends Group {
   silhouetteProbe(id: number, mode: 'normal' | 'full' | 'hidden' | 'restore'): boolean {
     const record = this.records.get(id);
     if (!record) throw new Error(`Vehicle silhouette probe: missing record ${id}`);
-    const blocking = (this.reveal.get(id)?.on.value ?? 0) > 0.5;
+    const blocking = (this.cars.get(id)?.reveal?.on.value ?? 0) > 0.5;
     if (mode === 'restore') {
       for (const [mesh, cast] of this.silhouette?.shadows ?? []) mesh.castShadow = cast;
       record.parent.visible = true;
@@ -995,7 +1001,7 @@ export class VehicleView extends Group {
       // No roof cutaway: a seated-crew roof-off cutaway showed the L2
       // fire-engine crew from above in an open box. Riders stay under the closed roof (visible only through the glazing); the
       // ridden vehicle is never its own occluder, and the hull disc only opens other vehicles for a seated courier.
-      const reveal = this.reveal.get(id)!,
+      const reveal = this.cars.get(id)!.reveal!,
         full = this.silhouette?.id === id && this.silhouette.mode === 'full';
       reveal.on.value = +(enabled && !onFoot && !full);
       const apc = record.model.userData.assetId === 'veh.military-apc';
@@ -1073,7 +1079,7 @@ export class VehicleView extends Group {
     this.disposed = true;
     const geometries = new Set<import('three').BufferGeometry>(),
       materials = new Set<MeshBasicNodeMaterial>();
-    for (const variants of this.variants.values())
+    for (const { variants } of this.cars.values())
       for (const r of variants.values()) {
         this.releaseRecord(r);
         if (r.model.userData.placeholder)
@@ -1087,9 +1093,7 @@ export class VehicleView extends Group {
       }
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();
-    for (const copies of this.paintCopies.values()) for (const material of copies.values()) material.dispose();
-    this.paintCopies.clear();
-    this.reveal.clear();
+    for (const { paintCopies } of this.cars.values()) for (const material of paintCopies.values()) material.dispose();
     this.occupants.dispose();
     this.registry.dispose();
     this.propGeometry.dispose();
@@ -1097,7 +1101,7 @@ export class VehicleView extends Group {
     this.smokeMaterial.dispose();
     this.fireMaterial.dispose();
     this.records.clear();
-    this.variants.clear();
+    this.cars.clear();
     this.tyreContacts.clear();
     this.props.clear();
     this.debris.length = 0;
