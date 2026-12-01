@@ -6,6 +6,7 @@ import { Box3, Group, Matrix4, Mesh, Vector3, type Object3D, type BufferGeometry
 import { AssetRegistry } from '../assets/registry';
 import { staticBatch } from '../assets/staticBatch';
 import { VehicleOccupant } from './characters/VehicleOccupant';
+import { OccupantStore } from './characters/OccupantStore';
 import { speakingNpc } from './npc/talkingNpc';
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import type { Materials } from './Materials';
@@ -111,13 +112,10 @@ export class EntityAssets extends Group {
   private readonly geometries = new Set<BufferGeometry>();
   private readonly materials = new Set<Material>();
   private readonly pending = new EntityCache<Promise<void>>(this.epoch);
-  /** Owner key: the passenger's asset, so a reused id with another look rebuilds its copy. */
-  private readonly passengers = new EntityCache<VehicleOccupant>(this.epoch, copy => {
-    copy.removeFromParent();
-    copy.dispose();
-  });
-  private readonly passengerLoads = new EntityCache<Promise<void>>(this.epoch);
-  private readonly passengerSeats = new EntityCache<Group>(this.epoch);
+  /** Coach passengers; the asset is the owner key, so a reused id with another look rebuilds its copy. */
+  private readonly passengers = new OccupantStore(this.epoch, (actorId, asset) =>
+    VehicleOccupant.load(this.registry, actorId, asset, this.shading!),
+  );
   private companion?: Object3D;
   private disposed = false;
   constructor(
@@ -372,26 +370,16 @@ export class EntityAssets extends Group {
       if (record.model.userData.assetId !== 'veh.evac-bus') continue;
       for (const actorId of this.busRoster(id, true)) {
         const entity = this.world.entities.get(actorId);
-        if (!entity || this.passengerLoads.has(actorId)) continue;
+        if (!entity || this.passengers.loading(actorId)) continue;
         const asset = entity.escort?.child ? 'npc.brother' : (entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.civilian-man-a');
         if (this.passengers.has(actorId, asset)) continue;
-        this.passengerLoads.set(
-          actorId,
-          VehicleOccupant.load(this.registry, actorId, asset, this.shading)
-            .then(copy => {
-              if (this.disposed) {
-                copy.dispose();
-                return;
-              }
-              copy.name = `evac-passenger-${actorId}`;
-              copy.visible = false;
-              this.passengers.set(actorId, copy, asset);
-            })
-            .finally(() => this.passengerLoads.delete(actorId)),
-        );
+        this.passengers.request(actorId, asset, copy => {
+          copy.name = `evac-passenger-${actorId}`;
+          copy.visible = false;
+        });
       }
     }
-    await Promise.all(this.passengerLoads.values());
+    await this.passengers.ready();
   }
   private updatePassengers(): void {
     for (const copy of this.passengers.values()) copy.visible = false;
@@ -402,11 +390,7 @@ export class EntityAssets extends Group {
         const entity = this.world.entities.get(actorId),
           copy = this.passengers.get(actorId);
         if (!copy || !entity?.hidden || entity.health.current <= 0) continue;
-        let seat = this.passengerSeats.get(actorId);
-        if (!seat) {
-          seat = new Group();
-          this.passengerSeats.set(actorId, seat);
-        }
+        const seat = this.passengers.seat(actorId);
         // The authored coach has six rows of four cushions at FLOOR + .5.
         // Larger carried campaign groups keep every copy inside the cabin.
         // Fill the near window first: one person aboard must already read as
@@ -621,9 +605,7 @@ export class EntityAssets extends Group {
     this.vehicleVariants.clear();
     this.futureVehicles.length = 0;
     this.preparedVehicleCopies.clear();
-    for (const copy of this.passengers.values()) copy.dispose();
-    this.passengers.clear();
-    this.passengerSeats.clear();
+    this.passengers.dispose();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.materials) material.dispose();
     this.geometries.clear();

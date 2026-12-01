@@ -1,6 +1,7 @@
 import { ApcDamage } from './apcDamage';
 import { carDoorWeight, carTransitionTicks } from './characters/carTransition';
 import { VehicleOccupant } from './characters/VehicleOccupant';
+import { OccupantStore } from './characters/OccupantStore';
 import { tyreSurface, updateTyreMatrices } from './TyreContact';
 import { speakingNpc } from './npc/talkingNpc';
 import { modelLod } from './lodPolicy';
@@ -86,9 +87,12 @@ export class VehicleView extends Group {
   private readonly reveal = new Map<number, { on: UniformNode<'float', number>; mask: Node }>();
   /** Immutable wheel-local samples are identical for copies of the same shell. */
   private readonly tyreContacts = new Map<string, Vector3[]>();
-  private readonly occupants = new Map<number, VehicleOccupant>();
-  private readonly occupantLoads = new Map<number, Promise<void>>();
-  private readonly occupantSeats = new Map<number, Group>();
+  /** Seated copies of the courier, crews and passengers. They live as long as this view (it is rebuilt per level), so
+   * their epoch is constant: a checkpoint restore keeps them, and a changed look reloads by asset. */
+  private readonly occupants = new OccupantStore(
+    () => 0,
+    (actorId, asset) => VehicleOccupant.load(this.registry, actorId, asset, this.materials, this.low),
+  );
   /** Owner key: archetype. */
   private readonly props = new EntityCache<Mesh>(this.epoch, mesh => mesh.removeFromParent());
   private propStamp = 0;
@@ -149,8 +153,7 @@ export class VehicleView extends Group {
         for (const copy of copies) {
           copy.visible = false;
           copy.removeFromParent();
-          this.occupants.get(copy.actorId)?.dispose();
-          this.occupants.set(copy.actorId, copy);
+          this.occupants.adopt(copy);
         }
       };
     }
@@ -183,7 +186,7 @@ export class VehicleView extends Group {
       for (const { copy, retain } of copies) {
         copy.visible = false;
         copy.removeFromParent();
-        if (retain) this.occupants.set(copy.actorId, copy);
+        if (retain) this.occupants.adopt(copy);
         else copy.dispose();
       }
     };
@@ -722,20 +725,7 @@ export class VehicleView extends Group {
           : (entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.firefighter-alive');
       const occupant = this.occupants.get(w.actorId);
       if (!occupant || occupant.asset !== asset) {
-        if (!this.occupantLoads.has(w.actorId))
-          this.occupantLoads.set(
-            w.actorId,
-            VehicleOccupant.load(this.registry, w.actorId, asset, this.materials, this.low)
-              .then(copy => {
-                if (this.disposed) {
-                  copy.dispose();
-                  return;
-                }
-                this.occupants.get(w.actorId)?.dispose();
-                this.occupants.set(w.actorId, copy);
-              })
-              .finally(() => this.occupantLoads.delete(w.actorId)),
-          );
+        this.occupants.request(w.actorId, asset);
         if (occupant) occupant.visible = false;
         continue;
       }
@@ -755,11 +745,7 @@ export class VehicleView extends Group {
       if (!seat) {
         // Older fire-engine exports have only driverSeat. Keep the seven cab positions distinct until authored nodes load.
         const index = Number(w.seat.replace('crewSeat', ''));
-        let fallback = this.occupantSeats.get(w.actorId);
-        if (!fallback) {
-          fallback = new Group();
-          this.occupantSeats.set(w.actorId, fallback);
-        }
+        const fallback = this.occupants.seat(w.actorId);
         fallback.position.set(
           index === 0 ? 3.2 : index <= 2 ? 2.25 : 1.4,
           1.25,
@@ -929,9 +915,9 @@ export class VehicleView extends Group {
       for (const material of record.paint) material.bloodCoverage.value = enabled && !record.apc ? record.blood : 0;
   }
   async ready(): Promise<void> {
-    await Promise.all([...this.pending.values(), ...this.occupantLoads.values()]);
+    await Promise.all([...this.pending.values(), this.occupants.ready()]);
     this.update(1);
-    await Promise.all(this.occupantLoads.values());
+    await this.occupants.ready();
     this.update(1);
   }
   /** Drawn ground height (GameView: the district's baked roads and paving); null where it draws none. */
@@ -1103,9 +1089,7 @@ export class VehicleView extends Group {
     for (const copies of this.paintCopies.values()) for (const material of copies.values()) material.dispose();
     this.paintCopies.clear();
     this.reveal.clear();
-    for (const occupant of this.occupants.values()) occupant.dispose();
-    this.occupants.clear();
-    this.occupantSeats.clear();
+    this.occupants.dispose();
     this.registry.dispose();
     this.propGeometry.dispose();
     this.puffGeometry.dispose();
