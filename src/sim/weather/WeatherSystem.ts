@@ -3,7 +3,6 @@ import { deterministicSin, deterministicCos } from '../../core/deterministicMath
 import { Rng } from '../../core/Rng';
 import { weatherKinds, weatherPresets, weatherTimelines, type WeatherKey, type WeatherKind, type WeatherPreset } from '../../data/weather';
 import type { SimWorld } from '../world/SimWorld';
-import { worldRules } from '../missions/levelRules';
 interface WeatherModifiers {
   noiseRadius: number;
   fireDuration: number;
@@ -111,7 +110,7 @@ export class WeatherSystem {
       }
     let kind = key.kind;
     // L6 exterior is story-position based: no snow/rain leaks into the tunnel.
-    const exitFog = worldRules(this.world).weather.nightExitFog;
+    const exitFog = this.world.rules.weather.nightExitFog;
     const district = exitFog && !this.override ? this.world.districts?.districts.find(d => d.layout.anchors['night-exit']) : null;
     const localExit = district?.layout.anchors['night-exit'];
     const exit = localExit && district ? [localExit.position[0] + district.origin[0], localExit.position[2] + district.origin[1]] : null;

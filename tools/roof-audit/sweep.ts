@@ -1,14 +1,14 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { assetIO } from '../assets/io';
 import { triangleCount } from '../assets/delivery';
-import { compositions } from '../../src/levels/compositions';
+import { compositions } from '../../src/content/compositions';
 import { levelTwoLayouts } from '../../src/levels/L2/layout';
 import { levelThreeLayouts } from '../../src/levels/L3/layout';
 import { levelFourLayouts } from '../../src/levels/L4/layout';
 import { levelFiveLayouts } from '../../src/levels/L5/layout';
 import type { AssetDef } from '../../src/assets/types';
 import { variantPath } from '../../src/assets/types';
-import type { DistrictLayout } from '../../src/levels/districts/types';
+import type { DistrictLayout } from '../../src/content/districts/types';
 const dir = 'docs/scenes/l3-roofs';
 mkdirSync(dir, { recursive: true });
 const manifest = JSON.parse(readFileSync('src/assets/manifest.json', 'utf8')) as AssetDef[];

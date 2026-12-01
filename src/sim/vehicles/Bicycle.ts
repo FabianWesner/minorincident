@@ -1,7 +1,7 @@
 import { FIXED_DT } from '../../core/Clock';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { bicycleGeometry as geometry } from '../../data/bicycleGeometry';
-import { inside } from '../../levels/districts/validate';
+import { inside } from '../../content/districts/validate';
 import { campaignTuning } from '../../data/campaignTuning';
 import { survivor } from '../../data/survivor';
 import { bicycleHandling } from '../../data/vehicles';

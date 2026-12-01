@@ -1,4 +1,4 @@
-import type { Placement } from '../../levels/districts/types';
+import type { Placement } from '../../content/districts/types';
 import type { Vec2 } from '../../input/InputFrame';
 
 type FieldCellState = 'intact' | 'burning' | 'scorched';

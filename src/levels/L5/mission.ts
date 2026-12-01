@@ -1,7 +1,7 @@
 import { dialogue } from '../../data/dialogue';
 import { l5, l5Survivors } from './data';
 import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missions/types';
-import type { DistrictId } from '../districts/types';
+import type { DistrictId } from '../../content/districts/types';
 
 /**
  * L5 "Aftermath" objective graph (E23 section 4): unbar the cellar door and step out -> look for anyone still alive (five survivors,

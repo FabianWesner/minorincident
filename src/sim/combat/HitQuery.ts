@@ -5,7 +5,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { SpatialHash } from '../spatial/SpatialHash';
 import type { Vec2 } from '../../input/InputFrame';
 import { combatHeightReachable } from './height';
-import type { ScenarioDefinition } from '../../levels/loader';
+import type { ScenarioDefinition } from '../district/loader';
 type RayPoint = Vec2 & { y?: number };
 export type CoverWall = NonNullable<ScenarioDefinition['walls']>[number] & { entityId?: number };
 /** Reused neighbor/result buffers; stable IDs break ties. Walls are the scenario's full-cover colliders. */

@@ -1,7 +1,7 @@
 import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
-import { compositions } from '../../src/levels/compositions';
-import { resolveCampaignMission } from '../../src/levels/missions';
+import { compositions } from '../../src/content/compositions';
+import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
 import { preset } from '../../src/sim/progression/Campaign';
 import { applyCampaign } from '../../src/sim/progression/apply';
 import { SimWorld } from '../../src/sim/world/SimWorld';

@@ -1,6 +1,5 @@
 import { deterministicAtan2, deterministicAngleDelta } from '../../core/deterministicMath';
 import { survivorFollow } from '../../data/survivorRoster';
-import { levelHooks, missionHooks, worldRules } from '../missions/levelRules';
 import { corpseDetour, formationBack, formationSlot } from '../missions/missionHelpers';
 import { idleEligible, looseSlotOffset, swayOffset } from './groupNature';
 import type { SimWorld } from '../world/SimWorld';
@@ -48,7 +47,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     f = survivorFollow;
   // Every level: a hurt follower out of danger patches up at a nearby kit first (it stays for the courier).
   if (s.mode === 'follow' && world.pickups?.seekSurvivorMedkit(e)) return true;
-  for (const hooks of levelHooks(world)) if (hooks.followerOverride?.(world, e)) return true;
+  if (world.hooks.drivesActor?.(world, e, 'follower')) return true;
   if (s.mode !== 'follow') return false;
   // Ordinary formation resumes only after the shared defence/release reaction has finished.
   if (c.state !== 'calm') {
@@ -60,7 +59,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   const player = world.entities.get(1)!,
     me = e.transform,
     p = player.transform;
-  const ingress = missionHooks(world).survivorIngress?.(world, e);
+  const ingress = world.hooks.followers?.ingress?.(world, e);
   c.supportFeet = !!ingress;
   if (ingress) {
     s.cover = false;
@@ -226,7 +225,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
 
 /** Keep the L7 swept legs until reached; recomputing an arc every tick can orbit the body. */
 function aroundCorpse(world: SimWorld, e: EntitySnapshot, goal: Point): Point {
-  if (!worldRules(world).followers.corpseDetour) return goal;
+  if (!world.rules.followers.corpseDetour) return goal;
   const s = e.civilian!.survivor!;
   while (s.corpseRoute?.length && dist(e.transform, s.corpseRoute[0]) < 0.15) s.corpseRoute.shift();
   if (!s.corpseRoute?.length) s.corpseRoute = corpseDetour(world, e, goal);

@@ -12,6 +12,7 @@
 import { runLevel } from '../sim-runner/levels';
 import { emptyInput } from '../../src/input/InputFrame';
 import { objectiveText } from '../../src/sim/missions/objectiveText';
+import { l9Of } from '../../src/levels/L9/access';
 const seed = Number(process.argv[2] ?? 1),
   tier = (process.env.TIER ?? 'low') as 'low' | 'high',
   policy = process.env.POLICY ?? 'complete';
@@ -32,11 +33,11 @@ try {
     beforeBegin: w => {
       const apply = w.applyInput.bind(w);
       w.applyInput = (frame, scheme) => {
-        const d = w.missions!.l9?.driving,
+        const d = l9Of(w.missions!)?.driving,
           s = d?.state,
           p = w.entities.get(1)!;
         if (process.env.SETUP === 'wall' && s && s.evacuationAt === null && !placed) {
-          const car = w.vehicles!.cars.get(w.missions!.l9!.state.carId)!;
+          const car = w.vehicles!.cars.get(l9Of(w.missions!)!.state.carId)!;
           if (car.entity.transform.x > 400 && w.chunks?.resident(468, -20)) {
             placed = true;
             (d as unknown as { placeCar(c: unknown, x: number, z: number, yaw: number): void }).placeCar(car, 467.5, -20, 0);
@@ -55,7 +56,7 @@ try {
         }
         lastHp = p.health.current;
         if (startAt && s) {
-          const car = w.vehicles!.cars.get(w.missions!.l9!.state.carId)!,
+          const car = w.vehicles!.cars.get(l9Of(w.missions!)!.state.carId)!,
             c = car.entity.transform;
           if (s.evacuationDone && !doneAt) {
             doneAt = w.tick;
@@ -145,7 +146,7 @@ try {
         if (policy === 'gas') f.drive = { throttle: 1, steer: 0 };
         if (policy === 'onfoot') {
           const t = w.tick - startAt,
-            car = w.vehicles!.cars.get(w.missions!.l9!.state.carId)!,
+            car = w.vehicles!.cars.get(l9Of(w.missions!)!.state.carId)!,
             c = car.entity.transform;
           if (t === 2) f.interact = true;
           else if (w.vehicles!.active === null) {

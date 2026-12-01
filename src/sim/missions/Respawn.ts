@@ -1,5 +1,4 @@
 import type { SimWorld } from '../world/SimWorld';
-import { missionHooks, worldHooks, worldRules } from './levelRules';
 import { dist, ticks } from '../../core/maths';
 
 /**
@@ -48,7 +47,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
   // Returning L3 crowds need time to stand without immediately reacquiring the just-respawned courier.
   const clearM = mercy?.clearM ?? r.clearM,
     pursueM = mercy?.pursueM ?? r.pursueM;
-  const delay = ticks(worldRules(world).respawn.threatDelayS ?? mercy?.delayS ?? r.delayS);
+  const delay = ticks(world.rules.respawn.threatDelayS ?? mercy?.delayS ?? r.delayS);
   for (const e of ai.active) {
     const d = dist(e.transform, at);
     // E32 Mega Alpha: never pushed or blinded here; its pursuit seam already restored it ≥ respawnGapM away.
@@ -56,7 +55,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
     // Downed infected that will recover are threats too: leaving their bodies inside the ring revived them beside the courier.
     const pushed = d < clearM;
     if (pushed) {
-      missionHooks(world).onRespawnPush?.(world, e);
+      world.hooks.respawn?.push?.(world, e);
       const k = d > 0.1 ? 1 / d : 0,
         dx = k ? (e.transform.x - at.x) * k : Math.cos(e.id),
         dz = k ? (e.transform.z - at.z) * k : Math.sin(e.id);
@@ -96,7 +95,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       brain.ignoreUntil = tick + delay;
       // L4 alarm pressure ends with the death. L6's finite arrival assignment
       // survives the delay so a retry does not redirect the breach into the column.
-      if (brain.focusId === 1 && !worldRules(world).respawn.keepsFocus) {
+      if (brain.focusId === 1 && !world.rules.respawn.keepsFocus) {
         brain.focusId = 0;
         brain.focusUntil = 0;
       }
@@ -138,21 +137,21 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
 export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = true): void {
   const player = world.entities.get(1)!;
   const checkpoint = world.missions?.state.checkpoint;
-  const mercyRule = worldRules(world).respawn.retryMercy;
+  const mercyRule = world.rules.respawn.retryMercy;
   const retryMercy =
     mercyRule && mercyRule.checkpoints.includes(checkpoint ?? '')
       ? { clearM: mercyRule.clearM, pursueM: mercyRule.pursueM, delayS: mercyRule.delayS }
       : undefined;
   clearThreat(world, anchor, retryMercy);
   // Level actors re-admitted after this clear (death-retry survivors) must respect the same ring and delay.
-  worldHooks(world).afterRespawnClear?.(
+  world.hooks.respawn?.afterClear?.(
     world,
     anchor,
     retryMercy?.pursueM ?? respawnRule.pursueM,
     ticks(retryMercy?.delayS ?? respawnRule.delayS),
   );
   if (player.survivor) player.survivor.invulnerableUntil = world.tick + ticks(respawnRule.graceS);
-  if (missionHooks(world).respawnOverride?.(world)) return;
+  if (world.hooks.drivesActor?.(world, player, 'respawn')) return;
   const at = snap(world, anchor);
   if (!at) {
     Object.assign(player.transform, anchor, { y: player.survivor?.checkpoint.y ?? player.transform.y });

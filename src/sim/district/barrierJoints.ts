@@ -1,5 +1,5 @@
-import { staticCollision } from '../assets/staticCollision';
-import type { Placement } from './districts/types';
+import { staticCollision } from '../../assets/staticCollision';
+import type { Placement } from '../../content/districts/types';
 
 const barriers = new Set([
   'prop.jersey-barrier',

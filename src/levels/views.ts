@@ -1,8 +1,13 @@
 /**
  * Every level's views by id (src/levels/LN/views). Only the composition root (Game.ts) imports this; it hands the
- * registry to GameView, DistrictView (through GameView) and AudioService.
+ * registry to GameView, DistrictView (through GameView) and AudioService, and registers the packages' district art.
  */
 import type { LevelViewRegistry } from '../render/levelView';
+import { registerDistrictArt } from '../render/districtArt';
+import { nightExitArt } from './L7/views/accents';
+import { crossingArt } from './L9/views/accents';
+import { cureArt } from './L10/views/accents';
+import { subwayArt } from './L6/views/accents';
 import { levelOneViews } from './L1/views';
 import { levelTwoViews } from './L2/views';
 import { levelThreeViews } from './L3/views';
@@ -24,3 +29,11 @@ export const levelViews: LevelViewRegistry = {
   L9: levelNineViews,
   L10: levelTenViews,
 };
+
+/** District art in priority order: the first art whose district the world loads and that answers draws the night accents. */
+registerDistrictArt([
+  ['D-FAIR', nightExitArt],
+  ['D-CROSSING', crossingArt],
+  ['D-CURE', cureArt],
+  ['D-SUBWAY', subwayArt],
+]);

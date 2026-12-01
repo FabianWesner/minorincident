@@ -1,4 +1,4 @@
-import { resolvePosition } from '../../levels/districts/validate';
+import { resolvePosition } from '../../content/districts/validate';
 import { emptyInput } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
 /** E08 movement/combat slice of the complete policy: follow objective anchors on the loaded map.

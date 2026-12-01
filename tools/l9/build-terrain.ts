@@ -7,7 +7,7 @@ import { cloneDocument, join, prune, simplify } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import { packStatic } from '../assets/pack-static';
 import { layoutTerrainChunks } from '../../src/sim/world/TerrainChunks';
-import type { DistrictLayout } from '../../src/levels/districts/types';
+import type { DistrictLayout } from '../../src/content/districts/types';
 const district = process.argv[2] ?? 'D-CROSSING';
 if (!['D-CROSSING', 'D-CURE'].includes(district)) throw Error(`Unsupported streamed district ${district}`);
 const layout = JSON.parse(readFileSync(`public/assets/layouts/${district}.layout.json`, 'utf8')) as DistrictLayout;

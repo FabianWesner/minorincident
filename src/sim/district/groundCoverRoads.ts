@@ -1,4 +1,4 @@
-import type { DistrictLayout, Placement } from './districts/types';
+import type { DistrictLayout, Placement } from '../../content/districts/types';
 
 /** Ground-cover footprints must clear the complete authored road lane. */
 export function clearGroundCoverFromRoads(layout: DistrictLayout): DistrictLayout {

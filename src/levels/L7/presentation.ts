@@ -1,6 +1,7 @@
 /** Level 7 presentation: the departure shot and its backdrop haze, and the Northgate view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { survivorName } from '../../sim/missions/survivorName';
+import { l7DepartureOf, l7EncountersOf } from './services';
 
 export const levelSevenPresentation: LevelPresentation = {
   view: {
@@ -39,29 +40,29 @@ export const levelSevenPresentation: LevelPresentation = {
     // The first objective collects the rocket: its fanfare and launch banks load (and prefetch) with the level.
     audio: { levelBanks: ['pickups', 'weapons'], prefetchBanks: true },
   },
-  cameraPose: world => world.l7Departure?.cameraPose() ?? null,
-  backdropHaze: world => (world.l7Departure?.cinematic ? 1 : 0),
-  cinematic: world => !!world.l7Departure?.cinematic,
+  cameraPose: world => l7DepartureOf(world)?.cameraPose() ?? null,
+  backdropHaze: world => (l7DepartureOf(world)?.cinematic ? 1 : 0),
+  cinematic: world => !!l7DepartureOf(world)?.cinematic,
   objectiveText: (mission, fallback) => {
     const s = mission.state,
       w = mission.world;
-    if (!w.l7Encounters || s.steps.corridor?.status !== 'active') return undefined;
-    const group = w.l7Encounters.corridorGroup(),
+    if (!l7EncountersOf(w) || s.steps.corridor?.status !== 'active') return undefined;
+    const group = l7EncountersOf(w)!.corridorGroup(),
       missing = group.missing[0];
     const name = missing && survivorName(w.entities.get(missing.id)!);
     const target = missing && w.entities.get(missing.id)!;
     const player = w.entities.get(1)!.transform;
     return `${fallback} · Group ${group.near}/${group.total} nearby${target ? ` · Waiting for ${name} (${Math.ceil(Math.hypot(target.transform.x - player.x, target.transform.z - player.z))} m away)` : ''}`;
   },
-  alarm: world => world.l7Encounters?.state.alarm,
+  alarm: world => l7EncountersOf(world)?.state.alarm,
   survivorPanel: world => {
     const mission = world.missions;
-    if (world.l7Encounters && mission?.state.steps.corridor?.status === 'active') {
-      const missing = world.l7Encounters.corridorGroup().missing[0];
+    if (l7EncountersOf(world) && mission?.state.steps.corridor?.status === 'active') {
+      const missing = l7EncountersOf(world)!.corridorGroup().missing[0];
       // The shared objective line already includes this person's name and distance.
       return { kind: 'wait', target: missing && world.entities.get(missing.id), keepPin: true };
     }
-    const departure = world.l7Departure;
+    const departure = l7DepartureOf(world);
     if (departure && mission?.state.steps.departure?.status === 'active') {
       const status = departure.boardingStatus();
       return {
@@ -75,8 +76,12 @@ export const levelSevenPresentation: LevelPresentation = {
   },
   // The departure bus: everyone following may board (prewarm), the boarded ones sit.
   coachRoster: (world, coachId, prewarm) => {
-    const departure = world.l7Departure?.state;
+    const departure = l7DepartureOf(world)?.state;
     if (departure?.busId !== coachId) return undefined;
-    return prewarm ? (world.l7Encounters?.state.roster.filter(r => r.status === 'following').map(r => r.id) ?? []) : departure.boarded;
+    return prewarm
+      ? (l7EncountersOf(world)
+          ?.state.roster.filter(r => r.status === 'following')
+          .map(r => r.id) ?? [])
+      : departure.boarded;
   },
 };

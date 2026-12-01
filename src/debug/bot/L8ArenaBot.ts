@@ -3,6 +3,7 @@ import { l8BossArenas, l8Route, inRect, type L8BossId } from '../../levels/L8/da
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
 import { strikeAt } from './helpers';
+import { l8Of } from '../../levels/L8/access';
 /** Uses visible windups and ordinary movement/weapon input; there is no damage or mission-state assistance. */
 export class L8ArenaBot {
   private readonly walker = new Walker();
@@ -11,7 +12,7 @@ export class L8ArenaBot {
     const w = this.w,
       f = emptyInput(),
       p = w.entities.get(1)!,
-      zoo = w.missions!.l8!;
+      zoo = l8Of(w.missions!)!;
     const arena = zoo.state.arenas.find(a => a.id === id)!,
       def = l8BossArenas.find(a => a.id === id)!;
     if (p.health.current <= 0) return f;

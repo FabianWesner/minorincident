@@ -382,7 +382,7 @@ bench + seated coffee drinker with the hole open; gates `seeThroughLowPropsMax`,
 | Guard | File | Catches |
 | --- | --- | --- |
 | LOD fidelity, all 206 static props/buildings/vehicles | `tests/unit/assets/lod-fidelity.test.ts` | an LOD whose extent shrinks > 12 %, whose top/front/side/game-view silhouette IoU against LOD0 drops below 0.8, or that loses a material carrying > 5 % of the surface. 40 assets failing on 2026-10-13 are listed in `lod-fidelity.baseline.json` (asset backlog); any new defect fails. Report: `test-results/lod-fidelity.json`. |
-| Decoration surface, every district and tier GLB | `tests/unit/levels/decoration-surface.test.ts` | a drawn daisy on paving, a path, a road or gravel, or one not listed in the layout's `decorations` (shared rule `src/levels/districts/decorationSurface.ts`, render filter `src/render/decorationFilter.ts`). |
+| Decoration surface, every district and tier GLB | `tests/unit/levels/decoration-surface.test.ts` | a drawn daisy on paving, a path, a road or gravel, or one not listed in the layout's `decorations` (shared rule `src/content/districts/decorationSurface.ts`, render filter `src/render/decorationFilter.ts`). |
 | Walkable support seams, every district | `tests/sim/world/support-seams.test.ts` | a narrow trench between raised walkable tops into which `groundHeight` drops (corgi, pedestrians, pickups, shadows sink there while the courier's capsule spans it). |
 | Bus ride smoothness | `tests/e2e/levels/l4-bus-ride-smooth.spec.ts` | set-piece screen jitter on WebGL and WebGPU, high and low, at 60/120 Hz, uneven 120 Hz, 30 Hz and an uneven phone cadence (more than one sim tick per frame). |
 

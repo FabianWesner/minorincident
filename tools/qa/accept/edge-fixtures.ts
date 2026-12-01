@@ -14,6 +14,9 @@ import { cure } from '../../../src/levels/L10/district';
 import { cureWeaponPickups } from '../../../src/levels/L10/encounters';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { transactArsenal } from '../../../src/sim/progression/arsenal';
+import { l6Of } from '../../../src/levels/L6/access';
+import { l7DepartureOf, l7EncountersOf } from '../../../src/levels/L7/services';
+import { l10EncountersOf } from '../../../src/levels/L10/services';
 
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
 
@@ -34,7 +37,7 @@ async function guideBranchChecks(tier: Tier, campaign: ReturnType<typeof preset>
       entity.transform.x = 260;
       entity.transform.z = 15;
     }
-    const controller = mission.l6 as unknown as { guide(p: { x: number; z: number }): void };
+    const controller = l6Of(mission) as unknown as { guide(p: { x: number; z: number }): void };
     for (const gate of state.gates)
       for (const offset of [-1, 0, 1, 2]) {
         const p = { x: gate.x + offset, z: 15 };
@@ -161,7 +164,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         const update = world.update.bind(world);
         world.update = () => {
           update();
-          const state = world.l7Departure!.state,
+          const state = l7DepartureOf(world)!.state,
             bus = world.entities.get(state.busId)!.transform;
           if (state.phase === 'boarding' && !seeded) {
             seeded = true;
@@ -279,8 +282,8 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
     try {
       stalled.missions!.begin();
       stalled.update();
-      const departure = stalled.l7Departure!,
-        roster = stalled.l7Encounters!.state.roster,
+      const departure = l7DepartureOf(stalled)!,
+        roster = l7EncountersOf(stalled)!.state.roster,
         survivor = roster[0];
       for (const entry of roster) {
         entry.status = entry === survivor ? 'following' : 'dead';
@@ -597,7 +600,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
             ),
           );
         }
-        inventoryRuns.push({ added: [...added], censuses, spawned: { ...comparison.l10Encounters!.state.spawned } });
+        inventoryRuns.push({ added: [...added], censuses, spawned: { ...l10EncountersOf(comparison)!.state.spawned } });
       } finally {
         comparison.dispose();
       }
@@ -656,7 +659,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
               ),
             );
           }
-          cases.push({ census, spawned: { ...comparison.l10Encounters!.state.spawned }, births });
+          cases.push({ census, spawned: { ...l10EncountersOf(comparison)!.state.spawned }, births });
         } finally {
           comparison.dispose();
         }
@@ -688,7 +691,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         routeWorld.update = () => {
           const player = routeWorld.entities.get(1)!;
           for (const pickup of cureWeaponPickups) {
-            const id = routeWorld.l10Encounters?.state.weapons?.[pickup.id];
+            const id = l10EncountersOf(routeWorld)?.state.weapons?.[pickup.id];
             const entity = id === undefined ? undefined : routeWorld.entities.get(id);
             if (
               !beforeFind.has(pickup.id) &&
@@ -705,7 +708,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
             !('actionId' in event) ||
             event.pickupId <= 0 ||
             !cureWeaponPickups.some(
-              pickup => pickup.action === event.actionId && routeWorld.l10Encounters?.state.weapons?.[pickup.id] === event.pickupId,
+              pickup => pickup.action === event.actionId && l10EncountersOf(routeWorld)?.state.weapons?.[pickup.id] === event.pickupId,
             )
           )
             return;
@@ -772,7 +775,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
               ),
             );
           }
-          cases.push({ census, spawned: { ...comparison.l10Encounters!.state.spawned }, births });
+          cases.push({ census, spawned: { ...l10EncountersOf(comparison)!.state.spawned }, births });
         } finally {
           comparison.dispose();
         }

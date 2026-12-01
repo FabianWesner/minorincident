@@ -1,4 +1,4 @@
-import { clearOfL2Script, MAX_BODIES, type L1Aftermath } from '../../levels/continuity';
+import { clearOfL2Script, MAX_BODIES, type L1Aftermath } from '../district/continuity';
 import type { SimWorld } from '../world/SimWorld';
 import type { MissionResult } from '../missions/types';
 import { levelPackage } from '../missions/levelRegistry';
@@ -64,7 +64,7 @@ function carry(save: CampaignSave, holding: CampaignSave['racks'], exact: boolea
 const r2 = (v: number) => Math.round(v * 100) / 100 + 0,
   r4 = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 /**
- * The player-caused part of the L1 world at the moment L1 completes (src/levels/continuity.ts). Sim state only, in a
+ * The player-caused part of the L1 world at the moment L1 completes (src/sim/district/continuity.ts). Sim state only, in a
  * stable order and rounded, so the same run always stores the same record. Scripted canon is never stored: L2 always
  * applies it.
  */

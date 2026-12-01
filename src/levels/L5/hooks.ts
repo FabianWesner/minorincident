@@ -1,19 +1,33 @@
-/** Level 5 behaviour at the shared systems' hook points (LevelSimHooks in src/sim/missions/level.ts). */
+/** Level 5 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
 import type { LevelSimHooks } from '../../sim/missions/level';
+import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l5 } from './data';
+import { levelFiveLayouts } from './layout';
+import { l5Of } from './access';
 
 export const level5Hooks: LevelSimHooks = {
+  /** The neighbourhood stock is destructible; the aftermath's own dressing ('l5-*') stays intact. */
+  layout: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) },
   /** The party queues for the Metro shaft. */
-  queueing: world => !!world.missions?.state.l5?.metroAt,
-  survivorIngress: (world, e) => world.missions?.l5?.ingress(e) ?? undefined,
+  contact: { queueing: world => !!world.missions?.state.l5?.metroAt },
+  followers: { ingress: (world, e) => l5Of(world.missions)?.ingress(e) ?? undefined },
+  civilians: {
+    /** The metro ingress owns the following survivors; the sheltered station residents keep their indoor routines. */
+    step(world, e, point) {
+      if (!l5Of(world.missions)) return undefined;
+      const l5s = world.missions!.state.l5;
+      if (point === 'column') return l5s?.metroAt ? 'survivor' : undefined;
+      return point === 'sheltered' && l5s?.stationIds.includes(e.id) ? 'routine' : undefined;
+    },
+  },
   /**
    * The lookout until the shutter, the station crew, and a freshly found survivor: a newly opened hiding place needs a
    * short regrouping window before ordinary bites/grabs can kill or turn its unarmed survivor (the mission clock is
    * checkpointed and shifted on restore with the rescue record).
    */
-  storyProtected(world, e, playing) {
+  protects(world, e, how, playing) {
     const s = world.missions?.state.l5;
-    if (!playing || !s) return false;
+    if (how !== 'stays-human' || !playing || !s) return false;
     const id = e.id;
     if ((id === s.lookoutId && !s.shutterAt) || s.stationIds.includes(id)) return true;
     return s.survivors.some(

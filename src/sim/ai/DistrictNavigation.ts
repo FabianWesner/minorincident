@@ -1,5 +1,5 @@
 import { NavGrid } from './NavGrid';
-import type { ScenarioDefinition } from '../../levels/loader';
+import type { ScenarioDefinition } from '../district/loader';
 export interface NavDistrict {
   id: string;
   center: { x: number; z: number };

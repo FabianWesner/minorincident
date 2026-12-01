@@ -12,7 +12,6 @@ import { moveAgent, trackingFor } from '../locomotion/AgentMotion';
 import type { Point } from './types';
 import type { NavGrid } from '../ai/NavGrid';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
-import { missionHooks, missionRules, worldHooks, worldRules } from '../missions/levelRules';
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
   readonly civilians: Civilians;
@@ -87,7 +86,7 @@ export class Npcs {
     nav = this.navigationFor(e),
   ): boolean {
     const c = e.companion;
-    if (worldRules(this.world).companion.contactYield && c && c.state !== 'hide') {
+    if (this.world.rules.companion.contactYield && c && c.state !== 'hide') {
       this.planYield(e, nav);
       // Keep the leg through its first successful step. The ordinary 2 m
       // follow stop would otherwise swallow this local 1.5 m yielding goal.
@@ -97,7 +96,7 @@ export class Npcs {
       }
     }
     const follow = e.civilian?.ally?.follow;
-    const squad = missionRules(this.world).squad;
+    const squad = this.world.rules.squad;
     const leader = follow && squad.routesSquad ? this.world.entities.get(follow.targetId) : null;
     if (follow && leader) {
       // Match nearby formation travel and tactical sidesteps to the courier.
@@ -116,7 +115,7 @@ export class Npcs {
     }
     const survivor = e.civilian?.survivor;
     // R12 remains disabled for L7: its authored queue and encounter lanes stay exact.
-    if (worldRules(this.world).followers.groupNature && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
+    if (this.world.rules.followers.groupNature && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
       // A resting follower sets off a personal beat after it is asked to.
       if (this.reacting(e, target, stop)) return true;
       target = this.sway(e, target, nav);
@@ -149,17 +148,17 @@ export class Npcs {
     // L5's corgi uses the same body-clear corner routing and waypoint braking:
     // extra padding/full-speed tiny waypoints left it circling plaza wreckage
     // while the courier moved nearly twenty metres away.
-    const followers = worldRules(this.world).followers,
+    const followers = this.world.rules.followers,
       routes = followers.routeFollowers;
     const routeFollower =
       !!e.infected?.arenaBoss ||
       !!e.infected?.arenaCarrier ||
-      (!!(e.civilian?.ally?.follow || e.companion) && missionRules(this.world).squad.routesSquad) ||
+      (!!(e.civilian?.ally?.follow || e.companion) && this.world.rules.squad.routesSquad) ||
       (routes !== 'none' && !!e.companion) ||
       (routes === 'companion-and-followers' && e.civilian?.survivor?.mode === 'follow');
     const cell = routeFollower ? nav.nearestCell(e.transform.x, e.transform.z, footprint) : -1;
     // Animal encounter goals are independent of the courier's reverse field.
-    const breachCatchup = !!e.companion && !!worldHooks(this.world).companionFlowCatchup?.(this.world) && distance > 6;
+    const breachCatchup = !!e.companion && !!this.world.hooks.companion?.flowCatchup?.(this.world) && distance > 6;
     const flowNext =
       routeFollower && !e.infected?.arenaBoss && !e.infected?.arenaCarrier && !e.companion?.arenaWait && (distance > 30 || breachCatchup)
         ? nav.flowNext(cell)
@@ -200,7 +199,7 @@ export class Npcs {
       // The routed speed cap (4 × waypoint distance) held a far L3 corgi on the adjacent half-metre cell to ~2 m/s,
       // so it crawled 40 m to the army boom while the evacuation waited for it. Look further along the same field.
       const step =
-        e.companion && (missionRules(this.world).squad.routesSquad || followers.companionFlowWaypoint)
+        e.companion && (this.world.rules.squad.routesSquad || followers.companionFlowWaypoint)
           ? nav.flowWaypoint(cell, e.transform, footprint)
           : flowNext;
       this.waypoint.x = nav.x(step);
@@ -262,7 +261,7 @@ export class Npcs {
   private reacting(e: EntitySnapshot, target: Point, stop: number): boolean {
     const s = e.civilian!.survivor!,
       tick = this.world.tick,
-      delay = startDelayTicks(e, worldRules(this.world).followers.startDelayScale);
+      delay = startDelayTicks(e, this.world.rules.followers.startDelayScale);
     if (s.restAt === undefined || tick - s.restAt < 30 || Math.hypot(target.x - e.transform.x, target.z - e.transform.z) <= stop)
       return false;
     if (s.stirAt === undefined || tick - s.stirAt > delay + 30) s.stirAt = tick;
@@ -277,7 +276,7 @@ export class Npcs {
     const v = this.world.entities.get(1)?.survivor?.velocity,
       speed = v ? Math.hypot(v.x, v.z) : 0;
     // Calm L5 already includes slot wander in its bounded tracking velocity.
-    const followers = worldRules(this.world).followers;
+    const followers = this.world.rules.followers;
     if (!v || speed <= 0.8 || (followers.briskSkipsSway && e.civilian?.survivor?.briskAt === this.world.tick)) return target;
     const offset = swayOffset(e.id, this.world.tick, followers.swayM);
     const swayed = { x: target.x - (v.z / speed) * offset, z: target.z + (v.x / speed) * offset };
@@ -285,7 +284,7 @@ export class Npcs {
   }
   /** The grid an NPC routes on: the level's own (subway) or the infected grid. */
   private navigationFor(e: EntitySnapshot): NavGrid {
-    return missionHooks(this.world).npcNavigation?.(this.world, e) ?? this.world.infected!.nav;
+    return this.world.hooks.followers?.navigation?.(this.world, e) ?? this.world.infected!.nav;
   }
   moveStep(e: EntitySnapshot, dx: number, dz: number, nav = this.navigationFor(e)): void {
     if (e.passengerOf !== undefined || e.pendingAdmission) return;
@@ -431,7 +430,7 @@ export class Npcs {
   }
   setQuality(tier: 'high' | 'low'): void {
     // A level authored as an empty journey (until its bounded epilogue cast emerges) keeps no ambient population.
-    if (worldRules(this.world).world.noAmbientCast) {
+    if (this.world.rules.world.noAmbientCast) {
       this.world.infected!.director.setTier(tier);
       this.ambientTarget = 0;
       return;

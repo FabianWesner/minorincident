@@ -11,10 +11,10 @@ import type { Vec2 } from '../../input/InputFrame';
 import { FieldFire } from './FieldFire';
 import { VegetationFire } from './VegetationFire';
 import { groundBurn } from '../combat/Status';
-import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../levels/districts/validate';
-import { lawnFireCells } from '../../levels/lawnFire';
-import { compositionHooks } from '../missions/levelRules';
-import type { DistrictLayout } from '../../levels/districts/types';
+import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../content/districts/validate';
+import { lawnFireCells } from '../district/lawnFire';
+import type { DistrictLayout } from '../../content/districts/types';
+import { hooksOf } from '../missions/levelRules';
 export const hazardKinds = [
   'propane',
   'barrel',
@@ -104,12 +104,12 @@ export class Hazards {
   }
   installFieldFire(): void {
     const districts = this.world.districts;
-    const hooks = compositionHooks(districts?.composition.id);
+    const hooks = hooksOf(districts?.level).layout;
     this.fireLayouts = (districts?.districts ?? []).map(d => {
-      const extra = hooks.fireSurfaces?.(d.id, d.decay.placements);
+      const extra = hooks?.fireSurfaces?.(d.id, d.decay.placements);
       return { origin: d.origin, layout: extra ? { ...d.layout, surfaces: [...d.layout.surfaces, ...extra] } : d.layout };
     });
-    const fireBreak = hooks.fireBreak;
+    const fireBreak = hooks?.fireBreak;
     const blocked = (a: Vec2, b: Vec2): boolean => {
       return (
         !!fireBreak?.(a, b) ||

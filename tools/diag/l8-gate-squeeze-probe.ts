@@ -20,7 +20,7 @@ const step = (n: number) => {
   }
 };
 // Engage the arena so the exit gate is closed.
-const arena = w.missions.l8.state.arenas.find((a: any) => a.id === 'gorilla');
+const arena = w.missions.controller.level.state.arenas.find((a: any) => a.id === 'gorilla');
 for (let i = 0; i < 1500 && arena.phase < 1; i++) {
   const f = emptyInput();
   const t = i < 700 ? { x: 60, z: -8 } : { x: 70, z: -30 };

@@ -7,6 +7,7 @@ import type { CampaignSave } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { provenance } from './probe';
 import { atomicJson } from './report';
+import { l7EncountersOf } from '../../../src/levels/L7/services';
 
 const identity = provenance(undefined, 'L7'),
   rows = [];
@@ -30,7 +31,7 @@ for (const tier of ['low', 'high'] as const) {
   const run = await runLevel('L7', 'complete', 1, 10, 'auto', structuredClone(seed), undefined, 0, {
     quality: tier,
     beforeBegin: world => {
-      initial = world.l7Encounters!.state.roster.map(person => {
+      initial = l7EncountersOf(world)!.state.roster.map(person => {
         const actor = world.entities.get(person.id)!;
         return { id: actor.id, hp: actor.health.current, max: actor.health.max, x: actor.transform.x, z: actor.transform.z };
       });
@@ -39,7 +40,7 @@ for (const tier of ['low', 'high'] as const) {
         update();
         if (world.tick > 600) return;
         const player = world.entities.get(1)!;
-        for (const person of world.l7Encounters!.state.roster) {
+        for (const person of l7EncountersOf(world)!.state.roster) {
           const actor = world.entities.get(person.id)!;
           if (actor.health.current <= 0 || actor.infected || actor.infection) continue;
           const relative = { x: actor.transform.x - player.transform.x, z: actor.transform.z - player.transform.z },

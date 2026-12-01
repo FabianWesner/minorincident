@@ -3,7 +3,7 @@ import { dialogue } from '../../data/dialogue';
 import { l4, l4Anchors, l4CollapseGroups } from './data';
 import { l4BreachSides } from './perimeter';
 import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missions/types';
-import type { DistrictId } from '../districts/types';
+import type { DistrictId } from '../../content/districts/types';
 
 /**
  * L4 "The Safe City Falls" objective graph (E22 section 4): ride -> quartermaster (machine gun) -> hold the plaza -> run to the

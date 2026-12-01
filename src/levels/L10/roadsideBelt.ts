@@ -1,5 +1,5 @@
 import { worldAssets } from '../../assets/worldDefinitions';
-import type { Placement, Point } from '../districts/types';
+import type { Placement, Point } from '../../content/districts/types';
 import { cure } from './district';
 import { Rng } from '../../core/Rng';
 

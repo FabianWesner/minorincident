@@ -1,12 +1,11 @@
 import type { QualityTier } from '../../core/Quality';
-import type { Aabb, Point } from '../../levels/districts/types';
-import type { ScenarioDefinition } from '../../levels/loader';
+import type { Aabb, Point } from '../../content/districts/types';
+import type { ScenarioDefinition } from '../district/loader';
 import { NavGrid } from '../ai/NavGrid';
 import { DistrictNavigation } from '../ai/DistrictNavigation';
 import { selectTerrainChunks, type TerrainChunk } from './TerrainChunks';
 import type { EntitySnapshot } from './types';
 import type { SimWorld } from './SimWorld';
-import { missionHooks, worldHooks } from '../missions/levelRules';
 
 type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 interface SleepingEntity {
@@ -116,7 +115,7 @@ export class ChunkResidency {
       velocity ?? [v?.x ?? 0, v?.z ?? 0],
       this.tier,
     );
-    const bus = missionHooks(w).residencySupport?.(w);
+    const bus = w.hooks.residency?.support?.(w);
     if (bus) {
       const support = this.chunk(bus.x, bus.z);
       if (support && !selected.some(chunk => chunk.id === support.id)) {
@@ -232,7 +231,7 @@ export class ChunkResidency {
   private managed(e: EntitySnapshot): boolean {
     return (
       e.id !== 1 &&
-      !((e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0) && worldHooks(this.world).residencyHolds?.(this.world, e.id)) &&
+      !((e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0) && this.world.hooks.residency?.holds?.(this.world, e.id)) &&
       !e.infected?.pursuit &&
       !e.companion &&
       e.attachedTo === undefined &&
@@ -252,7 +251,7 @@ export class ChunkResidency {
       // during emergence makes its controller lose the route before it wakes.
       // A level reservation (a finale assault) belongs to its admitted actors as well as its still-unfilled wave slots.
       // Trimming an admitted actor to make room for its own reservation parks it until it can wake in the camera.
-      const assault = worldHooks(this.world).residencyPinned?.(this.world) ?? new Set<number>();
+      const assault = this.world.hooks.residency?.pinned?.(this.world) ?? new Set<number>();
       const candidates = ai.active.filter(e => this.managed(e) && e.health.current > 0 && !e.emerging && !assault.has(e.id));
       candidates.sort(
         (a, b) =>

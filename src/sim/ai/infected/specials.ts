@@ -458,7 +458,7 @@ export function cancelSpecial(sys: InfectedSystem, sourceId: number): void {
   const e = sys.world.entities.get(sourceId),
     b = e?.infected,
     a = b?.specialAttack;
-  if (a && sys.hooks.authoredSpecial?.(sys.world, a)) return;
+  if (a && sys.hooks.infected?.authoredSpecial?.(sys.world, a)) return;
   if (!e || !b || !a) return;
   if (b.pursuit || a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
   releaseMegaGrab(sys, a);
@@ -488,7 +488,7 @@ export function updateSpecial(sys: InfectedSystem, e: EntitySnapshot): boolean {
     a = b.specialAttack,
     tick = sys.world.tick;
   if (!a) return tick < (b.specialRecoveryUntil ?? 0);
-  const authoredOverpassThrow = !!b.pursuit && a.stage !== 'recovery' && !!sys.hooks.authoredSpecial?.(sys.world, a);
+  const authoredOverpassThrow = !!b.pursuit && a.stage !== 'recovery' && !!sys.hooks.infected?.authoredSpecial?.(sys.world, a);
   if (
     a.stage === 'telegraph' &&
     (a.move === 'alpha.grab-throw' || a.move === 'alpha.grab-human' || a.move === 'gorilla.grab-throw' || a.move === 'alpha.roar')

@@ -7,6 +7,7 @@ import { objectiveText } from '../../../src/sim/missions/objectiveText';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { provenance, type NativeReceipt } from './probe';
 import { atomicJson } from './report';
+import { l7EncountersOf } from '../../../src/levels/L7/services';
 
 const identity = provenance(undefined, 'L7'),
   rows = [];
@@ -40,7 +41,7 @@ for (const tier of ['low', 'high'] as const) {
         const mission = world.missions!;
         if (mission.state.steps.corridor?.status !== 'active' || mission.state.phase !== 'playing') return;
         const player = world.entities.get(1)!;
-        const live = world.l7Encounters!.state.roster.filter(person => {
+        const live = l7EncountersOf(world)!.state.roster.filter(person => {
           const actor = world.entities.get(person.id);
           return actor && actor.health.current > 0 && !actor.infected && !actor.infection && actor.civilian?.survivor?.mode === 'follow';
         });

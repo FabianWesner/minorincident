@@ -88,7 +88,7 @@ import manifest from '../assets/manifest.json' with { type: 'json' };
 import { civilianRoles } from '../data/npcs';
 import { humanInfected, infectedDefinitions } from '../data/infected';
 import type { EntitySnapshot } from '../sim/world/types';
-import { isOutbreakDistrict } from '../levels/districts/types';
+import { isOutbreakDistrict } from '../content/districts/types';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { View } from './View';
 import { bakeInfected, bakeInfectedAsync, framesPerClip, infectedClips } from './characters/bakeInfected';

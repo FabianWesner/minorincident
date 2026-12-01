@@ -7,6 +7,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
 import { cureFinaleCheckpoints } from './mission';
 import { cureEncounterSlots, cureEncounters, curePaceEncounters, cureWeaponPickups } from './encounters';
+import { l10EncountersOf } from './services';
 
 /** Exact scripted dialogue, continuity and the safe-hangar cast. All progress lives in the mission snapshot. */
 export class LevelTenStory {
@@ -101,7 +102,7 @@ export class LevelTenStory {
     for (const beat of setPieces) {
       if (state.states[beat.flag] || p.transform.x < beat.x) continue;
       const group = curePaceEncounters.find(encounter => encounter.id === beat.group)!;
-      const spawned = world.l10Encounters?.state.spawned ?? {};
+      const spawned = l10EncountersOf(world)?.state.spawned ?? {};
       // Admission is paced in waves. A temporary lull between waves must not
       // commit the recovery point while members are still waiting to arrive.
       const slots = cureEncounterSlots(group, world.infected!.director.tier);
@@ -264,12 +265,12 @@ export class LevelTenStory {
         state.counters['l10-overpass-mega-attack'] = alpha.infected.specialAttack?.attackId ?? -1;
         if (staged) state.counters['l10-overpass-stunt-cleanup'] = world.tick + 240;
         state.states['l10-overpass-mega'] = true;
-        world.l10Encounters?.callWave();
+        l10EncountersOf(world)?.callWave();
       }
     }
     if (!state.states['l10-final-call'] && p.transform.x >= 3650) {
       state.states['l10-final-call'] = true;
-      world.l10Encounters?.callWave();
+      l10EncountersOf(world)?.callWave();
     }
     if (
       !state.states['hangar-cast'] &&

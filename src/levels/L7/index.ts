@@ -12,11 +12,10 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { installL7Dressing } from './dressing';
-import { levelSevenLayouts } from './layout';
 import { levelSevenMission } from './mission';
 import { L7Services, l7Services } from './services';
-import './compat';
 import { levelSevenPresentation } from './presentation';
+import { l7EncountersOf } from './services';
 
 /** Encounters first (reserveSlots before the AI, update in the mission phase), then the departure, each with its tick listener. */
 function installWorld(world: SimWorld, carried?: readonly EntitySnapshot[]): void {
@@ -71,11 +70,10 @@ export const levelSeven: LevelPackage = {
   rules: level7Rules,
   hooks: level7Hooks,
   mission: resolve => levelSevenMission(resolve),
-  prepareLayouts: layouts => levelSevenLayouts(layouts),
   installWorld: (world, carry) => installWorld(world, carry.carriedSurvivors),
   createController: (mission: Mission) => new L7Controller(mission),
   campaign: {
     carryIn: campaign => ({ aftermath: null, carriedSurvivors: campaign?.results?.L6?.escapedSurvivors }),
-    onLoaded: world => world.l7Encounters!.prepare(),
+    onLoaded: world => l7EncountersOf(world)!.prepare(),
   },
 };

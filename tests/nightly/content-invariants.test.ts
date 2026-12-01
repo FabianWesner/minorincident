@@ -1,5 +1,5 @@
 import { cureVignetteDecals } from '../../src/levels/L10/vignettes';
-import { clearGroundCoverFromRoads } from '../../src/levels/groundCoverRoads';
+import { clearGroundCoverFromRoads } from '../../src/sim/district/groundCoverRoads';
 // Nightly content invariants (PO 10-13 "This isn't a bug that I should ever face"): baseline ratchets over ALL assets and
 // districts. Known backlog lives in the baseline files next to this test; any NEW offender fails. Not per-change: they
 // decode every GLB/layout and take minutes. Reports: test-results/{lod-fidelity,placement-offenders}.json.
@@ -9,9 +9,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { expect, test } from 'vitest';
 import manifest from '../../src/assets/manifest.json';
-import { compositions } from '../../src/levels/compositions';
-import { decorationAllowed, strayDecorations } from '../../src/levels/districts/decorationSurface';
-import type { DistrictLayout, Placement } from '../../src/levels/districts/types';
+import { compositions } from '../../src/content/compositions';
+import { decorationAllowed, strayDecorations } from '../../src/content/districts/decorationSurface';
+import type { DistrictLayout, Placement } from '../../src/content/districts/types';
 import { levelTwoLayouts } from '../../src/levels/L2/layout';
 import { levelThreeLayouts } from '../../src/levels/L3/layout';
 import { levelFourLayouts } from '../../src/levels/L4/layout';
@@ -22,7 +22,7 @@ import { levelEightLayouts } from '../../src/levels/L8/layout';
 import { levelTenLayouts } from '../../src/levels/L10/layout';
 import { districtDecor } from '../../src/levels/decor';
 import { cure } from '../../src/levels/L10/district';
-import { solidOverlaps } from '../../src/levels/placementClearance';
+import { solidOverlaps } from '../../src/sim/district/placementClearance';
 import { stripStrayDecorations } from '../../src/render/decorationFilter';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { stripGlbTextures } from '../../tools/assets/stripGlbTextures';

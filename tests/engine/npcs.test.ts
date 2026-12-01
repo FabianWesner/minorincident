@@ -14,6 +14,7 @@ import { followerInCombat, updateSurvivor } from '../../src/sim/outbreak/Survivo
 import { formationBack, formationSlot } from '../../src/sim/missions/missionHelpers';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
 import { idleEligible, idleLookYaw, looseSlotOffset, startDelayTicks, swayOffset } from '../../src/sim/outbreak/groupNature';
+import { l9Of } from '../../src/levels/L9/access';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -82,7 +83,7 @@ test('L9 HIGH: guards rescue an evacuating civilian before shooting a nearby Alp
   // nearby Alpha; otherwise repeated grabs pin the last passenger at the APC.
   const w = await loadRunnerLevel('L9', 1, preset('L9-default'), 0, { quality: 'high' });
   worlds.push(w);
-  const s = w.missions!.l9!.driving.state,
+  const s = l9Of(w.missions!)!.driving.state,
     guard = w.entities.get(s.soldiers[0])!,
     victim = s.roster[3];
   delete guard.passengerOf;

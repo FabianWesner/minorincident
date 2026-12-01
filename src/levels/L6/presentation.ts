@@ -7,6 +7,7 @@ import { l6Doors, l6Entries, l6CastModels } from './data';
 import { l1Pedestrians } from '../../data/npcs';
 import { l6GateIsCurrent } from '../../sim/missions/interaction';
 import { LevelSixSubway } from './LevelSixSubway';
+import { l6Of } from './access';
 
 const clock = (ticks: number) => {
   const seconds = Math.max(0, Math.ceil(ticks / 60));
@@ -47,7 +48,7 @@ export const levelSixPresentation: LevelPresentation = {
           closed: !!gate.closedAt,
           stand: LevelSixSubway.gateWait(gate.x),
           progress: gate.hold / 60,
-          status: () => (l6GateIsCurrent(world.missions, id) ? world.missions?.l6?.gateStatus(id) : undefined),
+          status: () => (l6GateIsCurrent(world.missions, id) ? l6Of(world.missions)?.gateStatus(id) : undefined),
         }
       : undefined;
   },
@@ -90,7 +91,7 @@ export const levelSixPresentation: LevelPresentation = {
       const gate = l6.gates.find(
         g => !g.closedAt && Math.hypot(p.x - LevelSixSubway.gateWait(g.x).x, p.z - LevelSixSubway.gateWait(g.x).z) < 5,
       );
-      if (gate) return `${fallback} · ${mission.l6!.gateStatus(gate.id)}`;
+      if (gate) return `${fallback} · ${l6Of(mission)!.gateStatus(gate.id)}`;
     }
     if (l6.phase === 'exit') {
       const total = l6.survivors.filter(r => r.status === 'out' || r.status === 'following').length;

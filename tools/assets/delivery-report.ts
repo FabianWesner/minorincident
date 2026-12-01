@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSy
 import { pathToFileURL } from 'node:url';
 import manifest from '../../src/assets/manifest.json';
 import type { AssetDef } from '../../src/assets/types';
-import type { DistrictLayout } from '../../src/levels/districts/types';
+import type { DistrictLayout } from '../../src/content/districts/types';
 import { assetIO } from './io';
 import { triangleCount } from './delivery';
 

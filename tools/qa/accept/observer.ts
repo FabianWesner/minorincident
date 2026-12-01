@@ -9,6 +9,10 @@ import { insideCureHangar } from '../../../src/levels/L10/data/story';
 import { cureHangarWeapons } from '../../../src/levels/L10/mission';
 import { observeAttackStarts } from '../threat/attackStarts';
 import { L5FormationObserver } from './l5-formation';
+import { l7DepartureOf, l7EncountersOf } from '../../../src/levels/L7/services';
+import { l8Of } from '../../../src/levels/L8/access';
+import { l9Of } from '../../../src/levels/L9/access';
+import { l10EncountersOf } from '../../../src/levels/L10/services';
 
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 type PickupReceipt = { tick: number; id: number; item: string | null; collector: number | null; distance: number | null; shelf: boolean; interact: boolean; speed: number };
@@ -158,8 +162,8 @@ export class AcceptanceObserver {
       census: entities.filter(e => e.civilian || e.companion || e.vehicle || e.pickup || e.infected).map(e => ({ id: e.id, archetype: e.archetype, x: e.transform.x, z: e.transform.z,
         hp: e.health.current, maxHp: e.health.max, civilian: !!e.civilian, role: e.civilian?.ally?.role ?? null, animal: e.civilian?.zooAnimal ?? null, companion: !!e.companion,
         infected: !!e.infected, pickup: e.pickup ? structuredClone(e.pickup) : null })),
-      l7: structuredClone(w.l7Encounters?.state ?? null), departure: structuredClone(w.l7Departure?.state ?? null),
-      l8: structuredClone(mission.l8?.state ?? null), l9: structuredClone(mission.l9?.state ?? null),
+      l7: structuredClone(l7EncountersOf(w)?.state ?? null), departure: structuredClone(l7DepartureOf(w)?.state ?? null),
+      l8: structuredClone(l8Of(mission)?.state ?? null), l9: structuredClone(l9Of(mission)?.state ?? null),
       mega: structuredClone(w.megaPursuit?.state ?? null),
       checkpoints: mission.checkpointPositions(),
     };
@@ -180,7 +184,7 @@ export class AcceptanceObserver {
     if (event.type === 'player.damaged' && m?.l6?.phase === 'retreat') this.l6RetreatDamage += event.amount;
     if (event.type === 'checkpoint.restored') { this.collected.clear(); this.megaPrevious = null; }
     if (/^(?:l[2-6]\.|checkpoint\.|objective\.|mission.signal|dialogue.line|player\.(?:died|respawned)|vehicle\.(?:durability-hit|attack-windup)|level.completed)/.test(event.type)) this.ledger.push(structuredClone(event));
-    if (event.type.startsWith('combat.') && (m?.l1?.phase === 'morning' || m?.l2?.phase === 'calm' || m?.l4 && !m.l4.gunAt || w.scenario === 'L8' && !w.missions?.l8?.state.breachedAt)) this.calm.combatEvents++;
+    if (event.type.startsWith('combat.') && (m?.l1?.phase === 'morning' || m?.l2?.phase === 'calm' || m?.l4 && !m.l4.gunAt || w.scenario === 'L8' && !l8Of(w.missions)?.state.breachedAt)) this.calm.combatEvents++;
     if (event.type === 'infected.attack') {
       if (w.entities.get(event.targetId)?.companion) this.corgi.targeted++;
       if (m?.l2?.doorsOpenAt && event.tick - m.l2.doorsOpenAt <= 120 * 60) {
@@ -216,9 +220,9 @@ export class AcceptanceObserver {
       if (e.companion) { this.corgi.ids.add(e.id); this.corgi.samples++; this.corgi.minimumHealthFraction = Math.min(this.corgi.minimumHealthFraction, e.health.current / e.health.max); }
     }
     this.peakCharacters = Math.max(this.peakCharacters, alive.length + civilians + 1);
-    const calm = s.l1?.phase === 'morning' || s.l2?.phase === 'calm' || !!s.l4 && !s.l4.gunAt || w.scenario === 'L8' && !m.l8?.state.breachedAt;
+    const calm = s.l1?.phase === 'morning' || s.l2?.phase === 'calm' || !!s.l4 && !s.l4.gunAt || w.scenario === 'L8' && !l8Of(m)?.state.breachedAt;
     if (calm) { this.calm.ticks++; this.calm.maxAlive = Math.max(this.calm.maxAlive, alive.length); if (s.marker) this.calm.markerTicks++; }
-    const phase = s.l1?.phase ?? s.l2?.phase ?? s.l3?.phase ?? s.l4?.phase ?? s.l5?.phase ?? s.l6?.phase ?? (w.scenario === 'L8' ? m.l8?.state.breachedAt ? 'breached' : 'sanctuary' : s.phase);
+    const phase = s.l1?.phase ?? s.l2?.phase ?? s.l3?.phase ?? s.l4?.phase ?? s.l5?.phase ?? s.l6?.phase ?? (w.scenario === 'L8' ? l8Of(m)?.state.breachedAt ? 'breached' : 'sanctuary' : s.phase);
     if (phase !== this.controllerPhase) { this.phaseStarts.push({ phase, tick: w.tick, live: alive.length, civilians }); this.controllerPhase = phase; }
     const peak = this.phasePeaks[phase] ??= { alive: 0, characters: 0 };
     peak.alive = Math.max(peak.alive, alive.length); peak.characters = Math.max(peak.characters, alive.length + civilians + 1);
@@ -324,7 +328,7 @@ export class AcceptanceObserver {
         record.ticks++; record.peak = Math.max(record.peak, local.length); record.normalPeak = Math.max(record.normalPeak, local.filter(e => !e.infected?.pursuit).length); record.dogPeak = Math.max(record.dogPeak, dogs); record.alphaPeak = Math.max(record.alphaPeak, alphas); record.regularPeak = Math.max(record.regularPeak, local.filter(e => !e.archetype.includes('dog') && !e.archetype.includes('alpha')).length);
         const livingById = new Map(alive.map(actor => [actor.id, actor]));
         const groupCounts = new Map<string, number>();
-        for (const [slot, id] of Object.entries(w.l10Encounters?.state.spawned ?? {})) {
+        for (const [slot, id] of Object.entries(l10EncountersOf(w)?.state.spawned ?? {})) {
           const group = slot.slice(0, slot.indexOf(':'));
           if (cureEncounterRegion.get(group) !== r.id) continue;
           const entity = livingById.get(id);

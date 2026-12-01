@@ -8,6 +8,7 @@ import { markerAnchor } from '../../src/sim/missions/markerAnchor';
 import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { readFixture } from '../../tools/qa/fixture-io';
+import { l9Of } from '../../src/levels/L9/access';
 
 /** L8 route legs end inside the entry so following the marker reaches the encounter trigger. */
 export async function checkL8RouteMarkers(): Promise<void> {
@@ -28,7 +29,7 @@ export async function checkL9BridgeMarker(): Promise<void> {
   const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
   try {
     const m = world.missions!,
-      l9 = m.l9!;
+      l9 = l9Of(m)!;
     expect(l9.driving.state.evacuationDone).toBe(true);
     const marker = markerAnchor(m)!;
     expect(marker.x, 'ring on the deck, not at the gate wall').toBeGreaterThanOrEqual(l9Course.bridge.x);
@@ -62,7 +63,7 @@ export async function checkL9ApcPocket(): Promise<void> {
   for (const variant of ['gas', 'gas+handbrake', 'frozen'] as const) {
     const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
     try {
-      const l9 = world.missions!.l9!,
+      const l9 = l9Of(world.missions!)!,
         car = () => world.vehicles!.cars.get(l9.state.carId)!;
       const { x, z } = car().entity.transform;
       for (const [bx, bz, hx, hz, name] of [
@@ -110,7 +111,7 @@ export async function checkL9EvacFailForward(): Promise<void> {
   const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
   try {
     const m = world.missions!,
-      l9 = m.l9!,
+      l9 = l9Of(m)!,
       run = 720;
     l9.driving.state.evacuationDone = false;
     l9.driving.state.evacuationAt = world.tick;

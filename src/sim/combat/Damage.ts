@@ -3,7 +3,6 @@ import { alphaDamageMultiplier, infectedDef, riotShieldResponse } from '../../da
 import { cureCanKill, storyProtected } from '../npc/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
 import { Status } from './Status';
-import { worldHooks, worldRules } from '../missions/levelRules';
 import { combatHeightReachable } from './height';
 // Splash falloff/impulse adapted from Bruno Simon folio-2025 Explosions.js (MIT, 41046b5).
 import type { Vec2 } from '../../input/InputFrame';
@@ -138,11 +137,11 @@ export class Damage {
       target,
       open,
       faceDot,
-      !!worldHooks(this.world).megaVulnerable?.(this.world),
+      !!this.world.hooks.damage?.megaVulnerable?.(this.world),
       hardFullExplosive,
     );
     if (
-      worldRules(this.world).combat.megaArmour &&
+      this.world.rules.combat.megaArmour &&
       target.infected?.pursuit &&
       target.infected.megaPhase === 2 &&
       !target.infected.megaArmourBroken &&
@@ -263,15 +262,15 @@ export class Damage {
     else if (hit.actionId === 'weapon.rocket-launcher' && target.faction === 'infected')
       hit = { ...hit, knockdownTicks: Math.max(hit.knockdownTicks ?? 0, 90) };
     if (hit.type === 'melee' && !combatHeightReachable(source, target)) return 0;
-    if (worldHooks(this.world).damageImmune?.(this.world, hit, source, target)) return 0;
+    if (this.world.hooks.damage?.immune?.(this.world, hit, source, target)) return 0;
     // A level's authored courier melee values (fists, bat, bat finisher) replace the weapon roster's at the damage seam.
-    const melee = worldRules(this.world).combat.playerMelee;
+    const melee = this.world.rules.combat.playerMelee;
     if (melee && source.id === 1 && hit.type === 'melee') {
       if (hit.actionId === 'weapon.fists') hit = { ...hit, base: melee.fists };
       else if (hit.actionId === 'weapon.bat') hit = { ...hit, base: hit.base >= melee.finisherFromBase ? melee.batFinisher : melee.bat };
     }
     if (this.world.missions?.state.states['cure-released'] && (source.infected || target.id === 1 || target.companion)) return 0;
-    if (worldRules(this.world).combat.mountedGunShield && target.id === 1 && source.infected && this.world.mountedGun?.mounted) {
+    if (this.world.rules.combat.mountedGunShield && target.id === 1 && source.infected && this.world.mountedGun?.mounted) {
       const gun = this.world.mountedGun,
         dx = source.transform.x - target.transform.x,
         dz = source.transform.z - target.transform.z;
@@ -303,7 +302,7 @@ export class Damage {
     )
       return 0;
     // The installed cure makes the final Mega mortal with every returned weapon.
-    if (target.infected?.pursuit && worldHooks(this.world).megaVulnerable?.(this.world)) hit = { ...hit, permanent: true };
+    if (target.infected?.pursuit && this.world.hooks.damage?.megaVulnerable?.(this.world)) hit = { ...hit, permanent: true };
     if (target.health.current <= 0) {
       // Explosives and lethal fire finish a downed infected in every level.
       if (downed(target) && this.amount(hit, target) > 0) {
@@ -429,12 +428,12 @@ export class Damage {
     let megaReact = false;
     const overpassAttack = target.infected?.specialAttack;
     const authoredOverpassWindup =
-      !!overpassAttack && overpassAttack.stage !== 'recovery' && !!worldHooks(this.world).authoredSpecial?.(this.world, overpassAttack);
+      !!overpassAttack && overpassAttack.stage !== 'recovery' && !!this.world.hooks.infected?.authoredSpecial?.(this.world, overpassAttack);
     if (
       !authoredOverpassWindup &&
       mega &&
       hit.base * hit.multiplier > 0 &&
-      (hit.stagger > 0 || hit.knockback > 0 || hit.knockdown || hit.knockdownTicks || worldRules(this.world).combat.megaAlwaysStaggers) &&
+      (hit.stagger > 0 || hit.knockback > 0 || hit.knockdown || hit.knockdownTicks || this.world.rules.combat.megaAlwaysStaggers) &&
       this.world.tick >= (target.infected!.megaStaggerReady ?? 0)
     ) {
       megaReact = true;
@@ -446,7 +445,7 @@ export class Damage {
       target.combat!.staggerUntil = Math.max(
         target.combat!.staggerUntil,
         this.world.tick +
-          Math.min(megaAlpha.staggerTicks, Math.max(worldRules(this.world).combat.megaStaggerFloorTicks, Math.ceil(hit.stagger * 60))),
+          Math.min(megaAlpha.staggerTicks, Math.max(this.world.rules.combat.megaStaggerFloorTicks, Math.ceil(hit.stagger * 60))),
       );
     }
     if (mega)

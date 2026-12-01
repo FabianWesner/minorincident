@@ -1,7 +1,6 @@
 import type { SimWorld } from '../world/SimWorld';
 import { cloneData } from '../../core/clone';
 import { levelIds, type SnapshotSeam } from './level';
-import { worldRules } from './levelRules';
 
 /**
  * Optional interfaces of the L1 v2 systems that other lanes own (F: bicycle and toys, D: outbreak overlay).
@@ -65,7 +64,7 @@ export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | u
       const ready = world.missions?.state.checkpoint === 'cure-disperse-ready';
       // L10 restores the Mega's exact checkpoint alive/dead state. Other
       // pursuits keep their existing post-checkpoint kill persistence rule.
-      world.megaPursuit!.restore(snapshot, respawn && !ready, worldRules(world).respawn.megaKillPersistsAcrossRetry && (respawn || !ready));
+      world.megaPursuit!.restore(snapshot, respawn && !ready, world.rules.respawn.megaKillPersistsAcrossRetry && (respawn || !ready));
     } else seam.restore(snapshot);
   }
 }

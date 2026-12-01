@@ -2,7 +2,7 @@ import { anchor, type DistrictGameplay } from './types';
 /**
  * D-FAIR (E22 L4 Fairhaven downtown): gameplay-only data for the layout. The L4 mission (src/levels/L4/mission.ts) and its
  * controller own every set piece; the L4 layout copy (src/levels/L4/layout.ts) adds the gameplay anchors and the army dressing.
- * Photo spots are composition overrides (src/levels/compositions.ts), since their anchors exist only in that copy.
+ * Photo spots are composition overrides (src/content/compositions.ts), since their anchors exist only in that copy.
  */
 export const gameplay: DistrictGameplay = {
   id: 'D-FAIR',

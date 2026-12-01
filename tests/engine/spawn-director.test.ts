@@ -7,6 +7,7 @@ import { missionControls } from '../../src/sim/missions/controls';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { SpawnDirector } from '../../src/sim/ai/SpawnDirector';
 import { loadLevel } from '../../tools/sim-runner/levels';
+import { l8Of } from '../../src/levels/L8/access';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -161,7 +162,7 @@ test('caps: waves queue and resume inside both tier caps; reserved slots wait fo
   worlds.push(zoo);
   zoo.missions!.begin();
   const zd = zoo.infected!.director,
-    outbreak = zoo.missions!.l8!;
+    outbreak = l8Of(zoo.missions!)!;
   zd.levelCap = 0;
   expect(() => outbreak.advance()).not.toThrow();
   expect(outbreak.state.arrivals).toHaveLength(0);

@@ -5,6 +5,8 @@ import type { RunnerLevel } from '../../sim-runner/levels';
 import { l4BreachApproaches, l4Emergence } from '../../../src/levels/L4/data';
 import { l4BreachSite } from '../../../src/levels/L4/perimeter';
 import { l6 } from '../../../src/levels/L6/data';
+import { l8Of } from '../../../src/levels/L8/access';
+import { l10EncountersOf } from '../../../src/levels/L10/services';
 
 export interface WaveReceipt {
   key: string; source: string; startSeconds: number; observedSeconds: number; expected: number | null;
@@ -85,7 +87,7 @@ export class WaveObserver {
   beforeTick(): void {
     if (!this.enabled) return;
     if (this.world.missions!.state.phase !== 'playing') return;
-    const zoo = this.world.missions!.l8?.state;
+    const zoo = l8Of(this.world.missions!)?.state;
     if (zoo?.breachedAt && this.world.tick + 1 >= zoo.nextWave) this.wave(`tunnel-reinforcement@${zoo.nextWave}`, zoo.nextWave, 'L8 nextWave clock', zoo.outlets.length * 4);
   }
   afterTick(): void {
@@ -153,7 +155,7 @@ export class WaveObserver {
         this.l6Cursor++;
       }
     }
-    const zoo = w.missions!.l8?.state;
+    const zoo = l8Of(w.missions!)?.state;
     if (zoo?.breachedAt) {
       const perimeterOutlets = zoo.perimeterOutlets ?? [];
       this.wave('tunnel-breach', zoo.breachedAt, 'L8 breachedAt/story.say', perimeterOutlets.length * (w.infected!.director.tier === 'low' ? 3 : 6));
@@ -175,7 +177,7 @@ export class WaveObserver {
           && Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 30)
           this.add(wave, e.id, `opening/${this.identity(e)}`);
       }
-      for (const [key, id] of Object.entries(w.l10Encounters!.state.spawned)) if (key.startsWith('dispersal-assault:')) this.add(wave, id, key);
+      for (const [key, id] of Object.entries(l10EncountersOf(w)!.state.spawned)) if (key.startsWith('dispersal-assault:')) this.add(wave, id, key);
     }
     for (const wave of this.waves.values()) for (const [token, id] of wave.members) {
       const contact = this.attacks.get(token);
@@ -187,7 +189,7 @@ export class WaveObserver {
   finish(): WaveReceipt[] {
     return [...this.waves.values()].map(wave => {
       const acceptanceWave = wave.key === 'market-ambush' || wave.key.startsWith('station-') || wave.key.startsWith('breach-') || wave.key.startsWith('l6.breach') || wave.key.startsWith('tunnel-breach') || wave.key === 'dispersal-assault' || wave.key.startsWith('war-0@');
-      const zoo = this.world.missions!.l8?.state;
+      const zoo = l8Of(this.world.missions!)?.state;
       const outletCohorts = wave.key === 'tunnel-breach' && zoo ? (zoo.perimeterOutlets ?? []).map((_, outlet) => ({
         outlet, spawned: zoo.arrivals.filter(q => q.tick === zoo.breachedAt && q.outlet === outlet).length,
       })) : undefined;

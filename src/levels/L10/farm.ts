@@ -1,5 +1,5 @@
 import type { SimWorld } from '../../sim/world/SimWorld';
-import type { DistrictLayout, Placement, Point } from '../districts/types';
+import type { DistrictLayout, Placement, Point } from '../../content/districts/types';
 
 type CropIndex = Map<string, Placement[]>;
 const indexes = new WeakMap<DistrictLayout, CropIndex>();

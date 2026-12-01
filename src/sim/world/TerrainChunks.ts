@@ -1,4 +1,4 @@
-import type { DistrictLayout, Point } from '../../levels/districts/types';
+import type { DistrictLayout, Point } from '../../content/districts/types';
 import type { QualityTier } from '../../core/Quality';
 
 /** Global anchors stay stable while each region's geometry uses a cell-local origin.

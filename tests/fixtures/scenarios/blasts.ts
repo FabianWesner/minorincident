@@ -1,5 +1,5 @@
 import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
-import type { ScenarioDefinition } from '../../../src/levels/loader';
+import type { ScenarioDefinition } from '../../../src/sim/district/loader';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 
 const ring = (r: number, n: number, asset: string) =>

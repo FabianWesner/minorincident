@@ -39,6 +39,8 @@ import type { SimWorld } from '../../src/sim/world/SimWorld';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { Refuge } from '../../src/sim/outbreak/Outbreak';
 import { obbHitsAabb } from '../qa/invariants/oracles';
+import { l4Of } from '../../src/levels/L4/access';
+import { l3Of } from '../../src/levels/L3/access';
 
 async function checkMortalCellarEscape(): Promise<void> {
   const { world, mission } = await loadL4(1, 'high');
@@ -69,7 +71,7 @@ async function checkMortalCellarEscape(): Promise<void> {
     expect(player.survivor!.checkpoint.x).toBeCloseTo(48.5);
     expect(player.survivor!.checkpoint.z).toBeCloseTo(-37.4);
     const next = { x: 0, z: 0 };
-    mission.l4!.cellarDistance(next);
+    l4Of(mission)!.cellarDistance(next);
     expect(next.x).toBeLessThan(player.transform.x);
     expect(mission.state.l4!.phase).toBe('collapse');
   } finally {
@@ -156,7 +158,7 @@ async function scriptedPartyEngagement() {
           Math.hypot(sergeant.transform.x - armory.x, sergeant.transform.z - armory.z),
           'briefing leaves the armory approach clear',
         ).toBeGreaterThan(3.5);
-        m.l3!.completed('defend');
+        l3Of(m)!.completed('defend');
         for (let wave = 0; wave < 3; wave++) {
           const cohort = s.waves.filter(q => q.wave === wave);
           expect(cohort.filter(q => q.dir === 'station').length, 'exactly one in five wave members comes from the station').toBe(
@@ -222,7 +224,7 @@ async function scriptedPartyEngagement() {
           expect(retreating.baton, 'a straggler outside the follow band can shove a contact attacker while the courier runs').toBe(true);
           expect(retreating.strikeTarget).toBe(targetId);
           expect(retreating.strikeAt).toBeGreaterThan(w.tick);
-          const retreat = m.l3! as unknown as {
+          const retreat = l3Of(m)! as unknown as {
             spill(at: { x: number; z: number }): void;
             emergePending(all?: boolean): void;
             emerge(): number;
@@ -278,7 +280,7 @@ async function scriptedPartyEngagement() {
         const brain = w.entities.get(biter)!.infected!.human!;
         brain.search.completeApproach = true;
         expect(brain.focusId).toBe(courier.id);
-        (m.l3! as unknown as { fallback(cause: 'time'): void }).fallback('time');
+        (l3Of(m)! as unknown as { fallback(cause: 'time'): void }).fallback('time');
         expect(brain.focusId, 'fallback releases the scripted courier preference').toBeUndefined();
         expect(brain.focusUntil).toBeUndefined();
         expect(brain.focusBiasM).toBeUndefined();
@@ -290,7 +292,7 @@ async function scriptedPartyEngagement() {
         const outside = vi.spyOn(w.infected!.director, 'offscreen').mockReturnValue(true);
         try {
           w.tick = Math.ceil((w.tick + 1) / 120) * 120;
-          m.l3!.update();
+          l3Of(m)!.update();
           expect(focus, 'periodic fallback refresh and late arrivals never renew courier focus').not.toHaveBeenCalled();
           expect(exit, 'late arrivals retain an interruptible finite doorway exit').toHaveBeenCalled();
           for (const q of s.waves.filter(q => q.id)) {
@@ -1023,7 +1025,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       const state = mission.state.l4!,
         savedIds = state.alphaIds,
         savedJobs = state.director.alphaJobs;
-      const controller = (mission.l4! as unknown as { director: { alphaJobs(): void } }).director;
+      const controller = (l4Of(mission)! as unknown as { director: { alphaJobs(): void } }).director;
       const orders = vi.spyOn(ai, 'startSpecial'),
         pressure = vi.spyOn(ai, 'press');
       try {
@@ -1310,7 +1312,7 @@ async function checkOutsideWireRouting(): Promise<void> {
     crawler.infected!.breachApproach = 'outside';
     state.phase = 'collapse';
     // The real phase transition can retire the visual/physics fence registry.
-    (mission.l4 as unknown as { fence: number[] }).fence.length = 0;
+    (l4Of(mission) as unknown as { fence: number[] }).fence.length = 0;
     for (let tick = 0; tick < 30; tick++) world.update();
     expect(crawler.infected!.breachApproach, 'collapse still advances an arrived exterior breach leg').not.toBe('outside');
     ai.release(crawler);

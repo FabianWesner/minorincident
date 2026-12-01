@@ -90,7 +90,7 @@ export function pursuitOrVault(sys: InfectedSystem, e: EntitySnapshot, b: Infect
 export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
   if (
     !sys.rules.farCrowdSlots ||
-    sys.controller?.crowdSlotsSuspended?.() ||
+    sys.hooks.infected?.crowdSlotsSuspended?.(sys.world) ||
     !b.human ||
     !e.locomotion ||
     b.specialAttack ||
@@ -110,7 +110,7 @@ export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: Infected
 /** Phase 4: an unnoticed scripted walker keeps its authored point. */
 export function followScript(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
   const provoker = provokerOf(sys, b);
-  const levelLeg = !!sys.hooks.scriptedLeg?.(sys.world, e, false);
+  const levelLeg = !!sys.hooks.infected?.scriptedLeg?.(sys.world, e, false);
   // A hit interrupts authored travel, except for actors still crossing an
   // authored breach mouth before they resume ordinary pursuit.
   if (provoker && !levelLeg && !(sys.rules.authoredApproach && b.breachApproach && b.scripted)) {
@@ -120,19 +120,19 @@ export function followScript(sys: InfectedSystem, e: EntitySnapshot, b: Infected
   }
   // A windup already in progress must resolve before scripted travel resumes.
   if (!b.scripted || b.specialAttack || b.state === 'attack') return false;
-  const retreatRun = b.clearingStreet || (b.l4ArmyApproach && !!sys.controller?.armyRetreating?.());
+  const retreatRun = b.clearingStreet || (b.l4ArmyApproach && !!sys.hooks.infected?.armyRetreating?.(sys.world));
   const scriptedSpeed = retreatRun
     ? (b.human?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
     : b.breachApproach
       ? b.human?.runSpeed
       : undefined;
-  const arrival = sys.controller?.scriptArrivalM?.(e) ?? 0.6;
+  const arrival = sys.hooks.infected?.scriptArrivalM?.(sys.world, e) ?? 0.6;
   const remaining = Math.hypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
   if (remaining > arrival) {
     if (!Status.stunned(e, sys.world.tick)) {
       seek(sys, e, b.scripted, scriptedSpeed);
     }
-  } else if (levelLeg) sys.hooks.scriptedLeg?.(sys.world, e, true);
+  } else if (levelLeg) sys.hooks.infected?.scriptedLeg?.(sys.world, e, true);
   e.combat!.attacking = false;
   place(sys, e);
   return true;

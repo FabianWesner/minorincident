@@ -1,5 +1,5 @@
 import { pushableProps } from '../../src/data/pushableProps';
-import type { DistrictLayout, Placement } from '../../src/levels/districts/types';
+import type { DistrictLayout, Placement } from '../../src/content/districts/types';
 import { EntityStore } from '../../src/sim/world/EntityStore';
 
 /** Reproduce the shipped allocator for a fresh before/after run. No gameplay inputs or balance data change. */

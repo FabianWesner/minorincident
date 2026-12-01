@@ -1,4 +1,4 @@
-import type { ScenarioDefinition } from '../../../src/levels/loader';
+import type { ScenarioDefinition } from '../../../src/sim/district/loader';
 
 /** E01 fixture: a 100 × 100 m XZ plane and a falling player/debug cube. */
 export const empty: ScenarioDefinition = {

@@ -1,4 +1,4 @@
-import type { PlacementTransform, Point } from '../districts/types';
+import type { PlacementTransform, Point } from '../../content/districts/types';
 
 /** Authored bus centreline, shared with the departure controller and static dressing exclusion. */
 export const l7DepartureLane = { z: 47, fromX: -78.5, toX: 40 } as const;

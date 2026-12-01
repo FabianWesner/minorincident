@@ -17,6 +17,8 @@ import { decodeSave, validateSave } from '../../src/sim/progression/Save';
 import { readFixture } from '../../tools/qa/fixture-io';
 import { l9Course } from '../../src/levels/L9/data';
 import { emptySetPieces, type L9ScriptedAlpha } from '../../src/levels/L9/LevelNineSetPieces';
+import { l9Of } from '../../src/levels/L9/access';
+import { l8Of } from '../../src/levels/L8/access';
 
 async function car(id = 'vehicle.sedan') {
   const physics = new Physics();
@@ -221,7 +223,7 @@ async function l9InterruptedBoarding(): Promise<void> {
   ] as const) {
     const world = await loadLevel('L9', seed, preset('L9-default'), 0, { quality });
     try {
-      const l9 = world.missions!.l9!,
+      const l9 = l9Of(world.missions!)!,
         car = world.vehicles!.cars.get(l9.state.carId)!;
       let s = l9.driving.state;
       expect(world.missions!.state.phase).toBe('playing');
@@ -372,7 +374,7 @@ async function l9ThrowerUsesRoadObstacle(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'));
   try {
     world.missions!.begin();
-    const l9 = world.missions!.l9!,
+    const l9 = l9Of(world.missions!)!,
       car = world.vehicles!.cars.get(l9.state.carId)!;
     const p = car.entity.transform,
       x = p.x + 20;
@@ -438,7 +440,7 @@ async function l9CrowdedEvacuationFixtures(): Promise<void> {
     if (decoded.status !== 'ok') throw new Error(`${name} does not decode`);
     const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'high' });
     try {
-      const l9 = world.missions!.l9!,
+      const l9 = l9Of(world.missions!)!,
         s = l9.driving.state;
       expect(s.evacuationAt, `${name}: fixture is inside its evacuation`).not.toBeNull();
       // The archived batch-110 save was written after its boarding wait. It
@@ -468,7 +470,7 @@ async function l9CrowdedEvacuationFixtures(): Promise<void> {
 async function l9HatchCheckpointAndEvacuation(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = world.missions!.l9!;
+    const l9 = l9Of(world.missions!)!;
     let s = l9.driving.state,
       car = world.vehicles!.cars.get(l9.state.carId)!;
     world.missions!.begin();
@@ -597,7 +599,7 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
 async function l9BayAndHatch(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = world.missions!.l9!,
+    const l9 = l9Of(world.missions!)!,
       vehicles = world.vehicles!,
       car = vehicles.cars.get(l9.state.carId)!,
       s = l9.driving.state;
@@ -638,7 +640,7 @@ async function l9CheckpointLanes(): Promise<void> {
     if (decoded.status !== 'ok') throw new Error(`${name} does not decode`);
     const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
     try {
-      const l9 = world.missions!.l9!,
+      const l9 = l9Of(world.missions!)!,
         s = l9.driving.state;
       const live = structuredClone(decoded.save);
       live.l9Crash = l9.save();
@@ -682,7 +684,7 @@ async function l9CheckpointLanes(): Promise<void> {
 async function l9BusVsParkedApc(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = world.missions!.l9!,
+    const l9 = l9Of(world.missions!)!,
       s = l9.driving.state,
       apc = world.vehicles!.cars.get(l9.state.carId)!;
     world.missions!.begin();
@@ -731,7 +733,7 @@ async function l9BusVsParkedApc(): Promise<void> {
 async function l9BusTelegraphAndWreck(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = world.missions!.l9!,
+    const l9 = l9Of(world.missions!)!,
       s = l9.driving.state,
       apc = world.vehicles!.cars.get(l9.state.carId)!,
       bus = world.vehicles!.cars.get(s.busId)!;
@@ -803,7 +805,7 @@ async function l9BusTelegraphAndWreck(): Promise<void> {
 async function l9FloorApcThroughPile(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = world.missions!.l9!,
+    const l9 = l9Of(world.missions!)!,
       vehicles = world.vehicles!,
       car = vehicles.cars.get(l9.state.carId)!;
     world.missions!.begin();
@@ -889,7 +891,7 @@ async function l9FloorApcPackAtFence(): Promise<void> {
   for (const steer of [0, 1]) {
     const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
     try {
-      const l9 = world.missions!.l9!,
+      const l9 = l9Of(world.missions!)!,
         vehicles = world.vehicles!,
         car = vehicles.cars.get(l9.state.carId)!;
       world.missions!.begin();
@@ -983,7 +985,7 @@ async function l9CompanionsBoardDiagonalApc(): Promise<void> {
   for (const yaw of [-0.85, 0.85]) {
     const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
     try {
-      const l9 = world.missions!.l9!,
+      const l9 = l9Of(world.missions!)!,
         s = l9.driving.state,
         apc = world.vehicles!.cars.get(l9.state.carId)!;
       world.missions!.begin();
@@ -1024,7 +1026,7 @@ async function l9CompanionsBoardDiagonalApc(): Promise<void> {
 async function apcBoarders(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'));
   try {
-    const id = world.missions!.l9!.state.carId,
+    const id = l9Of(world.missions!)!.state.carId,
       car = world.vehicles!.cars.get(id)!;
     const dogId = world.infected!.spawn(
       'infected.dog',
@@ -1046,8 +1048,8 @@ async function apcBoarders(): Promise<void> {
     expect(car.entity.vehicle!.apcBoarders![dogId].startedAt, 'overlap does not restart the climb').toBe(climbAt);
     for (let i = 0; i < 240; i++) world.update();
     expect(world.entities.get(1)!.health.current, 'the closed cab protects its driver').toBe(world.entities.get(1)!.health.max);
-    world.missions!.l9!.driving.state.stallAt = world.tick;
-    world.missions!.l9!.driving.state.hatchOpen = true;
+    l9Of(world.missions!)!.driving.state.stallAt = world.tick;
+    l9Of(world.missions!)!.driving.state.hatchOpen = true;
     for (let i = 0; i < 120 && world.entities.get(1)!.health.current === world.entities.get(1)!.health.max; i++) world.update();
     expect(world.entities.get(1)!.health.current, 'a climbed boarder bites an exposed hatch occupant').toBeLessThan(
       world.entities.get(1)!.health.max,
@@ -1063,8 +1065,8 @@ async function apcBoarders(): Promise<void> {
     car.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     car.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     car.physics.postPhysics();
-    world.missions!.l9!.driving.state.stallAt = world.tick;
-    world.missions!.l9!.driving.state.hatchOpen = true;
+    l9Of(world.missions!)!.driving.state.stallAt = world.tick;
+    l9Of(world.missions!)!.driving.state.hatchOpen = true;
     const targetId = world.infected!.spawn(
       'infected.runner',
       { x: car.entity.transform.x + 12, z: car.entity.transform.z },
@@ -1497,7 +1499,7 @@ async function zooParkedBoarding(): Promise<void> {
   const world = await loadLevel('L8', 1);
   try {
     const mission = world.missions!,
-      zoo = mission.l8!,
+      zoo = l8Of(mission)!,
       vehicles = world.vehicles!;
     mission.begin();
     const advance = (ticks: number) => {
@@ -1685,7 +1687,7 @@ async function zooCheckpointHandoff(): Promise<void> {
       try {
         const mission = world.missions!;
         mission.loadResume(fixture.resume as Parameters<typeof mission.loadResume>[0]);
-        const zoo = mission.l8!,
+        const zoo = l8Of(mission)!,
           vehicles = world.vehicles!,
           car = world.entities.get(zoo.state.carId)!;
         world.combat!.damage.god = true;

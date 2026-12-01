@@ -15,6 +15,8 @@ import { emptyInput } from '../../../src/input/InputFrame';
 import { ThreatObserver } from '../threat/observer';
 import { L4HoldCensus } from '../threat/l4-hold';
 import { AcceptanceObserver, type AcceptanceObservation } from './observer';
+import { l8Of } from '../../../src/levels/L8/access';
+import { l7EncountersOf } from '../../../src/levels/L7/services';
 
 export type Tier = 'low' | 'high';
 export interface NativeReceipt {
@@ -127,7 +129,7 @@ function logL8Progress(world: SimWorld, policy: NativeReceipt['policy'], tier: T
           tick: world.tick,
           at: world.entities.get(1)!.transform,
           hp: world.entities.get(1)!.health.current,
-          arenas: world.missions!.l8!.state.arenas.map(a => ({
+          arenas: l8Of(world.missions!)!.state.arenas.map(a => ({
             id: a.id,
             phase: a.phase,
             turned: a.ids.filter(id => !!world.entities.get(id)?.infected).length,
@@ -176,9 +178,9 @@ function installStationaryPolicy(world: SimWorld, level: RunnerLevel): void {
                 : level === 'L6'
                   ? s.l6?.phase === 'first' || s.l6?.phase === 'fails'
                   : level === 'L7'
-                    ? !!world.l7Encounters?.state.started
+                    ? !!l7EncountersOf(world)?.state.started
                     : level === 'L8'
-                      ? !!m.l8?.state.breachedAt
+                      ? !!l8Of(m)?.state.breachedAt
                       : level === 'L10'
                         ? !!s.states['charge-active']
                         : false;

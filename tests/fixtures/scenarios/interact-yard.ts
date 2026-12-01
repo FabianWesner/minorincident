@@ -1,4 +1,4 @@
-import type { ScenarioDefinition } from '../../../src/levels/loader';
+import type { ScenarioDefinition } from '../../../src/sim/district/loader';
 /** Small deterministic E11 integration yard; scene assets use the production registry. */
 export const interactYard: ScenarioDefinition = {
   name: 'interact-yard',

@@ -1,5 +1,5 @@
 import authored from '../../../layouts/D-CURE/routes.json' with { type: 'json' };
-import type { Point } from '../districts/types';
+import type { Point } from '../../content/districts/types';
 import { cureEscapeGaps } from './data/story';
 
 /** D1–D3 own R1–R6. D4 appends to the same authored route/cell contract. */

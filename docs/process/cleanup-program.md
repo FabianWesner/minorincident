@@ -58,3 +58,27 @@ forbidden in shared folders; `max-lines-per-function`; Prettier formatting.
 - Native vehicle motion `l4-tank` LOW: hull-ground foot slide 18.3 cm (actors 358/219) → wave 3/4 steering + foot contact.
 - qa:threat: L4-07 first attack 10.33 s (LOW standing courier), L8 SLOW_FOLLOWER 356/392 → follower controller (wave 4 M) / tier unification.
 - Mac vs Linux sim divergence (L4 low / L5 high / L8 high complete bot) → wave 3 platform-identical math.
+
+## Wave-3 re-baseline: per-level bug-fix flags to make unconditional (review M4, lane T)
+These `LevelRules` switches only gate fixes that would be right everywhere; at the wave-3 re-baseline make each
+unconditional and delete the switch: `followers.corpseDetour`, `followers.corpsePathSearch`, `followers.sweptEscapeStep`,
+`world.playerSupportWhenDisabled`, `contact.emergingSolid`, `contact.column`.
+
+## Lane T outcome (contract consolidation, 2026-12-01)
+- One decision home: `LevelSimHooks` (15 concepts, see src/levels/README.md); the controller keeps lifecycle, checkpoints,
+  vehicles/interactions. One binding: `world.level` (`world.rules`, `world.hooks`; `DistrictWorld.level` while assembling).
+  Compat layer deleted; typed accessors `lNOf(mission)`, `l7EncountersOf/l7DepartureOf/l10EncountersOf(world)`.
+- District art contract (`src/render/districtArt.ts`): shared views read no level code (render/ui/audio count 0).
+- Moved out of src/levels: districts + compositions + fairhavenCellar -> src/content; loader, continuity, lawnFire,
+  barrierJoints, groundCoverRoads, placementClearance, layouts -> src/sim/district; missions.ts ->
+  src/sim/missions/campaignMission.ts. Lint selector: shared folders may not import anything under src/levels.
+- Open (counted by the ratchet, 3): `src/sim/world/DistrictWorld.ts` imports `src/levels/decor.ts` (per-district decor of
+  L6/L7/L10: becomes a `layout.decor` hook or district art); `src/sim/world/SimWorld.ts` imports
+  `src/levels/barricadeSlots.ts` (per-level rails + the L4 line: becomes a `layout` hook); `src/sim/district/continuity.ts`
+  imports L2 data (`clearOfL2Script`: belongs to the L2 package / progression lane V).
+- Open (M4, not done): `weather.nightExitFog` ('night-exit' anchor), `props.clearsGarageExit` ('garage-door'),
+  `mega.arenaLeashM` ('cure-console') still name anchors in shared code -> anchor names into the rule data;
+  `combat.megaArmour/megaAlwaysStaggers/megaStaggerFloorTicks/mountedGunShield` and `mega.finalePursuit` -> a Mega profile on
+  the Mega data; `world.npcTableLevel` -> the package passes its civilian table. `src/content/districts/staticCollision.ts`
+  imports L3/L5 level modules (content -> level dependency). `LevelCarryIn.aftermath` is still typed `L1Aftermath`
+  (now from src/sim/district/continuity, no package cycle).

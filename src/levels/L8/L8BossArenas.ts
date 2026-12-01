@@ -23,6 +23,7 @@ import { actorRadius } from '../../sim/world/SolidRegistry';
 import type { Mission } from '../../sim/missions/Mission';
 import { requireClearPoint } from '../../sim/missions/missionHelpers';
 import { dist } from '../../core/maths';
+import { l8Of } from './access';
 
 export interface L8ArenaState {
   id: L8BossId;
@@ -62,11 +63,11 @@ export class L8BossArenas {
     return this.mission.world;
   }
   get state(): L8ArenaState[] {
-    return this.mission.l8!.state.arenas;
+    return l8Of(this.mission)!.state.arenas;
   }
   prepare(): void {
     const w = this.w,
-      zoo = this.mission.l8!,
+      zoo = l8Of(this.mission)!,
       civilians = w.npcs!.civilians;
     for (const def of l8BossArenas) {
       this.mission.def.anchors[`arena-${def.id}`] = { x: def.entry.x, z: def.entry.z, radius: 2 };
@@ -130,8 +131,10 @@ export class L8BossArenas {
     }
     const ctx = {
       arenas: this.state,
-      sealed: !!this.mission.l8!.state.sealedAt,
-      followers: this.mission.l8!.followers().map(e => e.transform),
+      sealed: !!l8Of(this.mission)!.state.sealedAt,
+      followers: l8Of(this.mission)!
+        .followers()
+        .map(e => e.transform),
     };
     const pathClosed = l8GateClosed('path.0', ctx);
     if (this.gateStates.get('pond-path') !== pathClosed) {
@@ -171,7 +174,7 @@ export class L8BossArenas {
     // The elephant's drive-out gate shuts while he is loose in the yard.
     const elephant = this.state.find(a => a.id === 'elephant');
     if (elephant) {
-      const eastBreachAt = this.mission.l8!.state.perimeterGateBreaks?.[3];
+      const eastBreachAt = l8Of(this.mission)!.state.perimeterGateBreaks?.[3];
       const eastBreachOpen = eastBreachAt != null && this.w.tick >= eastBreachAt;
       const closed = !!this.mission.state.states.breached && elephant.phase !== 3 && !eastBreachOpen;
       if (this.gateStates.get('elephant') !== closed) {
@@ -258,15 +261,15 @@ export class L8BossArenas {
       if (arena.phase === 3) continue;
       const def = l8BossArenas.find(a => a.id === arena.id)!;
       const previous = this.state[this.state.indexOf(arena) - 1];
-      const routeOpen = previous ? previous.phase === 3 : !!this.mission.l8!.state.sealedAt;
+      const routeOpen = previous ? previous.phase === 3 : !!l8Of(this.mission)!.state.sealedAt;
       const stage = l8Route.find(r => r.id === arena.id)!,
         inZone = inRect(player.transform, stage.zone);
       // The gorilla house starts the fight only once she is well inside (not from the doorway, where the MG deleted it in 4 s).
       const deep = inZone && (!stage.depth || !stage.entry || dist(player.transform, stage.entry) >= stage.depth);
       const entryGate = stage.entry ?? (arena.id === 'elephant' ? l8EncounterGates.elephantEntry : undefined);
-      const cast = this.mission.l8!.state;
+      const cast = l8Of(this.mission)!.state;
       const followers = [
-        ...this.mission.l8!.followers(),
+        ...l8Of(this.mission)!.followers(),
         ...[cast.haleId, cast.reyesId, ...cast.guards]
           .map(id => w.entities.get(id))
           .filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && !e.infection && e.passengerOf === undefined),
@@ -320,11 +323,11 @@ export class L8BossArenas {
       }
       if (!arena.carrier && healthy.length && w.tick >= (arena.carrierRetryAt ?? 0) && (routeOpen || arena.id === 'flamingo'))
         arena.carrier =
-          arena.id === 'flamingo' && !this.mission.l8!.state.animalBiteStarted
+          arena.id === 'flamingo' && !l8Of(this.mission)!.state.animalBiteStarted
             ? 0
-            : arena.id === 'flamingo' && (w.entities.get(this.mission.l8!.state.animalInterceptionId)?.health.current ?? 0) > 0
-              ? this.mission.l8!.state.animalInterceptionId
-              : this.mission.l8!.arenaCarrier(healthy[0]!.id);
+            : arena.id === 'flamingo' && (w.entities.get(l8Of(this.mission)!.state.animalInterceptionId)?.health.current ?? 0) > 0
+              ? l8Of(this.mission)!.state.animalInterceptionId
+              : l8Of(this.mission)!.arenaCarrier(healthy[0]!.id);
       const carrier = w.entities.get(arena.carrier),
         victim = healthy[0];
       if (carrier?.infected && carrier.health.current > 0 && !carrier.emerging && victim) {
@@ -364,7 +367,7 @@ export class L8BossArenas {
       // Finish any visible first infection before the flock fight begins; a
       // later bird turns without a collapse/rise once the encounter is active.
       const flockTurning = arena.id === 'flamingo' && arena.ids.some(id => !!w.entities.get(id)?.infection);
-      if (arena.phase === 0 && routeOpen && live.length && deep && !followersInside && !flockTurning && !this.mission.l8!.protecting()) {
+      if (arena.phase === 0 && routeOpen && live.length && deep && !followersInside && !flockTurning && !l8Of(this.mission)!.protecting()) {
         arena.phase = 1;
         arena.startedAt = w.tick;
         arena.nextAt = w.tick + 90;
@@ -502,7 +505,7 @@ export class L8BossArenas {
   /** The exit (and the next entry) open at once; the restore point sits in the exit gate and a keeper line names the way on. */
   private cleared(arena: L8ArenaState): void {
     this.updateGates();
-    for (const follower of this.mission.l8!.followers()) {
+    for (const follower of l8Of(this.mission)!.followers()) {
       if (follower.civilian?.survivor) delete follower.civilian.survivor.arenaWait;
       const ally = follower.civilian?.ally;
       if (ally?.arenaWait) {
@@ -1169,8 +1172,8 @@ export class L8BossArenas {
       gate = stage.entry;
     if (!gate || arena.phase < 1 || arena.phase > 2 || arena.ids.some(id => !!w.entities.get(id)?.infected?.arenaBoss?.throwAt))
       return undefined;
-    const group = this.mission
-      .l8!.followers()
+    const group = l8Of(this.mission)!
+      .followers()
       .filter(
         f =>
           f.health.current > 0 &&
@@ -1422,7 +1425,7 @@ export class L8BossArenas {
       for (const o of w.infected!.active)
         if (o.health.current > 0 && !o.infected!.arenaBoss && !o.hidden && dist(o.transform, e.transform) <= 30)
           w.infected!.pursueTarget(o.id, 1);
-      for (let n = 0; n < (w.infected!.director.tier === 'low' ? 1 : 2); n++) this.mission.l8!.arenaCarrier(1);
+      for (let n = 0; n < (w.infected!.director.tier === 'low' ? 1 : 2); n++) l8Of(this.mission)!.arenaCarrier(1);
       this.announce('The elephant trumpets — the infected are coming!');
       this.recover(e, 90);
       return;

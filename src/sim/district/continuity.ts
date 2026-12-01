@@ -1,8 +1,8 @@
-import type { DistrictLayout, Placement, StaticCollider } from './districts/types';
-import type { PropSnapshot } from '../sim/interact/PropSystem';
+import type { DistrictLayout, Placement, StaticCollider } from '../../content/districts/types';
+import type { PropSnapshot } from '../interact/PropSystem';
 import { findClearSpot, obstaclesOf } from './placementClearance';
-import { l2Station, l2TruckRoute } from './L2/data';
-import { inside } from './districts/validate';
+import { l2Station, l2TruckRoute } from '../../levels/L2/data';
+import { inside } from '../../content/districts/validate';
 
 /**
  * Campaign world-state continuity (PO 2026-10-08: "That building exploded in L1 but in L2 it's still unaffected"; PO rule

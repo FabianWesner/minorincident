@@ -6,6 +6,8 @@ import { SceneSession, stopServer } from './session';
 import type { Game } from '../../src/Game';
 import { l3Dressing } from '../../src/levels/L3/layout';
 import type { VehicleOccupant } from '../../src/render/characters/VehicleOccupant';
+import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
+import { l8Of } from '../../src/levels/L8/access';
 
 declare global {
   interface Window {
@@ -88,7 +90,7 @@ async function capture(name: string, at: number[], expected?: number, busId?: nu
           for (const [id, copy] of assets.passengers)
             if (copy.visible) {
               const seat = assets.passengerSeats.get(id)!;
-              const rows = Math.max(6, Math.ceil(game.world.l7Encounters!.state.roster.length / 4));
+              const rows = Math.max(6, Math.ceil(l7EncountersOf(game.world)!.state.roster.length / 4));
               seat.position.x = -4.25 + (0.5 * 7.37) / rows;
               seat.position.z = -0.94;
               copy.pose(seat, undefined, 0.85);
@@ -225,16 +227,16 @@ async function audit() {
     await load('L7');
     const l7 = await session.page.evaluate(rosterSize => {
       const w = window.__EVAC_GAME__!.world,
-        d = w.l7Departure!.state;
-      const base = w.entities.get(w.l7Encounters!.state.roster[0].id)!;
-      for (let slot = w.l7Encounters!.state.roster.length; slot < rosterSize; slot++) {
+        d = l7DepartureOf(w)!.state;
+      const base = w.entities.get(l7EncountersOf(w)!.state.roster[0].id)!;
+      for (let slot = l7EncountersOf(w)!.state.roster.length; slot < rosterSize; slot++) {
         const id = w.npcs!.civilians.outbreak!.spawnPedestrian(base.transform, { model: base.appearance!.asset });
         const key = `capacity-${slot}`,
           entity = w.entities.get(id)!;
         entity.civilian!.survivor = { ...base.civilian!.survivor!, slot, key };
-        w.l7Encounters!.state.roster.push({ id, key, injured: false, status: 'following', passed: false });
+        l7EncountersOf(w)!.state.roster.push({ id, key, injured: false, status: 'following', passed: false });
       }
-      return { busId: d.busId, position: w.entities.get(d.busId)!.transform, roster: w.l7Encounters!.state.roster.map(r => r.id) };
+      return { busId: d.busId, position: w.entities.get(d.busId)!.transform, roster: l7EncountersOf(w)!.state.roster.map(r => r.id) };
     }, rosterSize);
     assert.equal(l7.roster.length, rosterSize);
     const at = [l7.position.x, 1.4, l7.position.z];
@@ -248,7 +250,7 @@ async function audit() {
         e.health.current = 0;
       }
       window.__SS__!.teleport('player', { x: -70.5, z: 47.5 });
-      for (const r of w.l7Encounters!.state.roster) {
+      for (const r of l7EncountersOf(w)!.state.roster) {
         const e = w.entities.get(r.id)!;
         const slot = e.civilian!.survivor!.slot;
         window.__SS__!.teleport(e.id, { x: -68 + Math.floor(slot / 3) * 0.9, z: 46.7 + (slot % 3) * 0.8 });
@@ -258,11 +260,11 @@ async function audit() {
       const count = await session.page.evaluate(async target => {
         const api = window.__SS__!,
           w = window.__EVAC_GAME__!.world;
-        for (let tick = 0; tick < 3600 && w.l7Departure!.state.boarded.length < target; tick++) {
+        for (let tick = 0; tick < 3600 && l7DepartureOf(w)!.state.boarded.length < target; tick++) {
           api.pause();
           await api.step(1);
         }
-        return w.l7Departure!.state.boarded.length;
+        return l7DepartureOf(w)!.state.boarded.length;
       }, target);
       assert.equal(count, target, 'production boarding reaches requested count');
       await capture(`l7-boarded${target}`, at, target, l7.busId);
@@ -272,7 +274,7 @@ async function audit() {
     });
     const moving = await session.page.evaluate(() => {
       const w = window.__EVAC_GAME__!.world;
-      return { phase: w.l7Departure!.state.phase, at: w.entities.get(w.l7Departure!.state.busId)!.transform };
+      return { phase: l7DepartureOf(w)!.state.phase, at: w.entities.get(l7DepartureOf(w)!.state.busId)!.transform };
     });
     assert.equal(moving.phase, 'departing');
     await session.screenshot(`${out}/l7-native-departure.png`);
@@ -281,11 +283,11 @@ async function audit() {
     await load('L8');
     const l8 = await session.page.evaluate(() => {
       const w = window.__EVAC_GAME__!.world,
-        id = w.missions!.l8!.state.busId;
+        id = l8Of(w.missions!)!.state.busId;
       return {
         id,
         at: w.entities.get(id)!.transform,
-        roster: w.missions!.l8!.state.roster.map(id => ({ id, hidden: w.entities.get(id)!.hidden })),
+        roster: l8Of(w.missions!)!.state.roster.map(id => ({ id, hidden: w.entities.get(id)!.hidden })),
       };
     });
     assert.ok(

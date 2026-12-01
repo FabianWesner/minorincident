@@ -30,6 +30,8 @@ import { loadLevel } from '../../tools/sim-runner/levels';
 import { followTenFrustum } from '../../tools/sim-runner/l10';
 import { emptyInput } from '../../src/input/InputFrame';
 import { boxContact } from '../../src/sim/world/SolidGeometry';
+import { l10EncountersOf } from '../../src/levels/L10/services';
+import { l3Of } from '../../src/levels/L3/access';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -1176,7 +1178,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
     const assault = ai.spawn('infected.dog', { x: x + 12, z }, { state: 'chase' });
     const ambient = ai.spawn('infected.runner', { x: x + 4, z }, { state: 'chase' });
     w.missions!.state.states['cure-installed'] = true;
-    w.l10Encounters!.state.spawned['dispersal-assault:service:test'] = assault;
+    l10EncountersOf(w)!.state.spawned['dispersal-assault:service:test'] = assault;
     ai.director.reserved = ai.director.cap - 1;
     w.chunks!.update();
     expect(w.entities.get(assault), 'the reserved assault member stays simulated').toBeDefined();
@@ -1293,7 +1295,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
         Math.hypot(mission.def.anchors[a].x - home.x, mission.def.anchors[a].z - home.z) -
         Math.hypot(mission.def.anchors[b].x - home.x, mission.def.anchors[b].z - home.z),
     )[0];
-  const controller = mission.l3! as unknown as { emergePending(all: boolean): void };
+  const controller = l3Of(mission)! as unknown as { emergePending(all: boolean): void };
   const officer = retreat.entities.get(state.officerIds[0])!;
   officer.health.current = 0;
   for (const targetId of [1, officer.id]) {

@@ -1,4 +1,4 @@
-import { l6PhotoSpots } from './L6/data';
+import { l6PhotoSpots } from '../levels/L6/data';
 import {
   districtIds,
   groveDistrictId,
@@ -7,9 +7,9 @@ import {
   type LevelComposition,
   type DistrictId,
 } from './districts/types';
-import { l3PhotoSpots } from './L3/data';
-import { l4PhotoSpots } from './L4/data';
-import { l5PhotoSpots } from './L5/data';
+import { l3PhotoSpots } from '../levels/L3/data';
+import { l4PhotoSpots } from '../levels/L4/data';
+import { l5PhotoSpots } from '../levels/L5/data';
 /** Neighbouring district slabs touch at boundaries; all connected roads are available from load. */
 export const districtOrigins: Record<DistrictId, [number, number]> = Object.fromEntries([
   ...districtIds.map((id, i) => [id, [(i % 2) * 56, Math.floor(i / 2) * 56]]),
@@ -195,3 +195,6 @@ compositions.L9 = { ...compositions['D-CROSSING'], id: 'L9' };
 /** L10-D1: same global crawl-end, now continuing into the streamed cure district. */
 compositions['D-CURE'] = { id: 'D-CURE', tier: 0, timeOfDay: 'L10-night', districts: [{ id: 'D-CURE', origin: [0, 0] }] };
 compositions.L10 = { ...compositions['D-CURE'], id: 'L10' };
+
+/** Lighting preset of a single-district sandbox composition (`D-*`) by world tier W0..W6. */
+export const sandboxTimeOfDay = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L6'] as const;

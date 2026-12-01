@@ -3,14 +3,15 @@ import { afterEach, expect, test } from 'vitest';
 import { NavGrid } from '../../src/sim/ai/NavGrid';
 import { bakeNav, NavGrid as WorldNavGrid } from '../../src/sim/world/NavGrid';
 import { goalReach, stepUpM } from '../../src/sim/world/TrapRescue';
-import type { DistrictLayout, Placement } from '../../src/levels/districts/types';
-import { placementColliders } from '../../src/levels/districts/staticCollision';
+import type { DistrictLayout, Placement } from '../../src/content/districts/types';
+import { placementColliders } from '../../src/content/districts/staticCollision';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { loadL4 } from '../../tools/sim-runner/l4Bots';
 import { survivor } from '../../src/data/survivor';
 import { checkL7Navigation } from '../helpers/l7Uat';
 import { PathProbe } from '../../tools/qa/threat/observer';
 import { loadLevel } from '../../tools/sim-runner/levels';
+import { l4Of } from '../../src/levels/L4/access';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -338,11 +339,11 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
     body.combat!.radius = 0.35;
     expect(probe.query(world.infected!.nav, body, { x: -20, z: -2 }, 2.5), `reception exit from ${x},${z}`).toBe(true);
   }
-  mission.l4!.completed('ride');
+  l4Of(mission)!.completed('ride');
   world.update();
   world.update();
-  mission.l4!.completed('quartermaster');
-  mission.l4!.completed('hold');
+  l4Of(mission)!.completed('quartermaster');
+  l4Of(mission)!.completed('hold');
   for (let tick = 0; tick < 40; tick++) world.update();
   const position = { x: 30, z: 41.5 },
     destination = { x: -79, z: -40 };
@@ -352,10 +353,10 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
     waypoint = { x: 0, z: 0 },
     hint = { x: 0, z: 0 };
   let routed = false;
-  mission.l4!.cellarDistance(hint);
+  l4Of(mission)!.cellarDistance(hint);
   for (let tick = 0; tick < 120 && !routed; tick++) {
     routed = playerNav.steer(position, destination, route, survivor.radius + 0.02, waypoint, 3000, true);
-    mission.l4!.cellarDistance(hint);
+    l4Of(mission)!.cellarDistance(hint);
   }
   expect(routed, 'HUD hint must leave the movement flood resumable').toBe(true);
   const end = route.path.at(-1)!;

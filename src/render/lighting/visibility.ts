@@ -1,4 +1,4 @@
-import type { Aabb } from '../../levels/districts/types';
+import type { Aabb } from '../../content/districts/types';
 
 /** One immutable triangle fan per static light, built during layout assembly.
  * The light-field pass uses these vertices; no occlusion ray work occurs per frame.

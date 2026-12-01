@@ -3,7 +3,6 @@ import type { HumanTarget, HumanTargetQuery, LosBlocker, LosBlockerRegistry, Vec
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { isCorgi } from '../npc/storyProtection';
-import { missionHooks, worldHooks, worldRules } from '../missions/levelRules';
 
 /** Segment a-b against an axis-aligned box (slab test on t in [0, 1]). */
 function segmentHitsAabb(a: Vec2, b: Vec2, min: Vec2, max: Vec2): boolean {
@@ -104,7 +103,7 @@ export class WorldHumans implements HumanTargetQuery {
       isCorgi(e) ||
       e.health.current <= 0 ||
       e.hidden ||
-      !!missionHooks(this.world).ignoredByInfected?.(this.world, e) ||
+      !!this.world.hooks.protects?.(this.world, e, 'untargeted', false) ||
       (e.id === 1 && this.world.inspectionGhost)
     )
       return undefined;
@@ -182,10 +181,10 @@ export class Perception {
   readonly rangeM = campaignTuning.infected.visionRangeM;
   /** PO 10-16: "Alpha awareness: needs to be level independent". Ordinary infected retain their level rules. */
   private closeAwareness(e: EntitySnapshot): boolean {
-    return worldRules(this.world).perception.closeAwarenessAll || e.archetype === 'infected.alpha';
+    return this.world.rules.perception.closeAwarenessAll || e.archetype === 'infected.alpha';
   }
   get hearingM(): number {
-    return worldRules(this.world).perception.hearingM;
+    return this.world.rules.perception.hearingM;
   }
   private readonly shotUntil = new Map<number, number>();
   /** Level pressure routing (L3 corridor): the courier counts this many metres farther than she is when choosing a new
@@ -204,7 +203,7 @@ export class Perception {
     const player = this.world.entities.get(1);
     if (!player || this.world.tick >= (this.shotUntil.get(1) ?? 0)) return false;
     const distance = Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
-    const shot = worldRules(this.world).perception.shotAwareness;
+    const shot = this.world.rules.perception.shotAwareness;
     return distance <= shot.rangeM && (!shot.los || this.lineOfSight(e.transform, player.transform));
   }
   /** Clear line of sight between two ground points (static cover walls + active dynamic blockers). */
@@ -220,16 +219,14 @@ export class Perception {
       return false;
     const range = this.rangeM * (this.world.weather?.modifiers.infectedSight ?? 1) * (this.world.lightPower?.sightMultiplier(target) ?? 1);
     // Concealing cover (crops) limits sight to 3 m when either end stands in it.
-    const concealed = worldHooks(this.world).concealedAt;
+    const concealed = this.world.hooks.sight?.concealedAt;
     const crop = !!concealed && (concealed(this.world, e.transform.x, e.transform.z) || concealed(this.world, target.x, target.z));
     return distance <= (crop ? Math.min(3, range) : range);
   }
   /** Detection: inside the cone and range with clear line of sight. */
   sees(e: EntitySnapshot, target: Vec2): boolean {
     return (
-      this.inCone(e, target) &&
-      !worldHooks(this.world).sightBlocked?.(this.world, e.transform, target) &&
-      this.lineOfSight(e.transform, target)
+      this.inCone(e, target) && !this.world.hooks.sight?.blocked?.(this.world, e.transform, target) && this.lineOfSight(e.transform, target)
     );
   }
   /** A chased target stays tracked inside this range in any direction while line of sight is clear (PO 10-09: "walking
@@ -240,7 +237,7 @@ export class Perception {
   /** Keeps an already chased target: the wide tracking cone, or within `chaseKeepM` with line of sight. */
   tracks(e: EntitySnapshot, target: Vec2, targetId?: number): boolean {
     if (this.closeAwareness(e) && this.hears(e, target, targetId)) return true;
-    if (worldHooks(this.world).sightBlocked?.(this.world, e.transform, target)) return false;
+    if (this.world.hooks.sight?.blocked?.(this.world, e.transform, target)) return false;
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
       distance = Math.hypot(dx, dz);
@@ -258,7 +255,7 @@ export class Perception {
     // Allies share this query for defence; PO #25 changes infected awareness only.
     if (!e.infected) return squared <= 4 && this.lineOfSight(e.transform, target);
     if (!this.closeAwareness(e)) return squared <= 4 && this.lineOfSight(e.transform, target);
-    if (!worldRules(this.world).perception.hearingFloor) {
+    if (!this.world.rules.perception.hearingFloor) {
       if (squared > 144) return false;
       let entity = targetId !== undefined ? this.world.entities.get(targetId) : undefined;
       if (targetId === undefined)
@@ -334,7 +331,7 @@ export class Perception {
       // The L6 escort must remain the threat's centre of gravity: treating the courier as
       // several metres closer keeps tunnel runners from peeling off onto the slower column.
       // This changes only target selection; infected movement, attacks and damage stay authored.
-      const playerPriorityM = worldRules(this.world).perception.playerPriorityM ?? this.playerBiasM;
+      const playerPriorityM = this.world.rules.perception.playerPriorityM ?? this.playerBiasM;
       const distance =
         Math.hypot(h.position.x - e.transform.x, h.position.z - e.transform.z) +
         (h.id === 1 ? playerPriorityM : 0) -

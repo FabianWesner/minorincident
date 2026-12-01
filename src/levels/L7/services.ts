@@ -24,3 +24,15 @@ export function l7Services(world: SimWorld): L7Services {
   if (existing instanceof L7Services) return existing;
   return (world.levelServices.L7 = new L7Services());
 }
+
+/** The L7 encounter director of a world (null without L7 services). */
+export function l7EncountersOf(world: SimWorld): LevelSevenEncounters | null {
+  const s = world.levelServices.L7;
+  return s instanceof L7Services ? s.encounters : null;
+}
+
+/** The L7 departure of a world (null without L7 services). */
+export function l7DepartureOf(world: SimWorld): LevelSevenDeparture | null {
+  const s = world.levelServices.L7;
+  return s instanceof L7Services ? s.departure : null;
+}

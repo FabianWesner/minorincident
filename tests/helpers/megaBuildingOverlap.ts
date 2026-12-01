@@ -7,6 +7,7 @@ import { loadLevel } from '../../tools/sim-runner/levels';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { installMegaPursuit } from '../../src/sim/ai/MegaPursuit';
 import { runLevel } from '../../tools/sim-runner/levels';
+import { l9Of } from '../../src/levels/L9/access';
 
 async function detour(wall: boolean): Promise<{ ticks: number; path: number; side: number }> {
   const world = new SimWorld();
@@ -267,7 +268,7 @@ export async function megaBuildingOverlap(): Promise<void> {
           const update = world.update.bind(world);
           world.update = (...args: Parameters<typeof world.update>) => {
             update(...args);
-            const id = level === 'L9' ? world.missions?.l9?.driving.state.megaId : world.megaPursuit?.state.id;
+            const id = level === 'L9' ? l9Of(world.missions)?.driving.state.megaId : world.megaPursuit?.state.id;
             const mega = id ? world.entities.get(id) : undefined;
             if (!mega || ((mega.hidden || mega.infected?.hidden) && !world.infected!.director.inFrame(mega.transform))) return;
             samples++;

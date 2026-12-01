@@ -2,7 +2,7 @@
  * the middle of every constant-height boundary run, including streamed levels. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { loadLevel } from '../../tests/qa/invariants/world';
-import { inside } from '../../src/levels/districts/validate';
+import { inside } from '../../src/content/districts/validate';
 import { vehicleDef } from '../../src/data/vehicles';
 import { VehicleBody } from '../../src/sim/vehicles/VehicleBody';
 import type { LevelId } from '../../src/sim/missions/level';

@@ -9,6 +9,7 @@ import { runLevel } from '../../sim-runner/levels';
 import { provenance, type NativeReceipt } from './probe';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { atomicJson } from './report';
+import { l8Of } from '../../../src/levels/L8/access';
 
 // Additional observations, without changing the canonical policies or evaluator.
 const identity = provenance(undefined, 'L8'),
@@ -103,7 +104,7 @@ for (const tier of ['low', 'high'] as const)
         listen(world);
         if (policy === 'stationary') {
           const apply = world.applyInput.bind(world);
-          world.applyInput = (frame, scheme) => apply(world.missions!.l8!.state.breachedAt ? emptyInput() : frame, scheme);
+          world.applyInput = (frame, scheme) => apply(l8Of(world.missions!)!.state.breachedAt ? emptyInput() : frame, scheme);
         }
         const update = world.update.bind(world);
         world.update = () => {
@@ -120,7 +121,7 @@ for (const tier of ['low', 'high'] as const)
                   variant: actor.civilian.variant,
                 });
           update();
-          const zoo = world.missions!.l8!.state;
+          const zoo = l8Of(world.missions!)!.state;
           peak = Math.max(
             peak,
             world.infected!.active.filter(actor => actor.health.current > 0 && !actor.hidden && !actor.pendingAdmission).length,
@@ -166,7 +167,7 @@ for (const tier of ['low', 'high'] as const)
       },
       beforeDispose: world => {
         finalHash = stateHash(world.getState());
-        const zoo = world.missions!.l8!.state;
+        const zoo = l8Of(world.missions!)!.state;
         finalBoarding = {
           carId: zoo.carId,
           driver: world.vehicles!.active,
@@ -180,7 +181,7 @@ for (const tier of ['low', 'high'] as const)
               hidden: actor?.hidden,
             };
           }),
-          transfer: world.missions!.l8!.transferOrNull(),
+          transfer: l8Of(world.missions!)!.transferOrNull(),
         };
       },
     });

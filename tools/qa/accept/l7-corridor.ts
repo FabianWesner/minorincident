@@ -7,6 +7,7 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import { l7Encounters } from '../../../src/levels/L7/data';
 import { provenance, type NativeReceipt } from './probe';
 import { atomicJson } from './report';
+import { l7EncountersOf } from '../../../src/levels/L7/services';
 const identity = provenance(undefined, 'L7'),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
@@ -47,7 +48,7 @@ for (const tier of ['low', 'high'] as const) {
           }
         }
         update();
-        for (const entry of world.l7Encounters!.state.roster) {
+        for (const entry of l7EncountersOf(world)!.state.roster) {
           const e = world.entities.get(entry.id);
           if (
             !e ||

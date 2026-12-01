@@ -1,6 +1,7 @@
 import { Color, DoubleSide, Group, InstancedMesh, Matrix4, MeshBasicNodeMaterial, RingGeometry, Vector3 } from 'three/webgpu';
 import { l8FlamingoLanding, l8FlamingoLandingCount } from '../data/bosses';
 import type { SimWorld } from '../../../sim/world/SimWorld';
+import { l8Of } from '../access';
 
 /** The flock destinations stay authored in the sim; this is only their fight telegraph. */
 export class L8FlamingoLandings extends Group {
@@ -29,7 +30,7 @@ export class L8FlamingoLandings extends Group {
     this.add(this.pads);
   }
   update(world: SimWorld): void {
-    const arena = world.missions?.l8?.state.arenas.find(row => row.id === 'flamingo');
+    const arena = l8Of(world.missions)?.state.arenas.find(row => row.id === 'flamingo');
     const active = !!arena && (arena.phase === 1 || arena.phase === 2);
     this.visible = active;
     if (!active || !arena) return;

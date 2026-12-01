@@ -1,6 +1,5 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { infectedDef } from '../../data/infected';
-import { missionRules, worldRules } from '../missions/levelRules';
 import { isLevelId } from '../missions/levelRegistry';
 import type { CoverWall } from '../combat/HitQuery';
 import type { EntitySnapshot } from '../world/types';
@@ -140,7 +139,7 @@ export class Barricades {
     return (
       !!entity.barricade &&
       entity.barricade.slot.playerBuildable !== false &&
-      (!isLevelId(this.world.scenario) || missionRules(this.world).props.playerBarricades)
+      (!isLevelId(this.world.scenario) || this.world.rules.props.playerBarricades)
     );
   }
   /** Mission predicate: unknown/unbuilt/broken slots return false. */
@@ -436,7 +435,7 @@ export class Barricades {
       delete brain.vault.pausedAt;
     }
     const slot = target?.barricade?.slot;
-    const props = worldRules(this.world).props;
+    const props = this.world.rules.props;
     const militaryWire = props.wireGroup !== null && slot?.groupId === props.wireGroup && slot.height <= 1.12;
     const leaperClimb = attacker.archetype === 'infected.alpha' && brain.alphaType === 'leaper' && !!slot && slot.height <= 1.2;
     if (

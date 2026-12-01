@@ -8,6 +8,7 @@ import { dirname } from 'node:path';
 import { loadLevel } from '../sim-runner/levels';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { preset } from '../../src/sim/progression/Campaign';
+import { l9Of } from '../../src/levels/L9/access';
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(name);
@@ -20,7 +21,7 @@ const route = arg('--route', 'road'),
 const out = arg('--out', `test-results/r32-l9fun/timeline-${route}${risky ? '-risky' : ''}${zero ? '-zero' : ''}-s${seed}.json`);
 const world = await loadLevel('L9', seed, preset('L9-default'), 0, { quality: 'low' });
 try {
-  const l9 = world.missions!.l9!,
+  const l9 = l9Of(world.missions!)!,
     bot = new LevelNineBot(world, route, !risky),
     car = world.vehicles!.cars.get(l9.state.carId)!;
   if (zero) world.vehicles!.damage(car.entity.id, car.entity.health.max);

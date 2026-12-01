@@ -1,9 +1,10 @@
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import { crossing, crossingRouteLength } from '../../levels/L9/district';
-import type { Point } from '../../levels/districts/types';
+import type { Point } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { downed } from '../../sim/combat/Damage';
 import { l9Course } from '../../levels/L9/data';
+import { l9Of } from '../../levels/L9/access';
 
 /** Ordinary keyboard policy: follow a route, avoid heavy bodies, shake boarders,
  * defend stopped hatches and complete the scripted ending. No simulation writes. */
@@ -70,11 +71,11 @@ export class LevelNineBot {
     this.length = crossingRouteLength(this.path);
   }
   get finished(): boolean {
-    return this.w.missions?.l9?.state.finished ?? false;
+    return l9Of(this.w.missions)?.state.finished ?? false;
   }
   /** Share of the route length passed (0..1): finished segments plus the car's projection on the current one. */
   progress(): number {
-    const car = this.w.missions?.l9 && this.w.entities.get(this.w.missions.l9.state.carId),
+    const car = l9Of(this.w.missions) && this.w.entities.get(l9Of(this.w.missions)!.state.carId),
       a = this.path[this.index - 1],
       b = this.path[this.index];
     const done = crossingRouteLength(this.path.slice(0, this.index)),
@@ -99,7 +100,7 @@ export class LevelNineBot {
   sample(): InputFrame {
     const w = this.w,
       f = emptyInput(),
-      l9 = w.missions?.l9;
+      l9 = l9Of(w.missions);
     const car = l9 && w.entities.get(l9.state.carId);
     if (!car || this.profile === 'idle' || this.finished) return f;
     if (this.previousPosition && Math.hypot(car.transform.x - this.previousPosition.x, car.transform.z - this.previousPosition.z) > 25) {
