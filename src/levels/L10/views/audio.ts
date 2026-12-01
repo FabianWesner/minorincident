@@ -4,6 +4,8 @@
 import type { LevelAudio } from '../../../audio/levelAudio';
 import { playCureRecording } from '../../../audio/AudioEventMapper';
 import type { CueSpec } from '../../../data/audioCues';
+import type { MissionState } from '../../../sim/missions/types';
+import { insideCureHangar } from '../data/story';
 
 /** Farm scares (caption copied from docs/design/story-script.md, L10 chapter 1) and the hunt's heartbeat. */
 const cues: readonly CueSpec[] = [
@@ -27,8 +29,41 @@ const cues: readonly CueSpec[] = [
   ],
 ];
 
+/** Story floors per beat: the walk is ambient, the hunter, the chase and the finale play dramatic rock. */
+const beats: Readonly<Record<string, number>> = { walk: 0, hunter: 0.5, chase: 0.5, finale: 0.5, released: 0 };
+// TODO(lane Z): follow the world-state flag rename of 'cure-released'.
+const released = (mission: MissionState): boolean => !!mission.states['cure-released'];
+
 export const levelTenAudio: LevelAudio = {
   cues,
+  // The licensed Zombie Hoodoo recording is the sparse ambient bed; the finale plays the tension recording through combat
+  // and aftermath.
+  music: {
+    streams: { calm: 'calm-L10', tension: 'tension-L10', combat: 'combat-L10' },
+    finaleStreams: { combat: 'tension-L7', aftermath: 'tension-L7' },
+    beat: mission => {
+      const beat = released(mission)
+        ? 'released'
+        : mission.states['charge-active'] && !mission.states['mega-dead']
+          ? 'finale'
+          : mission.steps['research-exit']?.status === 'active'
+            ? 'chase'
+            : mission.states['mega-reveal-seen']
+              ? 'hunter'
+              : 'walk';
+      return {
+        beat,
+        minimum: beats[beat],
+        finale: beat === 'finale' || beat === 'released',
+        hunted: beat === 'hunter',
+        reveal: beat === 'hunter' && !!mission.states['mega-reveal-active'],
+        over: beat === 'released',
+      };
+    },
+    released,
+    pursuit: { heartbeat: 'l10.heartbeat', sanctuary: world => insideCureHangar(world.entities.get(1)!.transform) },
+    cureHymn: true,
+  },
   event: (event, host, t) => {
     if (event.type !== 'dialogue.line' || event.id !== 'L10.research') return false;
     playCureRecording(host, t, event.text);

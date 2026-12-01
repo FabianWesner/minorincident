@@ -6,7 +6,7 @@ import { checkpointName, type LevelPresentation } from '../../sim/missions/level
 import { l10Framing, l10RoadFraming } from './cameraFraming';
 import { cureFinaleText } from './LevelTenFinale';
 import { cureWeaponPickups, cureEncounters, cureEncounterSlots } from './encounters';
-import { cureHangar, insideCureHangar } from './data/story';
+import { cureHangar } from './data/story';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { alphaLooks } from '../../data/alphaLooks';
 import { cureReached } from './CureFront';
@@ -93,15 +93,11 @@ export const levelTenPresentation: LevelPresentation = {
     },
     audio: {
       levelBanks: ['telegraph', 'music-L10-fx'],
-      pursuitScore: true,
-      pursuitHeartbeat: 'l10.heartbeat',
       scareCues: ['l10.scare.0', 'l10.scare.1', 'l10.scare.2', 'l10.scare.3', 'l10.scare.4'],
-      cureHymn: true,
       // The dispersal road; the underpass itself stays quiet.
       sirenRoad: { fromX: 2960, toX: 3565, quiet: [3340, 3425], everyTicks: 2700 },
     },
   },
-  musicSanctuary: world => insideCureHangar(world.entities.get(1)!.transform),
   drawsAsCrates: (world, id) => !!l10EncountersOf(world)?.state.convoyCrates?.includes(id),
   cureReached: (world, at) => {
     const front = world.missions?.state.cureFront;

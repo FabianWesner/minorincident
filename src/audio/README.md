@@ -80,8 +80,8 @@ It records synchronized master/music/ambience/SFX/voice PCM without audible OS
 output. See `docs/reports/r15-hiss/README.md` for source analysis and spectra.
 
 Streams start in L1–L10 missions, with at most four cached, lazily created
-decks (one per state). A level can replace a state's recording (`levelStreams` in
-`StreamedMusic.ts`): L1's calm morning streams `score-calm-L1`, a 192 s (80-bar)
+decks (one per state). A level replaces a state's recording in its package's score
+(`LevelMusic.streams`, `src/levels/LN/views/audio.ts`): L1's calm morning streams `score-calm-L1`, a 192 s (80-bar)
 excerpt of Kevin MacLeod's "Jazz Brunch" (CC-BY 4.0) whose tail is crossfaded into
 the bars before its start, so the media loop has no seam. Continuous ambience beds
 are silent; the accident hands over to tension exactly as in other levels.
@@ -98,8 +98,12 @@ Shared audio never names a level. Each level package adds its part in `src/level
 cues of its own sprite banks (`registerCues`), the cue of each of its story events (`registerEventCues`; the shared table
 `eventCues` covers only the shared events) and its reactions to its own events and dialogue lines. `src/levels/audio.ts`
 installs every package (imported by `src/levels/views.ts` and `tools/audio/build.ts`); `AudioEventMapper` asks every
-installed package before its shared branches. Per-level score choices (pursuit heartbeat, scare stingers) are
-`AudioViewConfig` members of the level's presentation; a level's sound arc names its own bed loops (`SoundArc.beds`).
+installed package before its shared branches. The level's score is `LevelAudio.music` (`LevelMusic`): its recordings per
+music state and finale, its story beat and floor (`beat(mission)`), a story gate (`ready`, L5's silent city), the
+release (`released`), the pursuit score (heartbeat cue, sanctuary) and the cure hymn. `AudioService` and `StreamedMusic`
+read only the scored level's `LevelMusic` (`levelMusic(level)`, `storyBeat(level, mission)`); a level without one plays the
+default score level's. Scare stingers are `AudioViewConfig` members of the level's presentation; a level's sound arc names
+its own bed loops (`SoundArc.beds`).
 
 ## L1 v2 sound arc (lane H)
 
@@ -143,7 +147,7 @@ retain the original bar-scheduled horde score; encounter transitions carry an
 The reused danger excerpt is Blinding Lights by Zander Noriega (CC-BY 3.0),
 32–128 s, already attributed in both audio ledgers and Credits & Licenses.
 
-Story intensity floors are data in `src/data/musicBeats.ts`, read from the current
+Story intensity floors are each package's `LevelMusic.beat(mission)`, read from the current
 serialized mission state, so checkpoint restores retain the correct score without
 replaying audio events. L1's accident/spread hold tension until the fire station;
 L2's doors-open collapse and escape hold dramatic rock until the police checkpoint.

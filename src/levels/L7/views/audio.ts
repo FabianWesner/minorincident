@@ -11,6 +11,7 @@ const eventCues = {
 
 export const levelSevenAudio: LevelAudio = {
   eventCues,
+  music: { streams: { calm: 'calm-L7', tension: 'tension-L7' } },
   event: (event, host) => {
     if (event.type !== 'l7.follower-alarm') return false;
     host.play(event.kind === 'lost' ? 'bark.female.hurt' : 'civilian.hey', { gain: 0.85, priority: 150, dry: true }, event.id);

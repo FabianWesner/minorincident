@@ -18,8 +18,28 @@ const eventCues = {
   'l2.cue': 'ui.tick',
 } satisfies Record<LevelEventMap['L2']['type'], string>;
 
+/** Story floors per phase: the doors-open collapse and the escape hold dramatic rock until the police checkpoint. */
+const beats: Readonly<Record<string, number>> = {
+  calm: 0,
+  alarm: 0.25,
+  ride: 0.25,
+  arrived: 0.25,
+  doors: 0.25,
+  collapse: 0.5,
+  escape: 0.5,
+  checkpoint: 0,
+  done: 0,
+};
+
 export const levelTwoAudio: LevelAudio = {
   eventCues,
+  music: {
+    streams: { calm: 'calm-L2', tension: 'tension-L2' },
+    beat: mission => {
+      const beat = mission.l2?.phase ?? 'safe';
+      return { beat, minimum: beats[beat] ?? 0 };
+    },
+  },
   event: (event, host) => {
     if (event.type !== 'l2.cue') return false;
     host.play(event.cue, { position: event.position, gain: event.gain, lowpass: event.lowpass });

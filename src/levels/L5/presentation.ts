@@ -5,7 +5,6 @@
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l5 as l5Rescue, l5Survivors } from './data';
 import { l5Of } from './access';
-import { l5MusicReady } from '../../data/musicBeats';
 import { dHypot } from '../../core/deterministicMath';
 
 export const levelFivePresentation: LevelPresentation = {
@@ -38,10 +37,9 @@ export const levelFivePresentation: LevelPresentation = {
       heroWholeCast: true,
       waitingIdles: true,
     },
-    // The silent city: ambience until the first find, then the calm recording; no stems.
-    audio: { storyGatedScore: true, quietDb: l5Rescue.audio.quietDb, signOfLifeRangeM: l5Rescue.survivors.cueMaxM },
+    // The silent city: quiet ambient one-shots and radio (its score waits for the first find: views/audio.ts).
+    audio: { quietDb: l5Rescue.audio.quietDb, signOfLifeRangeM: l5Rescue.survivors.cueMaxM },
   },
-  musicReady: world => l5MusicReady(world.missions?.state),
   cellar: world => world.scenario === 'L5' && world.missions?.state.l5?.phase === 'cellar',
   gloom: world => world.missions?.state.l5?.gloom,
   occlusion: (world, at) => {

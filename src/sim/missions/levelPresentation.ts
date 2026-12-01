@@ -135,22 +135,14 @@ export interface AudioViewConfig {
   readonly levelBanks: readonly string[];
   /** The level's banks start decoding while the view loads (prefetchLevelBanks). */
   readonly prefetchBanks: boolean;
-  /** The score waits for the story (`LevelPresentation.musicReady`): no stems, no intensity, quiet stingers. */
-  readonly storyGatedScore: boolean;
   /** Ambient one-shots and radio dialogue play this many dB quieter; undefined = full level. */
   readonly quietDb?: number;
   /** Hearing range of the survivors' signs of life (metres; keyed by scenario or mission). */
   readonly signOfLifeRangeM?: number;
   /** Ambience beds instead of the tier's beds. */
   readonly beds?: readonly string[];
-  /** The hunter score: the finale recording, the heartbeat under danger and the hunt's own floors and ramps. */
-  readonly pursuitScore: boolean;
-  /** The looping heartbeat cue of the hunter score. */
-  readonly pursuitHeartbeat?: string;
   /** Cues of the `scare` stinger (one picked per second of sim time). */
   readonly scareCues?: readonly string[];
-  /** The cure hymn plays over the spreading cure. */
-  readonly cureHymn: boolean;
   /** A distant siren on a stretch of road (x range with a quiet gap), at most every `everyTicks`. */
   readonly sirenRoad?: {
     readonly fromX: number;
@@ -378,9 +370,6 @@ export const defaultCrowdConfig: CrowdViewConfig = {
 export const defaultAudioConfig: AudioViewConfig = {
   levelBanks: [],
   prefetchBanks: false,
-  storyGatedScore: false,
-  pursuitScore: false,
-  cureHymn: false,
   warpedDiegetics: [],
 };
 
@@ -724,10 +713,6 @@ export interface LevelPresentation {
   epiloguePull?(world: SimWorld): number | undefined;
 
   // ---- Audio (AudioService) ----
-  /** The story lets the score play (with `audio.storyGatedScore`). */
-  musicReady?(world: SimWorld): boolean;
-  /** The courier stands in a sanctuary: the score calms and threats are ignored. */
-  musicSanctuary?(world: SimWorld): boolean;
   /** The convoy bus radio: playing, the courier seated in the bus, and the bus entity. */
   busRadio?(world: SimWorld): { on: boolean; seated: boolean; busId: number | undefined } | undefined;
   /** The tick the cellar door was barred (the battle pulse counts from it). */

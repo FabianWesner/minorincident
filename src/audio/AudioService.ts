@@ -12,8 +12,8 @@ import { fromDistricts, surfaceAt, zoneAt, dbGain } from './acoustics';
 import { MusicDirector, type MusicIntensity, type MusicTransition } from './MusicDirector';
 import { HordeClusters, type HordePoint } from './HordeClusters';
 import { AmbienceSchedule } from './AmbienceSchedule';
-import { StreamedMusic, scoredLevels } from './StreamedMusic';
-import { storyMusic } from '../data/musicBeats';
+import { StreamedMusic } from './StreamedMusic';
+import { levelMusic, storyBeat, type LevelMusic } from './levelAudio';
 import { isMusicThreat } from './MusicThreat';
 import type { SoundArc } from './soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
@@ -125,7 +125,7 @@ export class AudioService implements Lifecycle {
   private quietMusicUntil = 0;
   private lastPeakStinger = -Infinity;
   private scheduledTransition: MusicTransition | null = null;
-  /** A story-gated score (audio.storyGatedScore) plays: ambience until the story opens it, then the calm recording. */
+  /** A story-gated score (`LevelMusic.ready`) plays: ambience until the story opens it, then the calm recording. */
   private storyScore = false;
   private readonly captionElement = document.createElement('output');
   private readonly captionStyle = document.createElement('style');
@@ -228,14 +228,19 @@ export class AudioService implements Lifecycle {
   private get audio(): AudioViewConfig {
     return levelViewConfig(this.level).audio;
   }
-  private musicReady(): boolean {
-    return presentedAny(this.world, p => p.musicReady?.(this.world));
+  /** The score of the scored level (undefined before any package audio is installed). */
+  private get levelScore(): LevelMusic | undefined {
+    return levelMusic(this.level);
+  }
+  /** The scored level's score waits for its story (`LevelMusic.ready`). */
+  private get storyGated(): boolean {
+    return !!this.levelScore?.ready;
   }
   /** Called after each sim load because EventBus.reset removes listeners. No retained old-world references. */
   async load(): Promise<void> {
     this.reset();
     if (!this.world.scenario) return;
-    this.level = scoredLevels.has(this.world.scenario) ? this.world.scenario : defaultScoreLevel;
+    this.level = levelMusic(this.world.scenario) ? this.world.scenario : defaultScoreLevel;
     this.score.level = this.level;
     this.tier = this.world.districts?.composition.tier ?? 0;
     this.graph.map = fromDistricts(this.world.districts);
@@ -246,7 +251,8 @@ export class AudioService implements Lifecycle {
     // demand can hitch that action or drop the tell while the background bank queue still runs.
     const audio = this.audio;
     if (audio.levelBanks.length) await Promise.all(audio.levelBanks.map(bank => this.registry.load(bank)));
-    if (!audio.pursuitScore && this.world.megaPursuit) await Promise.all(['telegraph', 'music-L6'].map(bank => this.registry.load(bank)));
+    if (!this.levelScore?.pursuit && this.world.megaPursuit)
+      await Promise.all(['telegraph', 'music-L6'].map(bank => this.registry.load(bank)));
     // reset() or dispose() ran while the banks were loading: this world is gone, bind nothing.
     if (generation !== this.generation || this.disposed || !this.world.entities.get(1)) return;
     this.loaded = true;
@@ -273,7 +279,7 @@ export class AudioService implements Lifecycle {
     for (const bed of ambienceTiers[tier].beds) this.loop(`bed:${bed}`, `bed.${bed}`, { gain: tier === 5 ? dbGain(-16) : 1 });
   }
   private get hasScore(): boolean {
-    return scoredLevels.has(this.world.scenario ?? '');
+    return !!levelMusic(this.world.scenario);
   }
   private mount(): void {
     this.captionElement.dataset.audioCaptions = '';
@@ -480,7 +486,7 @@ export class AudioService implements Lifecycle {
     const t = options.time ?? this.context.currentTime,
       result = this.registry.get(id, t, `${id}:${sourceId ?? 0}`, options.loop);
     if (!result) return null;
-    if (this.audio.storyGatedScore && result.cue.bus === 'music' && !this.musicReady()) return null;
+    if (this.storyGated && result.cue.bus === 'music' && !this.levelScore?.ready?.(this.world)) return null;
     if (result.cue.bus === 'gore' && this.settings.gore === 'Off') return null;
     const gain = (options.gain ?? 1) * result.gain * (result.cue.bus === 'gore' && this.settings.gore === 'Reduced' ? 0.4 : 1);
     const v = this.graph.play(result.cue, result.buffer, { ...options, gain, rate: (options.rate ?? 1) * result.rate });
@@ -614,11 +620,12 @@ export class AudioService implements Lifecycle {
     setTimeout(() => {
       if (generation === this.generation && !this.disposed) void this.registry.preloadLazy();
     }, 300);
-    const audio = this.audio;
-    if (this.hasScore && !audio.storyGatedScore) this.score.prepareDanger();
-    if (this.hasScore && !audio.storyGatedScore) void this.score.transition('calm', this.musicEpoch, this.musicEpoch, this.music.bar);
+    const audio = this.audio,
+      gated = this.storyGated;
+    if (this.hasScore && !gated) this.score.prepareDanger();
+    if (this.hasScore && !gated) void this.score.transition('calm', this.musicEpoch, this.musicEpoch, this.music.bar);
     // A story-gated score has no stems: no layered music (the calm score starts when the story opens it, see followStoryScore).
-    for (const layer of audio.storyGatedScore || !stemBank(this.level) ? [] : musicLayers) {
+    for (const layer of gated || !stemBank(this.level) ? [] : musicLayers) {
       const v = this.play(`music.${this.level}.${layer}`, {
         time: this.musicEpoch,
         gain: 0,
@@ -633,7 +640,7 @@ export class AudioService implements Lifecycle {
   /** A story-gated score follows the saved story state, so retries and checkpoint restores obey the same rule. */
   private followStoryScore(): void {
     if (!this.started) return;
-    if (!this.musicReady()) {
+    if (!this.levelScore?.ready?.(this.world)) {
       if (this.storyScore) {
         this.score.reset();
         for (const voice of this.graph.active.values()) if (audioCues[voice.cue]?.bus === 'music') voice.stop();
@@ -652,23 +659,23 @@ export class AudioService implements Lifecycle {
 
   private musicIntensity(input: MusicIntensity): void {
     if (!this.started) return;
-    const audio = this.audio;
-    if (audio.storyGatedScore) return;
+    const score = this.levelScore;
+    if (score?.ready) return;
     const t = this.context.currentTime;
     this.score.update();
-    const story = storyMusic(this.level, this.world.missions?.state);
-    const hunt = audio.pursuitScore,
-      hunter = hunt && story.beat === 'hunter';
-    const sanctuary = hunt && presentedAny(this.world, p => p.musicSanctuary?.(this.world));
+    const mission = this.world.missions?.state;
+    const story = storyBeat(this.level, mission);
+    const hunt = score?.pursuit,
+      hunter = !!hunt && !!story.hunted;
+    const sanctuary = !!hunt?.sanctuary?.(this.world);
     const band = sanctuary ? null : this.world.megaPursuit?.band();
     if (hunt) {
-      if (this.score.setFinale(story.beat === 'finale' || story.beat === 'released')) this.scheduledTransition = null;
-      if (audio.pursuitHeartbeat && !sanctuary && story.beat !== 'released' && (input.danger || band === 'near' || band === 'approaching'))
-        this.loop('pursuit-heartbeat', audio.pursuitHeartbeat, { gain: 0.65 });
+      if (this.score.setFinale(!!story.finale)) this.scheduledTransition = null;
+      if (hunt.heartbeat && !sanctuary && !story.over && (input.danger || band === 'near' || band === 'approaching'))
+        this.loop('pursuit-heartbeat', hunt.heartbeat, { gain: 0.65 });
       else this.stopLoop('pursuit-heartbeat');
     }
-    const revealActive = !!this.world.missions?.state.states['mega-reveal-active'];
-    const storyMinimum = hunter ? (revealActive ? 0.5 : band === 'near' ? 0.5 : band === 'approaching' ? 0.25 : 0) : story.minimum;
+    const storyMinimum = hunter ? (story.reveal ? 0.5 : band === 'near' ? 0.5 : band === 'approaching' ? 0.25 : 0) : story.minimum;
     const minimum = Math.max(
       storyMinimum,
       input.minimum ?? 0,
@@ -686,7 +693,7 @@ export class AudioService implements Lifecycle {
         this.eventMapper.complete ||
         input.complete ||
         presentedAny(this.world, p => p.cinematic?.(this.world)) ||
-        !!this.world.missions?.state.states['cure-released'],
+        (!!mission && !!levelMusic(mission.id)?.released?.(mission)),
     });
     // A dense fight escalates within the combat state (also when a story floor already holds it there).
     if (this.music.peak !== this.score.peak) {
@@ -723,7 +730,7 @@ export class AudioService implements Lifecycle {
     }
   }
   private stinger(kind: string, level: string): void {
-    if (this.audio.storyGatedScore && !this.storyScore) return;
+    if (this.storyGated && !this.storyScore) return;
     const t = this.context.currentTime;
     if (kind === 'twist') {
       const at = this.graph.twist(t);
@@ -739,7 +746,7 @@ export class AudioService implements Lifecycle {
   }
   /** PO 10-13: a short per-weapon fanfare (data table pickupFanfareByAction), the score ducked under it. One shared key, so quick double pickups do not pile up. */
   private pickupFanfare(actionId: string): void {
-    if (this.audio.storyGatedScore && !this.storyScore) {
+    if (this.storyGated && !this.storyScore) {
       this.play('ui.pickup');
       return;
     }
@@ -759,7 +766,7 @@ export class AudioService implements Lifecycle {
     this.startBedsAndMusic();
     this.alarm.update(this.context.currentTime);
     this.busRadio();
-    if (this.audio.storyGatedScore) this.followStoryScore();
+    if (this.storyGated) this.followStoryScore();
     const player = this.world.entities.get(1);
     if (!player) return;
     const t = this.context.currentTime;
@@ -791,7 +798,7 @@ export class AudioService implements Lifecycle {
     } else this.stopLoop('field:fire');
     this.fieldFireIds = new Set(burning.map(cell => cell.id));
     const front = this.world.missions?.state.cureFront;
-    if (front && this.audio.cureHymn) {
+    if (front && this.levelScore?.cureHymn) {
       this.hymn ??= new CureHymn(this.context, this.graph.buses.music);
       this.hymn.update(front.elapsed / 60);
     }
@@ -1028,7 +1035,7 @@ export class AudioService implements Lifecycle {
       voiceLimit: this.graph.limiter.limit,
       music: {
         level: this.level,
-        story: storyMusic(this.level, this.world.missions?.state),
+        story: storyBeat(this.level, this.world.missions?.state),
         state: this.music.state,
         streamed: this.score.snapshot(),
         radio: { level: this.radio.level, playing: this.radio.playing },

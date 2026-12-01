@@ -21,7 +21,7 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 | Campaign policy (rack size, unlocks, preset, carry-in, reserved ids, save normalization, what a completion records, rack hand-over, the level's own save records and validation, resume codec and live resume record) | `index.ts` (`campaign`, `preset.ts`) | `LevelCampaign` (src/sim/progression never imports a level) |
 | What a shared view may ask (captions, camera, markers, view switches) | `presentation.ts` | `LevelPresentation` (`src/sim/missions/levelPresentation.ts`) |
 | Level render pieces, night accents, aprons, decals, searchlights, decal shelters | `views/` | `LevelViews` (`src/render/levelView.ts`), `DistrictArt` (`src/render/districtArt.ts`) |
-| Its own sound banks, the cue of each of its events, reactions to its events and lines | `views/audio.ts` | `LevelAudio` (`src/audio/levelAudio.ts`), installed by `src/levels/audio.ts` |
+| Its own sound banks, the cue of each of its events, reactions to its events and lines, its score (recordings, story beats, gates) | `views/audio.ts` | `LevelAudio` / `LevelMusic` (`src/audio/levelAudio.ts`), installed by `src/levels/audio.ts` |
 | Subtitle lines (`'LN.name'`) | `dialogue.ts` | `LevelPackage.dialogue`, copied into `src/data/dialogue.ts` by `registerLevels` |
 | Retry checkpoint names | `presentation.ts` (`view.checkpointNames`) | `LevelViewConfig` |
 
