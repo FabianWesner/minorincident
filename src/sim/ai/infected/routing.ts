@@ -12,6 +12,30 @@ import { wideBodyRadius } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
+/**
+ * Steering scratch points, written before each read. The brains also use them for the goals they pass in
+ * (archetype pack slots via `seek(…, waypoint)`, human ring slots via `steerHuman(…, ringPoint)`); routing may overwrite
+ * that same object while it steers, so callers must not rely on the goal afterwards.
+ */
+export const waypoint = { x: 0, z: 0 };
+export const ringPoint = { x: 0, z: 0 };
+
+/**
+ * The per-tick A* allowance, owned by this module and reset by the facade at the start of each tick: `cells` and
+ * `routes` are shared by every non-wide search (at most four new human routes per tick); wide-body searches spend
+ * their own `wideCells` so they neither starve nor are starved by the shared allowance.
+ */
+export class RouteBudget {
+  cells = 0;
+  wideCells = 0;
+  routes = 0;
+  startTick(cells: number): void {
+    this.cells = cells;
+    this.wideCells = 12000;
+    this.routes = 0;
+  }
+}
+
 export type DistrictSet = NonNullable<SimWorld['districts']>;
 export type WalkableCollider = DistrictSet['districts'][number]['decay']['colliders'][number];
 export type HeightSupport = { district: DistrictSet['districts'][number]; collider: WalkableCollider; group: string };
@@ -144,8 +168,8 @@ export function steerHuman(
     }
   }
   if (!survivor && courierDetour(sys, e, goal, nav, x, z)) {
-    x = sys.ringPoint.x;
-    z = sys.ringPoint.z;
+    x = ringPoint.x;
+    z = ringPoint.z;
   }
   const dx = x - e.transform.x,
     dz = z - e.transform.z,
@@ -189,12 +213,12 @@ function routeHuman(
     radius = e.combat!.radius;
   const to = nav.nearestCell(target.x, target.z);
   const stale = b.pathIndex >= b.path.length || (b.goal !== to && (tick + e.id) % 15 === 0);
-  if (!(stale && sys.budget > 0 && sys.routes < 4 && tick >= (brain.routeAt ?? 0))) return false;
-  sys.routes++;
+  if (!(stale && sys.routeBudget.cells > 0 && sys.routeBudget.routes < 4 && tick >= (brain.routeAt ?? 0))) return false;
+  sys.routeBudget.routes++;
   const strict = sys.rules.strictHumanRoutes;
   const start = nav.startCell(e.transform, strict ? radius : radius * 0.6),
-    found = start >= 0 && nav.path(start, to, b.path, sys.budget);
-  sys.budget -= start >= 0 ? nav.expansions : 0;
+    found = start >= 0 && nav.path(start, to, b.path, sys.routeBudget.cells);
+  sys.routeBudget.cells -= start >= 0 ? nav.expansions : 0;
   b.pathIndex = 0;
   b.goal = to;
   // A body beside a railing may have to step back to its starting
@@ -223,16 +247,16 @@ function followHumanPath(sys: InfectedSystem, e: EntitySnapshot, nav: NavGrid): 
     b.pathIndex++;
   }
   if ((tick + e.id) % 3 === 0 && b.pathIndex + 2 < b.path.length) {
-    sys.waypoint.x = nav.x(b.path[b.pathIndex + 2]);
-    sys.waypoint.z = nav.z(b.path[b.pathIndex + 2]);
-    if (nav.visible(e.transform, sys.waypoint, radius)) b.pathIndex += 2;
+    waypoint.x = nav.x(b.path[b.pathIndex + 2]);
+    waypoint.z = nav.z(b.path[b.pathIndex + 2]);
+    if (nav.visible(e.transform, waypoint, radius)) b.pathIndex += 2;
   }
   return b.pathIndex < b.path.length ? b.path[b.pathIndex] : -1;
 }
 
 /**
  * Traffic detours around a stopped courier's inner combat rings while the level asks for it. True when it found a side
- * point, left in `sys.ringPoint`.
+ * point, left in `ringPoint`.
  */
 function courierDetour(
   sys: InfectedSystem,
@@ -262,9 +286,9 @@ function courierDetour(
   const side = Math.sign(dx * (e.transform.z - p.z) - dz * (e.transform.x - p.x)) || (e.id % 2 ? 1 : -1);
   for (let attempt = 0; attempt < 2; attempt++) {
     const sign = attempt ? -side : side;
-    sys.ringPoint.x = p.x - (dz / length) * passM * sign;
-    sys.ringPoint.z = p.z + (dx / length) * passM * sign;
-    if (nav.clear(sys.ringPoint.x, sys.ringPoint.z, radius) && nav.visible(e.transform, sys.ringPoint, radius)) return true;
+    ringPoint.x = p.x - (dz / length) * passM * sign;
+    ringPoint.z = p.z + (dx / length) * passM * sign;
+    if (nav.clear(ringPoint.x, ringPoint.z, radius) && nav.visible(e.transform, ringPoint, radius)) return true;
   }
   return false;
 }
@@ -479,11 +503,11 @@ function seekWaypoint(
     to = to0 < 0 && nav === sys.wideNav ? nav.nearestCell(target.x, target.z) : to0;
   if (!useFlow && b.pathIndex < b.path.length) {
     const cell = b.path[b.pathIndex];
-    sys.waypoint.x = nav.x(cell);
-    sys.waypoint.z = nav.z(cell);
+    waypoint.x = nav.x(cell);
+    waypoint.z = nav.z(cell);
     // Separation can carry a body past a doorway while its cached route
     // still starts on the other side. Rebuild from the reachable side.
-    if (!nav.visible(e.transform, sys.waypoint, e.combat!.radius)) {
+    if (!nav.visible(e.transform, waypoint, e.combat!.radius)) {
       b.path.length = 0;
       b.goal = -1;
     }
@@ -515,15 +539,15 @@ function seekRoute(
   searchOnStall(sys, e, nav, from, to, target);
   if (
     (b.goal !== to || b.pathIndex >= b.path.length) &&
-    (wide ? sys.wideBudget > 0 : sys.budget > 0) &&
+    (wide ? sys.routeBudget.wideCells > 0 : sys.routeBudget.cells > 0) &&
     (!yieldsFailedRoute || sys.world.tick >= (b.pathRetryAt ?? 0))
   ) {
-    let found = nav.path(from, to, b.path, wide ? sys.wideBudget : sys.budget);
-    if (wide) sys.wideBudget -= nav.expansions;
-    else sys.budget -= nav.expansions;
+    let found = nav.path(from, to, b.path, wide ? sys.routeBudget.wideCells : sys.routeBudget.cells);
+    if (wide) sys.routeBudget.wideCells -= nav.expansions;
+    else sys.routeBudget.cells -= nav.expansions;
     if (!found && wide) {
-      found = reachableWideGoal(nav, from, target.x, target.z, b.path, Math.max(sys.wideBudget, 0));
-      sys.wideBudget -= nav.expansions;
+      found = reachableWideGoal(nav, from, target.x, target.z, b.path, Math.max(sys.routeBudget.wideCells, 0));
+      sys.routeBudget.wideCells -= nav.expansions;
     }
     b.pathIndex = 0;
     b.goal = to;
@@ -534,9 +558,9 @@ function seekRoute(
   if (b.pathIndex >= b.path.length) return undefined;
   while (b.pathIndex + 1 < b.path.length) {
     const candidate = b.path[b.pathIndex + 1];
-    sys.waypoint.x = nav.x(candidate);
-    sys.waypoint.z = nav.z(candidate);
-    if (!nav.visible(e.transform, sys.waypoint, e.combat!.radius)) break;
+    waypoint.x = nav.x(candidate);
+    waypoint.z = nav.z(candidate);
+    if (!nav.visible(e.transform, waypoint, e.combat!.radius)) break;
     b.pathIndex++;
   }
   const next = b.path[b.pathIndex];

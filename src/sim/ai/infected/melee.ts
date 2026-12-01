@@ -16,6 +16,14 @@ import { lungeActiveTicks, movingReachBudget } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
+/** Id of the infected whose attack last reached `attackVictim` (the human brain's lunge-miss check). */
+let lastAttacker = 0;
+export function clearLastAttacker(): void {
+  lastAttacker = 0;
+}
+export function lastAttackerWas(id: number): boolean {
+  return lastAttacker === id;
+}
 export function victimOf(sys: InfectedSystem, e: EntitySnapshot): EntitySnapshot {
   const b = e.infected!,
     pressure = b.pressureTarget;
@@ -297,7 +305,7 @@ function landStrike(sys: InfectedSystem, e: EntitySnapshot, player: EntitySnapsh
 export function attackVictim(sys: InfectedSystem, e: EntitySnapshot, damage: number): void {
   const b = e.infected!,
     targetId = victimOf(sys, e).id;
-  sys.struck = e.id;
+  lastAttacker = e.id;
   const target = victimOf(sys, e);
   if (!combatHeightReachable(e, target)) return;
   if (nativeCivilianContact(sys, e, target, Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z))) {

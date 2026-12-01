@@ -185,11 +185,3 @@ export function roarOrPinHold(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
   }
   return false;
 }
-export function obstacleOf(sys: InfectedSystem, e: EntitySnapshot) {
-  let obstacle = sys.obstacles.get(e);
-  if (!obstacle) {
-    obstacle = { transform: e.transform, radius: e.combat!.radius };
-    sys.obstacles.set(e, obstacle);
-  } else obstacle.radius = e.combat!.radius;
-  return obstacle;
-}

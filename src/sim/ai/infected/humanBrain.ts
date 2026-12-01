@@ -15,20 +15,25 @@ import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
 import { courierStill, perceive, sight, startSearch } from './awareness';
-import { windup, lungeStartRange, lungeRangeM, resolve } from './melee';
+import { windup, lungeStartRange, lungeRangeM, resolve, clearLastAttacker, lastAttackerWas } from './melee';
 import { place } from './bodies';
 import { attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
 import { startBite, updateBite, endBite } from './bites';
-import { steerHuman, seek } from './routing';
+import { steerHuman, seek, ringPoint } from './routing';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
+/** Per-tier golden-ratio sequences (seeded start, spawn count) that spread the human brain's speed jitter. */
+export class SpeedTiers {
+  readonly start = { frail: 0, average: 0, athletic: 0 };
+  readonly count = { frail: 0, average: 0, athletic: 0 };
+}
 /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
 export function configureHumanBrain(sys: InfectedSystem, humans?: HumanTargetQuery): Perception {
   if (!sys.humanPerception) {
     sys.humanPerception = sys.hearing;
     sys.humanRng = new Rng(sys.world.seed, 'infected-l1');
-    for (const tier of ['frail', 'average', 'athletic'] as const) sys.tierStart[tier] = sys.humanRng.next();
+    for (const tier of ['frail', 'average', 'athletic'] as const) sys.speedTiers.start[tier] = sys.humanRng.next();
   }
   if (humans) sys.humanPerception.humans = humans;
   return sys.humanPerception;
@@ -36,7 +41,7 @@ export function configureHumanBrain(sys: InfectedSystem, humans?: HumanTargetQue
 export function initHumanBrain(sys: InfectedSystem, e: EntitySnapshot, tier: InfectedSpeedTier): void {
   // Per-tier golden-ratio sequence from a seeded start: jitter is uniform over the run, fixed per entity, and
   // infected of one tier spawned together never share a speed (no synchronized group).
-  const u = (sys.tierStart[tier] + sys.tierCount[tier]++ * 0.6180339887498949) % 1,
+  const u = (sys.speedTiers.start[tier] + sys.speedTiers.count[tier]++ * 0.6180339887498949) % 1,
     rng = sys.humanRng!;
   const brain: HumanBrain = e.infected!.human ?? {
     mode: 'wander',
@@ -153,10 +158,10 @@ function updateHumanAttack(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     }
   }
   const serviceGate = sys.world.entities.get(b.targetId)?.archetype === 'l6.service-gate';
-  if (!(tick >= b.until && ((sys.struck = 0), resolve(sys, e)))) return;
+  if (!(tick >= b.until && (clearLastAttacker(), resolve(sys, e)))) return;
   // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
   // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
-  if (!serviceGate && b.special === 'lunge' && sys.struck !== e.id && brain.targetId === 1) {
+  if (!serviceGate && b.special === 'lunge' && !lastAttackerWas(e.id) && brain.targetId === 1) {
     const p = sys.world.entities.get(1)!.transform;
     brain.pauseUntil = tick + 30;
     brain.looking = true;
@@ -334,14 +339,14 @@ function takeRingSlot(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain,
   const slot = (e.id * 2.399963) % (Math.PI * 2),
     bearing = Math.atan2(e.transform.z - target.position.z, e.transform.x - target.position.x);
   const a = bearing + Math.max(-1.6, Math.min(1.6, Math.atan2(Math.sin(slot - bearing), Math.cos(slot - bearing))));
-  sys.ringPoint.x = target.position.x + Math.cos(a) * ring;
-  sys.ringPoint.z = target.position.z + Math.sin(a) * ring;
+  ringPoint.x = target.position.x + Math.cos(a) * ring;
+  ringPoint.z = target.position.z + Math.sin(a) * ring;
   if (ring > 1.4 && Math.abs(distance - ring) < 0.5) {
     e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
     return true;
   }
-  if (sys.infectedNav.clear(sys.ringPoint.x, sys.ringPoint.z, e.combat!.radius)) {
-    steerHuman(sys, e, brain, sys.ringPoint, brain.runSpeed, true, true);
+  if (sys.infectedNav.clear(ringPoint.x, ringPoint.z, e.combat!.radius)) {
+    steerHuman(sys, e, brain, ringPoint, brain.runSpeed, true, true);
     return true;
   }
   return false;

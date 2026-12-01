@@ -25,11 +25,13 @@ import {
 } from './melee';
 import { place } from './bodies';
 import { startSpecial, tryZooSpecial } from './specials';
-import { seek } from './routing';
+import { seek, waypoint } from './routing';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 
 /** Phase 7 (archetype brains): hearing, smoke, lures, clings, then the idle/wander → alerted → chase/attack state machine. */
+/** Stop point short of a lure (scratch, written before each read). */
+const lureTarget = { x: 0, z: 0 };
 export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): void {
   if (b.heardTargetId && !sys.hearing.humans.get(b.heardTargetId)) {
     b.heardTargetId = 0;
@@ -137,9 +139,9 @@ function followLure(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): b
     distance = Math.hypot(dx, dz);
   const stop = (lure.combat?.radius ?? 0.6) + sys.infectedNav.clearance + sys.infectedNav.cellSize;
   if (distance > stop + 0.5) {
-    sys.lureTarget.x = lure.transform.x + (dx / distance) * stop;
-    sys.lureTarget.z = lure.transform.z + (dz / distance) * stop;
-    seek(sys, e, sys.lureTarget);
+    lureTarget.x = lure.transform.x + (dx / distance) * stop;
+    lureTarget.z = lure.transform.z + (dz / distance) * stop;
+    seek(sys, e, lureTarget);
   }
   place(sys, e);
   return true;
@@ -253,9 +255,9 @@ export function chase(
     return;
   }
   if (b.special === 'pounce' && b.pack && combatHeightReachable(e, player) && (!packReady || distance > 4)) {
-    sys.waypoint.x = player.transform.x + Math.cos(packAngle) * 3;
-    sys.waypoint.z = player.transform.z + Math.sin(packAngle) * 3;
-    seek(sys, e, sys.waypoint);
+    waypoint.x = player.transform.x + Math.cos(packAngle) * 3;
+    waypoint.z = player.transform.z + Math.sin(packAngle) * 3;
+    seek(sys, e, waypoint);
   } else seek(sys, e, player.transform);
   place(sys, e);
 }

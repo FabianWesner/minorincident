@@ -103,8 +103,8 @@ async function railingRouteKeepsItsStartingStep(): Promise<void> {
     const brain = e.infected!.human!;
     for (let tick = 0; tick < 120; tick++) {
       world.tick++;
-      ai.budget = 2000;
-      ai.routes = 0;
+      ai.routeBudget.cells = 2000;
+      ai.routeBudget.routes = 0;
       steerHuman(ai, e, brain, { x: 28.280864715576172, z: 32.09096145629883 }, 5.3);
       expect(nav.clear(e.transform.x, e.transform.z, e.combat!.radius), 'the full body clears the railing').toBe(true);
     }

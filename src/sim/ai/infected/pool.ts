@@ -18,6 +18,9 @@ import { initHumanBrain } from './humanBrain';
 import { perceive } from './awareness';
 import type { InfectedSystem } from './InfectedSystem';
 
+/** Runner/sprinter look tally around a new spawn (scratch, reset before each use). */
+const modelCounts = new Map<string, number>(regularInfectedModels.map(model => [model, 0]));
+
 const transientEntityKeys = [
   'motion',
   'ashDeath',
@@ -306,7 +309,7 @@ function assignLook(
   if (!opts.variant && (id === 'infected.runner' || id === 'infected.sprinter')) {
     // A rocket refill admits many actors in one frame. Count the identical
     // neighbourhood directly, without allocating a mapped crowd per spawn.
-    const counts = sys.spawnModelCounts;
+    const counts = modelCounts;
     for (const model of regularInfectedModels) counts.set(model, 0);
     for (const e of sys.active)
       if (

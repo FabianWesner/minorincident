@@ -13,6 +13,10 @@ import { hearingReactionTicks } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
+// Herd-cue scratch (written before each read; no allocation in the hot path).
+const cueQuery = { x: 0, z: 0, r: 2 };
+const cueNeighbors: number[] = [];
+
 export function provokerOf(sys: InfectedSystem, b: InfectedState): EntitySnapshot | undefined {
   const p = b.provoked;
   if (!p) return undefined;
@@ -90,13 +94,13 @@ export function perceive(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
 export function herdCue(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain): void {
   // A visible victim may interrupt an approach; another infected's heading must not erase its authored destination.
   if (brain.mode === 'attracted' && brain.search.completeApproach) return;
-  sys.query.x = e.transform.x;
-  sys.query.z = e.transform.z;
-  sys.query.r = sys.humanPerception!.rangeM;
-  sys.world.spatial.query(sys.query, sys.neighbors, false);
+  cueQuery.x = e.transform.x;
+  cueQuery.z = e.transform.z;
+  cueQuery.r = sys.humanPerception!.rangeM;
+  sys.world.spatial.query(cueQuery, cueNeighbors, false);
   // Sort only potential cues, retaining the original lowest-ID visible choice.
   let count = 0;
-  for (const id of sys.neighbors) {
+  for (const id of cueNeighbors) {
     const other = sys.world.entities.get(id),
       ob = other?.infected?.human;
     if (
@@ -106,11 +110,11 @@ export function herdCue(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrai
       other.health.current > 0 &&
       (ob.mode === 'chase' || ob.mode === 'bite' || other.infected!.state === 'attack')
     )
-      sys.neighbors[count++] = id;
+      cueNeighbors[count++] = id;
   }
-  sys.neighbors.length = count;
-  sys.neighbors.sort((a, b) => a - b);
-  for (const id of sys.neighbors) {
+  cueNeighbors.length = count;
+  cueNeighbors.sort((a, b) => a - b);
+  for (const id of cueNeighbors) {
     const other = sys.world.entities.get(id),
       ob = other?.infected?.human;
     if (
