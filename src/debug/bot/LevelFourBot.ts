@@ -104,74 +104,10 @@ export class LevelFourBot {
     const gun = w.combat?.runner.loadout.state.RIGHT.rack.some(r => r.id === l4.machineGun.id) ?? false;
     const near = this.threats(p, 2.4);
     // Fight: the axe for what is at arm's length, the machine gun for what comes at the courier from range (before contact).
-    const fight = (range: number): boolean => {
-      if (!fights || skip) return false;
-      // Keep outrunning a pursuing Alpha during the escape; stopping for melee lets it catch up.
-      if (
-        s.phase === 'collapse' &&
-        w.infected!.active.some(e => e.archetype === 'infected.alpha' && e.health.current > 0 && dist(e.transform, p) < 14)
-      )
-        return false;
-      if (near[0]) {
-        strike(near[0], 'LEFT');
-        return true;
-      }
-      if (!gun) return false;
-      const shot = this.threats(p, range).find(e => chasingCourier(e) || dist(e.transform, p) < 11);
-      if (shot) {
-        strike(shot, 'RIGHT');
-        return true;
-      }
-      return false;
-    };
+    const fight = (range: number): boolean => this.fight(range, { fights, skip, gun, near, p, strike });
     // ---------------------------------------------------------------- the plaza: the quartermaster, then hold the line
-    if (s.phase === 'plaza') {
-      const q = a['l4-quartermaster'];
-      if (go(q, 0.4, 'qm')) frame.interact = !newbie || this.rng.next() < 0.6;
-      return frame;
-    }
-    if (this.profile === 'idle') {
-      go(a['l4-quartermaster'], 0.6, 'idle');
-      if (!s.gunAt) frame.interact = true;
-      return frame;
-    }
-    if (s.phase === 'war') {
-      // Follow the camp's checkpoint as the lines fall; returning to the original hold point re-enters a lost line after respawn.
-      const retreating = ['line-1', 'nests', 'armor'].includes(m.state.checkpoint ?? '');
-      const hold = retreating ? player.survivor!.checkpoint : { x: -21.5, z: 3 };
-      // Keep moving during a retreat: stopping for every shot sent the courier back into a lost line's crowd.
-      const movingFight = (range: number) => {
-        const move = frame.move;
-        fight(range);
-        frame.move = move;
-      };
-      const crowd = this.threats(p, 5),
-        many = this.threats(p, 10).filter(e => chasingCourier(e)).length;
-      const alpha = this.threats(p, 14).find(e => e.archetype === 'infected.alpha' && e.infected?.specialAttack?.stage === 'telegraph');
-      // The slower newbie must start backing away before a crowd is already in melee range.
-      const detouring = this.detour && w.tick < this.detour.until && dist(p, this.detour) > 0.8;
-      if (!detouring && (alpha || (fights && !newbie ? crowd.length >= 4 || many >= 6 : crowd.length >= 1 || many >= 2))) {
-        const at = this.walker.detour(w, hold, (alpha ?? crowd[0])?.transform);
-        if (at) this.detour = { ...at, until: w.tick + 70 };
-      }
-      if (this.detour && w.tick < this.detour.until && dist(p, this.detour) > 0.8) {
-        go(this.detour, 0.8, `det-${this.detour.until}`);
-        movingFight(newbie ? 13 : 20);
-        return frame;
-      }
-      const hurt = player.health.current / player.health.max <= (newbie ? 0.4 : 0.5);
-      const kit = hurt
-        ? nearestKit(w, s.medkitIds, p, e => dist(e.transform, p) < 14 && (!retreating || e.transform.x >= hold.x))
-        : undefined;
-      if (kit) {
-        go(kit.transform, 0.2, `war-kit-${kit.id}`);
-        movingFight(6);
-        return frame;
-      }
-      go(hold, 1.4, `hold-${m.state.checkpoint}`);
-      movingFight(newbie ? 13 : 20);
-      return frame;
-    }
+    if (s.phase === 'plaza' || this.profile === 'idle') return this.quartermaster(frame, go, newbie);
+    if (s.phase === 'war') return this.holdTheLine(frame, go, fight, newbie, fights);
     // ---------------------------------------------------------------- the collapse: run for the cellar, then bar the door
     if (s.phase === 'cellar' || s.phase === 'done') {
       const brace = a['l4-brace'];
@@ -179,16 +115,7 @@ export class LevelFourBot {
       return frame;
     }
     const hp = player.health.current / player.health.max;
-    if (!this.medkit && hp <= (newbie ? 0.9 : 0.65)) {
-      // Never back into the flooded ring for a kit: only kits on the way (not farther from the door than the courier).
-      const ring = l4.map.ring,
-        next = ROUTES[this.route][this.leg] ?? a['l4-cellar-door'],
-        ahead = (e: EntitySnapshot) =>
-          !(e.transform.x > ring.x0 && e.transform.x < ring.x1 && e.transform.z > ring.z0 && e.transform.z < ring.z1) &&
-          dist(e.transform, next) <= dist(p, next) + 4;
-      const kit = nearestKit(w, s.medkitIds, p, e => dist(e.transform, p) < (newbie ? 34 : 22) && ahead(e));
-      if (kit) this.medkit = kit.id;
-    }
+    if (!this.medkit && hp <= (newbie ? 0.9 : 0.65)) this.pickKit(p, newbie);
     if (this.medkit) {
       const kit = heldKit(w, this.medkit, hp, newbie);
       if (!kit) this.medkit = 0;
@@ -251,5 +178,119 @@ export class LevelFourBot {
     }
     if (go(door, 0.45, 'door')) frame.interact = !newbie || this.rng.next() < 0.6;
     return frame;
+  }
+  /** The war: hold the camp's checkpoint, back away from a crowd or an Alpha telegraph, take a close kit when hurt; fire on the move. */
+  private holdTheLine(
+    frame: InputFrame,
+    go: ReturnType<typeof walkTo>,
+    fight: (range: number) => boolean,
+    newbie: boolean,
+    fights: boolean,
+  ): InputFrame {
+    const w = this.world,
+      m = w.missions!,
+      s = m.state.l4!,
+      player = w.entities.get(1)!,
+      p = player.transform;
+    // Follow the camp's checkpoint as the lines fall; returning to the original hold point re-enters a lost line after respawn.
+    const retreating = ['line-1', 'nests', 'armor'].includes(m.state.checkpoint ?? '');
+    const hold = retreating ? player.survivor!.checkpoint : { x: -21.5, z: 3 };
+    // Keep moving during a retreat: stopping for every shot sent the courier back into a lost line's crowd.
+    const movingFight = (range: number) => {
+      const move = frame.move;
+      fight(range);
+      frame.move = move;
+    };
+    const crowd = this.threats(p, 5),
+      many = this.threats(p, 10).filter(e => chasingCourier(e)).length;
+    const alpha = this.threats(p, 14).find(e => e.archetype === 'infected.alpha' && e.infected?.specialAttack?.stage === 'telegraph');
+    // The slower newbie must start backing away before a crowd is already in melee range.
+    const detouring = this.detour && w.tick < this.detour.until && dist(p, this.detour) > 0.8;
+    if (!detouring && (alpha || (fights && !newbie ? crowd.length >= 4 || many >= 6 : crowd.length >= 1 || many >= 2))) {
+      const at = this.walker.detour(w, hold, (alpha ?? crowd[0])?.transform);
+      if (at) this.detour = { ...at, until: w.tick + 70 };
+    }
+    if (this.detour && w.tick < this.detour.until && dist(p, this.detour) > 0.8) {
+      go(this.detour, 0.8, `det-${this.detour.until}`);
+      movingFight(newbie ? 13 : 20);
+      return frame;
+    }
+    const hurt = player.health.current / player.health.max <= (newbie ? 0.4 : 0.5);
+    const kit = hurt
+      ? nearestKit(w, s.medkitIds, p, e => dist(e.transform, p) < 14 && (!retreating || e.transform.x >= hold.x))
+      : undefined;
+    if (kit) {
+      go(kit.transform, 0.2, `war-kit-${kit.id}`);
+      movingFight(6);
+      return frame;
+    }
+    go(hold, 1.4, `hold-${m.state.checkpoint}`);
+    movingFight(newbie ? 13 : 20);
+    return frame;
+  }
+  /** A medkit on the way (never back into the flooded ring, never farther from the door than the courier). */
+  private pickKit(p: EntitySnapshot['transform'], newbie: boolean): void {
+    const w = this.world,
+      m = w.missions!,
+      s = m.state.l4!,
+      a = m.def.anchors;
+    // Never back into the flooded ring for a kit: only kits on the way (not farther from the door than the courier).
+    const ring = l4.map.ring,
+      next = ROUTES[this.route][this.leg] ?? a['l4-cellar-door'],
+      ahead = (e: EntitySnapshot) =>
+        !(e.transform.x > ring.x0 && e.transform.x < ring.x1 && e.transform.z > ring.z0 && e.transform.z < ring.z1) &&
+        dist(e.transform, next) <= dist(p, next) + 4;
+    const kit = nearestKit(w, s.medkitIds, p, e => dist(e.transform, p) < (newbie ? 34 : 22) && ahead(e));
+    if (kit) this.medkit = kit.id;
+  }
+  /** The axe for what is at arm's length, the machine gun for what comes at the courier from range (never stopping near an escape Alpha). */
+  private fight(
+    range: number,
+    c: {
+      fights: boolean;
+      skip: boolean;
+      gun: boolean;
+      near: EntitySnapshot[];
+      p: EntitySnapshot['transform'];
+      strike: (target: EntitySnapshot, side: 'LEFT' | 'RIGHT') => void;
+    },
+  ): boolean {
+    const w = this.world,
+      s = w.missions!.state.l4!;
+    const { fights, skip, gun, near, p, strike } = c;
+    if (!fights || skip) return false;
+    // Keep outrunning a pursuing Alpha during the escape; stopping for melee lets it catch up.
+    if (
+      s.phase === 'collapse' &&
+      w.infected!.active.some(e => e.archetype === 'infected.alpha' && e.health.current > 0 && dist(e.transform, p) < 14)
+    )
+      return false;
+    if (near[0]) {
+      strike(near[0], 'LEFT');
+      return true;
+    }
+    if (!gun) return false;
+    const shot = this.threats(p, range).find(e => chasingCourier(e) || dist(e.transform, p) < 11);
+    if (shot) {
+      strike(shot, 'RIGHT');
+      return true;
+    }
+    return false;
+  }
+  /** The plaza: collect the gun at the quartermaster (the idle profile waits there). */
+  private quartermaster(frame: InputFrame, go: ReturnType<typeof walkTo>, newbie: boolean): InputFrame {
+    const m = this.world.missions!,
+      s = m.state.l4!,
+      a = m.def.anchors;
+    if (s.phase === 'plaza') {
+      const q = a['l4-quartermaster'];
+      if (go(q, 0.4, 'qm')) frame.interact = !newbie || this.rng.next() < 0.6;
+      return frame;
+    }
+    {
+      go(a['l4-quartermaster'], 0.6, 'idle');
+      if (!s.gunAt) frame.interact = true;
+      return frame;
+    }
   }
 }

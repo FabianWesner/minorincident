@@ -1,3 +1,4 @@
+import type { EntitySnapshot } from '../../sim/world/types';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { stopEngine } from '../../sim/vehicles/ConvoySound';
 import { survivor } from '../../data/survivor';
@@ -181,46 +182,7 @@ export class LevelNineCrash {
     if (!car || s.finished || w.entities.get(1)!.health.current <= 0) return;
     this.driving.updateDialogue();
     this.driving.updateConvoy();
-    if (s.phase === 'driving') {
-      this.driving.update();
-      updateEncounters(w, (s.encounters ??= emptyEncounters()));
-      // The actual bridge deck owns the finale. Reaching this x elsewhere in
-      // the district cannot take the controls or move the vehicle sideways.
-      // The bridge crash only triggers when the APC is actually driving onto
-      // the deck, not when a player crosses the same strip while backing out.
-      if (
-        !this.driving.state.evacuationDone ||
-        dCos(car.transform.yaw) <= 0 ||
-        car.transform.x < l9Course.bridge.x ||
-        car.transform.x > l9Course.bridge.endX ||
-        Math.abs(car.transform.z) > l9Course.bridge.halfZ
-      )
-        return;
-      // r39-markers (r38-vqa P2-1): the deck itself starts the collapse, at any speed and heading. An APC held by boarders or stationary
-      // used to sit on the deck with the objective unmet; the scripted run-up below then goes east at a floor speed.
-      this.mission.checkpoint('outskirts-approach');
-      this.mission.setState('crash-started', true);
-      this.hidePursuitBus();
-      s.phase = 'approach';
-      s.startedAt = w.tick;
-      s.from = { ...car.transform };
-      s.preCrashDurability = car.health.current;
-      const lip = this.anchor('crash-impact'),
-        velocity = w.vehicles!.cars.get(s.carId)!.physics.body.linvel();
-      const driven = dHypot(velocity.x, velocity.z),
-        eastward = velocity.x >= 1;
-      s.impactSpeed = Math.max(eastward ? 1 : 8, driven);
-      s.heading = eastward ? { x: velocity.x / driven, z: velocity.z / driven } : { x: 1, z: 0 };
-      if (!eastward) s.from.yaw = 0;
-      const along = Math.max(3, (lip.x - s.from.x) * s.heading.x + (lip.z - s.from.z) * s.heading.z);
-      // The initial velocity is continuous. Once the creature lands and the
-      // span tilts, gravity adds 3.5 m/s² down the broken deck.
-      const afterLanding = Math.max(0, along - s.impactSpeed);
-      s.approachTicks = Math.max(90, Math.ceil((1 + (-s.impactSpeed + Math.sqrt(s.impactSpeed ** 2 + 7 * afterLanding)) / 3.5) * 60));
-      // The bridge ending owns the screen: a pending school-bus ram warning must not linger over the crash.
-      this.driving.state.busRamAt = 0;
-      w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.crash-approach', actorId: s.carId });
-    }
+    if (s.phase === 'driving' && this.drive(car)) return;
     if (s.phase !== 'approach') this.collapseCull();
     if (
       s.phase === 'rise' ||
@@ -260,24 +222,7 @@ export class LevelNineCrash {
       s.megaLandedAt = w.tick;
       w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.mega-boarded', actorId: mega.id });
     }
-    if (mega && (s.phase === 'approach' || s.phase === 'fall') && s.megaLandedAt !== undefined) {
-      // The Mega lands on the APC mid-span and rides the visible vehicle through
-      // the section collapse. The ending after impact still has it climb out.
-      const c = dCos(car.transform.yaw),
-        sn = dSin(car.transform.yaw);
-      mega.hidden = false;
-      mega.infected!.hidden = false;
-      Object.assign(mega.transform, {
-        x: car.transform.x + c * 1.4,
-        y: car.transform.y + 2.7,
-        z: car.transform.z - sn * 1.4,
-        yaw: car.transform.yaw,
-      });
-      w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
-    } else if (mega && !['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(s.phase)) {
-      mega.hidden = true;
-      mega.infected!.hidden = true;
-    }
+    this.megaRide(car, mega);
     if (s.phase !== 'approach' && s.phase !== 'fall' && s.phase !== 'impact') {
       this.updateEnding(mega);
       return;
@@ -288,24 +233,7 @@ export class LevelNineCrash {
       if (s.phase === 'approach') {
         s.phase = 'fall';
         s.fallFrom = approachPose();
-        // Equipment ownership changes at its visible loss, before the prone courier can be drawn with weapons.
-        w.combat!.setLoadout(['weapon.fire-axe'], ['weapon.fire-axe']);
-        s.weaponFireIds = [0, 2].map(offset => {
-          const id = w.hazards!.spawn('fire', { x: 516 + offset, z: 4 }, { radius: 2, duration: 60 });
-          w.entities.get(id)!.transform.y = -4.8;
-          return id;
-        });
-        const sam = w.entities.get(this.driving.state.samId);
-        if (sam && sam.health.current > 0) {
-          s.samFlightFrom = { ...car.transform, y: car.transform.y + 0.8 };
-          car.vehicle!.passengers = car.vehicle!.passengers?.filter(p => p.id !== sam.id);
-          sam.hidden = false;
-          sam.emerging = true;
-          if (sam.civilian?.survivor) sam.civilian.survivor.mode = 'hidden';
-        }
-        w.events.emit({ type: 'explosion.slowmo', tick: w.tick, defId: 'l9.bridge-collapse', scale: 0.4, seconds: 1.5 });
-        w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.bridge-collapse' });
-        w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.weapons-lost', actorId: s.carId });
+        this.loseWeapons(car);
       }
       const f = (t - approachTicks) / FALL,
         start = s.fallFrom ?? approachPose();
@@ -328,46 +256,7 @@ export class LevelNineCrash {
       const landed = { ...car.transform, y: height + wreck.y };
       w.vehicles!.scriptPose(s.carId, landed, 0, rotation(0));
       if (s.phase === 'fall' || s.phase === 'approach') {
-        s.safeAnchor = this.findSafeAnchor();
-        s.phase = 'impact';
-        this.mission.setState('crash-impacted', true);
-        const safe = this.anchor(s.safeAnchor);
-        safe.y += survivor.height / 2 + 0.02;
-        w.vehicles!.destroyScripted(s.carId, safe, 'l9.bridge-collapse');
-        stopEngine(w, s.carId);
-        for (const passenger of car.vehicle!.passengers ?? []) {
-          const e = w.entities.get(passenger.id);
-          if (!e) continue;
-          e.hidden = false;
-          delete e.passengerOf;
-          Object.assign(e.transform, { x: safe.x + 0.8, y: e.companion ? 0.3 : 0.7, z: safe.z - (e.companion ? 0.5 : 6), yaw: 0 });
-          if (e.civilian) {
-            e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
-            if (e.civilian.survivor) e.civilian.survivor.mode = 'hidden';
-          }
-          w.spatial.set(e.id, e.transform.x, e.transform.z);
-        }
-        car.vehicle!.passengers = [];
-        const sam = w.entities.get(this.driving.state.samId);
-        if (sam) {
-          if (s.samFlightFrom) Object.assign(sam.transform, { x: 528, y: 0.7, z: -6 });
-          delete sam.passengerOf;
-          delete sam.emerging;
-          if (sam.civilian) sam.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
-        }
-        w.events.emit({
-          type: 'vehicle.sound',
-          tick: w.tick,
-          sourceId: s.carId,
-          phase: 'crash',
-          position: wreck,
-          velocity: { x: 0, z: 0 },
-          rpm: 0,
-          speed: 0,
-          health: 0,
-          impulse: 30,
-        });
-        w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.crash-impact', actorId: s.carId });
+        this.impact(car, wreck);
       }
       if (t >= approachTicks + FALL + IMPACT && s.phase === 'impact') {
         s.phase = 'dazed';
@@ -384,6 +273,141 @@ export class LevelNineCrash {
       }
     }
     this.updateEnding(mega);
+  }
+  /** The Mega lands on the APC mid-span and rides it through the collapse; outside the ending it stays hidden. */
+  private megaRide(car: EntitySnapshot, mega: EntitySnapshot | undefined): void {
+    const s = this.state,
+      w = this.w;
+    if (mega && (s.phase === 'approach' || s.phase === 'fall') && s.megaLandedAt !== undefined) {
+      // The Mega lands on the APC mid-span and rides the visible vehicle through
+      // the section collapse. The ending after impact still has it climb out.
+      const c = dCos(car.transform.yaw),
+        sn = dSin(car.transform.yaw);
+      mega.hidden = false;
+      mega.infected!.hidden = false;
+      Object.assign(mega.transform, {
+        x: car.transform.x + c * 1.4,
+        y: car.transform.y + 2.7,
+        z: car.transform.z - sn * 1.4,
+        yaw: car.transform.yaw,
+      });
+      w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
+    } else if (mega && !['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(s.phase)) {
+      mega.hidden = true;
+      mega.infected!.hidden = true;
+    }
+  }
+  /** The collapse begins: the courier loses her weapons, the deck fires start, Sam is thrown clear, slow motion and the signals. */
+  private loseWeapons(car: EntitySnapshot): void {
+    const s = this.state,
+      w = this.w;
+    // Equipment ownership changes at its visible loss, before the prone courier can be drawn with weapons.
+    w.combat!.setLoadout(['weapon.fire-axe'], ['weapon.fire-axe']);
+    s.weaponFireIds = [0, 2].map(offset => {
+      const id = w.hazards!.spawn('fire', { x: 516 + offset, z: 4 }, { radius: 2, duration: 60 });
+      w.entities.get(id)!.transform.y = -4.8;
+      return id;
+    });
+    const sam = w.entities.get(this.driving.state.samId);
+    if (sam && sam.health.current > 0) {
+      s.samFlightFrom = { ...car.transform, y: car.transform.y + 0.8 };
+      car.vehicle!.passengers = car.vehicle!.passengers?.filter(p => p.id !== sam.id);
+      sam.hidden = false;
+      sam.emerging = true;
+      if (sam.civilian?.survivor) sam.civilian.survivor.mode = 'hidden';
+    }
+    w.events.emit({ type: 'explosion.slowmo', tick: w.tick, defId: 'l9.bridge-collapse', scale: 0.4, seconds: 1.5 });
+    w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.bridge-collapse' });
+    w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.weapons-lost', actorId: s.carId });
+  }
+  /** Driving: the course runs until the APC drives onto the deck, which starts the collapse approach; true while still driving. */
+  private drive(car: EntitySnapshot): boolean {
+    const s = this.state,
+      w = this.w;
+    this.driving.update();
+    updateEncounters(w, (s.encounters ??= emptyEncounters()));
+    // The actual bridge deck owns the finale. Reaching this x elsewhere in
+    // the district cannot take the controls or move the vehicle sideways.
+    // The bridge crash only triggers when the APC is actually driving onto
+    // the deck, not when a player crosses the same strip while backing out.
+    if (
+      !this.driving.state.evacuationDone ||
+      dCos(car.transform.yaw) <= 0 ||
+      car.transform.x < l9Course.bridge.x ||
+      car.transform.x > l9Course.bridge.endX ||
+      Math.abs(car.transform.z) > l9Course.bridge.halfZ
+    )
+      return true;
+    // r39-markers (r38-vqa P2-1): the deck itself starts the collapse, at any speed and heading. An APC held by boarders or stationary
+    // used to sit on the deck with the objective unmet; the scripted run-up below then goes east at a floor speed.
+    this.mission.checkpoint('outskirts-approach');
+    this.mission.setState('crash-started', true);
+    this.hidePursuitBus();
+    s.phase = 'approach';
+    s.startedAt = w.tick;
+    s.from = { ...car.transform };
+    s.preCrashDurability = car.health.current;
+    const lip = this.anchor('crash-impact'),
+      velocity = w.vehicles!.cars.get(s.carId)!.physics.body.linvel();
+    const driven = dHypot(velocity.x, velocity.z),
+      eastward = velocity.x >= 1;
+    s.impactSpeed = Math.max(eastward ? 1 : 8, driven);
+    s.heading = eastward ? { x: velocity.x / driven, z: velocity.z / driven } : { x: 1, z: 0 };
+    if (!eastward) s.from.yaw = 0;
+    const along = Math.max(3, (lip.x - s.from.x) * s.heading.x + (lip.z - s.from.z) * s.heading.z);
+    // The initial velocity is continuous. Once the creature lands and the
+    // span tilts, gravity adds 3.5 m/s² down the broken deck.
+    const afterLanding = Math.max(0, along - s.impactSpeed);
+    s.approachTicks = Math.max(90, Math.ceil((1 + (-s.impactSpeed + Math.sqrt(s.impactSpeed ** 2 + 7 * afterLanding)) / 3.5) * 60));
+    // The bridge ending owns the screen: a pending school-bus ram warning must not linger over the crash.
+    this.driving.state.busRamAt = 0;
+    w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.crash-approach', actorId: s.carId });
+    return false;
+  }
+  /** Impact: the wreck is destroyed at the safe anchor, its passengers and Sam step out beside it, and the crash sounds. */
+  private impact(car: EntitySnapshot, wreck: { x: number; y: number; z: number }): void {
+    const s = this.state,
+      w = this.w;
+    s.safeAnchor = this.findSafeAnchor();
+    s.phase = 'impact';
+    this.mission.setState('crash-impacted', true);
+    const safe = this.anchor(s.safeAnchor);
+    safe.y += survivor.height / 2 + 0.02;
+    w.vehicles!.destroyScripted(s.carId, safe, 'l9.bridge-collapse');
+    stopEngine(w, s.carId);
+    for (const passenger of car.vehicle!.passengers ?? []) {
+      const e = w.entities.get(passenger.id);
+      if (!e) continue;
+      e.hidden = false;
+      delete e.passengerOf;
+      Object.assign(e.transform, { x: safe.x + 0.8, y: e.companion ? 0.3 : 0.7, z: safe.z - (e.companion ? 0.5 : 6), yaw: 0 });
+      if (e.civilian) {
+        e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
+        if (e.civilian.survivor) e.civilian.survivor.mode = 'hidden';
+      }
+      w.spatial.set(e.id, e.transform.x, e.transform.z);
+    }
+    car.vehicle!.passengers = [];
+    const sam = w.entities.get(this.driving.state.samId);
+    if (sam) {
+      if (s.samFlightFrom) Object.assign(sam.transform, { x: 528, y: 0.7, z: -6 });
+      delete sam.passengerOf;
+      delete sam.emerging;
+      if (sam.civilian) sam.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
+    }
+    w.events.emit({
+      type: 'vehicle.sound',
+      tick: w.tick,
+      sourceId: s.carId,
+      phase: 'crash',
+      position: wreck,
+      velocity: { x: 0, z: 0 },
+      rpm: 0,
+      speed: 0,
+      health: 0,
+      impulse: 30,
+    });
+    w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.crash-impact', actorId: s.carId });
   }
   private updateEnding(mega: ReturnType<typeof this.w.entities.get>): void {
     const s = this.state,

@@ -121,25 +121,9 @@ export class LevelFiveBot {
     const near = this.threats(p, 2.4),
       friends = this.group();
     // Fight: the axe for what is at arm's length; the machine gun for what chases the courier or any of the group (before contact).
-    const fight = (range: number): boolean => {
-      if (!fights || skip) return false;
-      if (near[0]) {
-        strike(near[0], 'LEFT');
-        return true;
-      }
-      if (!gun) return false;
-      const shot = this.threats(p, range).find(
-        e => this.chasing(e) || dist(e.transform, p) < 9 || friends.some(f => dist(e.transform, f.transform) < 7),
-      );
-      if (shot) {
-        strike(shot, 'RIGHT');
-        return true;
-      }
-      return false;
-    };
     // ---------------------------------------------------------------- the first seconds of silence: look around, walk nowhere
     if (s.phase === 'emerged') return frame;
-    if (fight(newbie ? 12 : 18)) return frame;
+    if (this.fight(newbie ? 12 : 18, { fights, skip, gun, near, friends, p, strike })) return frame;
     // A grabbed follower is bitten to death inside the rescue window unless the courier
     // intervenes: any hit on the grabber frees the victim. The alarm names them; the
     // complete courier turns back at once instead of completing the tour first (L5-09).
@@ -172,32 +156,7 @@ export class LevelFiveBot {
     }
     // A follower crouching in cover has an infected close by: go back to the group and deal with it (the complete bot never walks off on them).
     const covered = friends.filter(f => f.civilian?.survivor?.cover);
-    if (fights && covered.length) {
-      const f = covered[0],
-        hot = (w.infected?.active ?? [])
-          .filter(e => e.health.current > 0 && !e.hidden && !e.infectionRise && dist(e.transform, f.transform) < 10)
-          .sort((x, y) => dist(x.transform, f.transform) - dist(y.transform, f.transform))[0];
-      // The station rails can separate a protector from an Alpha attacking the group.
-      // Walk around the obstruction before firing, using the same connected route as a grab rescue.
-      if (hot && !w.infected!.nav.visible(p, hot.transform, 0)) {
-        go(hot.transform, 1.6, `help-visible-${hot.id}`);
-        return frame;
-      }
-      if (hot && dist(p, hot.transform) > 8) {
-        go(hot.transform, 7, `help-${f.id}`);
-        return frame;
-      }
-      // A grabber hides behind its victim from the machine gun: walk up and hit it with the axe (a hit during the grab frees the survivor).
-      if (hot && hot.infected?.human?.mode === 'bite' && dist(p, hot.transform) > 2) {
-        go(hot.transform, 1.6, `rescue-${hot.id}`);
-        if (dist(p, hot.transform) <= 2.4) strike(hot, 'LEFT');
-        return frame;
-      }
-      if (hot) {
-        strike(hot, dist(p, hot.transform) <= 2.4 ? 'LEFT' : 'RIGHT');
-        return frame;
-      }
-    }
+    if (fights && covered.length && this.helpCovered(covered[0], p, go, strike)) return frame;
     // A jammed walker steps aside along a connected route.
     if (jammed(this.stuck, w.tick, p, near.length > 0 || frame.left.held || frame.right.held)) {
       const at = this.walker.detour(w, { x: p.x + 8, z: p.z });
@@ -227,25 +186,93 @@ export class LevelFiveBot {
     if (!far.length) this.lag = 0;
     else if (++this.lag > 700) this.lag = 0;
     // ---------------------------------------------------------------- the search: the cheapest tour of the five rings
-    if (s.phase === 'search') {
-      if (!this.order) {
-        const rings = Object.fromEntries(l5Survivors.map(d => [d.key, { x: a[`l5-ring-${d.key}`].x, z: a[`l5-ring-${d.key}`].z }]));
-        const keys = l5Survivors.map(d => d.key);
-        this.order = newbie
-          ? [...keys].sort((x, y) => dist(p, rings[x]) - dist(p, rings[y]))
-          : cheapestTour(p, rings, keys, a['l5-metro-foot']);
-      }
-      const next = this.order.find(k => s.survivors.find(r => r.key === k)?.status === 'hidden');
-      if (next) {
-        const ring = a[`l5-ring-${next}`];
-        if (go(ring, 0.45, `ring-${next}`)) frame.interact = true;
-        return frame;
-      }
-    }
+    if (s.phase === 'search' && this.searchTour(frame, p, go, newbie)) return frame;
     // ---------------------------------------------------------------- the Metro: stand at the foot until the shutter closes
     const foot = a['l5-metro-foot'];
     go(foot, Math.max(0.6, foot.radius * 0.35), 'metro');
     return frame;
+  }
+  /** A follower crouching in cover has an infected close by: reach it around obstructions, rescue a grab with the axe, or shoot. */
+  private helpCovered(
+    f: EntitySnapshot,
+    p: EntitySnapshot['transform'],
+    go: ReturnType<typeof walkTo>,
+    strike: (target: EntitySnapshot, side: 'LEFT' | 'RIGHT') => void,
+  ): boolean {
+    const w = this.world;
+    const hot = (w.infected?.active ?? [])
+      .filter(e => e.health.current > 0 && !e.hidden && !e.infectionRise && dist(e.transform, f.transform) < 10)
+      .sort((x, y) => dist(x.transform, f.transform) - dist(y.transform, f.transform))[0];
+    // The station rails can separate a protector from an Alpha attacking the group.
+    // Walk around the obstruction before firing, using the same connected route as a grab rescue.
+    if (hot && !w.infected!.nav.visible(p, hot.transform, 0)) {
+      go(hot.transform, 1.6, `help-visible-${hot.id}`);
+      return true;
+    }
+    if (hot && dist(p, hot.transform) > 8) {
+      go(hot.transform, 7, `help-${f.id}`);
+      return true;
+    }
+    // A grabber hides behind its victim from the machine gun: walk up and hit it with the axe (a hit during the grab frees the survivor).
+    if (hot && hot.infected?.human?.mode === 'bite' && dist(p, hot.transform) > 2) {
+      go(hot.transform, 1.6, `rescue-${hot.id}`);
+      if (dist(p, hot.transform) <= 2.4) strike(hot, 'LEFT');
+      return true;
+    }
+    if (hot) {
+      strike(hot, dist(p, hot.transform) <= 2.4 ? 'LEFT' : 'RIGHT');
+      return true;
+    }
+    return false;
+  }
+  /** The axe for what is at arm's length; the machine gun for what chases the courier or any of the group (before contact). */
+  private fight(
+    range: number,
+    c: {
+      fights: boolean;
+      skip: boolean;
+      gun: boolean;
+      near: EntitySnapshot[];
+      friends: EntitySnapshot[];
+      p: EntitySnapshot['transform'];
+      strike: (target: EntitySnapshot, side: 'LEFT' | 'RIGHT') => void;
+    },
+  ): boolean {
+    const { fights, skip, gun, near, friends, p, strike } = c;
+    if (!fights || skip) return false;
+    if (near[0]) {
+      strike(near[0], 'LEFT');
+      return true;
+    }
+    if (!gun) return false;
+    const shot = this.threats(p, range).find(
+      e => this.chasing(e) || dist(e.transform, p) < 9 || friends.some(f => dist(e.transform, f.transform) < 7),
+    );
+    if (shot) {
+      strike(shot, 'RIGHT');
+      return true;
+    }
+    return false;
+  }
+  /** The search: the cheapest tour of the five hiding places (nearest-first for the newbie); true while a ring is being visited. */
+  private searchTour(frame: InputFrame, p: EntitySnapshot['transform'], go: ReturnType<typeof walkTo>, newbie: boolean): boolean {
+    const m = this.world.missions!,
+      s = m.state.l5!,
+      a = m.def.anchors;
+    if (!this.order) {
+      const rings = Object.fromEntries(l5Survivors.map(d => [d.key, { x: a[`l5-ring-${d.key}`].x, z: a[`l5-ring-${d.key}`].z }]));
+      const keys = l5Survivors.map(d => d.key);
+      this.order = newbie
+        ? [...keys].sort((x, y) => dist(p, rings[x]) - dist(p, rings[y]))
+        : cheapestTour(p, rings, keys, a['l5-metro-foot']);
+    }
+    const next = this.order.find(k => s.survivors.find(r => r.key === k)?.status === 'hidden');
+    if (next) {
+      const ring = a[`l5-ring-${next}`];
+      if (go(ring, 0.45, `ring-${next}`)) frame.interact = true;
+      return true;
+    }
+    return false;
   }
 }
 void l5;

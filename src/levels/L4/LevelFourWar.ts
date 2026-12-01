@@ -1013,135 +1013,56 @@ export class LevelFourWar {
    * nearest gap and pours through (outside point, then inside point; the order ends once inside). The wall is too long for the budgeted
    * detour search of a single attacker, so the controller sends them, as it sends the street groups.
    */
-  private funnel(): void {
-    const open = (['west', 'north', 'south'] as const).filter(side => this.breachOpen(side));
-    const r = l4.perimeter,
-      inside = (p: Point) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1;
-    const intactWalls = l4WallSlots.map((_, i) => this.wallSegment(i)).filter(w => w?.barricade?.intact);
-    const released = new Set<number>();
-    // An attracted infected outside whose goal lies in the camp has no route while the wall stands: its goal becomes the wire in
-    // front of it (the pile at the fence), where the E26 rule makes it claw at the segment in its way.
-    for (const e of this.infected.active) {
-      const b = e.infected!,
-        l1 = b.human,
-        nativeArrival = !l1 && this.s.origin[e.id] !== undefined;
-      const assigned = this.world.entities.get(b.flankTarget ?? b.pressureTarget?.id ?? l1?.focusId ?? 1);
-      if (this.s.phase === 'collapse' && assigned && !inside(assigned.transform)) {
-        released.add(e.id);
-        if (b.breachApproach) {
-          delete b.scripted;
-          delete b.breachApproach;
-          if (e.health.current > 0) this.infected.press(e.id, assigned.id, this.world.tick + ticks(30));
+  /** Walk along the rail to an actual landing between parked hulls (a stuck vault approach picks another one, else drops it). */
+  private vaultApproach(
+    e: EntitySnapshot,
+    wall: NonNullable<ReturnType<LevelFourWar['wallSegment']>>,
+    intactWalls: ReturnType<LevelFourWar['wallSegment']>[],
+    stuck: boolean,
+  ): void {
+    const b = e.infected!;
+    // Walk along this rail to an actual landing between parked hulls.
+    // Crossing at the nearest projected point can put a body in a bus;
+    // taking the distant west breach instead makes this short approach
+    // a full perimeter detour.
+    const nav = this.infected.infectedNav,
+      inward = wall.barricade!.slot.inward!;
+    let approach: Point | undefined,
+      best = Infinity;
+    for (const segment of intactWalls) {
+      const slot = segment!.barricade!.slot,
+        normal = slot.inward!;
+      if (normal.x !== inward.x || normal.z !== inward.z) continue;
+      for (const t of [0.25, 0.5, 0.75]) {
+        const x = slot.a.x + (slot.b.x - slot.a.x) * t,
+          z = slot.a.z + (slot.b.z - slot.a.z) * t;
+        const pad = (slot.depth ?? 0.7) / 2 + 0.7;
+        const outside = { x: x - normal.x * pad, z: z - normal.z * pad };
+        const landing = { x: x + normal.x * pad, z: z + normal.z * pad };
+        if (
+          !nav.clear(outside.x, outside.z, nav.clearance) ||
+          !nav.clear(landing.x, landing.z, Math.max(nav.clearance, e.combat?.radius ?? 0)) ||
+          (stuck && dist(outside, e.transform) < 1.2)
+        )
+          continue;
+        const score = dist(e.transform, outside);
+        if (score < best) {
+          best = score;
+          approach = outside;
         }
-        continue;
-      }
-      if (e.health.current > 0 && !b.vault && inside(e.transform)) {
-        const targetId = b.pressureTarget?.id ?? l1?.focusId ?? b.flankTarget ?? 1;
-        const target = this.world.entities.get(targetId)?.transform ?? this.world.entities.get(1)!.transform;
-        // Crossing the wire completes the exterior leg even before an Alpha
-        // breaks it. Keeping its outside goal sends a climber back into the rail.
-        if (b.breachApproach === 'wire' || b.breachApproach === 'vault') {
-          b.scripted = { x: target.x, z: target.z };
-          b.breachApproach = 'inside';
-        }
-        if (l1?.mode === 'attracted' && l1.hasGoal && !inside({ x: l1.goalX, z: l1.goalZ })) {
-          l1.goalX = target.x;
-          l1.goalZ = target.z;
-          l1.search.originX = target.x;
-          l1.search.originZ = target.z;
-        }
-      }
-      // Fast arrivals climb the authored low wire while the heavy horde waits
-      // for the Alpha's breach. Scripted wire goals otherwise bypass the normal
-      // barricade chase branch that starts a vault.
-      // An actor already crossing an open breach must keep that route; trying
-      // an adjacent intact rail can repeatedly fail against the physical wall.
-      if (
-        e.health.current > 0 &&
-        !e.hidden &&
-        !inside(e.transform) &&
-        !(open.length && b.breachApproach === 'inside') &&
-        e.archetype !== 'infected.crawler' &&
-        (l4InfectedArchetypes as readonly string[]).includes(e.archetype)
-      ) {
-        const wall = intactWalls.find(w => {
-          const inward = w!.barricade!.slot.inward!;
-          // At a corner the first vault can leave the other rail ahead. Do
-          // not vault back outward across the rail just crossed.
-          return (
-            (e.transform.x - w!.transform.x) * inward.x + (e.transform.z - w!.transform.z) * inward.z < 0 &&
-            this.world.barricades!.withinReach(e, w!)
-          );
-        });
-        if (wall && this.world.barricades!.vault(e, wall)) continue;
-        // l4-contact LOW perimeter clause (from the parked l4-door-killzone lane): a body that reached its vault approach but cannot
-        // vault there (the landing is clear for the slot sampler's clearance but not for its own radius) picks another one, else drops it;
-        // before, it stood at the rail for good.
-        const stuck = b.breachApproach === 'vault' && !!b.scripted && dist(e.transform, b.scripted) < 0.8;
-        if (wall && (b.breachApproach !== 'vault' || stuck)) {
-          // Walk along this rail to an actual landing between parked hulls.
-          // Crossing at the nearest projected point can put a body in a bus;
-          // taking the distant west breach instead makes this short approach
-          // a full perimeter detour.
-          const nav = this.infected.infectedNav,
-            inward = wall.barricade!.slot.inward!;
-          let approach: Point | undefined,
-            best = Infinity;
-          for (const segment of intactWalls) {
-            const slot = segment!.barricade!.slot,
-              normal = slot.inward!;
-            if (normal.x !== inward.x || normal.z !== inward.z) continue;
-            for (const t of [0.25, 0.5, 0.75]) {
-              const x = slot.a.x + (slot.b.x - slot.a.x) * t,
-                z = slot.a.z + (slot.b.z - slot.a.z) * t;
-              const pad = (slot.depth ?? 0.7) / 2 + 0.7;
-              const outside = { x: x - normal.x * pad, z: z - normal.z * pad };
-              const landing = { x: x + normal.x * pad, z: z + normal.z * pad };
-              if (
-                !nav.clear(outside.x, outside.z, nav.clearance) ||
-                !nav.clear(landing.x, landing.z, Math.max(nav.clearance, e.combat?.radius ?? 0)) ||
-                (stuck && dist(outside, e.transform) < 1.2)
-              )
-                continue;
-              const score = dist(e.transform, outside);
-              if (score < best) {
-                best = score;
-                approach = outside;
-              }
-            }
-          }
-          if (approach) {
-            b.scripted = approach;
-            b.breachApproach = 'vault';
-          } else if (stuck) {
-            delete b.scripted;
-            delete b.breachApproach;
-          }
-        }
-      }
-      if (
-        (!nativeArrival && (!l1 || l1.mode !== 'attracted' || !l1.hasGoal || !inside({ x: l1.goalX, z: l1.goalZ }))) ||
-        b.scripted ||
-        e.health.current <= 0 ||
-        inside(e.transform)
-      )
-        continue;
-      // Native seeking stops at its attack clearance (~0.7 m), so its goal is
-      // closer to the wire than a pedestrian search goal. Both bodies stop outside it.
-      const margin = nativeArrival ? 0.6 : 1.2;
-      const t = e.transform,
-        x = Math.max(r.x0 - margin, Math.min(r.x1 + margin, t.x)),
-        z = Math.max(r.z0 - margin, Math.min(r.z1 + margin, t.z));
-      const wire = x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 ? { x: t.x < r.x0 ? r.x0 - margin : r.x1 + margin, z } : { x, z };
-      if (nativeArrival) {
-        b.scripted = wire;
-        b.breachApproach = 'wire';
-      } else {
-        l1!.goalX = wire.x;
-        l1!.goalZ = wire.z;
       }
     }
-    if (!open.length) return;
+    if (approach) {
+      b.scripted = approach;
+      b.breachApproach = 'vault';
+    } else if (stuck) {
+      delete b.scripted;
+      delete b.breachApproach;
+    }
+  }
+  /** Cohorts stage at the walkable mouth of the nearest open breach, then cross inside toward their target (following the hold). */
+  private funnelThroughBreaches(open: readonly ('west' | 'north' | 'south')[], released: Set<number>, inside: (p: Point) => boolean): void {
+    const r = l4.perimeter;
     const sites = open.map(side => {
       const { centre } = l4BreachSite(side),
         o = l4Breaches[side].out,
@@ -1213,6 +1134,98 @@ export class LevelFourWar {
       b.scripted = sites.sort((p, q) => dist(p.outer, t) - dist(q.outer, t))[0].outer;
       b.breachApproach = 'outside';
     }
+  }
+  private funnel(): void {
+    const open = (['west', 'north', 'south'] as const).filter(side => this.breachOpen(side));
+    const r = l4.perimeter,
+      inside = (p: Point) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1;
+    const intactWalls = l4WallSlots.map((_, i) => this.wallSegment(i)).filter(w => w?.barricade?.intact);
+    const released = new Set<number>();
+    // An attracted infected outside whose goal lies in the camp has no route while the wall stands: its goal becomes the wire in
+    // front of it (the pile at the fence), where the E26 rule makes it claw at the segment in its way.
+    for (const e of this.infected.active) {
+      const b = e.infected!,
+        l1 = b.human,
+        nativeArrival = !l1 && this.s.origin[e.id] !== undefined;
+      const assigned = this.world.entities.get(b.flankTarget ?? b.pressureTarget?.id ?? l1?.focusId ?? 1);
+      if (this.s.phase === 'collapse' && assigned && !inside(assigned.transform)) {
+        released.add(e.id);
+        if (b.breachApproach) {
+          delete b.scripted;
+          delete b.breachApproach;
+          if (e.health.current > 0) this.infected.press(e.id, assigned.id, this.world.tick + ticks(30));
+        }
+        continue;
+      }
+      if (e.health.current > 0 && !b.vault && inside(e.transform)) {
+        const targetId = b.pressureTarget?.id ?? l1?.focusId ?? b.flankTarget ?? 1;
+        const target = this.world.entities.get(targetId)?.transform ?? this.world.entities.get(1)!.transform;
+        // Crossing the wire completes the exterior leg even before an Alpha
+        // breaks it. Keeping its outside goal sends a climber back into the rail.
+        if (b.breachApproach === 'wire' || b.breachApproach === 'vault') {
+          b.scripted = { x: target.x, z: target.z };
+          b.breachApproach = 'inside';
+        }
+        if (l1?.mode === 'attracted' && l1.hasGoal && !inside({ x: l1.goalX, z: l1.goalZ })) {
+          l1.goalX = target.x;
+          l1.goalZ = target.z;
+          l1.search.originX = target.x;
+          l1.search.originZ = target.z;
+        }
+      }
+      // Fast arrivals climb the authored low wire while the heavy horde waits
+      // for the Alpha's breach. Scripted wire goals otherwise bypass the normal
+      // barricade chase branch that starts a vault.
+      // An actor already crossing an open breach must keep that route; trying
+      // an adjacent intact rail can repeatedly fail against the physical wall.
+      if (
+        e.health.current > 0 &&
+        !e.hidden &&
+        !inside(e.transform) &&
+        !(open.length && b.breachApproach === 'inside') &&
+        e.archetype !== 'infected.crawler' &&
+        (l4InfectedArchetypes as readonly string[]).includes(e.archetype)
+      ) {
+        const wall = intactWalls.find(w => {
+          const inward = w!.barricade!.slot.inward!;
+          // At a corner the first vault can leave the other rail ahead. Do
+          // not vault back outward across the rail just crossed.
+          return (
+            (e.transform.x - w!.transform.x) * inward.x + (e.transform.z - w!.transform.z) * inward.z < 0 &&
+            this.world.barricades!.withinReach(e, w!)
+          );
+        });
+        if (wall && this.world.barricades!.vault(e, wall)) continue;
+        // l4-contact LOW perimeter clause (from the parked l4-door-killzone lane): a body that reached its vault approach but cannot
+        // vault there (the landing is clear for the slot sampler's clearance but not for its own radius) picks another one, else drops it;
+        // before, it stood at the rail for good.
+        const stuck = b.breachApproach === 'vault' && !!b.scripted && dist(e.transform, b.scripted) < 0.8;
+        if (wall && (b.breachApproach !== 'vault' || stuck)) this.vaultApproach(e, wall, intactWalls, stuck);
+      }
+      if (
+        (!nativeArrival && (!l1 || l1.mode !== 'attracted' || !l1.hasGoal || !inside({ x: l1.goalX, z: l1.goalZ }))) ||
+        b.scripted ||
+        e.health.current <= 0 ||
+        inside(e.transform)
+      )
+        continue;
+      // Native seeking stops at its attack clearance (~0.7 m), so its goal is
+      // closer to the wire than a pedestrian search goal. Both bodies stop outside it.
+      const margin = nativeArrival ? 0.6 : 1.2;
+      const t = e.transform,
+        x = Math.max(r.x0 - margin, Math.min(r.x1 + margin, t.x)),
+        z = Math.max(r.z0 - margin, Math.min(r.z1 + margin, t.z));
+      const wire = x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 ? { x: t.x < r.x0 ? r.x0 - margin : r.x1 + margin, z } : { x, z };
+      if (nativeArrival) {
+        b.scripted = wire;
+        b.breachApproach = 'wire';
+      } else {
+        l1!.goalX = wire.x;
+        l1!.goalZ = wire.z;
+      }
+    }
+    if (!open.length) return;
+    this.funnelThroughBreaches(open, released, inside);
   }
   /** An Alpha is on its way to a breach site: HUD line, minimap pin and ring at the wall, and its roar (heard off screen). */
   announceBreach(side: L4BreachSide, alphaId: number): void {
@@ -1458,147 +1471,7 @@ export class LevelFourWar {
       tick = world.tick,
       ai = this.infected,
       player = world.entities.get(1)!;
-    if (this.s.phase === 'collapse' || this.s.director.lines[2].brokeAt) {
-      const soldiers = this.liveSoldiers();
-      if (!soldiers.length) return;
-      // Street encounters keep their sight-driven courier job. The retreating
-      // army must not pull the cellar approach group back into the camp.
-      const streetArrivals = new Set(this.s.pendingDoor?.filter(q => q.id > 0).map(q => q.id));
-      const assigned = new Map<number, number>();
-      for (const e of ai.active) {
-        const id = e.infected?.human?.focusId ?? e.infected?.flankTarget ?? e.infected?.heardTargetId;
-        if (id && e.health.current > 0 && !e.hidden) assigned.set(id, (assigned.get(id) ?? 0) + 1);
-      }
-      for (const e of ai.active) {
-        if (streetArrivals.has(e.id)) continue;
-        // A broken fallback line is still the hold: its breach cohorts keep
-        // pressing the courier until "Fall back!" opens the escape phase.
-        if (this.s.phase === 'war' && this.s.origin[e.id] >= l4Emergence.length) continue;
-        if (
-          e.archetype === 'infected.alpha' &&
-          e.health.current > 0 &&
-          !e.hidden &&
-          !e.infected?.specialAttack &&
-          dist(e.transform, player.transform) > l4.director.escape.nearM &&
-          onBeat(keyed(e), tick, 60)
-        ) {
-          // Surviving Alphas finish the battle with the retreating army rather
-          // than retaining their now-silent tank staging point forever.
-          const target = soldiers.reduce((a, b) => (dist(a.transform, e.transform) < dist(b.transform, e.transform) ? a : b)),
-            b = e.infected!;
-          const dx = target.transform.x - e.transform.x,
-            dz = target.transform.z - e.transform.z,
-            d = dHypot(dx, dz) || 1;
-          b.heardTargetId = target.id;
-          if (d > 11 || !this.combat.query.visible(e.transform, target.transform)) b.scripted = this.snap(target.transform, 0.55);
-          else {
-            delete b.scripted;
-            if (b.alphaType && b.alphaType !== 'brute') {
-              ai.press(e.id, target.id, tick + 120);
-              continue;
-            }
-            ai.startSpecial(
-              e.id,
-              d <= 3.5 ? 'alpha.ground-slam' : 'alpha.charge',
-              { id: target.id, x: target.transform.x, z: target.transform.z },
-              { x: e.transform.x, z: e.transform.z, radius: d <= 3.5 ? 4 : 1, dx: dx / d, dz: dz / d },
-            );
-          }
-          continue;
-        }
-        const b = e.infected!,
-          brain = b.human;
-        if (
-          !brain &&
-          e.archetype !== 'infected.alpha' &&
-          e.health.current > 0 &&
-          !e.hidden &&
-          !e.emerging &&
-          !b.specialAttack &&
-          b.grabUntil <= tick &&
-          b.state !== 'attack' &&
-          (dist(e.transform, player.transform) > l4.director.escape.nearM || (b.flankTarget ?? b.heardTargetId ?? 0) > 1) &&
-          onBeat(keyed(e), tick, 60)
-        ) {
-          // The mixed native archetypes also finish the retreating army. Leaving
-          // them on their alarm target made most of the flood ignore its survivors.
-          const targets = soldiers.slice().sort((a, q) => dist(a.transform, e.transform) - dist(q.transform, e.transform));
-          const current = soldiers.find(soldier => soldier.id === (b.flankTarget ?? b.heardTargetId));
-          // A marching cohort fights a defender it actually reaches. Retaining
-          // a remote assignment made native bodies pass a soldier at arm's reach.
-          const contact = targets.find(
-            soldier => dist(e.transform, soldier.transform) <= 3.5 && this.combat.query.visible(e.transform, soldier.transform),
-          );
-          const target =
-            contact ??
-            (!current || (assigned.get(current.id) ?? 0) > 12 ? targets.find(soldier => (assigned.get(soldier.id) ?? 0) < 8) : undefined) ??
-            current ??
-            targets[0];
-          if (target !== current) {
-            if (current) assigned.set(current.id, (assigned.get(current.id) ?? 0) - 1);
-            assigned.set(target.id, (assigned.get(target.id) ?? 0) + 1);
-          }
-          b.armyApproach = true;
-          b.flankTarget = b.heardTargetId = target.id;
-          delete b.breachApproach;
-          if (dist(e.transform, target.transform) > 3.5 || !this.combat.query.visible(e.transform, target.transform))
-            b.scripted = this.snap(target.transform, 0.45);
-          else {
-            delete b.scripted;
-            ai.press(e.id, target.id, tick + ticks(30));
-          }
-          continue;
-        }
-        if (
-          !brain ||
-          e.health.current <= 0 ||
-          e.hidden ||
-          e.emerging ||
-          (e.infected?.scripted && !e.infected.breachApproach) ||
-          (dist(e.transform, player.transform) <= l4.director.escape.nearM && (!brain.focusId || brain.focusId === 1)) ||
-          !onBeat(keyed(e), tick, 60) ||
-          brain.mode === 'bite' ||
-          e.infected?.state === 'attack'
-        )
-          continue;
-        // Keep following a retreating defender after crossing the perimeter.
-        // Completing an earlier approach must not freeze the target outside.
-        if (e.infected?.breachApproach) {
-          delete e.infected.scripted;
-          delete e.infected.breachApproach;
-        }
-        const targets = soldiers.slice().sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform));
-        // Retain a cohort's assigned soldier while it moves. Re-ranking the
-        // four nearest every second made runners zigzag between retreat groups.
-        const current = soldiers.find(soldier => soldier.id === brain.focusId);
-        // Preserve assignments while a cohort advances. Redirect only excess
-        // pursuers: one remote pocket must not absorb the whole army's flood.
-        const uncovered =
-          !current || (assigned.get(current.id) ?? 0) > 12 ? targets.find(soldier => (assigned.get(soldier.id) ?? 0) < 8) : undefined;
-        const target = uncovered ?? current ?? targets[0];
-        if (target !== current) {
-          if (current) assigned.set(current.id, (assigned.get(current.id) ?? 0) - 1);
-          assigned.set(target.id, (assigned.get(target.id) ?? 0) + 1);
-        }
-        if (
-          brain.focusId === target.id &&
-          dist(target.transform, { x: brain.goalX, z: brain.goalZ }) < 2 &&
-          (brain.focusUntil ?? 0) > tick + ticks(10)
-        )
-          continue;
-        // The retreat is still a battle: distant groups pursue the army while
-        // close pursuers remain with the courier in the escape corridor.
-        brain.mode = 'wander';
-        brain.targetId = 0;
-        ai.press(e.id, target.id, tick + ticks(dist(e.transform, target.transform) / 1.6 + 20), 30);
-        brain.search.completeApproach = true;
-        brain.goalX = target.transform.x;
-        brain.goalZ = target.transform.z;
-        brain.search.originX = target.transform.x;
-        brain.search.originZ = target.transform.z;
-      }
-      if (this.s.phase === 'collapse') return;
-    }
+    if ((this.s.phase === 'collapse' || this.s.director.lines[2].brokeAt) && this.followRetreat(player)) return;
     const defenders = [player, ...this.liveSoldiers().filter(e => this.insideRing(e.transform))].filter(
       e => e.health.current > 0 && !e.hidden,
     );
@@ -1642,6 +1515,173 @@ export class LevelFourWar {
         brain.search.originX = target.transform.x;
         brain.search.originZ = target.transform.z;
       }
+    }
+  }
+  /** The retreat is still a battle: hordes pursue the army's survivors; true when the escape phase owns the rest of the tick. */
+  private followRetreat(player: EntitySnapshot): boolean {
+    const ai = this.infected;
+    const soldiers = this.liveSoldiers();
+    if (!soldiers.length) return true;
+    // Street encounters keep their sight-driven courier job. The retreating
+    // army must not pull the cellar approach group back into the camp.
+    const streetArrivals = new Set(this.s.pendingDoor?.filter(q => q.id > 0).map(q => q.id));
+    const assigned = new Map<number, number>();
+    for (const e of ai.active) {
+      const id = e.infected?.human?.focusId ?? e.infected?.flankTarget ?? e.infected?.heardTargetId;
+      if (id && e.health.current > 0 && !e.hidden) assigned.set(id, (assigned.get(id) ?? 0) + 1);
+    }
+    for (const e of ai.active) this.retreatPursuer(e, soldiers, assigned, streetArrivals, player);
+    return this.s.phase === 'collapse';
+  }
+  /** One infected during the retreat: Alphas finish the battle with the army; distant groups pursue it, close ones stay with the courier. */
+  private retreatPursuer(
+    e: EntitySnapshot,
+    soldiers: EntitySnapshot[],
+    assigned: Map<number, number>,
+    streetArrivals: Set<number>,
+    player: EntitySnapshot,
+  ): void {
+    const { world } = this.mission,
+      tick = world.tick,
+      ai = this.infected;
+    if (streetArrivals.has(e.id)) return;
+    // A broken fallback line is still the hold: its breach cohorts keep
+    // pressing the courier until "Fall back!" opens the escape phase.
+    if (this.s.phase === 'war' && this.s.origin[e.id] >= l4Emergence.length) return;
+    if (
+      e.archetype === 'infected.alpha' &&
+      e.health.current > 0 &&
+      !e.hidden &&
+      !e.infected?.specialAttack &&
+      dist(e.transform, player.transform) > l4.director.escape.nearM &&
+      onBeat(keyed(e), tick, 60)
+    ) {
+      this.alphaJoinsRetreat(e, soldiers);
+      return;
+    }
+    const b = e.infected!,
+      brain = b.human;
+    if (
+      !brain &&
+      e.archetype !== 'infected.alpha' &&
+      e.health.current > 0 &&
+      !e.hidden &&
+      !e.emerging &&
+      !b.specialAttack &&
+      b.grabUntil <= tick &&
+      b.state !== 'attack' &&
+      (dist(e.transform, player.transform) > l4.director.escape.nearM || (b.flankTarget ?? b.heardTargetId ?? 0) > 1) &&
+      onBeat(keyed(e), tick, 60)
+    ) {
+      this.nativeJoinsRetreat(e, soldiers, assigned);
+      return;
+    }
+    if (
+      !brain ||
+      e.health.current <= 0 ||
+      e.hidden ||
+      e.emerging ||
+      (e.infected?.scripted && !e.infected.breachApproach) ||
+      (dist(e.transform, player.transform) <= l4.director.escape.nearM && (!brain.focusId || brain.focusId === 1)) ||
+      !onBeat(keyed(e), tick, 60) ||
+      brain.mode === 'bite' ||
+      e.infected?.state === 'attack'
+    )
+      return;
+    // Keep following a retreating defender after crossing the perimeter.
+    // Completing an earlier approach must not freeze the target outside.
+    if (e.infected?.breachApproach) {
+      delete e.infected.scripted;
+      delete e.infected.breachApproach;
+    }
+    const targets = soldiers.slice().sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform));
+    // Retain a cohort's assigned soldier while it moves. Re-ranking the
+    // four nearest every second made runners zigzag between retreat groups.
+    const current = soldiers.find(soldier => soldier.id === brain.focusId);
+    // Preserve assignments while a cohort advances. Redirect only excess
+    // pursuers: one remote pocket must not absorb the whole army's flood.
+    const uncovered =
+      !current || (assigned.get(current.id) ?? 0) > 12 ? targets.find(soldier => (assigned.get(soldier.id) ?? 0) < 8) : undefined;
+    const target = uncovered ?? current ?? targets[0];
+    if (target !== current) {
+      if (current) assigned.set(current.id, (assigned.get(current.id) ?? 0) - 1);
+      assigned.set(target.id, (assigned.get(target.id) ?? 0) + 1);
+    }
+    if (
+      brain.focusId === target.id &&
+      dist(target.transform, { x: brain.goalX, z: brain.goalZ }) < 2 &&
+      (brain.focusUntil ?? 0) > tick + ticks(10)
+    )
+      return;
+    // The retreat is still a battle: distant groups pursue the army while
+    // close pursuers remain with the courier in the escape corridor.
+    brain.mode = 'wander';
+    brain.targetId = 0;
+    ai.press(e.id, target.id, tick + ticks(dist(e.transform, target.transform) / 1.6 + 20), 30);
+    brain.search.completeApproach = true;
+    brain.goalX = target.transform.x;
+    brain.goalZ = target.transform.z;
+    brain.search.originX = target.transform.x;
+    brain.search.originZ = target.transform.z;
+  }
+  /** The mixed native archetypes also finish the retreating army: a soldier in reach, else a spread assignment. */
+  private nativeJoinsRetreat(e: EntitySnapshot, soldiers: EntitySnapshot[], assigned: Map<number, number>): void {
+    const tick = this.mission.world.tick,
+      ai = this.infected,
+      b = e.infected!;
+    // The mixed native archetypes also finish the retreating army. Leaving
+    // them on their alarm target made most of the flood ignore its survivors.
+    const targets = soldiers.slice().sort((a, q) => dist(a.transform, e.transform) - dist(q.transform, e.transform));
+    const current = soldiers.find(soldier => soldier.id === (b.flankTarget ?? b.heardTargetId));
+    // A marching cohort fights a defender it actually reaches. Retaining
+    // a remote assignment made native bodies pass a soldier at arm's reach.
+    const contact = targets.find(
+      soldier => dist(e.transform, soldier.transform) <= 3.5 && this.combat.query.visible(e.transform, soldier.transform),
+    );
+    const target =
+      contact ??
+      (!current || (assigned.get(current.id) ?? 0) > 12 ? targets.find(soldier => (assigned.get(soldier.id) ?? 0) < 8) : undefined) ??
+      current ??
+      targets[0];
+    if (target !== current) {
+      if (current) assigned.set(current.id, (assigned.get(current.id) ?? 0) - 1);
+      assigned.set(target.id, (assigned.get(target.id) ?? 0) + 1);
+    }
+    b.armyApproach = true;
+    b.flankTarget = b.heardTargetId = target.id;
+    delete b.breachApproach;
+    if (dist(e.transform, target.transform) > 3.5 || !this.combat.query.visible(e.transform, target.transform))
+      b.scripted = this.snap(target.transform, 0.45);
+    else {
+      delete b.scripted;
+      ai.press(e.id, target.id, tick + ticks(30));
+    }
+  }
+  /** A surviving Alpha closes on the nearest soldier and charges or slams (other Alpha types press their attack). */
+  private alphaJoinsRetreat(e: EntitySnapshot, soldiers: EntitySnapshot[]): void {
+    const tick = this.mission.world.tick,
+      ai = this.infected;
+    // Surviving Alphas finish the battle with the retreating army rather
+    // than retaining their now-silent tank staging point forever.
+    const target = soldiers.reduce((a, b) => (dist(a.transform, e.transform) < dist(b.transform, e.transform) ? a : b)),
+      b = e.infected!;
+    const dx = target.transform.x - e.transform.x,
+      dz = target.transform.z - e.transform.z,
+      d = dHypot(dx, dz) || 1;
+    b.heardTargetId = target.id;
+    if (d > 11 || !this.combat.query.visible(e.transform, target.transform)) b.scripted = this.snap(target.transform, 0.55);
+    else {
+      delete b.scripted;
+      if (b.alphaType && b.alphaType !== 'brute') {
+        ai.press(e.id, target.id, tick + 120);
+        return;
+      }
+      ai.startSpecial(
+        e.id,
+        d <= 3.5 ? 'alpha.ground-slam' : 'alpha.charge',
+        { id: target.id, x: target.transform.x, z: target.transform.z },
+        { x: e.transform.x, z: e.transform.z, radius: d <= 3.5 ? 4 : 1, dx: dx / d, dz: dz / d },
+      );
     }
   }
   private spawnAlarmStreet(): number[] {
@@ -2004,24 +2044,11 @@ export class LevelFourWar {
       }
     }
   }
-  /** Replenish pressure from exterior approaches to the open physical breaches. */
-  private emergePerimeterPressure(): void {
-    const { world } = this.mission,
-      s = this.s,
+  /** Pressure sources: open breach approaches during the hold, then street mouths near the remaining fights; offscreen and ordered. */
+  private perimeterSources(fresh: readonly ('west' | 'north' | 'south')[], p: Point) {
+    const s = this.s,
       ai = this.infected,
-      p = world.entities.get(1)!.transform,
-      tick = world.tick,
       w = l4.war.perimeterPressure;
-    // A new breach gets its first small cohort even when an older gap has
-    // saturated the courier's corpse field. It uses the existing pending quota.
-    const fresh = (['west', 'north', 'south'] as const).filter(side => s.breaches?.[side]?.openAt && (s.breaches[side]!.arrivals ?? 0) < 3);
-    if (fresh.length && s.perimeterPending) this.retireIdleForSpearhead(fresh);
-    if (!s.perimeterAt) s.perimeterAt = s.warAt + ticks(w.everyS);
-    if (!s.perimeterPending) {
-      if (tick < s.perimeterAt) return;
-      const rng = new Rng(world.seed, `l4-perimeter:${s.perimeterCursor}`);
-      s.perimeterPending = w.group[0] + Math.floor(rng.next() * (w.group[1] - w.group[0] + 1));
-    }
     // During the hold, use only open breach approaches outside the wire.
     const retreat = s.phase === 'collapse',
       defenders = retreat ? this.liveSoldiers() : [];
@@ -2047,6 +2074,28 @@ export class LevelFourWar {
       .filter(({ at, minM }) => dist(at, p) >= minM && (ai.director.offscreen(at) || ai.director.occluded(at)))
       .filter(({ at }) => !retreat || battleDistance(at) >= 6)
       .sort((a, b) => (retreat ? battleDistance(a.at) - battleDistance(b.at) : dist(a.at, p) - dist(b.at, p)));
+    return sources;
+  }
+  /** Replenish pressure from exterior approaches to the open physical breaches. */
+  private emergePerimeterPressure(): void {
+    const { world } = this.mission,
+      s = this.s,
+      ai = this.infected,
+      p = world.entities.get(1)!.transform,
+      tick = world.tick,
+      w = l4.war.perimeterPressure;
+    // A new breach gets its first small cohort even when an older gap has
+    // saturated the courier's corpse field. It uses the existing pending quota.
+    const fresh = (['west', 'north', 'south'] as const).filter(side => s.breaches?.[side]?.openAt && (s.breaches[side]!.arrivals ?? 0) < 3);
+    if (fresh.length && s.perimeterPending) this.retireIdleForSpearhead(fresh);
+    if (!s.perimeterAt) s.perimeterAt = s.warAt + ticks(w.everyS);
+    if (!s.perimeterPending) {
+      if (tick < s.perimeterAt) return;
+      const rng = new Rng(world.seed, `l4-perimeter:${s.perimeterCursor}`);
+      s.perimeterPending = w.group[0] + Math.floor(rng.next() * (w.group[1] - w.group[0] + 1));
+    }
+    const retreat = s.phase === 'collapse',
+      sources = this.perimeterSources(fresh, p);
     if (!sources.length) return;
     const room =
       Math.floor(ai.population.cap * this.director.aliveShare()) -
@@ -2507,6 +2556,44 @@ export class LevelFourWar {
     this.reserveSlots();
     return true;
   }
+  /** A full war population already holds the stragglers: the nearest idle, unseen regular walks to the street home (0 if none). */
+  private sendStraggler(q: L4State['pendingDoor'][number], claimed: Set<number>, p: { x: number; z: number }): number {
+    const { world } = this.mission,
+      ai = this.infected;
+    let id = 0;
+    // A full war population already contains the stragglers. Send nearby unseen
+    // regulars down the street on foot; retain their identity, HP and cap slots.
+    let nearest = 60;
+    for (const e of ai.active) {
+      const b = e.infected?.human,
+        d = dist(e.transform, q.home);
+      if (
+        e.health.current <= 0 ||
+        e.archetype !== 'infected.runner' ||
+        !b ||
+        b.targetId === 1 ||
+        b.mode === 'bite' ||
+        e.infected!.state === 'attack' ||
+        claimed.has(e.id) ||
+        d >= nearest ||
+        dist(e.transform, p) < 24 ||
+        !ai.director.offscreen(e.transform)
+      )
+        continue;
+      nearest = d;
+      id = e.id;
+    }
+    if (id) {
+      const b = world.entities.get(id)!.infected!.human!;
+      b.mode = 'wander';
+      b.targetId = 0;
+      b.hasGoal = false;
+      // Own the walk to the street: camp gunfire otherwise pulls every
+      // arrival back into the plaza before it reaches its authored home.
+      world.entities.get(id)!.infected!.scripted = { ...q.home };
+    }
+    return id;
+  }
   private emergeCollapse(): void {
     const { world } = this.mission,
       s = this.s,
@@ -2543,38 +2630,8 @@ export class LevelFourWar {
       // Street-north encounters: a war population that still fills the cap yields one far, idle, unseen regular for each heavy/Alpha body.
       if (!id && roster && this.retireIdleFor()) id = this.emerge(a, false, keep, !!q.reserved, roster, true);
       if (!id && onStreets && !q.reserved) {
-        // A full war population already contains the stragglers. Send nearby unseen
-        // regulars down the street on foot; retain their identity, HP and cap slots.
-        let nearest = 60;
-        for (const e of ai.active) {
-          const b = e.infected?.human,
-            d = dist(e.transform, q.home);
-          if (
-            e.health.current <= 0 ||
-            e.archetype !== 'infected.runner' ||
-            !b ||
-            b.targetId === 1 ||
-            b.mode === 'bite' ||
-            e.infected!.state === 'attack' ||
-            claimed.has(e.id) ||
-            d >= nearest ||
-            dist(e.transform, p) < 24 ||
-            !ai.director.offscreen(e.transform)
-          )
-            continue;
-          nearest = d;
-          id = e.id;
-        }
-        if (id) {
-          const b = world.entities.get(id)!.infected!.human!;
-          b.mode = 'wander';
-          b.targetId = 0;
-          b.hasGoal = false;
-          // Own the walk to the street: camp gunfire otherwise pulls every
-          // arrival back into the plaza before it reaches its authored home.
-          world.entities.get(id)!.infected!.scripted = { ...q.home };
-          straggler = true;
-        }
+        id = this.sendStraggler(q, claimed, p);
+        straggler = !!id;
       }
       if (!id) continue;
       const e = world.entities.get(id)!,

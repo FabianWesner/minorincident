@@ -1,3 +1,4 @@
+import type { EntitySnapshot } from '../../sim/world/types';
 import { L8ArenaBot } from './L8ArenaBot';
 import { l8BossArenas, l8Route } from '../../levels/L8/data/bosses';
 import { strikeAt } from './helpers';
@@ -98,29 +99,7 @@ export class LevelEightBot {
       this.tourReturned = true;
     const returning = this.profile === 'arena-tour' && zoo.state.arenas.every(a => a.phase === 3) && !this.tourReturned;
     if (returning) target = arenaExit;
-    if (!calm) {
-      const enemies = w
-        .infected!.active.filter(
-          e =>
-            e.health.current > 0 &&
-            (!e.infected!.arenaBoss || e.infected!.arenaBoss.engaged) &&
-            !e.hidden &&
-            !e.emerging &&
-            !e.infectionRise &&
-            dHypot(e.transform.x - p.x, e.transform.z - p.z) < 16 &&
-            w.infected!.director.inPlayerView(e.transform, 16, 1, 5) &&
-            w.infected!.nav.visible(p, e.transform, 0),
-        )
-        .sort((a, b) => dHypot(a.transform.x - p.x, a.transform.z - p.z) - dHypot(b.transform.x - p.x, b.transform.z - p.z));
-      const enemy = enemies[0];
-      if (enemy && this.profile !== 'evade-only' && this.profile !== 'runner') {
-        const gun = w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
-        if (gun) {
-          f.selectedSlot = { side: gun.side, index: gun.index };
-          strikeAt(f, enemy, gun.side, p, false);
-        }
-      }
-    }
+    if (!calm) this.fireAtNearest(f, player);
     // A boss corpse beside the APC (seed 3: elephant at 88,70) blocks the straight walk to the door; step around it like the group does.
     if (!calm && boarded) target = corpseDetour(w, player, target)?.[0] ?? target;
     f.move = this.walker.step(w, target, calm ? 1 : 0.35, calm ? 'explore' : `apc-${this.escapeLeg}`) ?? f.move;
@@ -144,5 +123,31 @@ export class LevelEightBot {
       f.interact = true;
     }
     return f;
+  }
+  /** Fires the army MG at the nearest engaged infected in view (16 m, line of sight), unless the profile only evades. */
+  private fireAtNearest(f: InputFrame, player: EntitySnapshot): void {
+    const w = this.w,
+      p = player.transform;
+    const enemies = w
+      .infected!.active.filter(
+        e =>
+          e.health.current > 0 &&
+          (!e.infected!.arenaBoss || e.infected!.arenaBoss.engaged) &&
+          !e.hidden &&
+          !e.emerging &&
+          !e.infectionRise &&
+          dHypot(e.transform.x - p.x, e.transform.z - p.z) < 16 &&
+          w.infected!.director.inPlayerView(e.transform, 16, 1, 5) &&
+          w.infected!.nav.visible(p, e.transform, 0),
+      )
+      .sort((a, b) => dHypot(a.transform.x - p.x, a.transform.z - p.z) - dHypot(b.transform.x - p.x, b.transform.z - p.z));
+    const enemy = enemies[0];
+    if (enemy && this.profile !== 'evade-only' && this.profile !== 'runner') {
+      const gun = w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
+      if (gun) {
+        f.selectedSlot = { side: gun.side, index: gun.index };
+        strikeAt(f, enemy, gun.side, p, false);
+      }
+    }
   }
 }

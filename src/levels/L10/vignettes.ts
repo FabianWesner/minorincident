@@ -133,6 +133,18 @@ const body = (n: number) => `prop.l10-corpse-${['back', 'side', 'crumple'][n % 3
 /** Atomic three-piece scenes on both the authored road and the measured walking crossings. Small props and frozen bodies
  * use DistrictView's existing instancing/LOD path. Key pieces are fixed, and rejected stations are exposed to QA. */
 export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet {
+  const k = vignetteKit(occupied);
+  vignetteRoadScenes(k);
+  vignetteJam(k);
+  vignetteRegionScenes(k);
+  vignetteWalls(k);
+  vignettePairs(k);
+  k.out.decals = cureVignetteDecals(k.out.placements);
+  return k.out;
+}
+
+/** The set under construction with its spatial index and the fit test (console, lines, anchors, slots, neighbours). */
+function vignetteKit(occupied: readonly Placement[]) {
   const out: CureVignetteSet = { placements: [], scenes: [], decals: [], missed: [] },
     routes = cureVignetteRoutes();
   const lines = [...routes.map(r => r.line), ...cure.detours.map(r => r.route), ...farmLanes];
@@ -182,67 +194,84 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
     out.placements.push(...ps);
     ps.forEach(index);
   };
-  const addScene = (route: (typeof routes)[number], station: number, n: number, primary?: string, large = false) => {
-    let theme = cureVignetteCatalogue[(route.region * 3 + n * 5 + Math.floor(n / 3)) % cureVignetteCatalogue.length];
-    if (large) theme = cureVignetteCatalogue[primary === 'prop.cure-iso-tent' ? 3 : 0];
-    if (theme.id === 'home-refuge' && out.scenes.some(s => s.region === route.region && s.theme === 'home-refuge'))
-      theme = cureVignetteCatalogue[5];
-    const id = `decor-cure-vignette-${route.id}-${n}`,
-      length = cureLineLength(route.line);
-    const assets = [primary ?? theme.pieces[0], body(n + route.region), theme.pieces[1]];
-    const laterals = route.region >= 5 ? [7, 8, 9, 11, 13, 15, 17, 19] : [9, 11, 13, 15, 17, 19];
-    for (const shift of [0, -4, 4, -8, 8, -12, 12])
-      for (const side of [n % 2 ? 1 : -1, n % 2 ? -1 : 1])
-        for (const lateral of laterals) {
-          const q = pose(route.line, Math.max(1, Math.min(length - 1, station + shift))),
-            x = q.x - q.uz * side * lateral,
-            z = q.z + q.ux * side * lateral,
-            yaw = -dAtan2(q.uz, q.ux) + ((n % 5) - 2) * 0.13,
-            ps: Placement[] = [];
-          for (const [i, asset] of assets.entries()) {
-            let found: Placement | undefined;
-            for (const along of i === 0 ? [0] : large ? [3, -3, 5, -5, 7, -7, 9, -9] : [2.5, -2.5, 4, -4, 5.5, -5.5]) {
-              for (const outward of i === 0 ? [0] : [0, 1.7, -1.7, 3.2]) {
-                const p = make(
-                  `${id}-${i}`,
-                  asset,
-                  x + q.ux * along - q.uz * side * outward,
-                  z + q.uz * along + q.ux * side * outward,
-                  yaw + i * 0.43,
-                  false,
-                  large && i === 0,
-                );
-                if (fits(p, route.line, ps, large ? 8.5 : 5.4)) {
-                  found = p;
-                  break;
-                }
+  return { occupied, out, routes, lines, anchors, slots, consoleAt, grid, cell, index, fits, commit };
+}
+type VignetteKit = ReturnType<typeof vignetteKit>;
+
+/** One themed scene on a route station (a large primary picks the tent or wreck theme); false when nothing fits. */
+function vignetteAddScene(
+  k: VignetteKit,
+  route: VignetteKit['routes'][number],
+  station: number,
+  n: number,
+  primary?: string,
+  large = false,
+) {
+  const { out, fits, commit } = k;
+  let theme = cureVignetteCatalogue[(route.region * 3 + n * 5 + Math.floor(n / 3)) % cureVignetteCatalogue.length];
+  if (large) theme = cureVignetteCatalogue[primary === 'prop.cure-iso-tent' ? 3 : 0];
+  if (theme.id === 'home-refuge' && out.scenes.some(s => s.region === route.region && s.theme === 'home-refuge'))
+    theme = cureVignetteCatalogue[5];
+  const id = `decor-cure-vignette-${route.id}-${n}`,
+    length = cureLineLength(route.line);
+  const assets = [primary ?? theme.pieces[0], body(n + route.region), theme.pieces[1]];
+  const laterals = route.region >= 5 ? [7, 8, 9, 11, 13, 15, 17, 19] : [9, 11, 13, 15, 17, 19];
+  for (const shift of [0, -4, 4, -8, 8, -12, 12])
+    for (const side of [n % 2 ? 1 : -1, n % 2 ? -1 : 1])
+      for (const lateral of laterals) {
+        const q = pose(route.line, Math.max(1, Math.min(length - 1, station + shift))),
+          x = q.x - q.uz * side * lateral,
+          z = q.z + q.ux * side * lateral,
+          yaw = -dAtan2(q.uz, q.ux) + ((n % 5) - 2) * 0.13,
+          ps: Placement[] = [];
+        for (const [i, asset] of assets.entries()) {
+          let found: Placement | undefined;
+          for (const along of i === 0 ? [0] : large ? [3, -3, 5, -5, 7, -7, 9, -9] : [2.5, -2.5, 4, -4, 5.5, -5.5]) {
+            for (const outward of i === 0 ? [0] : [0, 1.7, -1.7, 3.2]) {
+              const p = make(
+                `${id}-${i}`,
+                asset,
+                x + q.ux * along - q.uz * side * outward,
+                z + q.uz * along + q.ux * side * outward,
+                yaw + i * 0.43,
+                false,
+                large && i === 0,
+              );
+              if (fits(p, route.line, ps, large ? 8.5 : 5.4)) {
+                found = p;
+                break;
               }
-              if (found) break;
             }
-            if (!found) break;
-            ps.push(found);
+            if (found) break;
           }
-          if (ps.length !== 3) continue;
-          const scene = {
-            id,
-            region: route.region,
-            theme: theme.id,
-            story: theme.story,
-            route: route.id,
-            at: [x, z] as Point,
-            pieces: ps.map(p => p.id),
-            large,
-          };
-          commit(scene, ps);
-          return scene;
+          if (!found) break;
+          ps.push(found);
         }
-    return undefined;
-  };
+        if (ps.length !== 3) continue;
+        const scene = {
+          id,
+          region: route.region,
+          theme: theme.id,
+          story: theme.story,
+          route: route.id,
+          at: [x, z] as Point,
+          pieces: ps.map(p => p.id),
+          large,
+        };
+        commit(scene, ps);
+        return scene;
+      }
+  return undefined;
+}
+
+/** Road scenes, remains added to the existing crossing compositions, and the empty crossing stations. */
+function vignetteRoadScenes(k: VignetteKit): void {
+  const { occupied, out, routes, consoleAt, fits, commit } = k;
   for (const route of routes.filter(r => r.id.endsWith('-road'))) {
     const length = cureLineLength(route.line);
     for (let s = 15, n = 0; s < length - 8; s += 46 + ((n * 17 + route.region * 11) % 7), n++) {
       if (route.region === 6 && s > length - 70) break;
-      if (!addScene(route, s + (route.region === 6 && n === 5 ? 12 : 0), n)) out.missed.push(`${route.id}:${Math.round(s)}`);
+      if (!vignetteAddScene(k, route, s + (route.region === 6 && n === 5 ? 12 : 0), n)) out.missed.push(`${route.id}:${Math.round(s)}`);
     }
   }
   // Existing crossing scenes already supply their tall landmarks; add remains to those exact compositions.
@@ -302,11 +331,17 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
       const q = pose(route.line, s);
       if (out.scenes.some(scene => scene.route === route.id && dHypot(scene.at[0] - q.x, scene.at[1] - q.z) < 23)) continue;
       if (dHypot(q.x - consoleAt[0], q.z - consoleAt[1]) < 72) continue;
-      if (!addScene(route, s, n)) out.missed.push(`${route.id}:${Math.round(s)}`);
+      if (!vignetteAddScene(k, route, s, n)) out.missed.push(`${route.id}:${Math.round(s)}`);
     }
   }
   // A fallen checkpoint on the first straight R6 crossing closes the last measured 10-second gap.
-  if (!addScene(routes.find(r => r.id === 'crossing-5')!, 135, 950, 'prop.l10-quarantine-tape')) out.missed.push('r6-water-warning');
+  if (!vignetteAddScene(k, routes.find(r => r.id === 'crossing-5')!, 135, 950, 'prop.l10-quarantine-tape'))
+    out.missed.push('r6-water-warning');
+}
+
+/** A 128 m evacuation jam: unequal gaps, mixed wrecks, open doors and a burned bus. */
+function vignetteJam(k: VignetteKit): void {
+  const { out, routes, fits, commit } = k;
   // A 128 m evacuation jam: unequal gaps, mixed wrecks, open doors and a burned bus.
   const jam: Placement[] = [],
     jamRoute = routes[1],
@@ -354,12 +389,18 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
       jam,
     );
   } else out.missed.push('r2-evacuation-jam');
+}
+
+/** Region landmarks (the R4 helicopter) and a real house for every residential refuge. */
+function vignetteRegionScenes(k: VignetteKit): void {
+  const { occupied, out, routes, index, fits } = k;
   for (const [ri, region] of cure.regions.entries()) {
     const route = routes[ri];
     for (const [i, t] of [0.25, 0.73].entries()) {
       if (out.scenes.filter(s => s.region === ri && s.large).length >= 2) break;
       if (
-        !addScene(
+        !vignetteAddScene(
+          k,
           route,
           cureLineLength(region.route) * t,
           200 + i,
@@ -372,7 +413,7 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
   }
   let helicopter: CureVignetteScene | undefined;
   for (const station of [430, 380, 480, 330, 530, 580, 630]) {
-    helicopter = addScene(routes[3], station, 900, 'prop.l10-crashed-helicopter', true);
+    helicopter = vignetteAddScene(k, routes[3], station, 900, 'prop.l10-crashed-helicopter', true);
     if (helicopter) break;
   }
   if (helicopter) {
@@ -405,6 +446,11 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
       }
     }
   }
+}
+
+/** Five painted walls per region, spread across the road scenes. */
+function vignetteWalls(k: VignetteKit): void {
+  const { out, routes, index, fits } = k;
   // Five separate painted walls per region, distributed across the road scenes rather than a row of signs.
   for (let ri = 0; ri < 7; ri++) {
     const scenes = out.scenes.filter(s => s.region === ri && s.route.endsWith('-road')),
@@ -453,6 +499,11 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
       if (!done) out.missed.push(`message-r${ri + 1}-${m}`);
     }
   }
+}
+
+/** Loose scatter authored in complete pairs (the low tier omits the second member). */
+function vignettePairs(k: VignetteKit): void {
+  const { out, routes, index, fits } = k;
   // Loose scatter is authored in complete pairs. The low tier omits precisely the second member.
   for (const [n, scene] of out.scenes.entries()) {
     const route = routes.find(r => r.id === scene.route)!;
@@ -482,8 +533,6 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
       if (p) p.coldCampfire = true;
     }
   }
-  out.decals = cureVignetteDecals(out.placements);
-  return out;
 }
 export function cureVignettes(occupied: readonly Placement[]): Placement[] {
   return cureVignetteSet(occupied).placements;

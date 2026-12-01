@@ -202,37 +202,7 @@ export function bakeWalkGrid(districts: WalkGridDistrict[], seed: number, cellSi
     if (districts.length === 1 && rectangle && !excluded.length) {
       // One rectangular district can fill open rows and rasterize its collider boxes directly. A huge layout otherwise
       // queried an empty spatial bucket for most of its 8.88M cells. Multi-district unions keep the general path.
-      for (let z = z0; z < z1; z++) nav.cells.fill(1, z * nav.width + x0, z * nav.width + x1);
-      for (const a of d.colliders) {
-        if (!(a.navBlocker || (a.min[1] < 1.8 && a.max[1] > 0.05))) continue;
-        const ranges = [0, 1].map(axis => {
-          // Oriented footprints are rasterized through the general point test below.
-          const margin = 0.4;
-          const low = a.min[axis === 0 ? 0 : 2] - margin,
-            high = a.max[axis === 0 ? 0 : 2] + margin;
-          const limit = axis === 0 ? nav.width : nav.height;
-          let first = Math.max(0, Math.ceil((low + d.origin[axis] - min[axis]) / cellSize - 0.5));
-          let last = Math.min(limit - 1, Math.floor((high + d.origin[axis] - min[axis]) / cellSize - 0.5));
-          // Preserve the general path's exact floating-point boundary comparisons after translating a district.
-          const coordinate = (i: number) => min[axis] + (i + 0.5) * cellSize - d.origin[axis];
-          if (first < limit && coordinate(first) < low) first++;
-          if (first > 0 && coordinate(first - 1) >= low) first--;
-          if (last >= 0 && coordinate(last) > high) last--;
-          if (last + 1 < limit && coordinate(last + 1) <= high) last++;
-          return [first, last];
-        });
-        if (ranges[0][0] > ranges[0][1]) continue;
-        if (a.navFootprint) {
-          for (let z = ranges[1][0]; z <= ranges[1][1]; z++)
-            for (let x = ranges[0][0]; x <= ranges[0][1]; x++) {
-              const px = min[0] + (x + 0.5) * cellSize - d.origin[0],
-                pz = min[1] + (z + 0.5) * cellSize - d.origin[1];
-              if (blocksCell(a, px, pz)) nav.cells[z * nav.width + x] = 0;
-            }
-        } else
-          for (let z = ranges[1][0]; z <= ranges[1][1]; z++)
-            nav.cells.fill(0, z * nav.width + ranges[0][0], z * nav.width + ranges[0][1] + 1);
-      }
+      rasterizeRectangle(nav, d, min, cellSize, [x0, x1, z0, z1]);
       continue;
     }
     for (let z = z0; z < z1; z++) {
@@ -261,4 +231,38 @@ export function bakeWalkGrid(districts: WalkGridDistrict[], seed: number, cellSi
   for (const cell of nav.cells) hash = Math.imul(hash ^ cell, 16777619) >>> 0;
   nav.hash = `${nav.width}x${nav.height}:${hash.toString(16).padStart(8, '0')}`;
   return nav;
+}
+
+/** One rectangular district: fill its open rows and rasterize its collider boxes directly (oriented footprints per cell). */
+function rasterizeRectangle(nav: WalkGrid, d: WalkGridDistrict, min: Point, cellSize: number, [x0, x1, z0, z1]: number[]): void {
+  for (let z = z0; z < z1; z++) nav.cells.fill(1, z * nav.width + x0, z * nav.width + x1);
+  for (const a of d.colliders) {
+    if (!(a.navBlocker || (a.min[1] < 1.8 && a.max[1] > 0.05))) continue;
+    const ranges = [0, 1].map(axis => {
+      // Oriented footprints are rasterized through the general point test below.
+      const margin = 0.4;
+      const low = a.min[axis === 0 ? 0 : 2] - margin,
+        high = a.max[axis === 0 ? 0 : 2] + margin;
+      const limit = axis === 0 ? nav.width : nav.height;
+      let first = Math.max(0, Math.ceil((low + d.origin[axis] - min[axis]) / cellSize - 0.5));
+      let last = Math.min(limit - 1, Math.floor((high + d.origin[axis] - min[axis]) / cellSize - 0.5));
+      // Preserve the general path's exact floating-point boundary comparisons after translating a district.
+      const coordinate = (i: number) => min[axis] + (i + 0.5) * cellSize - d.origin[axis];
+      if (first < limit && coordinate(first) < low) first++;
+      if (first > 0 && coordinate(first - 1) >= low) first--;
+      if (last >= 0 && coordinate(last) > high) last--;
+      if (last + 1 < limit && coordinate(last + 1) <= high) last++;
+      return [first, last];
+    });
+    if (ranges[0][0] > ranges[0][1]) continue;
+    if (a.navFootprint) {
+      for (let z = ranges[1][0]; z <= ranges[1][1]; z++)
+        for (let x = ranges[0][0]; x <= ranges[0][1]; x++) {
+          const px = min[0] + (x + 0.5) * cellSize - d.origin[0],
+            pz = min[1] + (z + 0.5) * cellSize - d.origin[1];
+          if (blocksCell(a, px, pz)) nav.cells[z * nav.width + x] = 0;
+        }
+    } else
+      for (let z = ranges[1][0]; z <= ranges[1][1]; z++) nav.cells.fill(0, z * nav.width + ranges[0][0], z * nav.width + ranges[0][1] + 1);
+  }
 }

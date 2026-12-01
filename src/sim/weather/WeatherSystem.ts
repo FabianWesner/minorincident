@@ -199,6 +199,12 @@ export class WeatherSystem {
     for (const [id, until] of this.reveals) if (tick >= until) this.reveals.delete(id);
     if (this.flakes <= 0) this.lastTrack.clear();
     else for (const [id] of this.lastTrack) if (!this.world.entities.get(id)) this.lastTrack.delete(id);
+    this.snowTracks(tick);
+    while (this.tracks.length && tick - this.tracks[0].tick >= 3600) this.tracks.shift();
+  }
+
+  /** Snow trails: every walking body leaves alternating footprints at its stride on the ground it stands on. */
+  private snowTracks(tick: number): void {
     if (this.flakes > 0)
       for (const e of this.world.entities.iterate()) {
         if (
@@ -269,7 +275,6 @@ export class WeatherSystem {
         last.side *= -1;
         if (this.tracks.length > 1024) this.tracks.shift();
       }
-    while (this.tracks.length && tick - this.tracks[0].tick >= 3600) this.tracks.shift();
   }
   /** Shared strike entry for scripted tall-prop hits and deterministic fixtures. */
   strike(position: { x: number; y: number; z: number }, consequence?: 'fire' | 'blackout'): void {

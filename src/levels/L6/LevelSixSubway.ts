@@ -75,6 +75,104 @@ export class LevelSixSubway {
       start = w.tick;
     for (const door of this.hatchBlockers) w.infected!.setInfectedBlocker(920_000 + door, this.hatchWall(door), false);
     this.hatchBlockers.clear();
+    this.prepareNav();
+    const breach1 = start + ticks(30 + rng.next() * 10),
+      breach2 = breach1 + ticks(20 + rng.next() * 10);
+    this.mission.state.l6 = {
+      entries: l6Entries.map(e => ({ door: e.door, warnedAt: 0, remaining: e.count, nextAt: 0 })),
+      phase: 'shelter',
+      startAt: start,
+      breach1At: breach1,
+      breach2At: breach2,
+      abandonAt: 0,
+      nextWave: breach1,
+      firstBang: false,
+      secondBang: false,
+      leaderX: 6,
+      leaderZ: -2,
+      paused: false,
+      survivors: [],
+      gates: [],
+      infectedIds: [],
+      spawnLog: [],
+      spawnRefusals: { cap: 0, reserved: 0, offscreen: 0, snap: 0 },
+      flashlight: false,
+      mainPower: true,
+      emergency: false,
+      exitAt: 0,
+      gateAt: 0,
+      injuryLineAt: 0,
+      lastShot: 0,
+      mid: false,
+      platform: false,
+    };
+    w.npcs!.setAmbient(0);
+    const o = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [] });
+    w.npcs!.civilians.outbreak = o;
+    // Outbreak construction restores L1's cap, so apply L6's quality-scaled
+    // pressure after creating/reusing it.
+    derivePopulationPolicy(w);
+    const keys = w.progression?.campaign?.survivors ?? [];
+    const carried = w.progression?.campaign?.stationOccupants;
+    const count = carried?.length ?? l6.shelter;
+    const all = [...Array.from({ length: count }, (_, i) => `shelter-${i}`), ...keys];
+    const residents = all.map(
+      (key, i) => carried?.[i] ?? w.progression?.campaign?.rescuedSurvivors?.find(e => e.civilian?.survivor?.key === key),
+    );
+    all.forEach((key, i) => this.shelterSurvivor(key, i, keys, all, residents, o, start));
+    for (const x of l6.gates) {
+      const id = w.barricades!.spawn({
+        id: `l6-gate-${x}`,
+        groupId: 'l6-service',
+        a: { x, z: 13.9 },
+        b: { x, z: 16.1 },
+        height: 2.3,
+        depth: 0.22,
+      });
+      const e = w.entities.get(id)!;
+      e.archetype = 'l6.service-gate';
+      e.transform.y = 0.6;
+      e.interactable!.enabled = false;
+      this.s.gates.push({ id, x, closedAt: 0, hold: 0 });
+    }
+    // PO 10-20 #64 "let me be able to close them to lock Zombies out": every tunnel entry hatch has a close prompt.
+    for (const entry of this.s.entries ?? []) {
+      const door = l6Doors[entry.door],
+        id = w.interactables!.spawn(
+          'switch',
+          { x: door.x, z: door.z < 15 ? 11.65 + l6.hatch.standM : 18.35 - l6.hatch.standM },
+          { radius: l6.hatch.promptM, holdTime: 0.3, label: 'Close the hatch' },
+        );
+      const e = w.entities.get(id)!;
+      e.archetype = 'l6.entry-switch';
+      e.transform.y = 0.9;
+      e.interactable!.hint = 'E / middle-click · lock the infected out';
+      entry.switchId = id;
+    }
+    for (const at of [
+      { x: 281, z: 24 },
+      { x: 286, z: 5 },
+    ]) {
+      const id = w.hazards!.spawn('fire', at, { radius: 1.3, duration: 7200 });
+      w.entities.get(id)!.transform.y = 3.95;
+    }
+    this.spawnHeadlamp();
+    // Initial shelter power (emergency off until the second breach) is level setup, not a failure: apply it silently
+    // (as a tier change does) so the first LightPower sync emits no power.off / lamp.power-off cue at tick 1.
+    this.power();
+    this.w.lightPower?.install(this.w.districts!);
+    this.mission.requestCheckpoint('shelter');
+    this.say(this.s.survivors.find(r => r.key === 'rosa' || r.routine === 'treat')!.id, l6InjuryLines.treatment);
+    w.events.on('combat.attack', e => {
+      if (e.type === 'combat.attack' && e.sourceId === 1 && e.actionId === 'weapon.army-mg' && w.tick - this.s.lastShot >= 30) {
+        this.s.lastShot = w.tick;
+        emitGunfireEvent(w, e.position, { idBase: 500_000, slot: 0, radius: 30, holdS: 6 });
+      }
+    });
+  }
+  /** The courier's floor boundary: door apertures cut into the infected track walls, the sealed east end and the player movement mask. */
+  private prepareNav(): void {
+    const w = this.w;
     // The courier needs the authored floor boundary for physical/click routes.
     // Applying it to the shared crowd grid changes pursuit and strands the
     // retreat; keep the existing actor domain and its maintenance approaches.
@@ -133,96 +231,132 @@ export class LevelSixSubway {
     };
     nav.setPlayerMask(playerMask);
     w.player!.locomotion.movementMask = playerMask;
-    const breach1 = start + ticks(30 + rng.next() * 10),
-      breach2 = breach1 + ticks(20 + rng.next() * 10);
-    this.mission.state.l6 = {
-      entries: l6Entries.map(e => ({ door: e.door, warnedAt: 0, remaining: e.count, nextAt: 0 })),
-      phase: 'shelter',
-      startAt: start,
-      breach1At: breach1,
-      breach2At: breach2,
-      abandonAt: 0,
-      nextWave: breach1,
-      firstBang: false,
-      secondBang: false,
-      leaderX: 6,
-      leaderZ: -2,
-      paused: false,
-      survivors: [],
-      gates: [],
-      infectedIds: [],
-      spawnLog: [],
-      spawnRefusals: { cap: 0, reserved: 0, offscreen: 0, snap: 0 },
-      flashlight: false,
-      mainPower: true,
-      emergency: false,
-      exitAt: 0,
-      gateAt: 0,
-      injuryLineAt: 0,
-      lastShot: 0,
-      mid: false,
-      platform: false,
+  }
+  /** One shelter survivor (carried or new): routine spot, model, follower state, story clip, bench seat and Marcus's pistol. */
+  private shelterSurvivor(
+    key: string,
+    i: number,
+    keys: readonly string[],
+    all: readonly string[],
+    residents: readonly (EntitySnapshot | undefined)[],
+    o: Outbreak,
+    start: number,
+  ): void {
+    const injured = key !== 'rosa' && i > 0 && i % 5 === 0,
+      routine =
+        key === 'rosa'
+          ? 'treat'
+          : i === 3 && keys.includes('rosa')
+            ? 'talk'
+            : i === 0
+              ? 'guard'
+              : (['sit', 'talk', 'treat', 'rest', 'share'] as const)[(i - 1) % 5];
+    const pair = routine === 'treat' ? Math.min(all.length - 1, i + 2) : i;
+    const base =
+      pair > 0 && pair % 5 === 0
+        ? { x: 18 + Math.floor(pair / 10) * 2, z: pair % 10 === 0 ? 8 : 5.6 }
+        : { x: -8 + (pair % 8) * 2.3, z: -11 + Math.floor(pair / 8) * 2.5 };
+    const at = this.snap(key === 'rosa' ? { x: 16.9, z: 5.6 } : routine === 'treat' ? { x: base.x - 1.1, z: base.z } : base);
+    const previous = survivorRoster.find(s => s.key === key);
+    const model =
+      i === 0
+        ? 'npc.marcus.aftermath'
+        : (previous?.model ??
+          (injured
+            ? 'npc.shelter-survivor.bandaged'
+            : routine === 'rest'
+              ? 'npc.shelter-survivor.lying'
+              : routine === 'sit'
+                ? 'npc.shelter-survivor.sitting'
+                : i % 2
+                  ? 'npc.civilian-man-b.aftermath'
+                  : 'npc.civilian-woman-b.aftermath'));
+    const resident = residents[i];
+    const e = this.placeSurvivor(resident, at, model, routine, i, o, start);
+    const id = e.id;
+    e.health = { current: 60, max: 60 };
+    e.civilian!.survivor = { key, mode: 'follow', slot: i, leader: 0, cover: false, waitAt: 0, foundAt: start };
+    e.civilian!.story = {
+      clip:
+        routine === 'sit'
+          ? 'npc-sit'
+          : routine === 'rest'
+            ? 'death-side'
+            : routine === 'talk'
+              ? 'npc-gesture'
+              : routine === 'treat'
+                ? 'npc-cower'
+                : routine === 'share'
+                  ? 'npc-give'
+                  : 'npc-look-around',
+      start: start - i * 13,
+      ...(i === 0 ? { prop: 'pistol' as const } : {}),
     };
-    w.npcs!.setAmbient(0);
-    const o = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [] });
-    w.npcs!.civilians.outbreak = o;
-    // Outbreak construction restores L1's cap, so apply L6's quality-scaled
-    // pressure after creating/reusing it.
-    derivePopulationPolicy(w);
-    const keys = w.progression?.campaign?.survivors ?? [];
-    const carried = w.progression?.campaign?.stationOccupants;
-    const count = carried?.length ?? l6.shelter;
-    const all = [...Array.from({ length: count }, (_, i) => `shelter-${i}`), ...keys];
-    const residents = all.map(
-      (key, i) => carried?.[i] ?? w.progression?.campaign?.rescuedSurvivors?.find(e => e.civilian?.survivor?.key === key),
-    );
-    all.forEach((key, i) => {
-      const injured = key !== 'rosa' && i > 0 && i % 5 === 0,
-        routine =
-          key === 'rosa'
-            ? 'treat'
-            : i === 3 && keys.includes('rosa')
-              ? 'talk'
-              : i === 0
-                ? 'guard'
-                : (['sit', 'talk', 'treat', 'rest', 'share'] as const)[(i - 1) % 5];
-      const pair = routine === 'treat' ? Math.min(all.length - 1, i + 2) : i;
-      const base =
-        pair > 0 && pair % 5 === 0
-          ? { x: 18 + Math.floor(pair / 10) * 2, z: pair % 10 === 0 ? 8 : 5.6 }
-          : { x: -8 + (pair % 8) * 2.3, z: -11 + Math.floor(pair / 8) * 2.5 };
-      const at = this.snap(key === 'rosa' ? { x: 16.9, z: 5.6 } : routine === 'treat' ? { x: base.x - 1.1, z: base.z } : base);
-      const previous = survivorRoster.find(s => s.key === key);
-      const model =
-        i === 0
-          ? 'npc.marcus.aftermath'
-          : (previous?.model ??
-            (injured
-              ? 'npc.shelter-survivor.bandaged'
-              : routine === 'rest'
-                ? 'npc.shelter-survivor.lying'
-                : routine === 'sit'
-                  ? 'npc.shelter-survivor.sitting'
-                  : i % 2
-                    ? 'npc.civilian-man-b.aftermath'
-                    : 'npc.civilian-woman-b.aftermath'));
-      const resident = residents[i];
-      let e: EntitySnapshot;
-      if (resident) {
-        e = structuredClone(resident);
-        // Carry identity, appearance and health into the newly furnished
-        // shelter; the L5 crowd's track positions and idle orders end here.
-        Object.assign(e.transform, at, { y: 1.3 });
-        e.civilian!.floorY = 0.6;
-        e.civilian!.pauseUntil = 0;
-        e.civilian!.knockedUntil = 0;
-        e.civilian!.until = 0;
-        e.civilian!.entered = start;
-        e.civilian!.state = 'calm';
-        e.civilian!.goal = -1;
-        e.civilian!.path.length = 0;
-        e.civilian!.pathIndex = 0;
-        e.civilian!.schedule = [
+    if (resident) {
+      e.health = { current: resident.health.max, max: resident.health.max };
+      e.appearance = structuredClone(resident.appearance);
+    }
+    if (resident) readyCarriedAlly(e, start);
+    if (e.civilian!.story?.clip === 'npc-sit') this.seatSurvivor(e, i, start);
+    if (i === 0) {
+      e.civilian!.ally = allyState('officer', at, true);
+      e.civilian!.ally.gun = { damage: 20, shotS: 0.5, rangeM: 16, nearM: 16, hitNear: 0.5, hitFar: 0.5 };
+      e.civilian!.ally.weapon = 'pistol';
+    }
+    this.s.survivors.push({ key, id, injured, routine, status: 'shelter', straggler: false, collected: false, rejoined: false, hold: 0 });
+  }
+  /** A carried resident keeps identity, appearance and health in the furnished shelter; otherwise a new pedestrian spawns. */
+  private placeSurvivor(
+    resident: EntitySnapshot | undefined,
+    at: Point,
+    model: string,
+    routine: L6State['survivors'][number]['routine'],
+    i: number,
+    o: Outbreak,
+    start: number,
+  ): EntitySnapshot {
+    const w = this.w;
+    let e: EntitySnapshot;
+    if (resident) {
+      e = structuredClone(resident);
+      // Carry identity, appearance and health into the newly furnished
+      // shelter; the L5 crowd's track positions and idle orders end here.
+      Object.assign(e.transform, at, { y: 1.3 });
+      e.civilian!.floorY = 0.6;
+      e.civilian!.pauseUntil = 0;
+      e.civilian!.knockedUntil = 0;
+      e.civilian!.until = 0;
+      e.civilian!.entered = start;
+      e.civilian!.state = 'calm';
+      e.civilian!.goal = -1;
+      e.civilian!.path.length = 0;
+      e.civilian!.pathIndex = 0;
+      e.civilian!.schedule = [
+        {
+          activity: routine === 'talk' ? 'chat' : routine === 'sit' ? 'sit' : 'look',
+          anchor: `l6/${routine}`,
+          target: at,
+          facing: { x: at.x + (i % 2 ? -3 : 3), z: at.z },
+          ticks: 60 * 60 * 10,
+        },
+      ];
+      e.civilian!.scheduleStep = 0;
+      e.civilian!.activityUntil = start + 60 * 60 * 10;
+      e.civilian!.activityStarted = start - 60;
+      if (e.combat) {
+        e.combat.staggerUntil = 0;
+        e.combat.attacking = false;
+        delete e.combat.reaction;
+      }
+      w.entities.replace(e);
+      w.spatial.set(e.id, e.transform.x, e.transform.z);
+    } else {
+      const spawned = o.spawnPedestrian(at, {
+        model,
+        role: 'cashier',
+        yaw: i % 2 ? Math.PI : 0,
+        walkSpeed: l6.follow.speed,
+        schedule: [
           {
             activity: routine === 'talk' ? 'chat' : routine === 'sit' ? 'sit' : 'look',
             anchor: `l6/${routine}`,
@@ -230,129 +364,44 @@ export class LevelSixSubway {
             facing: { x: at.x + (i % 2 ? -3 : 3), z: at.z },
             ticks: 60 * 60 * 10,
           },
-        ];
-        e.civilian!.scheduleStep = 0;
-        e.civilian!.activityUntil = start + 60 * 60 * 10;
-        e.civilian!.activityStarted = start - 60;
-        if (e.combat) {
-          e.combat.staggerUntil = 0;
-          e.combat.attacking = false;
-          delete e.combat.reaction;
-        }
-        w.entities.replace(e);
-        w.spatial.set(e.id, e.transform.x, e.transform.z);
-      } else {
-        const spawned = o.spawnPedestrian(at, {
-          model,
-          role: 'cashier',
-          yaw: i % 2 ? Math.PI : 0,
-          walkSpeed: l6.follow.speed,
-          schedule: [
-            {
-              activity: routine === 'talk' ? 'chat' : routine === 'sit' ? 'sit' : 'look',
-              anchor: `l6/${routine}`,
-              target: at,
-              facing: { x: at.x + (i % 2 ? -3 : 3), z: at.z },
-              ticks: 60 * 60 * 10,
-            },
-          ],
-        });
-        e = w.entities.get(spawned)!;
-      }
-      const id = e.id;
-      e.health = { current: 60, max: 60 };
-      e.civilian!.survivor = { key, mode: 'follow', slot: i, leader: 0, cover: false, waitAt: 0, foundAt: start };
-      e.civilian!.story = {
-        clip:
-          routine === 'sit'
-            ? 'npc-sit'
-            : routine === 'rest'
-              ? 'death-side'
-              : routine === 'talk'
-                ? 'npc-gesture'
-                : routine === 'treat'
-                  ? 'npc-cower'
-                  : routine === 'share'
-                    ? 'npc-give'
-                    : 'npc-look-around',
-        start: start - i * 13,
-        ...(i === 0 ? { prop: 'pistol' as const } : {}),
-      };
-      if (resident) {
-        e.health = { current: resident.health.max, max: resident.health.max };
-        e.appearance = structuredClone(resident.appearance);
-      }
-      if (resident) readyCarriedAlly(e, start);
-      if (e.civilian!.story?.clip === 'npc-sit') {
-        const district = w.districts!.districts[0],
-          bench = district.layout.placements.filter(p => p.assetId === 'prop.bench')[Math.floor((i - 1) / 5)];
-        const seat =
-          bench && seatAnchor(bench.assetId, bench.position, bench.yaw, bench.scale, { x: district.origin[0], z: district.origin[1] });
-        if (seat) {
-          const front = { x: dCos(bench.yaw), z: -dSin(bench.yaw) },
-            target = this.snap({ x: seat.x + front.x * 0.9, z: seat.z + front.z * 0.9 });
-          Object.assign(e.transform, { ...target, y: 1.3, yaw: bench.yaw });
-          w.spatial.set(e.id, target.x, target.z);
-          e.civilian!.schedule = [
-            {
-              activity: 'sit',
-              anchor: 'l6/sit',
-              target,
-              seat,
-              seatLift: seat.lift,
-              seatProp: `${district.id}/${bench.id}`,
-              facing: { x: seat.x + front.x * 3, z: seat.z + front.z * 3 },
-              ticks: 60 * 60 * 10,
-            },
-          ];
-          e.civilian!.scheduleStep = 0;
-          e.civilian!.activityUntil = start + 60 * 60 * 10;
-          e.civilian!.activityStarted = start - 60;
-        }
-      }
-      if (i === 0) {
-        e.civilian!.ally = allyState('officer', at, true);
-        e.civilian!.ally.gun = { damage: 20, shotS: 0.5, rangeM: 16, nearM: 16, hitNear: 0.5, hitFar: 0.5 };
-        e.civilian!.ally.weapon = 'pistol';
-      }
-      this.s.survivors.push({ key, id, injured, routine, status: 'shelter', straggler: false, collected: false, rejoined: false, hold: 0 });
-    });
-    for (const x of l6.gates) {
-      const id = w.barricades!.spawn({
-        id: `l6-gate-${x}`,
-        groupId: 'l6-service',
-        a: { x, z: 13.9 },
-        b: { x, z: 16.1 },
-        height: 2.3,
-        depth: 0.22,
+        ],
       });
-      const e = w.entities.get(id)!;
-      e.archetype = 'l6.service-gate';
-      e.transform.y = 0.6;
-      e.interactable!.enabled = false;
-      this.s.gates.push({ id, x, closedAt: 0, hold: 0 });
+      e = w.entities.get(spawned)!;
     }
-    // PO 10-20 #64 "let me be able to close them to lock Zombies out": every tunnel entry hatch has a close prompt.
-    for (const entry of this.s.entries ?? []) {
-      const door = l6Doors[entry.door],
-        id = w.interactables!.spawn(
-          'switch',
-          { x: door.x, z: door.z < 15 ? 11.65 + l6.hatch.standM : 18.35 - l6.hatch.standM },
-          { radius: l6.hatch.promptM, holdTime: 0.3, label: 'Close the hatch' },
-        );
-      const e = w.entities.get(id)!;
-      e.archetype = 'l6.entry-switch';
-      e.transform.y = 0.9;
-      e.interactable!.hint = 'E / middle-click · lock the infected out';
-      entry.switchId = id;
+    return e;
+  }
+  /** A sitting survivor takes the next bench seat of the shelter. */
+  private seatSurvivor(e: EntitySnapshot, i: number, start: number): void {
+    const w = this.w;
+    const district = w.districts!.districts[0],
+      bench = district.layout.placements.filter(p => p.assetId === 'prop.bench')[Math.floor((i - 1) / 5)];
+    const seat =
+      bench && seatAnchor(bench.assetId, bench.position, bench.yaw, bench.scale, { x: district.origin[0], z: district.origin[1] });
+    if (seat) {
+      const front = { x: dCos(bench.yaw), z: -dSin(bench.yaw) },
+        target = this.snap({ x: seat.x + front.x * 0.9, z: seat.z + front.z * 0.9 });
+      Object.assign(e.transform, { ...target, y: 1.3, yaw: bench.yaw });
+      w.spatial.set(e.id, target.x, target.z);
+      e.civilian!.schedule = [
+        {
+          activity: 'sit',
+          anchor: 'l6/sit',
+          target,
+          seat,
+          seatLift: seat.lift,
+          seatProp: `${district.id}/${bench.id}`,
+          facing: { x: seat.x + front.x * 3, z: seat.z + front.z * 3 },
+          ticks: 60 * 60 * 10,
+        },
+      ];
+      e.civilian!.scheduleStep = 0;
+      e.civilian!.activityUntil = start + 60 * 60 * 10;
+      e.civilian!.activityStarted = start - 60;
     }
-    for (const at of [
-      { x: 281, z: 24 },
-      { x: 286, z: 5 },
-    ]) {
-      const id = w.hazards!.spawn('fire', at, { radius: 1.3, duration: 7200 });
-      w.entities.get(id)!.transform.y = 3.95;
-    }
+  }
+  /** The headlamp pickup on the shelter floor (fixed for the companion, no prompt). */
+  private spawnHeadlamp(): void {
+    const w = this.w;
     const lampId = w.interactables!.spawn('switch', { x: 1.5, z: -2 }, { radius: 2, holdTime: 0.3, label: 'Pick up headlamp' });
     const lamp = w.entities.get(lampId)!;
     lamp.archetype = 'pickup.headlamp';
@@ -360,18 +409,6 @@ export class LevelSixSubway {
     lamp.pickup = { kind: 'item', item: 'headlamp', radius: 1.5, collected: false };
     // Keep the authored pickup fixed for the companion, without an E/hold prompt.
     lamp.interactable!.enabled = false;
-    // Initial shelter power (emergency off until the second breach) is level setup, not a failure: apply it silently
-    // (as a tier change does) so the first LightPower sync emits no power.off / lamp.power-off cue at tick 1.
-    this.power();
-    this.w.lightPower?.install(this.w.districts!);
-    this.mission.requestCheckpoint('shelter');
-    this.say(this.s.survivors.find(r => r.key === 'rosa' || r.routine === 'treat')!.id, l6InjuryLines.treatment);
-    w.events.on('combat.attack', e => {
-      if (e.type === 'combat.attack' && e.sourceId === 1 && e.actionId === 'weapon.army-mg' && w.tick - this.s.lastShot >= 30) {
-        this.s.lastShot = w.tick;
-        emitGunfireEvent(w, e.position, { idBase: 500_000, slot: 0, radius: 30, holdS: 6 });
-      }
-    });
   }
   private hatchWall(door: number) {
     const at = l6Doors[door];
@@ -499,40 +536,9 @@ export class LevelSixSubway {
     this.s.spawnRefusals ??= { cap: 0, offscreen: 0, snap: 0 };
     this.s.spawnRefusals.reserved ??= 0;
     for (let i = 0; i < n; i++) {
-      let occupied = ai.population.living + ai.population.pendingTurns;
-      // Reserve the authored side arrivals even while defending the shelter.
-      // Downed infected retain their pool slots while waiting to recover.
-      // An announced maintenance cohort owns its own reserved slots. Count the
-      // other announced cohorts here, but do not reserve this cohort against
-      // itself or it can sit forever at the cap with zero members spawned.
-      const currentEntry = wave === 4 || wave === 5 ? (this.s.entries ?? []).find(entry => entry.door === doors[0]) : undefined;
-      const liveEntries = (this.s.entries ?? []).filter(
-        e =>
-          e.warnedAt &&
-          e.remaining &&
-          (!e.closedAt || e.brokenAt) &&
-          ((this.s.phase !== 'retreat' && this.s.phase !== 'exit') ||
-            (l6Doors[e.door].x >= this.s.leaderX - 20 && l6Doors[e.door].x <= this.s.leaderX + 40)),
-      );
-      const otherEntries = liveEntries.filter(entry => entry !== currentEntry);
-      // Reserve only announced hatches. Unannounced doors have no imminent
-      // admission deadline, and passed hatches must not starve moving tunnel pressure.
-      // Preserve other live announcements.
-      const pressureReserve = wave === 2 || wave === 3 || wave === 4 || wave === 5 ? 0 : l6.pressure.group;
-      const reserved =
-        (wave <= 3 ? liveEntries : otherEntries).reduce((total, e) => total + e.remaining, 0) +
-        (wave !== 2 ? (this.s.arrivals?.remaining ?? (this.s.phase === 'first' ? l6.breach.secondCount : 0)) : 0) +
-        pressureReserve;
-      if (occupied >= ai.population.cap - reserved) {
-        this.retireIdleFillers(ai.population.cap - reserved);
-        occupied = ai.population.living + ai.population.pendingTurns;
-      }
-      if (occupied >= ai.population.cap - reserved) {
-        const refused = n - i;
-        if (occupied < ai.population.cap) this.s.spawnRefusals.reserved = (this.s.spawnRefusals.reserved ?? 0) + refused;
-        else this.s.spawnRefusals.cap += refused;
-        break;
-      }
+      const reservation = this.spawnReservation(n, i, doors, wave);
+      if (!reservation) break;
+      const { currentEntry, liveEntries } = reservation;
       const requested = doors[i % doors.length];
       const courierApproach = wave === 1 || wave === 4 || (wave === 2 && requested % 2 === 0);
       // Story breaches use only their shelter doors. Tunnel pressure can route
@@ -552,53 +558,7 @@ export class LevelSixSubway {
         continue;
       }
       // Both tunnel walls emit inward. The old fixed -Z offset put north-side arrivals in the unbuilt void.
-      const mouth = (index: number, breachOffset = 20) => {
-        const original = l6Doors[index];
-        // Breach two enters through the watched shelter doors and approaches
-        // the corridor without appearing among the shelter residents.
-        const base = wave === 2 && index < 2 ? { ...original, z: -14 } : original;
-        const rank = wave === 4 ? this.s.spawnLog.filter(entry => entry.wave === 4 && entry.door === requested).length % 2 : 0;
-        const inward = wave === 4 ? 1.4 + rank * 1.4 : wave === 3 ? 4.4 : 1.4;
-        return {
-          x: base.x + (wave === 4 ? [-3, 3][rank] : (i % 2) * 0.8),
-          z: base.z + (wave === 1 || wave === 2 ? breachOffset : index > 1 && base.z < l6.tunnel.z ? inward : -inward),
-        };
-      };
-      let door: number | undefined,
-        at: Point | undefined,
-        snapped = false,
-        watched: { door: number; at: Point } | undefined;
-      for (const index of candidates) {
-        // The first breach emerges on the corridor side of its service doors.
-        // The former 20 m offset placed it among the shelter crowd, turning
-        // residents before the retreat objective could begin. Both shelter
-        // breaches emerge on the corridor side of their service doors.
-        const offsets = wave === 1 ? [14, 20] : wave === 2 ? [14, 20] : [20];
-        for (const offset of offsets) {
-          let candidate: Point;
-          try {
-            candidate = this.snap(mouth(index, offset), wave === 4 ? w.entities.get(1)!.transform : undefined);
-            snapped = true;
-          } catch {
-            continue;
-          }
-          if (ai.director.offscreen(candidate, 0.6)) {
-            door = index;
-            at = candidate;
-            break;
-          }
-          if ((wave === 1 || wave === 2) && !watched) watched = { door: index, at: candidate };
-        }
-        if (door !== undefined) break;
-      }
-      // PO-style real input (v3-l6l7 D1): a courier who stands and watches the
-      // shelter doors saw no breach at all, because every mouth was on screen.
-      // The shelter breaches come through those doors, so after 1.5 s of
-      // refusals they enter in view instead of never.
-      if ((door === undefined || !at) && watched && w.tick >= (wave === 1 ? this.s.breach1At : this.s.breach2At) + 90) {
-        door = watched.door;
-        at = watched.at;
-      }
+      const { door, at, snapped } = this.spawnSite(wave, i, requested, candidates);
       if (door === undefined || !at) {
         if (snapped) this.s.spawnRefusals.offscreen++;
         else this.s.spawnRefusals.snap++;
@@ -678,6 +638,100 @@ export class LevelSixSubway {
       this.s.spawnLog.push({ id, door, x: e.transform.x, z: e.transform.z, tick: w.tick, wave, offscreen: ai.director.offscreen(at, 0.6) });
     }
     return spawned;
+  }
+
+  /** Population slots for one more arrival: announced cohorts keep their reservations; null (refusal counted) when none is free. */
+  private spawnReservation(n: number, i: number, doors: number[], wave: number) {
+    const ai = this.w.infected!;
+    let occupied = ai.population.living + ai.population.pendingTurns;
+    // Reserve the authored side arrivals even while defending the shelter.
+    // Downed infected retain their pool slots while waiting to recover.
+    // An announced maintenance cohort owns its own reserved slots. Count the
+    // other announced cohorts here, but do not reserve this cohort against
+    // itself or it can sit forever at the cap with zero members spawned.
+    const currentEntry = wave === 4 || wave === 5 ? (this.s.entries ?? []).find(entry => entry.door === doors[0]) : undefined;
+    const liveEntries = (this.s.entries ?? []).filter(
+      e =>
+        e.warnedAt &&
+        e.remaining &&
+        (!e.closedAt || e.brokenAt) &&
+        ((this.s.phase !== 'retreat' && this.s.phase !== 'exit') ||
+          (l6Doors[e.door].x >= this.s.leaderX - 20 && l6Doors[e.door].x <= this.s.leaderX + 40)),
+    );
+    const otherEntries = liveEntries.filter(entry => entry !== currentEntry);
+    // Reserve only announced hatches. Unannounced doors have no imminent
+    // admission deadline, and passed hatches must not starve moving tunnel pressure.
+    // Preserve other live announcements.
+    const pressureReserve = wave === 2 || wave === 3 || wave === 4 || wave === 5 ? 0 : l6.pressure.group;
+    const reserved =
+      (wave <= 3 ? liveEntries : otherEntries).reduce((total, e) => total + e.remaining, 0) +
+      (wave !== 2 ? (this.s.arrivals?.remaining ?? (this.s.phase === 'first' ? l6.breach.secondCount : 0)) : 0) +
+      pressureReserve;
+    if (occupied >= ai.population.cap - reserved) {
+      this.retireIdleFillers(ai.population.cap - reserved);
+      occupied = ai.population.living + ai.population.pendingTurns;
+    }
+    if (occupied >= ai.population.cap - reserved) {
+      const refused = n - i;
+      if (occupied < ai.population.cap) this.s.spawnRefusals.reserved = (this.s.spawnRefusals.reserved ?? 0) + refused;
+      else this.s.spawnRefusals.cap += refused;
+      return null;
+    }
+    return { currentEntry, liveEntries };
+  }
+
+  /** The first off-screen snapped mouth among the candidate doors (shelter breaches enter in view after 1.5 s of refusals). */
+  private spawnSite(wave: number, i: number, requested: number, candidates: number[]) {
+    const w = this.w,
+      ai = w.infected!;
+    const mouth = (index: number, breachOffset = 20) => {
+      const original = l6Doors[index];
+      // Breach two enters through the watched shelter doors and approaches
+      // the corridor without appearing among the shelter residents.
+      const base = wave === 2 && index < 2 ? { ...original, z: -14 } : original;
+      const rank = wave === 4 ? this.s.spawnLog.filter(entry => entry.wave === 4 && entry.door === requested).length % 2 : 0;
+      const inward = wave === 4 ? 1.4 + rank * 1.4 : wave === 3 ? 4.4 : 1.4;
+      return {
+        x: base.x + (wave === 4 ? [-3, 3][rank] : (i % 2) * 0.8),
+        z: base.z + (wave === 1 || wave === 2 ? breachOffset : index > 1 && base.z < l6.tunnel.z ? inward : -inward),
+      };
+    };
+    let door: number | undefined,
+      at: Point | undefined,
+      snapped = false,
+      watched: { door: number; at: Point } | undefined;
+    for (const index of candidates) {
+      // The first breach emerges on the corridor side of its service doors.
+      // The former 20 m offset placed it among the shelter crowd, turning
+      // residents before the retreat objective could begin. Both shelter
+      // breaches emerge on the corridor side of their service doors.
+      const offsets = wave === 1 ? [14, 20] : wave === 2 ? [14, 20] : [20];
+      for (const offset of offsets) {
+        let candidate: Point;
+        try {
+          candidate = this.snap(mouth(index, offset), wave === 4 ? w.entities.get(1)!.transform : undefined);
+          snapped = true;
+        } catch {
+          continue;
+        }
+        if (ai.director.offscreen(candidate, 0.6)) {
+          door = index;
+          at = candidate;
+          break;
+        }
+        if ((wave === 1 || wave === 2) && !watched) watched = { door: index, at: candidate };
+      }
+      if (door !== undefined) break;
+    }
+    // PO-style real input (v3-l6l7 D1): a courier who stands and watches the
+    // shelter doors saw no breach at all, because every mouth was on screen.
+    // The shelter breaches come through those doors, so after 1.5 s of
+    // refusals they enter in view instead of never.
+    if ((door === undefined || !at) && watched && w.tick >= (wave === 1 ? this.s.breach1At : this.s.breach2At) + 90) {
+      door = watched.door;
+      at = watched.at;
+    }
+    return { door, at, snapped };
   }
   private breach(second: boolean): void {
     const s = this.s,
@@ -954,6 +1008,42 @@ export class LevelSixSubway {
       w = this.w,
       t = w.tick,
       p = w.entities.get(1)!.transform;
+    const k: L6Tick = { s, w, t, p };
+    this.shelterPhase(k);
+    if (s.phase !== 'retreat' && s.phase !== 'exit') return;
+    const { live, healthy, tail, head, behind } = this.retreatPause(k);
+    if (!s.injuryLineAt && s.leaderX > 34) {
+      s.injuryLineAt = t;
+      this.say(1, l6InjuryLines.retreat);
+    }
+    for (const r of live) {
+      const e = w.entities.get(r.id)!;
+      if (r.straggler && !r.rejoined && !r.collected && dist(e.transform, p) <= 3) {
+        r.collected = true;
+        this.say(1, l6InjuryLines.rejoin);
+        w.events.emit({ type: 'l6.collected', tick: t, id: r.id });
+      }
+      // Inside the real column counts too. Combat can displace its head beyond a leader held at the gate:
+      // using that scripted leader as the upper bound kept a returned survivor attached for the next fetch.
+      if (r.collected && e.transform.x > tail - l6.follow.rejoinM && e.transform.x < head + l6.follow.rejoinM) {
+        r.collected = false;
+        r.rejoined = true;
+        w.events.emit({ type: 'l6.rejoined', tick: t, id: r.id });
+      }
+      if (e.transform.x >= 263) {
+        r.status = 'out';
+        w.spatial.delete(e.id);
+      }
+    }
+    this.guide(p);
+    this.entryArrivals(k);
+    this.retreatWave(k, tail);
+    this.retreatGates(k);
+    this.retreatCheckpoints(k, live, healthy, tail, behind);
+  }
+  /** Shelter and first-breach phases: reservations, bangs and breaches, arrivals, opening waves and the hatch entries. */
+  private shelterPhase(k: L6Tick): void {
+    const { s, w, t } = k;
     s.flashlight = this.mission.state.items.includes('headlamp');
     // Bites use this same reservation as the authored spawns. Turning a
     // bystander must not steal a slot promised to the next breach or hatch.
@@ -1040,7 +1130,10 @@ export class LevelSixSubway {
         sw.interactable.label = entry.brokenAt ? 'Hatch broken' : entry.closedAt ? 'Hatch closed' : 'Close the hatch';
       }
     }
-    if (s.phase !== 'retreat' && s.phase !== 'exit') return;
+  }
+  /** The walking column's rear and the group pause (named reason, shown after it has held); returns the column bounds. */
+  private retreatPause(k: L6Tick) {
+    const { s, w, t, p } = k;
     // QA 10-21 #83: the rear is the walking column's (healthy walkers within columnM of the leader). One healthy survivor
     // fighting far back made the whole group wait and sent the courier 70-80 m back through the horde, over and over.
     const live = this.living(),
@@ -1082,30 +1175,11 @@ export class LevelSixSubway {
       if (s.leaderZ < 15) s.leaderZ = Math.min(15, s.leaderZ + 2.2 / 60);
       else s.leaderX = Math.min(276, s.leaderX + 2.2 / 60);
     }
-    if (!s.injuryLineAt && s.leaderX > 34) {
-      s.injuryLineAt = t;
-      this.say(1, l6InjuryLines.retreat);
-    }
-    for (const r of live) {
-      const e = w.entities.get(r.id)!;
-      if (r.straggler && !r.rejoined && !r.collected && dist(e.transform, p) <= 3) {
-        r.collected = true;
-        this.say(1, l6InjuryLines.rejoin);
-        w.events.emit({ type: 'l6.collected', tick: t, id: r.id });
-      }
-      // Inside the real column counts too. Combat can displace its head beyond a leader held at the gate:
-      // using that scripted leader as the upper bound kept a returned survivor attached for the next fetch.
-      if (r.collected && e.transform.x > tail - l6.follow.rejoinM && e.transform.x < head + l6.follow.rejoinM) {
-        r.collected = false;
-        r.rejoined = true;
-        w.events.emit({ type: 'l6.rejoined', tick: t, id: r.id });
-      }
-      if (e.transform.x >= 263) {
-        r.status = 'out';
-        w.spatial.delete(e.id);
-      }
-    }
-    this.guide(p);
+    return { live, healthy, tail, head, behind };
+  }
+  /** Telegraphed fixed entrances ahead of the courier: two arrivals together from one side, the opposite lane open. */
+  private entryArrivals(k: L6Tick): void {
+    const { s, w, t, p } = k;
     // Telegraph a fixed entrance before the courier reaches it. Two arrivals together,
     // from one side/ahead; the opposite escape lane stays open.
     for (const entry of s.entries ?? []) {
@@ -1152,6 +1226,10 @@ export class LevelSixSubway {
         }
       }
     }
+  }
+  /** Retreat pressure waves from the next door ahead (doors behind count only near the tail). */
+  private retreatWave(k: L6Tick, tail: number): void {
+    const { s, t, p } = k;
     if (t >= s.nextWave) {
       s.nextWave = t + ticks(l6.pressure.intervalS);
       const closed = (s.entries ?? []).filter(e => e.closedAt && !e.brokenAt).map(e => e.door);
@@ -1194,6 +1272,10 @@ export class LevelSixSubway {
         if (admitted < sources.length) s.nextWave = t + ticks(5);
       }
     }
+  }
+  /** The exit and the service gates the column passes. */
+  private retreatGates(k: L6Tick): void {
+    const { s, w, t, p } = k;
     if (s.phase === 'exit' && s.survivors.some(r => r.status === 'out')) {
       // Keep the escape leg legible while the column passes the open gate one by one.
       this.mission.state.subtitle = { id: 'l6-survivors-safe', text: 'The survivors are safe.', until: t + 120 };
@@ -1232,6 +1314,16 @@ export class LevelSixSubway {
         }
       } else gate.hold = 0;
     }
+  }
+  /** Retreat checkpoints: the mid-leg pressure point, each gate with most of the group through, the chokepoint, the platform and the exit. */
+  private retreatCheckpoints(
+    k: L6Tick,
+    live: L6State['survivors'],
+    healthy: EntitySnapshot[],
+    tail: number,
+    behind: L6State['survivors'][number] | undefined,
+  ): void {
+    const { s, w, t, p } = k;
     // QA 10-21 #87: once the walking column (its healthy tail, #83) is through a gate, a death restarts there with the
     // surviving group (as L7's corridor checkpoints do), not at the shelter with the whole retreat to replay. A healthy
     // survivor left outside the walking column is restored where they were without withholding the checkpoint.
@@ -1421,3 +1513,6 @@ export class LevelSixSubway {
 /** Test-only seam: the same LevelSixSubway typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
 export const testInternals = (target: LevelSixSubway) => target as unknown as { spawn: LevelSixSubway['spawn'] };
+
+/** One L6 tick's state, world, tick and courier pose (`LevelSixSubway.update` steps). */
+type L6Tick = { s: L6State; w: LevelSixSubway['mission']['world']; t: number; p: EntitySnapshot['transform'] };

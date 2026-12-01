@@ -116,30 +116,7 @@ export class LevelTenFinale {
         if (brain.megaBurnTicks === 120) brain.megaArmourBroken = true;
       }
     }
-    const gate = { x: console.x, z: console.z + 28 },
-      switchOn = world.entities.get(state.actors['arena-gate-switch'])?.interactable?.completed;
-    if (switchOn && !state.states['gate-spent']) {
-      if (world.tick % 60 === 0) world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: gate, radius: 4 });
-      const entity = boss?.entity();
-      if (entity && entity.health.current > 0 && dHypot(entity.transform.x - gate.x, entity.transform.z - gate.z) <= 4) {
-        state.states['gate-spent'] = true;
-        world.combat!.damage.apply({
-          attackId: 0,
-          actionId: 'environment.electric-gate',
-          sourceId: 1,
-          targetId: entity.id,
-          origin: gate,
-          direction: { x: 0, z: 0 },
-          base: 900,
-          multiplier: 1,
-          type: 'status',
-          stagger: 0,
-          knockback: 0,
-        });
-        world.infected!.cancelSpecial(entity.id);
-        entity.combat!.staggerUntil = world.tick + 180;
-      }
-    }
+    this.electricGate(console);
     const distance = dHypot(player.transform.x - console.x, player.transform.z - console.z);
     if (state.steps.hold.status === 'active') {
       const wasReady = state.states['charge-ready'];
@@ -173,6 +150,35 @@ export class LevelTenFinale {
       this.cure.release();
       this.epilogue.gatherCured();
       world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'cure-released' });
+    }
+  }
+  /** The arena gate switch electrifies the gate once: a Mega that walks into it takes 900 and a long stagger. */
+  private electricGate(console: { x: number; z: number }): void {
+    const { world, state } = this.mission,
+      boss = world.megaPursuit;
+    const gate = { x: console.x, z: console.z + 28 },
+      switchOn = world.entities.get(state.actors['arena-gate-switch'])?.interactable?.completed;
+    if (switchOn && !state.states['gate-spent']) {
+      if (world.tick % 60 === 0) world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: gate, radius: 4 });
+      const entity = boss?.entity();
+      if (entity && entity.health.current > 0 && dHypot(entity.transform.x - gate.x, entity.transform.z - gate.z) <= 4) {
+        state.states['gate-spent'] = true;
+        world.combat!.damage.apply({
+          attackId: 0,
+          actionId: 'environment.electric-gate',
+          sourceId: 1,
+          targetId: entity.id,
+          origin: gate,
+          direction: { x: 0, z: 0 },
+          base: 900,
+          multiplier: 1,
+          type: 'status',
+          stagger: 0,
+          knockback: 0,
+        });
+        world.infected!.cancelSpecial(entity.id);
+        entity.combat!.staggerUntil = world.tick + 180;
+      }
     }
   }
 }

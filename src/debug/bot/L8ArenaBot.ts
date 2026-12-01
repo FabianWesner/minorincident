@@ -1,6 +1,7 @@
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import { l8BossArenas, l8Route, inRect, type L8BossId } from '../../levels/L8/data/bosses';
 import type { SimWorld } from '../../sim/world/SimWorld';
+import type { EntitySnapshot } from '../../sim/world/types';
 import { Walker } from './Walker';
 import { strikeAt } from './helpers';
 import { l8Of } from '../../levels/L8/access';
@@ -17,69 +18,10 @@ export class L8ArenaBot {
     const arena = zoo.state.arenas.find(a => a.id === id)!,
       def = l8BossArenas.find(a => a.id === id)!;
     if (p.health.current <= 0) return f;
-    // The real tour keeps the tunnel cohort; clear a close intruder with the campaign shotgun before resuming the animal.
-    const group = zoo
-      .roster()
-      .map(id => w.entities.get(id))
-      .filter(e => e && !e.infected && !e.infection && e.health.current > 0);
-    const intruder =
-      policy === 'skilled'
-        ? w
-            .infected!.active.filter(
-              e =>
-                e.health.current > 0 &&
-                !e.infected!.arenaBoss &&
-                !e.infected!.arenaCarrier &&
-                !e.hidden &&
-                !e.emerging &&
-                !e.infectionRise &&
-                (dHypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 6 ||
-                  (dHypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 22 &&
-                    group.some(
-                      member =>
-                        (member!.civilian?.state === 'grabbed' && member!.civilian.attacker === e.id) ||
-                        e.infected!.human?.biteTargetId === member!.id,
-                    ))) &&
-                w.combat!.query.visible(p.transform, e.transform),
-            )
-            .sort(
-              (a, b) =>
-                dHypot(a.transform.x - p.transform.x, a.transform.z - p.transform.z) -
-                dHypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z),
-            )[0]
-        : undefined;
-
-    if (!arena.phase) {
-      const stage = l8Route.find(stage => stage.id === id)!;
-      const inside = inRect(p.transform, stage.zone);
-      const marker = w.missions!.state.marker;
-      const approach = marker === 'l8-route' ? w.missions!.def.anchors[marker] : def.entry;
-      // Fallen zoo animals remain solid; plan a route around them when leaving a previous arena.
-      f.move = this.walker.step(w, inside ? def.centre : approach, inside ? 5 : 0.75, `arena-${id}-${inside}`, true) ?? f.move;
-      if (intruder) {
-        const gun =
-          w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.shotgun') ??
-          w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
-        if (gun) {
-          f.selectedSlot = { side: gun.side, index: gun.index };
-          strikeAt(f, intruder, gun.side, p.transform, false);
-        }
-      }
-      return f;
-    }
+    const intruder = this.intruder(p, zoo, policy);
+    if (!arena.phase) return this.approachArena(f, p, id, def, intruder);
     if (policy === 'passive') return f;
-    const enemies = arena.ids
-      .map(id => w.entities.get(id))
-      .filter(
-        e =>
-          e?.infected &&
-          e.health.current > 0 &&
-          !e.infectionRise &&
-          !(
-            arena.phase === 1 &&
-            ((id === 'lion' && e.infected.arenaBoss?.slot === 1) || (id === 'monkey' && e.infected.arenaBoss?.slot === 6))
-          ),
-      );
+    const enemies = this.arenaEnemies(arena, id);
     const targets = enemies.filter(e => w.combat!.query.visible(p.transform, e!.transform));
     targets.sort((a, b) => {
       if (id === 'monkey' && arena.phase === 2)
@@ -158,5 +100,81 @@ export class L8ArenaBot {
       f.move = this.walker.step(w, hidden?.transform ?? def.centre, hidden ? 2 : 6, `arena-${id}-find-${hidden?.id ?? 0}`) ?? f.move;
     }
     return f;
+  }
+  /** A close intruder (6 m, or 22 m when it holds a group member) the skilled tour clears before resuming the animal. */
+  private intruder(p: EntitySnapshot, zoo: NonNullable<ReturnType<typeof l8Of>>, policy: string): EntitySnapshot | undefined {
+    const w = this.w;
+    // The real tour keeps the tunnel cohort; clear a close intruder with the campaign shotgun before resuming the animal.
+    const group = zoo
+      .roster()
+      .map(id => w.entities.get(id))
+      .filter(e => e && !e.infected && !e.infection && e.health.current > 0);
+    return policy === 'skilled'
+      ? w
+          .infected!.active.filter(
+            e =>
+              e.health.current > 0 &&
+              !e.infected!.arenaBoss &&
+              !e.infected!.arenaCarrier &&
+              !e.hidden &&
+              !e.emerging &&
+              !e.infectionRise &&
+              (dHypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 6 ||
+                (dHypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 22 &&
+                  group.some(
+                    member =>
+                      (member!.civilian?.state === 'grabbed' && member!.civilian.attacker === e.id) ||
+                      e.infected!.human?.biteTargetId === member!.id,
+                  ))) &&
+              w.combat!.query.visible(p.transform, e.transform),
+          )
+          .sort(
+            (a, b) =>
+              dHypot(a.transform.x - p.transform.x, a.transform.z - p.transform.z) -
+              dHypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z),
+          )[0]
+      : undefined;
+  }
+  /** Before the fight: walk to the arena (around fallen animals), clearing an intruder with the shotgun or the MG. */
+  private approachArena(
+    f: InputFrame,
+    p: EntitySnapshot,
+    id: L8BossId,
+    def: (typeof l8BossArenas)[number],
+    intruder: EntitySnapshot | undefined,
+  ): InputFrame {
+    const w = this.w;
+    const stage = l8Route.find(stage => stage.id === id)!;
+    const inside = inRect(p.transform, stage.zone);
+    const marker = w.missions!.state.marker;
+    const approach = marker === 'l8-route' ? w.missions!.def.anchors[marker] : def.entry;
+    // Fallen zoo animals remain solid; plan a route around them when leaving a previous arena.
+    f.move = this.walker.step(w, inside ? def.centre : approach, inside ? 5 : 0.75, `arena-${id}-${inside}`, true) ?? f.move;
+    if (intruder) {
+      const gun =
+        w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.shotgun') ??
+        w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
+      if (gun) {
+        f.selectedSlot = { side: gun.side, index: gun.index };
+        strikeAt(f, intruder, gun.side, p.transform, false);
+      }
+    }
+    return f;
+  }
+  /** The live animals of the arena (the lion's and the monkey leader's phase-one holdouts excluded). */
+  private arenaEnemies(arena: NonNullable<ReturnType<typeof l8Of>>['state']['arenas'][number], id: L8BossId) {
+    const w = this.w;
+    return arena.ids
+      .map(id => w.entities.get(id))
+      .filter(
+        e =>
+          e?.infected &&
+          e.health.current > 0 &&
+          !e.infectionRise &&
+          !(
+            arena.phase === 1 &&
+            ((id === 'lion' && e.infected.arenaBoss?.slot === 1) || (id === 'monkey' && e.infected.arenaBoss?.slot === 6))
+          ),
+      );
   }
 }

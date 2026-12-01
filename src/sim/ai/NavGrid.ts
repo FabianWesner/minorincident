@@ -927,37 +927,11 @@ export class NavGrid {
     this.reachDepth ??= new Int32Array(count);
     const parent = this.reachParent,
       queue = this.reachQueue,
-      seen = this.reachSeen,
       depth = this.reachDepth;
     const key = this.cell(target.x, target.z);
-    if (!r.active || r.key !== key) {
-      if (from < 0 || this.blocked[from]) {
-        r.active = false;
-        result.length = 0;
-        return false;
-      }
-      Object.assign(r, {
-        active: true,
-        key,
-        from,
-        head: 0,
-        tail: 0,
-        best: from,
-        bestD: Infinity,
-        far: -1,
-        farD: Infinity,
-        stamp: ++this.reachStamp,
-        tx: (target.x - this.center.x + this.ground.width / 2) / this.cellSize - 0.5,
-        tz: (target.z - this.center.z + this.ground.depth / 2) / this.cellSize - 0.5,
-      });
-      if (reuse) r.tail = completeTail;
-      else {
-        this.reachComplete = false;
-        seen[from] = r.stamp;
-        parent[from] = -1;
-        depth[from] = 0;
-        queue[r.tail++] = from;
-      }
+    if ((!r.active || r.key !== key) && !this.startReach(from, key, target, reuse, completeTail)) {
+      result.length = 0;
+      return false;
     }
     // Only unbounded, ordinary queries may finish early. Budgeted clicks keep their
     // original tick schedule; exact player destinations still require a clear segment.
@@ -1007,35 +981,7 @@ export class NavGrid {
         }
       }
       if (reuse) continue;
-      for (let k = 0; k < 4; k++) {
-        const n =
-          k === 0
-            ? x > 0
-              ? cell - 1
-              : -1
-            : k === 1
-              ? x + 1 < this.width
-                ? cell + 1
-                : -1
-              : k === 2
-                ? z > 0
-                  ? cell - this.width
-                  : -1
-                : z + 1 < this.depth
-                  ? cell + this.width
-                  : -1;
-        if (
-          n >= 0 &&
-          !this.blocked[n] &&
-          seen[n] !== r.stamp &&
-          (!this.playerBounds || this.insidePlayerBounds(this.x(n), this.z(n), this.clearance))
-        ) {
-          seen[n] = r.stamp;
-          parent[n] = cell;
-          depth[n] = depth[cell] + 1;
-          queue[r.tail++] = n;
-        }
-      }
+      this.expandReach(cell, x, z);
     }
     this.reachComplete = reuse || (cacheable && !done && r.head === r.tail);
     if (this.reachComplete && !component) {
@@ -1062,6 +1008,78 @@ export class NavGrid {
       this.reachMemo = { from, x: target.x, z: target.z, path: result.slice() };
     }
     return true;
+  }
+  /** Starts a new flood toward `key` (reusing a complete flood's order when allowed); false when the start cell is blocked. */
+  private startReach(from: number, key: number, target: { x: number; z: number }, reuse: boolean, completeTail: number): boolean {
+    const r = this.reach,
+      parent = this.reachParent!,
+      queue = this.reachQueue!,
+      seen = this.reachSeen!,
+      depth = this.reachDepth!;
+    if (from < 0 || this.blocked[from]) {
+      r.active = false;
+      return false;
+    }
+    Object.assign(r, {
+      active: true,
+      key,
+      from,
+      head: 0,
+      tail: 0,
+      best: from,
+      bestD: Infinity,
+      far: -1,
+      farD: Infinity,
+      stamp: ++this.reachStamp,
+      tx: (target.x - this.center.x + this.ground.width / 2) / this.cellSize - 0.5,
+      tz: (target.z - this.center.z + this.ground.depth / 2) / this.cellSize - 0.5,
+    });
+    if (reuse) r.tail = completeTail;
+    else {
+      this.reachComplete = false;
+      seen[from] = r.stamp;
+      parent[from] = -1;
+      depth[from] = 0;
+      queue[r.tail++] = from;
+    }
+    return true;
+  }
+  /** Queues the unvisited, open (and in-bounds for the player) 4-neighbours of a flooded cell. */
+  private expandReach(cell: number, x: number, z: number): void {
+    const r = this.reach,
+      parent = this.reachParent!,
+      queue = this.reachQueue!,
+      seen = this.reachSeen!,
+      depth = this.reachDepth!;
+    for (let k = 0; k < 4; k++) {
+      const n =
+        k === 0
+          ? x > 0
+            ? cell - 1
+            : -1
+          : k === 1
+            ? x + 1 < this.width
+              ? cell + 1
+              : -1
+            : k === 2
+              ? z > 0
+                ? cell - this.width
+                : -1
+              : z + 1 < this.depth
+                ? cell + this.width
+                : -1;
+      if (
+        n >= 0 &&
+        !this.blocked[n] &&
+        seen[n] !== r.stamp &&
+        (!this.playerBounds || this.insidePlayerBounds(this.x(n), this.z(n), this.clearance))
+      ) {
+        seen[n] = r.stamp;
+        parent[n] = cell;
+        depth[n] = depth[cell] + 1;
+        queue[r.tail++] = n;
+      }
+    }
   }
   /** Cells the last `path`/`search` call's search expanded in total (across the slices of a resumed search). */
   searchSize = 0;

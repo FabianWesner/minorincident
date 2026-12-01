@@ -203,78 +203,7 @@ export class Bicycle {
       return frame;
     }
     const alive = player.health.current > 0 && player.survivor?.diedAt === null;
-    if (!b.mounted) {
-      b.speed = 0;
-      const d = dHypot(player.transform.x - bike.transform.x, player.transform.z - bike.transform.z);
-      if (d > 2) b.armed = true;
-      // Wedged bike (under an awning, inside props): when the courier is close, it steps out to the nearest clear spot.
-      // Solids only: a bike left (or knocked over) on the road is not wedged and must not hop onto the sidewalk.
-      if (d <= 3 && this.world.tick % 20 === 0 && !this.clearAt(bike.transform.x, bike.transform.z, -bike.transform.yaw, false, false)) {
-        const spot =
-          this.clearSpot(player.transform.x, player.transform.z, -bike.transform.yaw) ??
-          this.clearSpot(player.transform.x, player.transform.z, -bike.transform.yaw, CRASH_RADII, false, false);
-        if (spot) {
-          Object.assign(bike.transform, spot, { y: this.world.districts?.pavingHeight(spot.x, spot.z) ?? 0 });
-        }
-      }
-      const still = dHypot(frame.move.x, frame.move.z) < 0.05;
-      // Stand-to-mount is "walk up to the bike and stop", never "stay where you already were".
-      const mountRange = b.motorbike ? MOTORBIKE_MOUNT_RANGE : MOUNT_RANGE;
-      b.approached = d <= mountRange && (b.approached === true || !still);
-      // At the depot the courier waits for the parcel, rather than immediately auto-mounting the parked bike.
-      const waitingAtDepot =
-        !player.survivor?.carrying && this.parkPoints.some(p => dHypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
-      b.standTicks = d <= mountRange && still && b.armed && b.approached && !waitingAtDepot ? b.standTicks + 1 : 0;
-      const free = alive && this.canInteract() && !this.world.vehicles?.active;
-      if (free && !this.world.missions?.interactionAvailable() && (frame.interact || b.standTicks >= mountInteractS * 60)) {
-        // Mount the entire frame on level pavement, including its forward saddle offset.
-        // Prefer the parked heading; the rider's old facing can put the cargo box into a rack hoop.
-        b.heading = -bike.transform.yaw;
-        // A bike that fell on the road is picked up where it lies (any clear level ground close by, not 8 m away on the
-        // sidewalk); a parked one keeps the pavement-first search, with close-by road ground only as the last resort.
-        const near = [0, 0.3, 0.6, 0.9, 1.2, 1.6, 2.2, 3],
-          wide = [0, 0.3, 0.6, 0.9, 1.2, 1.6, 2.2, 3, 4, 6, 8];
-        const origin = b.motorbike && b.fallen && d > mountRange ? bike.transform : player.transform;
-        const accessible = (p: Vec2) =>
-          this.reachable(player.transform.x, player.transform.z, p.x, p.z, !!(b.motorbike && b.fallen && d > mountRange));
-        const spot = b.fallen
-          ? (this.clearSpot(origin.x, origin.z, b.heading, near, true, false, accessible) ??
-            this.clearSpot(origin.x, origin.z, b.heading, wide, true, true, accessible))
-          : (this.clearSpot(player.transform.x, player.transform.z, b.heading, wide, true) ??
-            this.clearSpot(player.transform.x, player.transform.z, b.heading, near, true, false));
-        if (!spot) return frame;
-        const mountedInPark = this.parkPoints.some(p => dHypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
-        Object.assign(player.transform, spot, {
-          y: (this.world.districts?.pavingHeight(spot.x, spot.z) ?? 0) + survivor.height / 2 + 0.02,
-          yaw: -b.heading,
-        });
-        this.world.physics.playerBody?.setTranslation(player.transform, true);
-        this.world.player?.locomotion.reset();
-        this.world.controls.reset();
-        this.world.spatial.set(1, spot.x, spot.z);
-        b.mounted = true;
-        b.standTicks = 0;
-        b.approached = false;
-        delete b.fallen;
-        player.riding = bike.id;
-        if (b.motorbike && player.weapons) {
-          const w = player.weapons,
-            found = (['LEFT', 'RIGHT'] as const)
-              .flatMap(side => w[side].rack.map((slot, index) => ({ side, index, id: slot.id })))
-              .find(slot => !!actionTraits(slot.id)?.motorbike);
-          if (found) {
-            b.previousWeaponSelection = { selectedSide: w.selectedSide, left: w.LEFT.index, right: w.RIGHT.index };
-            w[found.side].index = found.index;
-            w.selectedSide = found.side;
-          }
-        }
-        if (b.motorbike) this.boardCorgi(bike, player);
-        this.lastOutside = { x: player.transform.x, z: player.transform.z };
-        this.mountedInPark = mountedInPark;
-        return { ...frame, interact: false };
-      }
-      return frame;
-    }
+    if (!b.mounted) return this.parked(frame, bike, b, player, alive);
     if (!alive) {
       this.dismount(bike, player);
       return frame;
@@ -325,79 +254,191 @@ export class Bicycle {
       actual = dHypot(loco.displacement.x, loco.displacement.z) / FIXED_DT;
     // A high-speed impact is a sudden loss of forward travel into a solid.
     // Scraping or an ordinary infected hit alone does not eject the rider.
-    if (b.motorbike && Math.abs(b.speed) >= 6 && actual < Math.abs(b.speed) * 0.35) {
-      const direction = { x: dCos(b.heading) * Math.sign(b.speed), y: 0, z: dSin(b.heading) * Math.sign(b.speed) };
-      const flags = RAPIER.QueryFilterFlags.EXCLUDE_SENSORS | RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC;
-      const solid = [0.35, 0.9].some(y =>
-        this.world.physics.world!.castRay(
-          new RAPIER.Ray(
-            {
-              x: player.transform.x,
-              y: (this.world.districts?.groundHeight(player.transform.x, player.transform.z) ?? 0) + y,
-              z: player.transform.z,
-            },
-            direction,
-          ),
-          survivor.radius + 0.2,
-          true,
-          flags,
-          undefined,
-          this.world.physics.playerCollider ?? undefined,
-        ),
-      );
-      if (solid) {
-        this.knockOff(bike, player);
-        return frame;
-      }
+    if (b.motorbike && Math.abs(b.speed) >= 6 && actual < Math.abs(b.speed) * 0.35 && this.crashed(b, player)) {
+      this.knockOff(bike, player);
+      return frame;
     }
     if (actual < Math.abs(b.speed) * 0.5) b.speed = Math.sign(b.speed) * actual;
-    if (b.motorbike && Math.abs(b.speed) > 0.25) {
-      for (const infected of this.world.entities.iterate()) {
-        if (
-          !infected.infected ||
-          infected.health.current <= 0 ||
-          infected.corpse ||
-          infected.hidden ||
-          infected.infected.hidden ||
-          this.world.tick < (this.zombieHits.get(infected.id) ?? 0)
-        )
-          continue;
-        if (dHypot(infected.transform.x - player.transform.x, infected.transform.z - player.transform.z) > BUMP_RANGE) continue;
-        this.zombieHits.set(infected.id, this.world.tick + 60);
-        const resistant = !!infectedTraits(infected.archetype)?.vehicleResistant,
-          runOver = Math.abs(b.speed) >= 4 && !resistant;
-        const direction = { x: dCos(b.heading) * Math.sign(b.speed), z: dSin(b.heading) * Math.sign(b.speed) };
-        this.world.events.emit({
-          type: 'vehicle.infected-hit',
-          tick: this.world.tick,
-          sourceId: bike.id,
-          targetId: infected.id,
-          position: { ...infected.transform },
-          runOver,
-        });
-        if (runOver) b.squashBumpAt = this.world.tick;
-        this.world.combat?.damage.apply({
-          attackId: this.world.tick,
-          actionId: bike.archetype,
-          sourceId: bike.id,
-          targetId: infected.id,
-          origin: bike.transform,
-          direction,
-          base: Math.max(1, Math.abs(b.speed) * 30),
-          multiplier: 1,
-          type: 'vehicle',
-          knockback: runOver ? 0 : 1,
-          stagger: 0.5,
-          ...(runOver ? { permanent: true } : {}),
-        });
-        if (runOver && infected.health.current <= 0) {
-          infected.squashed = true;
-          infected.corpse = true;
-          infected.transform.y = (this.world.districts?.groundHeight(infected.transform.x, infected.transform.z) ?? 0) + 0.7;
-          if (infected.combat?.reaction) infected.combat.reaction.groundDeath = true;
-        }
+    if (b.motorbike && Math.abs(b.speed) > 0.25) this.runOver(bike, b, player);
+    const m = this.pedal(frame, b);
+    // The bicycle disables attacks; the motorcycle permits only a carried handgun.
+    const off = { down: false, held: false, up: false };
+    const weapon = player.weapons;
+    const { aim, handgunSide } = this.riderAim(frame, b, weapon);
+    const next: InputFrame = {
+      ...frame,
+      aim,
+      move: { x: dCos(b.heading) * m, z: dSin(b.heading) * m },
+      left: handgunSide === 'LEFT' ? frame.left : off,
+      right: handgunSide === 'RIGHT' ? frame.right : off,
+      selector: 0,
+      selectedSlot: undefined,
+      selectedActiveSlot: undefined,
+      selectedWeaponKey: undefined,
+      selectedLegacyWeaponKey: undefined,
+      selectedPositionWeaponKey: undefined,
+      swapLast: undefined,
+      interact: !!claimed && frame.interact,
+    };
+    delete next.navigation; // the bicycle has its own acceleration and turning model
+    return next;
+  }
+  /** A parked frame: wedged bikes step out near the courier; stand-to-mount or `E` mounts it. */
+  private parked(frame: InputFrame, bike: EntitySnapshot, b: BicycleState, player: EntitySnapshot, alive: boolean): InputFrame {
+    b.speed = 0;
+    const d = dHypot(player.transform.x - bike.transform.x, player.transform.z - bike.transform.z);
+    if (d > 2) b.armed = true;
+    // Wedged bike (under an awning, inside props): when the courier is close, it steps out to the nearest clear spot.
+    // Solids only: a bike left (or knocked over) on the road is not wedged and must not hop onto the sidewalk.
+    if (d <= 3 && this.world.tick % 20 === 0 && !this.clearAt(bike.transform.x, bike.transform.z, -bike.transform.yaw, false, false)) {
+      const spot =
+        this.clearSpot(player.transform.x, player.transform.z, -bike.transform.yaw) ??
+        this.clearSpot(player.transform.x, player.transform.z, -bike.transform.yaw, CRASH_RADII, false, false);
+      if (spot) {
+        Object.assign(bike.transform, spot, { y: this.world.districts?.pavingHeight(spot.x, spot.z) ?? 0 });
       }
     }
+    const still = dHypot(frame.move.x, frame.move.z) < 0.05;
+    // Stand-to-mount is "walk up to the bike and stop", never "stay where you already were".
+    const mountRange = b.motorbike ? MOTORBIKE_MOUNT_RANGE : MOUNT_RANGE;
+    b.approached = d <= mountRange && (b.approached === true || !still);
+    // At the depot the courier waits for the parcel, rather than immediately auto-mounting the parked bike.
+    const waitingAtDepot =
+      !player.survivor?.carrying && this.parkPoints.some(p => dHypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
+    b.standTicks = d <= mountRange && still && b.armed && b.approached && !waitingAtDepot ? b.standTicks + 1 : 0;
+    const free = alive && this.canInteract() && !this.world.vehicles?.active;
+    if (free && !this.world.missions?.interactionAvailable() && (frame.interact || b.standTicks >= mountInteractS * 60))
+      return this.mount(frame, bike, b, player, d, mountRange);
+    return frame;
+  }
+  /** Mounts on level pavement (fallen bikes where they lie), seats the courier and selects the motorbike handgun. */
+  private mount(
+    frame: InputFrame,
+    bike: EntitySnapshot,
+    b: BicycleState,
+    player: EntitySnapshot,
+    d: number,
+    mountRange: number,
+  ): InputFrame {
+    // Mount the entire frame on level pavement, including its forward saddle offset.
+    // Prefer the parked heading; the rider's old facing can put the cargo box into a rack hoop.
+    b.heading = -bike.transform.yaw;
+    // A bike that fell on the road is picked up where it lies (any clear level ground close by, not 8 m away on the
+    // sidewalk); a parked one keeps the pavement-first search, with close-by road ground only as the last resort.
+    const near = [0, 0.3, 0.6, 0.9, 1.2, 1.6, 2.2, 3],
+      wide = [0, 0.3, 0.6, 0.9, 1.2, 1.6, 2.2, 3, 4, 6, 8];
+    const origin = b.motorbike && b.fallen && d > mountRange ? bike.transform : player.transform;
+    const accessible = (p: Vec2) =>
+      this.reachable(player.transform.x, player.transform.z, p.x, p.z, !!(b.motorbike && b.fallen && d > mountRange));
+    const spot = b.fallen
+      ? (this.clearSpot(origin.x, origin.z, b.heading, near, true, false, accessible) ??
+        this.clearSpot(origin.x, origin.z, b.heading, wide, true, true, accessible))
+      : (this.clearSpot(player.transform.x, player.transform.z, b.heading, wide, true) ??
+        this.clearSpot(player.transform.x, player.transform.z, b.heading, near, true, false));
+    if (!spot) return frame;
+    const mountedInPark = this.parkPoints.some(p => dHypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
+    Object.assign(player.transform, spot, {
+      y: (this.world.districts?.pavingHeight(spot.x, spot.z) ?? 0) + survivor.height / 2 + 0.02,
+      yaw: -b.heading,
+    });
+    this.world.physics.playerBody?.setTranslation(player.transform, true);
+    this.world.player?.locomotion.reset();
+    this.world.controls.reset();
+    this.world.spatial.set(1, spot.x, spot.z);
+    b.mounted = true;
+    b.standTicks = 0;
+    b.approached = false;
+    delete b.fallen;
+    player.riding = bike.id;
+    if (b.motorbike && player.weapons) {
+      const w = player.weapons,
+        found = (['LEFT', 'RIGHT'] as const)
+          .flatMap(side => w[side].rack.map((slot, index) => ({ side, index, id: slot.id })))
+          .find(slot => !!actionTraits(slot.id)?.motorbike);
+      if (found) {
+        b.previousWeaponSelection = { selectedSide: w.selectedSide, left: w.LEFT.index, right: w.RIGHT.index };
+        w[found.side].index = found.index;
+        w.selectedSide = found.side;
+      }
+    }
+    if (b.motorbike) this.boardCorgi(bike, player);
+    this.lastOutside = { x: player.transform.x, z: player.transform.z };
+    this.mountedInPark = mountedInPark;
+    return { ...frame, interact: false };
+  }
+  /** A motorbike impact: a solid within reach ahead (two ray heights) after a sudden loss of forward travel. */
+  private crashed(b: BicycleState, player: EntitySnapshot): boolean {
+    const direction = { x: dCos(b.heading) * Math.sign(b.speed), y: 0, z: dSin(b.heading) * Math.sign(b.speed) };
+    const flags = RAPIER.QueryFilterFlags.EXCLUDE_SENSORS | RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC;
+    const solid = [0.35, 0.9].some(y =>
+      this.world.physics.world!.castRay(
+        new RAPIER.Ray(
+          {
+            x: player.transform.x,
+            y: (this.world.districts?.groundHeight(player.transform.x, player.transform.z) ?? 0) + y,
+            z: player.transform.z,
+          },
+          direction,
+        ),
+        survivor.radius + 0.2,
+        true,
+        flags,
+        undefined,
+        this.world.physics.playerCollider ?? undefined,
+      ),
+    );
+    return solid;
+  }
+  /** A moving motorbike runs over (or knocks back) the infected in bump range, once a second each. */
+  private runOver(bike: EntitySnapshot, b: BicycleState, player: EntitySnapshot): void {
+    for (const infected of this.world.entities.iterate()) {
+      if (
+        !infected.infected ||
+        infected.health.current <= 0 ||
+        infected.corpse ||
+        infected.hidden ||
+        infected.infected.hidden ||
+        this.world.tick < (this.zombieHits.get(infected.id) ?? 0)
+      )
+        continue;
+      if (dHypot(infected.transform.x - player.transform.x, infected.transform.z - player.transform.z) > BUMP_RANGE) continue;
+      this.zombieHits.set(infected.id, this.world.tick + 60);
+      const resistant = !!infectedTraits(infected.archetype)?.vehicleResistant,
+        runOver = Math.abs(b.speed) >= 4 && !resistant;
+      const direction = { x: dCos(b.heading) * Math.sign(b.speed), z: dSin(b.heading) * Math.sign(b.speed) };
+      this.world.events.emit({
+        type: 'vehicle.infected-hit',
+        tick: this.world.tick,
+        sourceId: bike.id,
+        targetId: infected.id,
+        position: { ...infected.transform },
+        runOver,
+      });
+      if (runOver) b.squashBumpAt = this.world.tick;
+      this.world.combat?.damage.apply({
+        attackId: this.world.tick,
+        actionId: bike.archetype,
+        sourceId: bike.id,
+        targetId: infected.id,
+        origin: bike.transform,
+        direction,
+        base: Math.max(1, Math.abs(b.speed) * 30),
+        multiplier: 1,
+        type: 'vehicle',
+        knockback: runOver ? 0 : 1,
+        stagger: 0.5,
+        ...(runOver ? { permanent: true } : {}),
+      });
+      if (runOver && infected.health.current <= 0) {
+        infected.squashed = true;
+        infected.corpse = true;
+        infected.transform.y = (this.world.districts?.groundHeight(infected.transform.x, infected.transform.z) ?? 0) + 0.7;
+        if (infected.combat?.reaction) infected.combat.reaction.groundDeath = true;
+      }
+    }
+  }
+  /** Bicycle kinematics (steering shrinks with speed, heading changes by speed / radius, ramped speed, lean, pedal cadence); returns the speed fraction. */
+  private pedal(frame: InputFrame, b: BicycleState): number {
     // Bicycle kinematics: the steering angle shrinks with speed (turn radius 1.6 m crawling, 6 m flat out), the heading changes by
     // speed / radius, so the bike never pivots on the spot; speed ramps (0 to 7 m/s in 1.5 s), brakes hard, coasts gently.
     const maxSpeed = b.motorbike ? speedMs * 1.25 : speedMs;
@@ -431,10 +472,14 @@ export class Bicycle {
     b.speed += Math.max(-change, Math.min(change, target - b.speed));
     this.lean(b, turnRate);
     if (want > 0) b.pedal += b.speed * FIXED_DT * 1.8; // cadence follows speed; freewheeling while coasting
-    const m = b.speed / maxSpeed;
-    // The bicycle disables attacks; the motorcycle permits only a carried handgun.
-    const off = { down: false, held: false, up: false };
-    const weapon = player.weapons;
+    return b.speed / maxSpeed;
+  }
+  /** The motorcycle permits only a carried handgun, aimed within 100 degrees of the heading. */
+  private riderAim(
+    frame: InputFrame,
+    b: BicycleState,
+    weapon: EntitySnapshot['weapons'],
+  ): { aim: InputFrame['aim']; handgunSide: 'LEFT' | 'RIGHT' | undefined } {
     const handgunSide =
       b.motorbike && weapon
         ? (['LEFT', 'RIGHT'] as const).find(side => !!actionTraits(weapon[side].rack[weapon[side].index]?.id ?? '')?.motorbike)
@@ -446,23 +491,7 @@ export class Bicycle {
       const limited = Math.max((-100 * Math.PI) / 180, Math.min((100 * Math.PI) / 180, delta));
       aim = { x: dCos(b.heading + limited), z: dSin(b.heading + limited) };
     }
-    const next: InputFrame = {
-      ...frame,
-      aim,
-      move: { x: dCos(b.heading) * m, z: dSin(b.heading) * m },
-      left: handgunSide === 'LEFT' ? frame.left : off,
-      right: handgunSide === 'RIGHT' ? frame.right : off,
-      selector: 0,
-      selectedSlot: undefined,
-      selectedActiveSlot: undefined,
-      selectedWeaponKey: undefined,
-      selectedLegacyWeaponKey: undefined,
-      selectedPositionWeaponKey: undefined,
-      swapLast: undefined,
-      interact: !!claimed && frame.interact,
-    };
-    delete next.navigation; // the bicycle has its own acceleration and turning model
-    return next;
+    return { aim, handgunSide };
   }
   /**
    * The rider's capsule is only 0.3 m round, but the frame reaches 0.85 m ahead of her, so a hydrant or post stopped the

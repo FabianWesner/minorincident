@@ -1,3 +1,4 @@
+import type { SimWorld } from '../../sim/world/SimWorld';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from './data';
 import { survivorRoster } from '../../data/survivorRoster';
@@ -296,6 +297,14 @@ export class LevelNineDriving {
         foundAt: 0,
       };
     }
+    this.spawnSetPieces();
+    this.rebuild();
+  }
+
+  /** The static set pieces: gas station, railway crossings aligned to their routes, tanker and crater, gates and road obstacles. */
+  private spawnSetPieces(): void {
+    const s = this.state,
+      w = this.w;
     spawnSetPiece(w, 'bld.gas-station', { x: 418, z: 41 });
     // Each route crosses the railway at the stall plane. Align each crossing's
     // road axis to its actual segment, including the two diagonal return legs.
@@ -331,7 +340,6 @@ export class LevelNineDriving {
       [cfg.gate.x, -cfg.gate.sideZ, 'fence'],
     ] as const)
       s.obstacleIds.push(w.vehicles!.obstacles.spawn(kind, { x, z }));
-    this.rebuild();
   }
   private seat(e: EntitySnapshot): void {
     const car = this.car,
@@ -1024,6 +1032,73 @@ export class LevelNineDriving {
       w = this.w,
       car = this.car,
       p = car.entity.transform;
+    this.megaSightings();
+    this.startBusLine();
+    if (s.busLineAt === null) return;
+    const bus = w.vehicles!.cars.get(s.busId);
+    if (!bus) return;
+    if (s.busStoppedAt === null && w.tick % 6 === 0) emitEngine(w, s.busId, bus.physics.speed);
+    const ramAt = s.busRamAt ?? 0;
+    if (
+      s.evacuationAt !== null &&
+      s.busStoppedAt === null &&
+      !bus.entity.hidden &&
+      (bus.physics.speed < 1.5 || bus.entity.transform.x >= cfg.gate.x - busGateStopM)
+    ) {
+      // l9-evac-redesign (PO 2026-11-30: "I can see the bus, but the bus is not doing anything"): the chase has a visible end. The
+      // guards shoot the bus to a burning wreck where it stands (no blast near the courier); its infected spill out as part of the hold.
+      s.busStoppedAt = w.tick;
+      s.busRamAt = 0;
+      w.vehicles!.autopilot.delete(s.busId);
+      stopEngine(w, s.busId);
+      w.vehicles!.damage(s.busId, Math.max(0, bus.entity.health.current - bus.entity.health.max * 0.1));
+      this.signal('bus-wrecked', s.busId);
+    }
+    this.busRam(bus, ramAt);
+    let blocked = false;
+    if (bus.physics.stuck)
+      w.physics.world!.contactPairsWith(bus.physics.collider, collider => {
+        if (collider.handle === car.physics.collider.handle) return;
+        w.physics.world!.contactPair(bus.physics.collider, collider, manifold => {
+          if (Math.abs(manifold.normal().y) < 0.7) blocked = true;
+        });
+      });
+    if (s.busStoppedAt === null && ((bus.physics.stuck && blocked) || bus.entity.health.current <= 0)) {
+      s.busStoppedAt = w.tick;
+      w.vehicles!.autopilot.delete(s.busId);
+      stopEngine(w, s.busId);
+      this.signal('bus-stopped', s.busId);
+    }
+    for (let i = s.busReleased; i < s.busPassengers.length; i++) {
+      const e = w.entities.get(s.busPassengers[i]);
+      if (!e) continue;
+      Object.assign(e.transform, bus.entity.transform);
+      const delivering = this.holding(car.entity.id) && dist(bus.entity.transform, p) < 30 && bus.physics.speed < 6;
+      if (
+        (delivering || bus.physics.speed < 3 || s.busStoppedAt !== null) &&
+        w.tick % (delivering ? 15 : 90) === 0 &&
+        i === s.busReleased
+      ) {
+        e.transform.z += 2.1;
+        e.transform.x -= 2;
+        e.hidden = false;
+        e.infected!.hidden = false;
+        delete e.attachedTo;
+        w.spatial.set(e.id, e.transform.x, e.transform.z);
+        w.infected!.pursueTarget(e.id, 1);
+        pursueCrossingVehicle(w, e.id);
+        s.busReleased++;
+        this.signal('bus-spill', e.id);
+        break;
+      }
+    }
+  }
+  /** Three staged glimpses of the Mega: across the road behind the APC, then pacing the distant fields (it cannot block or fight). */
+  private megaSightings(): void {
+    const s = this.state,
+      w = this.w,
+      car = this.car,
+      p = car.entity.transform;
     // The first glimpse crosses the road behind the APC; the next two pace
     // the distant fields. The staged actor cannot block or fight the convoy.
     const sightings = (s.megaSightings ??= []),
@@ -1061,6 +1136,13 @@ export class LevelNineDriving {
         }
       }
     }
+  }
+  /** The school bus enters well behind the courier on the authored asphalt and starts its chase. */
+  private startBusLine(): void {
+    const s = this.state,
+      w = this.w,
+      car = this.car,
+      p = car.entity.transform;
     if (s.busLineAt === null && p.x > 110 && p.x < 330) {
       // Spawn at a point well behind the courier on the authored asphalt, even
       // when the APC has taken a gravel shortcut or a wide off-road detour.
@@ -1101,26 +1183,13 @@ export class LevelNineDriving {
       }
       this.signal('bus-chase', s.busId);
     }
-    if (s.busLineAt === null) return;
-    const bus = w.vehicles!.cars.get(s.busId);
-    if (!bus) return;
-    if (s.busStoppedAt === null && w.tick % 6 === 0) emitEngine(w, s.busId, bus.physics.speed);
-    const ramAt = s.busRamAt ?? 0;
-    if (
-      s.evacuationAt !== null &&
-      s.busStoppedAt === null &&
-      !bus.entity.hidden &&
-      (bus.physics.speed < 1.5 || bus.entity.transform.x >= cfg.gate.x - busGateStopM)
-    ) {
-      // l9-evac-redesign (PO 2026-11-30: "I can see the bus, but the bus is not doing anything"): the chase has a visible end. The
-      // guards shoot the bus to a burning wreck where it stands (no blast near the courier); its infected spill out as part of the hold.
-      s.busStoppedAt = w.tick;
-      s.busRamAt = 0;
-      w.vehicles!.autopilot.delete(s.busId);
-      stopEngine(w, s.busId);
-      w.vehicles!.damage(s.busId, Math.max(0, bus.entity.health.current - bus.entity.health.max * 0.1));
-      this.signal('bus-wrecked', s.busId);
-    }
+  }
+  /** The bus telegraphs and rams the APC (capped, spaced), then falls back; a stalled ram ends at its timer. */
+  private busRam(bus: NonNullable<ReturnType<NonNullable<SimWorld['vehicles']>['cars']['get']>>, ramAt: number): void {
+    const s = this.state,
+      w = this.w,
+      car = this.car,
+      p = car.entity.transform;
     if (
       s.busStoppedAt === null &&
       !ramAt &&
@@ -1187,43 +1256,6 @@ export class LevelNineDriving {
         this.signal('bus-ram', bus.entity.id);
       }
     }
-    let blocked = false;
-    if (bus.physics.stuck)
-      w.physics.world!.contactPairsWith(bus.physics.collider, collider => {
-        if (collider.handle === car.physics.collider.handle) return;
-        w.physics.world!.contactPair(bus.physics.collider, collider, manifold => {
-          if (Math.abs(manifold.normal().y) < 0.7) blocked = true;
-        });
-      });
-    if (s.busStoppedAt === null && ((bus.physics.stuck && blocked) || bus.entity.health.current <= 0)) {
-      s.busStoppedAt = w.tick;
-      w.vehicles!.autopilot.delete(s.busId);
-      stopEngine(w, s.busId);
-      this.signal('bus-stopped', s.busId);
-    }
-    for (let i = s.busReleased; i < s.busPassengers.length; i++) {
-      const e = w.entities.get(s.busPassengers[i]);
-      if (!e) continue;
-      Object.assign(e.transform, bus.entity.transform);
-      const delivering = this.holding(car.entity.id) && dist(bus.entity.transform, p) < 30 && bus.physics.speed < 6;
-      if (
-        (delivering || bus.physics.speed < 3 || s.busStoppedAt !== null) &&
-        w.tick % (delivering ? 15 : 90) === 0 &&
-        i === s.busReleased
-      ) {
-        e.transform.z += 2.1;
-        e.transform.x -= 2;
-        e.hidden = false;
-        e.infected!.hidden = false;
-        delete e.attachedTo;
-        w.spatial.set(e.id, e.transform.x, e.transform.z);
-        w.infected!.pursueTarget(e.id, 1);
-        pursueCrossingVehicle(w, e.id);
-        s.busReleased++;
-        this.signal('bus-spill', e.id);
-        break;
-      }
-    }
   }
   updateConvoy(): void {
     const s = this.state,
@@ -1271,52 +1303,7 @@ export class LevelNineDriving {
     // A dense crowd can make every ordinary disembark slot fail its clearance
     // test. After the same ten-second grace window, stage a real stand-up/exit
     // animation to the nearest clear point beside the passenger door.
-    if (waited >= cfg.evacuation.fallbackTicks)
-      for (const id of s.roster) {
-        const actor = w.entities.get(id);
-        if (id === s.samId || !alive(actor) || s.evacuated.includes(id)) continue;
-        if (actor.passengerOf !== this.car.entity.id) {
-          if (actor.passengerOf !== undefined && s.trucks.includes(actor.passengerOf)) s.evacuated.push(id);
-          else if (!s.evacuating.includes(id)) s.evacuating.push(id);
-          continue;
-        }
-        const passenger = passengers.find(row => row.id === id);
-        if (!passenger || passenger.phase !== 'seated') continue;
-        const door = w.vehicles!.passengerDoor(this.car.entity.id),
-          truck = s.trucks
-            .map(tid => w.entities.get(tid)!)
-            .reduce((best, candidate) =>
-              dist(candidate.transform, actor.transform) < dist(best.transform, actor.transform) ? candidate : best,
-            );
-        const angle = dAtan2(truck.transform.z - door.z, truck.transform.x - door.x),
-          offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, Math.PI];
-        let exit: { x: number; z: number } | undefined;
-        for (const radius of [1.6, 2.4, 3.2, 4.2])
-          for (const offset of offsets) {
-            const spot = { x: door.x + dCos(angle + offset) * radius, z: door.z + dSin(angle + offset) * radius };
-            if (
-              !exit &&
-              w.infected!.nav.clear(spot.x, spot.z, 0.5) &&
-              w.solids.clear({ ...spot, y: actor.transform.y }, 0.35, id, false) &&
-              ![...w.entities.iterate()].some(
-                other =>
-                  other.id !== id &&
-                  !other.hidden &&
-                  other.health.current > 0 &&
-                  (other.civilian || other.survivor) &&
-                  dist(other.transform, spot) < 1.1,
-              )
-            )
-              exit = spot;
-          }
-        if (!exit) continue;
-        passenger.phase = 'exit';
-        passenger.side = 1;
-        passenger.started = w.tick;
-        passenger.from = { ...actor.transform };
-        passenger.to = { ...exit, y: actor.transform.y, yaw: this.car.entity.transform.yaw };
-        if (!s.evacuating.includes(id)) s.evacuating.push(id);
-      }
+    if (waited >= cfg.evacuation.fallbackTicks) this.forceDisembark(passengers);
     if (w.tick % 45 === 0 && (this.doorThreats() === 0 || hurt || !this.waiting())) {
       const next = passengers.find(
         p => p.id !== s.samId && alive(w.entities.get(p.id)) && !w.entities.get(p.id)?.companion && p.phase === 'seated',
@@ -1375,6 +1362,56 @@ export class LevelNineDriving {
     }
   }
   /** Countdown over: nobody holds the gate. Seated evacuees transfer to their truck, the corgi and Sam board the APC immediately. */
+  /** A dense crowd can fail every ordinary disembark slot: stage a real stand-up/exit to the nearest clear point beside the door. */
+  private forceDisembark(passengers: NonNullable<NonNullable<EntitySnapshot['vehicle']>['passengers']>): void {
+    const w = this.w,
+      s = this.state;
+    for (const id of s.roster) {
+      const actor = w.entities.get(id);
+      if (id === s.samId || !alive(actor) || s.evacuated.includes(id)) continue;
+      if (actor.passengerOf !== this.car.entity.id) {
+        if (actor.passengerOf !== undefined && s.trucks.includes(actor.passengerOf)) s.evacuated.push(id);
+        else if (!s.evacuating.includes(id)) s.evacuating.push(id);
+        continue;
+      }
+      const passenger = passengers.find(row => row.id === id);
+      if (!passenger || passenger.phase !== 'seated') continue;
+      const door = w.vehicles!.passengerDoor(this.car.entity.id),
+        truck = s.trucks
+          .map(tid => w.entities.get(tid)!)
+          .reduce((best, candidate) =>
+            dist(candidate.transform, actor.transform) < dist(best.transform, actor.transform) ? candidate : best,
+          );
+      const angle = dAtan2(truck.transform.z - door.z, truck.transform.x - door.x),
+        offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, Math.PI];
+      let exit: { x: number; z: number } | undefined;
+      for (const radius of [1.6, 2.4, 3.2, 4.2])
+        for (const offset of offsets) {
+          const spot = { x: door.x + dCos(angle + offset) * radius, z: door.z + dSin(angle + offset) * radius };
+          if (
+            !exit &&
+            w.infected!.nav.clear(spot.x, spot.z, 0.5) &&
+            w.solids.clear({ ...spot, y: actor.transform.y }, 0.35, id, false) &&
+            ![...w.entities.iterate()].some(
+              other =>
+                other.id !== id &&
+                !other.hidden &&
+                other.health.current > 0 &&
+                (other.civilian || other.survivor) &&
+                dist(other.transform, spot) < 1.1,
+            )
+          )
+            exit = spot;
+        }
+      if (!exit) continue;
+      passenger.phase = 'exit';
+      passenger.side = 1;
+      passenger.started = w.tick;
+      passenger.from = { ...actor.transform };
+      passenger.to = { ...exit, y: actor.transform.y, yaw: this.car.entity.transform.yaw };
+      if (!s.evacuating.includes(id)) s.evacuating.push(id);
+    }
+  }
   private release(corgi: EntitySnapshot | undefined): void {
     const w = this.w,
       s = this.state,
@@ -1460,33 +1497,7 @@ export class LevelNineDriving {
       let usingFallback = false;
       if (waited >= cfg.evacuation.fallbackTicks) {
         usingFallback = true;
-        let rescueTarget = fallback;
-        if (!rescueTarget) {
-          const nav = w.infected!.nav,
-            from = nav.nearestCell(e.transform.x, e.transform.z, 0.5);
-          const routeLength = (spot: { x: number; z: number }) => {
-            const path: number[] = [];
-            return from >= 0 && nav.reachPath(from, spot, path, Infinity) ? path.length : Infinity;
-          };
-          const reachable = usable.map(spot => ({ spot, length: routeLength(spot) })).filter(item => Number.isFinite(item.length));
-          rescueTarget = reachable.length
-            ? reachable.reduce((best, item) => (item.length < best.length ? item : best)).spot
-            : usable
-                .filter(spot => w.infected!.nav.visible(e.transform, spot, 0.45))
-                .reduce((best, spot) => (dist(e.transform, spot) < dist(e.transform, best) ? spot : best), target);
-          s.fallbackBoarding![id] = rescueTarget;
-        }
-        target = rescueTarget;
-        const dx = rescueTarget.x - e.transform.x,
-          dz = rescueTarget.z - e.transform.z,
-          remaining = dHypot(dx, dz);
-        e.hidden = false;
-        delete e.passengerOf;
-        if (remaining >= 1.2) {
-          e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-          w.followers.move(e, rescueTarget, 7, e.civilian!, 0.6, 8000);
-        }
-        this.spotFail.set(id, 0);
+        target = this.fallbackWalk(e, id, fallback, usable, target);
       }
       // The far truck sits beyond the bridge-gate wall end: from an APC parked north of the bay the walk
       // around it exceeds the default 1600-node search (r27-l9apc, --zero run: Okafor stood forever).
@@ -1552,6 +1563,44 @@ export class LevelNineDriving {
     }
   }
   /** Put survivors that were already at the trucks before a reload back there (hidden in the truck, out of the APC). */
+  /** After ten seconds of post-defence routing the survivor visibly walks to the nearest reachable clear boarding point. */
+  private fallbackWalk(
+    e: EntitySnapshot,
+    id: number,
+    fallback: { x: number; z: number } | undefined,
+    usable: { x: number; z: number }[],
+    target: { x: number; z: number },
+  ): { x: number; z: number } {
+    const w = this.w,
+      s = this.state;
+    let rescueTarget = fallback;
+    if (!rescueTarget) {
+      const nav = w.infected!.nav,
+        from = nav.nearestCell(e.transform.x, e.transform.z, 0.5);
+      const routeLength = (spot: { x: number; z: number }) => {
+        const path: number[] = [];
+        return from >= 0 && nav.reachPath(from, spot, path, Infinity) ? path.length : Infinity;
+      };
+      const reachable = usable.map(spot => ({ spot, length: routeLength(spot) })).filter(item => Number.isFinite(item.length));
+      rescueTarget = reachable.length
+        ? reachable.reduce((best, item) => (item.length < best.length ? item : best)).spot
+        : usable
+            .filter(spot => w.infected!.nav.visible(e.transform, spot, 0.45))
+            .reduce((best, spot) => (dist(e.transform, spot) < dist(e.transform, best) ? spot : best), target);
+      s.fallbackBoarding![id] = rescueTarget;
+    }
+    const dx = rescueTarget.x - e.transform.x,
+      dz = rescueTarget.z - e.transform.z,
+      remaining = dHypot(dx, dz);
+    e.hidden = false;
+    delete e.passengerOf;
+    if (remaining >= 1.2) {
+      e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
+      w.followers.move(e, rescueTarget, 7, e.civilian!, 0.6, 8000);
+    }
+    this.spotFail.set(id, 0);
+    return rescueTarget;
+  }
   private keepSaved(): void {
     const w = this.w,
       s = this.state;
