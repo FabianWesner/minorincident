@@ -47,6 +47,33 @@ world.actorEpoch` (all ten levels), the Scene Lab `scene.actorKey`, `withLegacyP
   fallback pushes and the keep list.
 - Line numbers below are the pre-F1 ones.
 
+## F2 outcome (2026-12-01)
+
+- Path queue (section 4 items 1-9): infected routes (`steering/route.ts` `routeHuman`, `seekRoute`) go through
+  `InfectedSystem.paths` (`PathQueue`): one open request per agent key, served at the start of `InfectedSystem.update`,
+  read by the brain on a later tick (`take`); a changed goal waits until the open request finishes; requests nobody asked
+  for in 60 ticks, released bodies (`pool.release`) and checkpoint restores (infected seam) drop theirs. Serving is
+  strictly by waiting time (`queuedAt`, then owner key): the oldest request expands until it finishes or the lane budget
+  (crowd `rules.infected.routeBudget`, wide 12000) is spent. Design §3.4 asked for round-robin slices; a round-robin
+  share lets a newer request delay an older one (not local) and every slice evicts the other searches' frontiers
+  (L4 high 2.2 -> 6.3 ms/tick), so slices were dropped. Deleted: `RouteBudget`, `routes < 4`, `searchOnStall`
+  (`seekStall`), `nav.pending`, the interrupted-search map/pool, `searchResult/searching/searchFrom/searchTo`,
+  `rememberPocket` + `fail*` and the pocket shortcut.
+- `NavGrid`: `path()` is one-shot (no state between calls); `search(s, …)` keeps the frontier in the caller's `PathSearch`
+  (a resident frontier stays in the workspace and is parked only when another search evicts it; a failed search keeps
+  its explored pocket in `s.cells`, `s.size`); `escapeCell(position, radius, range, explored: PathSearch | null, minRange)`
+  reads only the passed set (route.ts `noRoute` passes the failed request's search; MegaPursuit's former `true` call
+  passes null). Immediate callers stay on `path()`; resumable budgeted callers own a `PathSearch`: `steerRoute`
+  (per route object, WeakMap in steer.ts) and the debug `NpcPatrol`.
+- Thresholds (items 10-14): the courier flow field is built every tick; archetype `seekUsesFlow` and the human ring-slot
+  chase (`steerHuman(…, survivor)`) follow it only for a goal within 3 m of the courier (the field leads to her) instead of
+  `active.length > 20`; `CharacterSeparation` skips passes 2-3 for a body with more than six separated neighbours in its
+  first-pass query instead of `bodies.length > 20`.
+- Contact flags (items 15-16): `contact.emergingSolid` and `contact.column` are read as true (fields deleted in F8).
+- F1 open item: `checkpointSeams` 'infected' seam carries `speedTiers.count` (a retry hands out the same run speeds).
+- Archetype route following keeps walking the cached route while its replacement is queued (a body in the wall margin
+  that sees no path cell stood still with the 1-tick latency: L4 outside-wire test).
+
 ## 1. Tick-phase staggers from the entity id → `onBeat(e.agent, tick, N[, k])` (28)
 
 | #   | Site                                                                                     | Period | Owner |
