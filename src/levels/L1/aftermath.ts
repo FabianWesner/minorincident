@@ -2,14 +2,15 @@
  * The L1 aftermath record of the campaign save (`CampaignSave.world.L1`, src/sim/district/continuity.ts): captured when L1
  * completes (the package's `campaign.recordCompletion`) and validated with the save (`campaign.saveRecord`).
  */
-import { clearOfL2Script, MAX_BODIES, type L1Aftermath } from '../../sim/district/continuity';
+import { MAX_BODIES, type TownAftermath } from '../../sim/district/continuity';
+import { clearOfL2Script } from '../L2/continuity';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import type { SimWorld } from '../../sim/world/SimWorld';
 
 declare module '../../sim/progression/Campaign' {
   interface CampaignWorldRecords {
     /** What this run's L1 left behind in the town. */
-    L1?: L1Aftermath;
+    L1?: TownAftermath;
   }
 }
 
@@ -21,12 +22,12 @@ const r2 = (v: number) => Math.round(v * 100) / 100 + 0,
  * stable order and rounded, so the same run always stores the same record. Scripted canon is never stored: L2 always
  * applies it.
  */
-export function captureL1Aftermath(world: SimWorld): L1Aftermath {
+export function captureL1Aftermath(world: SimWorld): TownAftermath {
   const props = (world.props?.snapshot() ?? [])
     .filter(p => p.id.startsWith('D-GROVE/'))
     .map(p => ({ id: p.id, p: p.p.map(r4) as [number, number, number], q: p.q.map(r4) as [number, number, number, number] }));
   const toys = world.toys?.carried() ?? { dumpsters: [], gatesClosed: [] };
-  const bodies: L1Aftermath['bodies'] = [];
+  const bodies: TownAftermath['bodies'] = [];
   for (const e of [...world.entities.iterate()].sort((a, b) => a.id - b.id)) {
     if (bodies.length >= MAX_BODIES) break;
     if (!e.civilian?.l1 || e.civilian.state !== 'finished' || e.infection || e.hidden || !e.appearance) continue;
@@ -54,7 +55,7 @@ export function captureL1Aftermath(world: SimWorld): L1Aftermath {
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 /** Save-file validation of a stored aftermath (bounded sizes, known anchor names, finite numbers). */
-function validAftermath(raw: unknown): raw is L1Aftermath {
+function validAftermath(raw: unknown): raw is TownAftermath {
   if (!record(raw) || raw.version !== 1) return false;
   const { props, dumpsters, gatesClosed, bodies, bike } = raw;
   if (

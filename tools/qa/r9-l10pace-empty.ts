@@ -12,7 +12,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { districtDecor } from '../../src/levels/decor';
+import '../../src/levels/install';
+import { districtDecor } from '../../src/sim/district/decor';
 import { cureAccents } from '../../src/levels/L10/views/accents';
 import { l10RoadWeight } from '../../src/levels/L10/cameraFraming';
 import type { DistrictLayout, Placement } from '../../src/content/districts/types';

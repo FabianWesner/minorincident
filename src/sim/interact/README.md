@@ -28,9 +28,8 @@ heavy pushing at 25% speed (campaign upgrade-card integration is a later increme
 
 Author local rails in `DistrictGameplay.barricades` (also supported by composition
 overrides), with stable `id`, `groupId`, endpoints `a`/`b`, required `height`,
-optional `depth`, `boardUp`, `inward`, and `initialHp`. Campaign defaults resolve
-L2/L4/L5 building anchors in `levels/barricadeSlots.ts`; level content can add more
-rails. Axis-aligned rails are recommended because collision/nav use conservative
+optional `depth`, `boardUp`, `inward`, and `initialHp`. A level package adds its own
+slots (building rails, defence lines) through the `layout.barricades` hook. Axis-aligned rails are recommended because collision/nav use conservative
 AABBs. Overlapping projected prop intervals count once, weighted by the authored
 `barricadeValue`. At >=80% coverage, standing still braces in 1.5 s (E/middle-click
 is instant). Board-up and repair each require 2 s standing still; boards have 200

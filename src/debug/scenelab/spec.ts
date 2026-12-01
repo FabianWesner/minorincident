@@ -1,7 +1,7 @@
 import { infectedDefinitions } from '../../data/infected';
 import { isWorldTier } from '../../content/districts/types';
 import { vehicleDecayFallback } from '../../assets/vehicleDecay';
-import { districtDecor } from '../../levels/decor';
+import { districtDecor } from '../../sim/district/decor';
 import type { TimeOfDay } from '../../data/timeOfDay';
 import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition, Placement, Point, Tier } from '../../content/districts/types';
 import type { AssetDef } from '../../assets/types';
@@ -690,7 +690,7 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
       : [x1 - 2, z1 - 2];
   const district: DistrictId = spec.layout?.district ?? 'D-GROVE';
   const solid = kept.filter(p => assets.get(p.assetId)?.world?.solid);
-  // look-l6-l9 render-only decor (DistrictWorld skips Scene Lab layouts): the same pieces as the game, cropped and shifted like the layout.
+  // Render-only decor (DistrictWorld skips Scene Lab layouts): the same pieces as the game, cropped and shifted like the layout.
   if (source && spec.layout)
     for (const p of districtDecor(source.district, source.placements))
       if (

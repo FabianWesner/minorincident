@@ -10,6 +10,7 @@ import { applyFarmLandscape } from './farmLayout';
 import { cure } from './district';
 import { cureCrossingLines } from './crossingStories';
 import { cureEvacuationLane } from './vignettes';
+import { cureDistrictDecor } from './decor';
 
 /** Authored road lanes a vegetation fire never crosses. */
 const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
@@ -59,6 +60,7 @@ export const level10Hooks: LevelSimHooks = {
     },
     fireSurfaces: (districtId, placements) => (districtId === 'D-CURE' ? cureEvacuationLane(placements) : undefined),
     fireBreak: crossesRoad,
+    decor: cureDistrictDecor,
   },
   /** The hangar crew. */
   protects(world, e, how, playing) {

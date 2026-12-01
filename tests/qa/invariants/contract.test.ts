@@ -13,7 +13,7 @@ import { markerAnchor } from '../../../src/sim/missions/markerAnchor';
 import { loadLevel } from './world';
 import { morningSweep } from './morning';
 import type { DistrictLayout } from '../../../src/content/districts/types';
-import { highwayPoint } from '../../../src/levels/L3/highway';
+import { highwayPoint } from '../../../src/content/districts/highwayRamp';
 import { inside } from '../../../src/content/districts/validate';
 import { ObjectiveMarker } from '../../../src/render/ObjectiveMarker';
 import { objectiveText } from '../../../src/sim/missions/objectiveText';

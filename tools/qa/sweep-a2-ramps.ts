@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { SceneSession, stopServer } from '../scenelab/session';
 import { provenance } from './accept/probe';
-import { highwayPoint } from '../../src/levels/L3/highway';
+import { highwayPoint } from '../../src/content/districts/highwayRamp';
 import type { Game } from '../../src/Game';
 const out = process.env.RAMP_OUT ?? 'test-results/sweep-a2/ramps-clear';
 mkdirSync(out + '/captures', { recursive: true });

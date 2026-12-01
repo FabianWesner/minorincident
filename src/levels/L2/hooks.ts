@@ -5,6 +5,8 @@ import { overlaps, type Hull } from '../../sim/interact/PickupPlacement';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l2TruckPath } from './data';
 import { levelTwoLayouts } from './layout';
+import { l2BarricadeSlots } from './barricades';
+import { clearOfL2Script } from './continuity';
 import { l2Of } from './access';
 
 const truck = vehicleDef('vehicle.fire-engine');
@@ -18,6 +20,8 @@ export const level2Hooks: LevelSimHooks = {
     /** The L1 aftermath (props, toys) carries into the same neighbourhood. */
     prepare: (layouts, aftermath) => markDestructible(levelTwoLayouts(layouts, aftermath), neighbourhoodStock()),
     pickupBlocked: (at, radius) => truckLane.some(h => overlaps(at, h, radius + 0.3)),
+    barricades: l2BarricadeSlots,
+    displacedBlocked: at => !clearOfL2Script(at),
   },
   drivesActor: (world, e, point) => point === 'companion-boarding' && !!l2Of(world.missions)?.boardCompanion(e),
   /** The truck crew (the driver is part of it) and the trapped civilians until the doors open. */

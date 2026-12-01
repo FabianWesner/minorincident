@@ -1,5 +1,5 @@
-import { metroIngressColliders } from '../../levels/L5/metro';
-import { highwayColliders } from '../../levels/L3/highway';
+import { metroIngressColliders } from './metroIngress';
+import { highwayColliders } from './highwayRamp';
 import { staticCollision } from '../../assets/staticCollision';
 import { worldAssets } from '../../assets/worldDefinitions';
 import physicsAssets from '../../data/physicsAssets';

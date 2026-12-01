@@ -7,7 +7,7 @@ import { TrapRescue } from './TrapRescue';
 import { isWorldTier, type Tier } from '../../content/districts/types';
 import { WeatherSystem } from '../weather/WeatherSystem';
 import { LightPower } from '../lighting/LightPower';
-import type { L1Aftermath } from '../district/continuity';
+import type { TownAftermath } from '../district/continuity';
 import { ControlIntent } from '../entities/ControlIntent';
 import { installCampaignNpcs, rebuildNpcNavigation } from '../npc/install';
 import { Npcs } from '../npc/Npcs';
@@ -30,7 +30,6 @@ import { Hazards } from '../interact/Hazards';
 import { Explosions } from '../combat/Explosions';
 import { Pickups } from '../interact/Pickups';
 import { Barricades } from '../interact/Barricades';
-import { campaignBarricadeSlots } from '../../levels/barricadeSlots';
 import { PropSystem } from '../interact/PropSystem';
 import { Status } from '../combat/Status';
 import { Player } from '../entities/Player';
@@ -96,7 +95,7 @@ export class SimWorld implements Lifecycle {
   props: PropSystem | null = null;
   destruction: Destruction | null = null;
   /** L1 player-caused carryover applied to this level (L2 in L1's town); null = scripted canon only (src/sim/district/continuity.ts). */
-  aftermath: L1Aftermath | null = null;
+  aftermath: TownAftermath | null = null;
   barricades: Barricades | null = null;
   pickups: Pickups | null = null;
   missions: Mission | null = null;
@@ -455,7 +454,7 @@ export class SimWorld implements Lifecycle {
     composition: LevelComposition,
     layouts: DistrictLayout[],
     seed = 1,
-    aftermath: L1Aftermath | null = null,
+    aftermath: TownAftermath | null = null,
     carriedSurvivors?: readonly EntitySnapshot[],
     carriedCompanion?: EntitySnapshot,
     reservedIds?: readonly number[],
@@ -520,7 +519,7 @@ export class SimWorld implements Lifecycle {
     for (const d of districts.districts) {
       this.placeInteractions(d.gameplay.interactions ?? {}, d.origin);
     }
-    for (const slot of campaignBarricadeSlots(districts)) this.barricades!.spawn(slot);
+    for (const slot of districts.level?.hooks?.layout?.barricades?.(districts) ?? []) this.barricades!.spawn(slot);
     for (const d of districts.districts)
       for (const slot of d.gameplay.barricades ?? [])
         this.barricades!.spawn({
