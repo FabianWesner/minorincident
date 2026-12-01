@@ -5,6 +5,7 @@
  * Times in seconds, speeds in m/s. Starting tuning; every number is read by the L2 controller, bots and tests.
  */
 import { civicAllies } from '../../data/allyRoster';
+import { dCos, dSin, dHypot, dAtan2, dPow, dAtan, dLog, dExp } from '../../core/deterministicMath';
 
 type P = readonly [number, number];
 /** L2's market shifts west to keep the rebuilt checkout's current collider clear of the east-side ambush approach. */
@@ -250,15 +251,15 @@ export const l2 = {
 export const l2Station = { x: -77.0, z: 42.5, yaw: 0 } as const;
 /** Station-local (x out of the bays, z along the facade) to world, same rotation as the layout placements. */
 export const stationPoint = (lx: number, lz: number): P => [
-  l2Station.x + lx * Math.cos(l2Station.yaw) + lz * Math.sin(l2Station.yaw),
-  l2Station.z - lx * Math.sin(l2Station.yaw) + lz * Math.cos(l2Station.yaw),
+  l2Station.x + lx * dCos(l2Station.yaw) + lz * dSin(l2Station.yaw),
+  l2Station.z - lx * dSin(l2Station.yaw) + lz * dCos(l2Station.yaw),
 ];
 /** The engine waits east of the station apron, nose north toward Elm Street. */
 const truck = { x: -68.8, z: 36.7, yaw: Math.PI / 2 } as const;
 /** Truck-local (x forward, z to the right of the cab: east while the nose points north) to world. */
 const truckPoint = (lx: number, lz: number): P => [
-  truck.x + Math.cos(truck.yaw) * lx + Math.sin(truck.yaw) * lz,
-  truck.z - Math.sin(truck.yaw) * lx + Math.cos(truck.yaw) * lz,
+  truck.x + dCos(truck.yaw) * lx + dSin(truck.yaw) * lz,
+  truck.z - dSin(truck.yaw) * lx + dCos(truck.yaw) * lz,
 ];
 export const l2Truck = truck;
 
@@ -334,7 +335,7 @@ function truckPath(): TruckPathPoint[] {
   const path: TruckPathPoint[] = [];
   const add = (x: number, z: number, yaw: number, curvature: number, section: TruckPathPoint['section']) => {
     const prev = path.at(-1),
-      s = prev ? prev.s + Math.hypot(x - prev.x, z - prev.z) : 0;
+      s = prev ? prev.s + dHypot(x - prev.x, z - prev.z) : 0;
     const corner = section === 'apron' || section === 'junction';
     // Leave room for the Rapier rotation reconstruction at the fixed-step boundary.
     const limit = Math.min(
@@ -344,28 +345,28 @@ function truckPath(): TruckPathPoint[] {
     path.push({ x, z, yaw, curvature, s, limit, section });
   };
   const line = (ax: number, az: number, bx: number, bz: number, section: TruckPathPoint['section']) => {
-    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1);
-    for (let i = 1; i <= n; i++) add(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n, -Math.atan2(bz - az, bx - ax), 0, section);
+    const n = Math.ceil(dHypot(bx - ax, bz - az) / 0.1);
+    for (let i = 1; i <= n; i++) add(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n, -dAtan2(bz - az, bx - ax), 0, section);
   };
   const arc = (cx: number, cz: number, r: number, a0: number, a1: number, section: TruckPathPoint['section']) => {
     const n = Math.ceil((Math.abs(a1 - a0) * r) / 0.05),
       sign = Math.sign(a1 - a0);
     for (let i = 0; i <= n; i++) {
       const a = a0 + ((a1 - a0) * i) / n,
-        x = +(cx + Math.cos(a) * r).toFixed(10),
-        z = +(cz + Math.sin(a) * r).toFixed(10);
+        x = +(cx + dCos(a) * r).toFixed(10),
+        z = +(cz + dSin(a) * r).toFixed(10);
       if (i === 0 && path.length) continue;
-      add(x, z, -Math.atan2(Math.cos(a) * sign, -Math.sin(a) * sign), -sign / r, section);
+      add(x, z, -dAtan2(dCos(a) * sign, -dSin(a) * sign), -sign / r, section);
     }
   };
   arc(-62.6, 36.7, 6.2, Math.PI, Math.PI * 1.5, 'apron');
   // Smoothly settle from the station apron into Elm's right lane, with zero slope and curvature at both ends.
   for (let i = 1; i <= 280; i++) {
     const t = i / 280,
-      f = 10 * t ** 3 - 15 * t ** 4 + 6 * t ** 5,
-      d = (0.75 / 14) * (30 * t ** 2 - 60 * t ** 3 + 30 * t ** 4),
-      dd = (0.75 / 14 ** 2) * (60 * t - 180 * t ** 2 + 120 * t ** 3);
-    add(-62.6 + t * 14, 30.5 + 0.75 * f, -Math.atan(d), -dd / (1 + d * d) ** 1.5, 'elm');
+      f = 10 * dPow(t, 3) - 15 * dPow(t, 4) + 6 * dPow(t, 5),
+      d = (0.75 / 14) * (30 * t ** 2 - 60 * dPow(t, 3) + 30 * dPow(t, 4)),
+      dd = (0.75 / 14 ** 2) * (60 * t - 180 * t ** 2 + 120 * dPow(t, 3));
+    add(-62.6 + t * 14, 30.5 + 0.75 * f, -dAtan(d), -dd / dPow(1 + d * d, 1.5), 'elm');
   }
   line(-48.6, 31.25, -37.75, 31.25, 'elm');
   arc(-37.75, 22.25, 9, Math.PI / 2, 0, 'junction');
@@ -400,7 +401,7 @@ export function l2RescueView(
   const current = Math.max(zoom, floor),
     target = reveal ? Math.max(zoom, l2RescueZoom) : zoom;
   if (!reveal && current <= zoom * 1.001) return 0;
-  const delta = Math.log(target / current),
-    step = Math.sign(delta) * Math.min(Math.abs(delta) * (1 - Math.exp(-3 * seconds)), 0.75 * seconds);
-  return current * Math.exp(step);
+  const delta = dLog(target / current),
+    step = Math.sign(delta) * Math.min(Math.abs(delta) * (1 - dExp(-3 * seconds)), 0.75 * seconds);
+  return current * dExp(step);
 }

@@ -1,4 +1,5 @@
 import type { DistrictLayout, Placement } from '../../content/districts/types';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Ground-cover footprints must clear the complete authored road lane. */
 export function clearGroundCoverFromRoads(layout: DistrictLayout): DistrictLayout {
@@ -6,7 +7,7 @@ export function clearGroundCoverFromRoads(layout: DistrictLayout): DistrictLayou
     const dx = b[0] - a[0],
       dz = b[1] - a[1],
       t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-    return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
+    return dHypot(x - a[0] - t * dx, z - a[1] - t * dz);
   };
   const segmentIntersects = (u: readonly number[], v: readonly number[], c: readonly number[], d: readonly number[]) => {
     const orient = (a: readonly number[], b: readonly number[], q: readonly number[]) =>
@@ -41,7 +42,7 @@ export function clearGroundCoverFromRoads(layout: DistrictLayout): DistrictLayou
       [x0, z1],
     ];
     if (inside(a) || inside(b) || corners.some((c, i) => segmentIntersects(a, b, c, corners[(i + 1) % 4]))) return 0;
-    const boxDistance = (q: readonly number[]) => Math.hypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(z0 - q[1], 0, q[1] - z1));
+    const boxDistance = (q: readonly number[]) => dHypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(z0 - q[1], 0, q[1] - z1));
     return Math.min(boxDistance(a), boxDistance(b), ...corners.map(q => pointSegmentDistance(q[0], q[1], a, b)));
   };
   const groundCover = (p: Placement) =>

@@ -1,5 +1,6 @@
 import type { Aabb, DistrictLayout, Point } from '../../content/districts/types';
 import { inside } from '../../content/districts/validate';
+import { dCos, dSin } from '../../core/deterministicMath';
 export interface WalkGridDistrict {
   layout: DistrictLayout;
   origin: Point;
@@ -10,8 +11,8 @@ function blocksCell(a: Aabb, x: number, z: number): boolean {
   if (!f) return x >= a.min[0] - 0.4 && x <= a.max[0] + 0.4 && z >= a.min[2] - 0.4 && z <= a.max[2] + 0.4;
   const dx = x - f.x,
     dz = z - f.z,
-    c = Math.cos(f.yaw),
-    s = Math.sin(f.yaw);
+    c = dCos(f.yaw),
+    s = dSin(f.yaw);
   const ox = Math.max(0, Math.abs(dx * c - dz * s) - f.halfX),
     oz = Math.max(0, Math.abs(dx * s + dz * c) - f.halfZ);
   return ox * ox + oz * oz <= 0.4 * 0.4;

@@ -13,6 +13,7 @@ import { pushableProps } from '../../data/pushableProps';
 import { hooksOf, rulesOf } from '../missions/levelRules';
 import { levelPackage } from '../missions/levelRegistry';
 import type { LevelPackage } from '../missions/level';
+import { dHypot } from '../../core/deterministicMath';
 /** Sim-side level assembly. Render consumes the same immutable loaded layouts/placements. */
 /** Horizontal reach of a walkable support past its collider edge (m): closes authoring seams between tiled slabs. */
 const supportSeam = 0.03;
@@ -195,7 +196,7 @@ export class DistrictWorld {
         // their existing small collider/draw count.
         const dx = b[0] - a[0],
           dz = b[1] - a[1],
-          length = Math.hypot(dx, dz),
+          length = dHypot(dx, dz),
           n = Math.ceil(length / 2);
         let run: Aabb | undefined;
         for (let i = 0; i < n; i++) {

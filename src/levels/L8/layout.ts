@@ -1,6 +1,7 @@
 import { worldAssets } from '../../assets/worldDefinitions';
 import { l8BossArenas, l8EnclosureFootprints, primateClimbTree } from './data/bosses';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
+import { dCos, dSin } from '../../core/deterministicMath';
 /** Encounter cover is installed before physics/destruction assembly, with the same stable IDs on both tiers. */
 export function levelEightLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   return structuredClone(layouts).map(layout => {
@@ -59,8 +60,8 @@ export function levelEightLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
       y = 0,
     ) => {
       const dim = worldAssets[assetId].dimensions;
-      const hx = (Math.abs(Math.cos(yaw)) * dim.x * scale[0] + Math.abs(Math.sin(yaw)) * dim.z * scale[2]) / 2;
-      const hz = (Math.abs(Math.sin(yaw)) * dim.x * scale[0] + Math.abs(Math.cos(yaw)) * dim.z * scale[2]) / 2;
+      const hx = (Math.abs(dCos(yaw)) * dim.x * scale[0] + Math.abs(dSin(yaw)) * dim.z * scale[2]) / 2;
+      const hz = (Math.abs(dSin(yaw)) * dim.x * scale[0] + Math.abs(dCos(yaw)) * dim.z * scale[2]) / 2;
       layout.placements.push({
         id,
         assetId,

@@ -7,6 +7,7 @@ import { SpatialHash, type ContactCells } from '../spatial/SpatialHash';
 import type { SimWorld } from './SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { boxContact, type SolidBox, type Contact } from './SolidGeometry';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 type Point = { x: number; z: number; y: number; yaw?: number };
 interface BodyProof {
@@ -246,8 +247,8 @@ export class SolidRegistry {
     const dx = q.x - p.x,
       dz = q.z - p.z,
       yaw = mine ? (at.yaw ?? dog.transform.yaw) : dog.transform.yaw,
-      nx = Math.cos(yaw),
-      nz = -Math.sin(yaw);
+      nx = dCos(yaw),
+      nz = -dSin(yaw);
     const along = Math.max(-0.4, Math.min(0.4, dx * nx + dz * nz)),
       x = dx - nx * along,
       z = dz - nz * along;
@@ -311,8 +312,8 @@ export class SolidRegistry {
       if (!(box.y + box.halfY > a.y - 0.6 && box.y - box.halfY < a.y + 0.65)) continue;
       const hx = box.halfX - tolerance - skin,
         hz = box.halfZ - tolerance - skin;
-      const c = Math.cos(box.yaw ?? 0),
-        s = Math.sin(box.yaw ?? 0),
+      const c = dCos(box.yaw ?? 0),
+        s = dSin(box.yaw ?? 0),
         ox = a.x - box.x,
         oz = a.z - box.z;
       const lx = ox * c - oz * s,
@@ -367,7 +368,7 @@ export class SolidRegistry {
         halfZ: (b.max[2] - b.min[2]) / 2,
       }));
     }
-    for (const b of boxes) this.maxHull = Math.max(this.maxHull, Math.hypot(Math.abs(b.x) + b.halfX, Math.abs(b.z) + b.halfZ));
+    for (const b of boxes) this.maxHull = Math.max(this.maxHull, dHypot(Math.abs(b.x) + b.halfX, Math.abs(b.z) + b.halfZ));
     this.hulls.set(e.id, { entity: e, boxes, pose: { ...e.transform }, dirty: true, quiet: 0, quietTick: this.world.tick });
     this.hullIndex.set(e.id, e.transform.x, e.transform.z);
   }
@@ -397,7 +398,7 @@ export class SolidRegistry {
         changed = true;
         continue;
       }
-      const stable = Math.hypot(h.pose.x - p.x, h.pose.z - p.z) < 0.01;
+      const stable = dHypot(h.pose.x - p.x, h.pose.z - p.z) < 0.01;
       if (!stable) h.quiet = 0;
       else if (h.quietTick !== this.world.tick) h.quiet++;
       h.quietTick = this.world.tick;
@@ -422,12 +423,12 @@ export class SolidRegistry {
       p = e.transform,
       nav = this.world.infected?.nav;
     if (!nav || (!blocked && !h.nav)) return;
-    if (blocked && h.nav && h.navGrid === nav && Math.hypot(h.nav.x - p.x, h.nav.z - p.z) < 0.25 && Math.abs((h.navYaw ?? 0) - p.yaw) < 0.1)
+    if (blocked && h.nav && h.navGrid === nav && dHypot(h.nav.x - p.x, h.nav.z - p.z) < 0.25 && Math.abs((h.navYaw ?? 0) - p.yaw) < 0.1)
       return;
     let wall = h.nav;
     if (blocked) {
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw);
+      const c = dCos(p.yaw),
+        s = dSin(p.yaw);
       let x0 = Infinity,
         x1 = -Infinity,
         z0 = Infinity,
@@ -515,8 +516,8 @@ export class SolidRegistry {
       const h = this.hulls.get(id);
       if (!h || h.entity.hidden || (e && at === e.transform && passenger === id)) continue;
       const p = h.entity.transform,
-        c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw);
+        c = dCos(p.yaw),
+        s = dSin(p.yaw);
       for (const b of h.boxes) {
         Object.assign(worldBox, b, { x: p.x + c * b.x + s * b.z, z: p.z - s * b.x + c * b.z, y: p.y + b.y, yaw: p.yaw });
         if (worldBox.y + b.halfY > bottom && worldBox.y - b.halfY < (e?.companion ? top : at.y + 0.6)) visit(worldBox, id);
@@ -533,8 +534,8 @@ export class SolidRegistry {
     probe(at);
     if (e?.companion) {
       const yaw = at.yaw ?? e.transform.yaw,
-        dx = Math.cos(yaw) * 0.4,
-        dz = -Math.sin(yaw) * 0.4;
+        dx = dCos(yaw) * 0.4,
+        dz = -dSin(yaw) * 0.4;
       probe({ ...at, x: at.x + dx, z: at.z + dz });
       probe({ ...at, x: at.x - dx, z: at.z - dz });
     }
@@ -565,8 +566,8 @@ export class SolidRegistry {
     project(0, 0);
     if (e?.companion) {
       const yaw = at.yaw ?? e.transform.yaw,
-        dx = Math.cos(yaw) * 0.4,
-        dz = -Math.sin(yaw) * 0.4;
+        dx = dCos(yaw) * 0.4,
+        dz = -dSin(yaw) * 0.4;
       project(dx, dz);
       project(-dx, -dz);
     }
@@ -606,8 +607,7 @@ export class SolidRegistry {
     this.startClearance = { x: player.transform.x, z: player.transform.z };
     for (const e of this.world.entities.iterate()) {
       if (e.id === 1 || !actor(e) || !layers(e.transform, player.transform)) continue;
-      if (Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 0.8)
-        this.admit(e, 'checkpoint.spawn-clearance');
+      if (dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 0.8) this.admit(e, 'checkpoint.spawn-clearance');
     }
   }
   /** Shared static sweep for special movement and connected admission searches. */
@@ -624,8 +624,8 @@ export class SolidRegistry {
       // A clear/touching circle may leave or slide along this convex wall.
       // The expanded-box ray otherwise reports an immediate zero-length hit.
       if (!contact.inside && contact.depth <= skin && contact.nx * direction.x + contact.nz * direction.z >= 0) return;
-      const c = Math.cos(box.yaw ?? 0),
-        s = Math.sin(box.yaw ?? 0);
+      const c = dCos(box.yaw ?? 0),
+        s = dSin(box.yaw ?? 0);
       const dx = p.x - box.x,
         dz = p.z - box.z;
       distance = Math.min(
@@ -655,8 +655,8 @@ export class SolidRegistry {
     const p = e.transform;
     distance = this.sweepSolids(p, radius, e, direction, distance);
     if (e.companion) {
-      const dx = Math.cos(p.yaw) * 0.4,
-        dz = -Math.sin(p.yaw) * 0.4;
+      const dx = dCos(p.yaw) * 0.4,
+        dz = -dSin(p.yaw) * 0.4;
       distance = this.sweepSolids({ ...p, x: p.x + dx, z: p.z + dz }, radius, e, direction, distance);
       distance = this.sweepSolids({ ...p, x: p.x - dx, z: p.z - dz }, radius, e, direction, distance);
     }
@@ -689,7 +689,7 @@ export class SolidRegistry {
           z = p.z + direction.z * distance;
         const ox = t.x - x,
           oz = t.z - z,
-          length = Math.hypot(ox, oz);
+          length = dHypot(ox, oz);
         const to = {
           x: x + (length ? ox / length : direction.x) * (reach + skin),
           z: z + (length ? oz / length : direction.z) * (reach + skin),
@@ -733,7 +733,7 @@ export class SolidRegistry {
         player &&
         ignoreId !== 1 &&
         layers(p, player.transform) &&
-        Math.hypot(p.x - player.transform.x, p.z - player.transform.z) < playerClearance
+        dHypot(p.x - player.transform.x, p.z - player.transform.z) < playerClearance
       )
         return false;
       if (navigation && nav && !nav.contains(p.x, p.z, radius)) return false;
@@ -771,7 +771,7 @@ export class SolidRegistry {
       if (p === at) return true;
       const dx = p.x - at.x,
         dz = p.z - at.z,
-        distance = Math.hypot(dx, dz);
+        distance = dHypot(dx, dz);
       if (!distance) return true;
       direction.x = dx / distance;
       direction.z = dz / distance;
@@ -790,12 +790,12 @@ export class SolidRegistry {
         const changed = this.projectStatics(projected, radius, e);
         if (!changed) break;
       }
-      if (Math.hypot(projected.x - at.x, projected.z - at.z) <= range && fits(projected)) return projected;
+      if (dHypot(projected.x - at.x, projected.z - at.z) <= range && fits(projected)) return projected;
     }
     for (let r = 0.25; r <= range; r += 0.25) {
       const steps = Math.ceil((2 * Math.PI * r) / 0.4);
       for (let k = 0; k < steps; k++) {
-        const p = { x: at.x + Math.cos((k * Math.PI * 2) / steps) * r, z: at.z + Math.sin((k * Math.PI * 2) / steps) * r, y: at.y };
+        const p = { x: at.x + dCos((k * Math.PI * 2) / steps) * r, z: at.z + dSin((k * Math.PI * 2) / steps) * r, y: at.y };
         if (fits(p)) return p;
       }
     }
@@ -806,7 +806,7 @@ export class SolidRegistry {
     if (writer === 'checkpoint.spawn-clearance') return 0.8;
     const p = this.world.entities.get(1),
       start = this.startClearance;
-    return start && p && !p.hidden && Math.hypot(p.transform.x - start.x, p.transform.z - start.z) < 0.5 ? 0.8 : 0;
+    return start && p && !p.hidden && dHypot(p.transform.x - start.x, p.transform.z - start.z) < 0.5 ? 0.8 : 0;
   }
   /** Preserve identity/counts when no safe spot is available; AI cannot move a pending actor. */
   admit(e: EntitySnapshot, writer: string, range = 4, navigation = true): boolean {
@@ -1253,8 +1253,8 @@ export class SolidRegistry {
                 if (squared >= (reach - tolerance) ** 2) continue;
                 const d = Math.sqrt(squared);
                 depth = reach - d;
-                nx = d ? dx / d : Math.cos(e.id * 2.399963);
-                nz = d ? dz / d : Math.sin(e.id * 2.399963);
+                nx = d ? dx / d : dCos(e.id * 2.399963);
+                nz = d ? dz / d : dSin(e.id * 2.399963);
               }
               const to = this.correction;
               to.x = p.x + nx * (depth + skin);
@@ -1297,7 +1297,7 @@ export class SolidRegistry {
             const from = proposed,
               dx = p.x - from.x,
               dz = p.z - from.z,
-              d = Math.hypot(dx, dz);
+              d = dHypot(dx, dz);
             if (d > pursuitRepairStep) {
               p.x = from.x + (dx / d) * pursuitRepairStep;
               p.z = from.z + (dz / d) * pursuitRepairStep;
@@ -1398,8 +1398,8 @@ export class SolidRegistry {
       });
     probe(p);
     if (e.companion) {
-      const dx = Math.cos(p.yaw) * 0.4,
-        dz = -Math.sin(p.yaw) * 0.4;
+      const dx = dCos(p.yaw) * 0.4,
+        dz = -dSin(p.yaw) * 0.4;
       probe({ ...p, x: p.x + dx, z: p.z + dz });
       probe({ ...p, x: p.x - dx, z: p.z - dz });
     }
@@ -1410,7 +1410,7 @@ export class SolidRegistry {
       if (e.companion || other.companion) {
         if (this.companionContact(p, radius, e, other, tolerance + 1e-6)) this.record(e, id, this.contact.depth, false);
       } else {
-        const depth = radius + actorRadius(other) - Math.hypot(p.x - other.transform.x, p.z - other.transform.z);
+        const depth = radius + actorRadius(other) - dHypot(p.x - other.transform.x, p.z - other.transform.z);
         if (depth > tolerance + 1e-6) this.record(e, id, depth, false);
       }
     }

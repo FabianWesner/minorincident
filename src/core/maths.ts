@@ -1,3 +1,4 @@
+import { dHypot, dCos, dSin } from './deterministicMath';
 // Small numeric helpers shared by the simulation and the views. `lerp` adapted from folio-2025 by Bruno Simon (MIT).
 type Ground = { readonly x: number; readonly z: number };
 
@@ -7,7 +8,7 @@ export function lerp(start: number, end: number, ratio: number): number {
 
 /** Ground-plane (x/z) distance between two points. */
 export function dist(a: Ground, b: Ground): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
+  return dHypot(a.x - b.x, a.z - b.z);
 }
 
 /** The simulation runs at a fixed 60 ticks per second. */
@@ -32,7 +33,7 @@ export function ringSearch(
     half = rays / 2;
   for (let r = ring.from; r <= ring.to; r += ring.step)
     for (let k = 0; k < (r ? rays : 1); k++) {
-      const p = { x: at.x + Math.cos((k * Math.PI) / half) * r, z: at.z + Math.sin((k * Math.PI) / half) * r };
+      const p = { x: at.x + dCos((k * Math.PI) / half) * r, z: at.z + dSin((k * Math.PI) / half) * r };
       if (accept(p)) return p;
     }
   return undefined;

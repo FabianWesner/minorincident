@@ -25,6 +25,7 @@ import { l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
 import type { LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Anchors from the loaded D-CURE district (the crash start falls back to D-CROSSING's crawl end). */
 function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undefined {
@@ -114,7 +115,7 @@ export class L10Controller implements LevelController {
         !entity.infected ||
         entity.infected.pursuit ||
         entity.health.current <= 0 ||
-        Math.hypot(entity.transform.x - player().x, entity.transform.z - player().z) > 30,
+        dHypot(entity.transform.x - player().x, entity.transform.z - player().z) > 30,
     );
   }
   retainOnRetry(): L10Retained {

@@ -6,8 +6,9 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
 import { solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { l7DepartureOf, l7EncountersOf } from '../../levels/L7/services';
+import { dHypot } from '../../core/deterministicMath';
 
-const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 
 /** Shared L7 completion policy: pickup, road route, visible threats, group and bus. */
 export class LevelSevenBot {
@@ -55,7 +56,7 @@ export class LevelSevenBot {
     if (!this.avoidCorpses && !pickup && this.waypoint >= 3 && w.infected!.nav.visible(p.transform, goal, 0.35)) {
       const dx = goal.x - p.transform.x,
         dz = goal.z - p.transform.z,
-        d = Math.hypot(dx, dz);
+        d = dHypot(dx, dz);
       if (d > 0.2) f.move = { x: dx / d, z: dz / d };
     } else
       f.move =

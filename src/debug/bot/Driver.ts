@@ -1,5 +1,6 @@
 import { emptyInput } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
+import { dSin, dAtan2, dCos, dAtan } from '../../core/deterministicMath';
 /** Pure-pursuit driver: reads course position and emits the same logical controls as a player. */
 export class Driver {
   readonly frame = emptyInput();
@@ -16,12 +17,12 @@ export class Driver {
       p = car.entity.transform;
     this.finished = p.x >= 600;
     const lookahead = 8,
-      targetZ = Math.sin((p.x + lookahead) / 40) * 3;
-    const heading = Math.atan2(-(targetZ - p.z), lookahead);
-    const delta = Math.atan2(Math.sin(heading - p.yaw), Math.cos(heading - p.yaw));
+      targetZ = dSin((p.x + lookahead) / 40) * 3;
+    const heading = dAtan2(-(targetZ - p.z), lookahead);
+    const delta = dAtan2(dSin(heading - p.yaw), dCos(heading - p.yaw));
     this.drive.steer = Math.max(
       -1,
-      Math.min(1, Math.atan((2 * car.physics.def.wheelbase * Math.sin(delta)) / lookahead) / car.physics.def.steering),
+      Math.min(1, dAtan((2 * car.physics.def.wheelbase * dSin(delta)) / lookahead) / car.physics.def.steering),
     );
     this.drive.throttle = this.finished ? 0 : 1;
     this.frame.brake = this.finished;

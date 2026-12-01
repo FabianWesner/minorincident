@@ -18,6 +18,7 @@ import { spawnCorpse } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
+import { dCos, dSin, dHypot, dAtan2 } from '../../core/deterministicMath';
 
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
@@ -231,8 +232,8 @@ export class LevelTwoRescue {
     if (!car) return;
     const p = car.entity.transform,
       d = car.physics.def,
-      c = Math.abs(Math.cos(p.yaw)),
-      s = Math.abs(Math.sin(p.yaw));
+      c = Math.abs(dCos(p.yaw)),
+      s = Math.abs(dSin(p.yaw));
     this.world.events.emit({
       type: 'world.blocker.changed',
       tick: this.world.tick,
@@ -272,14 +273,14 @@ export class LevelTwoRescue {
         .filter(q => q.id.startsWith('l2-station-') && q.assetId === 'prop.bench')
         .sort(
           (a, b) =>
-            Math.hypot(a.position[0] + ox - bench.x, a.position[2] + oz - bench.z) -
-            Math.hypot(b.position[0] + ox - bench.x, b.position[2] + oz - bench.z),
+            dHypot(a.position[0] + ox - bench.x, a.position[2] + oz - bench.z) -
+            dHypot(b.position[0] + ox - bench.x, b.position[2] + oz - bench.z),
         )[0];
       // The hip target and the root lift come from the bench's own seat anchor (lift is relative to the ground the sitter stands on).
       const hip = prop && seatAnchor(prop.assetId, prop.position, prop.yaw, prop.scale, { x: ox, z: oz });
       const seat = { x: bench.x, z: bench.z },
         p = this.snap(seat, 0.35);
-      const schedule = this.schedule(p, { x: p.x + Math.cos(l2Station.yaw) * 3, z: p.z - Math.sin(l2Station.yaw) * 3 }, 'sit', seat);
+      const schedule = this.schedule(p, { x: p.x + dCos(l2Station.yaw) * 3, z: p.z - dSin(l2Station.yaw) * 3 }, 'sit', seat);
       if (hip) schedule[0].seatLift = hip.lift;
       const id = o.spawnPedestrian(p, { tier: 'frail', schedule });
       this.s.benchIds.push(id);
@@ -368,7 +369,7 @@ export class LevelTwoRescue {
         const poses: { x: number; z: number }[] = [];
         for (let x = -59.1 + l2.marketShiftX; x <= -52.3 + l2.marketShiftX; x += 0.25)
           for (let z = -46; z <= -38.95; z += 0.25) poses.push({ x, z });
-        poses.sort((a, b) => Math.hypot(a.x - glass[0], a.z - glass[1]) - Math.hypot(b.x - glass[0], b.z - glass[1]));
+        poses.sort((a, b) => dHypot(a.x - glass[0], a.z - glass[1]) - dHypot(b.x - glass[0], b.z - glass[1]));
         let admitted = false;
         for (const pose of [{ x: glass[0], z: glass[1] }, ...poses]) {
           if (pose.x < -59.1 + l2.marketShiftX || pose.x > -52.3 + l2.marketShiftX || pose.z < -46 || pose.z > -38.95) continue;
@@ -455,8 +456,8 @@ export class LevelTwoRescue {
       along = -3.9 - (i % 2) * 0.6;
     return this.snap(
       {
-        x: t.x + Math.cos(t.yaw) * along + Math.sin(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),
-        z: t.z - Math.sin(t.yaw) * along + Math.cos(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),
+        x: t.x + dCos(t.yaw) * along + dSin(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),
+        z: t.z - dSin(t.yaw) * along + dCos(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),
       },
       0.35,
     );
@@ -486,7 +487,7 @@ export class LevelTwoRescue {
     }
     if (!s.companionBoard || s.phase !== 'alarm' || !s.seated) return false;
     const target = s.companionBoard!,
-      reached = Math.hypot(e.transform.x - target.x, e.transform.z - target.z) < 1;
+      reached = dHypot(e.transform.x - target.x, e.transform.z - target.z) < 1;
     let crewAboard = true;
     for (const id of s.crewIds) {
       const rider = this.world.entities.get(id);
@@ -500,8 +501,8 @@ export class LevelTwoRescue {
     if (s.companionEnter) {
       const t = this.world.entities.get(s.truckId)!.transform,
         u = Math.min(1, (this.world.tick - s.companionEnter.tick) / ticks(0.25));
-      const doorX = t.x - Math.cos(t.yaw) * 3.5 + Math.sin(t.yaw) * 0.35,
-        doorZ = t.z + Math.sin(t.yaw) * 3.5 + Math.cos(t.yaw) * 0.35;
+      const doorX = t.x - dCos(t.yaw) * 3.5 + dSin(t.yaw) * 0.35,
+        doorZ = t.z + dSin(t.yaw) * 3.5 + dCos(t.yaw) * 0.35;
       e.transform.x = s.companionEnter.x + (doorX - s.companionEnter.x) * u;
       e.transform.z = s.companionEnter.z + (doorZ - s.companionEnter.z) * u;
       e.transform.y = 0.3 + 0.45 * u;
@@ -557,7 +558,7 @@ export class LevelTwoRescue {
     if (!this.route) {
       const pts = l2TruckRoute.map(([x, z]) => ({ x, z })),
         cum = [0];
-      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dHypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
       this.route = { pts, cum, length: cum.at(-1)! };
     }
     return this.route;
@@ -571,7 +572,7 @@ export class LevelTwoRescue {
         abx = b.x - a.x,
         abz = b.z - a.z,
         t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / (abx * abx + abz * abz)));
-      if (Math.hypot(p.x - a.x - abx * t, p.z - a.z - abz * t) < m) return true;
+      if (dHypot(p.x - a.x - abx * t, p.z - a.z - abz * t) < m) return true;
     }
     return false;
   }
@@ -618,7 +619,7 @@ export class LevelTwoRescue {
     const t = world.entities.get(s.truckId)!.transform,
       player = world.entities.get(1)!;
     const side = (lx: number, lz: number) =>
-      this.snap({ x: t.x + Math.cos(t.yaw) * lx + Math.sin(t.yaw) * lz, z: t.z - Math.sin(t.yaw) * lx + Math.cos(t.yaw) * lz }, 0.45);
+      this.snap({ x: t.x + dCos(t.yaw) * lx + dSin(t.yaw) * lz, z: t.z - dSin(t.yaw) * lx + dCos(t.yaw) * lz }, 0.45);
     const out = side(0.6, -1.9);
     if (world.vehicles) world.vehicles.transition = { carId: s.truckId, kind: 'exit', tick, side: -1, from: { ...t } };
     Object.assign(player.transform, { x: out.x, z: out.z });
@@ -659,7 +660,7 @@ export class LevelTwoRescue {
         const lx = 2.8 - i * 1.15,
           lz = -1.9 - (i % 2) * 0.9;
         (s.crewExitTo ??= [])[i] = this.snap(
-          { x: t.x + Math.cos(t.yaw) * lx + Math.sin(t.yaw) * lz, z: t.z - Math.sin(t.yaw) * lx + Math.cos(t.yaw) * lz },
+          { x: t.x + dCos(t.yaw) * lx + dSin(t.yaw) * lz, z: t.z - dSin(t.yaw) * lx + dCos(t.yaw) * lz },
           0.35,
         );
         e.civilian.story = { clip: 'npc-stand-up', start: tick };
@@ -813,8 +814,8 @@ export class LevelTwoRescue {
     const near = (home: Point) =>
       doors
         .map(d => ({ d, a: this.anchor(d) }))
-        .filter(({ a }) => Math.hypot(a.x - forecourt.x, a.z - forecourt.z) >= 42 && Math.hypot(a.x - market.x, a.z - market.z) >= 42)
-        .sort((p, q) => Math.hypot(p.a.x - home.x, p.a.z - home.z) - Math.hypot(q.a.x - home.x, q.a.z - home.z));
+        .filter(({ a }) => dHypot(a.x - forecourt.x, a.z - forecourt.z) >= 42 && dHypot(a.x - market.x, a.z - market.z) >= 42)
+        .sort((p, q) => dHypot(p.a.x - home.x, p.a.z - home.z) - dHypot(q.a.x - home.x, q.a.z - home.z));
     // Death-loop relief: a courier who keeps dying on the break-away meets a thinner street population.
     const scale = (this.world.infected!.director.tier === 'low' ? l2.escape.lowScale : 1) * (1 - this.relief());
     // Prepare the unchanged bridge quota after the current street encounter.
@@ -908,7 +909,7 @@ export class LevelTwoRescue {
       const doorsWindowDone = world.tick - this.s.doorsOpenAt >= ticks(l2.rescue.radioAfterS);
       if (
         marketAmbushers.has(id) &&
-        (Math.hypot(p.x - e.transform.x, p.z - e.transform.z) <= 60 ||
+        (dHypot(p.x - e.transform.x, p.z - e.transform.z) <= 60 ||
           (!doorsWindowDone && (e.transform.x < -64 || e.transform.x > -36 || e.transform.z < -52 || e.transform.z > -24)))
       )
         continue;
@@ -923,8 +924,8 @@ export class LevelTwoRescue {
         // A distant group ahead still belongs to the walk. Only retire street
         // groups after the courier has advanced beyond their rescue distance.
         if (
-          Math.hypot(p.x - origin.x, p.z - origin.z) <= Math.hypot(e.transform.x - origin.x, e.transform.z - origin.z) ||
-          Math.hypot(e.transform.x - p.x, e.transform.z - p.z) <= 60
+          dHypot(p.x - origin.x, p.z - origin.z) <= dHypot(e.transform.x - origin.x, e.transform.z - origin.z) ||
+          dHypot(e.transform.x - p.x, e.transform.z - p.z) <= 60
         )
           continue;
       }
@@ -971,7 +972,7 @@ export class LevelTwoRescue {
         const start = (s.boardingAt ?? tick) + i * 24;
         // The truck's navigation clearance can stop a runner short of the
         // target cell. Hand off to the step animation once within reach.
-        if (s.seated && a.run && Math.hypot(a.run.x - e.transform.x, a.run.z - e.transform.z) < 1.2) a.run = null;
+        if (s.seated && a.run && dHypot(a.run.x - e.transform.x, a.run.z - e.transform.z) < 1.2) a.run = null;
         let earlierBoarded = true;
         for (let j = 0; j < i; j++) {
           const previous = world.entities.get(s.crewIds[j]);
@@ -998,8 +999,8 @@ export class LevelTwoRescue {
               const u = (tick - story.start) / ticks(0.4),
                 weight = u * u * (3 - 2 * u);
               // Cross the rear sill into the enclosed body before hiding.
-              const doorX = truck.x - Math.cos(truck.yaw) * 3.5 + Math.sin(truck.yaw) * 0.35;
-              const doorZ = truck.z + Math.sin(truck.yaw) * 3.5 + Math.cos(truck.yaw) * 0.35;
+              const doorX = truck.x - dCos(truck.yaw) * 3.5 + dSin(truck.yaw) * 0.35;
+              const doorZ = truck.z + dSin(truck.yaw) * 3.5 + dCos(truck.yaw) * 0.35;
               e.transform.x = from.x + (doorX - from.x) * weight;
               e.transform.z = from.z + (doorZ - from.z) * weight;
               e.transform.y = from.y + 0.65 * weight;
@@ -1055,8 +1056,7 @@ export class LevelTwoRescue {
               e =>
                 !e.hidden &&
                 e.passengerOf !== s.truckId &&
-                (!e.civilian!.ally!.run ||
-                  Math.hypot(e.civilian!.ally!.run.x - e.transform.x, e.civilian!.ally!.run.z - e.transform.z) < 1.5),
+                (!e.civilian!.ally!.run || dHypot(e.civilian!.ally!.run.x - e.transform.x, e.civilian!.ally!.run.z - e.transform.z) < 1.5),
             )) ||
           tick - s.crewExitAt > ticks(8)
         ) {
@@ -1087,11 +1087,11 @@ export class LevelTwoRescue {
       this.emergeAmbush(tick);
       this.release(tick);
       const door = this.anchor('l2-door-front'),
-        away = Math.hypot(player.transform.x - door.x, player.transform.z - door.z) >= l2.rescue.radioAwayM;
+        away = dHypot(player.transform.x - door.x, player.transform.z - door.z) >= l2.rescue.radioAwayM;
       // The street population exists once the courier breaks away or the fall-back call goes out (+45 s): the outbreak is
       // already in the streets, whatever happens at the doors. Under the shared cap it waits for free slots.
       const radioDue = tick - s.doorsOpenAt >= ticks(l2.rescue.radioAfterS);
-      const preparing = Math.hypot(player.transform.x - door.x, player.transform.z - door.z) >= ESCAPE_PREPARE_M;
+      const preparing = dHypot(player.transform.x - door.x, player.transform.z - door.z) >= ESCAPE_PREPARE_M;
       const prepareDue = tick - s.doorsOpenAt >= ticks(l2.rescue.radioAfterS - ESCAPE_PREPARE_LEAD_S);
       if (!s.escapeSpawned && (preparing || prepareDue || s.radioAt || radioDue)) this.spawnEscape();
       if (!s.radioAt) {
@@ -1100,7 +1100,7 @@ export class LevelTwoRescue {
         // An early break-away must wait for actual street admissions under
         // the shared cap, rather than announce the next encounter half-filled.
         const escapeReady =
-          living.filter(e => Math.hypot(e.transform.x - forecourt.x, e.transform.z - forecourt.z) >= 40).length >= 25 &&
+          living.filter(e => dHypot(e.transform.x - forecourt.x, e.transform.z - forecourt.z) >= 40).length >= 25 &&
           living.filter(e => e.infected?.human?.mode === 'chase' && e.infected.human.targetId === 1).length <= living.length * 0.2;
         // The bridge census reads the street population at this call. The doors
         // fight holds the shared living cap, so the street formations admit one
@@ -1132,7 +1132,7 @@ export class LevelTwoRescue {
     }
     if (s.radioAt && !s.clusterReached) {
       const [cx, cz] = l2.cluster.home;
-      if (Math.hypot(player.transform.x - cx, player.transform.z - cz) <= l2.cluster.triggerM) {
+      if (dHypot(player.transform.x - cx, player.transform.z - cz) <= l2.cluster.triggerM) {
         s.clusterReached = true;
         s.cpWait = ['cluster']; /* supersedes a still-waiting escape checkpoint */
       }
@@ -1145,7 +1145,7 @@ export class LevelTwoRescue {
     if (
       s.radioAt &&
       !s.clusterSpawned &&
-      Math.hypot(player.transform.x - bridge.x, player.transform.z - bridge.z) < l2.checkpoint.hordeTriggerM
+      dHypot(player.transform.x - bridge.x, player.transform.z - bridge.z) < l2.checkpoint.hordeTriggerM
     ) {
       s.clusterSpawned = true;
       for (const id of s.clusterIds)
@@ -1154,7 +1154,7 @@ export class LevelTwoRescue {
     this.checkpointGate(tick, player);
     // Officers cover the courier's approach (they hold fire otherwise) and wave them in while nothing threatens the line.
     const gate = this.anchor('l2-gate'),
-      cover = s.gateClosedAt > 0 || Math.hypot(player.transform.x - gate.x, player.transform.z - gate.z) <= l2.checkpoint.coverM;
+      cover = s.gateClosedAt > 0 || dHypot(player.transform.x - gate.x, player.transform.z - gate.z) <= l2.checkpoint.coverM;
     // Always: anything at the line itself. Covering: the whole 15 m in front of the gate.
     for (const id of s.officerIds) {
       const a = world.entities.get(id)?.civilian?.ally;
@@ -1168,9 +1168,9 @@ export class LevelTwoRescue {
       s.radioAt &&
       !s.crossedAt &&
       !s.runKidAt &&
-      Math.hypot(player.transform.x - gate.x, player.transform.z - gate.z) <= l2.checkpoint.coverM &&
+      dHypot(player.transform.x - gate.x, player.transform.z - gate.z) <= l2.checkpoint.coverM &&
       world.infected!.active.some(
-        e => e.health.current > 0 && Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 10,
+        e => e.health.current > 0 && dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 10,
       )
     ) {
       s.runKidAt = tick;
@@ -1181,7 +1181,7 @@ export class LevelTwoRescue {
         const e = world.entities.get(id),
           c = e?.civilian;
         if (!c?.ally || c.ally.targetId) continue;
-        const near = Math.hypot(player.transform.x - e!.transform.x, player.transform.z - e!.transform.z) < 30;
+        const near = dHypot(player.transform.x - e!.transform.x, player.transform.z - e!.transform.z) < 30;
         if (near && c.story?.clip !== 'npc-wave-in') c.story = { clip: 'npc-wave-in', start: tick };
         else if (!near && c.story) c.story = null;
       }
@@ -1235,7 +1235,7 @@ export class LevelTwoRescue {
       // A fan away from the door (front: east, loading: south), each person its own heading and distance.
       const heading = (front ? 0 : Math.PI / 2) + (((i * 0.618 + hash(id + this.world.seed * 31)) % 1) * 2 - 1) * r.burstSpreadDeg * DEG;
       const d1 = r.burstM[0] + hash(id * 5) * (r.burstM[1] - r.burstM[0]),
-        burst = this.snap({ x: at.x + Math.cos(heading) * d1, z: at.z + Math.sin(heading) * d1 }, 0.35);
+        burst = this.snap({ x: at.x + dCos(heading) * d1, z: at.z + dSin(heading) * d1 }, 0.35);
       const look = r.lookBackS[0] + hash(id * 7) * (r.lookBackS[1] - r.lookBackS[0]);
       c.schedule = [
         { activity: 'walk', anchor: 'l2/out', target: burst, ticks: 1 },
@@ -1268,7 +1268,7 @@ export class LevelTwoRescue {
         c.story = { clip: 'knockdown', start: tick };
         this.cue('l1.chaos.fall', e!.transform, 0.8);
         const h = this.world.entities.get(t.helper);
-        if (h && helper?.state === 'calm' && !h.hidden && Math.hypot(h.transform.x - e!.transform.x, h.transform.z - e!.transform.z) < 9) {
+        if (h && helper?.state === 'calm' && !h.hidden && dHypot(h.transform.x - e!.transform.x, h.transform.z - e!.transform.z) < 9) {
           const side = this.snap({ x: e!.transform.x + 0.8, z: e!.transform.z + 0.5 }, 0.35);
           helper.schedule = [
             { activity: 'look', anchor: 'l2/help', target: side, facing: { x: e!.transform.x, z: e!.transform.z }, ticks: ticks(1) },
@@ -1387,7 +1387,7 @@ export class LevelTwoRescue {
           to = this.snap({ x: x1, z: z1 }, 0.4);
         const id = this.outbreak().spawnPedestrian(from, {
           walkSpeed: 1.05,
-          yaw: -Math.atan2(to.z - from.z, to.x - from.x),
+          yaw: -dAtan2(to.z - from.z, to.x - from.x),
           schedule: [
             { activity: 'walk', anchor: 'l2/lurk', target: to, ticks: 1 },
             { activity: 'inside', anchor: 'l2/lurk', target: to, ticks: ticks(60) },
@@ -1407,7 +1407,7 @@ export class LevelTwoRescue {
   private inZone(p: Point): boolean {
     const [z0, z1] = l2.checkpoint.gateZ,
       [rx, rz] = RING;
-    const ring = Math.hypot(p.x - rx, p.z - rz) <= 3 && p.x >= l2.checkpoint.gateX + 0.5;
+    const ring = dHypot(p.x - rx, p.z - rz) <= 3 && p.x >= l2.checkpoint.gateX + 0.5;
     return ring || (p.x >= l2.checkpoint.gateX + 0.6 && p.z >= z0 + 0.3 && p.z <= z1 - 0.3);
   }
   private checkpointGate(tick: number, player: EntitySnapshot): void {
@@ -1469,7 +1469,7 @@ export class LevelTwoRescue {
         Object.assign(h, this.snap({ x: g.x, z: g.z[0] + ((k % 9) / 8) * (g.z[1] - g.z[0]) }, 0.35), {
           leg: Math.min(h.leg, h.route.length),
         });
-        if (e.civilian!.state === 'calm' && Math.hypot(e.transform.x - h.x, e.transform.z - h.z) > 1.5 && h.leg > 0)
+        if (e.civilian!.state === 'calm' && dHypot(e.transform.x - h.x, e.transform.z - h.z) > 1.5 && h.leg > 0)
           this.outbreak().panic(e, { x: e.transform.x - 5, z: e.transform.z });
       }
       for (const id of ['l2-gate-main', 'l2-gate-north', 'l2-gate-south'])
@@ -1514,7 +1514,7 @@ export class LevelTwoRescue {
       frac = this.relief();
     if (frac <= 0 || !ai) return;
     const p = world.entities.get(1)!.transform;
-    const distance = (e: EntitySnapshot) => Math.hypot(e.transform.x - p.x, e.transform.z - p.z);
+    const distance = (e: EntitySnapshot) => dHypot(e.transform.x - p.x, e.transform.z - p.z);
     // Recovering bodies keep cap slots too. Remove the closest share so repeated
     // retries open breathing room instead of leaving a dense inner ring by ID order.
     const nearby = [...ai.active].filter(

@@ -6,6 +6,7 @@ import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { SimWorld } from '../world/SimWorld';
 import { hooksOf, rulesOf } from '../missions/levelRules';
+import { dSin, dCos, dHypot, dHypot3, dAtan2 } from '../../core/deterministicMath';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
 export interface PropPose {
@@ -36,7 +37,7 @@ export type PropSnapshot = { id: string; p: [number, number, number]; q: [number
 const MAX_AWAKE_PROPS = 12;
 /** Running infected shove props up to this speed (m/s) along their approach. */
 const SHOVE_SPEED = 1.6;
-const yawPose = (p: Placement): PropPose => ({ p: [...p.position], q: [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)] });
+const yawPose = (p: Placement): PropPose => ({ p: [...p.position], q: [0, dSin(p.yaw / 2), 0, dCos(p.yaw / 2)] });
 
 /** E26 authored movable props: pushable instanced props as deterministic Rapier bodies in the fixed-step
  * sim. The survivor pushes with class speed penalties; infected shove light/medium bodies on contact. */
@@ -191,7 +192,7 @@ export class PropSystem {
       id,
       assetId: placement.assetId,
       mass,
-      radius: Math.hypot(half[0], half[2]),
+      radius: dHypot(half[0], half[2]),
       home,
       pose,
       body,
@@ -251,8 +252,8 @@ export class PropSystem {
           prop = item.body.translation(),
           dx = prop.x - pose.x,
           dz = prop.z - pose.z;
-        const c = Math.cos(pose.yaw),
-          s = Math.sin(pose.yaw),
+        const c = dCos(pose.yaw),
+          s = dSin(pose.yaw),
           lx = dx * c - dz * s,
           lz = dx * s + dz * c;
         const hx = Math.abs(c) * item.half[0] + Math.abs(s) * item.half[2],
@@ -273,7 +274,7 @@ export class PropSystem {
         const nx = contact.normal1.x,
           nz = contact.normal1.z;
         const closing = (velocity.x - propVelocity.x) * nx + (velocity.z - propVelocity.z) * nz;
-        const enginePush = pushing ? 5 * Math.max(0, Math.cos(car.entity.transform.yaw) * nx - Math.sin(car.entity.transform.yaw) * nz) : 0;
+        const enginePush = pushing ? 5 * Math.max(0, dCos(car.entity.transform.yaw) * nx - dSin(car.entity.transform.yaw) * nz) : 0;
         const speed = Math.min(car.physics.def.topSpeed, Math.max(closing, enginePush));
         if (speed <= 0.35) continue;
         item.body.setBodyType(RAPIER.RigidBodyType.Dynamic, false);
@@ -304,14 +305,14 @@ export class PropSystem {
       if (item.fixed || item.braced || !item.body.isEnabled()) continue;
       if (item.metadata.class === 'heavy') continue;
       const velocity = item.body.linvel();
-      if (Math.hypot(velocity.x, velocity.y, velocity.z) > 4) continue;
+      if (dHypot3(velocity.x, velocity.y, velocity.z) > 4) continue;
       this.world.spatial.query({ x, z, r: item.radius + 0.4 }, this.nearby);
       for (const id of this.nearby) {
         const entity = id === 1 ? undefined : this.world.entities.get(id);
         if (!entity?.infected || entity.health.current <= 0) continue;
         const dx = x - entity.transform.x,
           dz = z - entity.transform.z,
-          distance = Math.hypot(dx, dz);
+          distance = dHypot(dx, dz);
         if (distance < 1e-4 || distance > item.radius + 0.4) continue;
         const nx = dx / distance,
           nz = dz / distance,
@@ -338,8 +339,8 @@ export class PropSystem {
       z: at.z + 0.3 * 2 * (q.y * q.z + q.w * q.x),
     };
     const yaw = car.physics.transform.yaw,
-      c = Math.cos(yaw),
-      s = Math.sin(yaw);
+      c = dCos(yaw),
+      s = dSin(yaw);
     for (const item of this.items) {
       if (
         item.fixed ||
@@ -356,7 +357,7 @@ export class PropSystem {
         x = dx * c - dz * s,
         z = dx * s + dz * c;
       const side = Math.sign(z || 1),
-        edge = side * (car.physics.def.width / 2 + Math.hypot(...item.half) + 0.04);
+        edge = side * (car.physics.def.width / 2 + dHypot3(item.half[0], item.half[1], item.half[2]) + 0.04);
       item.body.setTranslation({ x: at.x + x * c + edge * s, y: t.y, z: at.z - x * s + edge * c }, true);
       this.mirror(item);
     }
@@ -388,7 +389,7 @@ export class PropSystem {
         const r = item.body.rotation(),
           ground = this.world.districts?.groundHeight(t.x, t.z) ?? 0;
         // A physics escape retains the knocked prop's location, orientation and identity.
-        this.place(item, { p: [t.x, ground + Math.hypot(...item.half) * 2, t.z], q: [r.x, r.y, r.z, r.w] });
+        this.place(item, { p: [t.x, ground + dHypot3(item.half[0], item.half[1], item.half[2]) * 2, t.z], q: [r.x, r.y, r.z, r.w] });
         item.body.wakeUp();
         item.awake = true;
         continue;
@@ -417,7 +418,7 @@ export class PropSystem {
   kick(entityId: number, aim: { x: number; z: number }): boolean {
     const item = this.items.find(p => p.entityId === entityId);
     if (!item || item.fixed || item.braced || !item.metadata.kickable || !item.body.isEnabled()) return false;
-    const length = Math.hypot(aim.x, aim.z);
+    const length = dHypot(aim.x, aim.z);
     if (!length) return false;
     item.body.setBodyType(RAPIER.RigidBodyType.Dynamic, false);
     item.body.setLinvel({ x: (aim.x / length) * 6, y: 2, z: (aim.z / length) * 6 }, true);
@@ -425,12 +426,11 @@ export class PropSystem {
   }
   private momentum(item: PushProp): void {
     const v = item.body.linvel(),
-      speed = Math.hypot(v.x, v.y, v.z);
+      speed = dHypot3(v.x, v.y, v.z);
     if (speed <= 4 || !this.world.combat) return;
     for (const target of this.world.infected?.active ?? []) {
       if (target.health.current <= 0 || Math.abs(target.transform.y - item.pose.p[1] - item.half[1]) > item.half[1] + 0.7) continue;
-      if (Math.hypot(target.transform.x - item.pose.p[0], target.transform.z - item.pose.p[2]) > item.radius + target.combat!.radius)
-        continue;
+      if (dHypot(target.transform.x - item.pose.p[0], target.transform.z - item.pose.p[2]) > item.radius + target.combat!.radius) continue;
       const key = `${item.entityId}/${target.id}`;
       if ((this.momentumHits.get(key) ?? -60) + 60 > this.world.tick) continue;
       this.momentumHits.set(key, this.world.tick);
@@ -459,7 +459,7 @@ export class PropSystem {
     for (const p of this.items) {
       // Movable furniture has no static collider in the nav bake. Its home pose
       // must block crowds too; moving/broken props relinquish the blocker.
-      const blocked = !p.braced && p.body.isEnabled() && Math.hypot(p.body.linvel().x, p.body.linvel().z) < 0.5;
+      const blocked = !p.braced && p.body.isEnabled() && dHypot(p.body.linvel().x, p.body.linvel().z) < 0.5;
       const previous = this.navWalls.get(p.entityId);
       const wall = propFootprint(p);
       if (
@@ -485,7 +485,7 @@ export class PropSystem {
   /** Called before player intent so the existing locomotion controller applies the push penalty. */
   pushSpeed(input: import('../../input/InputFrame').InputFrame): number {
     const p = this.world.entities.get(1)!;
-    const length = Math.hypot(input.move.x, input.move.z);
+    const length = dHypot(input.move.x, input.move.z);
     if (!length || this.world.vehicles?.active != null || p.riding !== undefined) return 1;
     const nx = input.move.x / length,
       nz = input.move.z / length;
@@ -494,7 +494,7 @@ export class PropSystem {
       if (item.fixed || item.braced || !item.body.isEnabled()) continue;
       const dx = item.pose.p[0] - p.transform.x,
         dz = item.pose.p[2] - p.transform.z;
-      if (dx * nx + dz * nz <= 0 || Math.hypot(dx, dz) > item.radius + 0.55) continue;
+      if (dx * nx + dz * nz <= 0 || dHypot(dx, dz) > item.radius + 0.55) continue;
       if (item.metadata.class === 'heavy') {
         if (!this.shoulderPush || !item.metadata.pushable) {
           item.body.setBodyType(RAPIER.RigidBodyType.Fixed, false);
@@ -688,6 +688,6 @@ export function propFootprint(p: PushProp): import('../combat/HitQuery').CoverWa
   // Preserve reviewed narrow passages around angled parked cars. Their old
   // static OBB must follow the body now that vehicle impacts can move it.
   if (p.orientedFootprint && Math.abs(q.x) + Math.abs(q.z) < 0.05)
-    wall.navFootprint = { x: wall.x, z: wall.z, halfX: hx, halfZ: hz, yaw: Math.atan2(xz, xx) };
+    wall.navFootprint = { x: wall.x, z: wall.z, halfX: hx, halfZ: hz, yaw: dAtan2(xz, xx) };
   return wall;
 }

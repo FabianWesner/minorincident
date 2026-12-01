@@ -15,6 +15,7 @@ import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../content/di
 import { lawnFireCells } from '../district/lawnFire';
 import type { DistrictLayout } from '../../content/districts/types';
 import { hooksOf } from '../missions/levelRules';
+import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 export const hazardKinds = [
   'propane',
   'barrel',
@@ -268,7 +269,7 @@ export class Hazards {
         continue;
       }
       fires++;
-      if (Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= Math.max(radius, h.radius) * 0.7) {
+      if (dHypot(e.transform.x - position.x, e.transform.z - position.z) <= Math.max(radius, h.radius) * 0.7) {
         h.activeUntil = Math.max(h.activeUntil, until);
         e.playerDamageSource = true;
         return e.id;
@@ -324,12 +325,12 @@ export class Hazards {
     source.hazard!.exploded = true;
     this.world.interactables!.unblock(source.id);
     this.world.events.emit({ type: 'vfx.effect', tick: this.world.tick, kind: 'smoke', position: { ...source.transform }, radius: 3 });
-    const dx = Math.cos(source.transform.yaw),
-      dz = -Math.sin(source.transform.yaw);
+    const dx = dCos(source.transform.yaw),
+      dz = -dSin(source.transform.yaw);
     for (const e of this.world.entities.iterate()) {
       const x = e.transform.x - source.transform.x,
         z = e.transform.z - source.transform.z,
-        distance = Math.hypot(x, z);
+        distance = dHypot(x, z);
       if (distance > 3) continue;
       if (e.hazard?.kind === 'fire') e.hazard.activeUntil = this.world.tick;
       if (e.destructible) {
@@ -345,7 +346,7 @@ export class Hazards {
         );
     }
     for (const zone of this.world.combat?.effects.zones ?? [])
-      if (zone.kind === 'fire' && Math.hypot(zone.x - source.transform.x, zone.z - source.transform.z) <= 3) zone.expires = this.world.tick;
+      if (zone.kind === 'fire' && dHypot(zone.x - source.transform.x, zone.z - source.transform.z) <= 3) zone.expires = this.world.tick;
   }
   private nearby(e: EntitySnapshot, radius: number): readonly number[] {
     this.area.x = e.transform.x;
@@ -425,11 +426,11 @@ export class Hazards {
     if (count >= Explosions.maxFires) return null;
     const weather = this.world.weather,
       windy = (weather?.modifiers.fireSpread ?? 1) > 1;
-    const angle = windy ? Math.atan2(weather!.wind.z, weather!.wind.x) + Math.sin(sourceId * 2.399963) * 0.8 : sourceId * 2.399963;
+    const angle = windy ? dAtan2(weather!.wind.z, weather!.wind.x) + dSin(sourceId * 2.399963) * 0.8 : sourceId * 2.399963;
     const step = radius * 1.4 * (weather?.modifiers.fireSpread ?? 1);
     return this.spawn(
       'fire',
-      { x: position.x + Math.cos(angle) * step, z: position.z + Math.sin(angle) * step },
+      { x: position.x + dCos(angle) * step, z: position.z + dSin(angle) * step },
       { radius: radius * 0.85, duration, spread: generations, playerDamageSource },
     );
   }

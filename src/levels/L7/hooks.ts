@@ -4,6 +4,7 @@ import { l7Contains, levelSevenLayouts } from './layout';
 import { northgateDecor } from './decor';
 import { formationBack } from '../../sim/missions/missionHelpers';
 import { l7DepartureOf, l7EncountersOf } from './services';
+import { dHypot } from '../../core/deterministicMath';
 
 export const level7Hooks: LevelSimHooks = {
   layout: { prepare: layouts => levelSevenLayouts(layouts), contains: l7Contains, decor: northgateDecor },
@@ -30,7 +31,7 @@ export const level7Hooks: LevelSimHooks = {
           if (
             armed &&
             world.missions!.state.steps.departure.status !== 'active' &&
-            Math.hypot(e.transform.x - group.x, e.transform.z - group.z) <= formationBack(c.survivor!.slot) + 3
+            dHypot(e.transform.x - group.x, e.transform.z - group.z) <= formationBack(c.survivor!.slot) + 3
           )
             return undefined;
           c.dangerUntil = 0;

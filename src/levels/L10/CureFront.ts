@@ -5,10 +5,11 @@ import { cureCanKill } from '../../sim/npc/storyProtection';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
 import type { CureFrontState } from '../../sim/missions/types';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Connected route branches are reached in order; all radii use one simulation clock. */
 export function cureReached(front: CureFrontState, at: { x: number; z: number }): boolean {
-  return front.fronts.some(f => front.radius >= f.distance && Math.hypot(at.x - f.x, at.z - f.z) <= front.radius - f.distance + 1e-8);
+  return front.fronts.some(f => front.radius >= f.distance && dHypot(at.x - f.x, at.z - f.z) <= front.radius - f.distance + 1e-8);
 }
 /** Persisted on the mission, with unloaded deaths written into the existing chunk records. */
 export class CureFront {
@@ -23,7 +24,7 @@ export class CureFront {
     if (world.scenario === 'L10')
       for (const node of [...curePursuitRoute.nodes].reverse()) {
         const previous = fronts.at(-1)!;
-        fronts.push({ x: node.x, z: node.z, distance: previous.distance + Math.hypot(node.x - previous.x, node.z - previous.z) });
+        fronts.push({ x: node.x, z: node.z, distance: previous.distance + dHypot(node.x - previous.x, node.z - previous.z) });
       }
     state.cureFront = { releasedAt: world.tick, elapsed: 0, radius: 0, fronts, affectedIds: [] };
     const campaign = world.progression?.campaign;
@@ -70,7 +71,7 @@ export class CureFront {
         front.fronts.some(
           f =>
             front.radius >= f.distance &&
-            Math.hypot(
+            dHypot(
               Math.max(chunk.origin[0], Math.min(chunk.max[0], f.x)) - f.x,
               Math.max(chunk.origin[1], Math.min(chunk.max[1], f.z)) - f.z,
             ) <=

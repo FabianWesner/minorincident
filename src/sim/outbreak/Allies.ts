@@ -18,11 +18,12 @@ import type { AllyGun, AllyState, Point } from '../npc/types';
 import { combatHeightReachable } from '../combat/height';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
+import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
 
 const civ = armedCivilians;
 /** The police tactics every officer uses (allyTactics.officer adds only its own stillS). */
 const pt = allyTactics.officer;
-const half = Math.cos(((civicAllies.coneDeg / 2) * Math.PI) / 180);
+const half = dCos(((civicAllies.coneDeg / 2) * Math.PI) / 180);
 /** Fresh allied-fighter component (E20 §5.2): no immunity, no survival flag; it is an ordinary live human otherwise. */
 export function allyState(role: AllyState['role'], post: { x: number; z: number } | null = null, hold = false): AllyState {
   return {
@@ -112,7 +113,7 @@ export function updateAlly(
     !(squadRules.escortSquad && a.follow) &&
     c.state !== 'grabbed' &&
     tick < (a.aimMoveRestUntil ?? 0) &&
-    Math.hypot(e.locomotion?.vx ?? 0, e.locomotion?.vz ?? 0) > 0.12;
+    dHypot(e.locomotion?.vx ?? 0, e.locomotion?.vz ?? 0) > 0.12;
   if (travelFacing) {
     a.strikeAt = 0;
     if (c.story?.clip === 'shoot') c.story = null;
@@ -179,9 +180,7 @@ export function updateAlly(
   const civilianDefence = (target: EntitySnapshot) => {
     if (a.role !== 'civilian' || !squadRules.civiliansGuardHaven) return true;
     const haven = c.l1?.haven;
-    return (
-      dist(target.transform, e.transform) <= 8 || (!!haven && Math.hypot(target.transform.x - haven.x, target.transform.z - haven.z) <= 8)
-    );
+    return dist(target.transform, e.transform) <= 8 || (!!haven && dHypot(target.transform.x - haven.x, target.transform.z - haven.z) <= 8);
   };
   // PO 2026-10-13: a gun only fires at what the player can see (the sim camera frame, at most 22 m from the courier); an infected
   // at arm's length still takes the shove or rifle butt, wherever it is.
@@ -266,7 +265,7 @@ export function updateAlly(
   }
   const leader = a.follow ? world.entities.get(a.follow.targetId) : undefined,
     follower = !!a.follow && !!leader && leader.health.current > 0;
-  const leaderMoving = follower && Math.hypot(leader!.survivor?.velocity.x ?? 0, leader!.survivor?.velocity.z ?? 0) > 0.5;
+  const leaderMoving = follower && dHypot(leader!.survivor?.velocity.x ?? 0, leader!.survivor?.velocity.z ?? 0) > 0.5;
   const squadRun = follower && (squadRules.escortSquad || world.rules.allies.runsWithLeader) && leaderMoving;
   // Visible threats within the escort's engagement range interrupt regrouping.
   let forced: EntitySnapshot | undefined;
@@ -358,8 +357,8 @@ export function updateAlly(
       // Soldiers concentrate on visible Alphas within their firing range; other allies keep the rescue priority.
       let best: EntitySnapshot | undefined,
         score = Infinity;
-      const fx = Math.cos(e.transform.yaw),
-        fz = -Math.sin(e.transform.yaw);
+      const fx = dCos(e.transform.yaw),
+        fz = -dSin(e.transform.yaw);
       const compound = a.role === 'soldier' ? squadRules.compound : null;
       const alphaPriority = (candidate: EntitySnapshot | undefined) => {
         // A committed strike on the party needs rescue fire before distant target priority.
@@ -410,7 +409,7 @@ export function updateAlly(
           continue;
         const dx = o.transform.x - e.transform.x,
           dz = o.transform.z - e.transform.z,
-          d = Math.hypot(dx, dz);
+          d = dHypot(dx, dz);
         const defending = a.role === 'officer' && d <= pt.defendM;
         // Half a metre of hysteresis: a fighter stepping between firing positions keeps a target at the edge of its range.
         if (d > reachM + (o.id === a.targetId ? 0.5 : 0) && !defending) continue;
@@ -420,7 +419,7 @@ export function updateAlly(
           !a.cover &&
           shooter &&
           !gun &&
-          Math.hypot(o.transform.x - post.x, o.transform.z - post.z) > (a.range ?? civicAllies.officer.rangeM)
+          dHypot(o.transform.x - post.x, o.transform.z - post.z) > (a.range ?? civicAllies.officer.rangeM)
         )
           continue;
         else if (
@@ -429,7 +428,7 @@ export function updateAlly(
           gun &&
           a.hold &&
           a.range !== undefined &&
-          Math.hypot(o.transform.x - post.x, o.transform.z - post.z) > a.range
+          dHypot(o.transform.x - post.x, o.transform.z - post.z) > a.range
         )
           continue;
         // Out-of-range candidates cannot be acquired, regardless of camera policy.
@@ -480,7 +479,7 @@ export function updateAlly(
       ) {
         const dx = victim.transform.x - e.transform.x,
           dz = victim.transform.z - e.transform.z,
-          d = Math.hypot(dx, dz);
+          d = dHypot(dx, dz);
         if (a.baton && !finishable(victim)) {
           // Police shove/baton at arm's length: heavy stagger and knockback, little damage.
           a.baton = false;
@@ -589,7 +588,7 @@ export function updateAlly(
       }
       const dx = target.transform.x - e.transform.x,
         dz = target.transform.z - e.transform.z,
-        d = Math.hypot(dx, dz);
+        d = dHypot(dx, dz);
       const reach = defence(target) ? Math.max(reachM, pt.defendM) : gun ? reachM : shooter ? civicAllies.officer.rangeM + 4 : ff.reachM;
       if (d > reach * 0.9 && !a.hold && !a.follow && !a.run) {
         npcs.move(e, target.transform, a.runSpeed, c, reach * 0.8);
@@ -597,7 +596,7 @@ export function updateAlly(
       }
       // The travel-facing interval lowers the gun while the fighter keeps its retreat order.
       if (travelFacing && !finishing) return true;
-      e.transform.yaw = -Math.atan2(dz, dx);
+      e.transform.yaw = -dAtan2(dz, dx);
       const reloading = tick < (a.reloadUntil ?? 0);
       if (shooter && c.state !== 'grabbed' && c.story?.clip !== 'shoot' && !reloading) c.story = { clip: 'shoot', start: tick };
       // Every shooter fights on the move (PO 2026-10-13); scripted runs and the raised army deck keep their own movement.
@@ -660,7 +659,7 @@ export function updateAlly(
     }
   }
   if (a.run) {
-    if (Math.hypot(a.run.x - e.transform.x, a.run.z - e.transform.z) <= 0.35) {
+    if (dHypot(a.run.x - e.transform.x, a.run.z - e.transform.z) <= 0.35) {
       a.run = null;
       return true;
     }
@@ -671,7 +670,7 @@ export function updateAlly(
   // Disengaged fighters follow their routine; a held post (officers) is kept regardless.
   if (!a.engaged && !a.hold) return false;
   const post = a.post;
-  if (post && Math.hypot(post.x - e.transform.x, post.z - e.transform.z) > (a.hold ? 0.4 : civicAllies.regroupM))
+  if (post && dHypot(post.x - e.transform.x, post.z - e.transform.z) > (a.hold ? 0.4 : civicAllies.regroupM))
     npcs.move(e, post, a.hold ? 2 : a.runSpeed * 0.8, c, a.hold ? 0.3 : civicAllies.regroupM * 0.5);
   return true;
 }
@@ -683,7 +682,7 @@ function rampPullback(world: SimWorld, leader: EntitySnapshot): boolean {
     !!deck &&
     leader.transform.x >= deck.x0 &&
     leader.transform.x <= deck.x1 &&
-    Math.hypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) <= 0.5
+    dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) <= 0.5
   );
 }
 function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unthreatened = false): boolean {
@@ -704,7 +703,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
   const velocity = tracking
     ? { x: world.player!.locomotion.displacement.x * 60, z: world.player!.locomotion.displacement.z * 60 }
     : leader.survivor?.velocity;
-  const moving = Math.hypot(velocity?.x ?? 0, velocity?.z ?? 0) > 0.5;
+  const moving = dHypot(velocity?.x ?? 0, velocity?.z ?? 0) > 0.5;
   // A resting officer can be ahead of a newly moving courier. Going straight
   // to the trailing slot cuts through her 3 m band. Travel with her while
   // circling into the slot, preserving radial room during that crossing.
@@ -715,29 +714,29 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
     d < f.minM + 0.8 &&
     (!moving || (e.transform.x - p.x) * velocity.x + (e.transform.z - p.z) * velocity.z > 0)
   ) {
-    const speed = Math.hypot(velocity.x, velocity.z) || 1,
+    const speed = dHypot(velocity.x, velocity.z) || 1,
       nx = (e.transform.x - p.x) / (d || 1),
       nz = (e.transform.z - p.z) / (d || 1);
     const side = f.slot % 2 ? 1.8 : -1.8;
     const tx = (-velocity.x / speed) * 3.8 - (velocity.z / speed) * side,
       tz = (-velocity.z / speed) * 3.8 + (velocity.x / speed) * side;
-    const angle = Math.atan2(nx * tz - nz * tx, nx * tx + nz * tz);
+    const angle = dAtan2(nx * tz - nz * tx, nx * tx + nz * tz);
     const across = moving && d < f.minM + 0.8 ? Math.max(-4, Math.min(4, angle * 4)) : 0;
     const outward = d < f.minM + 0.5 ? (f.minM + 0.5 - d) * 4 : 0;
     const vx = velocity.x + nx * outward - nz * across,
       vz = velocity.z + nz * outward + nx * across;
     f.spacingAt = world.tick;
-    const cap = Math.min(1, f.moveMs / (Math.hypot(vx, vz) || 1));
+    const cap = Math.min(1, f.moveMs / (dHypot(vx, vz) || 1));
     world.npcs!.moveStep(e, (vx * cap) / 60, (vz * cap) / 60);
     return true;
   }
   // A stop or a tight turn can leave a follower inside the band. Step into nearby clear space, never onto the courier.
   if (d < f.minM && !spread) {
     const nav = world.infected!.nav,
-      angle = Math.atan2(e.transform.z - p.z, e.transform.x - p.x);
+      angle = dAtan2(e.transform.z - p.z, e.transform.x - p.x);
     for (let i = 0; i < 16; i++) {
       const a = angle + (i * Math.PI) / 8,
-        goal = { x: p.x + Math.cos(a) * (f.minM + 1), z: p.z + Math.sin(a) * (f.minM + 1) };
+        goal = { x: p.x + dCos(a) * (f.minM + 1), z: p.z + dSin(a) * (f.minM + 1) };
       if (!nav.clear(goal.x, goal.z, 0.4) || !nav.visible(e.transform, goal, 0.4)) continue;
       // A moving escort squad clears the courier's lane at its normal pace;
       // a 60% sidestep stranded whichever officer began inside the band.
@@ -755,15 +754,15 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
     // across the courier whenever she switches targets.
     const forward =
       moving && (world.rules.allies.escortSquad || world.rules.allies.runsWithLeader) && velocity
-        ? -Math.atan2(velocity.z, velocity.x)
+        ? -dAtan2(velocity.z, velocity.x)
         : leader.transform.yaw;
     // The closer rest slots fix the 3–6 m calm-follow band. During a fight
     // retain the prior depth so officers do not move into the infected line.
     const behind = calm ? 3.8 + Math.floor((f.slot % 6) / 2) * 0.6 : 4 + Math.floor((f.slot % 6) / 2);
     const side = (f.slot % 2 ? 1 : -1) * (1.8 + Math.floor(f.slot / 6) * 1.8);
     const at = (b: number, s: number): Point => ({
-      x: p.x - Math.cos(forward) * b + Math.sin(forward) * s,
-      z: p.z + Math.sin(forward) * b + Math.cos(forward) * s,
+      x: p.x - dCos(forward) * b + dSin(forward) * s,
+      z: p.z + dSin(forward) * b + dCos(forward) * s,
     });
     const nav = world.infected!.nav;
     const usable = (q: Point) => d <= 10 && nav.clear(q.x, q.z, 0.4) && nav.visible(e.transform, q, 0.4) && nav.visible(q, p, 0.4);
@@ -780,7 +779,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
       // A large lead shortens the actual courier-to-officer distance to about
       // 2.8 m at walking pace, crossing the squad's 3 m minimum while the
       // follower closes the old slot. Preserve room for the moving formation.
-      const v = Math.hypot(velocity.x, velocity.z),
+      const v = dHypot(velocity.x, velocity.z),
         lead = Math.min(0.6, 0.15 + v / 12);
       const ahead = { x: goal.x + (velocity.x / v) * lead, z: goal.z + (velocity.z / v) * lead };
       if (nav.clear(ahead.x, ahead.z, 0.4) && nav.visible(e.transform, ahead, 0.4)) goal = ahead;
@@ -842,7 +841,7 @@ function playerSees(world: SimWorld, p: { x: number; z: number; y?: number }, in
  * camera volume (bare sim worlds) nobody is bound. */
 export function allyOnScreen(world: SimWorld, p: { x: number; z: number; y?: number }): boolean {
   const player = world.entities.get(1)?.transform;
-  if (player && Math.hypot(p.x - player.x, p.z - player.z) > allyViewM) return false;
+  if (player && dHypot(p.x - player.x, p.z - player.z) > allyViewM) return false;
   return (world.infected?.director as SpawnDirector | undefined)?.inFrame(p) ?? false;
 }
 const lastCallout = new WeakMap<SimWorld, number>();
@@ -888,12 +887,12 @@ function tactics(world: SimWorld, e: EntitySnapshot, a: AllyState, target: Entit
     nav = world.infected!.nav,
     pt = tacticFor(a);
   const face = () => {
-    e.transform.yaw = -Math.atan2(dz, dx);
+    e.transform.yaw = -dAtan2(dz, dx);
   };
   const here = e.transform;
-  if (!a.still || Math.hypot(a.still.x - here.x, a.still.z - here.z) > 0.3) a.still = { x: here.x, z: here.z, tick };
+  if (!a.still || dHypot(a.still.x - here.x, a.still.z - here.z) > 0.3) a.still = { x: here.x, z: here.z, tick };
   if (a.step) {
-    if (tick >= a.step.until || Math.hypot(a.step.x - e.transform.x, a.step.z - e.transform.z) <= 0.15) a.step = undefined;
+    if (tick >= a.step.until || dHypot(a.step.x - e.transform.x, a.step.z - e.transform.z) <= 0.15) a.step = undefined;
     else {
       npcs.move(e, a.step, pt.stepMs, c, 0.1);
       face();
@@ -918,7 +917,7 @@ function tactics(world: SimWorld, e: EntitySnapshot, a: AllyState, target: Entit
   const post = a.post ?? e.transform;
   const go = (gx: number, gz: number, far = 1): boolean => {
     if (
-      Math.hypot(gx - post.x, gz - post.z) > (a.follow ? 99 : pt.leashM) ||
+      dHypot(gx - post.x, gz - post.z) > (a.follow ? 99 : pt.leashM) ||
       !nav.clear(gx, gz, 0.4) ||
       !nav.visible(here, { x: gx, z: gz }, 0.35)
     )
@@ -962,7 +961,7 @@ function tactics(world: SimWorld, e: EntitySnapshot, a: AllyState, target: Entit
       if (!o || o.health.current <= 0) continue;
       const ox = here.x - o.transform.x,
         oz = here.z - o.transform.z,
-        od = Math.hypot(ox, oz) || 1;
+        od = dHypot(ox, oz) || 1;
       if (o.infected && !o.hidden && od < 3) {
         press++;
         px += ox / od;
@@ -986,7 +985,7 @@ function tactics(world: SimWorld, e: EntitySnapshot, a: AllyState, target: Entit
     }
     // Police keep the PO 10-12 balance (they hold and get overwhelmed); soldiers and civilians back off from a crowd.
     if (press >= 3 && a.role !== 'officer') {
-      const pd = Math.hypot(px, pz) || 1;
+      const pd = dHypot(px, pz) || 1;
       if (go(here.x + (px / pd) * pt.stepM * 1.8, here.z + (pz / pd) * pt.stepM * 1.8, 1.6)) return false;
     }
   }
@@ -1023,7 +1022,7 @@ function clearLine(world: SimWorld, e: EntitySnapshot, a: AllyState, target: Ent
     for (const s of [side, -side]) {
       const x = hx - nz * s * pt.stepM * k,
         z = hz + nx * s * pt.stepM * k;
-      if (!(a.follow || Math.hypot(x - post.x, z - post.z) <= pt.leashM) || !nav.clear(x, z, 0.4) || !nav.visible(here, { x, z }, 0.35))
+      if (!(a.follow || dHypot(x - post.x, z - post.z) <= pt.leashM) || !nav.clear(x, z, 0.4) || !nav.visible(here, { x, z }, 0.35))
         continue;
       here.x = x;
       here.z = z;
@@ -1057,22 +1056,22 @@ function firingSpot(
   const q = world.combat!.query,
     nav = world.infected!.nav,
     here = e.transform,
-    base = Math.atan2(nz, nx),
+    base = dAtan2(nz, nx),
     r = pt.stepM;
   const angles = d < 6 ? [140, -140, 100, -100] : d > 12 ? [45, -45, 90, -90] : [90, -90, 135, -135, 45, -45];
   let best: { x: number; z: number } | null = null;
   for (const deg of angles) {
     const t = base + (side * deg * Math.PI) / 180,
-      x = here.x + Math.cos(t) * r,
-      z = here.z + Math.sin(t) * r;
-    if (Math.hypot(x - (e.civilian!.ally!.post ?? here).x, z - (e.civilian!.ally!.post ?? here).z) > pt.leashM && !e.civilian!.ally!.follow)
+      x = here.x + dCos(t) * r,
+      z = here.z + dSin(t) * r;
+    if (dHypot(x - (e.civilian!.ally!.post ?? here).x, z - (e.civilian!.ally!.post ?? here).z) > pt.leashM && !e.civilian!.ally!.follow)
       continue;
     if (!nav.clear(x, z, 0.4)) continue;
     const at = { x, y: here.y, z };
     if (!q.shotVisible(at, target.transform, target.id)) continue;
     const tx = target.transform.x - x,
       tz = target.transform.z - z,
-      td = Math.hypot(tx, tz) || 1;
+      td = dHypot(tx, tz) || 1;
     if (q.clearDistance({ x, y: here.y - 0.35, z }, { x: tx / td, y: 0, z: tz / td }, Math.min(2, td)) < Math.min(1.9, td - 0.5))
       return { x, z };
     best ??= { x, z };

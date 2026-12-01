@@ -5,6 +5,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { chasingCourier, dist, heldKit, jammed, nearestKit, newStuck, strikeAt, visibleThreats, walkTo, type P } from './helpers';
 import { Walker } from './Walker';
+import { dHypot } from '../../core/deterministicMath';
 
 /** E22 section 8 bot profiles. `evade-only` never attacks; `idle` goes to the quartermaster and stays there. */
 export type L4Profile = 'complete' | 'newbie' | 'evade-only' | 'idle';
@@ -29,7 +30,7 @@ function joinLeg(legs: P[], p: P): number {
       dx = b.x - a.x,
       dz = b.z - a.z,
       t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
-    const d = Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
+    const d = dHypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
     if (d < score) {
       score = d;
       best = i;

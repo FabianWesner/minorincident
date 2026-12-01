@@ -1,4 +1,4 @@
-import { deterministicAtan2, deterministicAngleDelta } from '../../core/deterministicMath';
+import { dAtan2, dAngleDelta, dHypot } from '../../core/deterministicMath';
 import { survivorFollow } from '../../data/survivorRoster';
 import { corpseDetour, formationBack, formationSlot } from '../missions/missionHelpers';
 import { idleEligible, looseSlotOffset, swayOffset } from './groupNature';
@@ -27,8 +27,7 @@ const paceEase = 1 / 36;
 /** Rise with the courier at once; ease off when she slows or stops. */
 export function courierPace(s: { pace?: { x: number; z: number; tick: number } }, v: Point, tick: number): { x: number; z: number } {
   const last = s.pace;
-  if (!last || tick - last.tick > 1 || Math.hypot(v.x, v.z) >= Math.hypot(last.x, last.z) * (1 - paceEase))
-    s.pace = { x: v.x, z: v.z, tick };
+  if (!last || tick - last.tick > 1 || dHypot(v.x, v.z) >= dHypot(last.x, last.z) * (1 - paceEase)) s.pace = { x: v.x, z: v.z, tick };
   else s.pace = { x: last.x + (v.x - last.x) * paceEase, z: last.z + (v.z - last.z) * paceEase, tick };
   return s.pace;
 }
@@ -92,7 +91,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   }
   // Slot: three columns behind a moving courier, within 2-5 m of a resting courier.
   const v = player.survivor?.velocity ?? { x: 0, z: 0 },
-    speed = Math.hypot(v.x, v.z),
+    speed = dHypot(v.x, v.z),
     slot = Math.max(0, s.slot);
   const behind = speed > 0.2 ? -((me.x - p.x) * v.x + (me.z - p.z) * v.z) / speed : 0;
   const inCombat = followerInCombat(world, e);
@@ -103,7 +102,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   // courier's own speed (equal pace never closes a gap).
   const catchingUp = !inCombat && speed > 0.2 && behind > stop + 0.8;
   const pace = courierPace(s, v, tick),
-    paceSpeed = Math.hypot(pace.x, pace.z);
+    paceSpeed = dHypot(pace.x, pace.z);
   if (!inCombat && paceSpeed > 0.8) {
     // Calm escort travel tracks the moving formation slot: walk with the
     // courier's velocity plus a correction toward the slot. A follower ahead
@@ -155,7 +154,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
         : Math.max(-sideRoom, Math.min(sideRoom, (ez * heading.x - ex * heading.z) * slotGain));
       const vx = heading.x * along - heading.z * across,
         vz = heading.z * along + heading.x * across;
-      const step = Math.hypot(vx, vz),
+      const step = dHypot(vx, vz),
         aim = { x: me.x + vx * 0.5, z: me.z + vz * 0.5 };
       // With a wall between the follower and its heading, route to where the
       // slot will be in half a second, so the route does not brake on arrival.
@@ -185,7 +184,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     reach = stop;
   if (speed > 0.8 || threat) {
     const toward = threat ? { x: threat.transform.x - p.x, z: threat.transform.z - p.z } : v;
-    const length = Math.hypot(toward.x, toward.z) || 1;
+    const length = dHypot(toward.x, toward.z) || 1;
     // Three columns reuse the later campaign formation. The old last slot
     // sat 1.9 m off the route and repeatedly braked/slid against street cover.
     const target = formationSlot(p, { x: toward.x / length, z: toward.z / length }, slot);
@@ -215,8 +214,8 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     world.npcs!.move(e, routed, speedMs, c, routed === p ? reach : 0);
   } else if (s.restAt === undefined || tick - s.restAt < 20 || !idleEligible(e)) {
     // Settled followers look around on their own (groupNature.idleLookYaw); until then face the courier.
-    const yaw = -deterministicAtan2(p.z - me.z, p.x - me.x),
-      delta = deterministicAngleDelta(me.yaw, yaw);
+    const yaw = -dAtan2(p.z - me.z, p.x - me.x),
+      delta = dAngleDelta(me.yaw, yaw);
     me.yaw += Math.max(-0.1, Math.min(0.1, delta));
   }
   world.spatial.set(e.id, me.x, me.z);

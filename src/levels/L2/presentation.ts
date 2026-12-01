@@ -2,6 +2,7 @@
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l2Station } from './data';
 import type { SimWorld } from '../../sim/world/SimWorld';
+import { dHypot } from '../../core/deterministicMath';
 
 const stationSpeakers = new WeakMap<SimWorld, { until: number; at: number; id: number }>();
 
@@ -16,7 +17,7 @@ function stationCaptain(world: SimWorld, until: number): number {
         .flatMap(id => {
           const actor = world.entities.get(id);
           return actor?.civilian && !actor.hidden && actor.health.current > 0 && !actor.infection && !actor.infected
-            ? [{ id, distance: Math.hypot(actor.transform.x - player.x, actor.transform.z - player.z) }]
+            ? [{ id, distance: dHypot(actor.transform.x - player.x, actor.transform.z - player.z) }]
             : [];
         })
         .sort((a, b) => a.distance - b.distance || a.id - b.id)
@@ -44,7 +45,7 @@ export const levelTwoPresentation: LevelPresentation = {
   // The fire station facade and roof stay whole near the bays (start of the level).
   occlusion: (world, at) => {
     if (world.scenario !== 'L2') return undefined;
-    const near = Math.hypot(at.x - l2Station.x, at.z - l2Station.z) <= 24 ? 'bld.fire-station' : null;
+    const near = dHypot(at.x - l2Station.x, at.z - l2Station.z) <= 24 ? 'bld.fire-station' : null;
     return { keepWhole: near, keepRoof: near };
   },
   marketDoors: world => {

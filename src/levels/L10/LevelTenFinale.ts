@@ -3,6 +3,7 @@ import { LevelTenEpilogue } from './LevelTenEpilogue';
 import { finale } from './data/finale';
 import { LevelTenStory } from './LevelTenStory';
 import type { Mission } from '../../sim/missions/Mission';
+import { dHypot } from '../../core/deterministicMath';
 
 /** The four sides of the arena perimeter (axis-aligned sim barriers, drawn by `L10Perimeter`). */
 export function perimeterBoxes(c: { x: number; z: number }): { x: number; z: number; halfX: number; halfZ: number }[] {
@@ -88,7 +89,7 @@ export class LevelTenFinale {
         !!perimeterBoss &&
         (perimeterBoss.health.current <= 0
           ? !!state.states['perimeter-up']
-          : Math.hypot(perimeterBoss.transform.x - console.x, perimeterBoss.transform.z - console.z) <= finale.perimeterArm),
+          : dHypot(perimeterBoss.transform.x - console.x, perimeterBoss.transform.z - console.z) <= finale.perimeterArm),
     );
     const pressed = world.inputFrame.interact && !state.states['console-held'];
     state.states['console-held'] = world.inputFrame.interact;
@@ -120,7 +121,7 @@ export class LevelTenFinale {
     if (switchOn && !state.states['gate-spent']) {
       if (world.tick % 60 === 0) world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: gate, radius: 4 });
       const entity = boss?.entity();
-      if (entity && entity.health.current > 0 && Math.hypot(entity.transform.x - gate.x, entity.transform.z - gate.z) <= 4) {
+      if (entity && entity.health.current > 0 && dHypot(entity.transform.x - gate.x, entity.transform.z - gate.z) <= 4) {
         state.states['gate-spent'] = true;
         world.combat!.damage.apply({
           attackId: 0,
@@ -139,7 +140,7 @@ export class LevelTenFinale {
         entity.combat!.staggerUntil = world.tick + 180;
       }
     }
-    const distance = Math.hypot(player.transform.x - console.x, player.transform.z - console.z);
+    const distance = dHypot(player.transform.x - console.x, player.transform.z - console.z);
     if (state.steps.hold.status === 'active') {
       const wasReady = state.states['charge-ready'];
       if (!state.states['charge-active'] && pressed && distance <= console.radius) {
@@ -200,7 +201,7 @@ function arenaHint(mission: Mission | null): string | null {
     if (
       tank?.hazard &&
       !tank.hazard.exploded &&
-      Math.hypot(tank.transform.x - mega.transform.x, tank.transform.z - mega.transform.z) <= tank.hazard.radius + 2
+      dHypot(tank.transform.x - mega.transform.x, tank.transform.z - mega.transform.z) <= tank.hazard.radius + 2
     )
       return 'Shoot the fuel tank!';
   }
@@ -218,7 +219,7 @@ function cureFinaleBase(mission: Mission | null): string | null {
     const at = def.anchors['cure-console'],
       p = world.entities.get(1)!.transform;
     // The Mega is held at the leash edge: tell her to come back only while she is out of the yard and the Mega is not in melee with her.
-    return at && Math.hypot(p.x - at.x, p.z - at.z) > finale.fightRadius && (world.megaPursuit?.distance() ?? Infinity) > 10
+    return at && dHypot(p.x - at.x, p.z - at.z) > finale.fightRadius && (world.megaPursuit?.distance() ?? Infinity) > 10
       ? 'Back to the dispersal arena · Kill the Mega Alpha'
       : 'Kill the Mega Alpha';
   }
@@ -228,7 +229,7 @@ function cureFinaleBase(mission: Mission | null): string | null {
   const at = def.anchors['cure-console'],
     player = world.entities.get(1)!;
   const progress = `${Math.floor(state.counters['charge-ticks'] / 60)}/60 s`;
-  if (at && Math.hypot(player.transform.x - at.x, player.transform.z - at.z) > cureChargeRadius)
+  if (at && dHypot(player.transform.x - at.x, player.transform.z - at.z) > cureChargeRadius)
     return `Back to the dispersal console · Charge paused · ${progress}`;
   return `Defend the dispersal console · Charge ${progress}`;
 }

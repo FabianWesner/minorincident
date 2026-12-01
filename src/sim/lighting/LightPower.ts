@@ -2,6 +2,7 @@ import type { SimWorld } from '../world/SimWorld';
 import { placedLights } from '../../data/placedLights';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import { timeOfDay } from '../../data/timeOfDay';
+import { dHypot } from '../../core/deterministicMath';
 
 export type LightPowerEvent =
   | { type: 'power.on' | 'power.off'; tick: number; group: string }
@@ -233,13 +234,13 @@ export class LightPower {
     const nearby = this.sightCells.get(Math.floor(target.x / 16))?.get(Math.floor(target.z / 16));
     if (nearby)
       for (const lamp of nearby)
-        if (Math.hypot(target.x - lamp.x, target.z - lamp.z) <= lamp.range && this.isOn(lamp.id)) {
+        if (dHypot(target.x - lamp.x, target.z - lamp.z) <= lamp.range && this.isOn(lamp.id)) {
           value = 1;
           break;
         }
     if (value < 1)
       for (const lamp of this.unindexedSight)
-        if (Math.hypot(target.x - lamp.x, target.z - lamp.z) <= lamp.range && this.isOn(lamp.id)) {
+        if (dHypot(target.x - lamp.x, target.z - lamp.z) <= lamp.range && this.isOn(lamp.id)) {
           value = 1;
           break;
         }

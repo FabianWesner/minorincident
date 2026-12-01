@@ -1,5 +1,5 @@
 import { FIXED_DT } from '../../core/Clock';
-import { deterministicAtan2, deterministicAngleDelta as angleDelta } from '../../core/deterministicMath';
+import { dAtan2, dAngleDelta as angleDelta, dHypot } from '../../core/deterministicMath';
 
 /** Plain fixed-step state: snapshots contain the response, not just its position. */
 export interface MotionResponse {
@@ -17,7 +17,7 @@ export function motionResponse(): MotionResponse {
 export function resetResponse(state: MotionResponse): void {
   Object.assign(state, motionResponse());
 }
-export { deterministicAngleDelta as angleDelta } from '../../core/deterministicMath';
+export { dAngleDelta as angleDelta } from '../../core/deterministicMath';
 /** Critically damped velocity, with explicit acceleration and jerk bounds. */
 /** The survivor's routed locomotion: quicker than the crowds (run speed in ~0.5 s) while staying inside the
  * stage1 root jerk budget (≤ 50 m/s³ RMS, tests/unit/motionlab/stage1.test.ts). */
@@ -29,19 +29,19 @@ export function respond(
   limits: { acceleration: number; jerk: number; omega?: number } = motionLimits,
 ): void {
   // Settle crisply: a stopping body under 3 cm/s with little acceleration left is at rest (no millimetre creep).
-  if (vx === 0 && vz === 0 && Math.hypot(state.vx, state.vz) < 0.03 && Math.hypot(state.ax, state.az) < 0.5) {
+  if (vx === 0 && vz === 0 && dHypot(state.vx, state.vz) < 0.03 && dHypot(state.ax, state.az) < 0.5) {
     state.vx = state.vz = state.ax = state.az = 0;
     return;
   }
   const w = limits.omega ?? 6;
   let jx = w * w * (vx - state.vx) - 2 * w * state.ax,
     jz = w * w * (vz - state.vz) - 2 * w * state.az;
-  const jerkScale = Math.min(1, limits.jerk / (Math.hypot(jx, jz) || 1));
+  const jerkScale = Math.min(1, limits.jerk / (dHypot(jx, jz) || 1));
   jx *= jerkScale;
   jz *= jerkScale;
   state.ax += jx * FIXED_DT;
   state.az += jz * FIXED_DT;
-  const accelerationScale = Math.min(1, limits.acceleration / (Math.hypot(state.ax, state.az) || 1));
+  const accelerationScale = Math.min(1, limits.acceleration / (dHypot(state.ax, state.az) || 1));
   state.ax *= accelerationScale;
   state.az *= accelerationScale;
   state.vx += state.ax * FIXED_DT;
@@ -49,9 +49,7 @@ export function respond(
 }
 export function faceMotion(state: MotionResponse, yaw: number, vx: number, vz: number): number {
   const target =
-    Math.hypot(vx, vz) < 0.025
-      ? 0
-      : Math.max(-motionLimits.turnSpeed, Math.min(motionLimits.turnSpeed, angleDelta(yaw, -deterministicAtan2(vz, vx)) * 10));
+    dHypot(vx, vz) < 0.025 ? 0 : Math.max(-motionLimits.turnSpeed, Math.min(motionLimits.turnSpeed, angleDelta(yaw, -dAtan2(vz, vx)) * 10));
   state.omega += Math.max(
     -motionLimits.angularAcceleration * FIXED_DT,
     Math.min(motionLimits.angularAcceleration * FIXED_DT, target - state.omega),

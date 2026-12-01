@@ -2,6 +2,7 @@ import type { Placement } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { cure } from './district';
 import type { CureRegion } from './alphaContracts';
+import { dHypot } from '../../core/deterministicMath';
 
 export interface FarmScareState {
   [site: string]: { due: number; actor?: number };
@@ -30,9 +31,9 @@ export function farmScareSites(placements: readonly Placement[]) {
     // Choose the crop beside the actual marker-bearing crossing. Sorting only
     // by X selected the parallel northern road, up to 80 m out of the walk.
     tiles.sort(
-      (a, b) => Math.hypot(a.position[0] - targetX, a.position[2] - targetZ) - Math.hypot(b.position[0] - targetX, b.position[2] - targetZ),
+      (a, b) => dHypot(a.position[0] - targetX, a.position[2] - targetZ) - dHypot(b.position[0] - targetX, b.position[2] - targetZ),
     );
-    const tile = tiles.find(p => !list!.some(s => Math.hypot(s.x - p.position[0], s.z - p.position[2]) < 45));
+    const tile = tiles.find(p => !list!.some(s => dHypot(s.x - p.position[0], s.z - p.position[2]) < 45));
     if (!tile) continue;
     let x = tile.position[0],
       z = tile.position[2],
@@ -44,7 +45,7 @@ export function farmScareSites(placements: readonly Placement[]) {
       [0, -4.55],
       [0, 4.55],
     ]) {
-      const distance = Math.hypot(tile.position[0] + dx - targetX, tile.position[2] + dz - targetZ);
+      const distance = dHypot(tile.position[0] + dx - targetX, tile.position[2] + dz - targetZ);
       if (distance < d) {
         x = tile.position[0] + dx;
         z = tile.position[2] + dz;
@@ -82,7 +83,7 @@ export function updateFarmScares(world: SimWorld, ledger: FarmScareState): void 
     const cell = ai.nav.nearestCell(site.x, site.z, 0.65);
     const at = ai.nav.clear(site.x, site.z, 0.65)
       ? site
-      : cell >= 0 && Math.hypot(ai.nav.x(cell) - site.x, ai.nav.z(cell) - site.z) <= 4
+      : cell >= 0 && dHypot(ai.nav.x(cell) - site.x, ai.nav.z(cell) - site.z) <= 4
         ? { x: ai.nav.x(cell), z: ai.nav.z(cell) }
         : null;
     if (!at) continue;
@@ -96,7 +97,7 @@ export function updateFarmScares(world: SimWorld, ledger: FarmScareState): void 
         !safe ||
         world.tick < 3600 ||
         world.tick - last < 3600 ||
-        Math.hypot(hero.transform.x - at.x, hero.transform.z - at.z) > (corn ? 30 : 38)
+        dHypot(hero.transform.x - at.x, hero.transform.z - at.z) > (corn ? 30 : 38)
       )
         continue;
       entry = ledger[site.id] = { due: world.tick + 90 };

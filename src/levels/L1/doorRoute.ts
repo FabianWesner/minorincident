@@ -1,6 +1,7 @@
 import { doorwayOf, type Doorway } from '../../data/buildingDoors';
 import type { NavGrid } from '../../sim/ai/NavGrid';
 import type { SimWorld } from '../../sim/world/SimWorld';
+import { dHypot } from '../../core/deterministicMath';
 
 type P = { x: number; z: number };
 /** Body radius the routes keep from colliders (civilian capsule). */
@@ -15,7 +16,7 @@ export function findDoorway(world: SimWorld, assetId: string, near: P): Doorway 
       if (p.assetId !== assetId) continue;
       const way = doorwayOf(p, d.origin);
       if (!way) continue;
-      const m = Math.hypot(way.door.x - near.x, way.door.z - near.z);
+      const m = dHypot(way.door.x - near.x, way.door.z - near.z);
       if (m < distance) {
         distance = m;
         best = way;
@@ -85,7 +86,7 @@ export function doorRoute(nav: NavGrid, way: Doorway, meet: P, radius = routeRad
 
 export function routeLength(route: readonly P[]): number {
   let m = 0;
-  for (let i = 1; i < route.length; i++) m += Math.hypot(route[i].x - route[i - 1].x, route[i].z - route[i - 1].z);
+  for (let i = 1; i < route.length; i++) m += dHypot(route[i].x - route[i - 1].x, route[i].z - route[i - 1].z);
   return m;
 }
 /** Point `m` metres along the route (clamped), and the heading of that segment. */
@@ -94,7 +95,7 @@ export function routeAt(route: readonly P[], m: number): P & { dx: number; dz: n
   for (let i = 1; i < route.length; i++) {
     const a = route[i - 1],
       b = route[i],
-      d = Math.hypot(b.x - a.x, b.z - a.z);
+      d = dHypot(b.x - a.x, b.z - a.z);
     if (left <= d || i === route.length - 1) {
       const k = d > 1e-6 ? Math.min(1, left / d) : 1;
       return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, dx: b.x - a.x, dz: b.z - a.z };

@@ -3,6 +3,7 @@ import { action } from '../../data/actions/catalog';
 import type { Vec2 } from '../../input/InputFrame';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
+import { dHypot } from '../../core/deterministicMath';
 export const pickupKinds = ['medkit', 'soda', 'energy-drink', 'throwable', 'weapon', 'item'] as const;
 export type PickupKind = (typeof pickupKinds)[number];
 /** `amount`: fixed heal in HP for survivors' medkits (E21: +40). The courier's medkit always heals to full (PO 2026-11-10); a soda heals 15 % of max. */
@@ -40,7 +41,7 @@ export class Pickups {
   /** A live follower reserves nearby safe medicine; arbitration uses health fraction, then stable id.
    * Reservation lives on the pickup so checkpoint restores cannot leave a stale external claim. */
   seekSurvivorMedkit(survivor: EntitySnapshot): boolean {
-    const distance = (a: EntitySnapshot, b: EntitySnapshot) => Math.hypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
+    const distance = (a: EntitySnapshot, b: EntitySnapshot) => dHypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
     // PO 2026-11-28 (screenshot: "This one police man with almost no health should pickup the aid kit"): a following
     // squad member below half health also walks to a nearby safe medkit, like a following survivor below 70 %.
     // PO 2026-11-28 ("Let's have this for all survivors and all levels. They pick up aid kits; BUT they are not used

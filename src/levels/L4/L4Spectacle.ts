@@ -8,6 +8,7 @@ import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
+import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 
 const CELL = 5;
 
@@ -101,7 +102,7 @@ export class L4Spectacle {
     const a = r.pts[i - 1],
       b = r.pts[i],
       f = (d - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1] || 1);
-    return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, yaw: -Math.atan2(b.z - a.z, b.x - a.x) };
+    return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, yaw: -dAtan2(b.z - a.z, b.x - a.x) };
   }
   updateTank(): void {
     const s = this.s(),
@@ -130,8 +131,8 @@ export class L4Spectacle {
       if (tick >= s.tankFireAt) s.tankFireAt = tick + ticks(1);
       return;
     }
-    const want = -Math.atan2(target.at.z - tank.transform.z, target.at.x - tank.transform.x);
-    const delta = Math.atan2(Math.sin(want - tank.transform.yaw), Math.cos(want - tank.transform.yaw));
+    const want = -dAtan2(target.at.z - tank.transform.z, target.at.x - tank.transform.x);
+    const delta = dAtan2(dSin(want - tank.transform.yaw), dCos(want - tank.transform.yaw));
     const step = l4.tank.turnRate / 60;
     if (Math.abs(delta) > step) {
       tank.transform.yaw += Math.sign(delta) * step;
@@ -159,7 +160,7 @@ export class L4Spectacle {
       tick = this.world.tick,
       rng = this.rng;
     s.tankShots++;
-    const muzzle = { x: tank.transform.x + Math.cos(-tank.transform.yaw) * 4.2, z: tank.transform.z + Math.sin(-tank.transform.yaw) * 4.2 };
+    const muzzle = { x: tank.transform.x + dCos(-tank.transform.yaw) * 4.2, z: tank.transform.z + dSin(-tank.transform.yaw) * 4.2 };
     this.world.events.emit({ type: 'l4.tankFire', tick, from: muzzle, to: { ...at }, shot: s.tankShots });
     this.world.events.emit({
       type: 'ally.attack',
@@ -219,13 +220,13 @@ export class L4Spectacle {
         return;
       }
     }
-    const x = h.centre[0] + Math.cos(s.heliAngle) * r,
-      z = h.centre[1] + Math.sin(s.heliAngle) * r;
+    const x = h.centre[0] + dCos(s.heliAngle) * r,
+      z = h.centre[1] + dSin(s.heliAngle) * r;
     // Heading is the orbit tangent (counter-clockwise on the map); a tilted nose reads as banking in the camera.
     heli.transform.x = x;
     heli.transform.z = z;
     heli.transform.y = alt + 0.7;
-    heli.transform.yaw = -Math.atan2(Math.cos(s.heliAngle), -Math.sin(s.heliAngle));
+    heli.transform.yaw = -dAtan2(dCos(s.heliAngle), -dSin(s.heliAngle));
     if (s.heliPhase === 'orbit' || s.heliPhase === 'arrive') this.heliGun(heli);
   }
   private heliGun(heli: EntitySnapshot): void {
@@ -275,7 +276,7 @@ export class L4Spectacle {
     if (hit && victim && this.world.combat) {
       const dx = victim.transform.x - from.x,
         dz = victim.transform.z - from.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       this.world.combat.damage.apply({
         attackId: 0,
         actionId: 'weapon.pistol',

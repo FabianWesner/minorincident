@@ -1,4 +1,5 @@
 import { campaignTuning } from './campaignTuning';
+import { dPow } from '../core/deterministicMath';
 /** PO 10-10: every infected spawns with 50% more HP. */
 export const INFECTED_TOUGHNESS = 1.5;
 /** PROD completed escort bite: shown health loss, then the victim tears free. */
@@ -128,7 +129,7 @@ export function l1TierSpeed(tier: InfectedSpeedTier, u: number): number {
   const f = campaignTuning.speedTiers.factor,
     base = campaignTuning.speedTiers[tier].baseMs,
     low = Math.max(f.max - f.spread, f.minMs / base);
-  return base * (f.max - (f.max - low) * u ** f.skew);
+  return base * (f.max - (f.max - low) * dPow(u, f.skew));
 }
 /** Per-entity reaction delay (seconds) on a fresh sighting, derived from the same per-spawn sample (no extra RNG draw). */
 export function l1ReactionS(u: number): number {

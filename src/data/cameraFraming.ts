@@ -1,3 +1,4 @@
+import { dHypot, dSin, dCos, dTan } from '../core/deterministicMath';
 /** Shared game framing; simulation uses these constants, never the rendered camera. */
 export const cameraFraming = { fovDeg: 25, radiusM: 19, polar: Math.PI * 0.3, portraitWidthM: 7 } as const;
 
@@ -13,14 +14,14 @@ export const policeShotRangeM = cameraFraming.portraitWidthM - 1;
  * fits inside both aspect framings. Project the infected's torso, leaving 12% around screen edges.
  * No render matrices, viewport state, presentation smoothing or frame timing enter simulation. */
 export function policeTargetInView(dx: number, dz: number): boolean {
-  if (Math.hypot(dx, dz) > policeEngagementM) return false;
+  if (dHypot(dx, dz) > policeEngagementM) return false;
   const { polar, radiusM, portraitWidthM, fovDeg } = cameraFraming;
   const toward = (dx + dz) / Math.SQRT2,
     right = (dx - dz) / Math.SQRT2;
-  const depth = radiusM - Math.sin(polar) * toward - Math.cos(polar) * 0.7;
-  const up = -Math.cos(polar) * toward + Math.sin(polar) * 0.7;
+  const depth = radiusM - dSin(polar) * toward - dCos(polar) * 0.7;
+  const up = -dCos(polar) * toward + dSin(polar) * 0.7;
   return (
     Math.abs(right) <= ((0.88 * portraitWidthM) / 2) * Math.min(1, depth / radiusM) &&
-    Math.abs(up) <= 0.88 * Math.tan((fovDeg * Math.PI) / 360) * depth
+    Math.abs(up) <= 0.88 * dTan((fovDeg * Math.PI) / 360) * depth
   );
 }

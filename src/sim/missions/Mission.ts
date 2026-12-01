@@ -17,6 +17,7 @@ import type { EntitySnapshot, GameEvent } from '../world/types';
 import { validateMission } from './schema';
 import { deriveWorldFlags } from './worldFlags';
 import type { FailReason, MissionCheckpoint, MissionDef, MissionState, ObjectiveDef, ScriptAction, StepState, Trigger } from './types';
+import { dHypot } from '../../core/deterministicMath';
 
 type Unticked<E> = E extends { tick: number } ? Omit<E, 'tick'> : never;
 /** Level-owned objective graph, script actions, checkpoints and result counters. */
@@ -381,7 +382,7 @@ export class Mission {
             !e.hidden &&
             e.infected &&
             (['chase', 'attack', 'bite'] as string[]).includes(e.infected.human?.mode === 'chase' ? 'chase' : e.infected.state) &&
-            Math.hypot(e.transform.x - p.x, e.transform.z - p.z) <= runOutRule.engagedM,
+            dHypot(e.transform.x - p.x, e.transform.z - p.z) <= runOutRule.engagedM,
         );
       if (!engaged && tick - this.lastActionTick > runOutRule.actionS * 60) return false;
       state.runOutUntil = tick + runOutRule.seconds * 60;

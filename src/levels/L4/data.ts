@@ -1,4 +1,4 @@
-import { deterministicAtan2, deterministicAngleDelta, deterministicSin, deterministicCos } from '../../core/deterministicMath';
+import { dAtan2, dAngleDelta, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { l1Pedestrians } from '../../data/npcs';
 import { armedCivilians, armyAllies } from '../../data/allyRoster';
 
@@ -488,7 +488,7 @@ export const l4Anchors: Record<string, P> = {
 export const l4Line: readonly { x: number; z: number; yaw: number }[] = (() => {
   const out: { x: number; z: number; yaw: number }[] = [];
   const run = (x0: number, z0: number, x1: number, z1: number, yaw: number, gap: [number, number]) => {
-    const len = Math.hypot(x1 - x0, z1 - z0),
+    const len = dHypot(x1 - x0, z1 - z0),
       n = Math.round(len / 1.45);
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n,
@@ -811,15 +811,15 @@ export function l4Route(): { pts: RoutePoint[]; length: number } {
   const push = (x: number, z: number, limit = Infinity) => {
     const last = pts[pts.length - 1];
     if (last) {
-      const d = Math.hypot(x - last.x, z - last.z);
+      const d = dHypot(x - last.x, z - last.z);
       if (d < 1e-6) return;
       s += d;
-      last.yaw = -deterministicAtan2(z - last.z, x - last.x);
+      last.yaw = -dAtan2(z - last.z, x - last.x);
     }
     pts.push({ x, z, yaw: last ? last.yaw : 0, s, limit });
   };
   const line = (x0: number, z0: number, x1: number, z1: number) => {
-    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 2));
+    const n = Math.max(1, Math.round(dHypot(x1 - x0, z1 - z0) / 2));
     for (let i = 0; i <= n; i++) push(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n);
   };
   const arc = (cx: number, cz: number, R: number, a0: number, a1: number) => {
@@ -827,7 +827,7 @@ export function l4Route(): { pts: RoutePoint[]; length: number } {
       limit = Math.sqrt(c.lateralMs2 * R);
     for (let i = 1; i <= n; i++) {
       const a = a0 + ((a1 - a0) * i) / n;
-      push(cx + deterministicCos(a) * R, cz + deterministicSin(a) * R, limit);
+      push(cx + dCos(a) * R, cz + dSin(a) * R, limit);
     }
   };
   const H = Math.PI / 2;
@@ -860,7 +860,7 @@ export function l4RoutePose(route: ReturnType<typeof l4Route>, s: number): { x: 
   const a = pts[lo],
     b = pts[hi],
     f = (at - a.s) / (b.s - a.s || 1);
-  const delta = deterministicAngleDelta(a.yaw, b.yaw);
+  const delta = dAngleDelta(a.yaw, b.yaw);
   return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, yaw: a.yaw + delta * f, limit: Math.min(a.limit, b.limit) };
 }
 /**
@@ -887,9 +887,9 @@ export function l4ConvoyPose(pts: ReturnType<typeof l4Route>, at: number, index:
       zT = Math.max(0, Math.min(1, 1 - (stop - at) / 12));
     pose.x += l4RearTruckParkOffset.x * xT * xT * (3 - 2 * xT);
     pose.z += l4RearTruckParkOffset.z * zT * zT * (3 - 2 * zT);
-    const dx = deterministicCos(pose.yaw) + (l4RearTruckParkOffset.x * 6 * xT * (1 - xT)) / 5;
-    const dz = -deterministicSin(pose.yaw) + (l4RearTruckParkOffset.z * 6 * zT * (1 - zT)) / 12;
-    pose.yaw = -deterministicAtan2(dz, dx);
+    const dx = dCos(pose.yaw) + (l4RearTruckParkOffset.x * 6 * xT * (1 - xT)) / 5;
+    const dz = -dSin(pose.yaw) + (l4RearTruckParkOffset.z * 6 * zT * (1 - zT)) / 12;
+    pose.yaw = -dAtan2(dz, dx);
   }
   return pose;
 }
@@ -905,9 +905,9 @@ export function l4CellarDistance(p: { x: number; z: number }, next?: { x: number
       [bx, bz] = route[i],
       dx = bx - ax,
       dz = bz - az,
-      length = Math.hypot(dx, dz);
+      length = dHypot(dx, dz);
     const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (length * length)));
-    const d = Math.hypot(p.x - ax - t * dx, p.z - az - t * dz);
+    const d = dHypot(p.x - ax - t * dx, p.z - az - t * dz);
     if (d < nearest) {
       nearest = d;
       remaining = d + (1 - t) * length + tail;

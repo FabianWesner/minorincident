@@ -29,6 +29,7 @@ import { markerAnchor } from '../../src/sim/missions/markerAnchor';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
+import { dHypot, dCos, dSin, dAtan2, dAtan } from '../../src/core/deterministicMath';
 
 export type RunnerLevel = LevelId;
 /** Playable campaign order; L7 now participates in the ordinary mission graph. */
@@ -178,7 +179,7 @@ export async function loadLevel(
     throw error;
   }
 }
-const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 function findDrive(t: Trigger): Extract<Trigger, { kind: 'drive' }> | undefined {
   if (t.kind === 'drive') return t;
   if (t.kind === 'all' || t.kind === 'any') return t.triggers.map(findDrive).find(Boolean);
@@ -320,7 +321,7 @@ export async function runLevel(
           if (marker) {
             const d = distance(player.transform, marker);
             if (world.tick - observation.tick >= 120) {
-              if (Math.hypot(player.transform.x - observation.x, player.transform.z - observation.z) < 0.7) {
+              if (dHypot(player.transform.x - observation.x, player.transform.z - observation.z) < 0.7) {
                 recoveryUntil = world.tick + 75;
                 recoveryAttempt++;
               } else if (world.tick >= recoveryUntil) recoveryAttempt = 0;
@@ -328,11 +329,11 @@ export async function runLevel(
             }
             const dx = marker.x - player.transform.x,
               dz = marker.z - player.transform.z,
-              length = Math.hypot(dx, dz) || 1;
+              length = dHypot(dx, dz) || 1;
             const turn = world.tick < recoveryUntil ? (recoveryAttempt % 2 ? Math.PI / 2 : -Math.PI / 2) : 0;
             frame.move = {
-              x: (dx * Math.cos(turn) - dz * Math.sin(turn)) / length,
-              z: (dx * Math.sin(turn) + dz * Math.cos(turn)) / length,
+              x: (dx * dCos(turn) - dz * dSin(turn)) / length,
+              z: (dx * dSin(turn) + dz * dCos(turn)) / length,
             };
             frame.interact = d <= (marker.radius ?? 1.4);
             const target = visibleThreats(world, player.transform, 5).find(e => world.infected!.director.inPlayerView(e.transform, 5));
@@ -429,17 +430,16 @@ export async function runLevel(
                 }
                 const dx = waypoint.x - p.x,
                   dz = waypoint.z - p.z;
-                const delta = Math.atan2(Math.sin(Math.atan2(-dz, dx) - p.yaw), Math.cos(Math.atan2(-dz, dx) - p.yaw));
+                const delta = dAtan2(dSin(dAtan2(-dz, dx) - p.yaw), dCos(dAtan2(-dz, dx) - p.yaw));
                 const reversing = Math.abs(delta) > Math.PI / 2;
-                const angle = reversing ? Math.atan2(Math.sin(delta + Math.PI), Math.cos(delta + Math.PI)) : delta;
+                const angle = reversing ? dAtan2(dSin(delta + Math.PI), dCos(delta + Math.PI)) : delta;
                 frame.drive = {
                   throttle: reversing ? -0.6 : 0.65,
                   steer: Math.max(
                     -1,
                     Math.min(
                       1,
-                      (Math.atan((2 * car.physics.def.wheelbase * Math.sin(angle)) / Math.max(3, Math.hypot(dx, dz))) /
-                        car.physics.def.steering) *
+                      (dAtan((2 * car.physics.def.wheelbase * dSin(angle)) / Math.max(3, dHypot(dx, dz))) / car.physics.def.steering) *
                         (reversing ? -1 : 1),
                     ),
                   ),
@@ -452,7 +452,7 @@ export async function runLevel(
             if (car && !(drive.exit && state.driveArrived)) {
               const p = car.entity.transform,
                 z = car.physics.def.width / 2 + 0.55;
-              const door = { x: p.x + Math.cos(p.yaw) * 0.2 + Math.sin(p.yaw) * z, z: p.z - Math.sin(p.yaw) * 0.2 + Math.cos(p.yaw) * z };
+              const door = { x: p.x + dCos(p.yaw) * 0.2 + dSin(p.yaw) * z, z: p.z - dSin(p.yaw) * 0.2 + dCos(p.yaw) * z };
               frame.move = walker.step(world, door, 0.4, `enter-${car.entity.id}`) ?? frame.move;
               frame.interact = distance(player.transform, door) <= 0.6;
             }
@@ -466,7 +466,7 @@ export async function runLevel(
               if (follower && distance(follower.transform, at) > at.radius && distance(player.transform, at) < 4) {
                 const dx = at.x - follower.transform.x,
                   dz = at.z - follower.transform.z,
-                  d = Math.hypot(dx, dz) || 1;
+                  d = dHypot(dx, dz) || 1;
                 goal = { ...at, x: at.x + (dx / d) * 3, z: at.z + (dz / d) * 3 };
               }
             }

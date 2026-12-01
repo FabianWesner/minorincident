@@ -1,5 +1,6 @@
 import type { Placement } from '../../content/districts/types';
 import type { Vec2 } from '../../input/InputFrame';
+import { dHypot } from '../../core/deterministicMath';
 
 type FieldCellState = 'intact' | 'burning' | 'scorched';
 export interface FieldCell {
@@ -52,8 +53,7 @@ export class FieldFire {
         around.push(...(this.buckets.get(`${Math.floor(cell.x / 16) + x},${Math.floor(cell.z / 16) + z}`) ?? []));
     list = around.filter(
       other =>
-        other !== cell &&
-        Math.hypot(other.x - cell.x, other.z - cell.z) <= (cell.halfX !== undefined || other.halfX !== undefined ? 8 : 16),
+        other !== cell && dHypot(other.x - cell.x, other.z - cell.z) <= (cell.halfX !== undefined || other.halfX !== undefined ? 8 : 16),
     );
     this.neighbors.set(cell.id, list);
     return list;
@@ -75,7 +75,7 @@ export class FieldFire {
           if (
             this.burningCount < FieldFire.maxBurning &&
             cell.state === 'intact' &&
-            Math.hypot(
+            dHypot(
               Math.max(0, Math.abs(cell.x - position.x) - (cell.halfX ?? 5)),
               Math.max(0, Math.abs(cell.z - position.z) - (cell.halfZ ?? 5)),
             ) <= radius &&
@@ -100,7 +100,7 @@ export class FieldFire {
       if (cell.state !== 'intact') continue;
       for (const source of this.neighborsOf(cell))
         if (source.state === 'burning' && !this.pathBlocked(cell, source)) {
-          const distance = Math.hypot(cell.x - source.x, cell.z - source.z);
+          const distance = dHypot(cell.x - source.x, cell.z - source.z);
           const initialReach = cell.halfX !== undefined || source.halfX !== undefined ? 0 : 9;
           if (distance <= initialReach + Math.max(0, (tick - source.ignitedAt) / 60)) {
             ignite.push(cell);

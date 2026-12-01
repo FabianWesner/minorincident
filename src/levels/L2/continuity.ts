@@ -12,6 +12,7 @@ import { findClearSpot, obstaclesOf } from '../../sim/district/placementClearanc
 import { inside } from '../../content/districts/validate';
 import type { TownAftermath } from '../../sim/district/continuity';
 import { l2Station, l2TruckRoute } from './data';
+import { dHypot } from '../../core/deterministicMath';
 
 /** The L1 scripted destructions and their L2 aftermath (the audit of specs/epic-19 section 3 beats; see the lane report). */
 export const l1Canon = {
@@ -153,7 +154,7 @@ export function clearOfL2Script(p: { x: number; z: number }, margin = 3): boolea
       dx = bx - ax,
       dz = bz - az;
     const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1)));
-    if (Math.hypot(p.x - (ax + dx * t), p.z - (az + dz * t)) < margin) return false;
+    if (dHypot(p.x - (ax + dx * t), p.z - (az + dz * t)) < margin) return false;
   }
   return true;
 }

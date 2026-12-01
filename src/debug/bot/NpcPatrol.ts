@@ -1,6 +1,7 @@
 import { resolvePosition } from '../../content/districts/validate';
 import { emptyInput } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
+import { dHypot } from '../../core/deterministicMath';
 /** E08 movement/combat slice of the complete policy: follow objective anchors on the loaded map.
  * Uses player input, collision and actual combat; it never teleports or completes objectives by cheat. */
 export class NpcPatrol {
@@ -34,7 +35,7 @@ export class NpcPatrol {
     }
     let dx = target.x - player.transform.x,
       dz = target.z - player.transform.z,
-      d = Math.hypot(dx, dz);
+      d = dHypot(dx, dz);
     this.frame.move.x = this.frame.move.z = 0;
     if (d < 1) this.waypoint++;
     else {
@@ -48,7 +49,7 @@ export class NpcPatrol {
         const next = this.path[this.index];
         dx = nav.x(next) - player.transform.x;
         dz = nav.z(next) - player.transform.z;
-        d = Math.hypot(dx, dz);
+        d = dHypot(dx, dz);
         if (d < 0.2) {
           this.index++;
           return this.frame;
@@ -60,10 +61,10 @@ export class NpcPatrol {
     this.frame.aim!.x = 1;
     this.frame.aim!.z = 0;
     for (const enemy of this.world.infected!.active)
-      if (enemy.health.current > 0 && Math.hypot(enemy.transform.x - player.transform.x, enemy.transform.z - player.transform.z) < 10) {
+      if (enemy.health.current > 0 && dHypot(enemy.transform.x - player.transform.x, enemy.transform.z - player.transform.z) < 10) {
         const dx = enemy.transform.x - player.transform.x,
           dz = enemy.transform.z - player.transform.z,
-          d = Math.hypot(dx, dz) || 1;
+          d = dHypot(dx, dz) || 1;
         this.frame.aim!.x = dx / d;
         this.frame.aim!.z = dz / d;
         break;

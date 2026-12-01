@@ -10,6 +10,7 @@ import type { NoBikeZone, Vec2 } from '../outbreak/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { emitEngine, stopEngine } from './ConvoySound';
+import { dHypot, dCos, dSin, dAtan2, dAtan, dExp } from '../../core/deterministicMath';
 
 /** Serialized bicycle component (lives on the `bicycle` entity, so checkpoints restore it). `heading` is atan2(z, x). */
 export interface BicycleState {
@@ -152,7 +153,7 @@ export class Bicycle {
       player = this.world.entities.get(1);
     if (!bike?.bicycle || !player || player.health.current <= 0) return false;
     if (bike.bicycle.mounted) return true;
-    const d = Math.hypot(player.transform.x - bike.transform.x, player.transform.z - bike.transform.z);
+    const d = dHypot(player.transform.x - bike.transform.x, player.transform.z - bike.transform.z);
     const recovery =
       bike.bicycle.motorbike &&
       bike.bicycle.fallen &&
@@ -187,7 +188,7 @@ export class Bicycle {
             dx = b.x - a.x,
             dz = b.z - a.z,
             t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
-          return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz) <= margin;
+          return dHypot(p.x - a.x - t * dx, p.z - a.z - t * dz) <= margin;
         }),
     );
   }
@@ -208,7 +209,7 @@ export class Bicycle {
     const alive = player.health.current > 0 && player.survivor?.diedAt === null;
     if (!b.mounted) {
       b.speed = 0;
-      const d = Math.hypot(player.transform.x - bike.transform.x, player.transform.z - bike.transform.z);
+      const d = dHypot(player.transform.x - bike.transform.x, player.transform.z - bike.transform.z);
       if (d > 2) b.armed = true;
       // Wedged bike (under an awning, inside props): when the courier is close, it steps out to the nearest clear spot.
       // Solids only: a bike left (or knocked over) on the road is not wedged and must not hop onto the sidewalk.
@@ -220,13 +221,13 @@ export class Bicycle {
           Object.assign(bike.transform, spot, { y: this.world.districts?.pavingHeight(spot.x, spot.z) ?? 0 });
         }
       }
-      const still = Math.hypot(frame.move.x, frame.move.z) < 0.05;
+      const still = dHypot(frame.move.x, frame.move.z) < 0.05;
       // Stand-to-mount is "walk up to the bike and stop", never "stay where you already were".
       const mountRange = b.motorbike ? MOTORBIKE_MOUNT_RANGE : MOUNT_RANGE;
       b.approached = d <= mountRange && (b.approached === true || !still);
       // At the depot the courier waits for the parcel, rather than immediately auto-mounting the parked bike.
       const waitingAtDepot =
-        !player.survivor?.carrying && this.parkPoints.some(p => Math.hypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
+        !player.survivor?.carrying && this.parkPoints.some(p => dHypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
       b.standTicks = d <= mountRange && still && b.armed && b.approached && !waitingAtDepot ? b.standTicks + 1 : 0;
       const free = alive && this.canInteract() && !this.world.vehicles?.active;
       if (free && !this.world.missions?.interactionAvailable() && (frame.interact || b.standTicks >= mountInteractS * 60)) {
@@ -246,7 +247,7 @@ export class Bicycle {
           : (this.clearSpot(player.transform.x, player.transform.z, b.heading, wide, true) ??
             this.clearSpot(player.transform.x, player.transform.z, b.heading, near, true, false));
         if (!spot) return frame;
-        const mountedInPark = this.parkPoints.some(p => Math.hypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
+        const mountedInPark = this.parkPoints.some(p => dHypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
         Object.assign(player.transform, spot, {
           y: (this.world.districts?.pavingHeight(spot.x, spot.z) ?? 0) + survivor.height / 2 + 0.02,
           yaw: -b.heading,
@@ -296,7 +297,7 @@ export class Bicycle {
     if (!b.motorbike)
       for (const e of this.world.entities.iterate()) {
         if (!e.infected || e.health.current <= 0 || e.hidden || e.infected.hidden) continue;
-        if (Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= BUMP_RANGE) {
+        if (dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= BUMP_RANGE) {
           this.knockOff(bike, player);
           return frame;
         }
@@ -307,7 +308,7 @@ export class Bicycle {
     }
     if (b.motorbike && this.world.tick % 6 === 0) emitEngine(this.world, bike.id, Math.abs(b.speed), true);
     // Arriving at the depot without the parcel: she hops off and the bike is parked visibly right there.
-    const park = this.parkPoints.find(p => Math.hypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
+    const park = this.parkPoints.find(p => dHypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
     const inPark = !!park;
     if (!inPark) this.mountedInPark = false;
     else if (!this.mountedInPark && !player.survivor?.carrying) {
@@ -325,11 +326,11 @@ export class Bicycle {
     this.lastOutside = { x: player.transform.x, z: player.transform.z };
     // Speed actually achieved last tick: walls and props stop the bicycle.
     const loco = this.world.player!.locomotion,
-      actual = Math.hypot(loco.displacement.x, loco.displacement.z) / FIXED_DT;
+      actual = dHypot(loco.displacement.x, loco.displacement.z) / FIXED_DT;
     // A high-speed impact is a sudden loss of forward travel into a solid.
     // Scraping or an ordinary infected hit alone does not eject the rider.
     if (b.motorbike && Math.abs(b.speed) >= 6 && actual < Math.abs(b.speed) * 0.35) {
-      const direction = { x: Math.cos(b.heading) * Math.sign(b.speed), y: 0, z: Math.sin(b.heading) * Math.sign(b.speed) };
+      const direction = { x: dCos(b.heading) * Math.sign(b.speed), y: 0, z: dSin(b.heading) * Math.sign(b.speed) };
       const flags = RAPIER.QueryFilterFlags.EXCLUDE_SENSORS | RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC;
       const solid = [0.35, 0.9].some(y =>
         this.world.physics.world!.castRay(
@@ -365,7 +366,7 @@ export class Bicycle {
           this.world.tick < (this.zombieHits.get(infected.id) ?? 0)
         )
           continue;
-        if (Math.hypot(infected.transform.x - player.transform.x, infected.transform.z - player.transform.z) > BUMP_RANGE) continue;
+        if (dHypot(infected.transform.x - player.transform.x, infected.transform.z - player.transform.z) > BUMP_RANGE) continue;
         this.zombieHits.set(infected.id, this.world.tick + 60);
         const resistant = [
             'infected.brute',
@@ -377,7 +378,7 @@ export class Bicycle {
             'infected.mega-alpha',
           ].includes(infected.archetype ?? ''),
           runOver = Math.abs(b.speed) >= 4 && !resistant;
-        const direction = { x: Math.cos(b.heading) * Math.sign(b.speed), z: Math.sin(b.heading) * Math.sign(b.speed) };
+        const direction = { x: dCos(b.heading) * Math.sign(b.speed), z: dSin(b.heading) * Math.sign(b.speed) };
         this.world.events.emit({
           type: 'vehicle.infected-hit',
           tick: this.world.tick,
@@ -412,7 +413,7 @@ export class Bicycle {
     // Bicycle kinematics: the steering angle shrinks with speed (turn radius 1.6 m crawling, 6 m flat out), the heading changes by
     // speed / radius, so the bike never pivots on the spot; speed ramps (0 to 7 m/s in 1.5 s), brakes hard, coasts gently.
     const maxSpeed = b.motorbike ? speedMs * 1.25 : speedMs;
-    const want = frame.drive ? Math.abs(frame.drive.throttle) : Math.min(1, Math.hypot(frame.move.x, frame.move.z)),
+    const want = frame.drive ? Math.abs(frame.drive.throttle) : Math.min(1, dHypot(frame.move.x, frame.move.z)),
       r = Math.abs(b.speed) / maxSpeed;
     let target = 0,
       steerTarget = 0;
@@ -422,11 +423,11 @@ export class Bicycle {
       const throttle = Math.max(-1, Math.min(1, frame.drive.throttle));
       target = throttle < 0 ? bicycleHandling.reverseMs * throttle : maxSpeed * throttle;
     } else if (want > 0) {
-      const desired = Math.atan2(frame.move.z, frame.move.x),
-        err = Math.atan2(Math.sin(desired - b.heading), Math.cos(desired - b.heading));
+      const desired = dAtan2(frame.move.z, frame.move.x),
+        err = dAtan2(dSin(desired - b.heading), dCos(desired - b.heading));
       steerTarget = Math.max(-1, Math.min(1, err / 0.7));
       // Sharp turns shed speed; a turn straight behind slows to a crawl before swinging round.
-      target = maxSpeed * want * Math.max(0.3, Math.cos(Math.min(Math.abs(err), Math.PI / 2)) ** 0.5);
+      target = maxSpeed * want * Math.max(0.3, Math.sqrt(dCos(Math.min(Math.abs(err), Math.PI / 2))));
     }
     b.steer += (steerTarget - b.steer) * Math.min(1, bicycleHandling.steeringResponse * FIXED_DT);
     const turnScale = b.motorbike ? 1.08 : 1;
@@ -451,16 +452,16 @@ export class Bicycle {
         ? (['LEFT', 'RIGHT'] as const).find(side => weapon[side].rack[weapon[side].index]?.id === 'weapon.handgun')
         : undefined;
     let aim = frame.aim;
-    if (b.motorbike && handgunSide && aim && Math.hypot(aim.x, aim.z) > 0.01) {
-      const angle = Math.atan2(aim.z, aim.x),
-        delta = Math.atan2(Math.sin(angle - b.heading), Math.cos(angle - b.heading));
+    if (b.motorbike && handgunSide && aim && dHypot(aim.x, aim.z) > 0.01) {
+      const angle = dAtan2(aim.z, aim.x),
+        delta = dAtan2(dSin(angle - b.heading), dCos(angle - b.heading));
       const limited = Math.max((-100 * Math.PI) / 180, Math.min((100 * Math.PI) / 180, delta));
-      aim = { x: Math.cos(b.heading + limited), z: Math.sin(b.heading + limited) };
+      aim = { x: dCos(b.heading + limited), z: dSin(b.heading + limited) };
     }
     const next: InputFrame = {
       ...frame,
       aim,
-      move: { x: Math.cos(b.heading) * m, z: Math.sin(b.heading) * m },
+      move: { x: dCos(b.heading) * m, z: dSin(b.heading) * m },
       left: handgunSide === 'LEFT' ? frame.left : off,
       right: handgunSide === 'RIGHT' ? frame.right : off,
       selector: 0,
@@ -489,8 +490,8 @@ export class Bicycle {
     p.x = at.x;
     p.z = at.z;
     if (this.frameFree(p.x, p.z, b.heading)) return;
-    const fx = Math.cos(b.heading),
-      fz = Math.sin(b.heading);
+    const fx = dCos(b.heading),
+      fz = dSin(b.heading);
     for (const dir of [Math.sign(b.speed) || 1, -(Math.sign(b.speed) || 1)])
       for (let d = 0.03; d <= 1.2; d += 0.03) {
         const x = p.x - fx * d * dir,
@@ -508,8 +509,8 @@ export class Bicycle {
       }
   }
   private lean(b: BicycleState, turnRate: number): void {
-    const target = Math.max(-bicycleHandling.maxLean, Math.min(bicycleHandling.maxLean, Math.atan((b.speed * turnRate) / 9.81)));
-    b.lean = (b.lean ?? 0) + (target - (b.lean ?? 0)) * (1 - Math.exp(-bicycleHandling.leanResponse * FIXED_DT));
+    const target = Math.max(-bicycleHandling.maxLean, Math.min(bicycleHandling.maxLean, dAtan((b.speed * turnRate) / 9.81)));
+    b.lean = (b.lean ?? 0) + (target - (b.lean ?? 0)) * (1 - dExp(-bicycleHandling.leanResponse * FIXED_DT));
   }
   /** Keeps the parked/ridden bicycle on the rider after physics. */
   postPhysics(): void {
@@ -521,8 +522,8 @@ export class Bicycle {
     // as the lab blast can never leave the courier standing inside it.
     if (this.world.player) {
       const yaw = bike.transform.yaw,
-        fx = Math.cos(yaw),
-        fz = -Math.sin(yaw);
+        fx = dCos(yaw),
+        fz = -dSin(yaw);
       this.world.player.locomotion.props = b.mounted
         ? []
         : [-0.6, 0.1, 0.7].map(along => ({
@@ -548,8 +549,8 @@ export class Bicycle {
       t = bike.transform,
       key = b.mounted ? 'mounted' : `${t.x}:${t.z}:${t.yaw}`;
     if (nav && key !== this.navPose) {
-      const fx = Math.cos(t.yaw),
-        fz = -Math.sin(t.yaw);
+      const fx = dCos(t.yaw),
+        fz = -dSin(t.yaw);
       nav.setBlocker(
         bike.id,
         {
@@ -569,8 +570,8 @@ export class Bicycle {
   clearAt(x: number, z: number, heading: number, mounted = false, pavement = true): boolean {
     if (this.atNoBikeZone({ x, z })) return false;
     const nav = this.world.infected?.nav;
-    const fx = Math.cos(heading),
-      fz = Math.sin(heading);
+    const fx = dCos(heading),
+      fz = dSin(heading);
     const offset = mounted ? geometry.mountOffset : 0,
       ground = this.world.districts?.pavingHeight(x, z) ?? 0;
     const samples = [
@@ -604,14 +605,14 @@ export class Bicycle {
   }
   /** The toy-scale frame box (plus 3 cm) overlaps no Rapier solid. */
   private frameFree(x: number, z: number, heading: number, offset = 0): boolean {
-    const fx = Math.cos(heading),
-      fz = Math.sin(heading),
+    const fx = dCos(heading),
+      fz = dSin(heading),
       ground = this.world.districts?.pavingHeight(x, z) ?? 0;
     const centre = (geometry.minX + geometry.maxX) / 2 + offset;
     const shape = new RAPIER.Cuboid((geometry.maxX - geometry.minX) / 2 + 0.03, geometry.height / 2, geometry.halfWidth + 0.03);
     return !this.world.physics.world!.intersectionWithShape(
       { x: x + fx * centre, y: ground + 0.01 + geometry.height / 2, z: z + fz * centre },
-      { x: 0, y: Math.sin(-heading / 2), z: 0, w: Math.cos(heading / 2) },
+      { x: 0, y: dSin(-heading / 2), z: 0, w: dCos(heading / 2) },
       shape,
       RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
       undefined,
@@ -635,8 +636,8 @@ export class Bicycle {
           heading +
           Math.PI / 2 +
           [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4, -Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4][i];
-        const x = px + Math.cos(a) * radius,
-          z = pz + Math.sin(a) * radius;
+        const x = px + dCos(a) * radius,
+          z = pz + dSin(a) * radius;
         if (
           this.clearAt(x, z, heading, mounted, pavement) &&
           !this.inNoBikeZone({ x, z }) &&
@@ -655,7 +656,7 @@ export class Bicycle {
   private reachable(px: number, pz: number, x: number, z: number, includeBodies = false): boolean {
     const dx = x - px,
       dz = z - pz,
-      d = Math.hypot(dx, dz),
+      d = dHypot(dx, dz),
       physics = this.world.physics.world;
     if (d < 0.05 || !physics) return true;
     const ground = this.world.districts?.pavingHeight(px, pz) ?? 0,
@@ -688,8 +689,8 @@ export class Bicycle {
     // strip along a fence and force the fallback frame onto the courier.
     for (const radius of radii)
       for (const direction of [heading, heading + Math.PI / 2, heading + Math.PI / 4, heading - Math.PI / 4]) {
-        const fx = Math.cos(direction),
-          fz = Math.sin(direction),
+        const fx = dCos(direction),
+          fz = dSin(direction),
           margin = survivor.radius + 0.1;
         // Every candidate on the ring is tried: rejecting the ring on its first clear spot pushed the search outward,
         // past the nearest clear spots on the rider's side, until it reached ground behind a fence.
@@ -718,8 +719,8 @@ export class Bicycle {
   private sealsNoBikeEntrance(spot: Vec2, heading: number, from: Vec2): boolean {
     const nav = this.world.infected?.nav;
     if (!nav || this.inNoBikeZone(from)) return false;
-    const fx = Math.cos(heading),
-      fz = Math.sin(heading);
+    const fx = dCos(heading),
+      fz = dSin(heading);
     const wall = {
       x: spot.x + fx * 0.05,
       z: spot.z + fz * 0.05,
@@ -735,7 +736,7 @@ export class Bicycle {
         zs = zone.polygon.map(q => q.z),
         inside: number[] = [];
       if (
-        Math.hypot(
+        dHypot(
           Math.max(Math.min(...xs) - from.x, 0, from.x - Math.max(...xs)),
           Math.max(Math.min(...zs) - from.z, 0, from.z - Math.max(...zs)),
         ) > 3.5
@@ -776,9 +777,9 @@ export class Bicycle {
       side = 0.69,
       along = 0.126;
     Object.assign(dog.transform, {
-      x: bike.transform.x + Math.cos(h) * along - Math.sin(h) * side,
+      x: bike.transform.x + dCos(h) * along - dSin(h) * side,
       y: bike.transform.y + 0.12,
-      z: bike.transform.z + Math.sin(h) * along + Math.cos(h) * side,
+      z: bike.transform.z + dSin(h) * along + dCos(h) * side,
       yaw: bike.transform.yaw,
     });
     this.world.spatial.set(dog.id, dog.transform.x, dog.transform.z);
@@ -791,8 +792,8 @@ export class Bicycle {
     const h = bike.bicycle!.heading,
       side = 1.05;
     Object.assign(dog.transform, {
-      x: bike.transform.x - Math.sin(h) * side,
-      z: bike.transform.z + Math.cos(h) * side,
+      x: bike.transform.x - dSin(h) * side,
+      z: bike.transform.z + dCos(h) * side,
       yaw: bike.transform.yaw,
     });
     dog.transform.y = this.world.districts?.groundBelow(dog.transform.x, dog.transform.z, bike.transform.y + 0.5) ?? bike.transform.y;
@@ -841,8 +842,8 @@ export class Bicycle {
     for (const radius of CRASH_RADII)
       for (let i = 0; i < 8; i++) {
         const a = heading + Math.PI / 2 + (i * Math.PI) / 4,
-          px = x + Math.cos(a) * radius,
-          pz = z + Math.sin(a) * radius;
+          px = x + dCos(a) * radius,
+          pz = z + dSin(a) * radius;
         if (!this.inNoBikeZone({ x: px, z: pz }) && (!nav || nav.clear(px, pz, 0.3, false, this.id)) && this.reachable(x, z, px, pz))
           return { x: px, z: pz, heading };
       }
@@ -852,7 +853,7 @@ export class Bicycle {
   private knockOff(bike: EntitySnapshot, player: EntitySnapshot): void {
     this.dismount(bike, player, undefined, true);
     const t = bike.transform,
-      side = (player.transform.x - t.x) * Math.sin(t.yaw) + (player.transform.z - t.z) * Math.cos(t.yaw);
+      side = (player.transform.x - t.x) * dSin(t.yaw) + (player.transform.z - t.z) * dCos(t.yaw);
     bike.bicycle!.fallen = { at: this.world.tick, side: side > 0 ? -1 : 1 };
     if (player.combat) player.combat.staggerUntil = Math.max(player.combat.staggerUntil, this.world.tick + STUMBLE_TICKS);
   }

@@ -1,4 +1,5 @@
 import type { ScenarioDefinition } from '../district/loader';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 type PathSearch = {
   from: number;
@@ -30,8 +31,8 @@ function segmentIntersectsWall(
 ): boolean {
   if (wall.navFootprint) {
     const f = wall.navFootprint,
-      c = Math.cos(f.yaw),
-      s = Math.sin(f.yaw);
+      c = dCos(f.yaw),
+      s = dSin(f.yaw);
     const local = (p: { x: number; z: number }) => ({ x: (p.x - f.x) * c - (p.z - f.z) * s, z: (p.x - f.x) * s + (p.z - f.z) * c });
     const a = local(from),
       b = local(to);
@@ -228,8 +229,8 @@ export class NavGrid {
     const walls = this.walls.filter(w => w.navBlocker || (w.y - w.halfY < 1.8 && w.y + w.halfY > 0.05));
     for (const wall of [...walls, ...this.blockers.values()]) {
       const f = wall.navFootprint,
-        c = Math.cos(f?.yaw ?? 0),
-        s = Math.sin(f?.yaw ?? 0),
+        c = dCos(f?.yaw ?? 0),
+        s = dSin(f?.yaw ?? 0),
         hx = f?.halfX ?? wall.halfX,
         hz = f?.halfZ ?? wall.halfZ,
         ox = f?.x ?? wall.x,
@@ -364,8 +365,8 @@ export class NavGrid {
     let deepest = 0;
     const visit = (w: Wall) => {
       const f = w.navFootprint,
-        c = Math.cos(f?.yaw ?? 0),
-        s = Math.sin(f?.yaw ?? 0),
+        c = dCos(f?.yaw ?? 0),
+        s = dSin(f?.yaw ?? 0),
         dx = x - (f?.x ?? w.x),
         dz = z - (f?.z ?? w.z);
       const ox = (f?.halfX ?? w.halfX) + radius - Math.abs(dx * c - dz * s),
@@ -373,7 +374,7 @@ export class NavGrid {
       if (ox > 0 && oz > 0) {
         const outsideX = Math.max(0, radius - ox),
           outsideZ = Math.max(0, radius - oz);
-        const depth = f && (outsideX || outsideZ) ? radius - Math.hypot(outsideX, outsideZ) : Math.min(ox, oz);
+        const depth = f && (outsideX || outsideZ) ? radius - dHypot(outsideX, outsideZ) : Math.min(ox, oz);
         deepest = Math.max(deepest, depth);
       }
     };
@@ -383,8 +384,8 @@ export class NavGrid {
   }
   private intersects(w: Wall, x: number, z: number, radius: number, rounded = true): boolean {
     const f = w.navFootprint,
-      c = Math.cos(f?.yaw ?? 0),
-      s = Math.sin(f?.yaw ?? 0),
+      c = dCos(f?.yaw ?? 0),
+      s = dSin(f?.yaw ?? 0),
       px = x - (f?.x ?? w.x),
       pz = z - (f?.z ?? w.z);
     const dx = Math.abs(px * c - pz * s),
@@ -558,7 +559,7 @@ export class NavGrid {
     if (!this.mask && !this.walls.length && !this.blockers.size) return this.clear(to.x, to.z, radius);
     const dx = to.x - from.x,
       dz = to.z - from.z,
-      steps = Math.ceil(Math.hypot(dx, dz) / 0.2);
+      steps = Math.ceil(dHypot(dx, dz) / 0.2);
     if (!this.clear(to.x, to.z, radius)) return false;
     // The outer ground is convex: endpoint clearance covers the complete ray.
     if (
@@ -659,7 +660,7 @@ export class NavGrid {
       z = position.z;
     // This square is strictly inside the 0.2 m step circle. Its common small
     // moves have exactly one substep, without a hypotenuse calculation.
-    const count = Math.abs(dx) <= 0.125 && Math.abs(dz) <= 0.125 ? 1 : Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2));
+    const count = Math.abs(dx) <= 0.125 && Math.abs(dz) <= 0.125 ? 1 : Math.max(1, Math.ceil(dHypot(dx, dz) / 0.2));
     dx /= count;
     dz /= count;
     // Rapier contact or crowd pushes can leave a body inside the grid's conservative margin.
@@ -893,7 +894,7 @@ export class NavGrid {
     }
     while (
       route.pathIndex < route.path.length &&
-      Math.hypot(position.x - this.x(route.path[route.pathIndex]), position.z - this.z(route.path[route.pathIndex])) < 0.12
+      dHypot(position.x - this.x(route.path[route.pathIndex]), position.z - this.z(route.path[route.pathIndex])) < 0.12
     ) {
       const next = route.path[route.pathIndex + 1];
       if (next !== undefined && !this.visible(position, { x: this.x(next), z: this.z(next) }, radius)) break;
@@ -1265,7 +1266,7 @@ export class NavGrid {
     let offsets = this.escapeOffsetCache.get(n);
     if (!offsets) {
       const list: [number, number, number][] = [];
-      for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) list.push([dx, dz, Math.hypot(dx, dz) * this.cellSize]);
+      for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) list.push([dx, dz, dHypot(dx, dz) * this.cellSize]);
       list.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
       this.escapeOffsetCache.set(n, (offsets = Float64Array.from(list.flat())));
     }

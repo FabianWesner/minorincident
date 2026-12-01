@@ -1,7 +1,8 @@
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { NavGrid } from '../../sim/ai/NavGrid';
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 export class Walker {
   private route = { path: [] as number[], goal: -1, pathIndex: 0 };
   private key = '';
@@ -20,7 +21,7 @@ export class Walker {
       score = -Infinity;
     for (let i = 0; i < 8; i++) {
       const angle = (i * Math.PI) / 4,
-        target = { x: p.x + Math.cos(angle) * 6, z: p.z + Math.sin(angle) * 6 };
+        target = { x: p.x + dCos(angle) * 6, z: p.z + dSin(angle) * 6 };
       nav.reachPath(from, target, path);
       const cell = path[path.length - 1];
       if (cell === undefined || path.length > 40) continue;
@@ -121,7 +122,7 @@ export class Walker {
     if (!ok) return null;
     const dx = this.wp.x - p.x,
       dz = this.wp.z - p.z,
-      d = Math.hypot(dx, dz) || 1;
+      d = dHypot(dx, dz) || 1;
     // Held movement lasts 250 ms for the newbie: brake before a short grid waypoint.
     const speed = Math.min(1, d / 1.2);
     return { x: (dx / d) * speed, z: (dz / d) * speed };

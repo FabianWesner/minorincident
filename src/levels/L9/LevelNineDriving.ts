@@ -14,6 +14,7 @@ import { LevelNineSetPieces, emptySetPieces, type L9SetPieceState } from './Leve
 import { crossing } from './district';
 import { dist } from '../../core/maths';
 import { l9Of } from './access';
+import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 
 export interface L9DrivingState {
   prepared: boolean;
@@ -304,7 +305,7 @@ export class LevelNineDriving {
       const [ax, az] = route.points[i - 1],
         [bx, bz] = route.points[i];
       const z = az + ((bz - az) * (cfg.railX - ax)) / (bx - ax);
-      spawnSetPiece(w, 'kit.rail-crossing', { x: cfg.railX, z, y: -0.54, yaw: -Math.atan2(bz - az, bx - ax) });
+      spawnSetPiece(w, 'kit.rail-crossing', { x: cfg.railX, z, y: -0.54, yaw: -dAtan2(bz - az, bx - ax) });
     }
     s.tankerId = spawnSetPiece(w, 'veh.fuel-truck', { ...cfg.tanker, yaw: Math.PI / 2 }).id;
     const crater = spawnSetPiece(w, 'decay.fuel-truck-crater', cfg.tanker);
@@ -363,7 +364,7 @@ export class LevelNineDriving {
         w.physics.world!.createCollider(
           RAPIER.ColliderDesc.cuboid(6, 0.16, 3.3)
             .setTranslation(ramp.x, 1.23, ramp.z)
-            .setRotation({ x: 0, y: 0, z: Math.sin(angle / 2), w: Math.cos(angle / 2) }),
+            .setRotation({ x: 0, y: 0, z: dSin(angle / 2), w: dCos(angle / 2) }),
         ).handle,
       );
       this.rampHandles.push(w.physics.addBlocker({ x: ramp.x + 12, y: 0.25, z: ramp.z, halfX: 3, halfY: 0.25, halfZ: 3.2 }));
@@ -409,8 +410,8 @@ export class LevelNineDriving {
       r = car.physics.def.width / 2 + 0.2;
     // Probe discs start just past the nose (the hull and its nav margin are not an obstacle) and reach `metres` beyond it.
     for (let d = car.physics.def.length / 2 + r + 0.5; d <= car.physics.def.length / 2 + r + metres; d += 1) {
-      const x = p.x + Math.cos(yaw) * d,
-        z = p.z - Math.sin(yaw) * d;
+      const x = p.x + dCos(yaw) * d,
+        z = p.z - dSin(yaw) * d;
       if (!w.infected!.nav.clear(x, z, r) || !w.solids.clear({ x, y: p.y, z }, r, car.entity.id, bodies)) return false;
     }
     return true;
@@ -430,7 +431,7 @@ export class LevelNineDriving {
       a = cfg.bridgeStart;
     if (p.x >= cfg.bridge.x) return;
     const bus = s.busId ? w.vehicles!.cars.get(s.busId) : undefined;
-    const busNear = !!bus && !bus.entity.hidden && Math.hypot(bus.entity.transform.x - p.x, bus.entity.transform.z - p.z) < 18;
+    const busNear = !!bus && !bus.entity.hidden && dHypot(bus.entity.transform.x - p.x, bus.entity.transform.z - p.z) < 18;
     if (!always && !busNear && this.laneClear()) return;
     const place = (c: { entity: EntitySnapshot; physics: typeof car.physics }, x: number, z: number, yaw: number) => {
       const y = c.physics.def.suspension + c.physics.def.wheelRadius + 0.15,
@@ -438,7 +439,7 @@ export class LevelNineDriving {
       Object.assign(c.entity.transform, pose);
       Object.assign(c.physics.previous, pose);
       c.physics.body.setTranslation(pose, true);
-      c.physics.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true);
+      c.physics.body.setRotation({ x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) }, true);
       c.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       c.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       c.physics.speed = c.physics.forwardSpeed = 0;
@@ -508,7 +509,7 @@ export class LevelNineDriving {
       nav = w.infected!.nav;
     const dx = door.x - c.x,
       dz = door.z - c.z,
-      len = Math.hypot(dx, dz) || 1,
+      len = dHypot(dx, dz) || 1,
       nx = dx / len,
       nz = dz / len;
     const guards = s.soldiers.filter(
@@ -577,7 +578,7 @@ export class LevelNineDriving {
     // the stuck window, which a held brake, an impact stall or the handbrake keep clearing or pausing. Watch the driver's own input
     // instead: gas held (W, stick, or LMB in mouse-only) and the hull not `pin.moveM` from where it stood `pin.ticks` ago = pinned.
     const input = w.inputFrame,
-      gas = Math.abs(input.drive?.throttle ?? 0) > 0.5 || Math.hypot(input.move.x, input.move.z) > 0.5 || input.left.held;
+      gas = Math.abs(input.drive?.throttle ?? 0) > 0.5 || dHypot(input.move.x, input.move.z) > 0.5 || input.left.held;
     if (!driving || !gas) this.pin = null;
     else if (!this.pin || dist(p, this.pin) > cfg.pin.moveM) this.pin = { x: p.x, z: p.z, tick };
     // l9-evac-redesign: leaving the bay after the gate opens must never feel stuck; a pinned hull there is set free after 2.5 s.
@@ -591,22 +592,22 @@ export class LevelNineDriving {
     const fits = (x: number, z: number, yaw: number, bodies: boolean) => {
       if (!w.chunks?.resident(x, z)) return false;
       for (let d = -def.length / 2 - 0.3; d <= def.length / 2 + 8; d += 1) {
-        const px = x + Math.cos(yaw) * d,
-          pz = z - Math.sin(yaw) * d;
+        const px = x + dCos(yaw) * d,
+          pz = z - dSin(yaw) * d;
         if (!w.infected!.nav.clear(px, pz, r) || !w.solids.clear({ x: px, y: p.y, z: pz }, r, car.entity.id, bodies)) return false;
       }
       return true;
     };
     // Prefer no hop through a wall: the straight move from here to the new pose crosses no static solid (gate, fence, barrier).
     const reach = (x: number, z: number) => {
-      const length = Math.hypot(x - p.x, z - p.z);
+      const length = dHypot(x - p.x, z - p.z);
       for (let d = 0.5; d < length; d += 0.5)
         if (!w.solids.clear({ x: p.x + ((x - p.x) * d) / length, y: p.y, z: p.z + ((z - p.z) * d) / length }, 0.2, car.entity.id, false))
           return false;
       return true;
     };
     const yaws = [0, p.yaw, p.yaw + 0.6, p.yaw - 0.6, p.yaw + 1.2, p.yaw - 1.2, p.yaw + Math.PI].sort(
-      (a, b) => Math.cos(b) - Math.cos(a) + (b === p.yaw ? 0.25 : 0) - (a === p.yaw ? 0.25 : 0),
+      (a, b) => dCos(b) - dCos(a) + (b === p.yaw ? 0.25 : 0) - (a === p.yaw ? 0.25 : 0),
     );
     // Passes: clear of bodies and reachable; reachable through a pile; last resort (a closed pocket) any clear pose.
     for (const [bodies, straight] of [
@@ -616,8 +617,8 @@ export class LevelNineDriving {
     ] as const)
       for (const dist of [6, 9, 12, 15, 18])
         for (const side of [-Math.PI, -Math.PI / 2, Math.PI / 2, -Math.PI * 0.75, Math.PI * 0.75, (Math.PI / 4) * 0]) {
-          const x = p.x + Math.cos(p.yaw + side) * dist,
-            z = p.z - Math.sin(p.yaw + side) * dist;
+          const x = p.x + dCos(p.yaw + side) * dist,
+            z = p.z - dSin(p.yaw + side) * dist;
           if (straight && !reach(x, z)) continue;
           for (const yaw of yaws) {
             if (!fits(x, z, yaw, bodies)) continue;
@@ -652,7 +653,7 @@ export class LevelNineDriving {
     Object.assign(c.entity.transform, pose);
     Object.assign(c.physics.previous, pose);
     c.physics.body.setTranslation(pose, true);
-    c.physics.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true);
+    c.physics.body.setRotation({ x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) }, true);
     c.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     c.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     c.physics.speed = c.physics.forwardSpeed = 0;
@@ -827,10 +828,10 @@ export class LevelNineDriving {
     // Lift the full character above the roof line so the hatch reads as a
     // deliberate firing position. Passengers remain seated and hidden inside.
     Object.assign(player.transform, {
-      x: p.x - Math.cos(p.yaw) * 0.5,
-      z: p.z + Math.sin(p.yaw) * 0.5,
+      x: p.x - dCos(p.yaw) * 0.5,
+      z: p.z + dSin(p.yaw) * 0.5,
       y: p.y + 1.1,
-      yaw: aim ? -Math.atan2(aim.z, aim.x) : p.yaw,
+      yaw: aim ? -dAtan2(aim.z, aim.x) : p.yaw,
     });
     player.hidden = false;
     player.passengerOf = this.car.entity.id;
@@ -941,7 +942,7 @@ export class LevelNineDriving {
       const t = Math.max(0, Math.min(1, ((bus.transform.x - a[0]) * dx + (bus.transform.z - a[1]) * dz) / (dx * dx + dz * dz)));
       const x = a[0] + dx * t,
         z = a[1] + dz * t;
-      const gap = Math.hypot(bus.transform.x - x, bus.transform.z - z);
+      const gap = dHypot(bus.transform.x - x, bus.transform.z - z);
       if (gap < nearestDistance) {
         nearestDistance = gap;
         nearestX = x;
@@ -951,7 +952,7 @@ export class LevelNineDriving {
     if (bus.transform.x >= 450) target.z = 3;
     const dx = target.x - bus.transform.x,
       dz = target.z - bus.transform.z;
-    const delta = Math.atan2(Math.sin(-Math.atan2(dz, dx) - bus.transform.yaw), Math.cos(-Math.atan2(dz, dx) - bus.transform.yaw));
+    const delta = dAtan2(dSin(-dAtan2(dz, dx) - bus.transform.yaw), dCos(-dAtan2(dz, dx) - bus.transform.yaw));
     intent.throttle = 1;
     intent.brake = false;
     intent.steer = Math.max(-1, Math.min(1, delta * 2));
@@ -967,7 +968,7 @@ export class LevelNineDriving {
     }
     const roadHere = this.busRoadTarget(nearestX),
       roadAhead = this.busRoadTarget(nearestX + 1);
-    const roadLength = Math.hypot(roadAhead.x - roadHere.x, roadAhead.z - roadHere.z) || 1;
+    const roadLength = dHypot(roadAhead.x - roadHere.x, roadAhead.z - roadHere.z) || 1;
     const followingX = (12 * Math.abs(roadAhead.x - roadHere.x)) / roadLength;
     if (bus.transform.x >= this.car.entity.transform.x - followingX) {
       intent.throttle = 0;
@@ -1067,15 +1068,15 @@ export class LevelNineDriving {
       if (!w.chunks?.resident(at.x, at.z) || !w.infected!.nav.clear(at.x, at.z, 2)) return;
       const bus = w.vehicles!.cars.get(s.busId)!;
       const tangent = this.busRoadTarget(at.x + 2);
-      const yaw = -Math.atan2(tangent.z - at.z, tangent.x - at.x);
+      const yaw = -dAtan2(tangent.z - at.z, tangent.x - at.x);
       // Admit the complete bus hull beyond the widest camera envelope, rather
       // than relying on the APC setback alone to hide a tall transport.
       for (let along = -bus.physics.def.length / 2; along <= bus.physics.def.length / 2; along += 1) {
         for (const side of [-bus.physics.def.width / 2, 0, bus.physics.def.width / 2])
           for (const y of [0, 2, 4]) {
             const point = {
-              x: at.x + Math.cos(yaw) * along + Math.sin(yaw) * side,
-              z: at.z - Math.sin(yaw) * along + Math.cos(yaw) * side,
+              x: at.x + dCos(yaw) * along + dSin(yaw) * side,
+              z: at.z - dSin(yaw) * along + dCos(yaw) * side,
               y,
             };
             if (w.infected!.director.inFrame(point, 1.2, true)) return;
@@ -1085,7 +1086,7 @@ export class LevelNineDriving {
       Object.assign(bus.entity.transform, pose);
       Object.assign(bus.physics.previous, pose);
       bus.physics.body.setTranslation(pose, true);
-      bus.physics.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true);
+      bus.physics.body.setRotation({ x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) }, true);
       bus.physics.body.setEnabled(true);
       bus.entity.hidden = false;
       bus.entity.vehicle!.braced = false;
@@ -1155,7 +1156,7 @@ export class LevelNineDriving {
         move: 'alpha.charge',
         duration: busTelegraphTicks / 60,
         target: { id: 1, x: p.x, z: p.z },
-        area: { x: p.x, z: p.z, dx: Math.cos(p.yaw), dz: -Math.sin(p.yaw), radius: 2.5 },
+        area: { x: p.x, z: p.z, dx: dCos(p.yaw), dz: -dSin(p.yaw), radius: 2.5 },
       });
     } else if (ramAt && w.tick >= ramAt) {
       const lateral = Math.abs(p.z - (s.busRamZ ?? p.z));
@@ -1287,12 +1288,12 @@ export class LevelNineDriving {
             .reduce((best, candidate) =>
               dist(candidate.transform, actor.transform) < dist(best.transform, actor.transform) ? candidate : best,
             );
-        const angle = Math.atan2(truck.transform.z - door.z, truck.transform.x - door.x),
+        const angle = dAtan2(truck.transform.z - door.z, truck.transform.x - door.x),
           offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, Math.PI];
         let exit: { x: number; z: number } | undefined;
         for (const radius of [1.6, 2.4, 3.2, 4.2])
           for (const offset of offsets) {
-            const spot = { x: door.x + Math.cos(angle + offset) * radius, z: door.z + Math.sin(angle + offset) * radius };
+            const spot = { x: door.x + dCos(angle + offset) * radius, z: door.z + dSin(angle + offset) * radius };
             if (
               !exit &&
               w.infected!.nav.clear(spot.x, spot.z, 0.5) &&
@@ -1478,7 +1479,7 @@ export class LevelNineDriving {
         target = rescueTarget;
         const dx = rescueTarget.x - e.transform.x,
           dz = rescueTarget.z - e.transform.z,
-          remaining = Math.hypot(dx, dz);
+          remaining = dHypot(dx, dz);
         e.hidden = false;
         delete e.passengerOf;
         if (remaining >= 1.2) {
@@ -1528,13 +1529,13 @@ export class LevelNineDriving {
         if (usingFallback && dist(e.transform, target) >= 1.2) {
           const dx = target.x - e.transform.x,
             dz = target.z - e.transform.z,
-            length = Math.hypot(dx, dz),
+            length = dHypot(dx, dz),
             step = Math.min(length, 4 / 45);
           if (length) {
             w.solids.wrote(e, 'npc.move');
             e.transform.x += (dx / length) * step;
             e.transform.z += (dz / length) * step;
-            e.transform.yaw = Math.atan2(dz, dx);
+            e.transform.yaw = dAtan2(dz, dx);
             w.spatial.set(id, e.transform.x, e.transform.z);
           }
         }
@@ -1579,7 +1580,7 @@ export class LevelNineDriving {
    */
   private doorReach(e: EntitySnapshot, door: { x: number; z: number }): number | undefined {
     const c = this.car.entity.transform;
-    const outside = Math.hypot(e.transform.x - c.x, e.transform.z - c.z) >= Math.hypot(door.x - c.x, door.z - c.z);
+    const outside = dHypot(e.transform.x - c.x, e.transform.z - c.z) >= dHypot(door.x - c.x, door.z - c.z);
     return outside ? 2 : undefined;
   }
   private hugCorgi(rosa: EntitySnapshot): boolean {
@@ -1611,8 +1612,8 @@ export class LevelNineDriving {
       return false;
     }
     const p = this.car.entity.transform,
-      c = Math.cos(p.yaw),
-      side = Math.sin(p.yaw),
+      c = dCos(p.yaw),
+      side = dSin(p.yaw),
       nav = w.infected!.nav;
     const clear = (spot: NonNullable<L9DrivingState['hugSpot']>) =>
       nav.clear(spot.x, spot.z, 0.35) &&
@@ -1626,8 +1627,8 @@ export class LevelNineDriving {
       for (const radius of [0, 0.8, 1.6, 2.4]) {
         for (let i = 0; i < 8; i++) {
           const angle = (i * Math.PI) / 4;
-          const x = rosa.transform.x + Math.cos(angle) * radius,
-            z = rosa.transform.z + Math.sin(angle) * radius;
+          const x = rosa.transform.x + dCos(angle) * radius,
+            z = rosa.transform.z + dSin(angle) * radius;
           const candidate = { x, z, dogX: x + 0.7, dogZ: z };
           if (clear(candidate)) {
             s.hugSpot = candidate;
@@ -1669,9 +1670,9 @@ export class LevelNineDriving {
     corgi.companion!.transitionUntil = w.tick + 2;
     const facing = rosa.transform.yaw;
     Object.assign(corgi.transform, {
-      x: rosa.transform.x + Math.cos(facing) * 0.3,
+      x: rosa.transform.x + dCos(facing) * 0.3,
       y: 1.05,
-      z: rosa.transform.z - Math.sin(facing) * 0.3,
+      z: rosa.transform.z - dSin(facing) * 0.3,
       yaw: facing + Math.PI / 2,
     });
     w.solids.wrote(corgi, 'l9.corgi-goodbye');
@@ -1704,7 +1705,7 @@ export class LevelNineDriving {
       ai = w.infected!;
     for (let i = 0; i < size && ai.population.living + 1 < ai.population.cap && ai.pool.length; i++) {
       const angle = Math.PI + (i - 3.5) * 0.13,
-        p = { x: at.x + Math.cos(angle) * 105, z: at.z + Math.sin(angle) * 105 },
+        p = { x: at.x + dCos(angle) * 105, z: at.z + dSin(angle) * 105 },
         archetype = ['infected.sprinter', 'infected.dog', 'infected.runner', 'infected.armored'][i % 4];
       if (!w.chunks?.resident(p.x, p.z) || !ai.director.safe(archetype, p)) continue;
       const id = ai.spawn(archetype, p, { state: 'chase' });

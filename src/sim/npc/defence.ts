@@ -7,9 +7,10 @@ import type { FollowerDefence } from '../missions/level';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { combatHeightReachable } from '../combat/height';
+import { dHypot } from '../../core/deterministicMath';
 
 const mobile = new Set(['calm', 'alarmed', 'flee', 'hide', 'annoyed']);
-const distance = (a: EntitySnapshot, b: EntitySnapshot) => Math.hypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
+const distance = (a: EntitySnapshot, b: EntitySnapshot) => dHypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
 
 /** Direct attacks and rescues interrupt routines and follower cover. The bite clock remains owned by the outbreak. */
 export function alarmVictim(world: SimWorld, e: EntitySnapshot, source: EntitySnapshot): void {
@@ -94,7 +95,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
       a.post = null;
       a.hold = true;
       delete a.follow;
-      a.run = Math.hypot(e.transform.x - group.x, e.transform.z - group.z) > 5 ? { x: group.x, z: group.z } : null;
+      a.run = dHypot(e.transform.x - group.x, e.transform.z - group.z) > 5 ? { x: group.x, z: group.z } : null;
       if (column && a.run) a.step = undefined;
       a.runSpeed = column ? 2.2 : injured ? 1.4 : 3.8;
     }
@@ -122,23 +123,23 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
     player = group;
   let dx = p.x - c.threat.x,
     dz = p.z - c.threat.z;
-  const d = Math.hypot(dx, dz);
+  const d = dHypot(dx, dz);
   if (d < 0.01) {
     dx = player.x - p.x || 1;
     dz = player.z - p.z;
   }
-  const length = Math.hypot(dx, dz) || 1,
+  const length = dHypot(dx, dz) || 1,
     awayX = dx / length,
     awayZ = dz / length;
   const toPlayerX = player.x - p.x,
     toPlayerZ = player.z - p.z,
-    toPlayer = Math.hypot(toPlayerX, toPlayerZ) || 1;
+    toPlayer = dHypot(toPlayerX, toPlayerZ) || 1;
   // Add a safe component toward the protector without ever running toward the attacker.
   const toward = (toPlayerX * awayX + toPlayerZ * awayZ) / toPlayer;
   const back = Math.min(0, toward);
   const x = awayX + toPlayerX / toPlayer - back * awayX,
     z = awayZ + toPlayerZ / toPlayer - back * awayZ,
-    n = Math.hypot(x, z);
+    n = dHypot(x, z);
   // An injured straggler the story protects cannot be bitten, so fleeing from its biters only pinned it against a wall
   // for good while the group held. It limps to its protector instead (the group, or the courier once collected).
   const shielded = !!record?.straggler && storyProtected(world, e) && toPlayer > 1;

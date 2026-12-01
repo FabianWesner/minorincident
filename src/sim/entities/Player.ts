@@ -6,6 +6,7 @@ import type { InputFrame } from '../../input/InputFrame';
 import type { Physics } from '../../physics/Physics';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import { KinematicController } from '../locomotion/KinematicController';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Owns survivor timers and animation intent; combat calls damage()/act(), missions setCheckpoint(). */
 export class Player {
@@ -63,7 +64,7 @@ export class Player {
     // (restoreVitals, pickups) never pass through here and still heal.
     // PO 2026-11-20: "Auto-healing ... needs to [be] much slower when I walk ... I need to rest somewhere to get healing speed
     // which we have now." Standing still heals at the full rate; any movement heals at movingRegenFactor of it.
-    const resting = Math.hypot(this.locomotion.velocity.x, this.locomotion.velocity.z) < survivor.restingSpeed;
+    const resting = dHypot(this.locomotion.velocity.x, this.locomotion.velocity.z) < survivor.restingSpeed;
     if (state.diedAt === null && !this.hardMode() && tick - this.lastDamage >= survivor.regenDelayTicks)
       health.current = Math.min(
         health.max,
@@ -72,7 +73,7 @@ export class Player {
     if (input.interact && state.diedAt === null) this.act('interact', tick);
     // E19 §5.5: running is the default; holding Walk caps the intent at walk speed (not on the bicycle).
     const walking = (input as InputFrame & { walk?: boolean }).walk && (this.entity as { riding?: number }).riding === undefined;
-    const length = walking ? Math.hypot(input.move.x, input.move.z) : 0,
+    const length = walking ? dHypot(input.move.x, input.move.z) : 0,
       cap = survivor.walkSpeed / survivor.speed;
     this.locomotion.move(
       length > cap ? { ...input, move: { x: (input.move.x / length) * cap, z: (input.move.z / length) * cap } } : input,
@@ -86,7 +87,7 @@ export class Player {
       state = this.entity.survivor!;
     Object.assign(this.entity.transform, p);
     state.grounded = this.physics.characterController!.computedGrounded();
-    const speed = Math.hypot(this.locomotion.displacement.x, this.locomotion.displacement.z) / FIXED_DT;
+    const speed = dHypot(this.locomotion.displacement.x, this.locomotion.displacement.z) / FIXED_DT;
     const knockdown = state.knockdown && tick < state.knockdown.until;
     this.animate(
       state.diedAt !== null

@@ -1,4 +1,5 @@
 import type { Point } from './types';
+import { dHypot } from '../../core/deterministicMath';
 
 /** World-space footprint of a flower prop: a single flower is a zero-size box, a flower bed its visual AABB. */
 interface FlowerBox {
@@ -39,9 +40,9 @@ function standAt(box: FlowerBox, ok: (p: Point) => boolean, prefer: Point, reach
     for (let z = box.z0 - pad; z <= box.z1 + pad + 1e-9; z += step) {
       const p = { x, z },
         facing = nearestOnBox(box, p),
-        d = Math.hypot(p.x - facing.x, p.z - facing.z);
+        d = dHypot(p.x - facing.x, p.z - facing.z);
       if (d < reach - 0.1 || d > reach + 1e-9 || !ok(p)) continue;
-      const score = Math.hypot(p.x - prefer.x, p.z - prefer.z);
+      const score = dHypot(p.x - prefer.x, p.z - prefer.z);
       if (score < bestD) {
         bestD = score;
         best = { target: p, facing };

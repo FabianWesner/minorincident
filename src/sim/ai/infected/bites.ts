@@ -14,6 +14,7 @@ import type { InfectedState } from '../types';
 import { perceive, type AwarenessContext } from './awareness';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
+import { dAtan2, dHypot } from '../../../core/deterministicMath';
 
 export type BitesContext = Pick<InfectedSystem, 'hooks' | 'humanPerception' | 'world'> & AwarenessContext;
 
@@ -26,7 +27,7 @@ export function startBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState
   b.grabHits = 0;
   b.grabUntil = tick + ticks(campaignTuning.civilians.grabS);
   e.combat!.attacking = true;
-  e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
+  e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
   sys.world.events.emit({
     type: 'civilian.grabbed',
     tick,
@@ -44,14 +45,14 @@ export function updateBite(sys: BitesContext, e: EntitySnapshot, b: InfectedStat
     !victim ||
     !sys.world.entities.get(brain.biteTargetId) ||
     !combatHeightReachable(e, sys.world.entities.get(brain.biteTargetId)!) ||
-    Math.hypot(victim.x - e.transform.x, victim.z - e.transform.z) >
+    dHypot(victim.x - e.transform.x, victim.z - e.transform.z) >
       e.combat!.radius + (sys.world.entities.get(brain.biteTargetId)?.combat?.radius ?? 0.35) + 1.1 ||
     !sys.humanPerception!.lineOfSight(e.transform, victim)
   ) {
     endBite(sys, e, b, brain, false);
     return;
   }
-  e.transform.yaw = -Math.atan2(victim.z - e.transform.z, victim.x - e.transform.x);
+  e.transform.yaw = -dAtan2(victim.z - e.transform.z, victim.x - e.transform.x);
   if (sys.world.tick >= b.grabUntil) endBite(sys, e, b, brain, true);
 }
 /** A grabbed civilian may leave the huntable set (lane D marks it grabbed); its body is still where the bite lands. */

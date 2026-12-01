@@ -1,5 +1,6 @@
 import type { Placement } from '../../content/districts/types';
 import type { Vec2 } from '../../input/InputFrame';
+import { dHypot } from '../../core/deterministicMath';
 
 export interface BurningObject {
   id: string;
@@ -32,7 +33,7 @@ export class VegetationFire {
   ignite(position: Vec2, tick: number, radius: number): void {
     let active = this.objects.filter(o => o.state === 'burning').length;
     for (const o of this.objects)
-      if (active < 32 && o.state === 'intact' && Math.hypot(o.x - position.x, o.z - position.z) <= radius && !this.blocked(position, o)) {
+      if (active < 32 && o.state === 'intact' && dHypot(o.x - position.x, o.z - position.z) <= radius && !this.blocked(position, o)) {
         o.state = 'burning';
         o.at = tick;
         active++;

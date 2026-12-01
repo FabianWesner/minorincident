@@ -6,6 +6,7 @@ import type { Aabb, Placement } from '../../content/districts/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { CoverWall } from '../combat/HitQuery';
 import type { PushProp, PropPose } from '../interact/PropSystem';
+import { dSin, dCos, dHypot } from '../../core/deterministicMath';
 interface DamageMark {
   part: number;
   at: [number, number, number];
@@ -147,7 +148,7 @@ export class Destruction {
           present: true,
           home: {
             p: [p.position[0] + d.origin[0], p.position[1], p.position[2] + d.origin[1]],
-            q: [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)],
+            q: [0, dSin(p.yaw / 2), 0, dCos(p.yaw / 2)],
           },
           state: { hp: parts.map(p => p.hp), burning: 0, fireClock: 0, exploded: false, collapsed: false, revision: 0, marks: [] },
         };
@@ -211,8 +212,8 @@ export class Destruction {
   }
   private wall(o: DestructionObject, box: Aabb): CoverWall {
     const p = o.placement,
-      c = Math.cos(p.yaw),
-      s = Math.sin(p.yaw),
+      c = dCos(p.yaw),
+      s = dSin(p.yaw),
       x = (box.min[0] + box.max[0]) * 0.5 * p.scale[0],
       z = (box.min[2] + box.max[2]) * 0.5 * p.scale[2];
     const hx = (box.max[0] - box.min[0]) * 0.5 * p.scale[0],
@@ -424,12 +425,12 @@ export class Destruction {
       for (const [part, p] of o.parts.entries()) {
         if (o.state.hp[part] <= 0) continue;
         const closest = local.map((v, i) => Math.max(p.bounds.min[i], Math.min(p.bounds.max[i], v))) as [number, number, number];
-        const distance = Math.hypot((closest[0] - local[0]) * o.placement.scale[0], (closest[2] - local[2]) * o.placement.scale[2]);
+        const distance = dHypot((closest[0] - local[0]) * o.placement.scale[0], (closest[2] - local[2]) * o.placement.scale[2]);
         if (distance >= radius) continue;
         this.damage({ object: o, part, local: closest, distance, normal: [0, 1, 0] }, actionId, damage * (1 - distance / radius));
       }
       const prop = this.propLinks.get(o.id),
-        distance = Math.hypot(pose.p[0] - at.x, pose.p[2] - at.z);
+        distance = dHypot(pose.p[0] - at.x, pose.p[2] - at.z);
       if (prop && !prop.fixed && distance < radius && impulse > 0) {
         const strength = prop.mass * impulse * (1 - distance / radius);
         this.kicks.push({ id: o.id, at: this.world.tick + 1, strength });
@@ -450,7 +451,7 @@ export class Destruction {
       if (!s.burning) {
         const p = this.pose(o).p;
         for (const zone of this.world.combat?.effects.zones ?? [])
-          if (zone.kind === 'fire' && zone.expires > this.world.tick && Math.hypot(zone.x - p[0], zone.z - p[2]) < zone.radius + 1) {
+          if (zone.kind === 'fire' && zone.expires > this.world.tick && dHypot(zone.x - p[0], zone.z - p[2]) < zone.radius + 1) {
             this.ignite(o);
             break;
           }
@@ -459,7 +460,7 @@ export class Destruction {
             if (
               fire.hazard?.kind === 'fire' &&
               fire.hazard.activeUntil > this.world.tick &&
-              Math.hypot(fire.transform.x - p[0], fire.transform.z - p[2]) < fire.hazard.radius + 1
+              dHypot(fire.transform.x - p[0], fire.transform.z - p[2]) < fire.hazard.radius + 1
             ) {
               this.ignite(o);
               break;

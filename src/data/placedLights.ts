@@ -2,6 +2,7 @@ import table from './lightAnchors.json' with { type: 'json' };
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import { glbId, type LightAnchor } from './lights';
 import { productionIds } from '../assets/productionIds';
+import { dCos, dSin } from '../core/deterministicMath';
 
 const anchors = table as unknown as Record<string, LightAnchor[]>;
 const glbs = new Map((manifest as { id: string; glb?: string }[]).map(asset => [asset.id, asset.glb]));
@@ -17,8 +18,8 @@ export function placeAnchor(
   yaw: number,
   scale: readonly number[] = [1, 1, 1],
 ): { position: [number, number, number]; direction: [number, number, number] } {
-  const c = Math.cos(yaw),
-    s = Math.sin(yaw),
+  const c = dCos(yaw),
+    s = dSin(yaw),
     [x, y, z] = [a.position[0] * scale[0], a.position[1] * scale[1], a.position[2] * scale[2]],
     [dx, dy, dz] = a.direction;
   return {

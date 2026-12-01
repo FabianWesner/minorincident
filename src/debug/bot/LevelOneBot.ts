@@ -4,6 +4,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot, InputFrame } from '../../sim/world/types';
 import { emptyInput } from '../../input/InputFrame';
+import { dHypot } from '../../core/deterministicMath';
 export type L1Profile = 'complete' | 'newbie' | 'idle' | 'evade-only';
 export interface L1Report {
   profile: L1Profile;
@@ -31,7 +32,7 @@ const goals: Record<string, string> = {
   firestation: 'fire-bay-trigger',
 };
 
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 /** Runs one profile to the result screen (or the time limit) and reports. */
 export function* l1Frames(
   world: SimWorld,
@@ -203,7 +204,7 @@ export function* l1Frames(
         // Hold a normal keyboard direction between novice decisions; fractional waypoint braking
         // made the courier creep toward the bat while faster infected caught up from behind.
         if (newbie && dir) {
-          const length = Math.hypot(dir.x, dir.z);
+          const length = dHypot(dir.x, dir.z);
           if (length) {
             dir.x /= length;
             dir.z /= length;
@@ -218,7 +219,7 @@ export function* l1Frames(
         // Keep heading for the objective while batting a pursuer; do not auto-approach it and stop in the crowd.
         const dx = target.transform.x - p.x,
           dz = target.transform.z - p.z,
-          length = Math.hypot(dx, dz) || 1;
+          length = dHypot(dx, dz) || 1;
         world.setInput({
           move,
           interact: press,

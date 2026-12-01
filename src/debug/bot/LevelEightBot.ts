@@ -6,6 +6,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
 import { corpseDetour } from '../../sim/missions/missionHelpers';
 import { l8Of } from '../../levels/L8/access';
+import { dHypot } from '../../core/deterministicMath';
 /** Shared seeded policy: explore, hold the group together, fight only threats on the route, board the APC. */
 export class LevelEightBot {
   finished = false;
@@ -77,7 +78,7 @@ export class LevelEightBot {
         // state starts at the final leg instead of seeking the locked plaza.
         if (this.escapeLeg === 0) this.escapeLeg = road.length - l8Route.at(-1)!.nodes.length;
         if (p.x > 85 && p.z > 46) this.escapeLeg = road.length;
-        while (this.escapeLeg < road.length && Math.hypot(p.x - road[this.escapeLeg].x, p.z - road[this.escapeLeg].z) < 2) this.escapeLeg++;
+        while (this.escapeLeg < road.length && dHypot(p.x - road[this.escapeLeg].x, p.z - road[this.escapeLeg].z) < 2) this.escapeLeg++;
         target = this.escapeLeg < road.length ? road[this.escapeLeg] : { x: 90, z: 60 };
       } else target = p.x < 85 ? { x: 90, z: 60 } : { x: passengerDoor.x - 4, z: passengerDoor.z + 2 };
     }
@@ -87,13 +88,13 @@ export class LevelEightBot {
       // The east service lane is the only way to the yard: walk its route nodes, then the nav takes over inside the yard.
       const road = l8Route.at(-1)!.nodes;
       if (p.x > 85 && p.z > 46) this.escapeLeg = road.length;
-      while (this.escapeLeg < road.length && Math.hypot(p.x - road[this.escapeLeg].x, p.z - road[this.escapeLeg].z) < 2) this.escapeLeg++;
+      while (this.escapeLeg < road.length && dHypot(p.x - road[this.escapeLeg].x, p.z - road[this.escapeLeg].z) < 2) this.escapeLeg++;
       if (this.escapeLeg < road.length) target = road[this.escapeLeg];
     }
     // The final kill can leave the courier on the far side of the paddock.
     // Rejoin its public entry before waiting for followers held outside the yard.
     const arenaExit = l8BossArenas.at(-1)!.entry;
-    if (this.profile === 'arena-tour' && zoo.state.arenas.every(a => a.phase === 3) && Math.hypot(p.x - arenaExit.x, p.z - arenaExit.z) < 2)
+    if (this.profile === 'arena-tour' && zoo.state.arenas.every(a => a.phase === 3) && dHypot(p.x - arenaExit.x, p.z - arenaExit.z) < 2)
       this.tourReturned = true;
     const returning = this.profile === 'arena-tour' && zoo.state.arenas.every(a => a.phase === 3) && !this.tourReturned;
     if (returning) target = arenaExit;
@@ -106,11 +107,11 @@ export class LevelEightBot {
             !e.hidden &&
             !e.emerging &&
             !e.infectionRise &&
-            Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 16 &&
+            dHypot(e.transform.x - p.x, e.transform.z - p.z) < 16 &&
             w.infected!.director.inPlayerView(e.transform, 16, 1, 5) &&
             w.infected!.nav.visible(p, e.transform, 0),
         )
-        .sort((a, b) => Math.hypot(a.transform.x - p.x, a.transform.z - p.z) - Math.hypot(b.transform.x - p.x, b.transform.z - p.z));
+        .sort((a, b) => dHypot(a.transform.x - p.x, a.transform.z - p.z) - dHypot(b.transform.x - p.x, b.transform.z - p.z));
       const enemy = enemies[0];
       if (enemy && this.profile !== 'evade-only' && this.profile !== 'runner') {
         const gun = w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
@@ -129,7 +130,7 @@ export class LevelEightBot {
           e.health.current > 0 &&
           e.infected!.state === 'attack' &&
           (e.infected!.heardTargetId ?? e.infected!.human?.targetId ?? 1) === 1 &&
-          Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 4,
+          dHypot(e.transform.x - p.x, e.transform.z - p.z) < 4,
       );
       if (cue) {
         const b = cue.infected!,
@@ -138,7 +139,7 @@ export class LevelEightBot {
         f.move = w.solids.sweep(player, a, 2) >= w.solids.sweep(player, other, 2) ? a : other;
       }
     }
-    if (!calm && boarded && Math.hypot(p.x - door.x, p.z - door.z) < 1.8) {
+    if (!calm && boarded && dHypot(p.x - door.x, p.z - door.z) < 1.8) {
       f.move = { x: 0, z: 0 };
       f.interact = true;
     }

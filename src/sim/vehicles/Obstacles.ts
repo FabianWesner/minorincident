@@ -1,6 +1,7 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { dSin, dCos, dHypot, dAtan2, dHypot3 } from '../../core/deterministicMath';
 const lightObstacles = ['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'] as const;
 const heavyObstacles = ['jersey-barrier', 'wall', 'truck'] as const;
 type ObstacleKind = (typeof lightObstacles)[number] | (typeof heavyObstacles)[number];
@@ -129,7 +130,7 @@ export class Obstacles {
         RAPIER.RigidBodyDesc.dynamic()
           .setCcdEnabled(true)
           .setTranslation(p.x, 0.5, p.z)
-          .setRotation({ x: 0, y: Math.sin(p.yaw / 2), z: 0, w: Math.cos(p.yaw / 2) }),
+          .setRotation({ x: 0, y: dSin(p.yaw / 2), z: 0, w: dCos(p.yaw / 2) }),
       );
     const mass = item.light ? 8 : 55;
     const collider = world.createCollider(RAPIER.ColliderDesc.cuboid(item.halfX, 0.5, item.halfZ).setMass(mass), body);
@@ -159,7 +160,7 @@ export class Obstacles {
       const p = body.translation(),
         r = body.rotation();
       const velocity = body.linvel(),
-        speed = Math.hypot(velocity.x, velocity.z);
+        speed = dHypot(velocity.x, velocity.z);
       if (speed >= 2)
         for (const target of this.world.entities.iterate()) {
           if (
@@ -186,11 +187,11 @@ export class Obstacles {
             stagger: 1,
           });
         }
-      Object.assign(item.entity.transform, { x: p.x, y: p.y, z: p.z, yaw: 2 * Math.atan2(r.y, r.w) });
+      Object.assign(item.entity.transform, { x: p.x, y: p.y, z: p.z, yaw: 2 * dAtan2(r.y, r.w) });
       if (
         !item.airborne ||
-        Math.hypot(body.linvel().x, body.linvel().y, body.linvel().z) > 0.25 ||
-        Math.hypot(body.angvel().x, body.angvel().y, body.angvel().z) > 0.25 ||
+        dHypot3(body.linvel().x, body.linvel().y, body.linvel().z) > 0.25 ||
+        dHypot3(body.angvel().x, body.angvel().y, body.angvel().z) > 0.25 ||
         p.y > 0.65
       )
         continue;

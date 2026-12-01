@@ -17,6 +17,7 @@ import { physicalPropVisible, type PhysicalContext } from './physical';
 import { lungeActiveTicks, movingReachBudget } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
+import { dHypot, dAtan2, dSin, dCos } from '../../../core/deterministicMath';
 
 export type MeleeContext = Pick<InfectedSystem, 'director' | 'hooks' | 'infectedNav' | 'nextAttackId' | 'population' | 'rules' | 'world'> &
   BodiesContext &
@@ -60,13 +61,13 @@ export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(s
   const velocity = player.survivor?.velocity ?? player.motion?.velocity;
   const vx = velocity?.x ?? 0,
     vz = velocity?.z ?? 0,
-    lead = capsMovingLunge(e) ? Math.min(def.windup, movingReachBudget / Math.max(0.001, Math.hypot(vx, vz))) : def.windup;
+    lead = capsMovingLunge(e) ? Math.min(def.windup, movingReachBudget / Math.max(0.001, dHypot(vx, vz))) : def.windup;
   const dx = player.transform.x + vx * lead - e.transform.x,
     dz = player.transform.z + vz * lead - e.transform.z,
-    distance = Math.hypot(dx, dz);
+    distance = dHypot(dx, dz);
   b.dx = distance ? dx / distance : 1;
   b.dz = distance ? dz / distance : 0;
-  if (distance > 0.001) e.transform.yaw = -Math.atan2(dz, dx);
+  if (distance > 0.001) e.transform.yaw = -dAtan2(dz, dx);
   if (target.id === 1) delete b.spearheadUntil;
   sys.world.events.emit({
     type: 'telegraph',
@@ -86,7 +87,7 @@ export function revivable(sys: MeleeContext, e: EntitySnapshot): EntitySnapshot 
       other.infected!.recoverAt >= 0 &&
       !other.infected!.revived &&
       sys.world.tick - other.infected!.deadAt <= 2700 &&
-      Math.hypot(e.transform.x - other.transform.x, e.transform.z - other.transform.z) <= 6
+      dHypot(e.transform.x - other.transform.x, e.transform.z - other.transform.z) <= 6
     )
       return other;
   return undefined;
@@ -98,7 +99,7 @@ export function capsMovingLunge(e: EntitySnapshot): boolean {
 export function strikeRange(sys: MeleeContext, e: EntitySnapshot, target: EntitySnapshot): number {
   const def = infectedDef(e.archetype),
     velocity = target.survivor?.velocity ?? target.motion?.velocity;
-  const speed = Math.hypot(velocity?.x ?? 0, velocity?.z ?? 0);
+  const speed = dHypot(velocity?.x ?? 0, velocity?.z ?? 0);
   // Slow grabs/animal attacks retain their windup travel envelope. Ordinary
   // lunges already approach during the warning and active burst.
   const margin = e.infected?.special === 'lunge' ? 0 : speed * def.windup;
@@ -111,10 +112,10 @@ export function strikeRange(sys: MeleeContext, e: EntitySnapshot, target: Entity
 /** Start a reachable warning before the pursuer enters a moving courier's weapon ring. */
 export function lungeStartRange(sys: MeleeContext, e: EntitySnapshot, target: EntitySnapshot, base: number): number {
   const velocity = target.survivor?.velocity;
-  if (!velocity || Math.hypot(velocity.x, velocity.z) < 0.2) return base;
+  if (!velocity || dHypot(velocity.x, velocity.z) < 0.2) return base;
   const dx = target.transform.x - e.transform.x,
     dz = target.transform.z - e.transform.z,
-    distance = Math.max(0.001, Math.hypot(dx, dz));
+    distance = Math.max(0.001, dHypot(dx, dz));
   const closing = Math.max(0, ((e.locomotion?.vx ?? 0) * dx + (e.locomotion?.vz ?? 0) * dz) / distance);
   const away = (velocity.x * dx + velocity.z * dz) / distance,
     windup = infectedDef(e.archetype).windup;
@@ -183,7 +184,7 @@ function strikeAssignedTarget(sys: MeleeContext, e: EntitySnapshot, damage: numb
     target.health.current > 0 &&
     (target.barricade || target.kind === 'physics-prop'
       ? sys.world.barricades!.withinReach(e, target)
-      : combatHeightReachable(e, target) && Math.hypot(e.transform.x - target.transform.x, e.transform.z - target.transform.z) <= 2)
+      : combatHeightReachable(e, target) && dHypot(e.transform.x - target.transform.x, e.transform.z - target.transform.z) <= 2)
   ) {
     const amount = sys.world.combat!.damage.apply({
       sourceId: e.id,
@@ -231,7 +232,7 @@ function reviveDowned(sys: MeleeContext, e: EntitySnapshot): boolean {
  */
 function advanceStrike(sys: MeleeContext, e: EntitySnapshot, player: EntitySnapshot): boolean | undefined {
   const b = e.infected!;
-  const distance = Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
+  const distance = dHypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
   if (b.special === 'lunge' && distance > 0.01 && lungeOvershot(e, player, distance)) return true;
   if (b.special === 'grab' && distance > 0.01) {
     b.dx = (player.transform.x - e.transform.x) / distance;
@@ -242,7 +243,7 @@ function advanceStrike(sys: MeleeContext, e: EntitySnapshot, player: EntitySnaps
     (b.special === 'grab' ? b.speed : b.special === 'charge' ? 8 : b.special === 'cling' ? 6 : b.special === 'pin' ? 7.5 : 7) / 60,
   );
   if (b.special === 'pounce' || b.special === 'pin') step = sys.world.solids.sweep(e, { x: b.dx, z: b.dz }, step);
-  if (b.special === 'cling') e.transform.y = 0.7 + Math.sin(Math.min(1, (sys.world.tick - b.until) / 60) * Math.PI) * 1.5;
+  if (b.special === 'cling') e.transform.y = 0.7 + dSin(Math.min(1, (sys.world.tick - b.until) / 60) * Math.PI) * 1.5;
   const blocked = b.special === 'charge' && chargeHeldBack(sys, e, step);
   // Authored leap/charge timing is a combat impulse, like knockback.
   if (!blocked) {
@@ -259,10 +260,10 @@ function lungeOvershot(e: EntitySnapshot, player: EntitySnapshot, distance: numb
   const tx = (player.transform.x - e.transform.x) / distance,
     tz = (player.transform.z - e.transform.z) / distance;
   if (tx * b.dx + tz * b.dz < 0) return true;
-  const turn = Math.atan2(b.dx * tz - b.dz * tx, b.dx * tx + b.dz * tz),
-    a = Math.atan2(b.dz, b.dx) + Math.max(-7 / 60, Math.min(7 / 60, turn));
-  b.dx = Math.cos(a);
-  b.dz = Math.sin(a);
+  const turn = dAtan2(b.dx * tz - b.dz * tx, b.dx * tx + b.dz * tz),
+    a = dAtan2(b.dz, b.dx) + Math.max(-7 / 60, Math.min(7 / 60, turn));
+  b.dx = dCos(a);
+  b.dz = dSin(a);
   return false;
 }
 
@@ -285,7 +286,7 @@ function chargeHeldBack(sys: MeleeContext, e: EntitySnapshot, step: number): boo
 function landStrike(sys: MeleeContext, e: EntitySnapshot, player: EntitySnapshot, damage: number): boolean {
   const b = e.infected!;
   if (
-    Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) >
+    dHypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) >
       (b.special === 'aura' ? 3 : strikeRange(sys, e, player)) + 0.15 ||
     !sys.world.combat!.query.visible(e.transform, player.transform) ||
     !physicalPropVisible(sys, e.transform, player.transform)
@@ -315,7 +316,7 @@ export function attackVictim(sys: MeleeContext, e: EntitySnapshot, damage: numbe
   lastAttacker = e.id;
   const target = victimOf(sys, e);
   if (!combatHeightReachable(e, target)) return;
-  if (nativeCivilianContact(sys, e, target, Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z))) {
+  if (nativeCivilianContact(sys, e, target, dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z))) {
     sys.world.events.emit({
       type: 'infected.attack',
       tick: sys.world.tick,

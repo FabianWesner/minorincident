@@ -9,13 +9,14 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { place } from '../../sim/ai/infected/bodies';
 import { cancelSpecial } from '../../sim/ai/infected/specialLifecycle';
 import { cureHangar, insideCureHangar } from './data/story';
+import { dHypot } from '../../core/deterministicMath';
 
 const waypoint = { x: 0, z: 0 };
 
 /** Researchers hold the sealed doorway. The hunt walks to the exterior and resumes as soon as the courier leaves. */
 export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: EntitySnapshot): boolean {
   const sys = world.infected;
-  if (!sys || world.scenario !== 'L10' || Math.hypot(e.transform.x - cureHangar.centre.x, e.transform.z - cureHangar.centre.z) > 65)
+  if (!sys || world.scenario !== 'L10' || dHypot(e.transform.x - cureHangar.centre.x, e.transform.z - cureHangar.centre.z) > 65)
     return false;
   const b = e.infected!,
     target = world.entities.get(b.targetId || b.pressureTarget?.id || 1);
@@ -29,13 +30,13 @@ export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: Enti
   b.state = 'wander';
   b.grabUntil = 0;
   e.combat!.attacking = false;
-  const distance = Math.hypot(e.transform.x - at.x, e.transform.z - at.z);
+  const distance = dHypot(e.transform.x - at.x, e.transform.z - at.z);
   let vx = 0,
     vz = 0;
   if (!Status.stunned(e, world.tick) && distance > 1 && sys.nav.steer(e.transform, at, b, e.combat!.radius, waypoint)) {
     const dx = waypoint.x - e.transform.x,
       dz = waypoint.z - e.transform.z,
-      d = Math.hypot(dx, dz) || 1;
+      d = dHypot(dx, dz) || 1;
     vx = (dx / d) * b.speed;
     vz = (dz / d) * b.speed;
   }

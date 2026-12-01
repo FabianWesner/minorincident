@@ -1,4 +1,4 @@
-import { deterministicAtan2 } from '../../core/deterministicMath';
+import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { actorRadius, courierFollower, solidLargeCorpse } from '../world/SolidRegistry';
 import { civicAllies } from '../../data/allyRoster';
 import { FIXED_DT } from '../../core/Clock';
@@ -34,7 +34,7 @@ export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<type
   // scripted walks keep the authored shared response.
   if (policy === 'leader-moving') {
     const leader = world.entities.get(1);
-    return leader && Math.hypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) > 0.2 ? followerTracking : undefined;
+    return leader && dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) > 0.2 ? followerTracking : undefined;
   }
   // Moving loose slots need the same response as catch-up and boarding.
   // Arrival heals the roster, so carried injury/temperament must not dilute that response.
@@ -76,8 +76,8 @@ export function moveAgent(
   const territory = e.infected?.territory;
   if (
     territory &&
-    Math.hypot(e.transform.x - territory.x, e.transform.z - territory.z) > territory.radius &&
-    Math.hypot(e.transform.x - territory.x, e.transform.z - territory.z) > Math.hypot(x - territory.x, z - territory.z)
+    dHypot(e.transform.x - territory.x, e.transform.z - territory.z) > territory.radius &&
+    dHypot(e.transform.x - territory.x, e.transform.z - territory.z) > dHypot(x - territory.x, z - territory.z)
   ) {
     e.transform.x = x;
     e.transform.z = z;
@@ -86,7 +86,7 @@ export function moveAgent(
     actualZ = (e.transform.z - z) / FIXED_DT;
   // Do not accumulate velocity into a wall. Collision/forced displacement takes
   // priority over the response bound; animation consumes the resolved movement.
-  if (Math.hypot(actualX - state.vx, actualZ - state.vz) > 0.05) {
+  if (dHypot(actualX - state.vx, actualZ - state.vz) > 0.05) {
     state.vx = actualX;
     state.vz = actualZ;
     state.ax = state.az = 0;
@@ -101,13 +101,13 @@ function stepSupport(world: SimWorld, e: EntitySnapshot): number {
     x = e.transform.x,
     z = e.transform.z,
     stride = e.companion ? 0.55 : e.civilian?.supportFeet ? 0.4 : 0.22,
-    fx = Math.cos(e.transform.yaw) * stride,
-    fz = -Math.sin(e.transform.yaw) * stride;
+    fx = dCos(e.transform.yaw) * stride,
+    fz = -dSin(e.transform.yaw) * stride;
   const support = (px: number, pz: number) => (e.companion ? d.groundBelow(px, pz, e.transform.y - 0.3) : d.groundHeight(px, pz));
   const height = Math.max(support(x, z), support(x + fx, z + fz), support(x - fx, z - fz));
   if (!e.companion) return height;
-  const sx = Math.sin(e.transform.yaw) * 0.18,
-    sz = Math.cos(e.transform.yaw) * 0.18;
+  const sx = dSin(e.transform.yaw) * 0.18,
+    sz = dCos(e.transform.yaw) * 0.18;
   return Math.max(
     height,
     support(x + fx + sx, z + fz + sz),
@@ -208,13 +208,13 @@ export function installAgentMotion(world: SimWorld): void {
           if (clamp && p.following && e.civilian?.survivor?.mode === 'follow' && !forced(e, world.tick, world)) {
             const dx = e.transform.x - p.x,
               dz = e.transform.z - p.z,
-              distance = Math.hypot(dx, dz);
+              distance = dHypot(dx, dz);
             let maxSpeed: number = clamp.ms;
             // Calm followers can catch up with the moving courier; combat pace remains authored.
             // This keeps routed followers together without letting the formation run away from the player.
             const player = world.entities.get(1)!,
               velocity = player.survivor?.velocity ?? { x: 0, z: 0 },
-              velocitySpeed = Math.hypot(velocity.x, velocity.z);
+              velocitySpeed = dHypot(velocity.x, velocity.z);
             const playerSpeed = velocitySpeed > 0.2 ? velocitySpeed : (player.motion?.speed ?? 0);
             const inCombat =
               clamp.catchUp === 'escort'
@@ -222,18 +222,18 @@ export function installAgentMotion(world: SimWorld): void {
                 : world.infected!.active.some(
                     o =>
                       isLiveInfected(o) &&
-                      ((Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) <= 14 &&
+                      ((dHypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) <= 14 &&
                         world.infected!.nav.visible(e.transform, o.transform, 0)) ||
-                        (Math.hypot(o.transform.x - player.transform.x, o.transform.z - player.transform.z) <= 18 &&
+                        (dHypot(o.transform.x - player.transform.x, o.transform.z - player.transform.z) <= 18 &&
                           world.infected!.nav.visible(player.transform, o.transform, 0))),
                   );
             const pace = e.civilian.survivor.pace,
-              perceived = Math.max(playerSpeed, pace && world.tick - pace.tick <= 1 ? Math.hypot(pace.x, pace.z) : 0);
+              perceived = Math.max(playerSpeed, pace && world.tick - pace.tick <= 1 ? dHypot(pace.x, pace.z) : 0);
             if (!inCombat && perceived > 0.8)
               maxSpeed =
                 clamp.catchUp === 'courier-pace'
                   ? Math.max(clamp.ms, perceived * 1.05)
-                  : perceived * escortCatchUp(Math.hypot(p.x - player.transform.x, p.z - player.transform.z));
+                  : perceived * escortCatchUp(dHypot(p.x - player.transform.x, p.z - player.transform.z));
             const limit = maxSpeed * FIXED_DT;
             if (distance > limit) {
               const at = { x: p.x, z: p.z };
@@ -260,7 +260,7 @@ export function installAgentMotion(world: SimWorld): void {
           if (!c || c.pet || c.zooAnimal || e.infected || e.health.current <= 0) continue;
           if (!c.survivor && !ally?.follow && !ally?.gun && ally?.role !== 'officer' && ally?.role !== 'soldier') continue;
           if (world.rules.followers.groupNature && c.survivor?.mode === 'follow') idleSurvivor(world, e);
-          if (motion?.updatedAt !== world.tick || Math.hypot(motion.vx, motion.vz) <= 0.12) {
+          if (motion?.updatedAt !== world.tick || dHypot(motion.vx, motion.vz) <= 0.12) {
             if (ally) delete ally.aimMoveAt;
             continue;
           }
@@ -271,7 +271,7 @@ export function installAgentMotion(world: SimWorld): void {
         if (!p) continue;
         const dx = e.transform.x - p.x,
           dz = e.transform.z - p.z;
-        if (Math.hypot(dx, dz) / FIXED_DT <= (e.companion ? 0.5 : 0.12)) {
+        if (dHypot(dx, dz) / FIXED_DT <= (e.companion ? 0.5 : 0.12)) {
           if (e.civilian?.ally) delete e.civilian.ally.aimMoveAt;
           continue;
         }
@@ -283,7 +283,7 @@ export function installAgentMotion(world: SimWorld): void {
           isLiveInfected(target) &&
           e.civilian?.story?.clip === 'shoot' &&
           world.tick >= (a.reloadUntil ?? 0) &&
-          Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <=
+          dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <=
             (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
         // Retreating squad aims continuously while its feet follow the courier.
         if (aiming && world.rules.squad.aimsWhileFollowing && a!.follow) continue;
@@ -293,7 +293,7 @@ export function installAgentMotion(world: SimWorld): void {
           a!.aimMoveRestUntil = world.tick + 30;
         }
         if (a && (!aiming || world.tick < (a.aimMoveRestUntil ?? 0))) delete a.aimMoveAt;
-        const heading = -deterministicAtan2(dz, dx),
+        const heading = -dAtan2(dz, dx),
           error = angleDelta(e.transform.yaw, heading);
         if (Math.abs(error) > 0.3) {
           e.transform.yaw = heading - Math.sign(error) * 0.3;
@@ -313,7 +313,7 @@ export function installAgentMotion(world: SimWorld): void {
           if (!p) continue;
           const dx = e.transform.x - p.x,
             dz = e.transform.z - p.z,
-            distance = Math.hypot(dx, dz);
+            distance = dHypot(dx, dz);
           const motion = (e.motion ??= { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: e.id * 0.137 });
           const response = e.locomotion,
             blocker = world.solids.blockingBody(e.id);
@@ -371,7 +371,7 @@ export function installAgentMotion(world: SimWorld): void {
         held?.companion &&
         (world.inputFrame.move.x || world.inputFrame.move.z) &&
         world.previousPlayer &&
-        Math.hypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2
+        dHypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2
       )
         rejectedCompanions.set(held, courier);
       if (world.rules.companion.contactYield)
@@ -383,7 +383,7 @@ export function installAgentMotion(world: SimWorld): void {
             // real progress or a contact gap, rather than losing the stall on jitter.
             if (
               c.contactFrom &&
-              (Math.hypot(e.transform.x - c.contactFrom.x, e.transform.z - c.contactFrom.z) > 0.2 || world.tick - c.contactFrom.at > 30)
+              (dHypot(e.transform.x - c.contactFrom.x, e.transform.z - c.contactFrom.z) > 0.2 || world.tick - c.contactFrom.at > 30)
             ) {
               delete c.contactFrom;
               c.contactRejected = 0;
@@ -409,7 +409,7 @@ function heldBySpacing(world: SimWorld, e: EntitySnapshot): EntitySnapshot | und
       o.companion.state !== 'hide' &&
       !o.hidden &&
       o.health.current > 0 &&
-      Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) < 0.9 + actorRadius(e) + 0.1
+      dHypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) < 0.9 + actorRadius(e) + 0.1
     )
       return o;
   return undefined;
@@ -426,7 +426,7 @@ function idleSurvivor(world: SimWorld, e: EntitySnapshot): void {
   const s = e.civilian!.survivor!,
     motion = e.locomotion,
     tick = world.tick;
-  const still = !motion || Math.hypot(motion.vx, motion.vz) < 0.05;
+  const still = !motion || dHypot(motion.vx, motion.vz) < 0.05;
   if (!still) {
     delete s.restAt;
     delete s.stirAt;

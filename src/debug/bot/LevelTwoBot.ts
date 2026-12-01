@@ -4,6 +4,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { dist, jammed, newStuck, visibleThreats, walkTo, type P } from './helpers';
 import { Walker } from './Walker';
+import { dHypot } from '../../core/deterministicMath';
 
 /** E20 section 8 bot profiles. `aggressive` stays at the rescue and fights; `idle` stands by the truck after arrival. */
 export type L2Profile = 'complete' | 'newbie' | 'no-axe' | 'aggressive' | 'idle';
@@ -118,7 +119,7 @@ export class LevelTwoBot {
     const aimStrike = (target: EntitySnapshot) => {
       const dx = target.transform.x - p.x,
         dz = target.transform.z - p.z,
-        d = Math.hypot(dx, dz) || 1;
+        d = dHypot(dx, dz) || 1;
       frame.aimSource = 'keyboard';
       frame.aim = { x: dx / d, z: dz / d };
       frame.aimPoint = { x: target.transform.x, z: target.transform.z };

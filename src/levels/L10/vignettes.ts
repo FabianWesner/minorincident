@@ -4,6 +4,7 @@ import { cure } from './district';
 import { farmLanes } from './farmLayout';
 import { cureCrossingLines } from './crossingStories';
 import { cureEncounters, cureEncounterSlots, cureMedkits } from './encounters';
+import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 export const cureVignetteCatalogue = [
   {
@@ -82,17 +83,17 @@ export function cureLineDistance(p: Point, line: readonly Point[]): number {
       dz = b[1] - a[1],
       d = dx * dx + dz * dz;
     const t = d ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / d)) : 0;
-    nearest = Math.min(nearest, Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t));
+    nearest = Math.min(nearest, dHypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t));
   }
   return nearest;
 }
 export const cureLineLength = (line: readonly Point[]) =>
-  line.slice(1).reduce((n, b, i) => n + Math.hypot(b[0] - line[i][0], b[1] - line[i][1]), 0);
+  line.slice(1).reduce((n, b, i) => n + dHypot(b[0] - line[i][0], b[1] - line[i][1]), 0);
 function pose(line: readonly Point[], station: number) {
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1],
       b = line[i],
-      d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      d = dHypot(b[0] - a[0], b[1] - a[1]);
     if (station > d) {
       station -= d;
       continue;
@@ -106,8 +107,8 @@ function pose(line: readonly Point[], station: number) {
 function make(id: string, assetId: string, x: number, z: number, yaw: number, highOnly = false, solid = false): Placement {
   const d = worldAssets[assetId]?.dimensions;
   if (!d) throw Error(`Unregistered L10 vignette asset ${assetId}`);
-  const c = Math.abs(Math.cos(yaw)),
-    s = Math.abs(Math.sin(yaw)),
+  const c = Math.abs(dCos(yaw)),
+    s = Math.abs(dSin(yaw)),
     hx = (c * d.x + s * d.z) / 2,
     hz = (s * d.x + c * d.z) / 2;
   return {
@@ -156,7 +157,7 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
   const fits = (p: Placement, line: readonly Point[], own: readonly Placement[] = [], clearance = 5.4) => {
     const a = p.visualAabb,
       [x, , z] = p.position;
-    if (Math.hypot(x - consoleAt[0], z - consoleAt[1]) < 60 + Math.hypot(a.max[0] - x, a.max[2] - z) || cureLineDistance([x, z], line) > 20)
+    if (dHypot(x - consoleAt[0], z - consoleAt[1]) < 60 + dHypot(a.max[0] - x, a.max[2] - z) || cureLineDistance([x, z], line) > 20)
       return false;
     const corners: Point[] = [
       [a.min[0], a.min[2]],
@@ -198,7 +199,7 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
           const q = pose(route.line, Math.max(1, Math.min(length - 1, station + shift))),
             x = q.x - q.uz * side * lateral,
             z = q.z + q.ux * side * lateral,
-            yaw = -Math.atan2(q.uz, q.ux) + ((n % 5) - 2) * 0.13,
+            yaw = -dAtan2(q.uz, q.ux) + ((n % 5) - 2) * 0.13,
             ps: Placement[] = [];
           for (const [i, asset] of assets.entries()) {
             let found: Placement | undefined;
@@ -301,8 +302,8 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
     const length = cureLineLength(route.line);
     for (let s = 15, n = 400; s < length - 8; s += 46, n++) {
       const q = pose(route.line, s);
-      if (out.scenes.some(scene => scene.route === route.id && Math.hypot(scene.at[0] - q.x, scene.at[1] - q.z) < 23)) continue;
-      if (Math.hypot(q.x - consoleAt[0], q.z - consoleAt[1]) < 72) continue;
+      if (out.scenes.some(scene => scene.route === route.id && dHypot(scene.at[0] - q.x, scene.at[1] - q.z) < 23)) continue;
+      if (dHypot(q.x - consoleAt[0], q.z - consoleAt[1]) < 72) continue;
       if (!addScene(route, s, n)) out.missed.push(`${route.id}:${Math.round(s)}`);
     }
   }
@@ -325,7 +326,7 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
               asset,
               q.x - q.uz * side * lateral,
               q.z + q.ux * side * lateral,
-              -Math.atan2(q.uz, q.ux) + ((i % 3) - 1) * 0.23,
+              -dAtan2(q.uz, q.ux) + ((i % 3) - 1) * 0.23,
               false,
               true,
             );
@@ -386,10 +387,10 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
       .filter(p => p.assetId.startsWith('bld.house-'))
       .sort(
         (a, b) =>
-          Math.hypot(a.position[0] - scene.at[0], a.position[2] - scene.at[1]) -
-          Math.hypot(b.position[0] - scene.at[0], b.position[2] - scene.at[1]),
+          dHypot(a.position[0] - scene.at[0], a.position[2] - scene.at[1]) -
+          dHypot(b.position[0] - scene.at[0], b.position[2] - scene.at[1]),
       )[0];
-    if (scene.region !== 1 || !house || Math.hypot(house.position[0] - scene.at[0], house.position[2] - scene.at[1]) > 35) {
+    if (scene.region !== 1 || !house || dHypot(house.position[0] - scene.at[0], house.position[2] - scene.at[1]) > 35) {
       scene.theme = 'painted-warning';
       scene.story = 'A painted plea marks a failed boundary.';
       continue;
@@ -443,7 +444,7 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
           id: `l10-message-r${ri + 1}-${m}`,
           scene: scene.id,
           cell: wall.paintedMessage,
-          position: [wall.position[0] + Math.cos(yaw) * 0.151, 1.05, wall.position[2] - Math.sin(yaw) * 0.151],
+          position: [wall.position[0] + dCos(yaw) * 0.151, 1.05, wall.position[2] - dSin(yaw) * 0.151],
           yaw: Math.PI / 2 + yaw,
           ground: false,
           size: [2.35, 0.58],
@@ -513,7 +514,7 @@ export function cureEvacuationLane(placements: readonly Placement[]): DistrictLa
           t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
         return [a[0] + dx * t, a[1] + dz * t] as Point;
       })
-      .sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0];
+      .sort((a, b) => dHypot(a[0] - x, a[1] - z) - dHypot(b[0] - x, b[1] - z))[0];
   const rect = (x0: number, z0: number, x1: number, z1: number): DistrictLayout['surfaces'][number] => ({
     surface: 'asphalt',
     polygon: [
@@ -552,7 +553,7 @@ export function cureVignetteDecals(placements: readonly Placement[]): CureVignet
         id: `${p.id}-paint`,
         scene: p.id,
         cell: p.paintedMessage,
-        position: [x + Math.cos(p.yaw) * 0.151, y + 1.05, z - Math.sin(p.yaw) * 0.151],
+        position: [x + dCos(p.yaw) * 0.151, y + 1.05, z - dSin(p.yaw) * 0.151],
         yaw: Math.PI / 2 + p.yaw,
         ground: false,
         size: [2.35, 0.58],

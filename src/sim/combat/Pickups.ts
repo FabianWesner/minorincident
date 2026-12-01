@@ -5,6 +5,7 @@ import type { EntitySnapshot } from '../world/types';
 import { action } from '../../data/actions/catalog';
 import type { Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
+import { dHypot } from '../../core/deterministicMath';
 /** Level-owned pickup entity. A dropped item arms only after the player leaves it, preventing swap loops. */
 export class Pickups {
   constructor(private readonly world: SimWorld) {}
@@ -59,7 +60,7 @@ export class Pickups {
       )
         continue;
       if (
-        Math.hypot(e.transform.x - item.transform.x, e.transform.z - item.transform.z) > 2 ||
+        dHypot(e.transform.x - item.transform.x, e.transform.z - item.transform.z) > 2 ||
         Math.abs(e.transform.y - 0.7 - (p.surfaceY ?? 0)) > 0.6 ||
         !this.world.infected!.nav.visible(e.transform, item.transform, 0.2)
       )
@@ -84,7 +85,7 @@ export class Pickups {
     for (const entity of this.world.entities.iterate()) {
       const pickup = entity.pickup;
       if (!pickup || !('actionId' in pickup) || pickup.survivorOnly) continue;
-      const distance = Math.hypot(player.transform.x - entity.transform.x, player.transform.z - entity.transform.z);
+      const distance = dHypot(player.transform.x - entity.transform.x, player.transform.z - entity.transform.z);
       if (!pickup.armed) {
         if (distance > 0.8) pickup.armed = true;
         continue;

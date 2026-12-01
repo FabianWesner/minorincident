@@ -1,6 +1,7 @@
 import type { Rng } from '../../core/Rng';
 import type { InfectedSpeedTier } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
+import { dAtan2, dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 type L1Mode = 'wander' | 'chase' | 'search' | 'attracted' | 'bite';
 /**
@@ -140,7 +141,7 @@ export function planSearch(
   plan.legTicks = 0;
   const count = tuning.probePoints[0] + Math.floor(rng.next() * (tuning.probePoints[1] - tuning.probePoints[0] + 1));
   const known = heading.x !== 0 || heading.z !== 0,
-    base = known ? Math.atan2(heading.z, heading.x) : rng.next() * Math.PI * 2;
+    base = known ? dAtan2(heading.z, heading.x) : rng.next() * Math.PI * 2;
   let px = origin.x,
     pz = origin.z,
     side = rng.next() < 0.5 ? 1 : -1,
@@ -157,13 +158,12 @@ export function planSearch(
     for (let k = 0; k < 10; k++) {
       const angle = previous + side * rng.next() * spread * (k % 2 ? -1 : 1),
         r = radius[0] + rng.next() * (near - radius[0]);
-      const x = origin.x + Math.cos(angle) * r,
-        z = origin.z + Math.sin(angle) * r;
+      const x = origin.x + dCos(angle) * r,
+        z = origin.z + dSin(angle) * r;
       if (!nav.clear(x, z, agentRadius)) continue;
-      const leg = Math.hypot(x - px, z - pz);
+      const leg = dHypot(x - px, z - pz);
       if (leg < 2.5) continue;
-      const score =
-        Math.cos(angle - base) * (known ? 0.7 : 0) + (coverEdge(nav, x, z) ? 0.8 : 0) - Math.max(0, leg - 7) * 0.35 + rng.next();
+      const score = dCos(angle - base) * (known ? 0.7 : 0) + (coverEdge(nav, x, z) ? 0.8 : 0) - Math.max(0, leg - 7) * 0.35 + rng.next();
       if (score > bestScore) {
         bestScore = score;
         bx = x;
@@ -181,8 +181,8 @@ export function planSearch(
   // Double back: after the third probe, return to (near) the second before moving on.
   if (plan.probes.length >= 6 && rng.next() < tuning.doubleBackProb + 0.25) {
     const jitter = rng.next() * Math.PI * 2,
-      x = plan.probes[2] + Math.cos(jitter) * 1.2,
-      z = plan.probes[3] + Math.sin(jitter) * 1.2;
+      x = plan.probes[2] + dCos(jitter) * 1.2,
+      z = plan.probes[3] + dSin(jitter) * 1.2;
     const useJitter = nav.clear(x, z, agentRadius);
     plan.probes.splice(6, 0, useJitter ? x : plan.probes[2], useJitter ? z : plan.probes[3]);
     plan.doubleBackAt = 3;
@@ -201,17 +201,17 @@ export function wanderGoal(
   crowd: (x: number, z: number) => number = () => 0,
 ): boolean {
   let best = -Infinity;
-  const homeDistance = Math.hypot(from.x - brain.homeX, from.z - brain.homeZ);
+  const homeDistance = dHypot(from.x - brain.homeX, from.z - brain.homeZ);
   for (let k = 0; k < 6; k++) {
     const angle = rng.next() * Math.PI * 2,
       r = 6 + rng.next() * 10,
-      x = from.x + Math.cos(angle) * r,
-      z = from.z + Math.sin(angle) * r;
+      x = from.x + dCos(angle) * r,
+      z = from.z + dSin(angle) * r;
     if (!nav.clear(x, z, agentRadius) || !nav.visible(from, { x, z }, agentRadius)) continue;
-    if (brain.leashM && Math.hypot(x - brain.homeX, z - brain.homeZ) > brain.leashM) continue;
+    if (brain.leashM && dHypot(x - brain.homeX, z - brain.homeZ) > brain.leashM) continue;
     const open = (nav.clear(x, z, 2) ? 0.5 : 0) + (nav.clear(x, z, 3.5) ? 0.5 : 0);
     const away =
-      Math.max(-1, Math.min(1, (Math.hypot(x - brain.homeX, z - brain.homeZ) - homeDistance) / r)) *
+      Math.max(-1, Math.min(1, (dHypot(x - brain.homeX, z - brain.homeZ) - homeDistance) / r)) *
       (brain.leashM && homeDistance > brain.leashM ? -2 : 1);
     const score = open * 0.9 + away * 0.6 + Math.min(1, crowd(x, z) / 4) * 1.2 + rng.next() * 0.8;
     if (score > best) {

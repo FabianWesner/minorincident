@@ -1,4 +1,4 @@
-import { deterministicSin, deterministicCos } from '../../core/deterministicMath';
+import { dSin, dCos, dHypot, dAtan2 } from '../../core/deterministicMath';
 import type { SimWorld } from '../world/SimWorld';
 import type { CoverWall } from '../combat/HitQuery';
 import type { Point } from '../npc/types';
@@ -15,7 +15,7 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
     dz = goal.z - e.transform.z,
     length2 = dx * dx + dz * dz;
   if (length2 < 0.01) return;
-  const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+  const distance = (a: Point, b: Point) => dHypot(a.x - b.x, a.z - b.z);
   const bodies = [...world.entities.iterate()].filter(
     body => solidLargeCorpse(body) && !body.hidden && Math.abs(body.transform.y - e.transform.y) <= 1.2,
   );
@@ -26,7 +26,7 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
         length = x * x + z * z;
       const along = length ? Math.max(0, Math.min(1, ((body.transform.x - from.x) * x + (body.transform.z - from.z) * z) / length)) : 0;
       return (
-        Math.hypot(from.x + along * x - body.transform.x, from.z + along * z - body.transform.z) >=
+        dHypot(from.x + along * x - body.transform.x, from.z + along * z - body.transform.z) >=
         actorRadius(e) + (e.companion ? 0.4 : 0) + actorRadius(body)
       );
     });
@@ -61,7 +61,7 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
         probe = { ...e, transform: { ...e.transform, ...from }, contactExempt: e.id };
       const gx = goal.x - from.x,
         gz = goal.z - from.z,
-        length = Math.hypot(gx, gz);
+        length = dHypot(gx, gz);
       if (
         node.parent &&
         clearOfCorpses(from, goal) &&
@@ -78,10 +78,10 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
       for (let x = -1; x <= 1; x++)
         for (let z = -1; z <= 1; z++) {
           if (!x && !z) continue;
-          const next = { x: node.x + x, z: node.z + z, cost: node.cost + Math.hypot(x, z) * 0.75, score: 0, parent: node };
+          const next = { x: node.x + x, z: node.z + z, cost: node.cost + dHypot(x, z) * 0.75, score: 0, parent: node };
           if (Math.abs(next.x) > 12 || Math.abs(next.z) > 12 || visited.has(`${next.x},${next.z}`)) continue;
           const at = point(next),
-            leg = Math.hypot(x, z) * 0.75;
+            leg = dHypot(x, z) * 0.75;
           // Living actors are soft here (the evacuation crowd packs the head of
           // the queue and ordinary separation sorts it out); only statics and the
           // large corpses (checked explicitly) can veto a detour cell.
@@ -105,10 +105,10 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
       distance(e.transform, body.transform) > reach + 0.75 ||
       along <= 0 ||
       along >= 1 ||
-      Math.hypot(e.transform.x + along * dx - body.transform.x, e.transform.z + along * dz - body.transform.z) > reach + 0.1
+      dHypot(e.transform.x + along * dx - body.transform.x, e.transform.z + along * dz - body.transform.z) > reach + 0.1
     )
       continue;
-    const angle = Math.atan2(e.transform.z - body.transform.z, e.transform.x - body.transform.x);
+    const angle = dAtan2(e.transform.z - body.transform.z, e.transform.x - body.transform.x);
     const candidates: { path: Point[]; length: number }[] = [];
     for (const sign of [-1, 1]) {
       const path: Point[] = [];
@@ -116,12 +116,12 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
         travelled = 0;
       for (let step = 1; step <= 4; step++) {
         const at = {
-          x: body.transform.x + deterministicCos(angle + (sign * step * Math.PI) / 4) * (reach + 1),
-          z: body.transform.z + deterministicSin(angle + (sign * step * Math.PI) / 4) * (reach + 1),
+          x: body.transform.x + dCos(angle + (sign * step * Math.PI) / 4) * (reach + 1),
+          z: body.transform.z + dSin(angle + (sign * step * Math.PI) / 4) * (reach + 1),
         };
         const x = at.x - from.x,
           z = at.z - from.z,
-          length = Math.hypot(x, z);
+          length = dHypot(x, z);
         // Query a copied footprint at each proposed leg; skip its real body's
         // current reservation, while retaining every other actor and solid.
         const probe = { ...e, transform: { ...e.transform, ...from }, contactExempt: e.id };
@@ -154,7 +154,7 @@ function findClearPoint(
 ): Point | undefined {
   for (let d = 0; d <= maxD; d += 0.5)
     for (let k = 0; k < (d ? 16 : 1); k++) {
-      const p = { x: at.x + deterministicCos((k * Math.PI) / 8) * d, z: at.z + deterministicSin((k * Math.PI) / 8) * d };
+      const p = { x: at.x + dCos((k * Math.PI) / 8) * d, z: at.z + dSin((k * Math.PI) / 8) * d };
       if (nav.clear(p.x, p.z, radius)) return p;
     }
   return undefined;
@@ -192,8 +192,8 @@ export function setWall(world: SimWorld, handles: Map<string, number>, key: stri
 
 /** Heading of the leader: its velocity when moving, otherwise its facing. */
 export function leaderHeading(yaw: number, velocity?: Point): Point {
-  const speed = velocity ? Math.hypot(velocity.x, velocity.z) : 0;
-  return speed > 0.8 ? { x: velocity!.x / speed, z: velocity!.z / speed } : { x: deterministicCos(yaw), z: -deterministicSin(yaw) };
+  const speed = velocity ? dHypot(velocity.x, velocity.z) : 0;
+  return speed > 0.8 ? { x: velocity!.x / speed, z: velocity!.z / speed } : { x: dCos(yaw), z: -dSin(yaw) };
 }
 
 /** Distance behind the leader of a follower slot (rows of three, 1.2 m apart). */

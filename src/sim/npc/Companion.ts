@@ -1,4 +1,4 @@
-import { deterministicAtan2 } from '../../core/deterministicMath';
+import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { actorRadius } from '../world/SolidRegistry';
 import { combatHeightReachable } from '../combat/height';
 import { infectedDef } from '../../data/infected';
@@ -27,10 +27,7 @@ export class Companion {
         if (e.companion && e.companion.state !== 'hide') {
           world.combat?.effects.noise(e.transform, event.radius, event.actionId, e.id);
           for (const enemy of world.infected!.active)
-            if (
-              enemy.health.current > 0 &&
-              Math.hypot(enemy.transform.x - e.transform.x, enemy.transform.z - e.transform.z) <= event.radius
-            )
+            if (enemy.health.current > 0 && dHypot(enemy.transform.x - e.transform.x, enemy.transform.z - e.transform.z) <= event.radius)
               enemy.noiseTarget = { id: e.id, until: event.expires };
         }
     });
@@ -103,7 +100,7 @@ export class Companion {
           const steps = distance === 0 ? 1 : Math.ceil((2 * Math.PI * distance) / 0.4);
           for (let i = 0; i < steps; i++) {
             const angle = (i * Math.PI * 2) / steps;
-            const candidate = { x: origin.x + Math.cos(angle) * distance, z: origin.z + Math.sin(angle) * distance, y: origin.y };
+            const candidate = { x: origin.x + dCos(angle) * distance, z: origin.z + dSin(angle) * distance, y: origin.y };
             const clear = this.world.solids.find(candidate, radius, e.id, 0, true, 0.8);
             if (clear && (!nav || nav.visible(player, clear, radius))) return clear;
           }
@@ -118,7 +115,7 @@ export class Companion {
         this.world.solids.admit(e, 'companion.respawn', 4);
       }
       const yaw = e.transform.yaw;
-      e.transform.yaw = -deterministicAtan2(player.z - e.transform.z, player.x - e.transform.x);
+      e.transform.yaw = -dAtan2(player.z - e.transform.z, player.x - e.transform.x);
       if (!this.world.solids.clear(e.transform, actorRadius(e), e.id)) e.transform.yaw = yaw;
       delete c.contactYield;
       delete c.contactFrom;
@@ -147,24 +144,24 @@ export class Companion {
   ): boolean {
     const dx = inside.x - door.x,
       dz = inside.z - door.z,
-      length = Math.hypot(dx, dz);
+      length = dHypot(dx, dz);
     const nx = dx / (length || 1),
       nz = dz / (length || 1);
     for (const e of this.world.entities.iterate()) {
       const c = e.companion;
       if (!c || e.passengerOf !== undefined || e.health.current <= 0) continue;
       if (length < 0.05) return false;
-      const spine = 0.4 * Math.abs(Math.cos(e.transform.yaw) * nx - Math.sin(e.transform.yaw) * nz);
+      const spine = 0.4 * Math.abs(dCos(e.transform.yaw) * nx - dSin(e.transform.yaw) * nz);
       if ((e.transform.x - door.x) * nx + (e.transform.z - door.z) * nz + 0.001 >= actorRadius(e) + spine + halfThickness) continue;
       const yaw = e.transform.yaw;
-      e.transform.yaw = -deterministicAtan2(nz, nx);
+      e.transform.yaw = -dAtan2(nz, nx);
       let placed = false;
       for (let depth = 0; depth <= 4.8; depth += 0.15)
         for (const side of doorSides) {
           if (placed) break;
           const distance = actorRadius(e) + 0.4 + halfThickness + 0.01 + depth;
           const at = { x: door.x + nx * distance - nz * side, z: door.z + nz * distance + nx * side, y: e.transform.y };
-          if (Math.hypot(at.x - inside.x, at.z - inside.z) < 0.8) continue;
+          if (dHypot(at.x - inside.x, at.z - inside.z) < 0.8) continue;
           at.y = 0.3 + (this.world.districts?.groundBelow(at.x, at.z, e.transform.y - 0.3) ?? 0);
           if (!this.world.solids.relocate(e, at, 'companion.door', 0, false)) continue;
           c.path.length = 0;
@@ -196,7 +193,7 @@ export class Companion {
    * Recheck pending fetches too: healing or restoring a checkpoint can invalidate the target. */
   private canFetch(entity: EntitySnapshot | undefined, player: EntitySnapshot): boolean {
     const pickup = entity?.pickup;
-    if (this.safe || !pickup || Math.hypot(entity!.transform.x - player.transform.x, entity!.transform.z - player.transform.z) > 6)
+    if (this.safe || !pickup || dHypot(entity!.transform.x - player.transform.x, entity!.transform.z - player.transform.z) > 6)
       return false;
     // Interaction pickups stay at their authored station. This also keeps the
     // approach-collected headlamp in place until the courier reaches it.
@@ -224,16 +221,16 @@ export class Companion {
         (item): item is EntitySnapshot =>
           !!item && !item.hidden && !!item.pickup && 'kind' in item.pickup && item.pickup.kind === 'medkit' && !item.pickup.collected,
       );
-    if (!kits.length && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) >= 1.2) return false;
+    if (!kits.length && dHypot(e.transform.x - p.x, e.transform.z - p.z) >= 1.2) return false;
     let best: { x: number; z: number } | null = null,
       nearest = Infinity;
     for (let i = 0; i < 16; i++) {
       const angle = (i * Math.PI) / 8,
-        at = { x: p.x + Math.cos(angle) * 2, y: e.transform.y, z: p.z + Math.sin(angle) * 2 };
-      const distance = Math.hypot(at.x - e.transform.x, at.z - e.transform.z);
+        at = { x: p.x + dCos(angle) * 2, y: e.transform.y, z: p.z + dSin(angle) * 2 };
+      const distance = dHypot(at.x - e.transform.x, at.z - e.transform.z);
       if (
         distance >= nearest ||
-        kits.some(kit => Math.hypot(at.x - kit.transform.x, at.z - kit.transform.z) < 1.2) ||
+        kits.some(kit => dHypot(at.x - kit.transform.x, at.z - kit.transform.z) < 1.2) ||
         !w.solids.clear(at, radius, e.id, false, 0) ||
         !w.infected!.nav.visible(e.transform, at, radius)
       )
@@ -249,9 +246,9 @@ export class Companion {
   private readonly trail: { x: number; z: number }[] = [];
   private recordTrail(p: { x: number; z: number }): void {
     const last = this.trail[this.trail.length - 1];
-    if (last && Math.hypot(p.x - last.x, p.z - last.z) > 6)
+    if (last && dHypot(p.x - last.x, p.z - last.z) > 6)
       this.trail.length = 0; // respawn, restore or a ride: a new trail
-    else if (last && Math.hypot(p.x - last.x, p.z - last.z) < 0.5) return;
+    else if (last && dHypot(p.x - last.x, p.z - last.z) < 0.5) return;
     this.trail.push({ x: p.x, z: p.z });
     if (this.trail.length > 800) this.trail.shift();
   }
@@ -260,7 +257,7 @@ export class Companion {
     let best = -1,
       distance = 3;
     for (let i = 0; i < this.trail.length; i++) {
-      const d = Math.hypot(this.trail[i].x - e.transform.x, this.trail[i].z - e.transform.z);
+      const d = dHypot(this.trail[i].x - e.transform.x, this.trail[i].z - e.transform.z);
       if (d < distance) {
         best = i;
         distance = d;
@@ -273,13 +270,13 @@ export class Companion {
       ai = this.world.infected!,
       progress = this.courierProgress;
     if (player.health.current > 0 && !player.hidden) this.recordTrail(player.transform);
-    const speed = Math.hypot(player.survivor?.velocity.x ?? 0, player.survivor?.velocity.z ?? 0);
+    const speed = dHypot(player.survivor?.velocity.x ?? 0, player.survivor?.velocity.z ?? 0);
     if (this.world.tick < progress.tick) this.yieldUntil = 0;
     if (
       speed <= 0.5 ||
       this.world.tick < progress.tick ||
       !Number.isFinite(progress.x) ||
-      Math.hypot(player.transform.x - progress.x, player.transform.z - progress.z) > 0.05
+      dHypot(player.transform.x - progress.x, player.transform.z - progress.z) > 0.05
     ) {
       progress.x = player.transform.x;
       progress.z = player.transform.z;
@@ -307,7 +304,7 @@ export class Companion {
         c.arenaWait = true;
         c.pickup = null;
         c.following = false;
-        const away = Math.hypot(e.transform.x - arenaWait.x, e.transform.z - arenaWait.z);
+        const away = dHypot(e.transform.x - arenaWait.x, e.transform.z - arenaWait.z);
         if (away > 0.5) {
           // PO 2026-11-30 (threat G-13 passive, corgi #354): a dog more than 10 m from its lookout spot stood still for the rest of
           // the level when its own route search failed (seed 1 low: parked at (15, -1.3), 22 m from the courier at the pond gate).
@@ -326,7 +323,7 @@ export class Companion {
           if (c.velocity) c.velocity.x = c.velocity.z = 0;
           // A quiet lookout: hold at the fence and keep its attention on the
           // courier and the fight instead of presenting a frozen travel pose.
-          const look = -deterministicAtan2(player.transform.z - e.transform.z, player.transform.x - e.transform.x);
+          const look = -dAtan2(player.transform.z - e.transform.z, player.transform.x - e.transform.x);
           const delta = angleDelta(e.transform.yaw, look);
           e.transform.yaw += Math.sign(delta) * Math.min(Math.abs(delta), motionLimits.turnSpeed / 60);
           if (e.locomotion) {
@@ -344,7 +341,7 @@ export class Companion {
           if (
             enemy.health.current > 0 &&
             combatHeightReachable(enemy, e) &&
-            Math.hypot(enemy.transform.x - e.transform.x, enemy.transform.z - e.transform.z) < 1.2
+            dHypot(enemy.transform.x - e.transform.x, enemy.transform.z - e.transform.z) < 1.2
           ) {
             c.hurtAt = this.world.tick + 60;
             this.hit(e, infectedDef(enemy.archetype).damage);
@@ -380,16 +377,16 @@ export class Companion {
         }
       }
       let pickup = c.pickup === null ? undefined : this.world.entities.get(c.pickup);
-      if (Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 6 || !this.canFetch(pickup, player)) {
+      if (dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 6 || !this.canFetch(pickup, player)) {
         pickup = undefined;
         c.pickup = null;
       }
-      if (!this.safe && !pickup && Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 4) {
+      if (!this.safe && !pickup && dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 4) {
         for (const candidate of this.world.entities.iterate())
           if (
             this.canFetch(candidate, player) &&
-            Math.hypot(candidate.transform.x - player.transform.x, candidate.transform.z - player.transform.z) > 1 &&
-            Math.hypot(candidate.transform.x - player.transform.x, candidate.transform.z - player.transform.z) <= 6 &&
+            dHypot(candidate.transform.x - player.transform.x, candidate.transform.z - player.transform.z) > 1 &&
+            dHypot(candidate.transform.x - player.transform.x, candidate.transform.z - player.transform.z) <= 6 &&
             ai.nav.visible(e.transform, candidate.transform, 0.35)
           ) {
             pickup = candidate;
@@ -400,7 +397,7 @@ export class Companion {
       c.state = pickup ? 'fetch' : 'follow';
       if (pickup) {
         this.world.npcs!.move(e, pickup.transform, 9, c, 0.15);
-        if (Math.hypot(e.transform.x - pickup.transform.x, e.transform.z - pickup.transform.z) < 0.4) {
+        if (dHypot(e.transform.x - pickup.transform.x, e.transform.z - pickup.transform.z) < 0.4) {
           Object.assign(pickup.transform, { x: player.transform.x, z: player.transform.z });
           this.world.spatial.set(pickup.id, pickup.transform.x, pickup.transform.z);
           this.world.events.emit({ type: 'corgi.fetched', tick: this.world.tick, id: e.id, pickupId: pickup.id });
@@ -410,13 +407,13 @@ export class Companion {
       } else {
         // Follow the survivor's position with a distance band. Never flip a
         // trailing offset to a world-axis offset when velocity falls to zero.
-        const distance = Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z);
+        const distance = dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z);
         // The normal follow band can stop the corgi across the hangar
         // threshold when the courier pauses just inside. Continue until the
         // dog's full elongated footprint clears the boundary.
         const threshold = this.world.hooks.companion?.goal?.(this.world, 'threshold', player, e) ?? null;
         const velocity = player.survivor?.velocity,
-          playerSpeed = Math.hypot(velocity?.x ?? 0, velocity?.z ?? 0);
+          playerSpeed = dHypot(velocity?.x ?? 0, velocity?.z ?? 0);
         // Park beside an escort, including at stops. Following the courier's
         // centre leaves the dog in the survivors' lane at the next start.
         const escort =
@@ -424,8 +421,8 @@ export class Companion {
           this.world.entities
             .values()
             .some(follower => follower.civilian?.survivor?.mode === 'follow' && !follower.hidden && follower.health.current > 0);
-        const hx = playerSpeed > 0.5 ? velocity!.x / playerSpeed : Math.cos(-player.transform.yaw);
-        const hz = playerSpeed > 0.5 ? velocity!.z / playerSpeed : Math.sin(-player.transform.yaw);
+        const hx = playerSpeed > 0.5 ? velocity!.x / playerSpeed : dCos(-player.transform.yaw);
+        const hz = playerSpeed > 0.5 ? velocity!.z / playerSpeed : dSin(-player.transform.yaw);
         const beside = escort
           ? [-1.6, 1.6]
               .map(side => ({
@@ -433,13 +430,11 @@ export class Companion {
                 z: player.transform.z + hx * side + (velocity?.z ?? 0) * 0.25,
               }))
               .filter(at => ai.nav.clear(at.x, at.z, 0.35) && ai.nav.visible(player.transform, at, 0.35))
-              .sort(
-                (a, b) => Math.hypot(a.x - e.transform.x, a.z - e.transform.z) - Math.hypot(b.x - e.transform.x, b.z - e.transform.z),
-              )[0]
+              .sort((a, b) => dHypot(a.x - e.transform.x, a.z - e.transform.z) - dHypot(b.x - e.transform.x, b.z - e.transform.z))[0]
           : undefined;
         if (threshold || playerSpeed > 0.5 || distance > 3.2 || !ai.nav.visible(e.transform, player.transform, 0.35)) c.following = true;
         if (!threshold && playerSpeed <= 0.5 && distance < 2.05 && ai.nav.visible(e.transform, player.transform, 0.35)) c.following = false;
-        if (beside && Math.hypot(beside.x - e.transform.x, beside.z - e.transform.z) > 0.6) c.following = true;
+        if (beside && dHypot(beside.x - e.transform.x, beside.z - e.transform.z) > 0.6) c.following = true;
         const riding = this.world.vehicles?.bicycle.riding === true,
           warning = this.safe && this.warn(e, c, player.transform);
         // A warning may hold a standing companion; a departing courier takes priority over the warning.
@@ -453,9 +448,9 @@ export class Companion {
           // (bounded, like a step-around) once it stands. Snapping toward the threat here made it trot backwards to the courier.
           const threat = this.world.entities.get(c.warn!.threat),
             l = e.locomotion;
-          if (l && Math.hypot(l.vx, l.vz) > 0.5) this.faceTravel(e, l.vx, l.vz);
+          if (l && dHypot(l.vx, l.vz) > 0.5) this.faceTravel(e, l.vx, l.vz);
           else if (threat) {
-            const look = -deterministicAtan2(threat.transform.z - e.transform.z, threat.transform.x - e.transform.x),
+            const look = -dAtan2(threat.transform.z - e.transform.z, threat.transform.x - e.transform.x),
               delta = angleDelta(e.transform.yaw, look);
             e.transform.yaw += Math.sign(delta) * Math.min(Math.abs(delta), motionLimits.turnSpeed / 60);
             if (l) l.omega = 0;
@@ -483,8 +478,7 @@ export class Companion {
             : rules.leadUnderThreatS !== null &&
                 playerSpeed > 2 &&
                 ai.active.some(
-                  en =>
-                    en.health.current > 0 && !en.hidden && Math.hypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 4,
+                  en => en.health.current > 0 && !en.hidden && dHypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 4,
                 )
               ? rules.leadUnderThreatS
               : phase
@@ -515,7 +509,7 @@ export class Companion {
             goal && !riding && !yielding && !beside && playerSpeed > 0.8 && distance <= 10 ? goal(this.world, 'shoulder', player, e) : null;
           if (escort && ai.nav.clear(escort.x, escort.z, actorRadius(e))) {
             const calm = !ai.active.some(
-              en => en.health.current > 0 && !en.hidden && Math.hypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 12,
+              en => en.health.current > 0 && !en.hidden && dHypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 12,
             );
             if (calm && distance < 4 && (this.world.tick + e.id * 37) % 200 < 40) {
               if (c.velocity) c.velocity.x = c.velocity.z = 0;
@@ -540,7 +534,7 @@ export class Companion {
         for (const enemy of ai.active) {
           const dx = enemy.transform.x - player.transform.x,
             dz = enemy.transform.z - player.transform.z,
-            distance = Math.hypot(dx, dz);
+            distance = dHypot(dx, dz);
           if (enemy.health.current <= 0 || distance > 18 || ai.director.visible(enemy.transform) || !approaching.has(enemy.infected!.state))
             continue;
           c.barkAt = this.world.tick + 180;
@@ -556,11 +550,11 @@ export class Companion {
       // The presented heading always follows the actual travel direction: never run backwards while the bounded turn catches up.
       // The bounded turn (faceMotion) does the smoothing; this only caps its lag at 0.3 rad (17 degrees) so it never crab-walks.
       const v = c.velocity;
-      if (v && Math.hypot(v.x, v.z) > 0.5) this.faceTravel(e, v.x, v.z);
+      if (v && dHypot(v.x, v.z) > 0.5) this.faceTravel(e, v.x, v.z);
       // Shoved without moving itself (the courier walks into the standing corgi): it turns round quickly (12 rad/s) and
       // trots ahead instead of sliding backwards while still facing her.
       else if (e.motion && e.motion.speed > 0.5) {
-        const heading = -deterministicAtan2(e.motion.velocity.z, e.motion.velocity.x),
+        const heading = -dAtan2(e.motion.velocity.z, e.motion.velocity.x),
           delta = angleDelta(e.transform.yaw, heading);
         e.transform.yaw += Math.sign(delta) * Math.min(Math.abs(delta), 12 / 60);
         if (e.locomotion) e.locomotion.omega = 0;
@@ -577,7 +571,7 @@ export class Companion {
       this.rejoinProgress.delete(e);
       return;
     }
-    const gap = Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z);
+    const gap = dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z);
     if (gap <= 3.2) {
       this.rejoinProgress.delete(e);
       delete c.rejoining;
@@ -603,8 +597,8 @@ export class Companion {
     if ((!stalled && !separated) || w.tick < progress.attempt || !unseen) return;
     progress.attempt = w.tick + 60;
     const v = player.survivor?.velocity,
-      speed = Math.hypot(v?.x ?? 0, v?.z ?? 0);
-    const heading = speed > 0.5 ? deterministicAtan2(v!.z, v!.x) : -player.transform.yaw;
+      speed = dHypot(v?.x ?? 0, v?.z ?? 0);
+    const heading = speed > 0.5 ? dAtan2(v!.z, v!.x) : -player.transform.yaw;
     const radius = actorRadius(e),
       goal = ai.nav.nearestCell(player.transform.x, player.transform.z, radius);
     // Search just beyond the camera edge behind her. Verify a full route so a
@@ -612,7 +606,7 @@ export class Companion {
     for (let distance = 6; distance <= 80; distance += 2)
       for (const turn of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]) {
         const angle = heading + Math.PI + turn;
-        const at = { x: player.transform.x + Math.cos(angle) * distance, z: player.transform.z + Math.sin(angle) * distance, y: 0.3 };
+        const at = { x: player.transform.x + dCos(angle) * distance, z: player.transform.z + dSin(angle) * distance, y: 0.3 };
         at.y += w.districts?.groundBelow(at.x, at.z, player.transform.y - 0.7) ?? 0;
         if (!ai.nav.clear(at.x, at.z, radius) || !ai.director.offscreen(at, at.y - 0.3)) continue;
         const path: number[] = [],
@@ -626,7 +620,7 @@ export class Companion {
         )
           continue;
         const yaw = e.transform.yaw;
-        e.transform.yaw = -deterministicAtan2(player.transform.z - at.z, player.transform.x - at.x);
+        e.transform.yaw = -dAtan2(player.transform.z - at.z, player.transform.x - at.x);
         if (!w.solids.clear(at, radius, e.id) || !w.solids.relocate(e, at, 'companion.rejoin', 0)) {
           e.transform.yaw = yaw;
           continue;
@@ -652,7 +646,7 @@ export class Companion {
       }
   }
   private faceTravel(e: EntitySnapshot, vx: number, vz: number): void {
-    const heading = -deterministicAtan2(vz, vx),
+    const heading = -dAtan2(vz, vx),
       error = angleDelta(e.transform.yaw, heading);
     if (Math.abs(error) > 0.3) {
       e.transform.yaw = heading - Math.sign(error) * 0.3;
@@ -663,8 +657,8 @@ export class Companion {
   private readonly side = { x: 0, z: 0 };
   private riderSide(p: { x: number; z: number }): { x: number; z: number } {
     const h = this.world.vehicles!.bicycle.entity!.bicycle!.heading;
-    this.side.x = p.x + Math.sin(h) * -1.5 - Math.cos(h) * 0.6;
-    this.side.z = p.z + Math.cos(h) * 1.5 - Math.sin(h) * 0.6;
+    this.side.x = p.x + dSin(h) * -1.5 - dCos(h) * 0.6;
+    this.side.z = p.z + dCos(h) * 1.5 - dSin(h) * 0.6;
     return this.side;
   }
   /**
@@ -679,7 +673,7 @@ export class Companion {
       best: number = tuning.stiffenM;
     for (const enemy of ai.active) {
       if (enemy.health.current <= 0 || enemy.infected?.hidden) continue;
-      const d = Math.hypot(enemy.transform.x - player.x, enemy.transform.z - player.z);
+      const d = dHypot(enemy.transform.x - player.x, enemy.transform.z - player.z);
       const concealed = d > 3 && !!this.world.hooks.sight?.concealedAt?.(this.world, enemy.transform.x, enemy.transform.z);
       if (ai.director.visible(enemy.transform) && !concealed) continue;
       if (d <= best) {
@@ -697,7 +691,7 @@ export class Companion {
     }
     const dx = threat.transform.x - e.transform.x,
       dz = threat.transform.z - e.transform.z,
-      length = Math.hypot(dx, dz) || 1;
+      length = dHypot(dx, dz) || 1;
     const stage = best <= tuning.barkM ? 'bark' : best <= tuning.growlM ? 'growl' : 'stiffen',
       order = ['none', 'nervous', 'stiffen', 'growl', 'bark'];
     // A warning belongs to its selected threat. Carrying a previous target's

@@ -1,4 +1,5 @@
 import type { SimWorld } from '../world/SimWorld';
+import { dCos, dSin } from '../../core/deterministicMath';
 
 /**
  * Engine and road sound for scripted (kinematic) heavy vehicles: the convoy now, the handover buses and the bus
@@ -17,7 +18,7 @@ export function emitEngine(world: SimWorld, id: number, speed: number, inCar = f
     sourceId: id,
     phase: 'engine',
     position: { x, y, z },
-    velocity: { x: Math.cos(yaw) * speed, z: -Math.sin(yaw) * speed },
+    velocity: { x: dCos(yaw) * speed, z: -dSin(yaw) * speed },
     rpm: engineRpm(speed),
     speed,
     health: 1,

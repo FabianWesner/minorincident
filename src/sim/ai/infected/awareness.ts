@@ -13,6 +13,7 @@ import type { InfectedState } from '../types';
 import { hearingReactionTicks } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
+import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
 
 export type AwarenessContext = Pick<InfectedSystem, 'hooks' | 'humanPerception' | 'humanRng' | 'infectedNav' | 'rules' | 'world'>;
 
@@ -53,7 +54,7 @@ export function partyMember(e: EntitySnapshot): boolean {
 export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: EntitySnapshot): boolean {
   const dx = player.transform.x - e.transform.x,
     dz = player.transform.z - e.transform.z,
-    distance = Math.hypot(dx, dz);
+    distance = dHypot(dx, dz);
   const range = 14 * (sys.world.weather?.modifiers.infectedSight ?? 1) * (sys.world.lightPower?.sightMultiplier(player.transform) ?? 1);
   const concealedM = sys.rules.concealedSightM,
     hooks = sys.hooks;
@@ -61,7 +62,7 @@ export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: Ent
   return (
     distance <= (concealedM === null ? range : Math.min(range, concealed(e.transform) || concealed(player.transform) ? concealedM : 14)) &&
     !(concealedM !== null && hooks.sight?.blocked?.(sys.world, e.transform, player.transform)) &&
-    (distance === 0 || (dx * Math.cos(e.transform.yaw) - dz * Math.sin(e.transform.yaw)) / distance >= Math.cos((55 * Math.PI) / 180)) &&
+    (distance === 0 || (dx * dCos(e.transform.yaw) - dz * dSin(e.transform.yaw)) / distance >= dCos((55 * Math.PI) / 180)) &&
     sys.world.combat!.query.visible(e.transform, player.transform) &&
     !sys.world.combat!.effects.smokeBlocks(e.transform, player.transform)
   );
@@ -130,8 +131,8 @@ export function herdCue(sys: AwarenessContext, e: EntitySnapshot, brain: HumanBr
       continue;
     if (!sys.humanPerception!.sees(e, other.transform)) continue;
     const v = other.locomotion,
-      speed = v ? Math.hypot(v.vx, v.vz) : 0;
-    brain.cueYaw = speed > 0.3 ? -Math.atan2(v!.vz, v!.vx) : other.transform.yaw;
+      speed = v ? dHypot(v.vx, v.vz) : 0;
+    brain.cueYaw = speed > 0.3 ? -dAtan2(v!.vz, v!.vx) : other.transform.yaw;
     brain.cueUntil = sys.world.tick + 24;
     brain.cueSource = other.id;
     brain.looking = true;
@@ -145,7 +146,7 @@ export function sight(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState
   if (brain.mode === 'chase' && brain.targetId === seen.id) {
     const dx = seen.position.x - brain.seenX,
       dz = seen.position.z - brain.seenZ,
-      d = Math.hypot(dx, dz);
+      d = dHypot(dx, dz);
     if (d > 0.05) {
       brain.headingX = dx / d;
       brain.headingZ = dz / d;
@@ -157,7 +158,7 @@ export function sight(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState
     if (reacting) {
       brain.pauseUntil = tick + (heard ? hearingReactionTicks : 12 + (brain.reaction ?? 0));
       brain.looking = true;
-      brain.lookYaw = -Math.atan2(seen.position.z - e.transform.z, seen.position.x - e.transform.x);
+      brain.lookYaw = -dAtan2(seen.position.z - e.transform.z, seen.position.x - e.transform.x);
     }
     brain.hearingUntil = heard && reacting ? tick + hearingReactionTicks : 0;
     brain.headingX = brain.headingZ = 0;
@@ -177,7 +178,7 @@ export function sight(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState
 export function courierStill(sys: AwarenessContext): boolean {
   // AI runs before physics: use the controller's prepared step, not the previous pose.
   const step = sys.world.player?.locomotion.displacement;
-  return !!step && Math.hypot(step.x, step.z) * 60 < 1;
+  return !!step && dHypot(step.x, step.z) * 60 < 1;
 }
 export function startSearch(
   sys: AwarenessContext,

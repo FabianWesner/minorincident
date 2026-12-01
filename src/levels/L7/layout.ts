@@ -8,6 +8,7 @@ import { l7CorridorAnchors, l7CorridorItems } from './corridor';
 import northgateGround from '../../../public/assets/layouts/D-FAIR.w6.ground.json' with { type: 'json' };
 import physicsAssets from '../../data/physicsAssets';
 import { l7DepartureLane } from './corridor';
+import { dCos, dSin } from '../../core/deterministicMath';
 
 /** The authored city and Northgate strip; fast mask matches the stepped bounds exactly. */
 export const l7Areas = [
@@ -89,8 +90,8 @@ export function levelSevenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     layout.layers.push({ tier: 6, remove: [...remove], disableLights: [...layout.lightGroups.map(g => g.id), 'l7-dead'] });
     const add = (id: string, assetId: string, x: number, z: number, yaw = 0, scale = 1, decay?: string, y = 0) => {
       const dim = manifest.find(a => a.id === assetId)!.dimensions,
-        c = Math.abs(Math.cos(yaw)),
-        s = Math.abs(Math.sin(yaw));
+        c = Math.abs(dCos(yaw)),
+        s = Math.abs(dSin(yaw));
       const hx = ((c * dim.x + s * dim.z) * scale) / 2,
         hz = ((s * dim.x + c * dim.z) * scale) / 2;
       const p: Placement = {
@@ -193,8 +194,8 @@ export function levelSevenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
         z = i % 2 ? 25 : 6,
         yaw = 0.18 * ((i % 3) - 1);
       const dim = manifest.find(a => a.id === asset)!.dimensions,
-        c = Math.abs(Math.cos(yaw)),
-        s = Math.abs(Math.sin(yaw));
+        c = Math.abs(dCos(yaw)),
+        s = Math.abs(dSin(yaw));
       const hx = (c * dim.x + s * dim.z) / 2,
         hz = (s * dim.x + c * dim.z) / 2;
       // A rigid wreck can span adjacent 15 cm terraces: its footprint rests on the higher support.
@@ -247,8 +248,8 @@ export function levelSevenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
                 [box.max[0], box.min[2]],
                 [box.max[0], box.max[2]],
               ].map(([x, z]) => [
-                p.position[0] + (Math.cos(p.yaw) * x + Math.sin(p.yaw) * z) * p.scale[0],
-                p.position[2] + (-Math.sin(p.yaw) * x + Math.cos(p.yaw) * z) * p.scale[2],
+                p.position[0] + (dCos(p.yaw) * x + dSin(p.yaw) * z) * p.scale[0],
+                p.position[2] + (-dSin(p.yaw) * x + dCos(p.yaw) * z) * p.scale[2],
               ]);
               const xs = points.map(point => point[0]),
                 zs = points.map(point => point[1]);

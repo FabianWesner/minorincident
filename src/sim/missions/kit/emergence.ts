@@ -5,10 +5,11 @@
 import type { SpawnDirector } from '../../ai/SpawnDirector';
 import type { Point } from '../../npc/types';
 import type { SimWorld } from '../../world/SimWorld';
+import { dHypot } from '../../../core/deterministicMath';
 
 /** A door may release a queued infected: fully off screen and at least `exclusionM` from the courier at `courier`. */
 export function doorUsable(director: SpawnDirector, door: Point, courier: Point, exclusionM: number): boolean {
-  return director.offscreen(door) && Math.hypot(door.x - courier.x, door.z - courier.z) >= exclusionM;
+  return director.offscreen(door) && dHypot(door.x - courier.x, door.z - courier.z) >= exclusionM;
 }
 
 /** Bookkeeping for a queued entry that just emerged as infected `id`. */

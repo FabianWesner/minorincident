@@ -24,6 +24,7 @@ import { startBite, updateBite, endBite, type BitesContext } from './bites';
 import { steerHuman, seek, ringPoint, type RoutingContext } from './routing';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
+import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
@@ -179,7 +180,7 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     const p = sys.world.entities.get(1)!.transform;
     brain.pauseUntil = tick + 30;
     brain.looking = true;
-    brain.lookYaw = -Math.atan2(p.z - e.transform.z, p.x - e.transform.x);
+    brain.lookYaw = -dAtan2(p.z - e.transform.z, p.x - e.transform.x);
   }
   b.state = 'chase';
   b.cooldown = Math.max(
@@ -189,7 +190,7 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   e.combat!.attacking = false;
   // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
   const m = e.locomotion,
-    v = m ? Math.hypot(m.vx, m.vz) : 0;
+    v = m ? dHypot(m.vx, m.vz) : 0;
   if (m && v > 2.5) {
     m.vx *= 2.5 / v;
     m.vz *= 2.5 / v;
@@ -222,7 +223,7 @@ function attackMetroGate(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedS
 }
 export function herdTurn(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const tick = sys.world.tick,
-    delta = Math.atan2(Math.sin(brain.cueYaw - e.transform.yaw), Math.cos(brain.cueYaw - e.transform.yaw)),
+    delta = dAtan2(dSin(brain.cueYaw - e.transform.yaw), dCos(brain.cueYaw - e.transform.yaw)),
     step = 10 / 60;
   e.transform.yaw += Math.abs(delta) <= step ? delta : Math.sign(delta) * step;
   if (Math.abs(delta) > step && tick < brain.cueUntil) return;
@@ -232,8 +233,8 @@ export function herdTurn(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedS
   if (brain.distractionId !== 0) return; // a car alarm outranks a cue that showed no human (visible human > distraction > wander)
   const rng = sys.humanRng!,
     run = 8 + rng.next() * 4,
-    fx = Math.cos(brain.cueYaw),
-    fz = -Math.sin(brain.cueYaw);
+    fx = dCos(brain.cueYaw),
+    fz = -dSin(brain.cueYaw);
   goTo(sys, e.id, { x: e.transform.x + fx * run, z: e.transform.z + fz * run }, tick + ticks(2 + rng.next()), 0);
 }
 export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
@@ -252,7 +253,7 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     seek(sys, e, victim.transform, brain.runSpeed);
     return;
   }
-  const distance = Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z);
+  const distance = dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z);
   if (target.kind === 'player') return chaseCourier(sys, e, b, brain, target, distance);
   // Civilians: runner lunge burst inside 2.5 m, then grab on contact.
   const lunge = lungeRangeM();
@@ -266,7 +267,7 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   ) {
     // On a following squad member the infected also land their normal melee hit, not only bites.
     if (sys.hooks.infected?.squadMember?.(sys.world, target.id) && ((e.id + ((sys.world.tick / 120) | 0)) & 1) === 0) {
-      e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
+      e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
       if (sys.world.tick >= b.cooldown) {
         b.combo = 0;
         windup(sys, e, victimEntity);
@@ -281,7 +282,7 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   if (
     sys.rules.contactBiteOnMove &&
     sys.director.tier === 'high' &&
-    Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= contact &&
+    dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= contact &&
     victimEntity &&
     combatHeightReachable(e, victimEntity) &&
     sys.humanPerception!.lineOfSight(e.transform, target.position)
@@ -311,7 +312,7 @@ function chaseCourier(
     brain.stuckTick = sys.world.tick;
     brain.stuckX = e.transform.x;
     brain.stuckZ = e.transform.z;
-    e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
+    e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
     return;
   }
   if (
@@ -328,9 +329,9 @@ function chaseCourier(
   if (
     sys.hooks.infected?.retreatLunge?.(sys.world, sys.director.tier) &&
     sys.world.tick >= b.cooldown &&
-    Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
+    dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
     (sys.humanPerception!.lineOfSight(e.transform, target.position) ||
-      Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= 1.6)
+      dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= 1.6)
   ) {
     b.combo = 0;
     windup(sys, e);
@@ -351,12 +352,12 @@ function takeRingSlot(sys: HumanBrainContext, e: EntitySnapshot, brain: HumanBra
       ahead++;
   const ring = Math.min(4.7, 1.4 + 1.1 * Math.floor(ahead / 8));
   const slot = (e.id * 2.399963) % (Math.PI * 2),
-    bearing = Math.atan2(e.transform.z - target.position.z, e.transform.x - target.position.x);
-  const a = bearing + Math.max(-1.6, Math.min(1.6, Math.atan2(Math.sin(slot - bearing), Math.cos(slot - bearing))));
-  ringPoint.x = target.position.x + Math.cos(a) * ring;
-  ringPoint.z = target.position.z + Math.sin(a) * ring;
+    bearing = dAtan2(e.transform.z - target.position.z, e.transform.x - target.position.x);
+  const a = bearing + Math.max(-1.6, Math.min(1.6, dAtan2(dSin(slot - bearing), dCos(slot - bearing))));
+  ringPoint.x = target.position.x + dCos(a) * ring;
+  ringPoint.z = target.position.z + dSin(a) * ring;
   if (ring > 1.4 && Math.abs(distance - ring) < 0.5) {
-    e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
+    e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
     return true;
   }
   if (sys.infectedNav.clear(ringPoint.x, ringPoint.z, e.combat!.radius)) {

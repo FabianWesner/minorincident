@@ -13,6 +13,7 @@ import { LevelTwoBot, type L2Opening, type L2Profile } from '../../src/debug/bot
 import { storyProtected } from '../../src/sim/npc/storyProtection';
 import { Matrix4 } from 'three';
 import { View, playerSteers } from '../../src/render/View';
+import { dHypot, dLog } from '../../src/core/deterministicMath';
 
 /** E20 L2 bot battery (specs/epic-20 section 8). Bots write only InputFrames: no teleports, loadout injection or cheats. */
 export interface L2Report {
@@ -101,7 +102,7 @@ export async function loadL2(
   mission.begin();
   return { world, mission };
 }
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 export function inCheckpointZone(p: { x: number; z: number }): boolean {
   const [z0, z1] = l2.checkpoint.gateZ;
   return p.x >= l2.checkpoint.gateX + 0.3 && p.z >= z0 && p.z <= z1;
@@ -130,7 +131,7 @@ export function runL2(
     frustum = new Matrix4();
   view.resize(1280, 720);
   view.reset(world.entities.get(1)!.transform);
-  view.zoom(Math.log(opts.zoom ?? 1), true);
+  view.zoom(dLog(opts.zoom ?? 1), true);
   if (opts.god) world.combat!.damage.god = true;
   const s0 = mission.state.l2!,
     a = mission.def.anchors,
@@ -348,8 +349,7 @@ export function runL2(
       cluster = {
         atApproach: s.clusterIds
           .map(id => world.entities.get(id))
-          .filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && Math.hypot(e.transform.x - cx, e.transform.z - cz) <= 15)
-          .length,
+          .filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && dHypot(e.transform.x - cx, e.transform.z - cz) <= 15).length,
         size: s.clusterIds.length,
       };
     }

@@ -13,6 +13,7 @@ import { steerHuman } from '../../sim/ai/infected/routing';
 import { look } from '../../sim/ai/infected/humanSearch';
 import { place } from '../../sim/ai/infected/bodies';
 import { l1v2 } from './data';
+import { dHypot } from '../../core/deterministicMath';
 
 type Forecourt = { at: { x: number; z: number } | null; readonly pursuers: Set<number> };
 const forecourts = new WeakMap<InfectedSystem, Forecourt>();
@@ -48,7 +49,7 @@ export function prepareForecourt(sys: InfectedSystem, player: { x: number; z: nu
     anchor = district?.layout.anchors['garage-door']?.position;
   if (!district || !anchor) return;
   const garage = { x: anchor[0] + district.origin[0], z: anchor[2] + district.origin[1] };
-  if (Math.hypot(player.x - garage.x, player.z - garage.z) > l1v2.forecourt.playerRadiusM) return;
+  if (dHypot(player.x - garage.x, player.z - garage.z) > l1v2.forecourt.playerRadiusM) return;
   state.at = garage;
   const cfg = l1v2.forecourt;
   const nearby = sys.active.filter(
@@ -57,11 +58,11 @@ export function prepareForecourt(sys: InfectedSystem, player: { x: number; z: nu
       e.infected?.human &&
       !e.emerging &&
       !e.infectionRise &&
-      Math.hypot(e.transform.x - garage.x, e.transform.z - garage.z) < cfg.divertRadiusM,
+      dHypot(e.transform.x - garage.x, e.transform.z - garage.z) < cfg.divertRadiusM,
   );
   nearby.sort(
     (a, b) =>
-      Math.hypot(a.transform.x - player.x, a.transform.z - player.z) - Math.hypot(b.transform.x - player.x, b.transform.z - player.z) ||
+      dHypot(a.transform.x - player.x, a.transform.z - player.z) - dHypot(b.transform.x - player.x, b.transform.z - player.z) ||
       a.id - b.id,
   );
   for (const e of nearby.slice(0, cfg.maxPursuers)) state.pursuers.add(e.id);
@@ -76,7 +77,7 @@ export function divertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: I
   const houseIds = sys.world.missions?.state.l1?.house?.ids,
     residentIndex = houseIds?.indexOf(e.id) ?? -1;
   const resident = residentIndex >= 0;
-  const away = Math.hypot(e.transform.x - garage.x, e.transform.z - garage.z);
+  const away = dHypot(e.transform.x - garage.x, e.transform.z - garage.z);
   if (!resident && away >= cfg.divertRadiusM) return false;
   // Keep systemic street fights. Only courier pursuit and approaches into the apron are rerouted.
   if (!resident && brain.targetId > 1 && (brain.mode === 'chase' || brain.mode === 'bite') && away > cfg.playerRadiusM) return false;
@@ -96,7 +97,7 @@ export function divertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: I
   const station = sys.world.missions?.def.anchors['fire-bay-trigger'];
   const bx = station ? garage.x - station.x : 1,
     bz = station ? garage.z - station.z : 0,
-    bl = Math.hypot(bx, bz) || 1;
+    bl = dHypot(bx, bz) || 1;
   // Each resident needs its own waiting place: modulo slots stacked up to
   // three bodies on one goal and separation pushed them inside the hold line.
   const side = (resident ? residentIndex - (l1v2.house.count - 1) / 2 : (e.id % 7) - 3) * 2.5;
@@ -115,7 +116,7 @@ export function divertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: I
         garage.z + (bz / bl) * hold + (bx / bl) * side,
         e.combat!.radius,
       );
-      if (cell >= 0 && Math.hypot(sys.nav.x(cell) - garage.x, sys.nav.z(cell) - garage.z) >= cfg.holdM + margin) break;
+      if (cell >= 0 && dHypot(sys.nav.x(cell) - garage.x, sys.nav.z(cell) - garage.z) >= cfg.holdM + margin) break;
       cell = -1;
     }
   }
@@ -134,7 +135,7 @@ export function divertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: I
   if (resident) {
     // The authored waiting residents keep this assignment through civilian
     // sightings; ordinary perception resumes when the courier leaves.
-    if (Math.hypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z) > 0.5)
+    if (dHypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z) > 0.5)
       steerHuman(sys, e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * 0.85);
     else look(sys, e, brain);
     place(sys, e);

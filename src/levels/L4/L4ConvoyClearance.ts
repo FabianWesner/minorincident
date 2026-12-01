@@ -9,6 +9,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { L4State } from './state';
 import { ringSearch } from '../../core/maths';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 /** Clearance includes knees, bent torso, bags and quadruped length, rather than just the combat capsule. */
 export function convoyFootprint(e: EntitySnapshot): number {
@@ -16,9 +17,7 @@ export function convoyFootprint(e: EntitySnapshot): number {
   const c = e.civilian,
     seat = c?.schedule?.[c.scheduleStep ?? 0]?.seat;
   const offset =
-    seat && c?.activityUntil && (c.state === 'calm' || c.state === 'alarmed')
-      ? Math.hypot(seat.x - e.transform.x, seat.z - e.transform.z)
-      : 0;
+    seat && c?.activityUntil && (c.state === 'calm' || c.state === 'alarmed') ? dHypot(seat.x - e.transform.x, seat.z - e.transform.z) : 0;
   return Math.max(
     e.combat?.radius ?? 0.35,
     (c?.pet || e.companion || /\.(dog|cat)/.test(e.archetype) ? 0.95 : 0.9) + (offset <= 1.2 ? offset : 0),
@@ -34,10 +33,10 @@ export function convoyOverlaps(t: Point & { yaw: number }, i: number, p: Point, 
     dz = p.z - t.z;
   const bound = (v.len + v.wid) / 2 + 0.3 + radius;
   if (Math.abs(dx) > bound || Math.abs(dz) > bound) return false;
-  const c = Math.cos(t.yaw),
-    s = Math.sin(t.yaw);
+  const c = dCos(t.yaw),
+    s = dSin(t.yaw);
   return (
-    Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - v.len / 2 - 0.3), Math.max(0, Math.abs(dx * s + dz * c) - v.wid / 2 - 0.3)) < radius
+    dHypot(Math.max(0, Math.abs(dx * c - dz * s) - v.len / 2 - 0.3), Math.max(0, Math.abs(dx * s + dz * c) - v.wid / 2 - 0.3)) < radius
   );
 }
 
@@ -59,7 +58,7 @@ export class L4ConvoyClearance {
     const fuel = l4.fuelTruck,
       size = worldAssets['veh.fuel-truck'].dimensions;
     const inFuel = (e: EntitySnapshot) =>
-      Math.hypot(
+      dHypot(
         Math.max(0, Math.abs(e.transform.x - fuel.x) - size.z / 2 - 0.3),
         Math.max(0, Math.abs(e.transform.z - fuel.z) - size.x / 2 - 0.3),
       ) <
@@ -161,7 +160,7 @@ export class L4ConvoyClearance {
     return Math.max(18, this.state().convoyV * 2 + this.state().convoyV ** 2 / (2 * l4.convoy.brakeMs2));
   }
   private clearWalk(from: Point, to: Point, radius: number): boolean {
-    const n = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.25);
+    const n = Math.ceil(dHypot(to.x - from.x, to.z - from.z) / 0.25);
     for (let k = 1; k <= n; k++)
       if (this.overlaps({ x: from.x + ((to.x - from.x) * k) / n, z: from.z + ((to.z - from.z) * k) / n }, radius)) return false;
     return true;

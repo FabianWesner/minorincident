@@ -19,6 +19,7 @@ import { cureCorgiToy, insideCureHangar } from './data/story';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { respawnRule } from '../../sim/missions/Respawn';
 import type { EntitySnapshot } from '../../sim/world/types';
+import { dHypot, dSin, dCos } from '../../core/deterministicMath';
 
 /** A slot whose member died on a discarded retry timeline: consumed for the run, never re-spawned. Never a valid entity id. */
 const RETIRED_SLOT = -1;
@@ -151,7 +152,7 @@ export class LevelTenEncounters {
       const gateId = this.state.roadblockGates?.[group.id],
         gate = gateId === undefined ? undefined : this.world.entities.get(gateId);
       const player = this.world.entities.get(1);
-      if (gate && player && Math.hypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 40) {
+      if (gate && player && dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 40) {
         if (!this.state.roadblockFootFight?.[group.id]) {
           (this.state.roadblockFootFight ??= {})[group.id] = true;
           (this.state.roadblockFootFightAt ??= {})[group.id] = event.tick;
@@ -188,7 +189,7 @@ export class LevelTenEncounters {
         const actor = this.world.entities.get(id) ?? sleeping.get(id);
         if (!actor || actor.corpse || (actor.health.current <= 0 && (actor.infected?.recoverAt ?? -1) < 0)) continue;
         const group = this.encounterFor(key);
-        const engaged = Math.hypot(actor.transform.x - courier.x, actor.transform.z - courier.z) < respawnRule.pursueM;
+        const engaged = dHypot(actor.transform.x - courier.x, actor.transform.z - courier.z) < respawnRule.pursueM;
         if (group)
           this.carried.set(key, {
             archetype: actor.archetype,
@@ -224,7 +225,7 @@ export class LevelTenEncounters {
         !e.corpse &&
         !e.infected?.pursuit &&
         (e.health.current > 0 ||
-          ((e.infected?.recoverAt ?? -1) >= 0 && Math.hypot(e.transform.x - at.x, e.transform.z - at.z) <= lostStragglerM))
+          ((e.infected?.recoverAt ?? -1) >= 0 && dHypot(e.transform.x - at.x, e.transform.z - at.z) <= lostStragglerM))
       )
         n++;
     return n;
@@ -241,7 +242,7 @@ export class LevelTenEncounters {
     for (const [key, id] of Object.entries(this.state.spawned)) slotOf.set(id, key);
     for (const e of [...ai.active]) {
       if (e.corpse || e.health.current <= 0 || e.infected?.pursuit || e.emerging) continue;
-      if (e.transform.x > player.x - 40 || Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= lostStragglerM) continue;
+      if (e.transform.x > player.x - 40 || dHypot(e.transform.x - player.x, e.transform.z - player.z) <= lostStragglerM) continue;
       if (ai.director.inFrame(e.transform, 1.1, true)) continue;
       const key = slotOf.get(e.id);
       if (key?.startsWith('dispersal-assault:')) continue;
@@ -368,7 +369,7 @@ export class LevelTenEncounters {
         e.infected &&
         !e.infected.cureRegion &&
         !e.infected.pursuit &&
-        Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 60
+        dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 60
       )
         hunting++;
     if (hunting >= 3) return;
@@ -443,7 +444,7 @@ export class LevelTenEncounters {
         actor.emerging = undefined;
         ai.pursueTarget(actor.id, 1);
       } else {
-        actor.transform.yaw = Math.PI + Math.sin((w.tick + i * 45) / 30) * 0.18;
+        actor.transform.yaw = Math.PI + dSin((w.tick + i * 45) / 30) * 0.18;
         if (actor.combat) actor.combat.staggerUntil = w.tick + 2;
       }
     }
@@ -488,7 +489,7 @@ export class LevelTenEncounters {
     const assaultApproach =
       !!mission.state.states['cure-installed'] &&
       !!consoleAt &&
-      Math.hypot(courier.transform.x - consoleAt.x, courier.transform.z - consoleAt.z) <= finale.holdRadius - 20;
+      dHypot(courier.transform.x - consoleAt.x, courier.transform.z - consoleAt.z) <= finale.holdRadius - 20;
     if (assaultActive || assaultApproach) {
       // Once the hold begins, wave escalation follows the charge clock even
       // when an earlier cohort is still alive. Admission remains cap-bound.
@@ -549,7 +550,7 @@ export class LevelTenEncounters {
             const ring = [0, 1, 2, 3, 4, 5, 6, 7].map(k => {
               const angle = (((entry.ids.length * 3 + k) % 8) * Math.PI) / 4,
                 distance = 22 + (k % 3) * 4;
-              return { x: courier.transform.x + Math.cos(angle) * distance, z: courier.transform.z + Math.sin(angle) * distance };
+              return { x: courier.transform.x + dCos(angle) * distance, z: courier.transform.z + dSin(angle) * distance };
             });
             // Spawn at the service threshold first, then its staged spawn point
             // and nearby offscreen/occluded ring spots. The threshold is close
@@ -653,7 +654,7 @@ export class LevelTenEncounters {
         const gateId = this.state.roadblockGates?.[group.id],
           gate = gateId === undefined ? undefined : w.entities.get(gateId);
         if (!gate?.interactable || gate.interactable.open || !this.state.roadblockDismounted?.[group.id]) continue;
-        if (Math.hypot(gate.transform.x - player.transform.x, gate.transform.z - player.transform.z) > 40) continue;
+        if (dHypot(gate.transform.x - player.transform.x, gate.transform.z - player.transform.z) > 40) continue;
         for (const slot of cureEncounterSlots(group, ai.director.tier)) {
           const id = this.state.spawned[`${slot.key}:0`],
             e = id === undefined || id === RETIRED_SLOT ? undefined : w.entities.get(id);
@@ -662,7 +663,7 @@ export class LevelTenEncounters {
             e.health.current > 0 &&
             !e.corpse &&
             !e.emerging &&
-            Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 25
+            dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 25
           ) {
             // A member that six presses (30 s) in a row could not bring within 25 m is wedged out of her sight (seed 2 low: a
             // quarantine runner stood at 2979,55 in 'attracted' for the whole run and held the gate shut). It is lost: the slot
@@ -686,7 +687,7 @@ export class LevelTenEncounters {
         !e.infected.pursuit &&
         ['idle', 'wander'].includes(e.infected.state) &&
         (e.infected.pressureTarget?.until ?? 0) <= w.tick &&
-        Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 160
+        dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 160
       )
         ai.pursueTarget(e.id, 1);
     const released = (this.state.released ??= []),
@@ -711,7 +712,7 @@ export class LevelTenEncounters {
         !assaultActive &&
         waveIndex === 0 &&
         !!consoleAt &&
-        Math.hypot(player.transform.x - consoleAt.x, player.transform.z - consoleAt.z) <= finale.holdRadius - 20;
+        dHypot(player.transform.x - consoleAt.x, player.transform.z - consoleAt.z) <= finale.holdRadius - 20;
       if (assault && !assaultActive && !assaultApproach) continue;
       const paced = !assault && (pacedSetPieces as readonly string[]).includes(group.id);
       if (!assault && !released.includes(group.id)) {
@@ -727,13 +728,13 @@ export class LevelTenEncounters {
         if (
           group.region === 'dispersal-complex' &&
           group.id.startsWith('complex-approach') &&
-          Math.hypot(player.transform.x - cure.anchors['cure-complex'][0], player.transform.z - cure.anchors['cure-complex'][1]) < 130
+          dHypot(player.transform.x - cure.anchors['cure-complex'][0], player.transform.z - cure.anchors['cure-complex'][1]) < 130
         )
           continue;
         const releaseRadius = group.setPiece === 'propaganda-billboard' ? 25 : group.setPiece === 'field-hospital' ? 60 : 35;
         if (
           group.setPiece
-            ? Math.hypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) > releaseRadius
+            ? dHypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) > releaseRadius
             : Math.abs(player.transform.x - group.at[0]) > 120
         )
           continue;
@@ -777,14 +778,14 @@ export class LevelTenEncounters {
         if (
           gate &&
           w.vehicles?.bicycle.riding &&
-          Math.hypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 36
+          dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 36
         )
           (this.state.roadblockMountedApproach ??= {})[group.id] = true;
         if (
           gate &&
           this.state.roadblockMountedApproach?.[group.id] &&
           !w.vehicles?.bicycle.riding &&
-          Math.hypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 30
+          dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 30
         )
           (this.state.roadblockDismounted ??= {})[group.id] = true;
         // The admitted cohort is fixed once cleared; an unfilled slot must
@@ -804,14 +805,14 @@ export class LevelTenEncounters {
         group.setPiece === 'propaganda-billboard' &&
         released.includes(group.id) &&
         this.state.billboardFallAt === undefined &&
-        Math.hypot(player.transform.x - 3086, player.transform.z - 92) <= 15
+        dHypot(player.transform.x - 3086, player.transform.z - 92) <= 15
       )
         this.state.billboardFallAt = w.tick;
       if (
         group.setPiece === 'field-hospital' &&
         released.includes(group.id) &&
         this.state.hospitalOpenAt === undefined &&
-        Math.hypot(player.transform.x - 3502, player.transform.z - 95) <= 32
+        dHypot(player.transform.x - 3502, player.transform.z - 95) <= 32
       )
         this.state.hospitalOpenAt = w.tick;
       // The pre-staged opening wave can be spent on the approach. Before the
@@ -1013,7 +1014,7 @@ export class LevelTenEncounters {
           const gateId = this.state.roadblockGates?.[group.id];
           const closedGate = gateId !== undefined && !w.entities.get(gateId)?.interactable?.open;
           if (!closedGate && e.transform.x < player.transform.x - 24) continue;
-          if (closedGate || Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 140)
+          if (closedGate || dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 140)
             ai.press(e.id, 1, w.tick + 600);
         }
       }
@@ -1129,7 +1130,7 @@ export class LevelTenEncounters {
         !insideCureHangar({ x, z }) &&
         chunks.resident(x, z) &&
         ai.director.safe(member.archetype, { x, z }) &&
-        (!hold || Math.hypot(x - hold.x, z - hold.z) >= hold.radius);
+        (!hold || dHypot(x - hold.x, z - hold.z) >= hold.radius);
       const group = [...cureEncounters, ...curePaceEncounters].find(g => g.id === member.group);
       const slot = group ? cureEncounterSlots(group, ai.director.tier).find(s => `${s.key}:0` === key) : undefined;
       const lane = (this.state.laneOffsets ?? {})[member.group] ?? 0;

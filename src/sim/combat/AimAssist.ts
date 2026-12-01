@@ -2,6 +2,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { Vec2 } from '../../input/InputFrame';
 import type { EntityStore } from '../world/EntityStore';
 import type { HitQuery } from './HitQuery';
+import { dCos, dHypot } from '../../core/deterministicMath';
 export type AimAssistSetting = 'Off' | 'Low' | 'Default' | 'High';
 const facingDegrees: Record<AimAssistSetting, number> = { Off: 0, Low: 15, Default: 25, High: 35 };
 const facingRangeM = 18;
@@ -22,7 +23,7 @@ export class AimAssist {
   facing(origin: Vec2, aim: Vec2, range: number, projectileSpeed?: number): void {
     if (this.setting === 'Off') return;
     let selected: EntitySnapshot | undefined;
-    const cosine = Math.cos((facingDegrees[this.setting] * Math.PI) / 180),
+    const cosine = dCos((facingDegrees[this.setting] * Math.PI) / 180),
       reach = Math.min(range, facingRangeM);
     let best = Infinity,
       x = aim.x,
@@ -31,7 +32,7 @@ export class AimAssist {
       if (target.faction !== 'infected' || target.health.current <= 0 || target.hidden || target.infected?.hidden) continue;
       const dx = target.transform.x - origin.x,
         dz = target.transform.z - origin.z,
-        distance = Math.hypot(dx, dz);
+        distance = dHypot(dx, dz);
       if (!distance || distance > reach) continue;
       const along = dx * aim.x + dz * aim.z,
         score = Math.abs(dx * aim.z - dz * aim.x) + along * 0.05;
@@ -49,7 +50,7 @@ export class AimAssist {
     }
     // A slow projectile (rocket) flies to the intercept point, so a walking target is still met.
     const lead = selected && projectileSpeed ? intercept(origin, selected, projectileSpeed) : null;
-    const length = lead ? Math.hypot(lead.x, lead.z) : 0;
+    const length = lead ? dHypot(lead.x, lead.z) : 0;
     if (lead && length) {
       x = lead.x / length;
       z = lead.z / length;
@@ -64,13 +65,13 @@ export class AimAssist {
       x = aim.x,
       z = aim.z,
       selected: EntitySnapshot | undefined;
-    const cosine = Math.cos((degrees[this.setting] * Math.PI) / 180);
+    const cosine = dCos((degrees[this.setting] * Math.PI) / 180);
     for (const id of this.query.nearby(origin, range)) {
       const target = this.entities.get(id)!;
       if (id === sourceId || target.faction !== 'infected' || target.health.current <= 0 || target.infected?.hidden) continue;
       const dx = target.transform.x - origin.x,
         dz = target.transform.z - origin.z,
-        distance = Math.hypot(dx, dz);
+        distance = dHypot(dx, dz);
       if (distance && distance < best && (dx * aim.x + dz * aim.z) / distance >= cosine && this.query.visible(origin, target.transform)) {
         best = distance;
         x = dx / distance;
@@ -81,7 +82,7 @@ export class AimAssist {
     // Keep a deliberate projectile lead when it is closer to the intercept than
     // snapping to the current body. Direct target intent retains its usual snap.
     const lead = selected && projectileSpeed ? intercept(origin, selected, projectileSpeed) : null,
-      length = lead ? Math.hypot(lead.x, lead.z) : 0;
+      length = lead ? dHypot(lead.x, lead.z) : 0;
     if (lead && length && (aim.x * lead.x + aim.z * lead.z) / length > (x * lead.x + z * lead.z) / length + 1e-9) {
       x = aim.x;
       z = aim.z;

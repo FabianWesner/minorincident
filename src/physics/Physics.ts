@@ -5,6 +5,7 @@ import { FIXED_DT } from '../core/Clock';
 import type { Lifecycle } from '../core/Lifecycle';
 import type { Aabb } from '../content/districts/types';
 import type { ScenarioDefinition } from '../sim/district/loader';
+import { dSin, dCos } from '../core/deterministicMath';
 
 let initialized: Promise<void> | undefined;
 /** Identical pinned WASM build in Node and the browser. Owns all native allocations. */
@@ -86,7 +87,7 @@ export class Physics implements Lifecycle {
     const f = aabb.navFootprint,
       half = aabb.max.map((v, i) => (v - aabb.min[i]) / 2);
     const desc = RAPIER.ColliderDesc.cuboid(f?.halfX ?? half[0], half[1], f?.halfZ ?? half[2]);
-    if (f) desc.setRotation({ x: 0, y: Math.sin(f.yaw / 2), z: 0, w: Math.cos(f.yaw / 2) });
+    if (f) desc.setRotation({ x: 0, y: dSin(f.yaw / 2), z: 0, w: dCos(f.yaw / 2) });
     return this.world!.createCollider(
       desc.setTranslation(
         (f?.x ?? (aabb.min[0] + aabb.max[0]) / 2) + origin[0],

@@ -1,4 +1,4 @@
-import { deterministicAtan2 } from '../../core/deterministicMath';
+import { dAtan2, dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
 import { l8EncounterGates, l8PlazaCell, l8Route, inRect } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
@@ -340,8 +340,8 @@ export class LevelEightZoo {
       const phase = offset + species.indexOf(speciesId);
       const routineRadius = speciesId === 'flamingo' ? 0.4 : 1.4;
       const waypoints = Array.from({ length: 4 }, (_, n) => ({
-        x: at.x + Math.cos(((phase + n) * Math.PI) / 2) * routineRadius,
-        z: at.z + Math.sin(((phase + n) * Math.PI) / 2) * routineRadius,
+        x: at.x + dCos(((phase + n) * Math.PI) / 2) * routineRadius,
+        z: at.z + dSin(((phase + n) * Math.PI) / 2) * routineRadius,
       }));
       s.animals.push(civilians.spawn('cashier', at, { zooAnimal: speciesId, waypoints }));
     }
@@ -426,13 +426,13 @@ export class LevelEightZoo {
       p = car.entity.transform,
       def = car.physics.def,
       z = def.width / 2 + 1;
-    return { x: p.x + Math.cos(p.yaw) * def.doorX + Math.sin(p.yaw) * z, z: p.z - Math.sin(p.yaw) * def.doorX + Math.cos(p.yaw) * z };
+    return { x: p.x + dCos(p.yaw) * def.doorX + dSin(p.yaw) * z, z: p.z - dSin(p.yaw) * def.doorX + dCos(p.yaw) * z };
   }
   /** The torus clears the solid hull while remaining within the real door's boarding reach. */
   private boardingRing(): Point {
     const door = this.door(),
       yaw = this.w.entities.get(this.state.carId)!.transform.yaw;
-    return { x: door.x + Math.sin(yaw) * 0.25, z: door.z + Math.cos(yaw) * 0.25 };
+    return { x: door.x + dSin(yaw) * 0.25, z: door.z + dCos(yaw) * 0.25 };
   }
   private syncPerimeterGates(): void {
     const w = this.w,
@@ -530,7 +530,7 @@ export class LevelEightZoo {
       bestGap = Infinity;
     for (let r = 18; r <= 26; r += 2)
       for (let i = 0; i < 24; i++) {
-        const at = { x: p.x + Math.cos((i * Math.PI) / 12) * r, z: p.z + Math.sin((i * Math.PI) / 12) * r },
+        const at = { x: p.x + dCos((i * Math.PI) / 12) * r, z: p.z + dSin((i * Math.PI) / 12) * r },
           cell = grid.cell(at.x, at.z),
           gap = distance(at, inner);
         if (
@@ -678,7 +678,7 @@ export class LevelEightZoo {
     }
     c.pauseUntil = t + 2; // the shared tour schedule stays suspended while she leads
     const stand = (look: Point) => {
-      keeper.transform.yaw = deterministicAtan2(look.x - keeper.transform.x, look.z - keeper.transform.z);
+      keeper.transform.yaw = dAtan2(look.x - keeper.transform.x, look.z - keeper.transform.z);
       keeper.motion = { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: keeper.motion?.distance ?? 0 };
     };
     if (t < s.startedAt + guideIntroTicks) {
@@ -836,7 +836,7 @@ export class LevelEightZoo {
       this.mission.radio('L8.hale-dying');
       hale.civilian.story = { clip: 'npc-give', start: t - 24 };
       hale.civilian.knockedUntil = t + 120;
-      hale.transform.yaw = -deterministicAtan2(player.transform.z - hale.transform.z, player.transform.x - hale.transform.x);
+      hale.transform.yaw = -dAtan2(player.transform.z - hale.transform.z, player.transform.x - hale.transform.x);
       hale.motion = { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: hale.motion?.distance ?? 0 };
       const shot = this.mission.def.cinematics['l8-hale'];
       shot.target = [hale.transform.x, 1, hale.transform.z];
@@ -882,8 +882,8 @@ export class LevelEightZoo {
       // the hull's own heading (forward = (cos yaw, -sin yaw)), only as far as the nav stays walkable, and ease in/out.
       const elapsed = t - s.chaseAt,
         from = s.departureFrom,
-        fx = Math.cos(from.yaw),
-        fz = -Math.sin(from.yaw);
+        fx = dCos(from.yaw),
+        fz = -dSin(from.yaw);
       if (s.departureRun === undefined) {
         let clear = 0;
         for (let d = 1; d <= 42; d++) {
@@ -897,7 +897,7 @@ export class LevelEightZoo {
       const x = from.x + fx * s.departureRun * run,
         z = from.z + fz * s.departureRun * run;
       const previous = w.entities.get(s.carId)!.transform;
-      const speed = Math.hypot(x - previous.x, z - previous.z) * 60;
+      const speed = dHypot(x - previous.x, z - previous.z) * 60;
       w.vehicles!.scriptPose(s.carId, { x, y: from.y, z, yaw: from.yaw }, speed);
       const car = w.entities.get(s.carId)!;
       car.vehicle!.braking = false;
@@ -954,7 +954,7 @@ export class LevelEightZoo {
         const yaw = w.entities.get(s.carId)!.transform.yaw,
           dx = i === 0 ? -0.7 : -5 - i * 1.5,
           dz = i === 0 ? 1.2 : 5.5;
-        const at = this.point({ x: door.x + Math.cos(yaw) * dx + Math.sin(yaw) * dz, z: door.z - Math.sin(yaw) * dx + Math.cos(yaw) * dz });
+        const at = this.point({ x: door.x + dCos(yaw) * dx + dSin(yaw) * dz, z: door.z - dSin(yaw) * dx + dCos(yaw) * dz });
         guard.civilian.ally.run = at;
         guard.civilian.ally.post = at;
         guard.civilian.ally.runSpeed = 6;
@@ -1043,7 +1043,7 @@ export class LevelEightZoo {
       const arrival = this.mission.def.anchors.arrival,
         at = this.w.entities.get(1)!.transform;
       Object.assign(this.mission.def.anchors['l8-route'], { x: arrival.x, z: arrival.z });
-      this.mission.state.marker = Math.hypot(at.x - arrival.x, at.z - arrival.z) <= 12 ? null : 'l8-route';
+      this.mission.state.marker = dHypot(at.x - arrival.x, at.z - arrival.z) <= 12 ? null : 'l8-route';
     } else if (this.mission.state.steps.escape.status === 'active' || this.mission.state.steps.depart.status === 'active') {
       const next = s.arenas.find(a => a.phase !== 3);
       const step = this.mission.def.steps.find(value => value.id === 'escape');
@@ -1269,7 +1269,7 @@ export class LevelEightZoo {
         continue;
       if (id === s.keeperId && s.guideDone !== 2) continue;
       if (
-        Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 8 ||
+        dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 8 ||
         !w.infected!.nav.visible(player.transform, e.transform, 0.2) ||
         !w.combat?.query.visible(player.transform, e.transform, id)
       )
@@ -1320,7 +1320,7 @@ export class LevelEightZoo {
       if (wait && stage && gate) {
         const dx = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
           dz = gate.z - (stage.zone.z0 + stage.zone.z1) / 2,
-          length = Math.hypot(dx, dz) || 1;
+          length = dHypot(dx, dz) || 1;
         const nx = dx / length,
           nz = dz / length,
           side = id === this.state.haleId && next?.id === 'elephant' ? 0 : (i - (detail.length - 1) / 2) * 1.3;
@@ -1340,7 +1340,7 @@ export class LevelEightZoo {
       }
       const angle = (i * Math.PI) / 3;
       const radius = this.boarding() ? 6 : 4;
-      const desired = { x: x + Math.cos(angle) * radius, z: z + Math.sin(angle) * radius };
+      const desired = { x: x + dCos(angle) * radius, z: z + dSin(angle) * radius };
       if (!ally.post || distance(ally.post, desired) >= 2) {
         const at = this.point(desired);
         ally.post = at;
@@ -1477,7 +1477,7 @@ export class LevelEightZoo {
     const w = this.w,
       p = e.transform,
       seen = this.boardingProgress.get(e.id);
-    if (!seen || Math.hypot(p.x - seen.x, p.z - seen.z) > 0.25) {
+    if (!seen || dHypot(p.x - seen.x, p.z - seen.z) > 0.25) {
       this.boardingProgress.set(e.id, { x: p.x, z: p.z, tick: w.tick });
       return;
     }
@@ -1499,11 +1499,11 @@ export class LevelEightZoo {
     // Retain swept detour legs so a companion cannot hold the queue against
     // the elephant's body after winning the fight.
     let detour = this.boardingDetours.get(e.id);
-    if (detour && (w.tick < detour.tick || Math.hypot(detour.goal.x - goal.x, detour.goal.z - goal.z) > 0.5)) {
+    if (detour && (w.tick < detour.tick || dHypot(detour.goal.x - goal.x, detour.goal.z - goal.z) > 0.5)) {
       this.boardingDetours.delete(e.id);
       detour = undefined;
     }
-    while (detour?.path.length && Math.hypot(e.transform.x - detour.path[0].x, e.transform.z - detour.path[0].z) < 0.3) detour.path.shift();
+    while (detour?.path.length && dHypot(e.transform.x - detour.path[0].x, e.transform.z - detour.path[0].z) < 0.3) detour.path.shift();
     if (!detour?.path.length) {
       const path = corpseDetour(w, e, goal);
       if (path) {
@@ -1524,7 +1524,7 @@ export class LevelEightZoo {
       radius = actorRadius(e);
     let dx = door.x - e.transform.x,
       dz = door.z - e.transform.z,
-      distance = Math.hypot(dx, dz),
+      distance = dHypot(dx, dz),
       stop = 0.2;
     if (distance <= stop) return false;
     let direction = { x: dx / distance, z: dz / distance };
@@ -1538,8 +1538,8 @@ export class LevelEightZoo {
       const car = w.entities.get(this.state.carId)!,
         p = car.transform,
         def = vehicleDef(car.archetype);
-      const c = Math.abs(Math.cos(p.yaw)),
-        s = Math.abs(Math.sin(p.yaw));
+      const c = Math.abs(dCos(p.yaw)),
+        s = Math.abs(dSin(p.yaw));
       const hx = (c * def.length) / 2 + (s * def.width) / 2,
         hz = (s * def.length) / 2 + (c * def.width) / 2;
       if (Math.abs(e.transform.x - p.x) >= hx + radius || Math.abs(e.transform.z - p.z) >= hz + radius) return false;
@@ -1554,11 +1554,11 @@ export class LevelEightZoo {
         { x: e.transform.x, z: p.z - hz - margin },
         { x: e.transform.x, z: p.z + hz + margin },
       ];
-      exits.sort((a, b) => Math.hypot(a.x - e.transform.x, a.z - e.transform.z) - Math.hypot(b.x - e.transform.x, b.z - e.transform.z));
+      exits.sort((a, b) => dHypot(a.x - e.transform.x, a.z - e.transform.z) - dHypot(b.x - e.transform.x, b.z - e.transform.z));
       const exit = exits.find(at => {
         const x = at.x - e.transform.x,
           z = at.z - e.transform.z,
-          length = Math.hypot(x, z);
+          length = dHypot(x, z);
         return (
           w.infected!.nav.clear(at.x, at.z, radius, true) &&
           length > 0.05 &&
@@ -1568,7 +1568,7 @@ export class LevelEightZoo {
       if (!exit) return false;
       dx = exit.x - e.transform.x;
       dz = exit.z - e.transform.z;
-      distance = Math.hypot(dx, dz);
+      distance = dHypot(dx, dz);
       stop = 0.05;
       direction = { x: dx / distance, z: dz / distance };
     }
@@ -1577,7 +1577,7 @@ export class LevelEightZoo {
     const velocity = Math.min(speed, Math.max(0, distance - stop) * 4) * Status.speed(e);
     respond(state, direction.x * velocity, direction.z * velocity);
     state.updatedAt = w.tick;
-    const magnitude = Math.hypot(state.vx, state.vz);
+    const magnitude = dHypot(state.vx, state.vz);
     if (magnitude > 0) {
       const heading = { x: state.vx / magnitude, z: state.vz / magnitude };
       // As with normal NPC movement, the shared commit resolves body contacts.
@@ -1591,7 +1591,7 @@ export class LevelEightZoo {
         e.companion.velocity.x = actualX;
         e.companion.velocity.z = actualZ;
       }
-      if (Math.hypot(actualX - state.vx, actualZ - state.vz) > 0.05) {
+      if (dHypot(actualX - state.vx, actualZ - state.vz) > 0.05) {
         state.vx = actualX;
         state.vz = actualZ;
         state.ax = state.az = 0;
@@ -1620,7 +1620,7 @@ export class LevelEightZoo {
     // While the courier walks, the breached group walks her trail. A rigid formation swung its rear rows
     // around every bend of the zoo's gated lanes faster than she walked, so front members and the corgi (at her pace)
     // read as slow against an inflated group median.
-    const moving = Math.hypot(velocity.x, velocity.z) > 0.8;
+    const moving = dHypot(velocity.x, velocity.z) > 0.8;
     const trail = this.breached && moving ? this.trailSlot(slot) : null;
     const goal =
       trail ?? (this.breached ? l8FormationSlot(p.transform, routeHeading, slot) : formationSlot(p.transform, routeHeading, slot, true));
@@ -1640,8 +1640,8 @@ export class LevelEightZoo {
     if (!this.breached && s.guideDone === 2 && distance(p.transform, plaza) <= (plaza.radius ?? 6) + 4) {
       const angle = slot * 2.399,
         r = Math.min(4.6, 1.8 + 0.72 * Math.sqrt(slot + 1));
-      goal.x = plaza.x + Math.cos(angle) * r;
-      goal.z = plaza.z + Math.sin(angle) * r;
+      goal.x = plaza.x + dCos(angle) * r;
+      goal.z = plaza.z + dSin(angle) * r;
     }
     // The survivor group stops outside the next cage before the courier reaches
     // its gate. Only the courier and corgi enter; followers resume after clear.
@@ -1658,7 +1658,7 @@ export class LevelEightZoo {
     if (waitingOutside && stage && gate) {
       const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
         outwardZ = gate.z - (stage.zone.z0 + stage.zone.z1) / 2;
-      const length = Math.hypot(outwardX, outwardZ) || 1,
+      const length = dHypot(outwardX, outwardZ) || 1,
         nx = outwardX / length,
         nz = outwardZ / length,
         tx = -nz,
@@ -1708,7 +1708,7 @@ export class LevelEightZoo {
         const nav = w.infected!.nav,
           ox = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
           oz = gate.z - (stage.zone.z0 + stage.zone.z1) / 2,
-          ol = Math.hypot(ox, oz) || 1;
+          ol = dHypot(ox, oz) || 1;
         const front = { x: gate.x + (ox / ol) * 1.6, z: gate.z + (oz / ol) * 1.6 };
         const usable = (q: Point) => !inRect(q, stage.zone) && nav.clear(q.x, q.z, 0.35) && nav.visible(front, q, 0.35);
         if (!usable(goal)) {
@@ -1747,7 +1747,7 @@ export class LevelEightZoo {
         const car = w.entities.get(s.carId)!,
           dx = door.x - car.transform.x,
           dz = door.z - car.transform.z,
-          length = Math.hypot(dx, dz) || 1;
+          length = dHypot(dx, dz) || 1;
         // Keep the complete roster near the APC instead of stretching a
         // two-column queue beyond G-13's ten-metre waiting distance. Metre
         // spacing leaves the ordinary 0.35 m capsules clear in both axes.
@@ -1794,7 +1794,7 @@ export class LevelEightZoo {
       // back to courier pace. This avoids making the courier stop for it.
       // Nearby evacuees walk with the courier instead of repeatedly sprinting into their slots.
       // Keep R13's full catch-up outside the band and its boarding approach unchanged.
-      const courierSpeed = Math.hypot(velocity.x, velocity.z);
+      const courierSpeed = dHypot(velocity.x, velocity.z);
       const gap = distance(e.transform, p.transform);
       const cap = !boarding && courierSpeed > 0.8 && gap <= 10 ? courierSpeed * (gap > 5 ? 1.2 : 1.12) : 6.4;
       const speed = Math.min(cap, 4.8 + Math.max(0, distance(e.transform, target) - 2) * 0.6);
@@ -1831,7 +1831,7 @@ export class LevelEightZoo {
       p = e.transform,
       seen = this.escortProgress.get(e.id),
       c = e.civilian!;
-    if (!seen || w.tick < seen.tick || Math.hypot(p.x - seen.x, p.z - seen.z) > 0.25) {
+    if (!seen || w.tick < seen.tick || dHypot(p.x - seen.x, p.z - seen.z) > 0.25) {
       this.escortProgress.set(e.id, { x: p.x, z: p.z, tick: w.tick });
       return;
     }
@@ -1846,10 +1846,10 @@ export class LevelEightZoo {
     if (d < 0.3) return;
     const step = Math.min(1, d),
       radius = actorRadius(e),
-      heading = Math.atan2(to.z - p.z, to.x - p.x);
+      heading = dAtan2(to.z - p.z, to.x - p.x);
     for (const turn of [0, 0.5, -0.5, 1, -1]) {
       const angle = heading + turn,
-        at = { x: p.x + Math.cos(angle) * step, z: p.z + Math.sin(angle) * step };
+        at = { x: p.x + dCos(angle) * step, z: p.z + dSin(angle) * step };
       if (!nav.visible(p, at, radius)) continue;
       if (w.solids.relocate(e, { x: at.x, y: p.y, z: at.z }, 'l8.escort-unjam', 0.4, false)) {
         this.escortProgress.set(e.id, { x: e.transform.x, z: e.transform.z, tick: w.tick });
@@ -1862,8 +1862,8 @@ export class LevelEightZoo {
   private recordTrail(): void {
     const p = this.w.entities.get(1)!.transform,
       last = this.trail.at(-1);
-    if (last && Math.hypot(p.x - last.x, p.z - last.z) < 0.5) return;
-    if (last && Math.hypot(p.x - last.x, p.z - last.z) > 4) this.trail.length = 0;
+    if (last && dHypot(p.x - last.x, p.z - last.z) < 0.5) return;
+    if (last && dHypot(p.x - last.x, p.z - last.z) > 4) this.trail.length = 0;
     this.trail.push({ x: p.x, z: p.z });
     if (this.trail.length > 160) this.trail.shift();
   }
@@ -1883,7 +1883,7 @@ export class LevelEightZoo {
     let ahead: Point = p;
     for (let i = this.trail.length - 1; i >= 0; i--) {
       const at = this.trail[i],
-        length = Math.hypot(ahead.x - at.x, ahead.z - at.z);
+        length = dHypot(ahead.x - at.x, ahead.z - at.z);
       if (length > 1e-6 && length >= back) {
         const dx = (ahead.x - at.x) / length,
           dz = (ahead.z - at.z) / length,

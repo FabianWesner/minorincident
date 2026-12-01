@@ -1,4 +1,4 @@
-import { deterministicAtan2, deterministicSin } from '../../core/deterministicMath';
+import { dAtan2, dSin, dHypot } from '../../core/deterministicMath';
 /**
  * r12-group (PO 11-08: "They move too parallel, there needs to be a bit more natural group movements"):
  * shared personality for every following survivor group. Everything here is a pure function of
@@ -52,7 +52,7 @@ const offsets: { back: number; side: number }[] = (() => {
           az = base[i].side + out[i].side,
           bx = base[j].back + out[j].back,
           bz = base[j].side + out[j].side;
-        const d = Math.hypot(ax - bx, az - bz);
+        const d = dHypot(ax - bx, az - bz);
         if (d >= slotClearance) continue;
         const push = (slotClearance - d) / 2 + 0.001,
           nx = d > 1e-6 ? (ax - bx) / d : 1,
@@ -80,7 +80,7 @@ export function swayOffset(id: number, tick: number, amplitude = 0.28): number {
   const period = 300 + personal(id, 11) * 260,
     phase = personal(id, 12) * Math.PI * 2;
   const t = (tick / period) * Math.PI * 2;
-  return amplitude * (0.75 * deterministicSin(t + phase) + 0.25 * deterministicSin(2.3 * t + phase * 1.7));
+  return amplitude * (0.75 * dSin(t + phase) + 0.25 * dSin(2.3 * t + phase * 1.7));
 }
 
 /** Reaction delay (ticks) before a resting follower sets off; the injured are slower. */
@@ -122,13 +122,13 @@ export function idleLookYaw(world: SimWorld, e: EntitySnapshot): number | undefi
   const me = e.transform,
     player = world.entities.get(1);
   if (!player) return undefined;
-  const face = (p: Point) => -deterministicAtan2(p.z - me.z, p.x - me.x);
+  const face = (p: Point) => -dAtan2(p.z - me.z, p.x - me.x);
   // Fear first: the nearest visible infected within 12 m holds the gaze.
   let threat: EntitySnapshot | undefined,
     best = 12;
   for (const o of world.infected?.active ?? []) {
     if (o.health.current <= 0 || o.hidden || o.infected?.hidden) continue;
-    const d = Math.hypot(o.transform.x - me.x, o.transform.z - me.z);
+    const d = dHypot(o.transform.x - me.x, o.transform.z - me.z);
     if (d < best && world.infected!.nav.visible(me, o.transform, 0)) {
       best = d;
       threat = o;
@@ -147,7 +147,7 @@ export function idleLookYaw(world: SimWorld, e: EntitySnapshot): number | undefi
       if (id === e.id) continue;
       const o = world.entities.get(id);
       if (!o?.civilian?.survivor || o.civilian.survivor.mode !== 'follow' || o.hidden) continue;
-      const d = Math.hypot(o.transform.x - me.x, o.transform.z - me.z);
+      const d = dHypot(o.transform.x - me.x, o.transform.z - me.z);
       if (d < near) {
         near = d;
         other = o;

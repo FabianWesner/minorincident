@@ -2,6 +2,7 @@
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l1CivilianModels } from '../../data/npcs';
 import { l1v2 } from './data';
+import { dHypot } from '../../core/deterministicMath';
 
 export const levelOnePresentation: LevelPresentation = {
   view: {
@@ -32,7 +33,7 @@ export const levelOnePresentation: LevelPresentation = {
   occlusion: (world, at) => {
     if (world.scenario !== 'L1') return undefined;
     const bay = world.missions?.def.anchors['fire-bay-door'];
-    const near = Math.hypot(at.x - (bay?.x ?? Infinity), at.z - (bay?.z ?? Infinity)) <= 24 ? 'bld.fire-station' : null;
+    const near = dHypot(at.x - (bay?.x ?? Infinity), at.z - (bay?.z ?? Infinity)) <= 24 ? 'bld.fire-station' : null;
     return { keepWhole: near, keepRoof: near };
   },
   say: world => world.missions?.state.l1?.say,

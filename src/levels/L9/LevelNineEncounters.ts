@@ -1,5 +1,6 @@
 import { l9Groups, l9Encounters, l9SetPieceTuning } from './data';
 import type { SimWorld } from '../../sim/world/SimWorld';
+import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 export interface L9EncounterState {
   spawned: string[];
@@ -49,22 +50,22 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
     // Chunks load before they enter the camera. Admit a group while it is still
     // outside the zoomed-out driving view so its first visible pose is already
     // moving toward the engine noise instead of standing in a formation.
-    if (!car || Math.hypot(g.at[0] - car.transform.x, g.at[1] - car.transform.z) < 105) continue;
+    if (!car || dHypot(g.at[0] - car.transform.x, g.at[1] - car.transform.z) < 105) continue;
     const place = (archetype: string, x: number, z: number): boolean => {
       for (let d = 0; d <= 4; d += 0.5)
         for (let i = 0; i < (d ? 12 : 1); i++) {
-          const px = x + Math.cos((i * Math.PI) / 6) * d,
-            pz = z + Math.sin((i * Math.PI) / 6) * d;
+          const px = x + dCos((i * Math.PI) / 6) * d,
+            pz = z + dSin((i * Math.PI) / 6) * d;
           const at = { x: px, z: pz };
           // Admission can move a capsule up to four metres to clear a body;
           // leave that margin outside the binding 100 m arrival distance.
           if (
-            Math.hypot(px - car.transform.x, pz - car.transform.z) < 105 ||
+            dHypot(px - car.transform.x, pz - car.transform.z) < 105 ||
             !ai.director.safe(archetype, at) ||
             ai.population.living + 1 > ai.population.cap
           )
             continue;
-          const id = ai.spawn(archetype, at, { state: 'chase', yaw: Math.atan2(car.transform.z - pz, car.transform.x - px) });
+          const id = ai.spawn(archetype, at, { state: 'chase', yaw: dAtan2(car.transform.z - pz, car.transform.x - px) });
           ai.pursueTarget(id, 1);
           pursueCrossingVehicle(w, id);
           ids.push(id);
@@ -132,7 +133,7 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
         e.health.current > 0 &&
         !e.hidden &&
         !e.infected?.hidden &&
-        Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 40 &&
+        dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 40 &&
         ai.director.inFrame(e.transform),
     )
   )
@@ -141,20 +142,20 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
   for (const distance of [110, 120, 135])
     for (const offset of [0, 0.25, -0.25, 0.6, -0.6, 1, -1]) {
       const centre = {
-        x: car.transform.x + Math.cos(heading + offset) * distance,
-        z: car.transform.z + Math.sin(heading + offset) * distance,
+        x: car.transform.x + dCos(heading + offset) * distance,
+        z: car.transform.z + dSin(heading + offset) * distance,
       };
       const side = heading + offset + Math.PI / 2;
       const group = [0, 1].flatMap(row =>
         [-1, 0, 1].map(slot => ({
-          x: centre.x + Math.cos(side) * slot * 1.4 + Math.cos(heading + offset) * row * 2.2,
-          z: centre.z + Math.sin(side) * slot * 1.4 + Math.sin(heading + offset) * row * 2.2,
+          x: centre.x + dCos(side) * slot * 1.4 + dCos(heading + offset) * row * 2.2,
+          z: centre.z + dSin(side) * slot * 1.4 + dSin(heading + offset) * row * 2.2,
         })),
       );
       if (
         group.some(
           (at, index) =>
-            Math.hypot(at.x - car.transform.x, at.z - car.transform.z) < 105 ||
+            dHypot(at.x - car.transform.x, at.z - car.transform.z) < 105 ||
             !chunks.resident(at.x, at.z) ||
             !ai.director.safe(patrolTypes[index], at),
         )

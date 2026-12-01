@@ -1,6 +1,7 @@
 import type { DistrictWorld } from './DistrictWorld';
 import type { Point } from '../../content/districts/types';
 import { inside } from '../../content/districts/validate';
+import { dHypot } from '../../core/deterministicMath';
 
 export interface HeightStep {
   a: Point;
@@ -55,7 +56,7 @@ export function heightSteps(world: DistrictWorld): HeightStep[] {
           b = polygon[(i + 1) % polygon.length],
           dx = b[0] - a[0],
           dz = b[1] - a[1],
-          length = Math.hypot(dx, dz);
+          length = dHypot(dx, dz);
         if (length < 1e-6) continue;
         const nx = -dz / length,
           nz = dx / length,

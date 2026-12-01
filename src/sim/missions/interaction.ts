@@ -1,5 +1,6 @@
 import type { LevelController, LevelInteraction } from './level';
 import type { MissionDef, MissionState, Trigger } from './types';
+import { dHypot } from '../../core/deterministicMath';
 
 /**
  * Active mission interactions. The input predicate (`Mission.interactStepInRange`) and the presentation rings
@@ -39,7 +40,7 @@ export function isRingedInteraction(mission: InteractiveMission, p: { x: number;
   if (mission.state.phase !== 'playing') return false;
   return activeInteractions(mission).some(i => {
     const anchor = mission.def.anchors[i.trigger.anchor];
-    return i.ring && !!anchor && Math.hypot(anchor.x - p.x, anchor.z - p.z) <= 0.75;
+    return i.ring && !!anchor && dHypot(anchor.x - p.x, anchor.z - p.z) <= 0.75;
   });
 }
 

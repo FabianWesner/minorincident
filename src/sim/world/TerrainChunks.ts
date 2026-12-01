@@ -1,5 +1,6 @@
 import type { DistrictLayout, Point } from '../../content/districts/types';
 import type { QualityTier } from '../../core/Quality';
+import { dHypot } from '../../core/deterministicMath';
 
 /** Global anchors stay stable while each region's geometry uses a cell-local origin.
  * This pure selection contract is also usable by collider/nav ownership in S4/E32. */
@@ -23,7 +24,7 @@ export function selectTerrainChunks(
   if (!chunks.length) return [];
   const minX = Math.min(...chunks.map(c => c.origin[0])),
     minZ = Math.min(...chunks.map(c => c.origin[1]));
-  const length = Math.hypot(...velocity),
+  const length = dHypot(velocity[0], velocity[1]),
     lead = length > 0.1 ? (maxSpeed * terrainPrefetchSeconds) / length : 0;
   const radius = tier === 'high' ? 2 : 1;
   const x = Math.floor((focus[0] + velocity[0] * lead - minX) / size),
@@ -35,8 +36,8 @@ export function selectTerrainChunks(
     )
     .sort(
       (a, b) =>
-        Math.hypot(a.origin[0] + size / 2 - focus[0], a.origin[1] + size / 2 - focus[1]) -
-        Math.hypot(b.origin[0] + size / 2 - focus[0], b.origin[1] + size / 2 - focus[1]),
+        dHypot(a.origin[0] + size / 2 - focus[0], a.origin[1] + size / 2 - focus[1]) -
+        dHypot(b.origin[0] + size / 2 - focus[0], b.origin[1] + size / 2 - focus[1]),
     );
 }
 

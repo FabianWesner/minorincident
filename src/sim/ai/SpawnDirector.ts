@@ -2,6 +2,7 @@ import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';
 import { infectedDef } from '../../data/infected';
 import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
+import { dHypot3, dCos, dSin, dHypot } from '../../core/deterministicMath';
 /** Conservative ground camera footprint, authored with the gameplay camera. Expanded 10% at query time. */
 interface CameraEnvelope {
   x: number;
@@ -65,8 +66,8 @@ export class SpawnDirector {
       // guard band. Multiplying by the projection scale turns metres at the
       // spawn's depth into clip-space units, so the rule holds at every zoom.
       const marginM = this.ai.world.rules.director.frameMarginM;
-      const marginX = marginM * Math.hypot(m[0], m[4], m[8]);
-      const marginY = marginM * Math.hypot(m[1], m[5], m[9]);
+      const marginX = marginM * dHypot3(m[0], m[4], m[8]);
+      const marginY = marginM * dHypot3(m[1], m[5], m[9]);
       return w > 0 && Math.abs(cx) <= w * 1.1 + marginX && Math.abs(cy) <= w * 1.1 + marginY && Math.abs(cz) <= w;
     }
     const c = this.camera,
@@ -74,15 +75,15 @@ export class SpawnDirector {
       dz = z - c.z;
     const marginM = this.ai.world.rules.director.frameMarginM;
     return (
-      Math.abs(dx * Math.cos(c.yaw) + dz * Math.sin(c.yaw)) <= c.halfWidth * 1.1 + marginM &&
-      Math.abs(-dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)) <= c.halfDepth * 1.1 + marginM
+      Math.abs(dx * dCos(c.yaw) + dz * dSin(c.yaw)) <= c.halfWidth * 1.1 + marginM &&
+      Math.abs(-dx * dSin(c.yaw) + dz * dCos(c.yaw)) <= c.halfDepth * 1.1 + marginM
     );
   }
   private widestScale(): number {
     if (!this.ai.world.rules.director.rocketZoomFrame) return 1;
     const p = this.ai.world.entities.get(1)?.transform,
       c = this.cameraPosition;
-    return p && c ? Math.max(1, (cameraFraming.radiusM * rocketZoomLimit) / Math.hypot(c.x - p.x, c.y - p.y + 0.72, c.z - p.z)) : 3;
+    return p && c ? Math.max(1, (cameraFraming.radiusM * rocketZoomLimit) / dHypot3(c.x - p.x, c.y - p.y + 0.72, c.z - p.z)) : 3;
   }
   /**
    * Ally fire rule (PO 2026-10-13: "visibility range of soldiers is so high, that they kill all Zombies before i see them myself"):
@@ -91,7 +92,7 @@ export class SpawnDirector {
    */
   inPlayerView(position: { x: number; z: number; y?: number }, maxM = 22, inset = 0.92, paddingM = 0): boolean {
     const player = this.ai.world.entities.get(1)?.transform;
-    if (player && Math.hypot(position.x - player.x, position.z - player.z) > maxM) return false;
+    if (player && dHypot(position.x - player.x, position.z - player.z) > maxM) return false;
     if (!this.hasFrustum) return true;
     const m = this.frustum,
       x = position.x,
@@ -100,8 +101,8 @@ export class SpawnDirector {
     const cx = m[0] * x + m[4] * y + m[8] * z + m[12],
       cy = m[1] * x + m[5] * y + m[9] * z + m[13],
       w = m[3] * x + m[7] * y + m[11] * z + m[15];
-    const padX = paddingM * Math.hypot(m[0], m[4], m[8]),
-      padY = paddingM * Math.hypot(m[1], m[5], m[9]);
+    const padX = paddingM * dHypot3(m[0], m[4], m[8]),
+      padY = paddingM * dHypot3(m[1], m[5], m[9]);
     return w > 0 && Math.abs(cx) <= w * inset + padX && Math.abs(cy) <= w * inset + padY;
   }
   /** True only with a camera volume and `position` inside its frame (no distance cap); headless worlds without a frustum: false. */
@@ -204,7 +205,7 @@ export class SpawnDirector {
     const target = this.ai.perchFor(id, position, perched) ?? position;
     const player = this.ai.world.entities.get(1)!;
     return (
-      Math.hypot(target.x - player.transform.x, target.z - player.transform.z) >= 18 &&
+      dHypot(target.x - player.transform.x, target.z - player.transform.z) >= 18 &&
       (this.offscreen(target) || this.occluded(target)) &&
       this.ai.infectedNav.clear(target.x, target.z, infectedDef(id).radius)
     );

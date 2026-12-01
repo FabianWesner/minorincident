@@ -11,6 +11,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnCorpse, spawnMedkits } from '../../sim/missions/kit/props';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 const NEVER = Number.MAX_SAFE_INTEGER;
 const fresh = (): L5State => ({
@@ -326,7 +327,7 @@ export class LevelFiveAftermath {
         dx = b.x - a.x,
         dz = b.z - a.z,
         t = Math.max(0, Math.min(1, ((at.x - a.x) * dx + (at.z - a.z) * dz) / (dx * dx + dz * dz)));
-      if (Math.hypot(at.x - (a.x + t * dx), at.z - (a.z + t * dz)) < corridorM) return true;
+      if (dHypot(at.x - (a.x + t * dx), at.z - (a.z + t * dz)) < corridorM) return true;
     }
     return false;
   }
@@ -375,7 +376,7 @@ export class LevelFiveAftermath {
     // Keep all candidates just outside the remembered doorway, within the PO's 1.5 m.
     for (const offset of [0, -0.35, 0.35, -0.7, 0.7, -1.05, 1.05]) {
       for (const step of [1, 1.25, 1.45]) {
-        const p = { x: door.x + Math.cos(yaw + offset) * step, z: door.z - Math.sin(yaw + offset) * step };
+        const p = { x: door.x + dCos(yaw + offset) * step, z: door.z - dSin(yaw + offset) * step };
         if (!world.infected!.nav.clear(p.x, p.z, radius) || !world.trapRescue!.reachable(p.x, p.z)) continue;
         if (
           world.physics.world!.intersectionWithShape(
@@ -456,7 +457,7 @@ export class LevelFiveAftermath {
       delete s.idleAnchor;
       return;
     }
-    if (!anchor || Math.hypot(at.x - anchor.x, at.z - anchor.z) > cfg.moveM) {
+    if (!anchor || dHypot(at.x - anchor.x, at.z - anchor.z) > cfg.moveM) {
       s.idleAnchor = { x: at.x, z: at.z, tick };
       return;
     }
@@ -465,7 +466,7 @@ export class LevelFiveAftermath {
     if (
       s.infectedIds.filter(id => {
         const e = this.entity(id);
-        return !!e?.infected && e.health.current > 0 && Math.hypot(e.transform.x - at.x, e.transform.z - at.z) <= cfg.busyM;
+        return !!e?.infected && e.health.current > 0 && dHypot(e.transform.x - at.x, e.transform.z - at.z) <= cfg.busyM;
       }).length >= cfg.count
     )
       return;
@@ -477,7 +478,7 @@ export class LevelFiveAftermath {
     for (let k = 0; k < 24; k++)
       for (const r of [cfg.spawnM[0], (cfg.spawnM[0] + cfg.spawnM[1]) / 2, cfg.spawnM[1]]) {
         const a = (k / 24) * Math.PI * 2,
-          p = { x: at.x + Math.cos(a) * r, z: at.z + Math.sin(a) * r };
+          p = { x: at.x + dCos(a) * r, z: at.z + dSin(a) * r };
         if (!ai.nav.clear(p.x, p.z, 0.45) || !reachable[ai.nav.startCell(p, 0.45)] || ai.director.inFrame({ ...p, y: at.y }, 1, true))
           continue;
         if (points.some(q => dist(q, p) < 3)) continue;
