@@ -32,6 +32,7 @@ export const levelFiveAudio: LevelAudio = {
   // The silent city: ambience until the first survivor is found (checkpoint restores included), then the calm recording.
   music: {
     streams: { calm: 'calm-L5', tension: 'tension-L5' },
+    stems: { bpm: 120 },
     ready: world => world.missions?.state.id === 'L5' && (world.missions.state.l5?.found ?? 0) > 0,
   },
   event: (event, host) => {

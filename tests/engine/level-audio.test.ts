@@ -4,7 +4,8 @@ import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues'
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/missions/levelRegistry';
-import { levelMusic, storyBeat } from '../../src/audio/levelAudio';
+import { levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
+import { MusicDirector } from '../../src/audio/MusicDirector';
 import type { MissionState } from '../../src/sim/missions/types';
 import type { GameEvent } from '../../src/sim/world/types';
 
@@ -72,4 +73,13 @@ test('each level package owns its score: recordings, story beats and gates (Leve
   const released = mission('L10', { states: { 'cure-released': true } });
   expect(storyBeat('L10', released)).toMatchObject({ beat: 'released', minimum: 0, finale: true, over: true });
   expect(levelMusic('L10')?.released?.(released)).toBe(true);
+});
+
+test('level packages own their layered stems and tempo (LevelMusic.stems)', () => {
+  expect(stemBank('L3')).toBe('music-L3');
+  expect(stemBank('L7'), 'L7 plays only its streamed score').toBeNull();
+  expect(audioCues['music.L3.base'].category).toBe('music-L3');
+  expect(audioCues['music.L4.peak'].duration).toBeCloseTo(10);
+  expect(new MusicDirector('L4').bar).toBeCloseTo(2.5);
+  expect(new MusicDirector('L9').bar, 'no stems: the default tempo').toBeCloseTo(2);
 });
