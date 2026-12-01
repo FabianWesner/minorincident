@@ -2,7 +2,7 @@ import { phaseOf } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
 import { ticksCeil, type Vec2 } from '../../core/maths';
 import { megaAlpha } from '../../data/megaAlpha';
-import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse } from '../../data/infected';
+import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse, specialMoveOfAction } from '../../data/infected';
 import { actionTraits, environmentalFireIds } from '../../data/actions/catalog';
 import { cureCanKill, storyProtected } from '../npc/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
@@ -42,6 +42,10 @@ export interface DamageEvent {
   permanent?: boolean;
   /** Fire damage leaves ash; permanence alone also applies to bosses and explosives. */
   fire?: boolean;
+  /** A living infected the mega alpha threw lands: it hurts the infected it lands on despite the shared faction. */
+  thrownFall?: boolean;
+  /** Arena scenery the boss runs into: takes no arena boss scaling. */
+  arenaScenery?: boolean;
 }
 /** A knocked-down infected that will get up again (PO "Infected recover"): 0 HP, yet not a corpse. */
 export function downed(e: EntitySnapshot): boolean {
@@ -160,7 +164,7 @@ export class Damage {
     }
     const arena = target.infected?.arenaBoss;
     // Allies (soldiers, group) only scratch the animals, so the courier owns the boss fight and the flock is not gone before its title shows.
-    if (arena && hit.actionId !== 'arena.elephant.wall') {
+    if (arena && !hit.arenaScenery) {
       const exposed = this.world.tick < arena.exposedUntil;
       // The gorilla keeps its authored 1,200 HP. Its thick hide and shorter
       // openings make sustained fire a duel instead of a single magazine.
@@ -341,7 +345,7 @@ export class Damage {
       }
       return 0;
     }
-    const megaThrownFall = hit.actionId === 'infected.throw-fall' && !!source.infected?.pursuit && !!target.infected;
+    const megaThrownFall = !!hit.thrownFall && !!source.infected?.pursuit && !!target.infected;
     if (hit.type !== 'explosive' && hit.type !== 'status' && target.faction === source.faction && !hardHit && !megaThrownFall) return 0;
     // In Simple, friendly-capable bullets never damage the courier. No path produces such a hit today
     // (allies only ever aim at infected and hold fire through humans, HitQuery.alliedShotClear); the guard
@@ -467,7 +471,7 @@ export class Damage {
     if (target.id === 1 && this.god && amount > 0) this.godAbsorbed += amount;
     if (target.id === 1 && (this.god || this.world.inspectionGhost)) amount = 0;
     if (target.id === 1 && this.world.player)
-      amount = this.world.player.damage(amount, this.world.tick, hit.actionId === 'infected.zebra.stampede');
+      amount = this.world.player.damage(amount, this.world.tick, !!specialMoveOfAction(hit.actionId)?.independentHits);
     else {
       amount = Math.min(amount, target.health.current);
       target.health.current -= amount;

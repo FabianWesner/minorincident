@@ -1627,6 +1627,7 @@ export class L8BossArenas {
             targetId: e.id,
             attackId: a.attackId,
             actionId: 'arena.elephant.wall',
+            arenaScenery: true,
             origin: p.transform,
             direction: { x: a.area.dx, z: a.area.dz },
             base: e.health.max * 10,

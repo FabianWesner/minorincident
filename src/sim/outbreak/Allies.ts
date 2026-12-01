@@ -2,6 +2,7 @@ import { Rng } from '../../core/Rng';
 import { civicAllies } from '../../data/allyRoster';
 import { armedCivilians } from '../../data/allyRoster';
 import { policeTargetInView, policeShotRangeM } from '../../data/cameraFraming';
+import { infectedTraits } from '../../data/infected';
 import {
   allyCadence,
   allyCallout,
@@ -152,7 +153,7 @@ export function updateAlly(
       !!wall &&
       a.role === 'soldier' &&
       !!a.gun &&
-      target.archetype === 'infected.alpha' &&
+      !!infectedTraits(target.archetype)?.alpha &&
       target.health.current <= 0 &&
       (target.infected?.recoverAt ?? -1) >= tick &&
       !target.corpse &&
@@ -391,7 +392,7 @@ export function updateAlly(
           (dist(candidate.transform, e.transform) <= 2.5 || (player && dist(candidate.transform, player.transform) <= 4))
         )
           return 2;
-        if (candidate?.archetype !== 'infected.alpha') return 0;
+        if (!candidate || !infectedTraits(candidate.archetype)?.alpha) return 0;
         if (finishable(candidate)) return 3;
         const p = candidate.transform,
           wall = squadRules.perimeter;
@@ -494,8 +495,8 @@ export function updateAlly(
               base: pt.batonDamage,
               multiplier: 1,
               type: 'melee',
-              knockback: victim.archetype === 'infected.alpha' ? 0 : 0.6,
-              stagger: victim.archetype === 'infected.alpha' ? 0 : 0.5,
+              knockback: infectedTraits(victim.archetype)?.alpha ? 0 : 0.6,
+              stagger: infectedTraits(victim.archetype)?.alpha ? 0 : 0.5,
             });
           world.events.emit({ type: 'ally.attack', tick, sourceId: e.id, targetId: victim.id, role: a.role });
         } else if (gun) {
@@ -526,7 +527,7 @@ export function updateAlly(
               type: 'bullet',
               permanent: finishable(victim),
               knockback: 0,
-              stagger: victim.archetype === 'infected.alpha' ? 0 : (level?.stagger?.(world, victim) ?? 0.25),
+              stagger: infectedTraits(victim.archetype)?.alpha ? 0 : (level?.stagger?.(world, victim) ?? 0.25),
             });
         } else {
           const def = shooter ? civicAllies.officer : ff,

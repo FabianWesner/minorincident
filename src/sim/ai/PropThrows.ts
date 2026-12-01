@@ -468,6 +468,7 @@ export class PropThrows {
             targetId: e.id,
             attackId: a.attackId,
             actionId: 'infected.throw-fall',
+            thrownFall: true,
             origin: { x, z },
             direction: { x: f.dx, z: f.dz },
             base: 15,

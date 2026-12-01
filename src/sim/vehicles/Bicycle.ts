@@ -13,6 +13,8 @@ import type { EntitySnapshot } from '../world/types';
 import { emitEngine, stopEngine } from './ConvoySound';
 import { dHypot, dCos, dSin, dAtan2, dAtan, dExp } from '../../core/deterministicMath';
 import { infectedTraits } from '../../data/infected';
+import { isMega } from '../../data/megaPresentation';
+import { actionTraits } from '../../data/actions/catalog';
 
 /** Serialized bicycle component (lives on the `bicycle` entity, so checkpoints restore it). `heading` is atan2(z, x). */
 export interface BicycleState {
@@ -79,15 +81,7 @@ export class Bicycle {
     world.events.on('combat.hit', event => {
       if (event.type !== 'combat.hit' || event.targetId !== 1) return;
       const attacker = world.entities.get(event.sourceId);
-      const heavyHit =
-        attacker?.archetype === 'infected.brute' ||
-        attacker?.archetype === 'infected.armored' ||
-        attacker?.archetype === 'infected.butcher' ||
-        attacker?.archetype === 'infected.elephant' ||
-        attacker?.archetype === 'infected.alpha' ||
-        attacker?.archetype === 'infected.mega-alpha' ||
-        attacker?.infected?.pursuit === true ||
-        attacker?.infected?.variant === 'inf.mega-alpha';
+      const heavyHit = !!infectedTraits(attacker?.archetype)?.unseatsRider || isMega(attacker);
       if (!heavyHit || event.amount < 20) return;
       const bike = this.entity,
         player = world.entities.get(1);
@@ -267,7 +261,7 @@ export class Bicycle {
           const w = player.weapons,
             found = (['LEFT', 'RIGHT'] as const)
               .flatMap(side => w[side].rack.map((slot, index) => ({ side, index, id: slot.id })))
-              .find(slot => slot.id === 'weapon.handgun');
+              .find(slot => !!actionTraits(slot.id)?.motorbike);
           if (found) {
             b.previousWeaponSelection = { selectedSide: w.selectedSide, left: w.LEFT.index, right: w.RIGHT.index };
             w[found.side].index = found.index;
@@ -443,7 +437,7 @@ export class Bicycle {
     const weapon = player.weapons;
     const handgunSide =
       b.motorbike && weapon
-        ? (['LEFT', 'RIGHT'] as const).find(side => weapon[side].rack[weapon[side].index]?.id === 'weapon.handgun')
+        ? (['LEFT', 'RIGHT'] as const).find(side => !!actionTraits(weapon[side].rack[weapon[side].index]?.id ?? '')?.motorbike)
         : undefined;
     let aim = frame.aim;
     if (b.motorbike && handgunSide && aim && dHypot(aim.x, aim.z) > 0.01) {

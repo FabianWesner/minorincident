@@ -52,6 +52,12 @@ export interface InfectedDef {
   revivable?: true;
   /** Without an authored variant its look is a seeded dog model. */
   dogLook?: true;
+  /** Vaults low sandbag walls. */
+  vaultsSandbags?: true;
+  /** Crawls: never climbs a barricade, even where a level lets the infected climb wire. */
+  neverClimbs?: true;
+  /** A heavy hit (20+) from it knocks the courier off the motorbike (the mega alpha always does). */
+  unseatsRider?: true;
 }
 const assetIds: Record<string, string> = {
   runner: 'inf.common-worker',
@@ -86,17 +92,23 @@ function role(
   };
 }
 export const humanInfected: readonly InfectedDef[] = [
-  role('runner', 40, 4.2, 'lunge', 0.35, 0.35, { regular: true, revivable: true }),
-  role('crawler', 25, 2, 'grab'),
-  role('brute', 300, 3, 'charge', 0.6, 0.8, { heavyPoise: true, nailPinS: 1, vehicleResistant: true, barricadeFactor: 5 }),
+  role('runner', 40, 4.2, 'lunge', 0.35, 0.35, { regular: true, revivable: true, vaultsSandbags: true }),
+  role('crawler', 25, 2, 'grab', 0.35, 0.35, { neverClimbs: true }),
+  role('brute', 300, 3, 'charge', 0.6, 0.8, {
+    heavyPoise: true,
+    nailPinS: 1,
+    vehicleResistant: true,
+    barricadeFactor: 5,
+    unseatsRider: true,
+  }),
   role('screamer', 60, 3.5, 'scream', 0.35, 0.8, { heavyPoise: true }),
   role('sprinter', 30, 6.5, 'lunge', 0.35, 0.35, { regular: true }),
   role('riot', 150, 3.2, 'shield', 0.35, 0.35, { riotShield: true, nailPinS: 1, vehicleResistant: true }),
   role('bloated', 120, 2.5, 'explode', 0.5, 1, { heavyPoise: true, nailPinS: 1 }),
   role('firefighter', 140, 3.8, 'fire-immune', 0.35, 0.35, { fireScale: { factor: 0.25, environmental: true }, nailPinS: 1 }),
   role('hazmat', 120, 3.2, 'aura', 0.35, 0.35, { nailPinS: 1 }),
-  role('armored', 160, 4.5, 'armor', 0.5, 0.35, { heavyPoise: true, nailPinS: 1, vehicleResistant: true }),
-  role('butcher', 900, 4, 'combo-grab', 0.6, 0.35, { heavyPoise: true, fireScale: { factor: 3 }, barricadeFactor: 8 }),
+  role('armored', 160, 4.5, 'armor', 0.5, 0.35, { heavyPoise: true, nailPinS: 1, vehicleResistant: true, unseatsRider: true }),
+  role('butcher', 900, 4, 'combo-grab', 0.6, 0.35, { heavyPoise: true, fireScale: { factor: 3 }, barricadeFactor: 8, unseatsRider: true }),
   role('nurse', 70, 5, 'revive'),
   {
     ...role('alpha', 200, 3.8, 'alpha', 0.55, 0.5, {
@@ -105,6 +117,7 @@ export const humanInfected: readonly InfectedDef[] = [
       nailPinS: 0.5,
       vehicleResistant: true,
       barricadeFlat: 100,
+      unseatsRider: true,
     }),
     damage: 25,
     range: 1.5,
@@ -154,6 +167,7 @@ export const animalInfected: readonly InfectedDef[] = [
   {
     ...role('elephant', 800, 3.5, 'elephant', 1.2, 0.7, {
       vehicleResistant: true,
+      unseatsRider: true,
       zooMoves: [
         { maxM: 3, moves: ['elephant.swipe', 'elephant.charge'] },
         { maxM: 16, moves: ['elephant.charge'] },
@@ -312,6 +326,8 @@ export interface InfectedSpecialMoveDef {
   megaRage?: true;
   megaThrow?: true;
   megaExtended?: true;
+  /** Each herd member's contact is its own hit on the courier, through the invulnerability window. */
+  independentHits?: true;
   /** Regular alphas start it within this distance band (the mega alpha uses `mega` when given). */
   alphaBand?: AlphaMoveBand & { mega?: AlphaMoveBand };
 }
@@ -472,6 +488,7 @@ const specialMoveTable = {
     herd: { min: 2, limit: 4 },
     travel: { style: 'stampede', speed: 10, range: 15, hitRadius: 0.75, damage: 25, clearRadius: 0.75 },
     hit: { knockdownTicks: 60 },
+    independentHits: true,
   },
   'flamingo.dive': {
     archetype: 'infected.flamingo',
@@ -487,3 +504,8 @@ export type InfectedSpecialMove = keyof typeof specialMoveTable;
 /** Shared physical-special data; effects are implemented by the specials/physical pipelines reading these fields. */
 export const infectedSpecialMoves: Readonly<Record<InfectedSpecialMove, InfectedSpecialMoveDef>> = specialMoveTable;
 export const infectedSpecialRecoveryTicks = 36;
+/** The special move behind a hit's `infected.<move>` actionId, or undefined for any other hit. */
+export function specialMoveOfAction(actionId: string): InfectedSpecialMoveDef | undefined {
+  const move = actionId.startsWith('infected.') ? actionId.slice('infected.'.length) : '';
+  return Object.hasOwn(infectedSpecialMoves, move) ? infectedSpecialMoves[move as InfectedSpecialMove] : undefined;
+}

@@ -1,5 +1,5 @@
 import { humanInfected, infectedSpecialMoves, infectedTraits, type InfectedSpecialMove } from '../../data/infected';
-import { alphaTypes } from '../../data/alphaTypes';
+import { alphaTypes, megaRageSupportMoves, megaSupportMoves, untypedAlphaSupportMoves } from '../../data/alphaTypes';
 import { megaAlpha } from '../../data/megaAlpha';
 import type { EntitySnapshot } from '../world/types';
 import type { InfectedSystem } from './infected/InfectedSystem';
@@ -26,10 +26,10 @@ export class AlphaSupportMoves {
     )
       return false;
     const moves: readonly InfectedSpecialMove[] = mega
-      ? ['alpha.grab-throw', 'alpha.living-missile', 'alpha.roar', ...(rage ? ['alpha.barrage' as const] : [])]
+      ? [...megaSupportMoves, ...(rage ? megaRageSupportMoves : [])]
       : b.alphaType
         ? alphaTypes[b.alphaType].moves
-        : ['alpha.grab-throw', 'alpha.roar'];
+        : untypedAlphaSupportMoves;
     const p = e.transform,
       t = target.transform,
       dx = t.x - p.x,
