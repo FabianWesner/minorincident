@@ -347,7 +347,7 @@ export class SolidRegistry {
     return false;
   }
 
-  /** Vehicles, ambient traffic, convoy and setpieces all register by stable entity ID, including on restore. */
+  /** Vehicles, ambient traffic and setpieces all register by stable entity ID, including on restore. */
   register(e: EntitySnapshot): void {
     const previous = this.hulls.get(e.id);
     if (e.hidden || previous?.entity === e) return;
@@ -358,10 +358,10 @@ export class SolidRegistry {
       boxes = [{ x: 0, z: 0, y: 0, halfX: def.length / 2, halfZ: def.width / 2, halfY: 0.3 }];
     } else {
       const shape = staticCollision[e.archetype];
-      if (!shape || !(e.traffic || e.convoy || (e.kind === 'setpiece' && e.archetype.startsWith('veh.')))) return;
+      if (!shape || !(e.traffic || (e.kind === 'setpiece' && e.archetype.startsWith('veh.')))) return;
       boxes = shape.boxes.map(b => ({
         x: (b.min[0] + b.max[0]) / 2,
-        y: (b.min[1] + b.max[1]) / 2 - (e.traffic || e.convoy ? 0.5 : 0.7),
+        y: (b.min[1] + b.max[1]) / 2 - (e.traffic ? 0.5 : 0.7),
         z: (b.min[2] + b.max[2]) / 2,
         halfX: (b.max[0] - b.min[0]) / 2,
         halfY: (b.max[1] - b.min[1]) / 2,
@@ -382,8 +382,7 @@ export class SolidRegistry {
     if (this.hullRevision !== this.world.entities.revision) {
       this.hullRevision = this.world.entities.revision;
       this.hullCandidates.length = 0;
-      for (const e of this.world.entities.iterate())
-        if (e.vehicle || e.traffic || e.convoy || e.kind === 'setpiece') this.hullCandidates.push(e);
+      for (const e of this.world.entities.iterate()) if (e.vehicle || e.traffic || e.kind === 'setpiece') this.hullCandidates.push(e);
     }
     // Retain hidden candidates: a hull may reappear without a membership change.
     // Swept specials can query repeatedly in one tick without rescanning every actor.
