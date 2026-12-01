@@ -95,15 +95,15 @@ interface CinematicDef {
   actions: ScriptAction[];
 }
 export interface MissionDef {
-  /** L1 v2 story controller (technician, accident sequence, infected exits); see LevelOneOutbreak. */
+  /** Story controller (technician, accident sequence, infected exits); see LevelOneOutbreak. */
   l1?: boolean;
-  /** L2 "The Failed Rescue" set-piece controller (station calm, alarm, truck ride, doors, ambush, checkpoint); see LevelTwoRescue. */
+  /** "The Failed Rescue" set-piece controller (station calm, alarm, truck ride, doors, ambush, checkpoint); see LevelTwoRescue. */
   l2?: boolean;
-  /** L3 "The Police Collapse" controller (armory, station attack, fallback, squad, corridor, army checkpoint); see LevelThreeCollapse. */
+  /** "The Police Collapse" controller (armory, station attack, fallback, squad, corridor, army checkpoint); see LevelThreeCollapse. */
   l3?: boolean;
-  /** L4 "The Safe City Falls" controller (convoy, quartermaster, the turn, the war, the line break, the cellar); see LevelFourWar. */
+  /** "The Safe City Falls" controller (convoy, quartermaster, the turn, the war, the line break, the cellar); see LevelFourWar. */
   l4?: boolean;
-  /** L5 "Aftermath" controller (emerge, five hidden survivors, the escort group, the metro shelter); see LevelFiveAftermath. */
+  /** "Aftermath" controller (emerge, five hidden survivors, the escort group, the metro shelter); see LevelFiveAftermath. */
   l5?: boolean;
   l6?: boolean;
   l8?: boolean;
@@ -134,12 +134,12 @@ export interface MissionResult {
   deaths: number;
   rescued: number;
   optionalObjectives: string[];
-  /** L1 v2 result screen: the job is done, and the outbreak is not contained. */
+  /** Result screen: the job is done, and the outbreak is not contained. */
   delivered?: boolean;
   infected?: number;
   turned?: number;
   escaped?: number;
-  /** L5: the survivors that reached the station alive (keys of `l5Survivors`), carried into L6. */
+  /** The survivors that reached the station alive (keys of `l5Survivors`), carried into the next level. */
   survivors?: string[];
   survivorsIn?: number;
   /** Members of the starting level roster who died or turned before the exit. */
@@ -215,6 +215,6 @@ export interface MissionCheckpoint {
   arsenal?: Pick<import('../progression/Campaign').CampaignSave, 'ownedActions' | 'racks'>;
   /** Monotonic combat identity: a resumed rocket must not reuse an ID in the Mega's hit ledger. */
   combatSequence?: number;
-  /** Snapshots of the optional L1 toy systems (bicycle, yard gates, dumpsters, outbreak overlay). */
+  /** Snapshots of the optional toy systems (bicycle, yard gates, dumpsters, outbreak overlay). */
   seams?: Record<string, unknown>;
 }

@@ -378,7 +378,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
       accessories: [pick(l1Pedestrians.accessories)].filter(a => a !== 'none'),
     });
     if (plan.jog) world.entities.get(id)!.civilian!.l1!.walkSpeed = 2.4 + rng.next() * 0.4;
-    // Dog walk: the healthy pet follows its owner (E08 pet path; never in the L1 infection chain, leaves with the owner).
+    // Dog walk: the healthy pet follows its owner (E08 pet path; never in the infection chain, leaves with the owner).
     if (plan.dog) {
       const p = snap({ x: plan.at.x + 0.8, z: plan.at.z + 0.6 }, 1.5);
       if (p) world.npcs!.civilians.spawn('dog', p, { pet: 'dog', owner: id, waypoints: [p] });

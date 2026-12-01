@@ -79,14 +79,14 @@ export class SimWorld implements Lifecycle {
   readonly spatial = new SpatialHash();
   districts: DistrictWorld | null = null;
   chunks: ChunkResidency | null = null;
-  /** L1 decay is baked during loading, before its first objective can fire. */
+  /** Decay is baked during loading, before its first objective can fire. */
   readonly preparedDistricts = new Map<number, DistrictWorld>();
   player: Player | null = null;
   combat: Combat | null = null;
   infected: InfectedSystem | null = null;
   npcs: Npcs | null = null;
   interactables: Interactables | null = null;
-  /** L1 v2 toys (gates, dumpsters, car alarms, car wash) and the LOS blocker registry; null outside D-GROVE. */
+  /** Toys (gates, dumpsters, car alarms, car wash) and the LOS blocker registry; null outside D-GROVE. */
   toys: Toys | null = null;
   hazards: Hazards | null = null;
   /** E27 blasts: curve damage, delayed radial impulses, chains, car parts, aftermath fires, slow-mo events. */
@@ -94,17 +94,17 @@ export class SimWorld implements Lifecycle {
   /** PO #15 pushable small props (dynamic Rapier bodies); null outside district compositions. */
   props: PropSystem | null = null;
   destruction: Destruction | null = null;
-  /** L1 player-caused carryover applied to this level (L2 in L1's town); null = scripted canon only (src/sim/district/continuity.ts). */
+  /** Player-caused carryover applied to this level (in the town); null = scripted canon only (src/sim/district/continuity.ts). */
   aftermath: TownAftermath | null = null;
   barricades: Barricades | null = null;
   pickups: Pickups | null = null;
   missions: Mission | null = null;
   carriedSurvivors: readonly EntitySnapshot[] | undefined;
-  /** World services a level installs before its Mission (L7 encounters/departure, L10 encounters); see LevelPackage.installWorld. */
+  /** World services a level installs before its Mission (encounters/departure, finale encounters); see LevelPackage.installWorld. */
   levelServices: Partial<Record<LevelId, LevelWorldServices>> = {};
-  /** E32 L10 Mega Alpha global pursuit (one persistent boss); null outside L10 and its fixtures. */
+  /** E32 Mega Alpha global pursuit (one persistent boss); null outside the finale and its fixtures. */
   megaPursuit: import('../ai/MegaPursuit').MegaPursuit | null = null;
-  /** E32 L10-S6 the manned rotary minigun of the finale deck; null elsewhere. See `installMountedGun`. */
+  /** E32 the manned rotary minigun of the finale deck; null elsewhere. See `installMountedGun`. */
   mountedGun: MountedGun | null = null;
   /** Scenario setup boundary for systems that are required by a fixture. */
   requireCombat(): Combat {
@@ -140,7 +140,7 @@ export class SimWorld implements Lifecycle {
     this.stopTrapRescue?.();
     this.stopTrapRescue = null;
     this.trapRescue = null;
-    // Any objective anchor counts as a goal: a level whose last objective is unreachable on foot early (L4: the cellar) must not strand-rescue the player.
+    // Any objective anchor counts as a goal: a level whose last objective is unreachable on foot early (the cellar) must not strand-rescue the player.
     const goals = [...new Set(def.steps.map(s => s.anchor))].map(a => def.anchors[a]).filter(Boolean);
     if (this.districts && goals.length) {
       const rescue = (this.trapRescue = new TrapRescue(this, goals));
@@ -467,7 +467,7 @@ export class SimWorld implements Lifecycle {
     this.loadScenario('survivor', seed);
     if (rules.world.reservesCarriedIds && carriedSurvivors) this.entities.reserveIds(carriedSurvivors.map(e => e.id));
     if (carriedCompanion) this.entities.reserveIds([carriedCompanion.id]);
-    // L9: the L8 transport (APC + occupants) is restored after the dressed crossing has spawned its props; keep its IDs free.
+    // The transport (APC + occupants) is restored after the dressed crossing has spawned its props; keep its IDs free.
     if (reservedIds?.length) this.entities.reserveIds(reservedIds);
     this.carriedSurvivors = carriedSurvivors;
     this.scenario = composition.id;
@@ -476,7 +476,7 @@ export class SimWorld implements Lifecycle {
     this.weather = new WeatherSystem(this, seed);
     this.hazards?.installFieldFire();
     this.lightPower?.install(districts);
-    // Relative to the feet: a courier under a raised deck (L10 finale platform) must not be lifted through it.
+    // Relative to the feet: a courier under a raised deck (finale platform) must not be lifted through it.
     this.player!.locomotion.groundHeight = (x, z) =>
       this.districts?.groundBelow(x, z, (this.entities.get(1)?.transform.y ?? 0.7) - 0.7) ?? 0;
     this.player!.locomotion.supportWhenDisabled = rules.world.playerSupportWhenDisabled;

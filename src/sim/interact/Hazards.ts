@@ -549,7 +549,7 @@ export class Hazards {
           const weaponFire = !!e.playerDamageSource && (!!burns || h?.kind === 'fire');
           // Ambient authored fire retains its legacy direct damage pulse. The 35 DPS
           // status belongs to combat-created flames and burning props; stacking it
-          // onto every scenery fire made L5's background streets lethal.
+          // onto every scenery fire made background streets lethal.
           if ((target.kind === 'player' && fire) || (target.faction === 'infected' && weaponFire))
             this.world.combat?.status.apply(target, groundBurn, e.id, 'hazard.fire');
           if (tick % 60 !== 0) continue;

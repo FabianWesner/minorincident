@@ -23,7 +23,7 @@ export const levelIds = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', '
 export type LevelId = (typeof levelIds)[number];
 
 /** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package
- *  exports a typed accessor over it (`l8Of(mission)` in src/levels/L8/access.ts); shared code never calls it. */
+ * exports a typed accessor over it (`l8Of(mission)` in src/levels/L8/access.ts); shared code never calls it. */
 export function controlledLevel<T>(mission: Mission | null | undefined, id: LevelId): T | null {
   const c = mission?.controller as { readonly id: LevelId; readonly level?: T } | null | undefined;
   return c?.id === id ? (c.level ?? null) : null;
@@ -49,7 +49,7 @@ export interface LevelPackage {
   readonly id: LevelId;
   /** Per-level values that shared systems read through `world.rules` (the loaded level's, else the defaults). */
   readonly rules: LevelRules;
-  /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (L10 resolves D-CURE itself). */
+  /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (resolves D-CURE itself). */
   mission(resolve: (district: DistrictId, anchor: string) => Anchor, districts: DistrictWorld | null): MissionDef;
   /** World services that live without or before the Mission. Runs at its fixed point in loadComposition, puts its services into
    *  `world.levelServices` before constructing them (they find each other there) and registers its own sim.tick listeners in
@@ -297,11 +297,11 @@ export type ActorPoint =
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
-  /** loadComposition arguments from the campaign save (L2 aftermath, L7/L8 carried survivors, L8 companion). */
+  /** loadComposition arguments from the campaign save (aftermath, carried survivors, companion). */
   carryIn?(campaign: CampaignSave | null | undefined): LevelCarryIn;
-  /** Called after the campaign is applied and before the mission graph loads (L7 prepares its encounters; begin() prepares again). */
+  /** Called after the campaign is applied and before the mission graph loads (prepares its encounters; begin() prepares again). */
   onLoaded?(world: SimWorld): void;
-  /** Starts with an empty rack (L1). */
+  /** Starts with an empty rack. */
   readonly startsUnarmed?: boolean;
   /** Entity ids the level keeps free while it spawns its own cast (a carried transport restored later). */
   reservedIds?(campaign: CampaignSave | undefined): number[] | undefined;

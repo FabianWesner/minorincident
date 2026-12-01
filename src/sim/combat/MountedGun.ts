@@ -10,7 +10,7 @@ interface MountedGunSnapshot extends MinigunSnapshot {
   mounted: boolean;
 }
 /**
- * E32 §5.7 / L10-S6: the player-manned rotary minigun. The mount is an interact press next to the gun (the same key as every device
+ * E32 §5.7 / the player-manned rotary minigun. The mount is an interact press next to the gun (the same key as every device
  * and the same touch button), the gunner then stands on the gun's seat, aims with the usual aim input and fires with either fire button
  * (mouse button, J/K, touch). Leaving is one tick: the interact press again, or choosing any weapon slot; the interact press leaves the
  * player with the rocket launcher selected and ready, a slot choice with that slot. Death and stuns also drop the player off the gun.

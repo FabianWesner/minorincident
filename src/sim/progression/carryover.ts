@@ -5,8 +5,8 @@ import { autoRewards, carriedRackMax, lastLevel, type CampaignSave, type Level }
 import { heldAction } from './selection';
 import type { VehicleTransfer } from '../vehicles/Vehicles';
 
-/** Pre-crash L8 runs and replays replace the pending transport. After the L9 crash,
- * a replay must not combine a new APC with the committed L9→L10 transaction. */
+/** Pre-crash runs and replays replace the pending transport. After the crash,
+ * a replay must not combine a new APC with the committed crash transaction. */
 export function recordL8Transport(save: CampaignSave, transport: VehicleTransfer): boolean {
   if (save.completedLevels < 7 || save.crossingHandover) return false;
   save.transport = structuredClone(transport);
@@ -39,7 +39,7 @@ export function completeCampaignLevel(save: CampaignSave, level: Level, result: 
   autoRewards(save, level);
   if (holding) carry(save, holding, !!campaign?.exactRacks);
 }
-/** Rack the carried weapons for the next level (P1 10-20: the L5 shotgun was cut from L6's racks). The unarmed fists are no carry. */
+/** Rack the carried weapons for the next level (a carried shotgun must survive the rack rebuild). The unarmed fists are no carry. */
 function carry(save: CampaignSave, holding: CampaignSave['racks'], exact: boolean): void {
   const racks = exact
     ? holding

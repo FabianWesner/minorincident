@@ -91,7 +91,7 @@ class GoalFlood {
 }
 
 /**
- * Safety net for trap pockets (PO 10-12: the L3 bridge slot dropped the whole group onto an enclosed lower road). When the player stands
+ * Safety net for trap pockets (PO 10-12: the bridge slot dropped the whole group onto an enclosed lower road). When the player stands
  * on foot in a nav area from which no objective anchor can be reached for `waitTicks`, the screen fades (`fading`, read by the UI) and the
  * player, companion and escorts move to the nearest cell that can reach the objective. Deterministic; runs on the fixed tick.
  */
