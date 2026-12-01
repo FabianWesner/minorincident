@@ -256,3 +256,49 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   in level packages; Npcs.move facade (F5 removes its callers).
 - Pre-existing on F3 too (checked on 2b7f1b34): tests/engine/l4-contact.test.ts "outside-wire routing" (a stalled
   perimeter Alpha, different actor), L1-06 and L1-08 (bounded-path share 80 %) FAIL in qa:accept.
+
+## Wave 3 F4b outcome (lane B2, one steering driver, 2026-12-01)
+- One route record: `RouteState` (src/sim/steering/route.ts) is the walking state of every actor component (InfectedState,
+  Civilian, Companion, Escort extend it; the Mega keeps one per grid): path/goal/pathIndex/hold/grid, the one back-off
+  `retry`, the one stall mark `stall`, the one walk-out `escape`, the straight-view cache `direct`; `routeTicks` rebases
+  it on every restore path. Deleted: HumanBrain direct*/stuck*/escape*/routeAt, InfectedState pathGrid/pathRetryAt/
+  wideStuck, EntitySnapshot.steering + steering/memory.ts, the Npcs waypoint scratch.
+- One driver: `steer(world, e, route, gx, gz, options)` (steering/steer.ts): escape walk → straight view (cached for
+  crowds) → flow field (`only` crowds / `first` far followers) → queued (PathQueue) or immediate bounded route → one path
+  follower (sampled look-ahead + bisection) → arrival brake (gain, melee stop, waypoint brake) → stall detector →
+  Unstick. Callers keep goal, options and motor only: `steerHuman`/`seek` (ai/infected/routing.ts, courier ring
+  detour and stair treads as goal transforms, `giveUp` on 'stuck'/'no-route'), `Npcs.move` (follower goal/pace
+  adjustments in `followerGoal`, then steer), MegaPursuit `steerTo` (detailed chase, arena leash) and coarse travel
+  (bounded grid, `grid.move` motor), L10 hangarBoundary.
+- One stall detector `watchStall` (`moved` and `closing` windows): human 45 ticks / 0.35 m × 2, wide-body closing 240
+  ticks / 0.5 m within 10 m (→ admission grid 10 s), Mega `megaAlpha.stuck` window (monitor + monitorCoarse), L8 boarding
+  and escort jams 90 ticks / 0.25 m, L7 departure closing `stallTicks` / 0.5 m (mark in the departure snapshot).
+- Unstick strategies: `tryEscape`, `clearSpot` (Mega inside a solid; walked as a `free` escape), `forwardCell` (Mega
+  coarse look-ahead inside a solid), `nudge` (L8 unjamBoarding / unjamEscort), `retryAt`. `navFor(world, e, purpose)`
+  replaces seekNav/followerNav.
+- Behaviour notes: every route keeps its visible start cell and advances only to visible next cells
+  (`infected.strictHumanRoutes` now unread, F8 deletes it); crowd humans reach a cell at 0.6 m, everyone else 0.12 m;
+  archetypes also walk out of a small failed-search pocket; a courier-flow crowd stands instead of searching when the
+  field gives no step; the L8 escort nudge retries once per 90-tick window (was every tick after the first window).
+- Not moved (reasons): L8BossArenas.recover is the special-attack recovery phase (combat, not stuck handling);
+  LevelFiveAftermath.teleport / TrapRescue.relocate are scripted player placements (design: relocation stays with the
+  owner of the placement); L7 Encounters / Departure `approaches` (corpse-detour trigger after 30 still ticks) and the L7
+  far-follower 8 m route probe + 7-cell flow goal are follower goal selection (F5/F6); L3 navigation and L4 cellar guide
+  call `steerRoute` for HUD guide routes, the bot Walker for player input (not actor steering).
+- Npcs.move stays as the follower front (`followerGoal` + steer) until F5 moves its ~60 callers onto the follower
+  controller.
+- Fix found while verifying (own commit): an escape that ended inside the arrival tolerance froze the body until its
+  window ran out; the coarse Mega crawled at a third of its pace and L10's complete bot never met it (L10-03 FAIL).
+- Measured (complete bot, HIGH, seed 1, long budget; main 9de3df7f → F4b): L1 complete 115 s, 0 deaths; L3 214 s / 1
+  death → 294 s / 4; L4 318 s / 7 → 319 s / 6; L5 205 s / 0 → 244 s / 0; L7 146 s / 1 → 301 s / 3; L8 404 s / 1 → 385 s / 0;
+  L10 1129 s / 1 → 1192 s / 2. At the 240 s fingerprint budget L3 (complete and retry), L5 complete and L7 complete now
+  end at tick-budget (all were complete). Infected that route and walk out of pockets reach the bot more often in L3/L7
+  (more deaths, no fresh acceptance failure in L7); L5 is slower at the survivor `look` beat (follower steering).
+  Orchestrator decision needed before P3 (tuning is not part of this lane).
+- qa:accept early warning (HIGH, `--skip-browser`, measured before the escape fix): L1 FAIL L1-06, L1-08 (as on F3/F4);
+  L4 FAIL L4-07 (bounded-path 75 %, stationary first attack 11.5 s; known LOW row, now on HIGH); L7 0 fresh failures;
+  L8 0 fresh failures; L10 FAIL L10-02 (2 close Mega sections < 3) and L10-03 (fixed by the escape fix: bot reaches the
+  credits at 1293 s). qa:threat for L1/L4/L7/L8/L10 hit the 600 s test budget on one runner on both main and F4b (run
+  it sharded in P3).
+- A* expansions (all searches, 240 s complete bot, HIGH): L4 40.4 M (70 k slices, p95 3000) → 17.1 M (43 k, p95 500);
+  L8 20.7 M → 27.2 M (immediate NPC solves 12.8 M → 18.5 M: the ally/arena/follower solves in a different fight).
