@@ -767,22 +767,26 @@ async function checkSeatedBodyFrame(): Promise<void> {
       const rideView = new VehicleView(rideWorld, materials, {} as ConstructorParameters<typeof VehicleView>[2]);
       const internals = rideView as unknown as {
         records: Map<number, unknown>;
-        reveal: Map<number, { on: { value: number } }>;
+        cars: Map<number, { variants: Map<string, unknown>; paintCopies: Map<unknown, unknown>; reveal: { on: { value: number } } }>;
         occupants: { adopt(copy: unknown): void };
       };
       internals.records.set(9, { model: truck, parent: truckParent, bounds: new Box3(new Vector3(-4, 0, -1.3), new Vector3(4, 3, 1.3)) });
       // Cut uniforms stay supplied so a reintroduced cut path fails on the assertion, not on a missing uniform.
-      internals.reveal.set(9, {
-        on: uniform(0),
-        mask: float(1),
-        cutInverse: uniform(new Matrix4()),
-        cutMin: uniform(new Vector3()),
-        cutMax: uniform(new Vector3()),
-      } as never);
+      internals.cars.set(9, {
+        variants: new Map(),
+        paintCopies: new Map(),
+        reveal: {
+          on: uniform(0),
+          mask: float(1),
+          cutInverse: uniform(new Matrix4()),
+          cutMin: uniform(new Vector3()),
+          cutMax: uniform(new Vector3()),
+        } as never,
+      });
       internals.occupants.adopt(rider);
       try {
         rideView.updateReveal();
-        expect(internals.reveal.get(9)!.on.value, `${phase}: occupied fire engine keeps its roof`).toBe(0);
+        expect(internals.cars.get(9)!.reveal.on.value, `${phase}: occupied fire engine keeps its roof`).toBe(0);
       } finally {
         internals.records.clear();
         rideView.dispose();
