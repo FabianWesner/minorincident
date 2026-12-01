@@ -10,7 +10,7 @@ import { keyed } from '../../world/AgentKeys';
 import { catalog as actionCatalog, mountedActions } from '../../../data/actions/catalog';
 import { installAgentMotion } from '../../locomotion/AgentMotion';
 import { installCharacterSeparation } from '../CharacterSeparation';
-import { type InfectedSpecialMove, validateInfected } from '../../../data/infected';
+import { type InfectedSpecialMove, infectedSpecialMoves, infectedTraits, validateInfected } from '../../../data/infected';
 import { isOutbreakDistrict } from '../../../content/districts/types';
 import type { HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
@@ -184,20 +184,17 @@ export class InfectedSystem {
     provoke(this, target, event.sourceId);
     b.grabHits++;
     if (b.arenaBoss && event.damageType === 'melee') b.arenaBoss.shakeHits = (b.arenaBoss.shakeHits ?? 0) + 1;
-    const special = b.specialAttack;
+    const special = b.specialAttack,
+      cancels = special && infectedSpecialMoves[special.move].hitCancels;
     if (
       b.alphaType &&
       special &&
-      ((special.move === 'alpha.roar' && special.stage === 'telegraph') ||
-        (special.move === 'alpha.grab-human' && special.stage !== 'recovery' && event.damageType === 'bullet'))
+      ((cancels === 'telegraph' && special.stage === 'telegraph') ||
+        (cancels === 'bullet-before-recovery' && special.stage !== 'recovery' && event.damageType === 'bullet'))
     )
       cancelSpecial(this, target.id);
     const source = world.entities.get(event.sourceId);
-    if (
-      (target.archetype === 'infected.lion' || target.archetype === 'infected.lioness') &&
-      b.grabUntil > world.tick &&
-      (source?.companion || source?.civilian?.ally)
-    )
+    if (infectedTraits(target.archetype)?.special === 'pin' && b.grabUntil > world.tick && (source?.companion || source?.civilian?.ally))
       releasePin(this, target);
     if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabHits >= 2) releasePin(this, target);
   }

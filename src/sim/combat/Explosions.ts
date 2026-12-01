@@ -1,5 +1,7 @@
 // Radial impulse with upward bias, mass-scaled linear falloff, applied one tick later, and bullet time:
 // adapted from Bruno Simon folio-2025 Explosions.js + Time.js bulletTime (MIT, 41046b5). Ticker waits become sim ticks.
+import { actionTraits } from '../../data/actions/catalog';
+import { vehicleTraits } from '../../data/vehicles';
 import { downed } from './Damage';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { SimPhase } from '../../core/EventBus';
@@ -136,7 +138,7 @@ export class Explosions {
       // player's rocket splash. Keep the blast's knockback/presentation, while
       // ensuring a boarding-ring salvo can never fail the run.
       if (target.vehicle) {
-        const ownRocket = target.archetype === 'vehicle.military-apc' && sourceId === 1 && opts.actionId === 'weapon.rocket-launcher';
+        const ownRocket = !!vehicleTraits(target.archetype)?.armoured && sourceId === 1 && !!actionTraits(opts.actionId ?? '')?.rocket;
         if (!ownRocket) world.vehicles?.damage(id, apply ? amount * d.vehicle : 0);
         continue;
       }

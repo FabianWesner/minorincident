@@ -17,6 +17,7 @@ import { dHypot } from '../../../core/deterministicMath';
 import { navFor } from '../../steering/grids';
 import { steer, type SteerResult } from '../../steering/steer';
 import { dropPath } from '../../steering/route';
+import { infectedTraits } from '../../../data/infected';
 
 export type RoutingContext = Pick<InfectedSystem, 'hooks' | 'infectedNav' | 'navigation' | 'paths' | 'rules' | 'wideNav' | 'world'> &
   AwarenessContext;
@@ -163,7 +164,7 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     heightGoal = world.districts ? heightRouteWaypoint(world.districts, e, goal) : undefined;
   const at = sys.navigation.target(e.transform, heightGoal ?? goal, target);
   const wide = !!sys.wideNav && nav === sys.wideNav;
-  const breachApproach = rules.authoredApproach && !!b.scripted && e.archetype === 'infected.alpha';
+  const breachApproach = rules.authoredApproach && !!b.scripted && !!infectedTraits(e.archetype)?.alpha;
   const roar =
     b.roar && tick < b.roar.until ? (b.roar.speedUntil === undefined || tick < b.roar.speedUntil ? (b.roar.speedScale ?? 1.25) : 1) : 1;
   const result = steer(world, e, b, at.x, at.z, {

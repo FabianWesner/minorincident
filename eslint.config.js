@@ -170,6 +170,32 @@ const levelIds = {
 // Host libm differs between macOS arm64 and Linux x64 for these functions (and for `**` with exponents other than 2), so
 // simulation-feeding code uses src/core/deterministicMath.ts instead (one bit-identical result on every platform).
 const HOST_MATH = new Set(['sin', 'cos', 'tan', 'atan', 'atan2', 'asin', 'acos', 'hypot', 'exp', 'log', 'pow']);
+// Behaviour lives in data (ActionDef, InfectedDef, vehicle and item defs), not in branches on a catalog id: `=== 'weapon.x'`
+// in src/sim is a missing data field. Event discriminants (`event.type === 'infected.attack'`) are not ids.
+const CATALOG_ID =
+  /^(infected|weapon|ability|vehicle|veh|npc|char|inf|escort|device|obstacle|bld|veg|prop|arena|environment|hazard|upgrade|explosion|decal)\./;
+const catalogIds = {
+  rules: {
+    'no-id-branch': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const discriminant = node => node.type === 'MemberExpression' && !node.computed && node.property.name === 'type';
+        const id = node => node.type === 'Literal' && typeof node.value === 'string' && CATALOG_ID.test(node.value);
+        return {
+          BinaryExpression: node => {
+            if (node.operator !== '===' && node.operator !== '!==') return;
+            const [literal, other] = id(node.right) ? [node.right, node.left] : id(node.left) ? [node.left, node.right] : [];
+            if (literal && !discriminant(other))
+              context.report({
+                node,
+                message: `Branch on catalog id '${literal.value}': move the behaviour into its data (ActionDef/InfectedDef/item def).`,
+              });
+          },
+        };
+      },
+    },
+  },
+};
 const determinism = {
   rules: {
     'no-host-math': {
@@ -332,6 +358,12 @@ export default tseslint.config(
         ...noLevelLogic.filter(r => r.selector.startsWith('ImportDeclaration') || r.selector.startsWith('TSImportType')),
       ],
     },
+  },
+  {
+    // Ratchet (tools/qa/lint-baseline.json): no behaviour branches on catalog ids in the simulation.
+    files: ['src/sim/**/*.ts'],
+    plugins: { catalogIds },
+    rules: { 'catalogIds/no-id-branch': 'warn' },
   },
   {
     // Everything that feeds the simulation (and the bots that drive the fingerprint) is platform-identical.

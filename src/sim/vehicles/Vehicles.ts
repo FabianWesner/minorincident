@@ -16,6 +16,7 @@ import { VehicleBody } from './VehicleBody';
 import { emitEngine } from './ConvoySound';
 import type { LevelVehiclePolicy } from '../missions/level';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
+import { infectedTraits } from '../../data/infected';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */
 const hullEntryM = 2;
 /** Serialized vehicle component. Native handles live only in Vehicles.cars. */
@@ -297,8 +298,7 @@ export class Vehicles {
             scheme === 'mouse-only' ? (frame.left.held ? Math.min(1, Math.max(0, (distance - 1.2) / 2.8)) : 0) : Math.min(1, distance);
           drive.brake = (scheme === 'mouse-only' && !frame.left.held) || distance < (scheme === 'mouse-only' ? 1.2 : 0.05) || !!frame.brake;
         }
-        drive.boost =
-          (car.physics.def.id !== 'vehicle.military-apc' && scheme !== 'mouse-only' && frame.left.held) || !!policy?.boost?.(car.entity.id);
+        drive.boost = (!car.physics.def.armoured && scheme !== 'mouse-only' && frame.left.held) || !!policy?.boost?.(car.entity.id);
         drive.handbrake = frame.handbrake ?? frame.right.held;
         if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0)) this.noise(car);
         // Recovery reverses on the opposite lock to the held steer (a three-point turn), so it adds to the turn the driver asks for
@@ -569,7 +569,7 @@ export class Vehicles {
       const halfX = Math.abs(c) * obstacle.halfX + Math.abs(s) * obstacle.halfZ;
       const halfZ = Math.abs(s) * obstacle.halfX + Math.abs(c) * obstacle.halfZ;
       if (Math.abs(localX) > extent + halfX || Math.abs(localZ) > car.physics.def.width / 2 + halfZ) continue;
-      if ((obstacle.light || obstacle.entity.archetype === 'obstacle.jersey-barrier') && speed >= 5) {
+      if ((obstacle.light || obstacle.rammable) && speed >= 5) {
         this.obstacles.ram(obstacle, velocity, this.world.tick);
         this.clearArmoredObstacle(car, obstacle);
         this.crash(car, speed);
@@ -621,7 +621,7 @@ export class Vehicles {
     if (this.policy?.locked?.(id)) return;
     car.entity.health.current = Math.max(
       0,
-      car.entity.health.current - amount * (car.physics.def.id === 'vehicle.military-apc' ? 1 : 1 - this.progressionArmor),
+      car.entity.health.current - amount * (car.physics.def.armoured ? 1 : 1 - this.progressionArmor),
     );
     this.damageState(car);
   }
@@ -699,8 +699,8 @@ export class Vehicles {
   }
   private infected(car: Car): void {
     // Passenger rides resolve their swept contacts in the scripted driver, including at low speed.
-    if (car.physics.body.isKinematic() && car.physics.def.id === 'vehicle.fire-engine') return;
-    if (car.physics.def.id === 'vehicle.military-apc') {
+    if (car.physics.body.isKinematic() && car.physics.def.scriptedRide) return;
+    if (car.physics.def.armoured) {
       this.apcInfected(car);
       return;
     }
@@ -751,17 +751,7 @@ export class Vehicles {
       )
         continue;
       car.hits.set(target.id, this.world.tick + 60);
-      const runOver =
-        speed >= 4 &&
-        ![
-          'infected.brute',
-          'infected.armored',
-          'infected.armoured-football',
-          'infected.riot',
-          'infected.elephant',
-          'infected.alpha',
-          'infected.mega-alpha',
-        ].includes(target.archetype ?? '');
+      const runOver = speed >= 4 && !infectedTraits(target.archetype)?.vehicleResistant;
       this.world.events.emit({
         type: 'vehicle.infected-hit',
         tick: this.world.tick,
@@ -781,7 +771,7 @@ export class Vehicles {
         base: Math.max(1, speed * 30 * car.physics.def.ramStrength),
         multiplier: 1,
         type: 'vehicle',
-        knockback: runOver ? 0 : target.archetype === 'infected.brute' ? 3 : 1,
+        knockback: runOver ? 0 : infectedTraits(target.archetype)?.bracesRam ? 3 : 1,
         stagger: 0.5,
         ...(runOver ? { permanent: true } : {}),
       });
@@ -791,7 +781,7 @@ export class Vehicles {
         target.transform.y = (this.world.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
         if (target.combat?.reaction) target.combat.reaction.groundDeath = true;
       }
-      if (target.archetype === 'infected.brute') this.damage(car.entity.id, target.ramDamage ?? 40);
+      if (infectedTraits(target.archetype)?.bracesRam) this.damage(car.entity.id, target.ramDamage ?? 40);
     }
     for (const id of state.attached) {
       const target = this.world.entities.get(id);
@@ -887,15 +877,7 @@ export class Vehicles {
         // Clear living bodies and persistent corpses sideways every overlap tick; damage knockback is one-shot and can be
         // obstructed by a shoulder-to-shoulder horde, while this swept nudge lets the APC keep a lane through the pile.
         const pushSide = dx * s + dz * c >= 0 ? 1 : -1;
-        const resistantBody = [
-          'infected.brute',
-          'infected.armored',
-          'infected.armoured-football',
-          'infected.riot',
-          'infected.elephant',
-          'infected.alpha',
-          'infected.mega-alpha',
-        ].includes(target.archetype ?? '');
+        const resistantBody = !!infectedTraits(target.archetype)?.vehicleResistant;
         const runOverContact =
           occupied &&
           (speed > 0.25 || (car.physics.intent.throttle !== 0 && !car.physics.intent.brake)) &&
@@ -930,7 +912,7 @@ export class Vehicles {
             base: Math.max(speed, 4) * 30 * car.physics.def.ramStrength,
             multiplier: 1,
             type: 'vehicle',
-            knockback: runOver ? 0 : target.archetype === 'infected.brute' ? 5 : 3,
+            knockback: runOver ? 0 : infectedTraits(target.archetype)?.bracesRam ? 5 : 3,
             stagger: 0.5,
             ...(runOver ? { permanent: true } : {}),
           });
@@ -1126,15 +1108,7 @@ export class Vehicles {
     const actor = this.world.entities.get(target.id),
       contact = source === 'contact';
     if (contact && actor?.infected && (actor.health.current > 0 || (actor.infected.recoverAt ?? -1) >= 0)) {
-      const resistant = [
-        'infected.brute',
-        'infected.armored',
-        'infected.armoured-football',
-        'infected.riot',
-        'infected.elephant',
-        'infected.alpha',
-        'infected.mega-alpha',
-      ].includes(actor.archetype ?? '');
+      const resistant = !!infectedTraits(actor.archetype)?.vehicleResistant;
       const moving = car.physics.speed > 0.25 || (car.physics.intent.throttle !== 0 && !car.physics.intent.brake);
       this.world.events.emit({
         type: 'vehicle.infected-hit',
@@ -1145,13 +1119,14 @@ export class Vehicles {
         runOver: car.entity.vehicle!.driver !== null && moving && !resistant,
       });
     }
-    const heavy = contact && ['infected.brute', 'infected.armored', 'infected.riot', 'infected.elephant'].includes(actor?.archetype ?? '');
-    const bloated = contact && actor?.archetype === 'infected.bloated';
+    const impact = contact ? infectedTraits(actor?.archetype)?.hullImpact : undefined;
+    const heavy = impact === 'heavy' || impact === 'elephant';
+    const bloated = impact === 'burst';
     const amount =
       source === 'attack'
         ? apcDurability.attackDamage
         : heavy
-          ? actor?.archetype === 'infected.elephant'
+          ? impact === 'elephant'
             ? apcDurability.elephantImpactDamage
             : apcDurability.heavyImpactDamage
           : bloated

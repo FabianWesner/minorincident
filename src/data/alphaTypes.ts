@@ -15,6 +15,13 @@ export const alphaTypes: Readonly<Record<AlphaType, AlphaTypeDefinition>> = {
   leaper: { look: 'inf.alpha-suit', moves: ['alpha.pounce'], climbsLowBarricades: true },
   armoured: { look: 'inf.alpha-fire', moves: ['alpha.shield-bash'] },
 };
+/** Specials of an alpha without a type, and the mega alpha's own special list (tried in this order). */
+export const untypedAlphaMoves: readonly InfectedSpecialMove[] = ['alpha.ground-slam', 'alpha.charge'];
+export const megaAlphaMoves: readonly InfectedSpecialMove[] = ['alpha.grab-throw', 'alpha.ground-slam', 'alpha.pounce', 'alpha.charge'];
+/** Support specials (AlphaSupportMoves) of an alpha without a type and of the mega alpha, which adds the rage moves in its rage phase. */
+export const untypedAlphaSupportMoves: readonly InfectedSpecialMove[] = ['alpha.grab-throw', 'alpha.roar'];
+export const megaSupportMoves: readonly InfectedSpecialMove[] = ['alpha.grab-throw', 'alpha.living-missile', 'alpha.roar'];
+export const megaRageSupportMoves: readonly InfectedSpecialMove[] = ['alpha.barrage'];
 
 /** Stable per-entity pick from a level's Alpha mix (`LevelRules.infected.alphaMix`; authored encounters pick slot n as
  * mix[n % length] instead); without a mix every Alpha is a brute. */

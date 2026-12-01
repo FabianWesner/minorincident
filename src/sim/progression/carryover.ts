@@ -3,6 +3,7 @@ import type { MissionResult } from '../missions/types';
 import { levelPackage } from '../missions/levelRegistry';
 import { autoRewards, carriedRackMax, lastLevel, type CampaignSave, type Level } from './Campaign';
 import { heldAction } from './selection';
+import { actionTraits } from '../../data/actions/catalog';
 
 /** Record the completed run before any result-screen navigation or level unload. Replays update aftermath without granting rewards again.
  *  The level's `campaign` decides what it records, how its racks are handed over and whether it grants rewards. */
@@ -35,8 +36,8 @@ function carry(save: CampaignSave, holding: CampaignSave['racks'], exact: boolea
   const racks = exact
     ? holding
     : {
-        LEFT: [...new Set([...save.racks.LEFT, ...holding.LEFT.filter(id => id !== 'weapon.fists')])],
-        RIGHT: [...new Set([...save.racks.RIGHT, ...holding.RIGHT.filter(id => id !== 'weapon.fists')])],
+        LEFT: [...new Set([...save.racks.LEFT, ...holding.LEFT.filter(id => !actionTraits(id)?.bareHands)])],
+        RIGHT: [...new Set([...save.racks.RIGHT, ...holding.RIGHT.filter(id => !actionTraits(id)?.bareHands)])],
       };
   save.racks = { LEFT: racks.LEFT.slice(0, carriedRackMax), RIGHT: racks.RIGHT.slice(0, carriedRackMax) };
   for (const id of [...save.racks.LEFT, ...save.racks.RIGHT]) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);

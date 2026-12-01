@@ -1,5 +1,5 @@
 // Proximity + leave-to-rearm interaction adapted from Bruno InteractivePoints.js (MIT).
-import { npcs } from '../../data/npcs';
+import { npcs, childEscortArchetypes } from '../../data/npcs';
 import { infectedDef } from '../../data/infected';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
@@ -24,7 +24,7 @@ export class Escorts {
     return e.id;
   }
   /** Campaign scripts can attach to their existing actor IDs without respawning them. */
-  attach(e: EntitySnapshot, child = e.archetype === 'npc.brother' || e.archetype === 'escort.brother'): void {
+  attach(e: EntitySnapshot, child = childEscortArchetypes.has(e.archetype)): void {
     e.escort = {
       state: 'follow',
       order: 'follow',

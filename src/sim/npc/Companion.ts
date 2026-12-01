@@ -1,9 +1,10 @@
+import { actionTraits } from '../../data/actions/catalog';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { actorRadius } from '../world/SolidRegistry';
 import { combatHeightReachable } from '../combat/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
-import { npcs } from '../../data/npcs';
+import { npcs, corgiArchetype } from '../../data/npcs';
 import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
 import { companionYieldTicks } from '../locomotion/AgentMotion';
 import type { SimWorld } from '../world/SimWorld';
@@ -22,7 +23,7 @@ export class Companion {
       if (!world.entities.get(1)?.hidden) this.respawnNear(true);
     });
     world.events.on('combat.effect', event => {
-      if (event.type !== 'combat.effect' || event.actionId !== 'ability.corgi-lure') return;
+      if (event.type !== 'combat.effect' || !actionTraits(event.actionId)?.companion) return;
       for (const e of world.entities.iterate())
         if (e.companion && e.companion.state !== 'hide') {
           world.combat?.effects.noise(e.transform, event.radius, event.actionId, e.id);
@@ -44,7 +45,7 @@ export class Companion {
     }
     const e = this.world.entities.create({
       kind: 'companion',
-      archetype: 'char.corgi',
+      archetype: corgiArchetype,
       faction: 'survivor',
       transform: { ...this.target, y: 0.3 + (this.world.districts?.groundBelow(this.target.x, this.target.z, p.y - 0.7) ?? 0), yaw: 0 },
       health: { current: 100, max: 100 },

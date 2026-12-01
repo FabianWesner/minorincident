@@ -8,6 +8,8 @@ import type { DistrictLayout, Placement } from '../../content/districts/types';
 /** A parked civilian car or wreck (the ordinary street stock). */
 export const civilianCar = (assetId: string): boolean => /^(veh\.(?:sedan|suv|pickup|wreck)(?:-|$))/.test(assetId);
 
+/** Neighbourhood stock buildings that break as timber. */
+const timberStock: ReadonlySet<string> = new Set(['bld.shed']);
 /** Copies of `layouts` in which `mark` may set `placement.destruction`; districts `inDistrict` rejects stay untouched. */
 export function markDestructible(
   layouts: DistrictLayout[],
@@ -27,6 +29,6 @@ export function markDestructible(
 export function neighbourhoodStock(combatPrefix?: string): (p: Placement) => void {
   return p => {
     if (civilianCar(p.assetId) && !(combatPrefix && p.id.startsWith(combatPrefix))) p.destruction = { class: 'vehicle' };
-    if (p.assetId === 'bld.shed') p.destruction = { class: 'timber' };
+    if (timberStock.has(p.assetId)) p.destruction = { class: 'timber' };
   };
 }

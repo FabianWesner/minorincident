@@ -6,6 +6,7 @@
  * left for each kind of admission. It also makes room at a full cap for a turn or an authored arrival (a downed body
  * stays down, or a far idle infected retires). Spawning, safety and queueing stay in SpawnDirector.
  */
+import { infectedTraits, populationWeight } from '../../data/infected';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dHypot } from '../../core/deterministicMath';
@@ -47,8 +48,7 @@ export class PopulationBudget {
     const downed = this.strict && !this.downedExcluded;
     let count = 0;
     for (const e of this.host.active)
-      if (e.health.current > 0 || (downed && (e.infected?.recoverAt ?? -1) >= 0))
-        count += e.archetype === 'infected.crow' ? e.infected!.birds * 0.25 : 1;
+      if (e.health.current > 0 || (downed && (e.infected?.recoverAt ?? -1) >= 0)) count += populationWeight(e.archetype, e.infected!.birds);
     return count;
   }
 
@@ -167,7 +167,7 @@ export class PopulationBudget {
         b.pursuit ||
         b.scripted ||
         a.emerging ||
-        a.archetype === 'infected.alpha'
+        !!infectedTraits(a.archetype)?.alpha
       )
         continue;
       if (!pick || b.recoverAt > pick.infected!.recoverAt) pick = a;
@@ -199,7 +199,7 @@ export class PopulationBudget {
         b.pursuit ||
         b.specialAttack ||
         a.combat?.attacking ||
-        a.archetype === 'infected.alpha' ||
+        !!infectedTraits(a.archetype)?.alpha ||
         ['chase', 'attack', 'bite', 'grab'].includes(b.state) ||
         ['chase', 'bite'].includes(b.human?.mode ?? '') ||
         d <= 30 ||

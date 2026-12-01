@@ -1,5 +1,5 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
-import { infectedDef } from '../../data/infected';
+import { infectedDef, infectedTraits } from '../../data/infected';
 import { isLevelId } from '../missions/levelRegistry';
 import type { CoverWall } from '../combat/HitQuery';
 import type { EntitySnapshot } from '../world/types';
@@ -438,14 +438,15 @@ export class Barricades {
     const slot = target?.barricade?.slot;
     const props = this.world.rules.props;
     const militaryWire = props.wireGroup !== null && slot?.groupId === props.wireGroup && slot.height <= 1.12;
-    const leaperClimb = attacker.archetype === 'infected.alpha' && brain.alphaType === 'leaper' && !!slot && slot.height <= 1.2;
+    const traits = infectedTraits(attacker.archetype);
+    const leaperClimb = !!traits?.alpha && brain.alphaType === 'leaper' && !!slot && slot.height <= 1.2;
     if (
       !brain.vault &&
       slot &&
       ((slot.sandbag && slot.height < 0.9) || militaryWire || leaperClimb) &&
-      (attacker.archetype === 'infected.runner' ||
+      (!!traits?.vaultsSandbags ||
         leaperClimb ||
-        (militaryWire && attacker.archetype !== 'infected.crawler' && props.wireClimbers.includes(attacker.archetype))) &&
+        (militaryWire && !traits?.neverClimbs && props.wireClimbers.includes(attacker.archetype))) &&
       this.withinReach(attacker, target!)
     ) {
       const wall = this.wall(target),
@@ -498,6 +499,6 @@ export class Barricades {
   /** Defined E07 attack cadence: one hit after windup followed by a one-second cooldown. */
   dps(archetype: string): number {
     const d = infectedDef(archetype);
-    return (d.damage * (archetype === 'infected.brute' ? 5 : archetype === 'infected.butcher' ? 8 : 1)) / (d.windup + 1);
+    return (d.damage * (d.barricadeFactor ?? 1)) / (d.windup + 1);
   }
 }

@@ -1,5 +1,5 @@
-import { humanInfected, infectedSpecialMoves, type InfectedSpecialMove } from '../../data/infected';
-import { alphaTypes } from '../../data/alphaTypes';
+import { humanInfected, infectedSpecialMoves, infectedTraits, type InfectedSpecialMove } from '../../data/infected';
+import { alphaTypes, megaRageSupportMoves, megaSupportMoves, untypedAlphaSupportMoves } from '../../data/alphaTypes';
 import { megaAlpha } from '../../data/megaAlpha';
 import type { EntitySnapshot } from '../world/types';
 import type { InfectedSystem } from './infected/InfectedSystem';
@@ -8,7 +8,7 @@ import { dropPath } from '../steering/route';
 
 /** Alpha and zoo support moves use the shared scheduler and entity-owned checkpoint state. */
 export class AlphaSupportMoves {
-  private readonly regularTypes = new Set(humanInfected.filter(d => d.id !== 'infected.alpha').map(d => d.id));
+  private readonly regularTypes = new Set(humanInfected.filter(d => !d.alpha).map(d => d.id));
   constructor(private readonly ai: InfectedSystem) {}
   private regular(e: EntitySnapshot): boolean {
     return !!e.infected && this.regularTypes.has(e.archetype);
@@ -19,7 +19,7 @@ export class AlphaSupportMoves {
     const mega = !!b.pursuit,
       rage = mega && this.ai.world.rules.mega.profile.ragePhase && b.megaPhase === 2;
     if (
-      e.archetype !== 'infected.alpha' ||
+      !infectedTraits(e.archetype)?.alpha ||
       (b.pursuit && !mega) ||
       b.specialAttack ||
       tick < b.cooldown ||
@@ -27,10 +27,10 @@ export class AlphaSupportMoves {
     )
       return false;
     const moves: readonly InfectedSpecialMove[] = mega
-      ? ['alpha.grab-throw', 'alpha.living-missile', 'alpha.roar', ...(rage ? ['alpha.barrage' as const] : [])]
+      ? [...megaSupportMoves, ...(rage ? megaRageSupportMoves : [])]
       : b.alphaType
         ? alphaTypes[b.alphaType].moves
-        : ['alpha.grab-throw', 'alpha.roar'];
+        : untypedAlphaSupportMoves;
     const p = e.transform,
       t = target.transform,
       dx = t.x - p.x,
@@ -117,14 +117,15 @@ export class AlphaSupportMoves {
     return false;
   }
   update(e: EntitySnapshot): void {
-    const a = e.infected!.specialAttack!;
+    const a = e.infected!.specialAttack!,
+      spec = infectedSpecialMoves[a.move];
     if (a.stage !== 'active') return;
-    if (a.move === 'alpha.roar' || a.move === 'gorilla.roar') {
+    if (spec.roar) {
       // The encounter wave belongs to the existing rage phase, not every pursuit roar.
       if (e.infected!.pursuit && e.infected!.megaPhase === 2) this.ai.world.hooks.infected?.alphaWave?.(this.ai.world);
       const mega = !!e.infected!.pursuit,
         screamer = e.infected!.alphaType === 'screamer',
-        radius = mega ? 30 : a.move === 'gorilla.roar' ? 20 : 18;
+        radius = mega ? 30 : spec.roar.callM;
       if (screamer) {
         for (const human of this.ai.hearing.humans.within(a.area, 8)) {
           const target = this.ai.world.entities.get(human.id);
@@ -171,9 +172,9 @@ export class AlphaSupportMoves {
           x: goal.x,
           z: goal.z,
           until: this.ai.world.tick + duration,
-          speedScale: Math.max(other.infected!.roar?.speedScale ?? 1, a.move === 'alpha.roar' ? 1.25 : 1),
+          speedScale: Math.max(other.infected!.roar?.speedScale ?? 1, spec.roar.speedScale ?? 1),
           speedUntil:
-            a.move === 'alpha.roar'
+            spec.roar.speedScale !== undefined
               ? this.ai.world.tick + duration
               : (other.infected!.roar?.speedUntil ?? other.infected!.roar?.until ?? this.ai.world.tick),
         };
@@ -200,7 +201,7 @@ export class AlphaSupportMoves {
         });
       }
       this.ai.finishSpecial(e.id);
-    } else if (a.move === 'alpha.barrage') {
+    } else if (spec.throwProp?.kind === 'light') {
       a.barrageRemaining ??= 3;
       const flights = (a.barrageProjectiles ??= []);
       for (let i = flights.length - 1; i >= 0; i--) {
@@ -250,8 +251,8 @@ export class AlphaSupportMoves {
         stage: 'active',
       });
       a.barrageRemaining--;
-    } else if (a.move === 'alpha.grab-throw' || a.move === 'gorilla.grab-throw' || a.move === 'alpha.living-missile') {
-      if (!a.projectile && !this.ai.props.launchSpecial(e, a, a.move === 'gorilla.grab-throw' ? 3 : 2)) {
+    } else if (spec.throwProp) {
+      if (!a.projectile && !this.ai.props.launchSpecial(e, a, spec.throwProp.radiusM)) {
         this.ai.cancelSpecial(e.id);
         return;
       }

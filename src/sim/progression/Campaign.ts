@@ -1,5 +1,5 @@
 import { Rng } from '../../core/Rng';
-import { catalog } from '../../data/actions/catalog';
+import { actionTraits, catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { isSanctuaryHeavy } from '../../data/campaignArsenal';
@@ -275,7 +275,7 @@ export function dropSanctuaryHeavy(save: CampaignSave): void {
   save.ownedActions = save.ownedActions.filter(id => !isSanctuaryHeavy(id));
   save.racks = { LEFT: keep(save.racks.LEFT, 'weapon.fists'), RIGHT: keep(save.racks.RIGHT, 'weapon.kick') };
   if (save.selectedAction && isSanctuaryHeavy(save.selectedAction))
-    save.selectedAction = save.racks.RIGHT.find(id => id !== 'weapon.kick') ?? save.racks.LEFT[0];
+    save.selectedAction = save.racks.RIGHT.find(id => !actionTraits(id)?.kick) ?? save.racks.LEFT[0];
 }
 export function autoRewards(save: CampaignSave, level: Level): void {
   beginRewards(save, level);

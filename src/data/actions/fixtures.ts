@@ -38,6 +38,7 @@ export const actions: Readonly<Record<string, ActionDef>> = Object.fromEntries(
     {
       ...base,
       id: 'weapon.pistol',
+      armedCivilian: { handProp: 'pistol', gun: 'pistol' },
       category: 'ranged',
       damage: 20,
       range: 20,

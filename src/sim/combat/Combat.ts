@@ -14,7 +14,8 @@ import { AimAssist } from './AimAssist';
 import { Status } from './Status';
 import { actionTicks } from '../../data/actions/schema';
 import { actionExplosions, blastDamage, explosionDef } from '../../data/explosions';
-import { action } from '../../data/actions/catalog';
+import { action, actionTraits } from '../../data/actions/catalog';
+import { infectedTraits } from '../../data/infected';
 import type { InputFrame } from '../../input/InputFrame';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
@@ -146,8 +147,8 @@ export class Combat {
       frame = { ...frame, left: { down: false, held: false, up: false }, right: { down: false, held: false, up: false } };
     }
     const hasLure =
-      this.world.progression?.campaign?.ownedActions.includes('ability.corgi-lure') ||
-      (['LEFT', 'RIGHT'] as const).some(side => loadout.state[side].rack.some(slot => slot.id === 'ability.corgi-lure'));
+      this.world.progression?.campaign?.ownedActions.some(id => actionTraits(id)?.companion) ||
+      (['LEFT', 'RIGHT'] as const).some(side => loadout.state[side].rack.some(slot => actionTraits(slot.id)?.companion));
     if (
       frame.corgiLure &&
       hasLure &&
@@ -199,7 +200,7 @@ export class Combat {
   }
   /** Check at discharge, after aim assist and the raise: a close enemy may move into the shot. */
   private readonly canFire = (attack: Attack): boolean => {
-    if (attack.def.id !== 'weapon.rocket-launcher') return true;
+    if (!attack.def.rocket) return true;
     const source = this.world.entities.get(attack.sourceId)!,
       point = attack.aimPoint;
     const closePoint = !!point && dHypot(point.x - source.transform.x, point.z - source.transform.z) < 5;
@@ -267,7 +268,7 @@ export class Combat {
         ...(attack.style ? { style: attack.style } : {}),
       };
     this.world.player?.act(
-      attack.def.id === 'weapon.kick'
+      attack.def.kick
         ? 'kick'
         : attack.def.category === 'melee' || attack.def.category === 'ability'
           ? 'swing'
@@ -311,7 +312,7 @@ export class Combat {
       this.world.npcs?.civilians.annoy(target, attack.aim);
       return;
     }
-    if (attack.def.id === 'weapon.kick' && this.world.props?.kick(target.id, attack.aim)) return;
+    if (attack.def.kick && this.world.props?.kick(target.id, attack.aim)) return;
     const dx = target.transform.x - origin.x,
       dz = target.transform.z - origin.z,
       distance = dHypot(dx, dz);
@@ -340,9 +341,9 @@ export class Combat {
       spread: def.spread,
       knockback: def.knockback * falloff,
       stagger: def.stagger,
-      knockdown: def.id === 'weapon.shotgun' ? centreShot && distance <= 3 : def.knockdown,
-      ...(def.id === 'weapon.shotgun' && centreShot && distance <= 3 ? { knockdownTicks: 90 } : {}),
-      ...(def.id === 'weapon.flamethrower' ? { permanent: true } : {}),
+      knockdown: def.pointBlank ? centreShot && distance <= def.pointBlank.distanceM : def.knockdown,
+      ...(def.pointBlank && centreShot && distance <= def.pointBlank.distanceM ? { knockdownTicks: def.pointBlank.knockdownTicks } : {}),
+      ...(def.fire ? { permanent: true } : {}),
       ...(attack.style ? { sweep: true } : {}),
       ...(def.hitStopMs === undefined ? {} : { hitStopMs: def.hitStopMs }),
     });
@@ -354,26 +355,18 @@ export class Combat {
       alive &&
       amount > 0 &&
       target.faction === 'infected' &&
-      def.id === 'weapon.nail-gun' &&
+      def.pinS !== undefined &&
       !target.infected?.pursuit &&
       !target.infected?.arenaBoss
     ) {
-      const heavy = [
-        'infected.brute',
-        'infected.armored',
-        'infected.riot',
-        'infected.bloated',
-        'infected.firefighter',
-        'infected.hazmat',
-      ].includes(target.archetype ?? '');
-      const duration = heavy ? 1 : target.archetype === 'infected.alpha' ? 0.5 : 2;
+      const duration = infectedTraits(target.archetype)?.nailPinS ?? def.pinS;
       this.status.apply(target, { kind: 'pinned', duration, maxStacks: 1, dps: 0, slow: 1 }, attack.sourceId, def.id, attack.id);
     }
   }
   private splash(attack: Attack, position: Vec2 & { y?: number }, directTargetId?: number): void {
     const def = attack.def,
       splash = def.splash!;
-    if (def.id === 'weapon.rocket-launcher' && this.world.explosions) {
+    if (def.rocket && this.world.explosions) {
       this.world.explosions.blast(actionExplosions[def.id], position, {
         sourceId: attack.sourceId,
         height: position.y ?? 0,
@@ -386,11 +379,10 @@ export class Combat {
       return;
     }
     for (const target of this.query.splash(position, splash.radius)) {
-      const distance =
-        def.id === 'weapon.molotov'
-          ? dHypot(target.transform.x - position.x, target.transform.z - position.z)
-          : dHypot3(target.transform.x - position.x, target.transform.z - position.z, target.transform.y - 0.7);
-      const molotov = def.id === 'weapon.molotov' ? explosionDef('explosion.molotov') : null;
+      const distance = def.splashExplosion
+        ? dHypot(target.transform.x - position.x, target.transform.z - position.z)
+        : dHypot3(target.transform.x - position.x, target.transform.z - position.z, target.transform.y - 0.7);
+      const molotov = def.splashExplosion ? explosionDef(def.splashExplosion) : null;
       const falloff = molotov
         ? blastDamage(molotov, distance, splash.radius) / molotov.damage
         : Math.max(0, 1 - (splash.falloff * distance) / splash.radius);
@@ -401,7 +393,7 @@ export class Combat {
   /** E27: physics impulses, props/barricades/vehicles, fx and chains for an already-resolved splash (damage stays here). */
   private blast(attack: Attack, at: Vec2): void {
     const id = actionExplosions[attack.def.id];
-    if (id && attack.def.id !== 'weapon.rocket-launcher')
+    if (id && !attack.def.rocket)
       this.world.explosions?.blast(id, at, {
         sourceId: attack.sourceId,
         actionId: attack.def.id,
@@ -465,7 +457,7 @@ export class Combat {
       return;
     }
     if (def.category === 'throwable' || def.projectile) {
-      if (def.id === 'weapon.rocket-launcher') {
+      if (def.rocket) {
         // Pointer aim supplies a world point; direction-only devices keep the
         // catalog range. Never turn a ground click into a flat max-range ray.
         const target = attack.target === undefined ? undefined : this.world.entities.get(attack.target);
@@ -525,7 +517,7 @@ export class Combat {
         attack.target,
       ))
         this.hit(attack, target, source.transform, 'melee');
-    } else if (def.id === 'weapon.flamethrower') {
+    } else if (def.stream) {
       const origin = { ...source.transform, y: source.transform.y + 0.45 };
       const streamRange = attack.aimPoint
         ? Math.max(2, Math.min(def.range, dHypot(attack.aimPoint.x - source.transform.x, attack.aimPoint.z - source.transform.z)))
@@ -574,10 +566,9 @@ export class Combat {
         );
         if (target && !blocked) this.pelletHits.set(target, (this.pelletHits.get(target) ?? 0) + 1);
       }
-      const centreTarget =
-        def.id === 'weapon.shotgun'
-          ? this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, attack.aim, def.range)
-          : undefined;
+      const centreTarget = def.pointBlank
+        ? this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, attack.aim, def.range)
+        : undefined;
       for (const [target, hits] of this.pelletHits)
         this.hit(attack, target, source.transform, 'bullet', hits / count, undefined, target === centreTarget);
     } else {

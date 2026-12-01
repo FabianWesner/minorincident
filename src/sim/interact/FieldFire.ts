@@ -2,6 +2,8 @@ import type { Vec2 } from '../../core/maths';
 import type { Placement } from '../../content/districts/types';
 import { dHypot } from '../../core/deterministicMath';
 
+/** The burnable crop block of a field (one fire cell each). */
+export const fieldCropAssetId = 'veg.corn-block';
 type FieldCellState = 'intact' | 'burning' | 'scorched';
 export interface FieldCell {
   id: string;
@@ -28,7 +30,7 @@ export class FieldFire {
   ) {
     this.cells = [
       ...placements
-        .filter(p => p.assetId === 'veg.corn-block')
+        .filter(p => p.assetId === fieldCropAssetId)
         .map(p => ({ id: p.id, x: p.position[0], z: p.position[2], state: 'intact' as const, ignitedAt: 0 })),
       ...lawns.map(cell => ({ ...cell, state: 'intact' as const, ignitedAt: 0 })),
     ].sort((a, b) => a.id.localeCompare(b.id));

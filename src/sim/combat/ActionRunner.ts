@@ -124,8 +124,7 @@ export class ActionRunner {
         delete this.buffered[side];
       let buffered = this.buffered[side];
       let def = this.loadout.definition(this.loadout.current(side).id);
-      if ((frame.mouseAttack || (!button.down && buffered?.mouseAttack)) && def.id === 'weapon.kick')
-        def = this.loadout.definition('weapon.fists');
+      if ((frame.mouseAttack || (!button.down && buffered?.mouseAttack)) && def.kick) def = this.loadout.definition('weapon.fists');
       if (buffered && (tick > buffered.until || buffered.actionId !== def.id)) {
         delete this.buffered[side];
         buffered = undefined;
@@ -145,14 +144,13 @@ export class ActionRunner {
         const previous = this.chains[side],
           count = meleeChains[def.id]?.length ?? 1;
         const unarmedOrder = [0, 1, 2, 4, 5, 3, 6];
-        const combo =
-          def.id === 'weapon.fists'
-            ? previous?.actionId === def.id
-              ? unarmedOrder[(unarmedOrder.indexOf(previous.combo) + 1) % unarmedOrder.length]
-              : 0
-            : previous?.actionId === def.id && tick <= previous.until
-              ? (previous.combo + 1) % count
-              : 0;
+        const combo = def.bareHands
+          ? previous?.actionId === def.id
+            ? unarmedOrder[(unarmedOrder.indexOf(previous.combo) + 1) % unarmedOrder.length]
+            : 0
+          : previous?.actionId === def.id && tick <= previous.until
+            ? (previous.combo + 1) % count
+            : 0;
         const sweep = def.roundhouse && crowd && crowd(def.roundhouse.radius) >= def.roundhouse.threshold;
         def = sweep ? roundhouseDefinition(def) : comboDefinition(def, combo);
         // A roundhouse is its own beat: the chain restarts at the first swing afterwards.
@@ -169,7 +167,7 @@ export class ActionRunner {
           combo,
           inPlace: buffered?.inPlace ?? !!frame.attackInPlace,
           aim: { ...state.aim },
-          aimPoint: state.aimPoint && (def.id !== 'weapon.flamethrower' || frame.aimSource === 'pointer') ? { ...state.aimPoint } : null,
+          aimPoint: state.aimPoint && (!def.stream || frame.aimSource === 'pointer') ? { ...state.aimPoint } : null,
           started: tick,
           activeAt: tick + raise + actionTicks(def.windup),
           recoveryAt: tick + raise + actionTicks(def.windup + def.active),

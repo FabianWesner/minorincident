@@ -1,3 +1,4 @@
+import { frailLook, pedestrianLooks } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { sitHipHeight } from './seats';
@@ -182,7 +183,7 @@ export function updateRoutine(world: SimWorld, e: EntitySnapshot): void {
     c.lastTravelProgress ??= tick;
     const beforeX = e.transform.x,
       beforeZ = e.transform.z;
-    world.npcs!.move(e, activity.target, c.model === 'npc.civilian-elderly' ? 0.85 : 1.25, c, 0.08);
+    world.npcs!.move(e, activity.target, frailLook(c.model) ? pedestrianLooks.frail.routineMs : 1.25, c, 0.08);
     if (dHypot(e.transform.x - beforeX, e.transform.z - beforeZ) > 0.0001) c.lastTravelProgress = tick;
     if (dHypot(e.transform.x - activity.target.x, e.transform.z - activity.target.z) < 0.16) {
       c.activityStarted = tick;

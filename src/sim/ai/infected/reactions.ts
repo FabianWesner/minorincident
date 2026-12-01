@@ -20,6 +20,7 @@ import { seek, type RoutingContext } from './routing';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2 } from '../../../core/deterministicMath';
+import { infectedTraits } from '../../../data/infected';
 
 export type ReactionsContext = Pick<
   InfectedSystem,
@@ -132,7 +133,7 @@ export function hearNoise(
     if (e.health.current > 0 && dHypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
       if (sourceId !== undefined && sys.world.combat?.effects.inSmoke(e.transform)) continue;
       if (sourceId !== undefined && (e.infected!.state === 'idle' || e.infected!.state === 'wander')) alerted(sys, e, sourceId, 'noise');
-      if (loud && e.archetype === 'infected.crow') {
+      if (loud && infectedTraits(e.archetype)?.flock) {
         e.infected!.state = 'scatter';
         e.infected!.scatterUntil = sys.world.tick + 300;
       } else if (e.infected!.human && source && partyMember(source)) {
@@ -304,7 +305,8 @@ export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: Inf
       b.grabUntil = 0;
     }
   }
-  if (e.archetype === 'infected.alpha' && !b.specialAttack && !b.pursuit && !(provoker && !b.human) && alphaAcquire(sys, e, b)) return true;
+  if (!!infectedTraits(e.archetype)?.alpha && !b.specialAttack && !b.pursuit && !(provoker && !b.human) && alphaAcquire(sys, e, b))
+    return true;
   const territory = provoker ? undefined : b.territory;
   return !!territory && leashToTerritory(sys, e, b, territory);
 }

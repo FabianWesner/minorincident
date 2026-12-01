@@ -4,7 +4,7 @@
  */
 import { phaseOf } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
-import { infectedRecovery } from '../../../data/infected';
+import { infectedRecovery, infectedTraits } from '../../../data/infected';
 import { Rng } from '../../../core/Rng';
 import { ticks } from '../../../core/maths';
 import type { EntitySnapshot } from '../../world/types';
@@ -49,7 +49,7 @@ export function down(sys: BodiesContext, e: EntitySnapshot, permanent: boolean):
   const b = e.infected!;
   if (b.specialAttack) cancelSpecial(sys, e.id);
   if (b.special === 'pin' || b.alphaType === 'leaper') releasePin(sys, e);
-  if (permanent || e.corpse || b.special === 'explode' || e.archetype === 'infected.crow') return (b.recoverAt = -1);
+  if (permanent || e.corpse || b.special === 'explode' || infectedTraits(e.archetype)?.flock) return (b.recoverAt = -1);
   const [low, high] = infectedRecovery.downS;
   const u = new Rng(sys.world.seed, `infected-recover:${e.id}:${b.downs++}`).next();
   b.downedAt = sys.world.tick;
@@ -145,7 +145,7 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
       b.perched = false;
       e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
     }
-    if (e.archetype === 'infected.crow') {
+    if (infectedTraits(e.archetype)?.flock) {
       for (let i = 0; i < 20; i++) if (b.birdAlive[i]) b.birdDeadMask = (b.birdDeadMask ?? 0) | (1 << i);
       b.birds = 0;
       b.birdAlive.fill(0);
@@ -203,7 +203,7 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
 /** Gameplay conversion is independent of gore; renderer reads only the detached flag. */
 export function loseLeg(sys: BodiesContext, id: number, gore: 'Full' | 'Reduced' | 'Off'): void {
   const e = sys.world.entities.get(id);
-  if (!e?.infected || e.health.current <= 0 || e.archetype !== 'infected.runner') return;
+  if (!e?.infected || e.health.current <= 0 || !infectedTraits(e.archetype)?.revivable) return;
   e.infected.legLost = true;
   e.infected.detached = gore === 'Full';
   e.infected.speed = 2;

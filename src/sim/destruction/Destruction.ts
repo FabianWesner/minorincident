@@ -1,3 +1,4 @@
+import { actionTraits, spreadingFireId } from '../../data/actions/catalog';
 import { Explosions } from '../combat/Explosions';
 import { worldAssets } from '../../assets/worldDefinitions';
 import { destructionDamage } from '../../data/destruction';
@@ -321,7 +322,7 @@ export class Destruction {
       state = o.state,
       part = o.parts[hit.part];
     if (!o.present || o.protected || state.hp[hit.part] <= 0 || !Number.isFinite(amount) || amount <= 0) return;
-    const fire = actionId === 'weapon.molotov' || actionId === 'weapon.flamethrower' || actionId === 'environment.fire';
+    const fire = !!actionTraits(actionId)?.ignitesProps || actionId === spreadingFireId;
     const value = fire
       ? part.material === 'wood'
         ? amount
@@ -340,7 +341,7 @@ export class Destruction {
     });
     if (
       fire &&
-      actionId !== 'environment.fire' &&
+      actionId !== spreadingFireId &&
       !state.burning &&
       !state.exploded &&
       destructionClasses[o.placement.destruction!.class].burnTicks
@@ -477,7 +478,7 @@ export class Destruction {
       s.fireClock++;
       if (s.fireClock % 30 === 0)
         for (const [part, p] of o.parts.entries())
-          if (s.hp[part] > 0) this.damage({ object: o, part, distance: 0, local: p.bounds.min, normal: [0, 1, 0] }, 'environment.fire', 8);
+          if (s.hp[part] > 0) this.damage({ object: o, part, distance: 0, local: p.bounds.min, normal: [0, 1, 0] }, spreadingFireId, 8);
       if (s.burning === 0 && destructionClasses[o.placement.destruction!.class].explosion && !s.exploded) {
         s.exploded = true;
         s.collapsed = true;

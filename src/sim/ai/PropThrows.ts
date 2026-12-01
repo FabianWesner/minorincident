@@ -2,6 +2,7 @@ import { ticksCeil } from '../../core/maths';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
 import type { SimWorld } from '../world/SimWorld';
 import { megaAlpha } from '../../data/megaAlpha';
+import { infectedSpecialMoves, infectedTraits } from '../../data/infected';
 import { storyProtected } from '../npc/storyProtection';
 import type { InfectedSpecialAttack } from './types';
 import type { EntitySnapshot } from '../world/types';
@@ -151,7 +152,7 @@ export class PropThrows {
     for (const e of this.world.infected!.active) {
       if (
         e.id === source.id ||
-        e.archetype === 'infected.alpha' ||
+        !!infectedTraits(e.archetype)?.alpha ||
         e.infected?.arenaBoss ||
         e.infected?.arenaCarrier ||
         e.attachedTo !== undefined ||
@@ -189,18 +190,20 @@ export class PropThrows {
     return this.world.props?.items.find(p => p.entityId === id)?.body ?? this.props.find(p => p.id === id)?.body;
   }
   /** Reserve a real world object at the beginning of its visible overhead lift. */
-  pickupSpecial(source: EntitySnapshot, a: InfectedSpecialAttack, radius = a.move === 'gorilla.grab-throw' ? 3 : 2): boolean {
+  pickupSpecial(source: EntitySnapshot, a: InfectedSpecialAttack, radius = infectedSpecialMoves[a.move].throwProp?.radiusM ?? 2): boolean {
     if (a.pickup) return true;
-    const living = a.move === 'alpha.living-missile' ? this.nearestLiving(source, radius) : undefined;
-    const light = a.move === 'alpha.barrage' ? this.nearestLight(source, radius) : undefined;
+    const prop = infectedSpecialMoves[a.move].throwProp,
+      kind = prop?.kind ?? 'object';
+    const living = kind === 'living' ? this.nearestLiving(source, radius) : undefined;
+    const light = kind === 'light' ? this.nearestLight(source, radius) : undefined;
     let object = living
       ? { id: living.id, corpse: false, living: true }
       : light
         ? { id: light.id, corpse: false }
-        : a.move === 'alpha.living-missile' || a.move === 'alpha.barrage'
+        : kind !== 'object'
           ? undefined
           : this.nearestObject(source, radius);
-    if (!object && source.infected?.pursuit && a.move === 'alpha.grab-throw') {
+    if (!object && source.infected?.pursuit && prop?.megaRubble) {
       const index = this.world.hazards?.debris.spawnRubble(source.transform, source.transform.y + 0.3, this.world.tick);
       if (index !== undefined) object = { id: -index - 1, corpse: false, living: false };
     }
@@ -465,6 +468,7 @@ export class PropThrows {
             targetId: e.id,
             attackId: a.attackId,
             actionId: 'infected.throw-fall',
+            thrownFall: true,
             origin: { x, z },
             direction: { x: f.dx, z: f.dz },
             base: 15,
@@ -540,7 +544,7 @@ export class PropThrows {
       ...(source.infected?.arenaBoss
         ? { fromY: source.transform.y + 0.6, toY: this.world.districts?.groundHeight(a.target.x, a.target.z) ?? 0 }
         : {}),
-      ...(a.move === 'monkey.debris' && a.target.id !== 1 ? { lob: true } : {}),
+      ...(infectedSpecialMoves[a.move].lob && a.target.id !== 1 ? { lob: true } : {}),
     };
     const body = this.world.entities.get(object.id);
     if (object.corpse && body) {

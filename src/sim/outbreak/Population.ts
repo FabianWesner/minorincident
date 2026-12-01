@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../core/maths';
 import { Rng } from '../../core/Rng';
-import { pedestrianLooks } from '../../data/npcs';
+import { pedestrianLooks, frailLook } from '../../data/npcs';
 import { soilDecorations } from '../../content/districts/decorationSurface';
 import { flowerClusterBoxes, standNear } from '../npc/gardening';
 import { seatAnchor } from '../npc/seats';
@@ -354,7 +354,9 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
     ids: number[] = [];
   for (const plan of plans.slice(0, count)) {
     const near = new Set(placed.filter(p => dHypot(p.at.x - plan.at.x, p.at.z - plan.at.z) < 20).map(p => p.key));
-    const models = plan.model ? [plan.model] : pedestrianLooks.models.filter(m => m !== 'npc.civilian-elderly' || rng.next() < 0.5);
+    const models = plan.model
+      ? [plan.model]
+      : pedestrianLooks.models.filter(m => !frailLook(m) || rng.next() < pedestrianLooks.frail.share);
     const offset = Math.floor(rng.next() * 60);
     let model: string = plan.model ?? models[0],
       tint: string = pedestrianLooks.shirts[0];

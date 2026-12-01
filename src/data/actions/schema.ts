@@ -26,6 +26,61 @@ export interface ActionDef {
    * swing start, the same input plays a 360° roundhouse hitting every one of them in sweep order. Seconds/metres/HP;
    * knockback here is the sweep's shove (it bypasses the 0.4 m normal-hit cap but never knocks down). */
   roundhouse?: RoundhouseDef;
+  /** Fire: its hits burn (lethal for good, ash), count for fire-scaled archetypes (InfectedDef.fireScale) and ignore the armored plate. */
+  fire?: boolean;
+  /** Fires a continuous stream of rays from the muzzle (flamethrower) instead of one ray or pellets. */
+  stream?: boolean;
+  /** Direct-hit (bullet) damage factor against the mega alpha and arena bosses. */
+  bossDirectScale?: number;
+  /** Damage factor against alphas, replacing the default (bullets 0.5, everything else 1). */
+  vsAlpha?: number;
+  /** A heavy firearm: its bullets never count as light flinch hits. */
+  heavyFirearm?: boolean;
+  /** Knockback impulse spread over this many ticks (default 1). */
+  knockbackTicks?: number;
+  /** Only a centred hit within `distanceM` knocks down, for `knockdownTicks`. */
+  pointBlank?: { distanceM: number; knockdownTicks: number };
+  /** Rocket: flies to the aim point, holds fire on a close enemy, explodes through the E27 blast and takes a fixed share of the mega
+   * alpha's health once per blast. */
+  rocket?: boolean;
+  /** Infected it hits stay knocked down at least this many ticks. */
+  infectedKnockdownTicks?: number;
+  /** The courier's kick: plays the kick act and kicks physics props. */
+  kick?: boolean;
+  /** A special shove: keeps its authored knockback beyond the normal-hit cap and gives a heavy reaction. */
+  shove?: boolean;
+  /** A level's authored courier melee value (LevelRules.combat.playerMelee) replaces the roster damage. */
+  courierMelee?: 'fists' | 'bat';
+  /** Its blast floors living infected for `ticks`; the mega alpha re-arms after a further `megaRearmTicks`. */
+  floors?: { ticks: number; megaRearmTicks: number };
+  /** Splash falls off along this explosion's blast curve over flat (2D) distance. */
+  splashExplosion?: string;
+  /** A light blast: its explosive hits give no heavy reaction. */
+  lightBlast?: boolean;
+  /** Innate to the courier (fists, kick, corgi lure): never counted as a carried weapon to switch to. */
+  innate?: boolean;
+  /** Hits pin infected for this many seconds (InfectedDef.nailPinS overrides). */
+  pinS?: number;
+  /** The bare hands (fists): what an empty hand holds; never a carried melee weapon or a carry-over. */
+  bareHands?: boolean;
+  /** Calls the companion (corgi lure): its own key, never a selectable rack slot. */
+  companion?: boolean;
+  /** Burns fuel: refills whenever the stream is idle (never a magazine reload) and stays in hand while empty. */
+  fuel?: boolean;
+  /** Campaign: never needs a magazine or reload, on every level. */
+  bottomless?: boolean;
+  /** The one weapon a motorbike rider may hold and fire. */
+  motorbike?: boolean;
+  /** Rank when the saved selection is unavailable (ranged weapons always rank 0; default 3; lower wins). */
+  fallbackRank?: number;
+  /** Sets burnable world objects alight; its hits scorch (wood takes full damage, explosive metal 30 %, the rest none). */
+  ignitesProps?: boolean;
+  /** An armed civilian who picks it up carries it as `handProp` with the armedCivilians `gun` stats (others: an army rifle). */
+  armedCivilian?: { handProp: 'pistol' | 'shotgun' | 'hunting-rifle'; gun: 'pistol' | 'rifle' };
+  /** Campaign: melee damage factor gained per owned perk upgrade (`upgrade.perk.*`). */
+  perkDamage?: number;
+  /** Campaign: owning `upgrade` gives its hits this status. */
+  upgradeStatus?: { upgrade: string; status: StatusDef };
   id: string;
   category: 'melee' | 'ranged' | 'throwable' | 'ability';
   sideAgnostic: true;

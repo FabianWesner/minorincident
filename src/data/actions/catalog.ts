@@ -122,13 +122,24 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
   (
     [
       // E19 §5.6 + PO #11: unarmed 9 per hit (5 hits per 40 HP); 1.45 m reach so punches land on infected waiting at arm's length, one body per punch; per-move timing/knockback in meleeCombos.
-      { ...melee('fists', 'wpn.fists', 9, 1.45, 80, 0.4, 0, 0.2), maxTargets: 1, stagger: 0 },
-      { ...melee('kick', 'wpn.kick', 18, 1.5, 60, 0.65, 0, 1.2), knockdown: true },
+      {
+        ...melee('fists', 'wpn.fists', 9, 1.45, 80, 0.4, 0, 0.2),
+        maxTargets: 1,
+        stagger: 0,
+        courierMelee: 'fists',
+        innate: true,
+        bareHands: true,
+        fallbackRank: 4,
+      },
+      { ...melee('kick', 'wpn.kick', 18, 1.5, 60, 0.65, 0, 1.2), knockdown: true, kick: true, shove: true, innate: true, fallbackRank: 4 },
       // PO 2026-10-07 (00 §6.2): >= 3 infected within the bat's reach turn the click into a 360° roundhouse that strikes the
       // 3 nearest (12 each, <= 0.8 m shove, a stagger that breaks their bites; 0.8 s lockout, <= 1.25 per second). Tuned by
       // the crowd battery: the PO's "fight a few, not all at once" - stand vs 4-6 wins, stand vs 10 loses (l1-crowd.test).
       {
         ...fixtures['weapon.bat'],
+        courierMelee: 'bat',
+        fallbackRank: 2,
+        perkDamage: 0.15,
         damage: 22,
         knockback: 0.25,
         stagger: 0.2,
@@ -152,7 +163,11 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       // while the three-cut combo keeps its own faster feel, sounds and animations.
       melee('machete', 'wpn.machete', 45, 1.8, 110, 0.4, 0, 0.2),
       melee('knife', 'wpn.knife', 18, 1.3, 60, 0.3, 0, 0.1),
-      { ...melee('nail-bat', 'wpn.nail-bat', 38, 2, 100, 0.55, 1), upgradeHooks: ['damage', 'knockback', 'status'] },
+      {
+        ...melee('nail-bat', 'wpn.nail-bat', 38, 2, 100, 0.55, 1),
+        upgradeHooks: ['damage', 'knockback', 'status'],
+        upgradeStatus: { upgrade: 'upgrade.nail-bat-bleed', status: { kind: 'bleeding', duration: 3, maxStacks: 1, dps: 5, slow: 0 } },
+      },
       melee('shovel', 'wpn.shovel', 40, 2.2, 110, 0.75, 1, 0.4),
       melee('police-baton', 'wpn.police-baton', 22, 1.7, 85, 0.35, 1, 0.3),
       // E20 §5.3: single swing 45 (one hit per 40 HP infected), 100°, 2.1 m, 0.75 s; the same crowd sweep as the bat, stronger: >= 3 within 2.5 m, 25 damage each, 2.5 m push, 0.8 s stagger, 1.0 s total.
@@ -160,6 +175,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       // PO 10-10: axe x1.25.
       {
         ...melee('fire-axe', 'wpn.fire-axe', 56, 2.1, 100, 0.5, 2, 0.4),
+        fallbackRank: 1,
         roundhouse: {
           threshold: 3,
           radius: 2.5,
@@ -188,6 +204,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         magazine: 0,
         reloadTime: 0,
         upgradeHooks: ['damage', 'spread'],
+        motorbike: true,
       },
       // PO #37: a centred shell kills a 210 HP firefighter through 8 m; 300 HP Alphas take two close shells.
       {
@@ -197,16 +214,29 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         maxTargets: 8,
         knockback: 1.8,
         stagger: 0.65,
+        vsAlpha: 0.8,
+        bottomless: true,
+        armedCivilian: { handProp: 'shotgun', gun: 'rifle' },
+        heavyFirearm: true,
+        knockbackTicks: 8,
+        pointBlank: { distanceM: 3, knockdownTicks: 90 },
       },
       // Close-mid precision tool: three nails drop a standard 40 HP infected.
       {
         ...gun('nail-gun', 14, 18, 6, 24, 1.6, 1),
         noiseRadius: noiseForAction('weapon.handgun').radius / 3,
         projectile: { speed: 60, gravity: 0, pierce: 0 },
+        pinS: 2,
       },
       gun('smg', 18, 20, 8, 30, 1.5, 2),
       // Deliberate precision rifle: one ordinary infected; two landed shots remove a 300 HP Alpha.
-      { ...gun('hunting-rifle', 300, 40, 1, 5, 2.4, 0), tier: 1, projectile: { speed: 110, gravity: 0, pierce: 2 }, maxTargets: 3 },
+      {
+        ...gun('hunting-rifle', 300, 40, 1, 5, 2.4, 0),
+        tier: 1,
+        projectile: { speed: 110, gravity: 0, pierce: 2 },
+        maxTargets: 3,
+        armedCivilian: { handProp: 'hunting-rifle', gun: 'rifle' },
+      },
       gun('assault-rifle', 26, 28, 7.5, 30, 2, 1, 2),
       // L10 signature issue from the safe hangar: a short-range, five-ray fire cone.
       {
@@ -214,6 +244,11 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         pellets: 7,
         stagger: 0.15,
         status: { kind: 'burning', duration: 4, maxStacks: 1, dps: 35, slow: 0 },
+        fire: true,
+        stream: true,
+        fuel: true,
+        ignitesProps: true,
+        bossDirectScale: 0.3,
       },
       fixtures['weapon.machine-gun'],
       // E22 §5.3 the army's issue machine gun (the L4-L6 main weapon): 14 per round, 10 rounds per second, 2 degrees of spread, 26 m, pierce 1
@@ -237,6 +272,9 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         knockdown: true,
         upgradeHooks: ['damage', 'spread'],
         noiseRadius: noiseForAction('weapon.rocket-launcher').radius,
+        rocket: true,
+        heavyFirearm: true,
+        infectedKnockdownTicks: 90,
       },
       fixtures['weapon.grenade'],
       {
@@ -246,13 +284,22 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         stagger: 0,
         effect: { kind: 'fire', radius: 4, duration: 8 },
         status: { kind: 'burning', duration: 2, maxStacks: 1, dps: 28, slow: 0 },
+        splashExplosion: 'explosion.molotov',
+        ignitesProps: true,
+        lightBlast: true,
       },
-      { ...thrown('pipe-bomb', 270, 6, 2), cooldown: 5, splash: { radius: 6, falloff: 0.6 }, knockdown: true },
+      {
+        ...thrown('pipe-bomb', 270, 6, 2),
+        cooldown: 5,
+        splash: { radius: 6, falloff: 0.6 },
+        knockdown: true,
+        floors: { ticks: 150, megaRearmTicks: 600 },
+      },
       { ...thrown('firecracker-lure', 0, 15, 0), splash: null, effect: { kind: 'lure', radius: 15, duration: 5 } },
       { ...thrown('smoke-grenade', 0, 6, 0), splash: null, effect: { kind: 'smoke', radius: 6, duration: 12 } },
       { ...thrown('flashbang', 0, 7, 1), tier: 2, status: { kind: 'stunned', duration: 3, maxStacks: 1, dps: 0, slow: 0 } },
-      { ...ability('corgi-lure', 15, 5, 12, 'lure'), tier: 1 },
-      { ...fixtures['ability.ground-slam'], knockdown: true },
+      { ...ability('corgi-lure', 15, 5, 12, 'lure'), tier: 1, innate: true, companion: true },
+      { ...fixtures['ability.ground-slam'], knockdown: true, shove: true },
       ability('shield-bubble', 2.5, 4, 14, 'shield'),
       ability('adrenaline', 1, 5, 15, 'adrenaline'),
       {
@@ -283,6 +330,14 @@ export const mountedActions: Readonly<Record<string, ActionDef>> = {
     upgradeHooks: [],
   }),
 };
+/** The action behind a hit's `actionId`, or undefined for non-action sources (infected moves, hazards, vehicles). */
+export function actionTraits(id: string): ActionDef | undefined {
+  return catalog[id] ?? mountedActions[id] ?? fixtures[id];
+}
+/** Fire spreading through the world (burning objects): scorches world objects like an igniting action, but never re-ignites them. */
+export const spreadingFireId = 'environment.fire';
+/** Non-action fire sources: burning hazards and environment fire. */
+export const environmentalFireIds: ReadonlySet<string> = new Set(['hazard.fire', spreadingFireId]);
 /** Fixture-only projectile remains available for E05 regression, outside the player roster. */
 export function action(id: string): ActionDef {
   const def = catalog[id] ?? mountedActions[id] ?? fixtures[id];

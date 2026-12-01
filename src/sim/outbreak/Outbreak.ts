@@ -1,3 +1,4 @@
+import { infectedTraits } from '../../data/infected';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { angleDelta } from '../locomotion/MotionResponse';
 import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels } from '../../data/crowdAppearance';
@@ -7,7 +8,7 @@ import { draw, seedOf } from '../../core/Rng';
 import { agentOf, keyed, lookOf } from '../world/AgentKeys';
 import { onBeat, phaseOf } from '../../core/agent';
 import { campaignTuning } from '../../data/campaignTuning';
-import { civilianRoles, pedestrianLooks } from '../../data/npcs';
+import { civilianRoles, pedestrianLooks, frailLook } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../npc/types';
@@ -240,7 +241,7 @@ export class Outbreak {
     e.transform.yaw = options.yaw ?? draw(own) * Math.PI * 2;
     const tier: SpeedTier =
       options.tier ??
-      (model === 'npc.civilian-elderly' || role === 'bathrobe-neighbor'
+      (frailLook(model) || role === 'bathrobe-neighbor'
         ? 'frail'
         : role === 'jogger' || draw(own) < pedestrianLooks.athleticShare
           ? 'athletic'
@@ -254,7 +255,7 @@ export class Outbreak {
       tier,
     } satisfies Appearance;
     c.panic = {
-      walkSpeed: options.walkSpeed ?? this.range(own, civ.walkSpeed) * (model === 'npc.civilian-elderly' ? 0.7 : 1),
+      walkSpeed: options.walkSpeed ?? this.range(own, civ.walkSpeed) * (frailLook(model) ? pedestrianLooks.frail.walkFactor : 1),
       fleeSpeed: this.range(own, civ.fleeSpeed) * (tier === 'frail' ? 0.9 : 1),
       startleTicks: ticks(this.range(own, civ.startleS)),
       refuge: null,
@@ -291,7 +292,7 @@ export class Outbreak {
    */
   dressInfected(): void {
     for (const e of this.world.infected!.active) {
-      if (e.appearance?.entityId === e.id || e.health.current <= 0 || e.archetype !== 'infected.runner') continue;
+      if (e.appearance?.entityId === e.id || e.health.current <= 0 || !infectedTraits(e.archetype)?.civilianLook) continue;
       // An arriving horde may share the seven existing infected model batches.
       // Original people already own an appearance and keep it through a turn.
       const variant = e.infected?.variant;
@@ -303,7 +304,7 @@ export class Outbreak {
         continue;
       }
       const asset = this.crowdModel(e.transform, agentOf(e), true);
-      const tier: SpeedTier = e.infected?.human?.tier ?? (asset === 'npc.civilian-elderly' ? 'frail' : 'average');
+      const tier: SpeedTier = e.infected?.human?.tier ?? (frailLook(asset) ? 'frail' : 'average');
       e.appearance = {
         entityId: e.id,
         asset,
@@ -881,7 +882,7 @@ export class Outbreak {
       )
         continue;
       // Alpha hits a soldier's health/knockdown path rather than starting the civilian bite hold.
-      if (a.archetype === 'infected.alpha' && e.civilian!.ally?.role === 'soldier') continue;
+      if (infectedTraits(a.archetype)?.alpha && e.civilian!.ally?.role === 'soldier') continue;
       if (a.combat && a.combat.staggerUntil > this.world.tick) continue;
       if (
         dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) >

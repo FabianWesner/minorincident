@@ -1,3 +1,5 @@
+import { corgiArchetype } from '../../data/npcs';
+import { vehicleTraits } from '../../data/vehicles';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'three/addons/libs/fflate.module.js';
 import { levelPackages } from '../missions/levelRegistry';
 import { rocketZoomLimit } from '../../data/cameraFraming';
@@ -41,20 +43,26 @@ function validCivilian(e: unknown): e is EntitySnapshot {
     e.appearance.asset.startsWith('npc.')
   );
 }
-/** No level grants an SMG or hunting rifle (the handgun is the only firearm). Old saves hold the handgun instead; the pending reward drops its retired weapon choice flag. */
-const legacyL3 = new Set(['weapon.smg', 'weapon.hunting-rifle']);
+/** Retired actions in old saves and the action that replaces them. */
+const renamedActions: Readonly<Record<string, string>> = { 'weapon.flashbang': 'weapon.molotov' };
+const renamed = (id: unknown): string | undefined => (typeof id === 'string' ? renamedActions[id] : undefined);
+/** No level grants an SMG or hunting rifle (the handgun is the only firearm) before the level named here (the hunting rifle is a
+ * legitimate farm discovery from L10). Old saves hold `to` instead; the pending reward drops its retired weapon choice flag. */
+const legacyL3: Readonly<Record<string, { to: string; keptFromLevel?: number }>> = {
+  'weapon.smg': { to: 'weapon.handgun' },
+  'weapon.hunting-rifle': { to: 'weapon.handgun', keptFromLevel: 10 },
+};
 function dropLegacyL3Weapons(raw: unknown): unknown {
   if (!record(raw) || !Array.isArray(raw.ownedActions)) return raw;
-  // The hunting rifle is a legitimate farm discovery.
-  const retired = (id: unknown) => legacyL3.has(String(id)) && !(id === 'weapon.hunting-rifle' && Number(raw.unlockedLevel) >= 10);
-  const swap = (ids: unknown): unknown =>
-    Array.isArray(ids)
-      ? [...new Set(ids.map(id => (id === 'weapon.flashbang' ? 'weapon.molotov' : retired(id) ? 'weapon.handgun' : id)))]
-      : ids;
+  const retired = (id: unknown): string | undefined => {
+    const legacy = Object.hasOwn(legacyL3, String(id)) ? legacyL3[String(id)] : undefined;
+    return legacy && !(legacy.keptFromLevel !== undefined && Number(raw.unlockedLevel) >= legacy.keptFromLevel) ? legacy.to : undefined;
+  };
+  const swap = (ids: unknown): unknown => (Array.isArray(ids) ? [...new Set(ids.map(id => renamed(id) ?? retired(id) ?? id))] : ids);
   const owned = swap(raw.ownedActions) as string[],
     out: Record<string, unknown> = { ...raw, ownedActions: owned };
-  if (raw.selectedAction === 'weapon.flashbang') out.selectedAction = 'weapon.molotov';
-  else if (typeof raw.selectedAction === 'string' && retired(raw.selectedAction)) out.selectedAction = 'weapon.handgun';
+  const selected = renamed(raw.selectedAction) ?? (typeof raw.selectedAction === 'string' ? retired(raw.selectedAction) : undefined);
+  if (selected) out.selectedAction = selected;
   if (record(raw.racks)) out.racks = { ...raw.racks, LEFT: swap(raw.racks.LEFT), RIGHT: swap(raw.racks.RIGHT) };
   if (record(raw.pending)) {
     const pending = { ...raw.pending };
@@ -63,8 +71,7 @@ function dropLegacyL3Weapons(raw: unknown): unknown {
   }
   return out;
 }
-const swapFlashbang = (ids: unknown): unknown =>
-  Array.isArray(ids) ? [...new Set(ids.map(id => (id === 'weapon.flashbang' ? 'weapon.molotov' : id)))] : ids;
+const swapFlashbang = (ids: unknown): unknown => (Array.isArray(ids) ? [...new Set(ids.map(id => renamed(id) ?? id))] : ids);
 /** The transport handover is an exact live roster, not a set of visual seat placeholders. */
 export function validTransport(raw: unknown): boolean {
   if (
@@ -88,14 +95,17 @@ export function validTransport(raw: unknown): boolean {
       Number.isFinite(health.max) &&
       Number(health.max) > 0 &&
       (Number(health.current) > 0 ||
-        (e.archetype === 'vehicle.military-apc' && record(e.vehicle) && e.vehicle.floor === true && Number(health.current) === 0)) &&
+        (!!vehicleTraits(String(e.archetype))?.armoured &&
+          record(e.vehicle) &&
+          e.vehicle.floor === true &&
+          Number(health.current) === 0)) &&
       Number(health.current) <= Number(health.max)
     );
   };
   const vehicle = raw.vehicle;
   if (
     !actor(vehicle) ||
-    vehicle.archetype !== 'vehicle.military-apc' ||
+    !vehicleTraits(String(vehicle.archetype))?.armoured ||
     !record(vehicle.vehicle) ||
     vehicle.vehicle.driver !== 1 ||
     !Array.isArray(vehicle.vehicle.passengers) ||
@@ -120,7 +130,7 @@ export function validCorgi(raw: unknown): boolean {
   return (
     Number.isSafeInteger(raw.id) &&
     Number(raw.id) > 1 &&
-    raw.archetype === 'char.corgi' &&
+    raw.archetype === corgiArchetype &&
     raw.kind === 'companion' &&
     ['x', 'y', 'z', 'yaw'].every(k => Number.isFinite(pose[k])) &&
     Number(raw.health.current) > 0 &&
@@ -215,12 +225,13 @@ export function migrate(raw: unknown): unknown {
                 for (const side of ['LEFT', 'RIGHT']) {
                   const state = weapons[side];
                   if (record(state) && Array.isArray(state.rack)) {
-                    let hasMolotov = state.rack.some(slot => record(slot) && slot.id === 'weapon.molotov');
+                    const present = new Set(state.rack.flatMap(slot => (record(slot) ? [slot.id] : [])));
                     state.rack = state.rack.flatMap(slot => {
-                      if (!record(slot) || slot.id !== 'weapon.flashbang') return [slot];
-                      if (hasMolotov) return [];
-                      hasMolotov = true;
-                      return [{ ...slot, id: 'weapon.molotov' }];
+                      const to = record(slot) ? renamed(slot.id) : undefined;
+                      if (!to) return [slot];
+                      if (present.has(to)) return [];
+                      present.add(to);
+                      return [{ ...slot, id: to }];
                     });
                   }
                 }

@@ -22,6 +22,52 @@ export interface InfectedDef {
   weight: number;
   grabChance: number;
   asset: string;
+  /** Alpha rules: alpha weapon multipliers (ActionDef.vsAlpha), alpha move list, quick alert roar, no heavy reaction to special hits,
+   * flat barricade damage without the horde share, no living-missile pick-up. */
+  alpha?: true;
+  /** Zoo special pick: the first band within `maxM` metres (and behind the body when `rear`) offers its moves in order. */
+  zooMoves?: readonly { maxM: number; rear?: true; moves: readonly InfectedSpecialMove[] }[];
+  /** Pins only through its special moves, never through the plain strike. */
+  pinsBySpecial?: true;
+  /** Fire damage factor; `environmental` also counts hazard/environment fire. */
+  fireScale?: { factor: number; environmental?: true };
+  /** Heavy poise: light firearm hits never cancel its attack; its flinch window is 1.5 s. */
+  heavyPoise?: true;
+  /** Nail-gun pin duration (seconds) when shorter than the default 2 s. */
+  nailPinS?: number;
+  /** Vehicles never run it over. */
+  vehicleResistant?: true;
+  /** Barricade damage: a factor on the attack damage, or a flat amount. */
+  barricadeFactor?: number;
+  barricadeFlat?: number;
+  /** A directional riot shield (front-face cone from riotShieldResponse, glance chip and break). */
+  riotShield?: true;
+  /** A flock of birds: weight and health per bird, hits resolve per bird, never recovers. */
+  flock?: true;
+  /** Ambusher: spawns hidden on the nearest authored perch. */
+  percher?: true;
+  /** Ordinary infected: sprinter cadence and the least crowded regular model. */
+  regular?: true;
+  /** A nurse can revive it; a lost leg turns it into a crawler. */
+  revivable?: true;
+  /** Without an authored variant its look is a seeded dog model. */
+  dogLook?: true;
+  /** Vaults low sandbag walls. */
+  vaultsSandbags?: true;
+  /** Crawls: never climbs a barricade, even where a level lets the infected climb wire. */
+  neverClimbs?: true;
+  /** Toxic damage (hazards, toxic status) never hurts it. */
+  toxicImmune?: true;
+  /** Its large corpse never blocks the courier. */
+  smallCorpse?: true;
+  /** Rams shove it harder (bumper knockback 3 instead of 1, side contact 5 instead of 3) and it damages the rammer by its ramDamage (default 40). */
+  bracesRam?: true;
+  /** Hull contact with the APC: a heavy impact, the elephant's impact, or a burst (heavy impact, releases the hull, dies). */
+  hullImpact?: 'heavy' | 'elephant' | 'burst';
+  /** Wears a pedestrian look (the turned civilian's clothes) instead of a model of its own. */
+  civilianLook?: true;
+  /** A heavy hit (20+) from it knocks the courier off the motorbike (the mega alpha always does). */
+  unseatsRider?: true;
 }
 const assetIds: Record<string, string> = {
   runner: 'inf.common-worker',
@@ -30,7 +76,15 @@ const assetIds: Record<string, string> = {
   dog: 'inf.dog',
   cat: 'inf.cat-tabby',
 };
-function role(name: string, hp: number, speed: number, special = 'lunge', radius = 0.35, windup = 0.35): InfectedDef {
+function role(
+  name: string,
+  hp: number,
+  speed: number,
+  special = 'lunge',
+  radius = 0.35,
+  windup = 0.35,
+  traits: Partial<InfectedDef> = {},
+): InfectedDef {
   return {
     id: `infected.${name}`,
     hp,
@@ -44,22 +98,50 @@ function role(name: string, hp: number, speed: number, special = 'lunge', radius
     grabChance: name === 'butcher' ? 0.6 : name === 'crawler' ? 0.35 : 0.15,
     asset: assetIds[name] ?? `inf.${name}`,
     bar: true,
+    ...traits,
   };
 }
 export const humanInfected: readonly InfectedDef[] = [
-  role('runner', 40, 4.2),
-  role('crawler', 25, 2, 'grab'),
-  role('brute', 300, 3, 'charge', 0.6, 0.8),
-  role('screamer', 60, 3.5, 'scream', 0.35, 0.8),
-  role('sprinter', 30, 6.5),
-  role('riot', 150, 3.2, 'shield'),
-  role('bloated', 120, 2.5, 'explode', 0.5, 1),
-  role('firefighter', 140, 3.8, 'fire-immune'),
-  role('hazmat', 120, 3.2, 'aura'),
-  role('armored', 160, 4.5, 'armor', 0.5),
-  role('butcher', 900, 4, 'combo-grab', 0.6),
+  role('runner', 40, 4.2, 'lunge', 0.35, 0.35, { regular: true, revivable: true, vaultsSandbags: true, civilianLook: true }),
+  role('crawler', 25, 2, 'grab', 0.35, 0.35, { neverClimbs: true }),
+  role('brute', 300, 3, 'charge', 0.6, 0.8, {
+    heavyPoise: true,
+    nailPinS: 1,
+    vehicleResistant: true,
+    barricadeFactor: 5,
+    unseatsRider: true,
+    bracesRam: true,
+    hullImpact: 'heavy',
+  }),
+  role('screamer', 60, 3.5, 'scream', 0.35, 0.8, { heavyPoise: true }),
+  role('sprinter', 30, 6.5, 'lunge', 0.35, 0.35, { regular: true }),
+  role('riot', 150, 3.2, 'shield', 0.35, 0.35, { riotShield: true, nailPinS: 1, vehicleResistant: true, hullImpact: 'heavy' }),
+  role('bloated', 120, 2.5, 'explode', 0.5, 1, { heavyPoise: true, nailPinS: 1, hullImpact: 'burst' }),
+  role('firefighter', 140, 3.8, 'fire-immune', 0.35, 0.35, { fireScale: { factor: 0.25, environmental: true }, nailPinS: 1 }),
+  role('hazmat', 120, 3.2, 'aura', 0.35, 0.35, { nailPinS: 1, toxicImmune: true }),
+  role('armored', 160, 4.5, 'armor', 0.5, 0.35, {
+    heavyPoise: true,
+    nailPinS: 1,
+    vehicleResistant: true,
+    unseatsRider: true,
+    hullImpact: 'heavy',
+  }),
+  role('butcher', 900, 4, 'combo-grab', 0.6, 0.35, { heavyPoise: true, fireScale: { factor: 3 }, barricadeFactor: 8, unseatsRider: true }),
   role('nurse', 70, 5, 'revive'),
-  { ...role('alpha', 200, 3.8, 'alpha', 0.55, 0.5), damage: 25, range: 1.5, attackInterval: 1, bar: true },
+  {
+    ...role('alpha', 200, 3.8, 'alpha', 0.55, 0.5, {
+      alpha: true,
+      heavyPoise: true,
+      nailPinS: 0.5,
+      vehicleResistant: true,
+      barricadeFlat: 100,
+      unseatsRider: true,
+    }),
+    damage: 25,
+    range: 1.5,
+    attackInterval: 1,
+    bar: true,
+  },
 ];
 /**
  * E32-AC07 infected dog (PO 10-13: fast, low, dangerous when the player is distracted). Speed 1.65x the nominal player run (PO 11-20: 1.5x faster), a 0.65 s
@@ -69,7 +151,7 @@ export const humanInfected: readonly InfectedDef[] = [
 export const dogTuning = { runFactor: 1.65, windupS: 0.65, cooldownS: 2, damage: 10, reachM: 1.1 } as const;
 function dogDef(): InfectedDef {
   return {
-    ...role('dog', 30, campaignTuning.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS),
+    ...role('dog', 30, campaignTuning.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS, { dogLook: true }),
     damage: dogTuning.damage,
     range: dogTuning.reachM,
     attackInterval: dogTuning.windupS + dogTuning.cooldownS,
@@ -77,21 +159,67 @@ function dogDef(): InfectedDef {
 }
 export const animalInfected: readonly InfectedDef[] = [
   dogDef(),
-  role('cat', 15, 6, 'cling', 0.2, 0.4),
-  { ...role('crow', 20, 9, 'dive', 1, 0.6), weight: 5 },
-  { ...role('lion', 400, 7.5, 'pin', 0.6, 0.6), bar: true },
+  role('cat', 15, 6, 'cling', 0.2, 0.4, { percher: true }),
+  { ...role('crow', 20, 9, 'dive', 1, 0.6, { flock: true }), weight: 5 },
+  {
+    ...role('lion', 400, 7.5, 'pin', 0.6, 0.6, {
+      pinsBySpecial: true,
+      zooMoves: [
+        { maxM: 8, moves: ['lion.pounce', 'lion.flank'] },
+        { maxM: 14, moves: ['lion.flank'] },
+      ],
+    }),
+    bar: true,
+  },
   { ...role('lioness', 400, 7.5, 'pin', 0.55, 0.6), asset: 'inf.lioness', bar: true },
-  { ...role('gorilla', 1200, 4.5, 'prop-throw', 0.7, 0.8), bar: true },
-  { ...role('elephant', 800, 3.5, 'elephant', 1.2, 0.7), bar: true },
-  { ...role('zebra', 120, 6, 'zebra', 0.45, 0.6), bar: true },
-  { ...role('flamingo', 10, 5, 'peck', 0.25), bar: true },
+  {
+    ...role('gorilla', 1200, 4.5, 'prop-throw', 0.7, 0.8, {
+      barricadeFactor: 6,
+      zooMoves: [
+        { maxM: 5, moves: ['gorilla.grab-throw', 'gorilla.pound', 'gorilla.roar'] },
+        { maxM: 15, moves: ['gorilla.grab-throw', 'gorilla.roar'] },
+      ],
+    }),
+    bar: true,
+  },
+  {
+    ...role('elephant', 800, 3.5, 'elephant', 1.2, 0.7, {
+      vehicleResistant: true,
+      unseatsRider: true,
+      hullImpact: 'elephant',
+      zooMoves: [
+        { maxM: 3, moves: ['elephant.swipe', 'elephant.charge'] },
+        { maxM: 16, moves: ['elephant.charge'] },
+      ],
+    }),
+    bar: true,
+  },
+  {
+    ...role('zebra', 120, 6, 'zebra', 0.45, 0.6, {
+      zooMoves: [
+        { maxM: 2, rear: true, moves: ['zebra.kick', 'zebra.stampede'] },
+        { maxM: 15, moves: ['zebra.stampede'] },
+      ],
+    }),
+    bar: true,
+  },
+  { ...role('flamingo', 10, 5, 'peck', 0.25, 0.35, { smallCorpse: true, zooMoves: [{ maxM: 12, moves: ['flamingo.dive'] }] }), bar: true },
   { ...role('monkey', 45, 6, 'cling', 0.3, 0.6), asset: 'inf.monkey', bar: true },
 ];
 export const infectedDefinitions = [...humanInfected, ...animalInfected];
+const infectedById = new Map(infectedDefinitions.map(def => [def.id, def]));
 export function infectedDef(id: string): InfectedDef {
-  const def = infectedDefinitions.find(def => def.id === id);
+  const def = infectedById.get(id);
   if (!def) throw new RangeError(`Unknown infected archetype: ${id}`);
   return def;
+}
+/** Population weight of one infected: a flock counts a quarter per bird. */
+export function populationWeight(archetype: string, birds: number): number {
+  return infectedTraits(archetype)?.flock ? birds * 0.25 : 1;
+}
+/** The archetype's data, or undefined for any other archetype (humans, dummies, props). */
+export function infectedTraits(archetype: string | undefined): InfectedDef | undefined {
+  return archetype === undefined ? undefined : infectedById.get(archetype);
 }
 export function validateInfected(defs: readonly InfectedDef[] = infectedDefinitions): void {
   const ids = new Set<string>();
@@ -144,39 +272,263 @@ export function humanReactionS(u: number): number {
 export const infectedRecovery = { downS: [10, 20] as const, getUpS: 1.3 };
 
 /** Applied after pellet/blast falloff. Alpha never stacks generic armor on these multipliers. */
-export function alphaDamageMultiplier(actionId: string, type: string): number {
-  if (actionId === 'weapon.shotgun') return 0.8;
+export function alphaDamageMultiplier(vsAlpha: number | undefined, type: string): number {
+  if (vsAlpha !== undefined) return vsAlpha;
   return type === 'bullet' ? 0.5 : 1;
 }
-/** Shared physical-special timing; effects are implemented by the per-move lanes. */
-export const infectedSpecialMoves = {
+/** A special move's area strike: every visible human within `radius` metres (inside the cone when `coneCos` is set) takes `damage` once. */
+export interface InfectedAreaStrike {
+  radius: number;
+  damage: number;
+  /** Cosine of the cone half-angle around the locked direction; absent = full circle. */
+  coneCos?: number;
+}
+/**
+ * A travelling special: steps of `speed` m/s per tick along the locked direction for `range` metres. A `leap` (pounce) stops on contact
+ * with its own target, arcs up, pins it and only hits it (range capped at the target distance); a `stampede` hits the humans its side
+ * sweep brushes; a `charge` hits every human on its path and breaks E26 blockers.
+ */
+export interface InfectedTravel {
+  style: 'charge' | 'leap' | 'stampede';
+  speed: number;
+  range: number;
+  damage: number;
+  /** Path hit radius (metres); absent = the body's contact distance. */
+  hitRadius?: number;
+  /** Blocker damage per break; `breakWithHitRadius` reaches blockers with the hit radius instead of the body radius. */
+  breakBase?: number;
+  breakWithHitRadius?: true;
+  /** Shoves vehicles out of its path. */
+  pushesVehicles?: true;
+  /** A charge into a wall stuns the charger for this many ticks. */
+  wallStunTicks?: number;
+  /** Solid clearance radius while travelling (metres); absent = the body radius. */
+  clearRadius?: number;
+}
+/** Distance band (metres) in which an alpha may start the move; `above` is exclusive; `prop` needs a throwable within 2 m. */
+export interface AlphaMoveBand {
+  above?: number;
+  min?: number;
+  max: number;
+  prop?: true;
+}
+/** One special move: timing (ticks) plus the flags and numbers the specials/physical pipelines read. */
+export interface InfectedSpecialMoveDef {
+  archetype: string;
+  windup: number;
+  cooldown: number;
+  /** The hit area starts at the body and points at the target (radius metres, default 1): a backward kick, a dive onto the target, a flank. */
+  close?: { radius?: number; aim?: 'backward' | 'at-target' | 'flank' };
+  /** Centred on the body (radius metres); the mega alpha and the screamer alpha use their own radius when given. */
+  centred?: { radius: number; megaRadius?: number; screamerRadius?: number };
+  /** Locks the facing at start; 'turn' also turns the body towards the locked direction during the telegraph. */
+  lockFacing?: 'lock' | 'turn';
+  /** Lifts a prop to throw at start: search radius (metres) and kind; `megaRubble` lets the mega alpha tear up rubble when nothing is near. */
+  throwProp?: { radiusM: number; kind: 'object' | 'living' | 'light'; megaRubble?: true };
+  /** Herd move: ready mates of the same archetype join (leader included, at most `limit`); fewer than `min` cancels the start. */
+  herd?: { min: number; limit: number; shareArea?: true };
+  /** Roar: calls regular infected within `callM` metres (30 for the mega); `speedScale` also hastes them. */
+  roar?: { callM: number; speedScale?: number };
+  /** The zoo pick also needs the target in sight. */
+  needsSight?: true;
+  strike?: InfectedAreaStrike;
+  travel?: InfectedTravel;
+  /** Runs to the target's side and ends there. */
+  flank?: true;
+  /** Reaction of a human it hits: knockback (m), stagger (s) and knockdown ticks (default 72; `playerKnockdownTicks` for the courier). */
+  hit?: { knockback?: number; stagger?: number; knockdownTicks?: number; playerKnockdownTicks?: number };
+  /** Resolved by its own resolver instead of the physical one. */
+  resolve?: 'flock' | 'human-grab';
+  /** A thrown prop lobs in an arc at any target other than the courier. */
+  lob?: true;
+  /** Hits on the mover cancel it during the telegraph, or (bullets only) until its recovery (typed alphas only). */
+  hitCancels?: 'telegraph' | 'bullet-before-recovery';
+  /** Mega alpha: grabs the target instead of throwing within this distance (metres). */
+  megaGrabM?: number;
+  /** Mega alpha: a rage-support move (35 m, no clear-ground check); a throw sharing one cooldown and aimed at the target; an extended-range move. */
+  megaRage?: true;
+  megaThrow?: true;
+  megaExtended?: true;
+  /** Each herd member's contact is its own hit on the courier, through the invulnerability window. */
+  independentHits?: true;
+  /** Regular alphas start it within this distance band (the mega alpha uses `mega` when given). */
+  alphaBand?: AlphaMoveBand & { mega?: AlphaMoveBand };
+}
+const specialMoveTable = {
   'monkey.grab': { archetype: 'infected.monkey', windup: 48, cooldown: 420 },
-  'monkey.debris': { archetype: 'infected.monkey', windup: 48, cooldown: 420 },
+  'monkey.debris': { archetype: 'infected.monkey', windup: 48, cooldown: 420, lob: true },
   'lion.roar': { archetype: 'infected.lion', windup: 36, cooldown: 600 },
-  'alpha.charge': { archetype: 'infected.alpha', windup: 48, cooldown: 480 },
-  'alpha.ground-slam': { archetype: 'infected.alpha', windup: 60, cooldown: 600 },
-  'alpha.grab-throw': { archetype: 'infected.alpha', windup: 48, cooldown: 720 },
-  'alpha.grab-human': { archetype: 'infected.alpha', windup: 36, cooldown: 720 },
-  'alpha.roar': { archetype: 'infected.alpha', windup: 60, cooldown: 900 },
-  'alpha.living-missile': { archetype: 'infected.alpha', windup: 48, cooldown: 840 },
-  'alpha.barrage': { archetype: 'infected.alpha', windup: 48, cooldown: 720 },
-  'alpha.pounce': { archetype: 'infected.alpha', windup: 36, cooldown: 540 },
-  'alpha.shield-bash': { archetype: 'infected.alpha', windup: 36, cooldown: 480 },
-  'lion.pounce': { archetype: 'infected.lion', windup: 36, cooldown: 480 },
-  'lion.flank': { archetype: 'infected.lion', windup: 36, cooldown: 600 },
+  'alpha.charge': {
+    archetype: 'infected.alpha',
+    windup: 48,
+    cooldown: 480,
+    close: {},
+    travel: { style: 'charge', speed: 9, range: 12, hitRadius: 1, damage: 30, breakBase: 300, wallStunTicks: 90 },
+    megaExtended: true,
+    alphaBand: { above: 2.5, max: 12, mega: { above: 2.5, max: 20 } },
+  },
+  'alpha.ground-slam': {
+    archetype: 'infected.alpha',
+    windup: 60,
+    cooldown: 600,
+    close: { radius: 4 },
+    strike: { radius: 4, damage: 25 },
+    alphaBand: { max: 4 },
+  },
+  'alpha.grab-throw': {
+    archetype: 'infected.alpha',
+    windup: 48,
+    cooldown: 720,
+    lockFacing: 'turn',
+    throwProp: { radiusM: 2, kind: 'object', megaRubble: true },
+    megaGrabM: 2.5,
+    megaRage: true,
+    megaThrow: true,
+    alphaBand: { max: 25, prop: true, mega: { max: 2.5 } },
+  },
+  'alpha.grab-human': {
+    archetype: 'infected.alpha',
+    windup: 36,
+    cooldown: 720,
+    lockFacing: 'turn',
+    centred: { radius: 2.5 },
+    hitCancels: 'bullet-before-recovery',
+    resolve: 'human-grab',
+    alphaBand: { max: 2.5 },
+  },
+  'alpha.roar': {
+    archetype: 'infected.alpha',
+    windup: 60,
+    cooldown: 900,
+    lockFacing: 'turn',
+    centred: { radius: 18, megaRadius: 30, screamerRadius: 8 },
+    roar: { callM: 18, speedScale: 1.25 },
+    hitCancels: 'telegraph',
+    megaRage: true,
+    alphaBand: { max: 8 },
+  },
+  'alpha.living-missile': {
+    archetype: 'infected.alpha',
+    windup: 48,
+    cooldown: 840,
+    lockFacing: 'lock',
+    throwProp: { radiusM: 2, kind: 'living' },
+    megaRage: true,
+    megaThrow: true,
+    alphaBand: { min: 4, max: 25, prop: true },
+  },
+  'alpha.barrage': {
+    archetype: 'infected.alpha',
+    windup: 48,
+    cooldown: 720,
+    lockFacing: 'lock',
+    throwProp: { radiusM: 2, kind: 'light' },
+    megaRage: true,
+    alphaBand: { max: 8, prop: true },
+  },
+  'alpha.pounce': {
+    archetype: 'infected.alpha',
+    windup: 36,
+    cooldown: 540,
+    close: {},
+    travel: { style: 'leap', speed: 10, range: 12, damage: 30 },
+    hit: { knockdownTicks: 90 },
+    megaExtended: true,
+    alphaBand: { min: 8, max: 12, mega: { min: 12, max: 25 } },
+  },
+  'alpha.shield-bash': {
+    archetype: 'infected.alpha',
+    windup: 36,
+    cooldown: 480,
+    close: { radius: 2.5 },
+    strike: { radius: 2.5, coneCos: 0.5, damage: 18 },
+    hit: { knockback: 3, stagger: 0.6, knockdownTicks: 0 },
+    alphaBand: { max: 2.5 },
+  },
+  'lion.pounce': {
+    archetype: 'infected.lion',
+    windup: 36,
+    cooldown: 480,
+    close: {},
+    travel: { style: 'leap', speed: 10, range: 8, damage: 30 },
+    hit: { knockdownTicks: 90, playerKnockdownTicks: 0 },
+  },
+  'lion.flank': { archetype: 'infected.lion', windup: 36, cooldown: 600, close: { aim: 'flank' }, flank: true, needsSight: true },
   'lion.swipe': { archetype: 'infected.lion', windup: 24, cooldown: 210 },
-  'gorilla.roar': { archetype: 'infected.gorilla', windup: 60, cooldown: 900 },
+  'gorilla.roar': { archetype: 'infected.gorilla', windup: 60, cooldown: 900, close: { radius: 20 }, roar: { callM: 20 } },
   'gorilla.grab-slam': { archetype: 'infected.gorilla', windup: 42, cooldown: 600 },
-  'gorilla.pound': { archetype: 'infected.gorilla', windup: 60, cooldown: 720 },
-  'gorilla.grab-throw': { archetype: 'infected.gorilla', windup: 48, cooldown: 600 },
-  'elephant.charge': { archetype: 'infected.elephant', windup: 54, cooldown: 840 },
-  'elephant.swipe': { archetype: 'infected.elephant', windup: 42, cooldown: 420 },
+  'gorilla.pound': { archetype: 'infected.gorilla', windup: 60, cooldown: 720, close: { radius: 5 }, strike: { radius: 5, damage: 30 } },
+  'gorilla.grab-throw': {
+    archetype: 'infected.gorilla',
+    windup: 48,
+    cooldown: 600,
+    close: {},
+    lockFacing: 'turn',
+    throwProp: { radiusM: 3, kind: 'object' },
+  },
+  'elephant.charge': {
+    archetype: 'infected.elephant',
+    windup: 54,
+    cooldown: 840,
+    close: { radius: 1.75 },
+    travel: {
+      style: 'charge',
+      speed: 8,
+      range: 16,
+      hitRadius: 1.75,
+      damage: 40,
+      breakBase: 400,
+      breakWithHitRadius: true,
+      pushesVehicles: true,
+      clearRadius: 1.75,
+    },
+    hit: { knockdownTicks: 90 },
+  },
+  'elephant.swipe': {
+    archetype: 'infected.elephant',
+    windup: 42,
+    cooldown: 420,
+    close: { radius: 3 },
+    strike: { radius: 3, coneCos: 0.5, damage: 25 },
+    hit: { knockback: 3, knockdownTicks: 48 },
+  },
   // PO 2026-11-30 (L8 climax): a reared ground stomp (radial shockwave) and a trumpet that calls the infected.
   'elephant.stomp': { archetype: 'infected.elephant', windup: 60, cooldown: 480 },
   'elephant.trumpet': { archetype: 'infected.elephant', windup: 48, cooldown: 900 },
-  'zebra.kick': { archetype: 'infected.zebra', windup: 36, cooldown: 360 },
-  'zebra.stampede': { archetype: 'infected.zebra', windup: 48, cooldown: 720 },
-  'flamingo.dive': { archetype: 'infected.flamingo', windup: 36, cooldown: 480 },
-} as const;
-export type InfectedSpecialMove = keyof typeof infectedSpecialMoves;
+  'zebra.kick': {
+    archetype: 'infected.zebra',
+    windup: 36,
+    cooldown: 360,
+    close: { radius: 2, aim: 'backward' },
+    strike: { radius: 2, coneCos: Math.SQRT1_2, damage: 20 },
+    hit: { knockback: 3, stagger: 0.6, knockdownTicks: 0 },
+  },
+  'zebra.stampede': {
+    archetype: 'infected.zebra',
+    windup: 48,
+    cooldown: 720,
+    close: { radius: 0.75 },
+    herd: { min: 2, limit: 4 },
+    travel: { style: 'stampede', speed: 10, range: 15, hitRadius: 0.75, damage: 25, clearRadius: 0.75 },
+    hit: { knockdownTicks: 60 },
+    independentHits: true,
+  },
+  'flamingo.dive': {
+    archetype: 'infected.flamingo',
+    windup: 36,
+    cooldown: 480,
+    close: { radius: 3, aim: 'at-target' },
+    herd: { min: 3, limit: 8, shareArea: true },
+    hit: { stagger: 0.6, knockdownTicks: 0 },
+    resolve: 'flock',
+  },
+} as const satisfies Record<string, InfectedSpecialMoveDef>;
+export type InfectedSpecialMove = keyof typeof specialMoveTable;
+/** Shared physical-special data; effects are implemented by the specials/physical pipelines reading these fields. */
+export const infectedSpecialMoves: Readonly<Record<InfectedSpecialMove, InfectedSpecialMoveDef>> = specialMoveTable;
 export const infectedSpecialRecoveryTicks = 36;
+/** The special move behind a hit's `infected.<move>` actionId, or undefined for any other hit. */
+export function specialMoveOfAction(actionId: string): InfectedSpecialMoveDef | undefined {
+  const move = actionId.startsWith('infected.') ? actionId.slice('infected.'.length) : '';
+  return Object.hasOwn(infectedSpecialMoves, move) ? infectedSpecialMoves[move as InfectedSpecialMove] : undefined;
+}
