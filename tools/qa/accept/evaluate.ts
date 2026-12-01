@@ -104,7 +104,6 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
   }
   const { initial, final } = observation,
     state = final.mission,
-    low = receipt.tier === 'low',
     competent = receipt.policy === 'complete';
   const phase = (key: string): PhaseReceipt | undefined => threat?.phases.find(p => p.key === key);
 
@@ -114,7 +113,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
     'native concurrent infected peak (no frame/performance measurement)',
     observation.peakAlive,
     0,
-    low ? globalTargets.infectedPeak.low : globalTargets.infectedPeak.high,
+    globalTargets.infectedPeak.max,
   );
   const moving = observation.markers.filter(marker => marker.maxDisplacement > 0.01);
   // l6-next is reused for discrete gate destinations; cure-mega changes from console to boss;
@@ -457,7 +456,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
           ? observation.l2BeforeDoors.nearest === null || observation.l2BeforeDoors.nearest >= 40
           : undefined,
       );
-      number('L2-05', 'prepared trapped civilian identities', initial.mission.l2?.trappedIds.length, low ? 20 : 30, low ? 20 : 30);
+      number('L2-05', 'prepared trapped civilian identities', initial.mission.l2?.trappedIds.length, 30, 30);
       number(
         'L2-05',
         'first release after doors open',
@@ -512,7 +511,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       const waves = threat?.waves.filter(wave => wave.key.startsWith('station-')) ?? [];
       for (let i = 0; i < 3; i++) {
         const wave = waves.find(w => w.key === `station-${i}`);
-        number('L3-02', `wave ${i} actual admissions`, wave?.spawned, l3WaveCount(i, low), l3WaveCount(i, low));
+        number('L3-02', `wave ${i} actual admissions`, wave?.spawned, l3WaveCount(i), l3WaveCount(i));
       }
       const opening = waves.find(wave => wave.key === 'station-0');
       add(
@@ -525,7 +524,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       if (competent)
         for (let i = 0; i < 3; i++) {
           const admitted = s3?.waves.filter(wave => wave.wave === i && wave.id > 0) ?? [];
-          const total = l3WaveCount(i, low),
+          const total = l3WaveCount(i),
             police = admitted.filter(wave => wave.dir === 'station').length;
           add(
             'L3-02',
@@ -724,7 +723,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       break;
     }
     case 'L5': {
-      number('L5-03', 'initial placed infected identities', initial.mission.l5?.infectedIds.length, low ? 60 : 90, Infinity);
+      number('L5-03', 'initial placed infected identities', initial.mission.l5?.infectedIds.length, 90, Infinity);
       number(
         'L5-04',
         'live initial Alpha identities',
@@ -841,7 +840,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
           'retreat concurrent infected cap',
           observation.phasePeaks.retreat?.alive,
           0,
-          skilledTargets.l6Retreat.concurrentCap[receipt.tier],
+          skilledTargets.l6Retreat.concurrentCap,
         );
         const result = state.result;
         add(
@@ -885,8 +884,8 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
             'L7-08',
             'initial live final-corridor cohort',
             { regulars, alphas },
-            `at least${low ? 60 : 120} live regulars and2Alphas admitted before first tick`,
-            regulars.length >= (low ? 60 : 120) && alphas.length >= 2 && row.initial.every(e => e.hp > 0 && !e.hidden && !e.pending),
+            `at least 120 live regulars and2Alphas admitted before first tick`,
+            regulars.length >= 120 && alphas.length >= 2 && row.initial.every(e => e.hp > 0 && !e.hidden && !e.pending),
             corridorPath,
           );
           add(
@@ -988,7 +987,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
           'L7-04',
           'actual resident and later regular admissions',
           residents('infected.runner') + (observation.births['infected.runner'] ?? 0),
-          low ? 280 : 560,
+          560,
           Infinity,
         );
         number(
@@ -999,7 +998,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
           14,
         );
       }
-      number('L7-04', 'concurrent cap', observation.peakAlive, 0, low ? globalTargets.infectedPeak.low : globalTargets.infectedPeak.high);
+      number('L7-04', 'concurrent cap', observation.peakAlive, 0, globalTargets.infectedPeak.max);
       if (competent) {
         const ids = new Set(
           observation.markerChanges.filter(change => change.step.includes('corridor') && change.marker).map(change => change.marker),
@@ -1122,7 +1121,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       number('L8-04', 'distinct tunnel outlets', (zoo?.outlets.length || zoo?.perimeterOutlets?.length) ?? 0, 3, Infinity);
       // 0–3 route-region Alphas (2026-11-19, s168/s171): the six animal arenas carry the outbreak.
       if (competent && receipt.run?.completed) number('L8-05', 'actual admitted Alphas over observed route', zoo?.alphas, 0, 3);
-      number('L8-05', 'concurrent cap', observation.peakAlive, 0, low ? globalTargets.infectedPeak.low : globalTargets.infectedPeak.high);
+      number('L8-05', 'concurrent cap', observation.peakAlive, 0, globalTargets.infectedPeak.max);
       const enclosurePath = 'docs/reports/fix55-c/L8-enclosure-paths.json';
       if (competent && existsSync(enclosurePath)) {
         const proof = JSON.parse(readFileSync(enclosurePath, 'utf8')) as L8PathProof;
@@ -1213,8 +1212,8 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
             'L8-04',
             'actual first packet per tunnel outlet',
             outlets.map(outlet => ({ outlet, count: firstPacket.filter(actor => actor.outlet === outlet).length })),
-            `at least3 outlets, each ${low ? 3 : 6} initial infected`,
-            outlets.length >= 3 && outlets.every(outlet => firstPacket.filter(actor => actor.outlet === outlet).length >= (low ? 3 : 6)),
+            `at least 3 outlets, each 6 initial infected`,
+            outlets.length >= 3 && outlets.every(outlet => firstPacket.filter(actor => actor.outlet === outlet).length >= 6),
             outbreakProofPath,
           );
           add(
@@ -1303,7 +1302,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
                 'unprotected local-threat victim class coverage',
                 { classes, fixturePeak: fixture.peak, fixtureCap: fixture.cap },
                 'landed damage or successful production outbreak.bite on civilian/soldier/staff/animal; NPCs unprotected and ordinary stats; canonical damage plus explicit local-threat capability fixtures',
-                classes.every(row => row.canonical + row.localFixture > 0) && fixture.peak <= (low ? 100 : 200),
+                classes.every(row => row.canonical + row.localFixture > 0) && fixture.peak <= 200,
                 bitePath,
               );
               const species = ['lion', 'gorilla', 'elephant', 'zebra', 'flamingo'];
@@ -1398,7 +1397,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
         'objectiveTick ≥ impactTick',
         wreckObjective && impact ? wreckObjective.tick >= impact.tick : undefined,
       );
-      number('L9-09', 'detailed resident chunk peak', observation.maxDetailedChunks, 0, low ? 9 : 25);
+      number('L9-09', 'detailed resident chunk peak', observation.maxDetailedChunks, 0, 25);
       const driving = final.l9?.driving;
       const signalTick = (name: string) => signals.find(event => event.type === 'mission.signal' && event.name === `l9.${name}`)?.tick;
       if (competent && receipt.run?.completed) {
@@ -1503,13 +1502,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       }
       // A moving competent player can clear arrivals before reaching the crowd
       // cap. Use the separately labelled survival-protected stationary policy for peak coverage.
-      number(
-        'L10-11',
-        'bounded final assault crowd peak',
-        !competent && state.states['charge-active'] ? story?.assaultPeak : null,
-        1,
-        low ? 14 : 22,
-      );
+      number('L10-11', 'bounded final assault crowd peak', !competent && state.states['charge-active'] ? story?.assaultPeak : null, 1, 22);
       // Observer totals span retries; E32 resets the device counter on death.
       // Every eligible tick must still advance once, and a completed charge caps at 3600.
       const charge = observation.charge;

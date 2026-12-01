@@ -156,8 +156,8 @@ export const skilledTargets = {
     playerPerMinute: 1.5,
     followerPerMinute: 5,
     damageHp: 30,
-    concurrentCap: { high: 33, low: 66 } as Record<Tier, number>,
-    doc: ['≥ 1.5/min, first ≤ 75 s', 'followers **≥ 5/min**', '≥ 30 HP', '≤ 33 high / 66 low'],
+    concurrentCap: 33,
+    doc: ['≥ 1.5/min, first ≤ 75 s', 'followers **≥ 5/min**', '≥ 30 HP', 'concurrent infected ≤ 33'],
   },
 } as const;
 
@@ -183,7 +183,7 @@ export const l4HoldTargets = {
 } as const;
 
 export const globalTargets = {
-  infectedPeak: { id: 'G-05', high: 200, low: 100, doc: ['infected ≤ 200 / 100'] },
+  infectedPeak: { id: 'G-05', max: 200, doc: ['infected ≤ 200 on both tiers'] },
   pickupReach: { id: 'G-10', groundM: 1.5, shelfM: 2.2, doc: ['≤ 1.5 m ground, ≤ 2.2 m shelf'] },
   followerPace: { id: 'G-13', ratio: 0.95, minSamples: 10, waitingPercent: 10, doc: ['≥ 0.95× the group median', '≤ 10 % of escort time'] },
   runOut: { id: 'G-20', ticks: runOutRule.seconds * 60, doc: [`runs ${runOutRule.seconds} s more`] },

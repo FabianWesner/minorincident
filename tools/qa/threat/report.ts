@@ -188,7 +188,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
     ? `${breach.spawned}/${breach.expected ?? '—'} across ${outletCounts.length} outlets [${outletCounts.join(', ')}]`
     : 'not measured';
   const breachLedgerPass = !!breach && !breach.flags.some(flag => flag.startsWith('BREACH_'));
-  text += `| L8-04 | ${breachLedger} | — | ≥3 outlets ≥20m apart, ≥6/3 each (high/low); no pop-in | ${breachLedgerPass ? 'LEDGER PASS; visual pending' : 'FAIL'} |\n`;
+  text += `| L8-04 | ${breachLedger} | — | ≥3 outlets ≥20m apart, ≥6 each; no pop-in | ${breachLedgerPass ? 'LEDGER PASS; visual pending' : 'FAIL'} |\n`;
   text +=
     '| G-22 | See announced-wave table below | Informational | first attack ≤ 20 s; several reachable infected at start | See wave flags |\n';
   text +=
