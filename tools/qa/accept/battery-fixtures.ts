@@ -2,8 +2,8 @@ import { armyLineVerdict } from '../threat/l3ArmyLine';
 import { l3SeedVerdict } from '../threat/l3SeedVote';
 import { loadL2, runL2 } from '../../sim-runner/l2Bots';
 import { loadL3, runL3 } from '../../sim-runner/l3Bots';
-import { l3, l3Street, l3WaveCount } from '../../../src/data/l3';
-import { l3CourierFight } from '../../../src/sim/missions/LevelThreeCollapse';
+import { l3, l3Street, l3WaveCount } from '../../../src/levels/L3/data';
+import { l3CourierFight } from '../../../src/levels/L3/LevelThreeCollapse';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import type { Tier } from './probe';
 

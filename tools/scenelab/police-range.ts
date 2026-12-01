@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { SceneSession, readSpec, stopServer, writeJson } from './session';
 import { runSpec } from './run';
 import { policeEngagementM } from '../../src/data/cameraFraming';
-import { policeTactics } from '../../src/data/l3';
+import { policeTactics } from '../../src/levels/L3/data';
 
 /** Reproduce the police approach at desktop and phone framing, including exact shot/visibility evidence.
  * Run headless through: SCENE_PORT=3387 sh tools/e2e-lock.sh npx tsx tools/scenelab/police-range.ts */

@@ -20,7 +20,7 @@ import { campaignTuning } from '../../src/data/campaignTuning';
 import { megaAlpha } from '../../src/data/megaAlpha';
 import { installMegaPursuit } from '../../src/sim/ai/MegaPursuit';
 import { alphaMixFor, alphaTypeFor, alphaTypes } from '../../src/data/alphaTypes';
-import { l3 } from '../../src/data/l3';
+import { l3 } from '../../src/levels/L3/data';
 import { l6HatchAlphas } from '../../src/data/l6';
 import { PropSystem } from '../../src/sim/interact/PropSystem';
 import { damageAmount } from '../../src/sim/combat/Damage';

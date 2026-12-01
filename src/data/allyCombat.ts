@@ -1,4 +1,4 @@
-import { policeTactics } from './l3';
+import { policeTactics } from '../levels/L3/data';
 
 /**
  * ally-combat-feel (PO 2026-10-13: "Everyone is just standing around and shooting, this doesn'T look like a fight scene."):

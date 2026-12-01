@@ -1,6 +1,6 @@
 import { setupL2Release, setupL6Subway, setupL3Rendezvous, setupL4Convoy, setupL7Group } from './missionFixtures';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
-import { l3 } from '../../data/l3';
+import { l3 } from '../../levels/L3/data';
 import { cure, curePursuitRoute } from '../../levels/L10/district';
 import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../levels/L10/encounters';
 import { cureReached } from '../../sim/missions/CureFront';
@@ -26,7 +26,7 @@ import {
   type InterleavedBufferAttribute,
   type SkinnedMesh,
 } from 'three';
-import { ArmyCheckpointBoom } from '../../sim/missions/ArmyCheckpointBoom';
+import { ArmyCheckpointBoom } from '../../levels/L3/ArmyCheckpointBoom';
 import { l2 } from '../../levels/L2/data';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';

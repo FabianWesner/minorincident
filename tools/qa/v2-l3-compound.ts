@@ -4,7 +4,7 @@ import {gzipSync} from 'node:zlib';
 import {loadL3,followFrustum} from '../sim-runner/l3Bots';
 import {LevelThreeBot} from '../../src/debug/bot/LevelThreeBot';
 import {emptyInput} from '../../src/input/InputFrame';
-import {l3} from '../../src/data/l3';
+import {l3} from '../../src/levels/L3/data';
 import {provenance} from './accept/probe';
 const runs=[];
 for(const tier of ['high','low']as const){const {world:w,mission:m}=await loadL3(1,tier);try{

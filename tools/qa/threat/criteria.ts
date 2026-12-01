@@ -1,6 +1,6 @@
 import type { LevelReceipt } from '../threat-audit';
 import { l3SeedVerdict } from './l3SeedVote';
-import { l3WaveCount } from '../../../src/data/l3';
+import { l3WaveCount } from '../../../src/levels/L3/data';
 
 export interface CriterionRow { id: string; passive: string; skilled: string; expected: string; verdict: 'PASS' | 'FAIL' | 'NOT MEASURED' | 'NEEDS CLARIFICATION'; }
 /** Absolute acceptance checks; unresolved reference clocks stay explicit. */

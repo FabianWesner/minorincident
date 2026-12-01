@@ -6,7 +6,7 @@ import { expect, test, vi } from 'vitest';
 import { epilogueSurvivorLines } from '../../src/data/epilogueSurvivors';
 import { action, catalog } from '../../src/data/actions/catalog';
 import { l2WeaponPickup } from '../../src/levels/L2/data';
-import { l3WeaponPickup } from '../../src/data/l3';
+import { l3WeaponPickup } from '../../src/levels/L3/data';
 import { l4 } from '../../src/data/l4';
 import { l5WeaponPickup } from '../../src/data/l5';
 import { l7Rocket } from '../../src/data/l7';

@@ -59,7 +59,7 @@ import { seeThrough, seeThroughHole } from '../SeeThrough';
 import { FxPool, groundShape, particleShape } from './FxPool';
 import type { LightField } from '../LightField';
 import { nightAccents, type AccentFire } from '../NightAccents';
-import { l3SmokePlumes } from '../../data/l3';
+import { l3SmokePlumes } from '../../levels/L3/data';
 
 type Blast = Extract<GameEvent, { type: 'explosion' }>;
 interface Column {

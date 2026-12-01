@@ -1,4 +1,4 @@
-import { l3 } from '../../data/l3';
+import { l3 } from './data';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 
 /** Army base collision registry: infected have no admission to the compound.

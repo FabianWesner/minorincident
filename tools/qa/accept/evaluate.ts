@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import type { NativeReceipt } from './probe';
 import { l3SeedVerdict } from '../threat/l3SeedVote';
-import { l3WaveCount } from '../../../src/data/l3';
+import { l3WaveCount } from '../../../src/levels/L3/data';
 import { l5 } from '../../../src/data/l5';
 import type { PhaseReceipt } from '../threat/observer';
 import { median } from '../threat/observer';

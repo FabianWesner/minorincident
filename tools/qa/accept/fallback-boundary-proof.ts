@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { batteryFixtures } from './battery-fixtures';
 import { fixtureHash } from './fixtures';
-import { l3 } from '../../../src/data/l3';
+import { l3 } from '../../../src/levels/L3/data';
 import { provenance } from './probe';
 import { atomicJson } from './report';
 

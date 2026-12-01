@@ -2,7 +2,7 @@
 // (the station-door rule), as candidate in-frame doorway sources for the opening wave.
 // Usage: node --import tsx/esm tools/qa/fix55/l3-frame-sources.ts [high|low]
 import { followFrustum, loadL3, runL3 } from '../../sim-runner/l3Bots';
-import { l3 } from '../../../src/data/l3';
+import { l3 } from '../../../src/levels/L3/data';
 const tier = (process.argv[2] ?? 'high') as 'low' | 'high';
 const { world, mission } = await loadL3(1, tier);
 runL3(world, mission, 'complete', { maxSeconds: 60, god: true, stopWhen: m => !!m.state.l3!.attackAt && world.tick > m.state.l3!.attackAt + 6 });

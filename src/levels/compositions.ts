@@ -7,7 +7,7 @@ import {
   type LevelComposition,
   type DistrictId,
 } from './districts/types';
-import { l3PhotoSpots } from '../data/l3';
+import { l3PhotoSpots } from './L3/data';
 import { l4PhotoSpots } from '../data/l4';
 import { l5PhotoSpots } from '../data/l5';
 /** Neighbouring district slabs touch at boundaries; all connected roads are available from load. */

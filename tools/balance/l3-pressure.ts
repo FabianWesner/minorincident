@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { l3 } from '../../src/data/l3';
+import { l3 } from '../../src/levels/L3/data';
 import { loadL3, runL3, followFrustum, inL3GameView } from '../sim-runner/l3Bots';
 import { emptyInput } from '../../src/input/InputFrame';
 const tag = process.argv[2] ?? 'after';

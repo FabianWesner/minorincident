@@ -1,6 +1,6 @@
 import { loadL3 } from '../sim-runner/l3Bots';
 import { LevelThreeBot } from '../../src/debug/bot/LevelThreeBot';
-import { l3Street, l3Segment } from '../../src/data/l3';
+import { l3Street, l3Segment } from '../../src/levels/L3/data';
 const seed = Number(process.argv[2] ?? 3), at = Number(process.argv[3] ?? 40);
 const { world, mission } = await loadL3(seed);
 const bot = new LevelThreeBot(world, 'complete');

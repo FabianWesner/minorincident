@@ -13,7 +13,7 @@ import { l4AlphaEmergence } from '../../src/levels/L4/layout';
 import { l7Encounters } from '../../src/data/l7';
 import { l5Wanderers } from '../../src/data/l5';
 import { l6Entries, l6Doors } from '../../src/data/l6';
-import { l3 } from '../../src/data/l3';
+import { l3 } from '../../src/levels/L3/data';
 import type { L3StreetChoice } from '../../src/debug/bot/LevelThreeBot';
 import { l9Groups, l9SetPieces, l9SetPieceTuning } from '../../src/data/l9';
 import { infectedDef } from '../../src/data/infected';

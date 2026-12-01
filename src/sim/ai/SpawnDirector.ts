@@ -1,6 +1,6 @@
 import { megaAlpha } from '../../data/megaAlpha';
 import { l4 } from '../../data/l4';
-import { l3 } from '../../data/l3';
+import { l3 } from '../../levels/L3/data';
 import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';
 import { cureAlphaPopulation, cureAlphaCap, cureRegularAlphaCount } from '../../levels/L10/alphaContracts';
 import { infectedDef } from '../../data/infected';

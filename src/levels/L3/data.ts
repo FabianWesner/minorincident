@@ -4,7 +4,7 @@
  * the police bridgehead and station yard at the west end, the army checkpoint at the east end (layouts/D-CORRIDOR/layout.py).
  * Progress is the X coordinate. Times in seconds, speeds in m/s. Every number is read by the L3 controller, bots and tests.
  */
-import { policeAllies } from './allyRoster';
+import { policeAllies } from '../../data/allyRoster';
 
 type P = readonly [number, number];
 /** PO 2026-10-11: checkpoint compound translated east, preserving its internal layout. */

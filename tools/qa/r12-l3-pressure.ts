@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { runLevel, type RunnerLevel } from '../sim-runner/levels';
 import { preset } from '../../src/sim/progression/Campaign';
-import { l3, l3Segment } from '../../src/data/l3';
+import { l3, l3Segment } from '../../src/levels/L3/data';
 import { observeAttackStarts } from './threat/attackStarts';
 
 const arg = (name: string, fallback: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };

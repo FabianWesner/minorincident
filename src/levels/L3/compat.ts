@@ -1,5 +1,5 @@
 /** Compatibility accessor `mission.l3` (see ../missionCompat.ts). */
-import type { LevelThreeCollapse } from '../../sim/missions/LevelThreeCollapse';
+import type { LevelThreeCollapse } from './LevelThreeCollapse';
 import { defineMissionCompat } from '../missionCompat';
 
 declare module '../../sim/missions/Mission' {

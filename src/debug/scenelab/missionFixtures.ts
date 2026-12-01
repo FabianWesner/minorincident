@@ -6,7 +6,7 @@ import type { SceneSpec } from './spec';
 import { applyCampaign } from '../../sim/progression/apply';
 import { preset } from '../../sim/progression/Campaign';
 import { resolveCampaignMission } from '../../levels/missions';
-import { l3, l3Anchors } from '../../data/l3';
+import { l3, l3Anchors } from '../../levels/L3/data';
 import { l3BaseCollision } from '../../levels/L3/collision';
 import { missionControls } from '../../sim/missions/controls';
 import { LevelSevenEncounters } from '../../sim/missions/LevelSevenEncounters';

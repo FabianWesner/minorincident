@@ -1,5 +1,5 @@
-import type { SimWorld } from '../world/SimWorld';
-import type { CoverWall } from '../combat/HitQuery';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { CoverWall } from '../../sim/combat/HitQuery';
 
 /** The checkpoint kit's authored arm (hinge local -6, 1.18, 1.8). Used by L3 and Scene Lab. */
 export class ArmyCheckpointBoom {

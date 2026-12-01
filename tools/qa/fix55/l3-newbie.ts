@@ -1,7 +1,7 @@
 // fix55-l3 diagnostic: L3 newbie mortal fixture trace (L3-11 timeout).
 // Usage: node --import tsx/esm tools/qa/fix55/l3-newbie.ts low|high [maxSeconds] [profile]
 import { loadL3, runL3 } from '../../sim-runner/l3Bots';
-import { l3 } from '../../../src/data/l3';
+import { l3 } from '../../../src/levels/L3/data';
 const tier = (process.argv[2] ?? 'high') as 'low' | 'high', maxSeconds = Number(process.argv[3] ?? 600);
 const profile = (process.argv[4] ?? 'newbie') as 'newbie';
 const { world, mission } = await loadL3(1, tier);

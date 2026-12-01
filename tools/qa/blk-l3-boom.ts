@@ -1,7 +1,7 @@
 /** blk-l3 (L3-14): native complete run (qa:accept setup); between crossing and the boom closing, log what holds the boom. */
 import { runLevel } from '../sim-runner/levels';
 import { preset } from '../../src/sim/progression/Campaign';
-import { l3 } from '../../src/data/l3';
+import { l3 } from '../../src/levels/L3/data';
 const seed = Number(process.argv[2] ?? 1), tier = (process.argv[3] ?? 'high') as 'low' | 'high';
 const campaign = preset('L3-default'); campaign.seed = seed; campaign.settings.quality = tier;
 const bx = l3.finale.barrierX;

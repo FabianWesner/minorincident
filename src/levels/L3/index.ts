@@ -5,7 +5,7 @@
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { defaultLevelRules } from '../../sim/missions/levelRules';
-import { LevelThreeCollapse } from '../../sim/missions/LevelThreeCollapse';
+import { LevelThreeCollapse } from './LevelThreeCollapse';
 import { levelThreeLayouts } from './layout';
 import { levelThreeMission } from './mission';
 import './compat';

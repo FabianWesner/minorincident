@@ -1,5 +1,5 @@
 import type { Mission } from './Mission';
-import { l3EvacuationText } from './LevelThreeCollapse';
+import { l3EvacuationText } from '../../levels/L3/LevelThreeCollapse';
 import { cureFinaleText } from './LevelTenFinale';
 import { LevelSixSubway } from './LevelSixSubway';
 import { l4 } from '../../data/l4';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { gameplay } from '../../src/levels/districts/D-GROVE';
-import { l3 } from '../../src/data/l3';
+import { l3 } from '../../src/levels/L3/data';
 import manifest from '../../src/assets/manifest.json';
 import type { SceneSpec } from '../../src/debug/scenelab/spec';
 import { SceneSession, stopServer, writeJson } from './session';

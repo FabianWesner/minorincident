@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { l3, l3Anchors } from '../../src/data/l3';
+import { l3, l3Anchors } from '../../src/levels/L3/data';
 import { levelThreeLayouts } from '../../src/levels/L3/layout';
 import { placementColliders } from '../../src/levels/districts/staticCollision';
 import type { DistrictLayout } from '../../src/levels/districts/types';
