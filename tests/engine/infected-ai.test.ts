@@ -399,8 +399,8 @@ async function alphaTypeContracts() {
       ).toBe(true);
       for (let i = 0; i < 100 && thrower.infected!.specialAttack?.stage !== 'recovery'; i++) step(missileWorld, 1);
       expect(missile.health.current).toBeGreaterThan(0);
-      expect(missile.infected!.l1!.targetId).toBe(1);
-      expect(missile.infected!.l1!.mode).toBe('chase');
+      expect(missile.infected!.human!.targetId).toBe(1);
+      expect(missile.infected!.human!.mode).toBe('chase');
       expect(missile.combat!.staggerUntil - missileWorld.tick).toBeGreaterThanOrEqual(35);
       expect(Math.hypot(missile.transform.x, missile.transform.z)).toBeGreaterThanOrEqual(1.5);
       expect(Math.hypot(missile.transform.x, missile.transform.z)).toBeLessThanOrEqual(3);
@@ -645,7 +645,7 @@ test('every human and animal role validates and spawns with its catalog health a
     w.scenario = level;
     w.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 2),
-      brain = e.infected!.l1!;
+      brain = e.infected!.human!;
     brain.mode = 'chase';
     brain.targetId = 1;
     brain.pauseUntil = 0;
@@ -663,7 +663,7 @@ test('every human and animal role validates and spawns with its catalog health a
     w.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 1.8),
       b = e.infected!,
-      brain = b.l1!;
+      brain = b.human!;
     brain.mode = 'chase';
     brain.targetId = 1;
     brain.pauseUntil = 0;
@@ -695,7 +695,7 @@ test('every human and animal role validates and spawns with its catalog health a
     w.scenario = 'L5';
     w.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 9),
-      brain = e.infected!.l1!;
+      brain = e.infected!.human!;
     brain.mode = 'chase';
     brain.targetId = 1;
     brain.pauseUntil = 0;
@@ -720,7 +720,7 @@ test('every human and animal role validates and spawns with its catalog health a
     resting.scenario = 'L5';
     resting.infected!.configureHumanBrain();
     const stopped = spawn(resting, 'runner', 6),
-      stoppedBrain = stopped.infected!.l1!;
+      stoppedBrain = stopped.infected!.human!;
     stoppedBrain.mode = 'chase';
     stoppedBrain.targetId = 1;
     stoppedBrain.pauseUntil = 0;
@@ -819,7 +819,7 @@ test('every human and animal role validates and spawns with its catalog health a
     const e = spawn(w, 'runner', 1.8),
       decoy = w.spawnDummy('human.decoy', { x: 24, z: 0 }, { faction: 'civilian' });
     const b = e.infected!,
-      brain = b.l1!;
+      brain = b.human!;
     brain.mode = 'chase';
     brain.targetId = 1;
     brain.pauseUntil = 0;
@@ -1302,7 +1302,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
     controller.emergePending(true);
     expect(entry.id, 'the native offscreen spill is actually admitted').toBeGreaterThan(0);
     const e = retreat.entities.get(entry.id)!,
-      brain = e.infected!.l1!;
+      brain = e.infected!.human!;
     expect(brain.focusId, 'noise must not reveal the courier at her new position').not.toBe(1);
     expect([brain.search.originX, brain.search.originZ]).toEqual([home.x, home.z]);
     retreat.infected!.release(e);
@@ -1327,8 +1327,8 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
         ),
       )!;
     r.health.current = r.health.max = 1e6;
-    r.infected!.l1!.targetId = cop.id;
-    r.infected!.l1!.mode = 'chase';
+    r.infected!.human!.targetId = cop.id;
+    r.infected!.human!.mode = 'chase';
     dmg = 10 * r.combat!.damageMultiplier;
   }
   cop.health.current = 200;
@@ -1541,12 +1541,12 @@ test('recovered infected forget the chase: re-acquisition needs sight, not memor
   w.events.on('ai.alerted', ev => {
     if (ev.type === 'ai.alerted' && ev.targetId === e.id) alerts.push(ev);
   });
-  for (let i = 0; i < 120 && e.infected!.l1!.mode !== 'chase'; i++) step(w, 1);
-  expect(e.infected!.l1!.mode).toBe('chase');
+  for (let i = 0; i < 120 && e.infected!.human!.mode !== 'chase'; i++) step(w, 1);
+  expect(e.infected!.human!.mode).toBe('chase');
   hit(w, e);
   step(w, e.infected!.recoverAt - w.tick + 2);
   expect(e.health.current).toBe(e.health.max);
-  expect(e.infected!.l1!.mode).not.toBe('chase');
+  expect(e.infected!.human!.mode).not.toBe('chase');
 });
 
 async function checkPipeBombMega(): Promise<void> {

@@ -4,7 +4,7 @@
  */
 import { isCorgi } from '../../npc/storyProtection';
 import { campaignTuning } from '../../../data/campaignTuning';
-import type { L1Brain } from '../Search';
+import type { HumanBrain } from '../Search';
 import { Status } from '../../combat/Status';
 import { SCRIPTED_WALKER_NOTICE_M } from '../../outbreak/HouseEmergence';
 import type { EntitySnapshot } from '../../world/types';
@@ -31,13 +31,13 @@ export function provoke(sys: InfectedSystem, target: EntitySnapshot, sourceId: n
   delete b.scripted;
   delete b.breachApproach;
   b.provoked = { id: source.id, until: sys.world.tick + provokeTicks };
-  if (sourceId === 1 && b.l1 && engageCourier(sys, target, b.l1, source)) return;
+  if (sourceId === 1 && b.human && engageCourier(sys, target, b.human, source)) return;
   // Active director pressure already owns this actor's attack move and target.
-  if (b.l1 && !(b.l1.focusId && sys.world.tick < (b.l1.focusUntil ?? 0))) rush(sys, target.id, source.transform, b.provoked.until);
+  if (b.human && !(b.human.focusId && sys.world.tick < (b.human.focusUntil ?? 0))) rush(sys, target.id, source.transform, b.provoked.until);
 }
 /** The shot human brain drops its survivor (or director focus), snaps toward the courier and chases her; a grab in contact is left to
  * finish/break off through the rescue rule (grabHits), after which `closest` prefers her through the focus bias. */
-export function engageCourier(sys: InfectedSystem, target: EntitySnapshot, brain: L1Brain, courier: EntitySnapshot): boolean {
+export function engageCourier(sys: InfectedSystem, target: EntitySnapshot, brain: HumanBrain, courier: EntitySnapshot): boolean {
   const b = target.infected!,
     tick = sys.world.tick;
   // Only a close shot redirects; a far one keeps the level's authored flow and the 12 s provocation.
@@ -100,12 +100,12 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
         sys.rules.authoredApproach &&
         b.breachApproach &&
         (sys.director.tier === 'low' || b.breachApproach !== 'outside') &&
-        (b.pressureTarget?.id ?? b.l1?.focusId ?? b.l4FlankTarget ?? 1) === source.id
+        (b.pressureTarget?.id ?? b.human?.focusId ?? b.l4FlankTarget ?? 1) === source.id
       )
         continue;
       delete b.scripted;
       delete b.breachApproach;
-      if (b.l1) rush(sys, e.id, position, sys.world.tick + 360);
+      if (b.human) rush(sys, e.id, position, sys.world.tick + 360);
       else {
         b.investigate = { ...position };
         b.until = sys.world.tick + 360;
@@ -115,7 +115,7 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
     }
   const rules = sys.rules;
   // Some levels ignore distant shots; elsewhere infected investigate the heard point (a chase/bite keeps its target).
-  if (sys.l1 && !campaignTuning.infected.hearsPlayer && rules.ignoresDistantShots) return;
+  if (sys.humanPerception && !campaignTuning.infected.hearsPlayer && rules.ignoresDistantShots) return;
   // A level may cap the answering range (packs that otherwise hold their authored road lanes).
   const heard = rules.shotHearingM === null ? radius : Math.min(radius, rules.shotHearingM);
   for (const e of sys.active)
@@ -125,7 +125,7 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
       if (loud && e.archetype === 'infected.crow') {
         e.infected!.state = 'scatter';
         e.infected!.scatterUntil = sys.world.tick + 300;
-      } else if (e.infected!.l1 && source && partyMember(source)) {
+      } else if (e.infected!.human && source && partyMember(source)) {
         if (rules.shotRushM === null || Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= rules.shotRushM)
           rush(sys, e.id, position, sys.world.tick + 360);
       } else alert(sys, e);
@@ -146,7 +146,7 @@ export function pursueTarget(sys: InfectedSystem, id: number, targetId: number, 
     target = sys.world.entities.get(targetId),
     b = e?.infected;
   if (!e || !target || !b || e.health.current <= 0) return false;
-  const brain = b.l1;
+  const brain = b.human;
   if (brain) {
     brain.mode = 'wander';
     brain.targetId = 0;
@@ -171,7 +171,7 @@ export function pursueTarget(sys: InfectedSystem, id: number, targetId: number, 
  * interrupts a set-piece approach; distant camp defenders keep their authored battle. */
 export function noticeDuringApproach(sys: InfectedSystem, e: EntitySnapshot, courier: EntitySnapshot): void {
   const b = e.infected!,
-    brain = b.l1;
+    brain = b.human;
   if (
     !(
       b.scripted ||
@@ -220,7 +220,7 @@ function approachNoticeTarget(
   courierDistance: number,
 ): EntitySnapshot | undefined {
   const b = e.infected!,
-    brain = b.l1;
+    brain = b.human;
   const courierNotice =
     !!b.scripted &&
     !courier.hidden &&
@@ -252,7 +252,7 @@ function approachNoticeTarget(
 /** Drops the authored approach and chases the noticed target (the vision brain also clears its search and focus). */
 function chaseNoticed(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot): void {
   const b = e.infected!,
-    brain = b.l1;
+    brain = b.human;
   b.heardTargetId = target.id;
   b.state = 'chase';
   e.combat!.attacking = false;
@@ -305,7 +305,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
   )
     answerCourierShot(sys, e, b);
   const provoker = provokerOf(sys, b);
-  if (provoker && !b.l1 && !b.pursuit && !b.specialAttack && !e.emerging && !Status.stunned(e, sys.world.tick)) {
+  if (provoker && !b.human && !b.pursuit && !b.specialAttack && !e.emerging && !Status.stunned(e, sys.world.tick)) {
     b.heardTargetId = provoker.id;
     delete b.investigate;
     if (b.state === 'idle' || b.state === 'wander' || b.state === 'alerted' || b.state === 'attracted') {
@@ -314,7 +314,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       b.grabUntil = 0;
     }
   }
-  if (e.archetype === 'infected.alpha' && !b.specialAttack && !b.pursuit && !(provoker && !b.l1) && alphaAcquire(sys, e, b)) return true;
+  if (e.archetype === 'infected.alpha' && !b.specialAttack && !b.pursuit && !(provoker && !b.human) && alphaAcquire(sys, e, b)) return true;
   const territory = provoker ? undefined : b.territory;
   return !!territory && leashToTerritory(sys, e, b, territory);
 }
@@ -323,8 +323,8 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
 function answerCourierShot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): void {
   b.l8ShotRefreshAt = sys.world.tick + 60;
   delete b.pressureTarget;
-  if (b.l1) {
-    const gateApproach = b.l1.focusId === 1 && b.l1.focusBiasM === 30 && sys.world.tick < (b.l1.focusUntil ?? 0);
+  if (b.human) {
+    const gateApproach = b.human.focusId === 1 && b.human.focusBiasM === 30 && sys.world.tick < (b.human.focusUntil ?? 0);
     rush(sys, e.id, sys.world.entities.get(1)!.transform, sys.world.tick + provokeTicks, gateApproach);
   } else {
     b.heardTargetId = 1;

@@ -47,7 +47,7 @@ export function installKitingPolicy(world: SimWorld, receipt: KitingReceipt, lev
   let kitingNow = false;
   const targetsCourier = (entity: EntitySnapshot): boolean => {
     const brain = entity.infected!, pressure = brain.pressureTarget;
-    return (pressure && world.tick < pressure.until ? pressure.id : brain.l1?.targetId || brain.heardTargetId || 1) === 1;
+    return (pressure && world.tick < pressure.until ? pressure.id : brain.human?.targetId || brain.heardTargetId || 1) === 1;
   };
   observeAttackStarts(world, (_sourceId, targetId) => {
     if (kitingNow && targetId === 1) receipt.attacks++;
@@ -102,7 +102,7 @@ export function installKitingPolicy(world: SimWorld, receipt: KitingReceipt, lev
     const threats = world.infected?.active.filter(entity => {
       if (entity.health.current <= 0 || !entity.infected || entity.hidden || !position || Math.hypot(entity.transform.x - position.x, entity.transform.z - position.z) > 30) return false;
       if (entity.infected.special !== 'dive' && Math.abs(entity.transform.y - position.y) > 2) return false;
-      const brain = entity.infected.l1;
+      const brain = entity.infected.human;
       const pressing = entity.infected.state === 'chase' || entity.infected.state === 'attack' || !!entity.infected.specialAttack || brain?.mode === 'chase' || brain?.mode === 'bite';
       // L3's protected station fight explicitly biases infected toward police.
       // Those attacks cannot supply the courier's pressing-horde denominator.

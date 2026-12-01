@@ -204,7 +204,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
         levelWorld.infected!.press(interceptor, 1, levelWorld.tick + 600, 30);
         levelWorld.update();
         expect(
-          levelWorld.entities.get(interceptor)!.infected!.l1!.focusId,
+          levelWorld.entities.get(interceptor)!.infected!.human!.focusId,
           'an authored courier press survives noticing a nearer follower',
         ).toBe(1);
         mission.restore('sanctuary');

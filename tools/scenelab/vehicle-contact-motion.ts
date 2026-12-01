@@ -28,7 +28,7 @@ try {
             footwork.cap = 0;
           }
           for (const e of w.infected!.active) {
-            delete e.infected!.l1;
+            delete e.infected!.human;
             e.infected!.state = 'chase';
           }
           const probe = window as unknown as {

@@ -27,7 +27,7 @@ interface SearchPlan {
   completeApproach?: boolean;
 }
 /** Per-infected L1 brain; `mode`, `looking`, `lookYaw` and `search` are the animation surface for lane G. */
-export interface L1Brain {
+export interface HumanBrain {
   mode: L1Mode;
   /** E20: a wandering group member drifts back toward its home once farther than this (0 / absent = free wander). */
   leashM?: number;
@@ -194,7 +194,7 @@ export function planSearch(
  * toward blocks where civilians are (`crowd`, civilians only, never the survivor), plus noise so drift stays unpredictable.
  */
 export function wanderGoal(
-  brain: L1Brain,
+  brain: HumanBrain,
   rng: Rng,
   nav: ProbeTerrain & { visible(from: { x: number; z: number }, to: { x: number; z: number }, radius: number): boolean },
   from: { x: number; z: number },

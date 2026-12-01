@@ -6,7 +6,7 @@
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { InfectedState } from '../../sim/ai/types';
-import type { L1Brain } from '../../sim/ai/Search';
+import type { HumanBrain } from '../../sim/ai/Search';
 import type { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
 import { endBite } from '../../sim/ai/infected/bites';
 import { steerHuman } from '../../sim/ai/infected/routing';
@@ -27,7 +27,7 @@ function forecourtOf(sys: InfectedSystem): Forecourt {
 export function forecourtHumanBrain(world: SimWorld, e: EntitySnapshot): boolean {
   const sys = world.infected!,
     b = e.infected!,
-    brain = b.l1!,
+    brain = b.human!,
     tick = world.tick;
   if (brain.ignoreId === 1 && tick < brain.ignoreUntil && tick < brain.pauseUntil) {
     look(sys, e, brain);
@@ -54,7 +54,7 @@ export function prepareForecourt(sys: InfectedSystem, player: { x: number; z: nu
   const nearby = sys.active.filter(
     e =>
       e.health.current > 0 &&
-      e.infected?.l1 &&
+      e.infected?.human &&
       !e.emerging &&
       !e.infectionRise &&
       Math.hypot(e.transform.x - garage.x, e.transform.z - garage.z) < cfg.divertRadiusM,
@@ -68,7 +68,7 @@ export function prepareForecourt(sys: InfectedSystem, player: { x: number; z: nu
 }
 /** L1: the excess lose the courier while she is at the bat; those already on their way wait `holdM` behind the garage, away
  * from her route to the fire station. Everyone notices her normally again once she is beyond `playerRadiusM`. */
-export function divertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): boolean {
+export function divertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
   const state = forecourtOf(sys),
     garage = state.at,
     cfg = l1v2.forecourt;

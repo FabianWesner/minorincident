@@ -304,7 +304,7 @@ export class LevelFiveAftermath {
         if (alpha) e.infected.territory = { x: at.x, z: at.z, radius: Math.max(l5.infected.leashM, ai.hearing.rangeM) };
         // Admission may shift around a body; retain that clear street pose as
         // the wander home rather than the rejected raw point inside a shell.
-        const brain = e.infected.l1;
+        const brain = e.infected.human;
         if (brain) {
           brain.homeX = e.transform.x;
           brain.homeZ = e.transform.z;
@@ -342,7 +342,7 @@ export class LevelFiveAftermath {
     const id = ai.spawn('infected.runner', at),
       e = this.entity(id);
     if (!e?.infected) return;
-    const brain = e.infected.l1;
+    const brain = e.infected.human;
     if (brain) {
       brain.homeX = e.transform.x;
       brain.homeZ = e.transform.z;

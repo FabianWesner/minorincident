@@ -315,7 +315,7 @@ export class LevelFourWar {
         e.infectionRise ||
         b.recoverAt >= 0 ||
         (!this.low && (b.scripted || b.breachApproach || (b.state !== 'idle' && b.state !== 'wander'))) ||
-        ['chase', 'bite'].includes(b.l1?.mode ?? '') ||
+        ['chase', 'bite'].includes(b.human?.mode ?? '') ||
         e.combat?.attacking ||
         b.specialAttack ||
         e.archetype === 'infected.alpha' ||
@@ -358,7 +358,7 @@ export class LevelFourWar {
         b.scripted ||
         b.breachApproach ||
         (b.state !== 'idle' && b.state !== 'wander') ||
-        ['chase', 'bite'].includes(b.l1?.mode ?? '') ||
+        ['chase', 'bite'].includes(b.human?.mode ?? '') ||
         e.combat?.attacking ||
         b.specialAttack ||
         e.archetype === 'infected.alpha' ||
@@ -1026,7 +1026,7 @@ export class LevelFourWar {
     // front of it (the pile at the fence), where the E26 rule makes it claw at the segment in its way.
     for (const e of this.infected.active) {
       const b = e.infected!,
-        l1 = b.l1,
+        l1 = b.human,
         nativeArrival = !l1 && this.s.origin[e.id] !== undefined;
       const assigned = this.world.entities.get(b.l4FlankTarget ?? b.pressureTarget?.id ?? l1?.focusId ?? 1);
       if (this.s.phase === 'collapse' && assigned && !inside(assigned.transform)) {
@@ -1177,9 +1177,12 @@ export class LevelFourWar {
       }
       if (b.breachApproach && b.scripted) {
         const target =
-          this.low && !b.l4FlankTarget ? player : (this.world.entities.get(b.l4FlankTarget ?? b.l1?.focusId ?? 1)?.transform ?? player);
+          this.low && !b.l4FlankTarget ? player : (this.world.entities.get(b.l4FlankTarget ?? b.human?.focusId ?? 1)?.transform ?? player);
         const followsHold =
-          this.s.phase === 'war' && this.s.origin[e.id] >= l4Emergence.length && !b.l4FlankTarget && (!b.l1?.focusId || b.l1.focusId === 1);
+          this.s.phase === 'war' &&
+          this.s.origin[e.id] >= l4Emergence.length &&
+          !b.l4FlankTarget &&
+          (!b.human?.focusId || b.human.focusId === 1);
         const flip = b.breachApproach === 'outside' && (inside(e.transform) || dist(e.transform, b.scripted) < 1.4);
         // Follow a moving hold position while crossing the plaza. A cached
         // inside waypoint otherwise strands a slow cohort at the previous post.
@@ -1209,7 +1212,7 @@ export class LevelFourWar {
         wire = Math.min(Math.abs(t.x - r.x0), Math.abs(t.x - r.x1), Math.abs(t.z - r.z0), Math.abs(t.z - r.z1));
       // Native archetypes have no pedestrian complete-approach search. Once a
       // gap opens, route their authored street arrivals all the way from the mouth.
-      const streetArrival = !b.l1 && this.s.origin[e.id] !== undefined;
+      const streetArrival = !b.human && this.s.origin[e.id] !== undefined;
       if (!streetArrival && (wire > 4 || t.x < r.x0 - 4 || t.x > r.x1 + 4 || t.z < r.z0 - 4 || t.z > r.z1 + 4)) continue;
       b.scripted = sites.sort((p, q) => dist(p.outer, t) - dist(q.outer, t))[0].outer;
       b.breachApproach = 'outside';
@@ -1472,7 +1475,7 @@ export class LevelFourWar {
       const assigned = new Map<number, number>();
       if (!this.low)
         for (const e of ai.active) {
-          const id = e.infected?.l1?.focusId ?? e.infected?.l4FlankTarget ?? e.infected?.heardTargetId;
+          const id = e.infected?.human?.focusId ?? e.infected?.l4FlankTarget ?? e.infected?.heardTargetId;
           if (id && e.health.current > 0 && !e.hidden) assigned.set(id, (assigned.get(id) ?? 0) + 1);
         }
       for (const e of ai.active) {
@@ -1513,7 +1516,7 @@ export class LevelFourWar {
           continue;
         }
         const b = e.infected!,
-          brain = b.l1;
+          brain = b.human;
         if (
           !brain &&
           e.archetype !== 'infected.alpha' &&
@@ -1617,7 +1620,7 @@ export class LevelFourWar {
       // still engage and fall on their beats.
       const wirePressure = origin !== undefined && origin >= l4Emergence.length;
       if (origin === undefined || (wirePressure && this.s.phase !== 'war')) continue;
-      const brain = e.infected?.l1;
+      const brain = e.infected?.human;
       const refreshWire = this.s.phase === 'war' && wirePressure;
       const retargetEvery = refreshWire ? 180 : 60;
       if (
@@ -1710,7 +1713,7 @@ export class LevelFourWar {
       if (spearhead) {
         const b = world.entities.get(id)!.infected!;
         b.spearheadUntil = world.tick + ticks(l4.war.spearhead.untilS);
-        if (b.l1) b.l1.search.completeApproach = true;
+        if (b.human) b.human.search.completeApproach = true;
       }
       s.alarmPending--;
       s.alarmCursor++;
@@ -2036,7 +2039,7 @@ export class LevelFourWar {
           }
           // An authored wave must finish its street approach; the ordinary
           // ten-second investigation cutoff stranded the new distant sources.
-          const brain = world.entities.get(id)?.infected?.l1;
+          const brain = world.entities.get(id)?.infected?.human;
           if (brain) brain.search.completeApproach = true;
           // PO 2026-11-30 (smaller living cap): the first three courier-bound bodies of the opening wave get the spearhead grace
           // (allies engage them only at contact until their first windup), so the thinner opening still reaches her (G-22 <= 20 s).
@@ -2199,7 +2202,7 @@ export class LevelFourWar {
       state.breachApproach = mouth ? 'outside' : 'inside';
       state.scripted = mouth ? { x: mouth.outer.x, z: mouth.outer.z } : this.snap(target.transform, 0.45);
       if (spearhead) state.spearheadUntil = tick + ticks(l4.war.spearhead.untilS);
-      const brain = world.entities.get(id)?.infected?.l1;
+      const brain = world.entities.get(id)?.infected?.human;
       if (brain) {
         brain.search.completeApproach = true;
         brain.goalX = target.transform.x;
@@ -2276,7 +2279,7 @@ export class LevelFourWar {
         const until = world.tick + ticks(Math.max(l4.war.emergeLeashM, dist(point, goal) / 1.6 + 20));
         if (defender) {
           ai.press(id, defender.id, until, 30);
-          const brain = world.entities.get(id)?.infected?.l1;
+          const brain = world.entities.get(id)?.infected?.human;
           if (brain) brain.search.completeApproach = true;
         } else ai.rush(id, goal, until, true);
       }
@@ -2358,7 +2361,7 @@ export class LevelFourWar {
     const { world } = this.mission,
       e = l4.director.escape;
     for (const a of this.infected.active) {
-      const b = a.infected?.l1;
+      const b = a.infected?.human;
       if (!b || a.health.current <= 0 || dist(a.transform, p) <= e.nearM) continue;
       b.ignoreId = 1;
       b.ignoreUntil = world.tick + ticks(e.s);
@@ -2413,7 +2416,7 @@ export class LevelFourWar {
         delete brain.scripted;
       }
       if (!open || a.health.current <= 0 || a.hidden || a.archetype === 'infected.alpha' || near || outside) continue;
-      if (a.emerging || brain.l1?.mode === 'bite' || brain.state === 'attack') continue;
+      if (a.emerging || brain.human?.mode === 'bite' || brain.state === 'attack') continue;
       // A scripted street arrival can land in the corridor after it has begun
       // moving. The escape window owns that body now; discard the old approach
       // so the visible gap is cleared with the same physical side step.
@@ -2432,10 +2435,10 @@ export class LevelFourWar {
         brain.scripted = { ...side };
         brain.clearingStreet = true;
       } else {
-        if (brain.l1?.mode === 'chase') {
-          brain.l1.mode = 'wander';
-          brain.l1.targetId = 0;
-          brain.l1.hasGoal = false;
+        if (brain.human?.mode === 'chase') {
+          brain.human.mode = 'wander';
+          brain.human.targetId = 0;
+          brain.human.hasGoal = false;
         }
         ai.rush(a.id, { x: to.x, z: to.z }, world.tick + ticks(10));
       }
@@ -2557,12 +2560,12 @@ export class LevelFourWar {
         b.specialAttack ||
         e.combat?.attacking ||
         e.archetype === 'infected.alpha' ||
-        b.l1?.mode === 'bite' ||
+        b.human?.mode === 'bite' ||
         b.state === 'attack'
       )
         continue;
       const d = dist(e.transform, player),
-        idle = (b.state === 'idle' || b.state === 'wander') && !['chase', 'bite'].includes(b.l1?.mode ?? '');
+        idle = (b.state === 'idle' || b.state === 'wander') && !['chase', 'bite'].includes(b.human?.mode ?? '');
       if (!ai.director.offscreen(e.transform, e.transform.y - 0.7)) continue;
       if (idle && d > far) {
         far = d;
@@ -2618,7 +2621,7 @@ export class LevelFourWar {
         // regulars down the street on foot; retain their identity, HP and cap slots.
         let nearest = 60;
         for (const e of ai.active) {
-          const b = e.infected?.l1,
+          const b = e.infected?.human,
             d = dist(e.transform, q.home);
           if (
             e.health.current <= 0 ||
@@ -2637,7 +2640,7 @@ export class LevelFourWar {
           id = e.id;
         }
         if (id) {
-          const b = world.entities.get(id)!.infected!.l1!;
+          const b = world.entities.get(id)!.infected!.human!;
           b.mode = 'wander';
           b.targetId = 0;
           b.hasGoal = false;
@@ -2649,7 +2652,7 @@ export class LevelFourWar {
       }
       if (!id) continue;
       const e = world.entities.get(id)!,
-        brain = e.infected!.l1;
+        brain = e.infected!.human;
       q.id = id;
       spawned++;
       this.reserveSlots();
@@ -2735,8 +2738,8 @@ export class LevelFourWar {
       }
     // Anything that was chasing her loses her (she is out of reach and out of sight).
     for (const e of this.infected.active)
-      if (e.infected?.l1 && dist(e.transform, inn) > 6) {
-        const b = e.infected.l1;
+      if (e.infected?.human && dist(e.transform, inn) > 6) {
+        const b = e.infected.human;
         b.homeX = e.transform.x;
         b.homeZ = e.transform.z;
         b.leashM = 8;

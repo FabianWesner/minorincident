@@ -1076,7 +1076,7 @@ class CivilianBatch extends Group {
     // G-17: standing and walking infected never lean past the 42 degree acceptance limit (idle hunch read 45-52 degrees); attacks, crawlers and the dead keep their authored pose.
     if (!heavy && b.state !== 'dead' && b.state !== 'attack' && clip !== 'crawl' && !b.legLost)
       layers.maxBodyLean = Math.min(layers.maxBodyLean ?? Infinity, (40 * Math.PI) / 180);
-    const target = this.world.entities.get(b.heardTargetId || b.l1?.targetId || 1);
+    const target = this.world.entities.get(b.heardTargetId || b.human?.targetId || 1);
     const contact =
       (!!target?.survivor &&
         Math.hypot(presented.x - target.transform.x, presented.z - target.transform.z) <

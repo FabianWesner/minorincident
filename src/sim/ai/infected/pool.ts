@@ -87,9 +87,9 @@ export function resetInfectedState(entity: EntitySnapshot): void {
   for (const key of transientEntityKeys) delete entity[key];
   const b = entity.infected!;
   for (const key of transientInfectedKeys) delete b[key];
-  if (b.l1) {
-    delete b.l1.focusId;
-    delete b.l1.focusUntil;
+  if (b.human) {
+    delete b.human.focusId;
+    delete b.human.focusUntil;
   }
   for (const key of transientCombatKeys) delete entity.combat![key];
 }
@@ -200,11 +200,11 @@ export function spawn(
   // A displaced chasing spawn reacquires from its admitted pose before its idle look-around turns it away.
   if (
     opts.state === 'chase' &&
-    entity.infected!.l1 &&
+    entity.infected!.human &&
     !entity.pendingAdmission &&
     (entity.transform.x !== requestedX || entity.transform.z !== requestedZ)
   )
-    perceive(sys, entity, entity.infected!, entity.infected!.l1);
+    perceive(sys, entity, entity.infected!, entity.infected!.human);
   return entity.id;
 }
 /** L3 counts successful human emergences (turned officers and civilians too): every Nth is a sprinter. */
@@ -289,7 +289,7 @@ function initRecord(
     perched: opts.perched ?? id === 'infected.cat',
   });
   entity.infected!.path.length = 0;
-  if (entity.infected!.l1) entity.infected!.l1.directTick = -1;
+  if (entity.infected!.human) entity.infected!.human.directTick = -1;
   for (let bird = 0; bird < 20; bird++) {
     entity.infected!.birdAlive[bird] = Number(bird < entity.infected!.birds);
     entity.infected!.birdPositions[bird * 3] = position.x + Math.cos(bird * 2.399963) * 2;
@@ -297,8 +297,8 @@ function initRecord(
     entity.infected!.birdPositions[bird * 3 + 2] = position.z + Math.sin(bird * 2.399963) * 2;
   }
   if (id === 'infected.crow') entity.health.current = entity.health.max = entity.infected!.birds * INFECTED_TOUGHNESS;
-  if (sys.l1 && def.special === 'lunge') initHumanBrain(sys, entity, opts.tier ?? l1SpeedTier(entity.infected!.variant));
-  else delete entity.infected!.l1;
+  if (sys.humanPerception && def.special === 'lunge') initHumanBrain(sys, entity, opts.tier ?? l1SpeedTier(entity.infected!.variant));
+  else delete entity.infected!.human;
 }
 /** Alpha type, cure region and the visible model (dogs by seed, runners by the least crowded model nearby). */
 function assignLook(
@@ -352,13 +352,13 @@ export function settle(sys: InfectedSystem, entity: EntitySnapshot): void {
     locomotion: undefined,
     motion: undefined,
     combat: { ...entity.combat!, reaction: undefined },
-    infected: { ...entity.infected!, l1: undefined, path: [], recoverAt: -1 },
+    infected: { ...entity.infected!, human: undefined, path: [], recoverAt: -1 },
   });
   body.corpse = true;
   delete body.locomotion;
   delete body.motion;
   delete body.combat!.reaction;
-  delete body.infected!.l1;
+  delete body.infected!.human;
   body.infected!.path.length = 0;
   release(sys, entity);
   sys.world.entities.replace(body);

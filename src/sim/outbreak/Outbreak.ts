@@ -152,7 +152,7 @@ export class Outbreak {
   }
   /** True when lane C's L1 infected brain is active (D-GROVE): it grabs, holds, rescues and emits `outbreak.bite`. */
   aiBites(): boolean {
-    return !!this.world.infected?.l1;
+    return !!this.world.infected?.humanPerception;
   }
   private grabbedBy(targetId: number, sourceId: number): void {
     const e = this.world.entities.get(targetId),
@@ -304,7 +304,7 @@ export class Outbreak {
         continue;
       }
       const asset = this.crowdModel(e.transform, true);
-      const tier: SpeedTier = e.infected?.l1?.tier ?? (asset === 'npc.civilian-elderly' ? 'frail' : 'average');
+      const tier: SpeedTier = e.infected?.human?.tier ?? (asset === 'npc.civilian-elderly' ? 'frail' : 'average');
       e.appearance = {
         entityId: e.id,
         asset,
@@ -664,7 +664,7 @@ export class Outbreak {
   }
   private sees(a: Vec2, b: Vec2, ignoreId: number): boolean {
     // Gates, fences and the car-wash curtain (lane C/F registry) block pedestrian sight too.
-    const los = this.blockers ?? this.world.infected?.l1?.los;
+    const los = this.blockers ?? this.world.infected?.humanPerception?.los;
     if (los && !los.clear(a, b)) return false;
     return this.world.combat?.query.visible(a, b, ignoreId) ?? true;
   }
@@ -1113,7 +1113,7 @@ export class Outbreak {
         a.combat?.attacking ||
         a.archetype === 'infected.alpha' ||
         ['chase', 'attack', 'bite', 'grab'].includes(b.state) ||
-        ['chase', 'bite'].includes(b.l1?.mode ?? '') ||
+        ['chase', 'bite'].includes(b.human?.mode ?? '') ||
         d <= 30 ||
         d <= far ||
         !ai.director.offscreen(a.transform, a.transform.y - 0.7)
@@ -1336,7 +1336,7 @@ export class Outbreak {
     }
     Object.assign(e.transform, at);
     // Lane C's L1 brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
-    if (!c.zooAnimal && !e.infected!.l1)
+    if (!c.zooAnimal && !e.infected!.human)
       e.infected!.speed = campaignTuning.speedTiers[inf.tier].baseMs * (1 + (this.rng.next() * 2 - 1) * campaignTuning.speedTiers.jitter);
     delete e.civilian;
     delete e.infection;

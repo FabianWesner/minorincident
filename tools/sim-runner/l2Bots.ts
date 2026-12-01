@@ -104,7 +104,7 @@ export function runL2(world: SimWorld, mission: Mission, profile: L2Profile, opt
       if (e.cause !== 'sight' && e.cause !== 'hearing') { audit.nonSightAlerts++; return; }
       const infected = world.entities.get(e.targetId), player = world.entities.get(1)!;
       if (e.cause === 'hearing' && infected && !world.infected!.hearing.hears(infected, player.transform)) audit.nonSightAlerts++;
-      if (e.cause === 'sight' && infected && world.infected!.l1 && !world.infected!.l1.lineOfSight(infected.transform, player.transform)) audit.sightViolations++;
+      if (e.cause === 'sight' && infected && world.infected!.humanPerception && !world.infected!.humanPerception.lineOfSight(infected.transform, player.transform)) audit.sightViolations++;
     }),
   ];
   const scatteredAdmissions = new Map<number, { id: number; tick: number; x: number; z: number }>();
@@ -152,7 +152,7 @@ export function runL2(world: SimWorld, mission: Mission, profile: L2Profile, opt
       const live = alive(), street = live.filter(e => dist(e.transform, forecourt) >= 40);
       const homes = new Map<string, number>();
       for (const q of s.pending) { const e = world.entities.get(q.id); if (q.id > 0 && e && e.health.current > 0) homes.set(`${q.home.x},${q.home.z}`, (homes.get(`${q.home.x},${q.home.z}`) ?? 0) + 1); }
-      const chasingPlayer = live.filter(e => e.infected?.l1?.mode === 'chase' && e.infected.l1.targetId === 1).length;
+      const chasingPlayer = live.filter(e => e.infected?.human?.mode === 'chase' && e.infected.human.targetId === 1).length;
       const scatteredSingles = s.pending.filter(q => q.id > 0 && q.door.startsWith('l2-route-edge-') && (world.entities.get(q.id)?.health.current ?? 0) > 0).length;
       radio = { infected: live.length, escapeArea: street.length, groupsOf4: [...homes.values()].filter(n => n >= 4).length, chasingPlayer, chasingFraction: live.length ? chasingPlayer / live.length : 0, scatteredSingles };
     }

@@ -54,8 +54,8 @@ try {
                   pending: !!e.pendingAdmission,
                   hp: e.health.current,
                   at: { ...e.transform },
-                  mode: e.infected?.l1?.mode,
-                  target: e.infected?.l1?.targetId,
+                  mode: e.infected?.human?.mode,
+                  target: e.infected?.human?.targetId,
                 };
               }) ?? [],
           };

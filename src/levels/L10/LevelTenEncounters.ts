@@ -598,9 +598,9 @@ export class LevelTenEncounters {
               const actor = w.entities.get(id)!;
               actor.transform.y = support + 0.7;
               ai.pursueTarget(id, 1, undefined, true);
-              if (actor.infected?.l1) {
-                actor.infected.l1.mode = 'chase';
-                actor.infected.l1.targetId = 1;
+              if (actor.infected?.human) {
+                actor.infected.human.mode = 'chase';
+                actor.infected.human.targetId = 1;
                 actor.infected.heardTargetId = 1;
               }
               actor.infected!.state = 'chase';

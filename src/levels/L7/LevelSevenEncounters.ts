@@ -431,7 +431,7 @@ export class LevelSevenEncounters {
         // starts a pursuit. The shared unrestricted wander can cross half the
         // district during the approach and leave the final corridor empty.
         if (e.infected!.pack >= l7Encounters.firstStreetGroup + 4) ai.press(e.id, 1, w.tick + 20 * 60);
-        const brain = e.infected!.l1;
+        const brain = e.infected!.human;
         if (brain) brain.leashM = 5;
         s.arrivals.push({
           id: e.id,
@@ -459,7 +459,7 @@ export class LevelSevenEncounters {
           !e.hidden &&
           !e.pendingAdmission &&
           (e.infected!.recoverAt ?? -1) < 0 &&
-          e.infected!.l1?.mode !== 'bite' &&
+          e.infected!.human?.mode !== 'bite' &&
           e.transform.x > p.x + 80 &&
           ai.director.offscreen(e.transform, e.transform.y - 0.7)
         )
@@ -511,7 +511,7 @@ export class LevelSevenEncounters {
           !e.hidden &&
           !e.pendingAdmission &&
           (e.infected!.recoverAt ?? -1) < 0 &&
-          e.infected!.l1?.mode !== 'bite' &&
+          e.infected!.human?.mode !== 'bite' &&
           distance(e.transform, p) > 80 &&
           ai.director.offscreen(e.transform, e.transform.y - 0.7)
         )

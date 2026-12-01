@@ -1181,10 +1181,10 @@ export class LevelEightZoo {
       const infected = w.entities.get(arrival.id)?.infected;
       if (!infected) continue;
       if (arrival.id === s.dogId) {
-        if (infected.pressureTarget?.id !== s.pondKeeperId && infected.l1?.focusId !== s.pondKeeperId)
+        if (infected.pressureTarget?.id !== s.pondKeeperId && infected.human?.focusId !== s.pondKeeperId)
           ai.pursueTarget(arrival.id, s.pondKeeperId);
       } else if (arrival.id === s.animalInterceptionId && s.animals[5]) {
-        if (infected.pressureTarget?.id !== s.animals[5] && infected.l1?.focusId !== s.animals[5])
+        if (infected.pressureTarget?.id !== s.animals[5] && infected.human?.focusId !== s.animals[5])
           ai.pursueTarget(arrival.id, s.animals[5]);
       } else if (infected.arenaCarrier) {
         const target = w.entities.get(infected.arenaCarrier);

@@ -63,7 +63,7 @@ export function barEligible(e: EntitySnapshot, player: { x: number; z: number },
       !!e.infected.hitByPlayer ||
       ((e.infected.targetId === 1 ||
         e.infected.heardTargetId === 1 ||
-        e.infected.l1?.targetId === 1 ||
+        e.infected.human?.targetId === 1 ||
         e.infected.specialAttack?.grabbedId === 1) &&
         Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= 6))
   );
@@ -105,7 +105,7 @@ export function nearestHealthyAttackers(
       !(
         e.infected?.targetId === 1 ||
         e.infected?.heardTargetId === 1 ||
-        e.infected?.l1?.targetId === 1 ||
+        e.infected?.human?.targetId === 1 ||
         e.infected?.specialAttack?.grabbedId === 1
       )
     )

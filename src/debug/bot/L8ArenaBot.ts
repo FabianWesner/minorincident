@@ -36,7 +36,7 @@ export class L8ArenaBot {
                     group.some(
                       member =>
                         (member!.civilian?.state === 'grabbed' && member!.civilian.attacker === e.id) ||
-                        e.infected!.l1?.biteTargetId === member!.id,
+                        e.infected!.human?.biteTargetId === member!.id,
                     ))) &&
                 w.combat!.query.visible(p.transform, e.transform),
             )

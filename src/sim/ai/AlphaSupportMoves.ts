@@ -180,13 +180,13 @@ export class AlphaSupportMoves {
         other.infected!.heardTargetId = 0;
         other.infected!.targetId = 0;
         other.infected!.grabUntil = 0;
-        if (other.infected!.l1) {
-          other.infected!.l1.targetId = 0;
-          other.infected!.l1.mode = 'wander';
-          other.infected!.l1.hasGoal = false;
-          other.infected!.l1.escapeUntil = 0;
-          other.infected!.l1.directTick = -1;
-          other.infected!.l1.biteTargetId = 0;
+        if (other.infected!.human) {
+          other.infected!.human.targetId = 0;
+          other.infected!.human.mode = 'wander';
+          other.infected!.human.hasGoal = false;
+          other.infected!.human.escapeUntil = 0;
+          other.infected!.human.directTick = -1;
+          other.infected!.human.biteTargetId = 0;
         }
         other.infected!.path.length = 0;
         other.infected!.goal = -1;

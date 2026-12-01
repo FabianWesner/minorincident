@@ -90,8 +90,8 @@ export function l3CourierFight(world: SimWorld, e: EntitySnapshot): boolean {
   if (dist(e.transform, courier.transform) <= 2.5) return true;
   const b = e.infected;
   if (!b) return false;
-  return b.l1
-    ? (b.l1.mode === 'chase' || b.l1.mode === 'bite') && b.l1.targetId === 1
+  return b.human
+    ? (b.human.mode === 'chase' || b.human.mode === 'bite') && b.human.targetId === 1
     : b.targetId === 1 && (b.state === 'chase' || b.state === 'attack');
 }
 export class LevelThreeCollapse {
@@ -497,7 +497,7 @@ export class LevelThreeCollapse {
         );
         if (s.phase === 'attack' && !cover && (q.dir === 'station' || q.dir === 'commerce')) {
           ai.press(id, 1, tick + ticks(30), l3.density.playerBiasM);
-          world.entities.get(id)!.infected!.l1!.search.completeApproach = true;
+          world.entities.get(id)!.infected!.human!.search.completeApproach = true;
         }
         if (s.waves.filter(w => w.wave === q.wave && w.id).length === 1)
           world.events.emit({ type: 'l3.wave', tick, wave: q.wave, count: s.waves.filter(w => w.wave === q.wave).length });
@@ -569,7 +569,7 @@ export class LevelThreeCollapse {
       return 0;
     }
     if (e.combat) e.combat.staggerUntil = world.tick + (running ? 0 : 30);
-    const brain = e.infected.l1;
+    const brain = e.infected.human;
     if (brain && home) {
       brain.homeX = home.x;
       brain.homeZ = home.z;
@@ -611,7 +611,7 @@ export class LevelThreeCollapse {
     // The station alarm ends here. Keep legitimate sight/hearing chases, but
     // release the director's courier preference and compulsory approach.
     for (const q of s.waves) {
-      const brain = world.entities.get(q.id)?.infected?.l1;
+      const brain = world.entities.get(q.id)?.infected?.human;
       if (!brain) continue;
       delete brain.focusId;
       delete brain.focusUntil;
@@ -862,7 +862,7 @@ export class LevelThreeCollapse {
   private rushPursuer(id: number, home?: Point): void {
     const w = this.world,
       e = w.entities.get(id),
-      b = e?.infected?.l1;
+      b = e?.infected?.human;
     if (!e || !b || e.health.current <= 0) return;
     const x = e.transform.x;
     // The finale column gathers just outside police and HMG reach and hits the line as one surge (a trickle dies one by one).
@@ -1007,7 +1007,7 @@ export class LevelThreeCollapse {
         e.emerging ||
         b.recoverAt >= 0 ||
         (b.state !== 'idle' && b.state !== 'wander') ||
-        ['chase', 'bite'].includes(b.l1?.mode ?? '') ||
+        ['chase', 'bite'].includes(b.human?.mode ?? '') ||
         e.combat?.attacking ||
         b.specialAttack ||
         dist(e.transform, player) <= 25 ||
@@ -1079,7 +1079,7 @@ export class LevelThreeCollapse {
       if (
         (!downBehind && e.transform.x > s.furthest - l3.density.retireBehindM) ||
         !ai.director.offscreen(e.transform, e.transform.y - 0.7) ||
-        e.infected?.l1?.mode === 'bite'
+        e.infected?.human?.mode === 'bite'
       )
         continue;
       if (downBehind) ai.settle(e);
@@ -1127,17 +1127,17 @@ export class LevelThreeCollapse {
         for (const q of s.waves)
           if (q.id && tick < q.at + ticks(60)) {
             // A delayed admission already owns its full spawn-time budget.
-            const until = Math.max(q.at + ticks(60), world.entities.get(q.id)?.infected?.l1?.search.until ?? 0);
+            const until = Math.max(q.at + ticks(60), world.entities.get(q.id)?.infected?.human?.search.until ?? 0);
             world.infected!.rush(q.id, player.transform, until);
           }
       }
       for (const q of s.waves)
         if (q.id && s.phase === 'attack') {
-          const arriving = world.entities.get(q.id)?.infected?.l1;
+          const arriving = world.entities.get(q.id)?.infected?.human;
           if (q.source === 'yard-cover' && arriving?.mode === 'attracted' && arriving.search.completeApproach) continue;
           if (q.dir === 'station' || q.dir === 'commerce') {
             world.infected!.press(q.id, 1, tick + ticks(30), l3.density.playerBiasM);
-            const brain = world.entities.get(q.id)?.infected?.l1;
+            const brain = world.entities.get(q.id)?.infected?.human;
             if (brain) brain.search.completeApproach = true;
           } else world.infected!.rush(q.id, RUSH[q.dir], tick + ticks(60));
         }
@@ -1447,7 +1447,7 @@ export class LevelThreeCollapse {
   private retryIgnoreUntil = 0;
   /** Keep the existing retry delay on the distant failed encounter, including its later arrivals. */
   private delayRetryPursuit(e: EntitySnapshot, x = e.transform.x): void {
-    const b = e.infected?.l1;
+    const b = e.infected?.human;
     if (
       !b ||
       e.corpse ||

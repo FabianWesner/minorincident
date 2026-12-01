@@ -85,7 +85,8 @@ try {
               }
               return g4;
             })(),
-            chasing: living.filter(e => (e as unknown as { infected?: { l1?: { mode?: string } } }).infected?.l1?.mode === 'chase').length,
+            chasing: living.filter(e => (e as unknown as { infected?: { human?: { mode?: string } } }).infected?.human?.mode === 'chase')
+              .length,
             nearest: Math.min(...living.map(e => Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z)), 999),
             hud: Array.from(document.querySelectorAll('#hud,.hud'))
               .map(n => (n as HTMLElement).innerText)

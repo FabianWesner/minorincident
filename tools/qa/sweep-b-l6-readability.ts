@@ -42,7 +42,7 @@ try {
       a.camera.zoom(zoom);
       const g = (window.__SCENE__ as unknown as { game: Game }).game,
         w = g.world;
-      const enemy = w.infected!.active.find(e => e.id === actorId && e.health.current > 0 && !e.hidden && e.infected?.l1)!;
+      const enemy = w.infected!.active.find(e => e.id === actorId && e.health.current > 0 && !e.hidden && e.infected?.human)!;
       if (!enemy) throw new Error('No actual breach infected to present');
       a.teleport(enemy.id, { x: at.x + 3.5, z: at.z });
       await a.step(30);

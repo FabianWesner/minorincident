@@ -92,7 +92,7 @@ test('L9 HIGH: guards rescue an evacuating civilian before shooting a nearby Alp
   Object.assign(ally, { engaged: true, targetId: 0, nextAttack: w.tick + 1000, post: { x: -540, z: 0 } });
   const alpha = w.infected!.spawn('infected.alpha', { x: -537, z: 0 });
   const biter = w.infected!.spawn('infected.runner', { x: -535, z: 0 });
-  Object.assign(w.entities.get(biter)!.infected!.l1!, { mode: 'bite', biteTargetId: victim });
+  Object.assign(w.entities.get(biter)!.infected!.human!, { mode: 'bite', biteTargetId: victim });
   s.evacuating.push(victim);
   const visibility = vi.spyOn(w.combat!.query, 'shotVisible').mockReturnValue(true);
   try {

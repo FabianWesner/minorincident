@@ -378,7 +378,7 @@ export class Mission {
             !e.corpse &&
             !e.hidden &&
             e.infected &&
-            (['chase', 'attack', 'bite'] as string[]).includes(e.infected.l1?.mode === 'chase' ? 'chase' : e.infected.state) &&
+            (['chase', 'attack', 'bite'] as string[]).includes(e.infected.human?.mode === 'chase' ? 'chase' : e.infected.state) &&
             Math.hypot(e.transform.x - p.x, e.transform.z - p.z) <= runOutRule.engagedM,
         );
       if (!engaged && tick - this.lastActionTick > runOutRule.actionS * 60) return false;

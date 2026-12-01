@@ -1213,7 +1213,7 @@ export class SolidRegistry {
               this.bodyIndex.query({ x: p.x, z: p.z, r: Math.max(2, radius + this.maxActor) }, this.nearby, false);
               // Small classic bodies can already form a blocked cluster at four
               // neighbours. L1 pursuit and larger footprints retain their cadence.
-              const cluster = !e.infected?.l1 && radius <= 0.35 ? 4 : 8;
+              const cluster = !e.infected?.human && radius <= 0.35 ? 4 : 8;
               proof.crowded = this.nearby.length >= cluster;
               proof.crowdUntil = this.world.tick + 30;
             }

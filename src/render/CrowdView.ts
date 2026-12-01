@@ -1962,7 +1962,7 @@ export class CrowdView extends Group {
           layers.maxBodyLean = Math.min(layers.maxBodyLean ?? Infinity, (40 * Math.PI) / 180);
         // The baked hunch already reaches toward the victim. Keep the added pelvis/torso lunge
         // inside the reserved contact space; distant windups retain their full coil and extension.
-        const target = this.world.entities.get(e.infected?.heardTargetId || e.infected?.l1?.targetId || 1);
+        const target = this.world.entities.get(e.infected?.heardTargetId || e.infected?.human?.targetId || 1);
         if (
           target?.survivor &&
           Math.hypot(x - target.transform.x, z - target.transform.z) < infectedContactDistance(e.combat!.radius) + 0.15

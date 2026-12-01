@@ -399,10 +399,10 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       ai.press(id, 1, w.tick + 7200, 24);
       ai.rush(id, player.transform, w.tick + 7200, true);
       const actor = w.entities.get(id)!,
-        brain = actor.infected!.l1!;
-      const bystander = ai.l1!.humans.all().find(h => h.kind === 'civilian')!;
+        brain = actor.infected!.human!;
+      const bystander = ai.humanPerception!.humans.all().find(h => h.kind === 'civilian')!;
       expect(bystander).toBeDefined();
-      const closest = vi.spyOn(ai.l1!, 'closest').mockReturnValue(bystander);
+      const closest = vi.spyOn(ai.humanPerception!, 'closest').mockReturnValue(bystander);
       const approach = structuredClone(brain),
         approachState = actor.infected!.state;
       try {
@@ -435,7 +435,7 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       for (let i = 0; i < 7200 && !attacked; i++) {
         w.update();
         const e = w.entities.get(id)!;
-        attacked = !closed.barricade!.intact && e.infected!.l1?.targetId === 1 && !!e.combat?.attacking;
+        attacked = !closed.barricade!.intact && e.infected!.human?.targetId === 1 && !!e.combat?.attacking;
       }
       expect(attacked, 'the gate breaks and its pursuer reaches the courier').toBe(true);
     } finally {

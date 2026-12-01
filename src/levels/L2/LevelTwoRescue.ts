@@ -758,7 +758,7 @@ export class LevelTwoRescue {
     if (e.combat) e.combat.staggerUntil = world.tick + 30;
     if (door.startsWith('refuge-door-'))
       world.events.emit({ type: 'gate.changed', tick: world.tick, id: door.replace('refuge-door-', 'door-'), open: true });
-    const brain = e.infected.l1;
+    const brain = e.infected.human;
     // Street population: home + leash only (no rush, which would start the panic flow). The ambush runs at the forecourt.
     if (brain && home) {
       brain.homeX = home.x;
@@ -877,7 +877,7 @@ export class LevelTwoRescue {
     for (const id of [...rescue, ...this.s.escapeIds]) {
       const e = world.entities.get(id),
         b = e?.infected,
-        brain = b?.l1;
+        brain = b?.human;
       if (!e || !b || e.health.current <= 0 || b.recoverAt >= 0 || brain?.mode === 'bite' || brain?.targetId === 1) continue;
       // Every authored market ambusher must finish its approach and remain
       // available through the rescue fight before it can be recycled for
@@ -1088,7 +1088,7 @@ export class LevelTwoRescue {
         // the shared cap, rather than announce the next encounter half-filled.
         const escapeReady =
           living.filter(e => Math.hypot(e.transform.x - forecourt.x, e.transform.z - forecourt.z) >= 40).length >= 25 &&
-          living.filter(e => e.infected?.l1?.mode === 'chase' && e.infected.l1.targetId === 1).length <= living.length * 0.2;
+          living.filter(e => e.infected?.human?.mode === 'chase' && e.infected.human.targetId === 1).length <= living.length * 0.2;
         // The bridge census reads the street population at this call. The doors
         // fight holds the shared living cap, so the street formations admit one
         // member per recycled slot and the call waits for that authored admission

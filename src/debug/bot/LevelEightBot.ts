@@ -127,7 +127,7 @@ export class LevelEightBot {
         e =>
           e.health.current > 0 &&
           e.infected!.state === 'attack' &&
-          (e.infected!.heardTargetId ?? e.infected!.l1?.targetId ?? 1) === 1 &&
+          (e.infected!.heardTargetId ?? e.infected!.human?.targetId ?? 1) === 1 &&
           Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 4,
       );
       if (cue) {

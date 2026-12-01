@@ -118,7 +118,7 @@ export function runL3(world: SimWorld, mission: Mission, profile: L3Profile, opt
       if (e.cause !== 'sight' && e.cause !== 'hearing') { audit.nonSightAlerts++; return; }
       const infected = world.entities.get(e.targetId), player = world.entities.get(1)!;
       if (e.cause === 'hearing' && infected && !world.infected!.hearing.hears(infected, player.transform)) audit.nonSightAlerts++;
-      if (e.cause === 'sight' && infected && world.infected!.l1 && !world.infected!.l1.lineOfSight(infected.transform, player.transform)) audit.sightViolations++;
+      if (e.cause === 'sight' && infected && world.infected!.humanPerception && !world.infected!.humanPerception.lineOfSight(infected.transform, player.transform)) audit.sightViolations++;
     }),
   ];
   for (let tick = 0; tick < maxTicks && !bot.finished; tick++) {

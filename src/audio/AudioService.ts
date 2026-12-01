@@ -874,7 +874,7 @@ export class AudioService implements Lifecycle {
               e,
               player.transform,
               p => !this.host.offscreen(p),
-              (a, b) => this.world.infected?.l1?.lineOfSight(a, b) ?? this.world.combat?.query.visible(a, b) ?? true,
+              (a, b) => this.world.infected?.humanPerception?.lineOfSight(a, b) ?? this.world.combat?.query.visible(a, b) ?? true,
             )
           ) {
             danger = true;

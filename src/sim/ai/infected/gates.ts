@@ -91,7 +91,7 @@ export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: Infected
   if (
     !sys.rules.farCrowdSlots ||
     sys.controller?.crowdSlotsSuspended?.() ||
-    !b.l1 ||
+    !b.human ||
     !e.locomotion ||
     b.specialAttack ||
     e.emerging ||
@@ -102,7 +102,7 @@ export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: Infected
     sys.hearing.humans.within(e.transform, 18).length !== 0
   )
     return false;
-  if (!b.l1.looking) moveAgent(e, e.locomotion.vx, e.locomotion.vz, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
+  if (!b.human.looking) moveAgent(e, e.locomotion.vx, e.locomotion.vz, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
   e.transform.y = (sys.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
   place(sys, e);
   return true;
@@ -122,9 +122,9 @@ export function followScript(sys: InfectedSystem, e: EntitySnapshot, b: Infected
   if (!b.scripted || b.specialAttack || b.state === 'attack') return false;
   const retreatRun = b.clearingStreet || (b.l4ArmyApproach && !!sys.controller?.armyRetreating?.());
   const scriptedSpeed = retreatRun
-    ? (b.l1?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
+    ? (b.human?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
     : b.breachApproach
-      ? b.l1?.runSpeed
+      ? b.human?.runSpeed
       : undefined;
   const arrival = sys.controller?.scriptArrivalM?.(e) ?? 0.6;
   const remaining = Math.hypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
@@ -156,13 +156,13 @@ export function roarOrPinHold(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
       b.goal = -1;
     } else if (!Status.stunned(e, sys.world.tick)) {
       e.combat!.attacking = false;
-      if (b.l1)
+      if (b.human)
         steerHuman(
           sys,
           e,
-          b.l1,
+          b.human,
           roar,
-          b.l1.runSpeed * (roar.speedUntil === undefined || sys.world.tick < roar.speedUntil ? (roar.speedScale ?? 1.25) : 1),
+          b.human.runSpeed * (roar.speedUntil === undefined || sys.world.tick < roar.speedUntil ? (roar.speedScale ?? 1.25) : 1),
         );
       else seek(sys, e, roar);
       place(sys, e);

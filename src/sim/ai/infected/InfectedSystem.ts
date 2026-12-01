@@ -82,8 +82,8 @@ export class InfectedSystem {
   /** Id of the infected whose attack last struck the courier (lunge miss detection). */
   struck = 0;
   // Human brain: shared campaign vision, LOS blockers and human query (null in isolated arenas); all randomness from `l1Rng`.
-  l1: Perception | null = null;
-  l1Rng: Rng | null = null;
+  humanPerception: Perception | null = null;
+  humanRng: Rng | null = null;
   readonly tierStart = { frail: 0, average: 0, athletic: 0 };
   readonly tierCount = { frail: 0, average: 0, athletic: 0 };
   /** First 90 s after the accident exits: wander follows the "panic flow" toward the densest civilian blocks. */
@@ -93,7 +93,7 @@ export class InfectedSystem {
   /** Civilians (never the survivor) within 18 m of a point: wander drifts toward populated blocks. */
   readonly crowdAt = (x: number, z: number): number => {
     let count = 0;
-    for (const h of this.l1!.humans.within({ x, z }, 18)) if (h.kind === 'civilian') count++;
+    for (const h of this.humanPerception!.humans.within({ x, z }, 18)) if (h.kind === 'civilian') count++;
     return count;
   };
   /** Runner/sprinter spawns so far (the level's sprinter cadence, `rules.sprinterEvery`). */
@@ -190,7 +190,7 @@ export class InfectedSystem {
       for (const entity of this.active) {
         entity.infected!.goal = -1;
         entity.infected!.path.length = 0;
-        if (entity.infected!.l1) entity.infected!.l1.directTick = -1;
+        if (entity.infected!.human) entity.infected!.human.directTick = -1;
         delete entity.infected!.birdMotion;
         delete entity.infected!.birdVertical;
       }
@@ -277,7 +277,7 @@ export class InfectedSystem {
     for (const entity of this.active) {
       entity.infected!.goal = -1;
       entity.infected!.path.length = 0;
-      if (entity.infected!.l1) entity.infected!.l1.directTick = -1;
+      if (entity.infected!.human) entity.infected!.human.directTick = -1;
     }
   }
   /** Builds the infected admission grid (and the level's wide grid) with extra walls only the infected respect. */
@@ -357,7 +357,7 @@ export class InfectedSystem {
     if (perceiveTargets(this, e, b)) return;
     if (updateSpecial(this, e)) return;
     if (roarOrPinHold(this, e, b)) return;
-    if (b.l1) updateHuman(this, e, b, b.l1);
+    if (b.human) updateHuman(this, e, b, b.human);
     else updateArchetype(this, e, b);
   }
 

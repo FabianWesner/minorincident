@@ -57,7 +57,7 @@ try {
             crossedAt: w.missions!.state.l3!.crossedAt,
             actors: [...w.entities.values()]
               .filter(e => !!e.infected && e.transform.x >= 130 && e.transform.x <= 212)
-              .map(e => ({ id: e.id, hp: e.health.current, hidden: !!e.hidden, at: { ...e.transform }, mode: e.infected?.l1?.mode })),
+              .map(e => ({ id: e.id, hp: e.health.current, hidden: !!e.hidden, at: { ...e.transform }, mode: e.infected?.human?.mode })),
             figures: window
               .__SS__!.crowdFigures()
               .filter(f => f.feet.some(p => p[0] >= 130 && p[0] <= 212))

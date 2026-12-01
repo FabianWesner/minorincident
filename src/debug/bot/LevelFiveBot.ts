@@ -63,7 +63,7 @@ export class LevelFiveBot {
   }
   private chasing(e: EntitySnapshot): boolean {
     const state = e.infected!,
-      b = state.l1;
+      b = state.human;
     if (e.archetype === 'infected.alpha')
       return (
         ['alerted', 'chase', 'attack'].includes(state.state) &&
@@ -187,7 +187,7 @@ export class LevelFiveBot {
         return frame;
       }
       // A grabber hides behind its victim from the machine gun: walk up and hit it with the axe (a hit during the grab frees the survivor).
-      if (hot && hot.infected?.l1?.mode === 'bite' && dist(p, hot.transform) > 2) {
+      if (hot && hot.infected?.human?.mode === 'bite' && dist(p, hot.transform) > 2) {
         go(hot.transform, 1.6, `rescue-${hot.id}`);
         if (dist(p, hot.transform) <= 2.4) strike(hot, 'LEFT');
         return frame;

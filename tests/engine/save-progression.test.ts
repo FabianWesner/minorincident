@@ -29,7 +29,7 @@ import {
 import { campaignLoadout, restoreSelectedAction } from '../../src/sim/progression/apply';
 import { completeCampaignLevel, recordL8Transport } from '../../src/sim/progression/carryover';
 import { commitCrossingHandover } from '../../src/levels/L9/crossingHandover';
-import { decodeSave, encodeSave, SaveStore, validateSave } from '../../src/sim/progression/Save';
+import { decodeSave, encodeSave, migrate, SaveStore, validateSave } from '../../src/sim/progression/Save';
 import { migrateCureResume } from '../../src/levels/L10/cureSave';
 import { debugFlagEnabled } from '../../src/ui/debugFlag';
 import { loadLevel } from '../../tools/sim-runner/levels';
@@ -1185,3 +1185,14 @@ async function l10CarriedRetry(): Promise<void> {
     world.dispose();
   }
 }
+
+test('save migration: a saved infected human brain (`infected.l1`) loads as `infected.human`; civilians keep theirs', () => {
+  const brain = { mode: 'chase', targetId: 1 };
+  const raw = {
+    version: 2,
+    cureResume: { current: { entities: [{ id: 7, infected: { state: 'chase', l1: brain }, civilian: { l1: { walkSpeed: 1 } } }] } },
+  };
+  const entity = (migrate(raw) as { cureResume: { current: { entities: Record<string, unknown>[] } } }).cureResume.current.entities[0];
+  expect(entity.infected).toEqual({ state: 'chase', human: brain });
+  expect(entity.civilian).toEqual({ l1: { walkSpeed: 1 } });
+});

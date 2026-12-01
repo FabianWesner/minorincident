@@ -172,7 +172,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         for (let i = 0; i < 100; i++) {
           const id = world.infected!.spawn('infected.runner', { x: 10, z: 0 }, { tier: speedTier });
           const entity = world.entities.get(id)!;
-          cells.push({ id, tier: speedTier, speed: entity.infected!.l1!.runSpeed, upper: base * 1.04 });
+          cells.push({ id, tier: speedTier, speed: entity.infected!.human!.runSpeed, upper: base * 1.04 });
           world.infected!.release(entity);
         }
       }

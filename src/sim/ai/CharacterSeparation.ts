@@ -61,7 +61,7 @@ type Body = {
   courier: boolean;
   crowd: boolean;
   hullContact: boolean;
-  l1: boolean;
+  human: boolean;
   fixed: boolean;
   charge: boolean;
   passiveCompanion: boolean;
@@ -151,7 +151,7 @@ export function installCharacterSeparation(world: SimWorld): void {
             courier: false,
             crowd: false,
             hullContact: false,
-            l1: false,
+            human: false,
             fixed: false,
             charge: false,
             passiveCompanion: false,
@@ -168,7 +168,7 @@ export function installCharacterSeparation(world: SimWorld): void {
         // These contact flags cannot change during the separation phase; cache them once per body.
         body.infected = !!e.infected;
         body.courier = !!e.survivor;
-        body.l1 = !!e.infected?.l1;
+        body.human = !!e.infected?.human;
         body.crowd = !!e.infected && (!!e.combat?.attacking || e.infected.state === 'chase');
         body.hullContact =
           !!drivenHull && drivenHull.speed < 0.2 && body.infected && drivenHull.hullDistance(e.transform.x, e.transform.z) < 3;
@@ -222,7 +222,7 @@ export function installCharacterSeparation(world: SimWorld): void {
             c.courier === body.courier &&
             c.crowd === body.crowd &&
             c.hullContact === body.hullContact &&
-            c.l1 === body.l1
+            c.human === body.human
           ) {
             category = i;
             break;
@@ -244,7 +244,7 @@ export function installCharacterSeparation(world: SimWorld): void {
           const infected = (body.infected ? 1 : 0) + (neighbor.infected ? 1 : 0);
           const courier = body.courier || neighbor.courier;
           const contact = infected === 1 ? (body.infected ? body.contact : neighbor.contact) : 0;
-          const combatCrowd = infected === 2 && ((body.l1 && neighbor.l1) || body.crowd || neighbor.crowd);
+          const combatCrowd = infected === 2 && ((body.human && neighbor.human) || body.crowd || neighbor.crowd);
           const gap =
             infected === 1
               ? Math.max(0.015, courier ? contact - r - otherRadius : Math.min(0.3, 1.05 - r - otherRadius))
@@ -341,7 +341,7 @@ export function installCharacterSeparation(world: SimWorld): void {
           // Match the crowded pack's single correction pass during the truck walk;
           // three civilian passes could undo the next tick's entire forward step.
           if (pass && bodies.length > 20 && !body.infected && hooks.singleSeparationPass?.(world, body.entity)) continue;
-          if (pass && bodies.length > 20 && body.infected && !body.l1 && (!body.hullContact || pass > 1)) continue;
+          if (pass && bodies.length > 20 && body.infected && !body.human && (!body.hullContact || pass > 1)) continue;
           const { entity: e, radius: r, point: p } = body;
           active = body;
           activeReach = reaches[body.category];

@@ -100,7 +100,7 @@ async function railingRouteKeepsItsStartingStep(): Promise<void> {
     vi.spyOn(ai, 'infectedNav', 'get').mockReturnValue(nav);
     const e = world.entities.get(ai.spawn('infected.runner', { x: 12, z: 12 }))!;
     Object.assign(e.transform, { x: 4.065538176560123, z: 34.29496506297734 });
-    const brain = e.infected!.l1!;
+    const brain = e.infected!.human!;
     for (let tick = 0; tick < 120; tick++) {
       world.tick++;
       ai.budget = 2000;

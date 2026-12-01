@@ -440,7 +440,7 @@ export class LevelSixSubway {
         e.infectionRise ||
         b.recoverAt >= 0 ||
         (b.state !== 'idle' && b.state !== 'wander') ||
-        ['chase', 'bite'].includes(b.l1?.mode ?? '') ||
+        ['chase', 'bite'].includes(b.human?.mode ?? '') ||
         e.combat?.attacking ||
         b.specialAttack ||
         dist(e.transform, player) <= 25 ||
@@ -482,7 +482,7 @@ export class LevelSixSubway {
         (resident && (!sealed || resident.status !== 'turned'))
       )
         continue;
-      if (e.combat?.attacking || b.specialAttack || b.l1?.mode === 'bite' || e.infectionRise) continue;
+      if (e.combat?.attacking || b.specialAttack || b.human?.mode === 'bite' || e.infectionRise) continue;
       if (dist(e.transform, p) < (sealed ? 12 : 35) || group.some(member => dist(e.transform, member.transform) < (sealed ? 10 : 25)))
         continue;
       if (!ai.director.offscreen(e.transform, e.transform.y - 0.7)) continue;
@@ -1401,7 +1401,7 @@ export class LevelSixSubway {
     // Npcs.restore shifts the actor timers but not these L1 directive clocks.
     // Preserve the remaining assignment/approach duration when rewinding L6.
     for (const id of s.infectedIds) {
-      const brain = this.w.entities.get(id)?.infected?.l1;
+      const brain = this.w.entities.get(id)?.infected?.human;
       if (brain) {
         if (brain.focusUntil) brain.focusUntil += delta;
         if (brain.search.until > 0) brain.search.until += delta;

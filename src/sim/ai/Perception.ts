@@ -317,7 +317,7 @@ export class Perception {
       bestDistance = Infinity,
       current: HumanTarget | undefined,
       currentDistance = Infinity;
-    const brain = e.infected?.l1,
+    const brain = e.infected?.human,
       pressure = e.infected?.pressureTarget;
     const focus =
       brain?.focusId && this.world.tick < (brain.focusUntil ?? 0)

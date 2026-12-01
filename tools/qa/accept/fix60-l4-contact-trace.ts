@@ -50,7 +50,7 @@ const run = await runLevel('L4', 'complete', 1, undefined, 'auto', campaign, und
           const id = Number(token.split('@')[0]), e = world.entities.get(id);
           // Never attach a reused pool identity's position/brain to its predecessor.
           if (!e?.infected || observer.identity(e) !== token) return { token, id, retired: true };
-          const b = e.infected, brain = b.l1, origin = world.missions!.state.l4!.origin[id];
+          const b = e.infected, brain = b.human, origin = world.missions!.state.l4!.origin[id];
           const source = l4Emergence[origin] ?? l4BreachApproaches[origin - l4Emergence.length];
           const nav = ai.navigation.grid(e.transform), radius = e.combat!.radius;
           const from = nav.nearestCell(e.transform.x, e.transform.z, radius), to = b.scripted && nav.nearestCell(b.scripted.x, b.scripted.z, radius);

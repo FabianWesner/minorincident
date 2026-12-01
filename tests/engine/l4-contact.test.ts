@@ -273,7 +273,7 @@ async function scriptedPartyEngagement() {
         const wave = s.waves.find(q => q.dir === 'station')!;
         wave.id = biter;
         w.infected!.press(biter, courier.id, w.tick + 1800, 4);
-        const brain = w.entities.get(biter)!.infected!.l1!;
+        const brain = w.entities.get(biter)!.infected!.human!;
         brain.search.completeApproach = true;
         expect(brain.focusId).toBe(courier.id);
         (m.l3! as unknown as { fallback(cause: 'time'): void }).fallback('time');
@@ -292,7 +292,7 @@ async function scriptedPartyEngagement() {
           expect(focus, 'periodic fallback refresh and late arrivals never renew courier focus').not.toHaveBeenCalled();
           expect(exit, 'late arrivals retain an interruptible finite doorway exit').toHaveBeenCalled();
           for (const q of s.waves.filter(q => q.id)) {
-            const arrival = w.entities.get(q.id)?.infected?.l1;
+            const arrival = w.entities.get(q.id)?.infected?.human;
             if (arrival) {
               expect(arrival.focusId).toBeUndefined();
               expect(arrival.search.completeApproach).toBe(false);
@@ -367,7 +367,7 @@ async function scriptedPartyEngagement() {
           for (const e of group)
             if (
               !e.infected!.scripted &&
-              (e.infected!.heardTargetId === 1 || e.infected!.l1?.targetId === 1) &&
+              (e.infected!.heardTargetId === 1 || e.infected!.human?.targetId === 1) &&
               ['chase', 'attack'].includes(e.infected!.state)
             )
               seen.add(e.id);
@@ -388,7 +388,7 @@ async function scriptedPartyEngagement() {
         for (const archetype of level === 'L4' ? l4InfectedArchetypes : ['infected.runner']) {
           const arrival = w.entities.get(ai.spawn(archetype, { x: start.x + 3, z: start.z }, { yaw: Math.PI }))!;
           ai.press(arrival.id, 1, w.tick + 600, 1);
-          if (arrival.infected!.l1) arrival.infected!.l1.search.completeApproach = true;
+          if (arrival.infected!.human) arrival.infected!.human.search.completeApproach = true;
           w.combat!.damage.apply({
             sourceId: bystanderId,
             targetId: arrival.id,
@@ -457,7 +457,9 @@ async function scriptedPartyEngagement() {
         ai.update();
       }
       expect(pursuer.infected!.scripted, `${level}: escort contact interrupts travel`).toBeUndefined();
-      expect(pursuer.infected!.heardTargetId || pursuer.infected!.l1?.targetId, `${level}: escort is a normal human target`).toBe(escortId);
+      expect(pursuer.infected!.heardTargetId || pursuer.infected!.human?.targetId, `${level}: escort is a normal human target`).toBe(
+        escortId,
+      );
     } finally {
       w.dispose();
       vi.restoreAllMocks();
@@ -990,9 +992,9 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
         e.infected!.state = state;
         e.infected!.scripted = { x: -27, z: 3 };
         e.noiseTarget = { id: distraction, until: world.tick + 600 };
-        if (e.infected!.l1) {
-          e.infected!.l1.mode = 'attracted';
-          e.infected!.l1.search.completeApproach = true;
+        if (e.infected!.human) {
+          e.infected!.human.mode = 'attracted';
+          e.infected!.human.search.completeApproach = true;
         }
         if (state === 'attack') {
           e.infected!.until = world.tick + 21;
@@ -1108,9 +1110,9 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       expect(ai.hearing.notices(e, courier.transform, 1), `${archetype}: normal senses see the courier`).toBe(true);
       e.infected!.state = 'attracted';
       e.infected!.scripted = { x: -27, z: 3 };
-      if (e.infected!.l1) {
-        e.infected!.l1.mode = 'attracted';
-        e.infected!.l1.search.completeApproach = true;
+      if (e.infected!.human) {
+        e.infected!.human.mode = 'attracted';
+        e.infected!.human.search.completeApproach = true;
       }
       const start = { ...e.transform },
         before = world.tick;
@@ -1140,11 +1142,11 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       expect(world.combat!.query.visible(e.transform, courier.transform), `${archetype}: shed-side probe is occluded`).toBe(false);
       e.infected!.state = 'attracted';
       e.infected!.scripted = { x: -27, z: -8.5 };
-      if (e.infected!.l1) {
-        e.infected!.l1.mode = 'attracted';
-        e.infected!.l1.targetId = 0;
-        e.infected!.l1.hasGoal = false;
-        e.infected!.l1.search.completeApproach = true;
+      if (e.infected!.human) {
+        e.infected!.human.mode = 'attracted';
+        e.infected!.human.targetId = 0;
+        e.infected!.human.hasGoal = false;
+        e.infected!.human.search.completeApproach = true;
       }
       const distance = Math.hypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z);
       expect(distance).toBeLessThanOrEqual(6);

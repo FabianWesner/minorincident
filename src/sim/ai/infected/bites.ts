@@ -6,7 +6,7 @@ import { infectedHumanBite } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget } from '../../outbreak/types';
 import { WorldHumans } from '../Perception';
-import type { L1Brain } from '../Search';
+import type { HumanBrain } from '../Search';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
@@ -14,7 +14,7 @@ import { perceive } from './humanBrain';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
-export function startBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain, target: HumanTarget): void {
+export function startBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, target: HumanTarget): void {
   const tick = sys.world.tick,
     victim = sys.world.entities.get(target.id);
   brain.mode = 'bite';
@@ -33,7 +33,7 @@ export function startBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSta
     rescueUntil: b.grabUntil,
   });
 }
-export function updateBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
+export function updateBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const victim = victimPosition(sys, brain.biteTargetId);
   // Any hit on the infected during the grab rescues the victim (rescue window = the 1.0 s grab).
   if (
@@ -43,7 +43,7 @@ export function updateBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     !combatHeightReachable(e, sys.world.entities.get(brain.biteTargetId)!) ||
     Math.hypot(victim.x - e.transform.x, victim.z - e.transform.z) >
       e.combat!.radius + (sys.world.entities.get(brain.biteTargetId)?.combat?.radius ?? 0.35) + 1.1 ||
-    !sys.l1!.lineOfSight(e.transform, victim)
+    !sys.humanPerception!.lineOfSight(e.transform, victim)
   ) {
     endBite(sys, e, b, brain, false);
     return;
@@ -53,14 +53,14 @@ export function updateBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
 }
 /** A grabbed civilian may leave the huntable set (lane D marks it grabbed); its body is still where the bite lands. */
 export function victimPosition(sys: InfectedSystem, id: number): { x: number; z: number } | undefined {
-  const human = sys.l1!.humans.get(id);
+  const human = sys.humanPerception!.humans.get(id);
   if (human) return human.position;
   const e = sys.world.entities.get(id);
   return e?.civilian && e.health.current > 0 && !e.hidden && ['grabbed', 'calm', 'alarmed', 'flee', 'hide'].includes(e.civilian.state)
     ? e.transform
     : undefined;
 }
-export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain, bitten: boolean): void {
+export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, bitten: boolean): void {
   const tick = sys.world.tick,
     victimId = brain.biteTargetId,
     victim = victimPosition(sys, victimId);
@@ -72,7 +72,7 @@ export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState
   if (bitten && victim && target && sys.hooks.woundsFollower?.(sys.world, target, e)) bitten = false;
   if (bitten && victim && target && woundSquadMember(sys, target, e)) bitten = false;
   if (bitten && victim && (!target || (!isCorgi(target) && !storyProtected(sys.world, target)))) {
-    if (sys.l1!.humans instanceof WorldHumans) sys.l1!.humans.bitten.add(victimId);
+    if (sys.humanPerception!.humans instanceof WorldHumans) sys.humanPerception!.humans.bitten.add(victimId);
     sys.world.events.emit({
       type: 'outbreak.bite',
       tick,

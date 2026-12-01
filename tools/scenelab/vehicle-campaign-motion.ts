@@ -132,7 +132,7 @@ try {
             api.teleport(actor, at);
           }
           const e = w.entities.get(actor)!;
-          delete e.infected!.l1;
+          delete e.infected!.human;
           stagedActors.push(actor);
         }
         await api.screenshotReady();

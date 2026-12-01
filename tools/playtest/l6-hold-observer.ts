@@ -115,9 +115,9 @@ export function installL6HoldObserver(): void {
           if (d <= 3) contact.add(e.id);
           if (arrivals.has(e.id) && e.transform.x >= -18 && e.transform.x <= 24 && e.transform.z >= -14 && e.transform.z <= 8)
             shelter.add(e.id);
-          if (e.combat?.attacking || e.infected?.l1?.mode === 'bite') {
+          if (e.combat?.attacking || e.infected?.human?.mode === 'bite') {
             attackers.add(e.id);
-            if (e.infected?.l1?.targetId === 1) playerAttackers.add(e.id);
+            if (e.infected?.human?.targetId === 1) playerAttackers.add(e.id);
           }
         }
         if (w.tick % 60) return;
@@ -135,7 +135,7 @@ export function installL6HoldObserver(): void {
             .length,
           near15: active.filter(e => Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) <= 15).length,
           attacking: active.filter(e => e.combat?.attacking).length,
-          attackingPlayer: active.filter(e => e.combat?.attacking && e.infected?.l1?.targetId === 1).length,
+          attackingPlayer: active.filter(e => e.combat?.attacking && e.infected?.human?.targetId === 1).length,
           attackingInSecond: attackers.size,
           attackingPlayerInSecond: playerAttackers.size,
           playerStrikesInSecond: playerStrikes,

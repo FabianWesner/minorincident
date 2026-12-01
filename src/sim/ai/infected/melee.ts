@@ -22,7 +22,9 @@ export function victimOf(sys: InfectedSystem, e: EntitySnapshot): EntitySnapshot
     pressure = b.pressureTarget;
   const assigned = pressure && sys.world.tick < pressure.until ? sys.world.entities.get(pressure.id) : undefined;
   const target =
-    assigned && assigned.health.current > 0 && !assigned.hidden ? assigned : sys.world.entities.get(b.l1?.targetId || b.heardTargetId || 1);
+    assigned && assigned.health.current > 0 && !assigned.hidden
+      ? assigned
+      : sys.world.entities.get(b.human?.targetId || b.heardTargetId || 1);
   return target && !isCorgi(target) ? target : sys.world.entities.get(1)!;
 }
 export function windup(sys: InfectedSystem, e: EntitySnapshot, target = victimOf(sys, e)): void {
@@ -32,7 +34,7 @@ export function windup(sys: InfectedSystem, e: EntitySnapshot, target = victimOf
   b.attackId = sys.nextAttackId();
   // Starting an ordinary attack consumes its cycle even if a hit interrupts
   // the windup. Otherwise a short flinch grants another immediate attempt.
-  if (b.l1) b.cooldown = sys.world.tick + ticks(campaignTuning.infected.attackCycleS);
+  if (b.human) b.cooldown = sys.world.tick + ticks(campaignTuning.infected.attackCycleS);
   b.until = sys.world.tick + Math.ceil(def.windup * 60);
   e.combat!.attacking = true;
   // A runner's lunge is a short homing burst; charges, pounces and leaps keep
@@ -342,7 +344,7 @@ export function attackVictim(sys: InfectedSystem, e: EntitySnapshot, damage: num
 export function nativeCivilianContact(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, distance: number): boolean {
   const c = target.civilian;
   if (
-    e.infected!.l1 ||
+    e.infected!.human ||
     !sys.rules.nativeContactArchetypes.includes(e.archetype) ||
     !c?.l1 ||
     target.health.current <= 0 ||

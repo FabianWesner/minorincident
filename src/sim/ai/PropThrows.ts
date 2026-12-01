@@ -478,8 +478,8 @@ export class PropThrows {
           delete e.infected.scripted;
           delete e.noiseTarget;
           delete e.infected.roar;
-          if (e.infected.l1) {
-            const brain = e.infected.l1;
+          if (e.infected.human) {
+            const brain = e.infected.human;
             brain.mode = 'chase';
             brain.targetId = a.target.id;
             brain.pauseUntil = 0;

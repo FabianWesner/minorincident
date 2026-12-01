@@ -3,7 +3,7 @@
  * stuck detection and give-up, and stair waypoints for height goals.
  */
 import { moveAgent } from '../../locomotion/AgentMotion';
-import { planSearch, type L1Brain } from '../Search';
+import { planSearch, type HumanBrain } from '../Search';
 import type { SimWorld } from '../../world/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
 import { NavGrid } from '../NavGrid';
@@ -105,7 +105,7 @@ export function heightRouteWaypoint(
 export function steerHuman(
   sys: InfectedSystem,
   e: EntitySnapshot,
-  brain: L1Brain,
+  brain: HumanBrain,
   goal: { x: number; z: number },
   speed: number,
   survivor = false,
@@ -159,7 +159,7 @@ export function steerHuman(
 }
 
 /** Leaving a nav pocket: walk straight to the open cell found outside it, then route normally. True while walking. */
-function walkOutOfPocket(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain, speed: number): boolean {
+function walkOutOfPocket(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain, speed: number): boolean {
   const b = e.infected!;
   const ex = brain.escapeX! - e.transform.x,
     ez = brain.escapeZ! - e.transform.z,
@@ -180,7 +180,7 @@ function walkOutOfPocket(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain,
 function routeHuman(
   sys: InfectedSystem,
   e: EntitySnapshot,
-  brain: L1Brain,
+  brain: HumanBrain,
   nav: NavGrid,
   target: { x: number; z: number },
   survivor: boolean,
@@ -273,7 +273,7 @@ function courierDetour(
  * An infected pressing against a fence (no route, nav pocket) makes no progress. After 1.5 s without
  * progress it gives up: a chased human is ignored for 6 s (search/wander instead), a probe or wander goal is dropped.
  */
-export function watchStuck(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain): void {
+export function watchStuck(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain): void {
   const tick = sys.world.tick;
   if (tick - brain.stuckTick < 45) return;
   if (tick - brain.stuckTick > 90) {
@@ -306,7 +306,7 @@ export function watchStuck(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brai
  * per-tick budget serves the others, then walk out of a nav pocket if the body stands in one, or give the goal up
  * (wander/search/attracted pick another; a chase keeps steering straight at the human and `watchStuck` decides).
  */
-export function noRoute(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain, nav: NavGrid, survivor: boolean, slot: boolean): void {
+export function noRoute(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain, nav: NavGrid, survivor: boolean, slot: boolean): void {
   const tick = sys.world.tick;
   brain.routeAt = tick + 30 + (e.id % 15);
   if (slot || nav.searchSize < 400) {
@@ -321,7 +321,7 @@ export function noRoute(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain, 
   }
   if (!survivor && brain.mode !== 'chase') giveUp(sys, e, brain);
 }
-export function giveUp(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain): void {
+export function giveUp(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain): void {
   const tick = sys.world.tick;
   e.infected!.path.length = 0;
   e.infected!.goal = -1;
@@ -339,7 +339,7 @@ export function giveUp(sys: InfectedSystem, e: EntitySnapshot, brain: L1Brain): 
     const plan = brain.search;
     planSearch(
       plan,
-      sys.l1Rng!,
+      sys.humanRng!,
       sys.infectedNav,
       tick,
       { x: plan.originX, z: plan.originZ },

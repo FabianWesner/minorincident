@@ -500,7 +500,7 @@ export class SceneLab {
       }
     });
     world.events.on('telegraph', ev => {
-      if (ev.type === 'telegraph' && ev.sourceId !== undefined && world.entities.get(ev.sourceId)?.infected?.l1?.targetId === 1)
+      if (ev.type === 'telegraph' && ev.sourceId !== undefined && world.entities.get(ev.sourceId)?.infected?.human?.targetId === 1)
         this.attacks.swings++;
     });
     // E31 hull attacks on the APC: wind-ups and landed durability hits (contact and attack sources).
@@ -2133,7 +2133,7 @@ export class SceneLab {
   } = { intent: null, shots: [], hit: new Set() };
   private samplePursuit(actor: LabActor, e: EntitySnapshot): void {
     const b = e.infected,
-      brain = b?.l1,
+      brain = b?.human,
       tick = this.world.tick;
     if (!b || !brain || e.health.current <= 0 || e.corpse || e.hidden || e.emerging) return;
     const p = this.pursuit.get(actor.id) ?? { stuckRun: 0, stuckRunMax: 0, stuckFrame: -1, lostNearFrames: 0, overshootMaxM: 0 };
@@ -2165,7 +2165,7 @@ export class SceneLab {
         brain.mode !== 'chase' &&
         brain.mode !== 'bite' &&
         b.state !== 'attack' &&
-        this.world.infected!.l1!.lineOfSight(e.transform, c.transform)
+        this.world.infected!.humanPerception!.lineOfSight(e.transform, c.transform)
       )
         p.lostNearFrames++;
       const v = c.survivor?.velocity,

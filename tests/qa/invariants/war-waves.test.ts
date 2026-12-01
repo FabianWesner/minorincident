@@ -104,7 +104,7 @@ for (const tier of ['high', 'low'] as const)
           vi.spyOn(c, 'lineBreak').mockImplementation(() => {});
           // Immortal targets that flee or tactically step out of the camp can hold a whole wave outside the goal forever.
           // Isolate this navigation census from that valid combat interception, as we already isolate it from damage.
-          const humans = w.infected!.l1!.humans,
+          const humans = w.infected!.humanPerception!.humans,
             all = humans.all.bind(humans),
             get = humans.get.bind(humans),
             within = humans.within.bind(humans);
@@ -224,7 +224,7 @@ for (const tier of ['high', 'low'] as const)
                   .filter((_id, arrival) => !reached.has(arrival))
                   .map(id => {
                     const e = w.entities.get(id);
-                    const brain = e?.infected?.l1,
+                    const brain = e?.infected?.human,
                       target = brain && w.entities.get(brain.targetId);
                     return {
                       id,

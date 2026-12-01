@@ -180,7 +180,7 @@ export class LevelSixBot {
               e.health.current > 0 &&
               !e.hidden &&
               brain.state === 'attack' &&
-              (brain.targetId || brain.l1?.targetId || brain.heardTargetId) === r.id
+              (brain.targetId || brain.human?.targetId || brain.heardTargetId) === r.id
             );
           }),
         );

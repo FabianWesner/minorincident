@@ -28,8 +28,8 @@ export function depenetrate(sys: InfectedSystem, e: EntitySnapshot): void {
       t.x += Math.cos(a) * step;
       t.z += Math.sin(a) * step;
       sys.world.spatial.set(e.id, t.x, t.z);
-      if (e.infected!.l1) {
-        e.infected!.l1.directTick = -1;
+      if (e.infected!.human) {
+        e.infected!.human.directTick = -1;
         e.infected!.path.length = 0;
       }
       return;
@@ -87,7 +87,7 @@ export function recover(sys: InfectedSystem, e: EntitySnapshot): void {
     to: { x: e.transform.x, z: e.transform.z },
     heavy: true,
   };
-  const brain = b.l1;
+  const brain = b.human;
   if (brain) {
     // Back to calm wandering at the spot it lay: only a fresh sighting (cone + LOS) starts a chase again, never a memory.
     Object.assign(brain, {

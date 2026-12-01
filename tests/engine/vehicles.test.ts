@@ -308,7 +308,7 @@ async function l9InterruptedBoarding(): Promise<void> {
       actor.civilian!.entered = world.tick;
       actor.civilian!.until = world.tick + 90;
       world.npcs!.civilians.release(grabber);
-      Object.assign(world.entities.get(grabber)!.infected!.l1!, { mode: 'bite', biteTargetId: last });
+      Object.assign(world.entities.get(grabber)!.infected!.human!, { mode: 'bite', biteTargetId: last });
       const outbreak = world.npcs!.civilians.outbreak!;
       // Exercise the production hold handler at both sides of the deadline;
       // ordinary AI movement or guard fire must not make this pass early.

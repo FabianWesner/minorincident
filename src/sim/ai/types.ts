@@ -171,7 +171,7 @@ export interface InfectedState {
   grabZ: number;
   perched: boolean;
   /** L1 v2 vision/search brain (specs/epic-19 sections 5.2-5.4); absent outside L1. */
-  l1?: import('./Search').L1Brain;
+  human?: import('./Search').HumanBrain;
 }
 
 export interface InfectedSpecialAttack {

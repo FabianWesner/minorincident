@@ -199,8 +199,8 @@ export function updateAlly(
   const subwayRescue = (target: EntitySnapshot) => {
     const resident = level?.shelterResident;
     if (!resident || a.role !== 'civilian' || !resident.call(level, e.id)) return true;
-    const victim = target.infected?.l1?.biteTargetId;
-    return target.infected?.l1?.mode === 'bite' && victim !== undefined && resident.call(level, victim);
+    const victim = target.infected?.human?.biteTargetId;
+    return target.infected?.human?.mode === 'bite' && victim !== undefined && resident.call(level, victim);
   };
   const policeCanEngage = (target: EntitySnapshot) =>
     !target.emerging &&
@@ -364,7 +364,7 @@ export function updateAlly(
       const compound = a.role === 'soldier' ? squadRules.compound : null;
       const alphaPriority = (candidate: EntitySnapshot | undefined) => {
         // A committed strike on the party needs rescue fire before distant target priority.
-        const victimId = candidate?.infected?.targetId || candidate?.infected?.l1?.targetId;
+        const victimId = candidate?.infected?.targetId || candidate?.infected?.human?.targetId;
         const victim = victimId ? world.entities.get(victimId) : undefined;
         if (
           candidate?.infected?.state === 'attack' &&
@@ -373,7 +373,7 @@ export function updateAlly(
           (victim.id === 1 || victim.civilian?.ally || victim.escort || victim.companion)
         )
           return 4;
-        const heldId = candidate?.infected?.l1?.mode === 'bite' ? candidate.infected.l1.biteTargetId : undefined;
+        const heldId = candidate?.infected?.human?.mode === 'bite' ? candidate.infected.human.biteTargetId : undefined;
         const held = heldId ? world.entities.get(heldId) : undefined;
         if (
           a.role === 'officer' &&
@@ -384,7 +384,7 @@ export function updateAlly(
           return 4;
         if (a.role !== 'soldier') return 0;
         // The evacuation detail rescues an active grab before returning to its Alpha target.
-        if (candidate?.infected?.l1?.mode === 'bite' && worldHooks(world).rescueFirst?.(world, candidate.infected.l1.biteTargetId))
+        if (candidate?.infected?.human?.mode === 'bite' && worldHooks(world).rescueFirst?.(world, candidate.infected.human.biteTargetId))
           return 4;
         if (
           worldRules(world).allies.closeThreatPriority &&
@@ -442,7 +442,7 @@ export function updateAlly(
         const breach = !!compound && o.transform.x >= compound.minX;
         const courierThreat =
           a.role === 'officer' && follower && squadRules.escortSquad ? Math.max(0, 10 - dist(o.transform, leader!.transform)) * 3 : 0;
-        const s = d - (o.infected?.l1?.mode === 'bite' ? 8 : 0) - (current ? 1.5 : 0) - (breach ? compound.coverM : 0) - courierThreat;
+        const s = d - (o.infected?.human?.mode === 'bite' ? 8 : 0) - (current ? 1.5 : 0) - (breach ? compound.coverM : 0) - courierThreat;
         const alpha = alphaPriority(o),
           bestAlpha = alphaPriority(best);
         // A candidate that cannot outrank the current visible choice needs no

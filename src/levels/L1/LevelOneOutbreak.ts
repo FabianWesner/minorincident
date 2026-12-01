@@ -455,7 +455,7 @@ export class LevelOneOutbreak {
           const delay = Math.round((story.exitDelayS[exit] ?? 0) * TICKS);
           if (delay === 0) ai.rush(id, target, tick + story.exitSearchS * TICKS);
           else {
-            const brain = world.entities.get(id)?.infected?.l1;
+            const brain = world.entities.get(id)?.infected?.human;
             if (brain) brain.pauseUntil = tick + delay;
             l1.runs.push({ id, dx: target.x, dz: target.z, speed, until: tick + delay + 60, rushAt: tick + delay });
           }
@@ -591,7 +591,7 @@ export class LevelOneOutbreak {
     Object.assign(e.transform, requested);
     world.solids.admit(e, 'l1.technician.exit', 0, false);
     // Held still until he reaches the door (scripted indoor leg), then the real AI is rushed outward.
-    const brain = e.infected?.l1;
+    const brain = e.infected?.human;
     if (brain) brain.pauseUntil = world.tick + 60 * TICKS;
     return e.id;
   }
@@ -629,7 +629,7 @@ export class LevelOneOutbreak {
       const id = outbreak.spawnPedestrian(at, { handProp: null }),
         e = world.entities.get(id)!;
       outbreak.turnNow(e);
-      if (e.infected?.l1) Object.assign(e.infected.l1, { homeX: group.x, homeZ: group.z, leashM: l1v2.street.leashM });
+      if (e.infected?.human) Object.assign(e.infected.human, { homeX: group.x, homeZ: group.z, leashM: l1v2.street.leashM });
       group.ids.push(id);
       return; // One resident per three ticks, matching L3's street cadence.
     }

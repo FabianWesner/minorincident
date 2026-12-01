@@ -54,7 +54,7 @@ function reach(
           .filter(id => !reached.has(id))
           .map(id => {
             const e = w.entities.get(id),
-              brain = e?.infected?.l1,
+              brain = e?.infected?.human,
               target = brain && w.entities.get(brain.targetId);
             return {
               id,
@@ -134,7 +134,7 @@ for (const tier of ['high', 'low'] as const)
       // This is a routing census, already isolated from damage. An immortal fleeing human outside the market
       // can legitimately intercept an ambusher forever; keep perception targets in the measured goal area.
       // Movement, obstacles, the cap, stagger and the exact authored quota remain the production paths.
-      const humans = w.infected!.l1!.humans,
+      const humans = w.infected!.humanPerception!.humans,
         all = humans.all.bind(humans),
         get = humans.get.bind(humans),
         within = humans.within.bind(humans);
@@ -237,7 +237,7 @@ for (const tier of ['high', 'low'] as const)
       state.breach1At = state.breach2At = Infinity;
       // Shelter breaches may engage any resident; hatch routing probes require courier contact across the tracks.
       let courierOnly = false;
-      const humans = w.infected!.l1!.humans,
+      const humans = w.infected!.humanPerception!.humans,
         all = humans.all.bind(humans),
         get = humans.get.bind(humans),
         within = humans.within.bind(humans);
@@ -295,7 +295,7 @@ for (const tier of ['high', 'low'] as const)
             ids,
             id => {
               const e = w.entities.get(id)!;
-              return (!courierOnly || (e.infected!.l1?.targetId || e.infected!.heardTargetId || 1) === 1) && e.combat!.attacking;
+              return (!courierOnly || (e.infected!.human?.targetId || e.infected!.heardTargetId || 1) === 1) && e.combat!.attacking;
             },
             5400,
             () => {
@@ -599,7 +599,7 @@ for (const tier of ['high', 'low'] as const)
       // Isolate its route from unrelated waves and exterior human interceptions,
       // as in war-waves: an immortal arrival must not be pinned by gunfire stagger.
       s.waveAt = s.perimeterAt = Infinity;
-      const humans = w.infected!.l1!.humans,
+      const humans = w.infected!.humanPerception!.humans,
         all = humans.all.bind(humans),
         get = humans.get.bind(humans),
         within = humans.within.bind(humans);
@@ -654,8 +654,8 @@ for (const tier of ['high', 'low'] as const)
                 at: e?.transform,
                 scripted: e?.infected?.scripted,
                 vault: e?.infected?.vault,
-                mode: e?.infected?.l1?.mode,
-                goal: e?.infected?.l1 && [e.infected.l1.goalX, e.infected.l1.goalZ],
+                mode: e?.infected?.human?.mode,
+                goal: e?.infected?.human && [e.infected.human.goalX, e.infected.human.goalZ],
               };
             }),
         )}; phase ${s.phase}`,

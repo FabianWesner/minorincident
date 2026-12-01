@@ -31,7 +31,7 @@ export function visibleThreats(w: SimWorld, p: P, radius: number): EntitySnapsho
 }
 /** An infected that is chasing or biting the courier. */
 export function chasingCourier(e: EntitySnapshot): boolean {
-  const b = e.infected?.l1;
+  const b = e.infected?.human;
   return !!b && (b.mode === 'chase' || b.mode === 'bite') && b.targetId === 1;
 }
 /** Aim and attack without a persistent target/approach command. The caller owns WASD locomotion. */

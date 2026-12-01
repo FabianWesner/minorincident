@@ -909,7 +909,7 @@ for (const tier of tiers) {
                   offNav: world.infected!.infectedNav.cell(e.transform.x, e.transform.z) < 0,
                   motion: e.motion?.speed,
                   stagger: e.combat?.staggerUntil,
-                  l1: e.infected?.l1?.mode,
+                  l1: e.infected?.human?.mode,
                 });
               }
             }

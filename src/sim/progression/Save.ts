@@ -184,8 +184,32 @@ function validCorgi(raw: unknown): boolean {
     ['courage', 'until', 'barkAt', 'hurtAt'].every(k => Number.isFinite(companion[k]))
   );
 }
+/** Saved infected bodies (mid-level resume records) stored the human brain as `infected.l1` before it became `infected.human`. */
+function migrateHumanBrains(raw: unknown): unknown {
+  if (Array.isArray(raw)) {
+    let out: unknown[] | undefined;
+    raw.forEach((value, i) => {
+      const next = migrateHumanBrains(value);
+      if (next !== value) (out ??= [...raw])[i] = next;
+    });
+    return out ?? raw;
+  }
+  if (!record(raw)) return raw;
+  let out: Record<string, unknown> | undefined;
+  for (const [key, value] of Object.entries(raw)) {
+    const next = migrateHumanBrains(value);
+    if (next !== value) (out ??= { ...raw })[key] = next;
+  }
+  const infected = (out ?? raw).infected;
+  if (record(infected) && Object.hasOwn(infected, 'l1') && !Object.hasOwn(infected, 'human')) {
+    const { l1: human, ...rest } = infected;
+    (out ??= { ...raw }).infected = { ...rest, human };
+  }
+  return out ?? raw;
+}
 /** v0 renamed level; v2 persists completion before navigation. Existing v1 aftermath is retained; absent records keep level defaults. */
 export function migrate(raw: unknown): unknown {
+  raw = migrateHumanBrains(raw);
   // Older saves may carry a now-retired desktop control choice. Keep them loadable, but
   // discard the field so every subsequent save has only the supported control scheme.
   if (record(raw) && record(raw.settings) && Object.hasOwn(raw.settings, 'controlMode')) {
