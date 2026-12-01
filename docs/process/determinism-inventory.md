@@ -78,7 +78,7 @@ K (40):
 B (3): `sim/ai/infected/routing.ts:295` (side), `sim/ai/MegaPursuit.ts:1088-1089` (`dCos(e.id)` fallback push),
 `sim/missions/Respawn.ts:61-62` (`dCos(e.id)` fallback push).
 
-C (10): `sim/outbreak/Survivors.ts:81` (`id * 11` clip phase), `Allies.ts:263` (`id * 17` clip phase),
+C (10): `sim/followers/survivor.ts:62` (`id * 11` clip phase), `Allies.ts:263` (`id * 17` clip phase),
 `sim/locomotion/AgentMotion.ts:317` (`motion.distance: e.id * 0.137`), `sim/outbreak/groupNature.ts:80`, `:81`, `:88`,
 `:96`, `:138`, `:139`, `:140` (`personal(id, …)`; `groupNature.personal` itself moves to `agent.personalHash`).
 

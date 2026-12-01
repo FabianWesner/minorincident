@@ -2,7 +2,7 @@
 import type { LevelSimHooks } from '../../sim/missions/level';
 import { l7Contains, levelSevenLayouts } from './layout';
 import { northgateDecor } from './decor';
-import { formationBack } from '../../sim/missions/missionHelpers';
+import { formationBack } from '../../sim/followers/formations';
 import { l7DepartureOf, l7EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
 

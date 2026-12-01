@@ -9,7 +9,7 @@ import type { EntitySnapshot } from '../world/types';
 import { angleDelta, faceMotion, motionLimits, motionResponse, resetResponse, respond } from './MotionResponse';
 import { idleEligible, idleLookYaw, responseScale } from '../outbreak/groupNature';
 import { Status } from '../combat/Status';
-import { followerInCombat, escortCatchUp } from '../outbreak/Survivors';
+import { followerInCombat, escortCatchUp } from '../followers/pace';
 import { isLiveInfected } from '../../core/liveInfected';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */

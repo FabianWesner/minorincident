@@ -2,7 +2,7 @@ import { civicAllies } from '../../data/allyRoster';
 import { leaveSeat } from './MorningRoutines';
 import { updateAlly } from '../outbreak/Allies';
 import { storyProtected } from './storyProtection';
-import { followerInCombat } from '../outbreak/Survivors';
+import { followerInCombat } from '../followers/pace';
 import type { FollowerDefence } from '../missions/level';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';

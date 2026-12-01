@@ -45,11 +45,11 @@ both counted by the lint ratchet). A package reaches its own state through typed
 | `layout` | `prepare` (geometry, destructible stock, carried-in aftermath), `district`, `replacedPlacements`, `contains`, `fireSurfaces`, `fireBreak`, `pickupBlocked`, `decor` (render-only district decor, asked of every package), `barricades`, `displacedBlocked` | SimWorld.loadComposition, DistrictWorld, sim/district/decor, npc/install, Hazards, PickupPlacement, PropSystem |
 | `sight` | `concealedAt`, `blocked` | Perception, infected perception, InfectedSystem path cost, Companion, SimWorld noise |
 | `admitSpawn(stage)` | `'request'` validate, `'queue'` defer, `'make'` validate an Alpha | SpawnDirector, infected pool |
-| `drivesActor(point)` | `'infected'`, `'human-brain'`, `'follower'`, `'companion-boarding'`, `'companion'`, `'pose'`, `'respawn'` | InfectedSystem, humanBrain, Survivors, Companion, AgentMotion, Respawn |
+| `drivesActor(point)` | `'infected'`, `'human-brain'`, `'follower'`, `'companion-boarding'`, `'companion'`, `'pose'`, `'respawn'` | InfectedSystem, humanBrain, followers/survivor, Companion, AgentMotion, Respawn |
 | `protects(how)` | `'untargeted'` (infected ignore the actor), `'stays-human'` (story protection) | Perception, outbreak/humans, npc/storyProtection |
 | `infected` | `beforeTick`, `stagedStunt`, `scriptedLeg`, `scriptArrivalM`, `retreatLunge`, `swingsHeld`, `authoredSpecial`, `squadMember`, `woundsFollower`, `turnReserve`, `armyRetreating`, `pressAtChasePace`, `crowdSlotsSuspended`, `alphaWave` | src/sim/ai, Outbreak |
 | `companion` | `goal(kind: lookout/threshold/shoulder)`, `lookoutNav`, `phase`, `flowCatchup` | Companion, Npcs |
-| `followers` | `defence`, `ingress`, `navigation`, `crossesNavOnly`, `columnStep` | npc/defence, Survivors, Npcs, SolidRegistry, Allies |
+| `followers` | `defence`, `ingress`, `navigation`, `crossesNavOnly`, `columnStep` | npc/defence, followers/survivor, Npcs, SolidRegistry, Allies |
 | `civilians` | `step(point)`, `strugglesFree`, `enclosuresOpen`, `turnsInPlace`, `shelterResident` | Outbreak, Allies |
 | `allies` | `rescueFirst`, `officersHoldSteps`, `holdsFireAt`, `coversRetreat`, `stagger` | Allies |
 | `contact` | `queueing`, `courierYields`, `separationExempt`, `singleSeparationPass`, `courierRingDetour`, `passengerHull`, `clearOfConvoy` | CharacterSeparation, AgentMotion, SolidRegistry, infected routing |

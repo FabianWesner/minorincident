@@ -15,7 +15,7 @@ import { defendHuman } from '../npc/defence';
 import { combatHeightReachable } from '../combat/height';
 import { updateAlly } from './Allies';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
-import { updateSurvivor } from './Survivors';
+import { updateSurvivor } from '../followers/survivor';
 import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier } from './types';
 import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';

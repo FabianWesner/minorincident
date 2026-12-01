@@ -1,36 +1,17 @@
 import { dAtan2, dAngleDelta, dHypot } from '../../core/deterministicMath';
 import { survivorFollow } from '../../data/survivorRoster';
-import { corpseDetour, formationBack, formationSlot } from '../missions/missionHelpers';
-import { idleEligible, looseSlotOffset, swayOffset } from './groupNature';
+import { corpseDetour } from '../missions/missionHelpers';
+import { formationBack, formationSlot } from './formations';
+import { idleEligible, looseSlotOffset, swayOffset } from '../outbreak/groupNature';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
+import { courierPace, escortCatchUp, followerInCombat } from './pace';
 
-/** The shared follower combat state: a visible threat near the follower or courier. */
-export function followerInCombat(world: SimWorld, follower: EntitySnapshot): boolean {
-  const player = world.entities.get(1);
-  if (!player) return false;
-  const f = survivorFollow;
-  return world.infected!.active.some(
-    o =>
-      isLiveInfected(o) &&
-      ((dist(o.transform, follower.transform) <= f.coverM && world.infected!.nav.visible(follower.transform, o.transform, 0)) ||
-        (dist(o.transform, player.transform) <= f.waitCallM && world.infected!.nav.visible(player.transform, o.transform, 0))),
-  );
-}
 /** Per-second correction toward the moving formation slot (1/s). */
 const slotGain = 1.5;
-/** Per-tick easing of the perceived courier pace (time constant 0.6 s). */
-const paceEase = 1 / 36;
-/** Rise with the courier at once; ease off when she slows or stops. */
-export function courierPace(s: { pace?: { x: number; z: number; tick: number } }, v: Point, tick: number): { x: number; z: number } {
-  const last = s.pace;
-  if (!last || tick - last.tick > 1 || dHypot(v.x, v.z) >= dHypot(last.x, last.z) * (1 - paceEase)) s.pace = { x: v.x, z: v.z, tick };
-  else s.pace = { x: last.x + (v.x - last.x) * paceEase, z: last.z + (v.z - last.z) * paceEase, tick };
-  return s.pace;
-}
 
 /**
  * One tick of a found E23 survivor (called by the outbreak layer for live civilians with `survivor` in follow mode). They are biteable humans like anyone else; the escort rules of section 5.4: follow the courier at 2-5 m (each in its own slot behind and to
@@ -229,10 +210,4 @@ function aroundCorpse(world: SimWorld, e: EntitySnapshot, goal: Point): Point {
   while (s.corpseRoute?.length && dist(e.transform, s.corpseRoute[0]) < 0.15) s.corpseRoute.shift();
   if (!s.corpseRoute?.length) s.corpseRoute = corpseDetour(world, e, goal);
   return s.corpseRoute?.[0] ?? goal;
-}
-
-/** Escort catch-up: 1.05x the courier inside the 2-5 m band; past 4.3 m behind (a detour or corner left it at the
- * band edge) 1.2x, so an out-of-band run closes inside the PO's 2 s tolerance (a 1.05x close of 1 m took ~4.4 s). */
-export function escortCatchUp(behind: number): number {
-  return behind > 4.3 ? 1.2 : 1.05;
 }
