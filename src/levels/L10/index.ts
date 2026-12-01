@@ -24,7 +24,7 @@ import { levelTenMission } from './mission';
 import { l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
-import type { LevelWorldFlags } from '../../sim/missions/worldFlags';
+import type { LevelFlag, LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { levelTenDialogue } from './dialogue';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -73,6 +73,30 @@ export class L10Controller implements LevelController {
   worldFlags(): LevelWorldFlags {
     const { cureFront, epilogue } = this.mission.state;
     return { storyLock: !!cureFront && cureFront.elapsed >= 8 * 60 && epilogue?.phase !== 'done' };
+  }
+  /** The finale's states as level-neutral world flags: the released cure calms every hostile, the installed cure makes the
+   *  Mega mortal, the console charge is the held position, the arena gate switch is the trap. */
+  flag(flag: LevelFlag): boolean {
+    const { def, state } = this.mission,
+      s = state.states;
+    switch (flag) {
+      case 'hostilesCalmed':
+        return !!s['cure-released'];
+      case 'bossVulnerable':
+        return !!s['cure-installed'];
+      case 'finaleActive':
+        return !!s['cure-installed'] && !s['cure-released'];
+      case 'holdingPosition':
+        return !!s['charge-active'];
+      case 'objectiveCarried':
+        return !!s['cure-carried'] && !s['cure-installed'];
+      case 'bossReveal':
+        return !!s['mega-reveal-active'];
+      case 'trapArmed':
+        return !!def.anchors['cure-console'] && !!s['arena-equipped'];
+      case 'trapSpent':
+        return !!s['gate-spent'];
+    }
   }
   /** The console is a scripted `hold` step, but pressing E at the console starts the charge; the release step completes on
    *  a flag set by an E press there (it had no ring, prompt or touch button). Both are presented as console interactions. */

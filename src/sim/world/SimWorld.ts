@@ -54,6 +54,7 @@ import {
 } from './types';
 import type { Difficulty } from '../progression/Campaign';
 import { dHypot } from '../../core/deterministicMath';
+import { worldFlag } from '../missions/worldFlags';
 
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */
 /** An open building door (see SimWorld.openDoors). */
@@ -543,7 +544,7 @@ export class SimWorld implements Lifecycle {
     this.events.on(
       'sim.tick',
       () => {
-        if (this.tick % 60 !== 0 || this.inspectionGhost || this.missions?.state.states['cure-released']) return;
+        if (this.tick % 60 !== 0 || this.inspectionGhost || worldFlag(this, 'hostilesCalmed')) return;
         const player = this.entities.get(1)!;
         for (const fire of this.districts!.fires)
           if ((player.transform.x - fire.x) ** 2 + (player.transform.z - fire.z) ** 2 <= fire.radius ** 2)

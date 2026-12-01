@@ -31,7 +31,6 @@ const cues: readonly CueSpec[] = [
 
 /** Story floors per beat: the walk is ambient, the hunter, the chase and the finale play dramatic rock. */
 const beats: Readonly<Record<string, number>> = { walk: 0, hunter: 0.5, chase: 0.5, finale: 0.5, released: 0 };
-// TODO(lane Z): follow the world-state flag rename of 'cure-released'.
 const released = (mission: MissionState): boolean => !!mission.states['cure-released'];
 
 export const levelTenAudio: LevelAudio = {

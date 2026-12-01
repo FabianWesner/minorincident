@@ -3,6 +3,7 @@ import { infectedDef } from '../../data/infected';
 import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
 import { dHypot3, dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { worldFlag } from '../missions/worldFlags';
 /** Conservative ground camera footprint, authored with the gameplay camera. Expanded 10% at query time. */
 interface CameraEnvelope {
   x: number;
@@ -222,7 +223,7 @@ export class SpawnDirector {
     this.queue[this.queue.length - 1].turning = true;
   }
   update(): void {
-    if (this.ai.world.missions?.state.states['cure-released'] || this.ai.world.progression?.campaign?.world?.infectionCleared) {
+    if (worldFlag(this.ai.world, 'hostilesCalmed') || worldFlag(this.ai.world, 'infectionCleared')) {
       this.queue.length = 0;
       return;
     }

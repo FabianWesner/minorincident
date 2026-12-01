@@ -19,6 +19,7 @@ import type { InputFrame } from '../../input/InputFrame';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { ScenarioDefinition } from '../district/loader';
+import { worldFlag } from '../missions/worldFlags';
 interface Projectile {
   attack: Attack;
   x: number;
@@ -185,7 +186,7 @@ export class Combat {
       frame,
       this.world.tick,
       player.health.current > 0 &&
-        !this.world.missions?.state.states['cure-released'] &&
+        !worldFlag(this.world, 'hostilesCalmed') &&
         canUseCarriedWeapon &&
         !this.world.mountedGun?.mounted &&
         !Status.stunned(player, this.world.tick),
