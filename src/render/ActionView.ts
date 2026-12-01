@@ -33,6 +33,7 @@ import { catalog, action } from '../data/actions/catalog';
 import { lightPalette } from '../data/lights';
 import { AssetRegistry, type PlaceholderLog } from '../assets/registry';
 import type { SimWorld } from '../sim/world/SimWorld';
+import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import type { CharacterView } from './characters/CharacterView';
 import type { Side } from '../data/actions/schema';
@@ -45,6 +46,7 @@ interface LoadedActionAsset {
   reason: string | null;
 }
 const sides = ['LEFT', 'RIGHT'] as const;
+type Combat = NonNullable<SimWorld['combat']>;
 const restTilt = 0.9;
 const holsters = {
   back: { rot: [0, 0, 2.2] as const, pos: [-0.14, 0.02, 0] as const },
@@ -494,61 +496,70 @@ export class ActionView extends Group {
       this.readyTick = -1;
       this.gunUntil = -1;
       this.character.aimGun(this.world.mountedGun!.aim, 0, 0.995, true, 0, mountedGunHold);
-    } else if (gun && !downed && !player.riding && this.character.rideWeight === 0 && player.health.current > 0) {
-      const age = this.gunUntil < 0 ? Infinity : this.world.tick - (this.gunUntil - 24);
-      const input = this.world.inputFrame;
-      const fire = selectedSide === 'LEFT' ? input.left : input.right;
-      const aimingInput =
-        !!input.aim && (!!input.pointerTarget || input.aimSource === 'keyboard' || input.aimSource === 'touch' || fire.down || fire.held);
-      const dt = this.readyTick < 0 || this.world.tick < this.readyTick ? 1 / 60 : Math.max(0, this.world.tick - this.readyTick) / 60;
-      this.readyTick = this.world.tick;
-      if (aimingInput && input.aim && age !== 0) {
-        const yaw = Math.atan2(this.gunDirection.z, this.gunDirection.x);
-        const delta = Math.atan2(
-          Math.sin(Math.atan2(input.aim.z, input.aim.x) - yaw),
-          Math.cos(Math.atan2(input.aim.z, input.aim.x) - yaw),
-        );
-        const next = yaw + delta * (1 - Math.exp(-18 * dt));
-        this.gunDirection.x = Math.cos(next);
-        this.gunDirection.z = Math.sin(next);
-      }
-      // Keep the whole grip/barrel frame rigid in the palm. Lower the arm, never
-      // rotate a gun independently through the fingers. Ease back to low ready.
-      const release = Math.max(0, Math.min(1, (age - 12) / 24));
-      const shotWeight = aiming || age < 36 ? 1 - release * release * (3 - 2 * release) : 0;
-      const pending = combat.runner.running[selectedSide];
-      const raising = pending?.def.category === 'ranged' && !pending.resolved;
-      const preparation = combat.runner.gunReady.ticks / 6;
-      const progress = raising
-        ? Math.min(1, (6 - (pending.activeAt - pending.started) + this.world.tick - pending.started) / 6)
-        : preparation;
-      const raiseWeight = progress * progress * (3 - 2 * progress);
-      const weight = Math.max(raiseWeight, shotWeight);
-      if (raising) Object.assign(this.gunDirection, pending.aim);
-      const direction = this.handPosition.set(1, 0, 0).applyQuaternion(this.character.quaternion);
-      if (raising && pending.id !== this.raiseId) {
-        this.raiseId = pending.id;
-        this.raiseYaw = this.carryYaw;
-      }
-      const facing = raising ? this.raiseYaw : Math.atan2(direction.z, direction.x),
-        target = Math.atan2(this.gunDirection.z, this.gunDirection.x);
-      const heading = facing + Math.atan2(Math.sin(target - facing), Math.cos(target - facing)) * weight;
-      this.carryYaw = heading;
-      direction.set(Math.cos(heading), 0, Math.sin(heading));
-      const recoil = age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.035 : 0;
-      // Long stocks/tubes extend behind the palm. Hold them outside the
-      // shoulder line instead of letting the stock sweep through torso/head.
-      const asset = action(selectedId).viewAssetId,
-        lateral = gunHoldOffset(asset);
-      this.character.aimGun(
-        direction,
-        gunCarryElevation(asset) * (1 - weight),
-        0.995 - recoil,
-        weight > 0.001,
-        lateral,
-        longGunHolds[asset],
-      );
+    } else if (gun && !downed && !player.riding && this.character.rideWeight === 0 && player.health.current > 0)
+      this.aimCarriedGun(combat, selectedSide, selectedId, aiming);
+    this.updateHeld(combat, player, selectedSide, scriptedEnding, downed, gunner, aiming);
+    this.drawIndicator(combat, player, downed, aiming);
+    this.updateProjectiles(combat);
+    this.updateTrail();
+  }
+  /** The carried gun: raise, aim easing, recoil and the carry pose. */
+  private aimCarriedGun(combat: Combat, selectedSide: Side, selectedId: string, aiming: boolean): void {
+    const age = this.gunUntil < 0 ? Infinity : this.world.tick - (this.gunUntil - 24);
+    const input = this.world.inputFrame;
+    const fire = selectedSide === 'LEFT' ? input.left : input.right;
+    const aimingInput =
+      !!input.aim && (!!input.pointerTarget || input.aimSource === 'keyboard' || input.aimSource === 'touch' || fire.down || fire.held);
+    const dt = this.readyTick < 0 || this.world.tick < this.readyTick ? 1 / 60 : Math.max(0, this.world.tick - this.readyTick) / 60;
+    this.readyTick = this.world.tick;
+    if (aimingInput && input.aim && age !== 0) {
+      const yaw = Math.atan2(this.gunDirection.z, this.gunDirection.x);
+      const delta = Math.atan2(Math.sin(Math.atan2(input.aim.z, input.aim.x) - yaw), Math.cos(Math.atan2(input.aim.z, input.aim.x) - yaw));
+      const next = yaw + delta * (1 - Math.exp(-18 * dt));
+      this.gunDirection.x = Math.cos(next);
+      this.gunDirection.z = Math.sin(next);
     }
+    // Keep the whole grip/barrel frame rigid in the palm. Lower the arm, never
+    // rotate a gun independently through the fingers. Ease back to low ready.
+    const release = Math.max(0, Math.min(1, (age - 12) / 24));
+    const shotWeight = aiming || age < 36 ? 1 - release * release * (3 - 2 * release) : 0;
+    const pending = combat.runner.running[selectedSide];
+    const raising = pending?.def.category === 'ranged' && !pending.resolved;
+    const preparation = combat.runner.gunReady.ticks / 6;
+    const progress = raising
+      ? Math.min(1, (6 - (pending.activeAt - pending.started) + this.world.tick - pending.started) / 6)
+      : preparation;
+    const raiseWeight = progress * progress * (3 - 2 * progress);
+    const weight = Math.max(raiseWeight, shotWeight);
+    if (raising) Object.assign(this.gunDirection, pending.aim);
+    const direction = this.handPosition.set(1, 0, 0).applyQuaternion(this.character.quaternion);
+    if (raising && pending.id !== this.raiseId) {
+      this.raiseId = pending.id;
+      this.raiseYaw = this.carryYaw;
+    }
+    const facing = raising ? this.raiseYaw : Math.atan2(direction.z, direction.x),
+      target = Math.atan2(this.gunDirection.z, this.gunDirection.x);
+    const heading = facing + Math.atan2(Math.sin(target - facing), Math.cos(target - facing)) * weight;
+    this.carryYaw = heading;
+    direction.set(Math.cos(heading), 0, Math.sin(heading));
+    const recoil = age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.035 : 0;
+    // Long stocks/tubes extend behind the palm. Hold them outside the
+    // shoulder line instead of letting the stock sweep through torso/head.
+    const asset = action(selectedId).viewAssetId,
+      lateral = gunHoldOffset(asset);
+    this.character.aimGun(direction, gunCarryElevation(asset) * (1 - weight), 0.995 - recoil, weight > 0.001, lateral, longGunHolds[asset]);
+  }
+  /** Selected weapon in the hand, the other slot holstered (or hidden while downed, riding, gunning or in the ending). */
+  private updateHeld(
+    combat: Combat,
+    player: EntitySnapshot,
+    selectedSide: Side,
+    scriptedEnding: boolean,
+    downed: boolean,
+    gunner: boolean,
+    aiming: boolean,
+  ): void {
+    const loadout = combat.runner.loadout;
     const striking = Object.keys(combat.runner.running).length > 0;
     for (const side of sides) {
       const def = action(loadout.current(side).id);
@@ -608,6 +619,10 @@ export class ActionView extends Group {
         !['weapon.fists', 'weapon.kick'].includes(def.id) &&
         !(held.model.userData.placeholder === true && def.category === 'ability');
     }
+  }
+  /** The selected action's aim indicator (gun line, melee cone, throw arc or range circle). */
+  private drawIndicator(combat: Combat, player: EntitySnapshot, downed: boolean, aiming: boolean): void {
+    const loadout = combat.runner.loadout;
     this.selected = loadout.state.selectedSide;
     const state = loadout.state[this.selected],
       def = loadout.definition(loadout.current(this.selected).id),
@@ -662,52 +677,64 @@ export class ActionView extends Group {
             origin.z + Math.sin(angle + edge) * indicator.range,
           );
         }
-    } else if (def.aimIndicator === 'arc') {
-      const frame = this.world.inputFrame,
-        fire = this.selected === 'LEFT' ? frame.left : frame.right;
-      const aimingThrow =
-        !downed &&
-        !player.riding &&
-        player.health.current > 0 &&
-        !!frame.aim &&
-        (!!frame.pointerTarget ||
-          frame.aimSource === 'pointer' ||
-          frame.aimSource === 'keyboard' ||
-          frame.aimSource === 'touch' ||
-          fire.down ||
-          fire.held ||
-          frame.mouseAttack);
-      if (aimingThrow) {
-        const dx = state.aimPoint ? state.aimPoint.x - origin.x : aim.x * def.range,
-          dz = state.aimPoint ? state.aimPoint.z - origin.z : aim.z * def.range;
-        const distance = Math.hypot(dx, dz),
-          scale = distance > def.range ? def.range / distance : 1;
-        this.landing.x = origin.x + dx * scale;
-        this.landing.z = origin.z + dz * scale;
-        const time = Math.hypot(this.landing.x - origin.x, this.landing.z - origin.z) / (def.projectile?.speed ?? 12);
-        const gravityHeight = 0.5 * (def.projectile?.gravity ?? 9.81) * time * time;
-        for (let i = 0; i < 32; i += 2) {
-          const a = i / 32,
-            b = (i + 1) / 32;
-          const ax = origin.x + dx * scale * a,
-            az = origin.z + dz * scale * a;
-          const bx = origin.x + dx * scale * b,
-            bz = origin.z + dz * scale * b;
-          const ay = (origin.y + gravityHeight * a) * (1 - a),
-            by = (origin.y + gravityHeight * b) * (1 - b);
-          const length = Math.hypot(bx - ax, bz - az),
-            direction = { x: (bx - ax) / (length || 1), y: (by - ay) / (length || 1), z: (bz - az) / (length || 1) };
-          const clear = Math.min(
-            combat.query.clearDistance({ x: ax, y: ay, z: az }, direction, length),
-            this.world.destruction?.trace({ x: ax, y: ay, z: az }, direction, length)?.distance ?? length,
-          );
-          const f = length ? Math.min(1, clear / length) : 1;
-          if (f > 0) this.segment(ax, ay, az, ax + (bx - ax) * f, ay + (by - ay) * f, az + (bz - az) * f, 0.018);
-          if (clear < length - 1e-5) break;
-        }
-        this.surfaceCircle(this.landing.x, this.landing.z, def.splash?.radius ?? def.effect?.radius ?? 1);
+    } else if (def.aimIndicator === 'arc') this.drawThrowArc(combat, player, def, state, aim, downed);
+    else this.circle(origin.x, origin.z, def.range);
+  }
+  private drawThrowArc(
+    combat: Combat,
+    player: EntitySnapshot,
+    def: ReturnType<Combat['runner']['loadout']['definition']>,
+    state: Combat['runner']['loadout']['state'][Side],
+    aim: { x: number; z: number },
+    downed: boolean,
+  ): void {
+    const origin = player.transform;
+    const frame = this.world.inputFrame,
+      fire = this.selected === 'LEFT' ? frame.left : frame.right;
+    const aimingThrow =
+      !downed &&
+      !player.riding &&
+      player.health.current > 0 &&
+      !!frame.aim &&
+      (!!frame.pointerTarget ||
+        frame.aimSource === 'pointer' ||
+        frame.aimSource === 'keyboard' ||
+        frame.aimSource === 'touch' ||
+        fire.down ||
+        fire.held ||
+        frame.mouseAttack);
+    if (aimingThrow) {
+      const dx = state.aimPoint ? state.aimPoint.x - origin.x : aim.x * def.range,
+        dz = state.aimPoint ? state.aimPoint.z - origin.z : aim.z * def.range;
+      const distance = Math.hypot(dx, dz),
+        scale = distance > def.range ? def.range / distance : 1;
+      this.landing.x = origin.x + dx * scale;
+      this.landing.z = origin.z + dz * scale;
+      const time = Math.hypot(this.landing.x - origin.x, this.landing.z - origin.z) / (def.projectile?.speed ?? 12);
+      const gravityHeight = 0.5 * (def.projectile?.gravity ?? 9.81) * time * time;
+      for (let i = 0; i < 32; i += 2) {
+        const a = i / 32,
+          b = (i + 1) / 32;
+        const ax = origin.x + dx * scale * a,
+          az = origin.z + dz * scale * a;
+        const bx = origin.x + dx * scale * b,
+          bz = origin.z + dz * scale * b;
+        const ay = (origin.y + gravityHeight * a) * (1 - a),
+          by = (origin.y + gravityHeight * b) * (1 - b);
+        const length = Math.hypot(bx - ax, bz - az),
+          direction = { x: (bx - ax) / (length || 1), y: (by - ay) / (length || 1), z: (bz - az) / (length || 1) };
+        const clear = Math.min(
+          combat.query.clearDistance({ x: ax, y: ay, z: az }, direction, length),
+          this.world.destruction?.trace({ x: ax, y: ay, z: az }, direction, length)?.distance ?? length,
+        );
+        const f = length ? Math.min(1, clear / length) : 1;
+        if (f > 0) this.segment(ax, ay, az, ax + (bx - ax) * f, ay + (by - ay) * f, az + (bz - az) * f, 0.018);
+        if (clear < length - 1e-5) break;
       }
-    } else this.circle(origin.x, origin.z, def.range);
+      this.surfaceCircle(this.landing.x, this.landing.z, def.splash?.radius ?? def.effect?.radius ?? 1);
+    }
+  }
+  private updateProjectiles(combat: Combat): void {
     // Persistent zone silhouettes; hot fire, smoke, lure and shield share their authored radius.
     for (const zone of combat.effects.zones) this.circle(zone.x, zone.z, zone.radius);
     this.geometry.setDrawRange(0, this.offset / 3);
@@ -733,7 +760,6 @@ export class ActionView extends Group {
         } else mesh.scale.setScalar(1);
       }
     }
-    this.updateTrail();
   }
   /** Rest each authored model on its broad side, with its lowest drawn vertex on the paving.
    * Pickup presentation is independent of the player's carried weapons, including an empty rack. */
