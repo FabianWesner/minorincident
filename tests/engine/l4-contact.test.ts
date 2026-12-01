@@ -1411,7 +1411,7 @@ async function checkOutsideWireRouting(): Promise<void> {
       },
     });
     expect(result.outcome).toBe('complete');
-    expect([...stopped.values()], 'real LOW perimeter actors keep routing through an available entrance').toEqual([]);
+    expect([...stopped.values()], 'real perimeter actors keep routing through an available entrance').toEqual([]);
   } finally {
     replay.dispose();
   }
