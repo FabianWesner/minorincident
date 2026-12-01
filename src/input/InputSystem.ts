@@ -349,113 +349,19 @@ export class InputSystem implements Lifecycle {
     }
     const frame = this.frame;
     const mouseAim = !this.drivingContext && this.scheme !== 'touch';
-    if (mouseAim) frame.strafe = true;
-    else delete frame.strafe;
-    frame.move.x = 0;
-    frame.move.z = 0;
-    frame.aim = null;
-    frame.aimSource = null;
-    delete frame.walk;
-    if (this.active.has('walk')) frame.walk = true;
-    delete frame.aimPoint;
-    delete frame.moveTarget;
-    delete frame.attackTarget;
-    delete frame.pointerGround;
-    delete frame.selectorSide;
-    delete frame.selectedSlot;
-    delete frame.orderedSelection;
-    delete frame.selectedActiveSlot;
-    delete frame.selectedWeaponKey;
-    delete frame.pointerTarget;
-    delete frame.mouseAttack;
-    delete frame.activeAttack;
-    delete frame.attackInPlace;
-    delete frame.selectorActive;
-    delete frame.swapLast;
+    this.resetFrame(frame, mouseAim);
     frame.cancelMove = this.cancelMove;
     this.cancelMove = false;
     const x = this.axis('moveRight', 'moveLeft'),
       y = this.axis('moveDown', 'moveUp');
-    const driveX = this.drivingContext && this.aiming() ? this.axis('aimRight', 'aimLeft') : x;
-    const driveY = this.drivingContext && this.aiming() ? this.axis('aimDown', 'aimUp') : y;
-    // Vehicle-relative: W = +throttle, S = -throttle (brake, then reverse); A = +steer (the vehicle's own left), D = -steer.
-    this.driving.throttle = driveY ? -driveY : 0;
-    this.driving.steer = driveX ? -driveX : 0;
-    if (this.scheme === 'touch' && this.drivingContext) {
-      const sx = this.touch.stick.move.x,
-        sz = this.touch.stick.move.z;
-      this.driving.throttle = Math.abs(sz) > 0.12 ? -sz : 0;
-      this.driving.steer = Math.abs(sx) > 0.12 ? -sx : 0;
-    }
-    if (this.scheme === 'keyboard' || this.scheme === 'mouse-keyboard' || (this.scheme === 'touch' && this.drivingContext))
-      frame.drive = this.driving;
-    else delete frame.drive;
-    frame.brake = false;
-    if (this.scheme === 'keyboard' || this.scheme === 'mouse-keyboard') {
-      this.screenVector(this.drivingContext ? driveX : x, this.drivingContext ? driveY : y, frame.move);
-      const length = Math.hypot(frame.move.x, frame.move.z);
-      if (length > 1) {
-        frame.move.x /= length;
-        frame.move.z /= length;
-      }
-    }
+    this.sampleDriving(frame, x, y);
     const keyboardFireOwnsAim = mouseAim && this.keyboardAttackHeld() && !this.pointer.isHeld(0);
     if (keyboardFireOwnsAim) {
       frame.aim = null;
       frame.aimSource = 'assist';
     }
-    if ((this.scheme === 'mouse-only' || this.scheme === 'mouse-keyboard') && this.pointer.valid && !keyboardFireOwnsAim) {
-      const point = this.cursor.project(this.pointer.x, this.pointer.y);
-      if (point) {
-        frame.aimPoint = this.cursorPoint;
-        this.cursorPoint.x = point.x;
-        this.cursorPoint.z = point.z;
-        const dx = point.x - player.x,
-          dz = point.z - player.z,
-          distance = Math.hypot(dx, dz);
-        if (distance > 1e-6) {
-          this.aim.x = dx / distance;
-          this.aim.z = dz / distance;
-          this.aimAngle = Math.atan2(dz, dx);
-          frame.aim = this.aim;
-          frame.aimSource = 'pointer';
-        }
-      }
-    } else if (this.scheme === 'keyboard' && !keyboardFireOwnsAim) {
-      if (this.aiming()) {
-        const ax = this.axis('aimRight', 'aimLeft'),
-          ay = this.axis('aimDown', 'aimUp');
-        if (ax || ay) this.arrowTarget = this.screenAngle(ax, ay);
-        const delta = Math.atan2(Math.sin(this.arrowTarget - this.aimAngle), Math.cos(this.arrowTarget - this.aimAngle));
-        this.aimAngle += Math.sign(delta) * Math.min(Math.abs(delta), Math.PI * 2 * dt);
-      }
-      if (this.manualAim) {
-        this.aim.x = Math.cos(this.aimAngle);
-        this.aim.z = Math.sin(this.aimAngle);
-        frame.aim = this.aim;
-        frame.aimSource = 'keyboard';
-      } else frame.aimSource = 'assist';
-    }
-    if (this.scheme === 'touch') {
-      // Light push walks, beyond half deflection runs (E19 §5.5): the stick picks a gait, not a speed.
-      const deflection = Math.hypot(this.touch.stick.move.x, this.touch.stick.move.z);
-      this.screenVector(this.touch.stick.move.x, this.touch.stick.move.z, frame.move);
-      const length = Math.hypot(frame.move.x, frame.move.z);
-      if (deflection > 0.08 && length > 0) {
-        frame.move.x /= length;
-        frame.move.z /= length;
-        if (deflection < 0.5) frame.walk = true;
-      } else {
-        frame.move.x = 0;
-        frame.move.z = 0;
-      }
-      if (this.touch.aiming) this.aimAngle = this.screenAngle(this.touch.aim.x, this.touch.aim.z);
-      this.aim.x = Math.cos(this.aimAngle);
-      this.aim.z = Math.sin(this.aimAngle);
-      frame.aim = this.aim;
-      frame.aimSource = this.touchFire ?? 'touch';
-      this.touchFire = null;
-    }
+    this.sampleAim(frame, player, dt, keyboardFireOwnsAim);
+    if (this.scheme === 'touch') this.sampleTouch(frame);
     frame.left = this.left.sample();
     frame.right = this.right.sample();
     const space = this.space.sample();
@@ -499,6 +405,121 @@ export class InputSystem implements Lifecycle {
       if (this.touch.holdingLeft) frame.left.held = true;
       frame.right.held = this.touch.holdingRight;
     }
+    this.takeQueuedActions(frame);
+    this.updateWalkHint(frame);
+    this.recorder.capture(frame);
+    this.tap?.(frame, this.scheme);
+    return frame;
+  }
+  /** Clears the reused frame's per-tick fields before sampling. */
+  private resetFrame(frame: InputFrame, mouseAim: boolean): void {
+    if (mouseAim) frame.strafe = true;
+    else delete frame.strafe;
+    frame.move.x = 0;
+    frame.move.z = 0;
+    frame.aim = null;
+    frame.aimSource = null;
+    delete frame.walk;
+    if (this.active.has('walk')) frame.walk = true;
+    delete frame.aimPoint;
+    delete frame.moveTarget;
+    delete frame.attackTarget;
+    delete frame.pointerGround;
+    delete frame.selectorSide;
+    delete frame.selectedSlot;
+    delete frame.orderedSelection;
+    delete frame.selectedActiveSlot;
+    delete frame.selectedWeaponKey;
+    delete frame.pointerTarget;
+    delete frame.mouseAttack;
+    delete frame.activeAttack;
+    delete frame.attackInPlace;
+    delete frame.selectorActive;
+    delete frame.swapLast;
+  }
+  /** Vehicle throttle/steer and the keyboard move vector (vehicle aim keys steer while aiming in a vehicle). */
+  private sampleDriving(frame: InputFrame, x: number, y: number): void {
+    const driveX = this.drivingContext && this.aiming() ? this.axis('aimRight', 'aimLeft') : x;
+    const driveY = this.drivingContext && this.aiming() ? this.axis('aimDown', 'aimUp') : y;
+    // Vehicle-relative: W = +throttle, S = -throttle (brake, then reverse); A = +steer (the vehicle's own left), D = -steer.
+    this.driving.throttle = driveY ? -driveY : 0;
+    this.driving.steer = driveX ? -driveX : 0;
+    if (this.scheme === 'touch' && this.drivingContext) {
+      const sx = this.touch.stick.move.x,
+        sz = this.touch.stick.move.z;
+      this.driving.throttle = Math.abs(sz) > 0.12 ? -sz : 0;
+      this.driving.steer = Math.abs(sx) > 0.12 ? -sx : 0;
+    }
+    if (this.scheme === 'keyboard' || this.scheme === 'mouse-keyboard' || (this.scheme === 'touch' && this.drivingContext))
+      frame.drive = this.driving;
+    else delete frame.drive;
+    frame.brake = false;
+    if (this.scheme === 'keyboard' || this.scheme === 'mouse-keyboard') {
+      this.screenVector(this.drivingContext ? driveX : x, this.drivingContext ? driveY : y, frame.move);
+      const length = Math.hypot(frame.move.x, frame.move.z);
+      if (length > 1) {
+        frame.move.x /= length;
+        frame.move.z /= length;
+      }
+    }
+  }
+  /** Pointer aim from the projected cursor, or keyboard arrow aim turning at one turn per second. */
+  private sampleAim(frame: InputFrame, player: Vec2, dt: number, keyboardFireOwnsAim: boolean): void {
+    if ((this.scheme === 'mouse-only' || this.scheme === 'mouse-keyboard') && this.pointer.valid && !keyboardFireOwnsAim) {
+      const point = this.cursor.project(this.pointer.x, this.pointer.y);
+      if (point) {
+        frame.aimPoint = this.cursorPoint;
+        this.cursorPoint.x = point.x;
+        this.cursorPoint.z = point.z;
+        const dx = point.x - player.x,
+          dz = point.z - player.z,
+          distance = Math.hypot(dx, dz);
+        if (distance > 1e-6) {
+          this.aim.x = dx / distance;
+          this.aim.z = dz / distance;
+          this.aimAngle = Math.atan2(dz, dx);
+          frame.aim = this.aim;
+          frame.aimSource = 'pointer';
+        }
+      }
+    } else if (this.scheme === 'keyboard' && !keyboardFireOwnsAim) {
+      if (this.aiming()) {
+        const ax = this.axis('aimRight', 'aimLeft'),
+          ay = this.axis('aimDown', 'aimUp');
+        if (ax || ay) this.arrowTarget = this.screenAngle(ax, ay);
+        const delta = Math.atan2(Math.sin(this.arrowTarget - this.aimAngle), Math.cos(this.arrowTarget - this.aimAngle));
+        this.aimAngle += Math.sign(delta) * Math.min(Math.abs(delta), Math.PI * 2 * dt);
+      }
+      if (this.manualAim) {
+        this.aim.x = Math.cos(this.aimAngle);
+        this.aim.z = Math.sin(this.aimAngle);
+        frame.aim = this.aim;
+        frame.aimSource = 'keyboard';
+      } else frame.aimSource = 'assist';
+    }
+  }
+  private sampleTouch(frame: InputFrame): void {
+    // Light push walks, beyond half deflection runs (E19 §5.5): the stick picks a gait, not a speed.
+    const deflection = Math.hypot(this.touch.stick.move.x, this.touch.stick.move.z);
+    this.screenVector(this.touch.stick.move.x, this.touch.stick.move.z, frame.move);
+    const length = Math.hypot(frame.move.x, frame.move.z);
+    if (deflection > 0.08 && length > 0) {
+      frame.move.x /= length;
+      frame.move.z /= length;
+      if (deflection < 0.5) frame.walk = true;
+    } else {
+      frame.move.x = 0;
+      frame.move.z = 0;
+    }
+    if (this.touch.aiming) this.aimAngle = this.screenAngle(this.touch.aim.x, this.touch.aim.z);
+    this.aim.x = Math.cos(this.aimAngle);
+    this.aim.z = Math.sin(this.aimAngle);
+    frame.aim = this.aim;
+    frame.aimSource = this.touchFire ?? 'touch';
+    this.touchFire = null;
+  }
+  /** Moves the queued one-shot presses (lure, weapon key, slot, swap, selector, interact, pause) into the frame. */
+  private takeQueuedActions(frame: InputFrame): void {
     delete frame.corgiLure;
     if (this.lure) {
       frame.corgiLure = true;
@@ -527,10 +548,6 @@ export class InputSystem implements Lifecycle {
     frame.pause = this.pause;
     this.interact = false;
     this.pause = false;
-    this.updateWalkHint(frame);
-    this.recorder.capture(frame);
-    this.tap?.(frame, this.scheme);
-    return frame;
   }
   private pointAim(point: Vec2, player: Vec2): void {
     this.cursorPoint.x = point.x;
