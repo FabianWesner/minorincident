@@ -13,4 +13,8 @@ export const level7Rules = levelRules({
     routeFollowers: 'companion-and-followers',
   },
   companion: { clearRestingSpot: true },
+  // Packs answer reports only within 35 m and otherwise hold their authored road lanes.
+  outbreak: { knockedFollowersWait: true },
+  allies: { runsWithLeader: true, closeThreatPriority: true },
+  infected: { shotHearingM: 35, sightingKeepsFocus: 'always', alphaHpScale: 1.5, pocketEscape: true },
 });

@@ -2,6 +2,8 @@
 import type { LevelSimHooks } from '../../sim/missions/level';
 
 export const level9Hooks: LevelSimHooks = {
+  /** Soldiers rescue a grabbed evacuee first. */
+  rescueFirst: (world, id) => !!world.missions?.l9?.driving.state.evacuating.includes(id),
   /** The timed evacuation escort must not be pinned or reversed by the crowd it crosses (infected still attack it). */
   separationExempt: (world, e) => !!world.missions?.l9?.driving.state.fallbackBoarding?.[e.id],
   /** Match the crowded pack's single correction pass during the truck walk; three civilian passes could undo the next

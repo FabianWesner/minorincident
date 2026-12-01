@@ -13,4 +13,6 @@ export const level1Rules = levelRules({
   },
   world: { npcTableLevel: 1 },
   props: { clearsGarageExit: true },
+  outbreak: { infectedCrowdModels: ['inf.common-worker'], retiresFarInfected: true },
+  infected: { infectedOnlyWalls: [], admissionClearanceM: 0.35, strictHumanRoutes: true, ignoresDistantShots: true },
 });

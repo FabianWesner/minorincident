@@ -1,4 +1,4 @@
-import { enforceCureArsenal } from './arsenal';
+import { levelPackage } from '../missions/levelRegistry';
 import { action, catalog } from '../../data/actions/catalog';
 import type { ActionDef } from '../../data/actions/schema';
 import { levelStartWeapons } from '../../data/levelStartWeapons';
@@ -37,26 +37,12 @@ function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
   return defs;
 }
 export function applyCampaign(world: SimWorld, save: CampaignSave): void {
-  if (world.scenario === 'L10') enforceCureArsenal(save);
+  const campaign = levelPackage(world.scenario)?.campaign;
+  campaign?.normalizeSave?.(save);
   if (!world.player) throw new Error('Progression needs a survivor');
   // The campaign's difficulty owns the live world (level select, checkpoint restore and restart keep it).
   world.difficulty = save.difficulty === 'hard' ? 'hard' : 'simple';
-  if (world.scenario === 'L10' && save.crossingHandover?.corgi && world.npcs) {
-    for (const e of [...world.entities.iterate()])
-      if (e.companion) {
-        world.entities.remove(e.id);
-        world.spatial.delete(e.id);
-      }
-    const corgi = structuredClone(save.crossingHandover.corgi);
-    delete corgi.passengerOf;
-    corgi.hidden = false;
-    corgi.health.current = corgi.health.max;
-    Object.assign(corgi.companion!, { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0 });
-    world.entities.reserveIds([corgi.id]);
-    world.entities.replace(corgi);
-    world.npcs.companion.forceSafe = true;
-    world.npcs.companion.respawnNear();
-  }
+  campaign?.applyCarried?.(world, save);
   const m = modifiers(save),
     player = world.player;
   world.progression = { pickups: [], campaign: structuredClone(save), powerScore: powerScore(save) };

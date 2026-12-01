@@ -7,4 +7,22 @@ export const level4Rules = levelRules({
   world: { npcTableLevel: 4 },
   contact: { emergingSolid: true },
   props: { wireGroup: 'l4-wall', wireClimbers: l4InfectedArchetypes },
+  outbreak: { clearsStaleCower: true, nativeInfectedModels: true, refugeDoors: true, keepsDownedHorde: true },
+  allies: { perimeter: l4.perimeter, civiliansGuardHaven: true, releasesRunAtPost: true },
+  infected: {
+    // Posed convoy: body-clear passages that the civilian/player bake closes.
+    infectedOnlyWalls: [],
+    admissionClearanceM: 0.35,
+    wideClearanceM: 0.7,
+    authoredApproach: true,
+    sightingKeepsFocus: 'same-target',
+    alphaAuthoredSight: true,
+    arrivalHold: 'courier-focus',
+    arrivalsKeepDestination: true,
+    pressHoldsTarget: true,
+    pressMarksArmyApproach: true,
+    contactBiteOnMove: true,
+    courierRingSlots: true,
+    nativeContactArchetypes: l4InfectedArchetypes,
+  },
 });

@@ -3,7 +3,7 @@
  * before the Mission (evac motorbike, Mega pursuit, mounted gun, encounters) and the Mission adapter around the finale
  * controller (LevelTenFinale), including what a death retry keeps.
  */
-import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import type { Anchor } from '../../sim/missions/types';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
@@ -22,6 +22,7 @@ import { levelTenLayouts } from './layout';
 import { levelTenMission } from './mission';
 import { l10Services } from './services';
 import './compat';
+import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 
 /** Anchors from the loaded D-CURE district (the crash start falls back to D-CROSSING's crawl end). */
 function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undefined {
@@ -64,6 +65,23 @@ export class L10Controller implements LevelController {
     readonly level: LevelTenFinale,
     private readonly mission: Mission,
   ) {}
+  /** The console is a scripted `hold` step, but pressing E at the console starts the charge; the release step completes on
+   *  a flag set by an E press there (it had no ring, prompt or touch button). Both are presented as console interactions. */
+  interactions(): LevelInteraction[] {
+    const { def, state } = this.mission,
+      out: LevelInteraction[] = [];
+    if (!def.anchors['cure-console']) return out;
+    const trigger = { kind: 'interact', anchor: 'cure-console', seconds: 0.6 } as const;
+    if (state.steps.hold.status === 'active' && !state.states['charge-active']) {
+      const hold = def.steps.find(s => s.id === 'hold')!;
+      out.push({ step: { ...hold, text: 'Activate the dispersal console', type: 'interact', complete: trigger }, trigger, ring: true });
+    }
+    if (state.steps.release?.status === 'active' && !state.states['cure-released']) {
+      const release = def.steps.find(s => s.id === 'release')!;
+      out.push({ step: { ...release, type: 'interact', complete: { ...trigger } }, trigger: { ...trigger }, ring: true });
+    }
+    return out;
+  }
   /** After a crossing hand-over the arsenal is gone; say so as the level opens. */
   init(): void {
     const { world, state } = this.mission;
@@ -157,5 +175,11 @@ export const levelTen: LevelPackage = {
   prepareLayouts: layouts => levelTenLayouts(layouts),
   installWorld: world => installWorld(world),
   createController: (mission: Mission) => new L10Controller(new LevelTenFinale(mission), mission),
-  campaign: {},
+  campaign: {
+    normalizeSave: enforceCureArsenal,
+    applyCarried: restoreHandoverCorgi,
+    /** The hangar armory's flamethrower grant replaces the racks with the hangar issue. */
+    rackResetGrant: 'weapon.flamethrower',
+    resume: { migrate: migrateCureResume, valid: validCureCheckpoint },
+  },
 };

@@ -350,14 +350,13 @@ export type GameEvent =
   | { tick: number; type: 'sim.tick' }
   | { tick: number; type: 'scenario.loaded'; name: string; seed: number }
   | { tick: number; type: 'scenario.unloaded'; name: string };
-export interface GameStateSnapshot {
+/** getState() keys a level package adds (each package augments this interface with its own optional keys). */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface LevelStateSnapshots {}
+export interface GameStateSnapshot extends LevelStateSnapshots {
   collision?: ReturnType<import('./SolidRegistry').SolidRegistry['snapshot']>;
   chunks?: import('./ChunkResidency').ChunkSnapshot;
   chunkResidency?: ReturnType<import('./ChunkResidency').ChunkResidency['stats']>;
-  l9?: import('../../levels/L9/LevelNineCrash').L9CrashState;
-  l8?: import('../../levels/L8/LevelEightZoo').L8ZooState;
-  l7?: import('../../levels/L7/LevelSevenEncounters').L7EncounterState;
-  l7Departure?: import('../../levels/L7/LevelSevenDeparture').L7DepartureState;
   weather: ReturnType<import('../weather/WeatherSystem').WeatherSystem['snapshot']> | null;
   tick: number;
   ai?: ReturnType<import('../ai/infected/InfectedSystem').InfectedSystem['snapshot']>;

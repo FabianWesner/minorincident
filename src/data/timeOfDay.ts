@@ -10,6 +10,8 @@ export interface TimeOfDayPreset {
   fog: string;
   fogNear: number;
   fogFar: number;
+  /** The sun is still up (sunset): practical lights are firelight and infected sight keeps its day range. */
+  sunUp?: boolean;
   /** E25 practical-light weight of the light field (0 = daylight, the pass is skipped). */
   practical?: number;
   /** E25 night readability: survivor/infected rim strength and the player's light-field aura (§6 2). */
@@ -170,6 +172,7 @@ const presets = {
   golden,
   // E23 sunset (PO: dark red, orange, increasingly gloomy): the sun sits on the horizon (polar 1.48 rad, hue ~19 deg) at 0.65x L4 (the low sun leaves roofs and ground in core shadow, so the shadow tint is bright: dusky rose beneath the ash, never black) and the level fades it further (gloom ramp); red-to-violet sky, long shadows, fires carry the image.
   L5: {
+    sunUp: true,
     sun: '#ff7a38',
     intensity: 0.85,
     polar: 1.48,

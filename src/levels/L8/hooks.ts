@@ -4,6 +4,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { inRect, l8EncounterGates, l8Route } from './data/bosses';
+import { pursueTarget } from '../../sim/ai/infected/perception';
 
 /**
  * The old elephant is protected during the calm tour. The breach starts the same transformation as the other zoo
@@ -87,7 +88,24 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
   return at;
 }
 
+/** The gate approach legs ('l8-*' breach approaches): a hit keeps them; north-gate bodies step to their side, then attack,
+ *  every other gate approach presses the courier (or its pressure target) on arrival. */
+function gateLeg(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean {
+  const b = e.infected!;
+  if (!b.breachApproach?.startsWith('l8-')) return false;
+  if (!arrived) return true;
+  if (b.breachApproach === 'l8-north-gate') {
+    b.scripted = { x: e.id % 2 ? -7 : 7, z: 82 };
+    b.breachApproach = 'l8-north-side';
+  } else if (b.breachApproach === 'l8-north-side') {
+    b.scripted = { x: b.scripted!.x, z: 70 };
+    b.breachApproach = 'l8-north-attack';
+  } else pursueTarget(world.infected!, e.id, b.pressureTarget?.id ?? 1, 30);
+  return true;
+}
+
 export const level8Hooks: LevelSimHooks = {
+  scriptedLeg: gateLeg,
   /** After the breach a separated dog follows the flow field from 6 m. */
   companionFlowCatchup: world => !!world.missions?.l8?.breached,
   ignoredByInfected: elephantDormant,

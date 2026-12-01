@@ -8,11 +8,10 @@ import { animalSpine } from '../CharacterSeparation';
 import { noise } from '../../../data/noise';
 import { infectedDef } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
-import { l4InfectedArchetypes } from '../../../levels/L4/data';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import { place } from './bodies';
-import { l3IsOfficer, l3HitOfficer } from './bites';
+import { hitSquadMember } from './bites';
 import { physicalPropVisible } from './physical';
 import { lungeActiveTicks, movingReachBudget } from './constants';
 import { ticks } from '../../../core/maths';
@@ -312,8 +311,8 @@ export function attackVictim(sys: InfectedSystem, e: EntitySnapshot, damage: num
     });
     return;
   }
-  if (l3IsOfficer(sys, targetId)) {
-    l3HitOfficer(sys, e, target, damage * e.combat!.damageMultiplier);
+  if (sys.hooks.squadMember?.(sys.world, targetId)) {
+    hitSquadMember(sys, e, target, damage * e.combat!.damageMultiplier);
     return;
   }
   const amount = sys.world.combat!.damage.apply({
@@ -339,13 +338,12 @@ export function attackVictim(sys: InfectedSystem, e: EntitySnapshot, damage: num
     amount,
   });
 }
-/** Native L4 humans share the outbreak contact hold, rescue and turning rules. */
+/** Native humans (the level's `nativeContactArchetypes`) share the outbreak contact hold, rescue and turning rules. */
 export function nativeCivilianContact(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, distance: number): boolean {
   const c = target.civilian;
   if (
-    sys.world.scenario !== 'L4' ||
     e.infected!.l1 ||
-    !(l4InfectedArchetypes as readonly string[]).includes(e.archetype) ||
+    !sys.rules.nativeContactArchetypes.includes(e.archetype) ||
     !c?.l1 ||
     target.health.current <= 0 ||
     target.infection ||

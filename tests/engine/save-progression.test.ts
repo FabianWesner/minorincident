@@ -28,9 +28,9 @@ import {
 } from '../../src/sim/progression/Campaign';
 import { campaignLoadout, restoreSelectedAction } from '../../src/sim/progression/apply';
 import { completeCampaignLevel, recordL8Transport } from '../../src/sim/progression/carryover';
-import { commitCrossingHandover } from '../../src/sim/progression/crossingHandover';
+import { commitCrossingHandover } from '../../src/levels/L9/crossingHandover';
 import { decodeSave, encodeSave, SaveStore, validateSave } from '../../src/sim/progression/Save';
-import { migrateCureResume } from '../../src/sim/progression/cureSave';
+import { migrateCureResume } from '../../src/levels/L10/cureSave';
 import { debugFlagEnabled } from '../../src/ui/debugFlag';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { cureHangarWeapons, levelTenMission } from '../../src/levels/L10/mission';

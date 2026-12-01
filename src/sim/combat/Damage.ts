@@ -428,7 +428,8 @@ export class Damage {
     }
     let megaReact = false;
     const overpassAttack = target.infected?.specialAttack;
-    const authoredOverpassWindup = !!overpassAttack && !!worldHooks(this.world).megaAuthoredWindup?.(this.world, target);
+    const authoredOverpassWindup =
+      !!overpassAttack && overpassAttack.stage !== 'recovery' && !!worldHooks(this.world).authoredSpecial?.(this.world, overpassAttack);
     if (
       !authoredOverpassWindup &&
       mega &&

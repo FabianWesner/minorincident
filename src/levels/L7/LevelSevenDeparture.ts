@@ -575,3 +575,9 @@ export class LevelSevenDeparture {
     w.storyLock = this.cinematic ? { scripted: null, skip: false } : null;
   }
 }
+
+declare module '../../sim/world/types' {
+  interface LevelStateSnapshots {
+    l7Departure?: L7DepartureState;
+  }
+}

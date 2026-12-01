@@ -68,9 +68,9 @@ export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState
   e.combat!.attacking = false;
   brain.biteTargetId = 0;
   const target = sys.world.entities.get(victimId);
-  // r5-l7: an L7 evacuee's bite costs its shown health first; only the bite that empties it kills or turns.
-  if (bitten && victim && target && sys.world.l7Encounters?.woundFollower(target, e)) bitten = false;
-  if (bitten && victim && target && l3WoundOfficer(sys, target, e)) bitten = false;
+  // A level's evacuee or squad member: the bite costs its shown health first; only the bite that empties it kills or turns.
+  if (bitten && victim && target && sys.hooks.woundsFollower?.(sys.world, target, e)) bitten = false;
+  if (bitten && victim && target && woundSquadMember(sys, target, e)) bitten = false;
   if (bitten && victim && (!target || (!isCorgi(target) && !storyProtected(sys.world, target)))) {
     if (sys.l1!.humans instanceof WorldHumans) sys.l1!.humans.bitten.add(victimId);
     sys.world.events.emit({
@@ -93,12 +93,8 @@ export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState
   brain.pauseUntil = tick + (bitten ? 30 : 24);
   perceive(sys, e, b, brain);
 }
-/** A bite on a following L3 squad officer costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
-export function l3IsOfficer(sys: InfectedSystem, id: number): boolean {
-  return sys.world.scenario === 'L3' && !!sys.world.missions?.state.l3?.squad.some(m => m.id === id);
-}
-/** A normal melee hit on a following L3 squad officer (Damage ignores civilians): same damage as on the courier; the last hit kills. */
-export function l3HitOfficer(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, amount: number): void {
+/** A normal melee hit on a following squad member (Damage ignores civilians): same damage as on the courier; the last hit kills. */
+export function hitSquadMember(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, amount: number): void {
   const prev = target.health.current;
   target.health.current = Math.max(0, prev - amount);
   const amountDealt = prev - target.health.current;
@@ -118,9 +114,9 @@ export function l3HitOfficer(sys: InfectedSystem, e: EntitySnapshot, target: Ent
     amount: amountDealt,
   });
 }
-export function l3WoundOfficer(sys: InfectedSystem, target: EntitySnapshot, biter: EntitySnapshot): boolean {
-  const squad = sys.world.scenario === 'L3' ? sys.world.missions?.state.l3?.squad : undefined;
-  if (!squad?.some(m => m.id === target.id)) return false;
+/** A bite on a following squad member costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
+function woundSquadMember(sys: InfectedSystem, target: EntitySnapshot, biter: EntitySnapshot): boolean {
+  if (!sys.hooks.squadMember?.(sys.world, target.id)) return false;
   const { damage, shoveTicks } = infectedHumanBite,
     tick = sys.world.tick;
   if (target.health.current <= damage) return false;

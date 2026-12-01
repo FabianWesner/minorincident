@@ -2014,3 +2014,9 @@ export class LevelEightZoo {
     this.w.infected!.director.reserved = 1;
   }
 }
+
+declare module '../../sim/world/types' {
+  interface LevelStateSnapshots {
+    l8?: L8ZooState;
+  }
+}

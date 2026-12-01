@@ -5,7 +5,6 @@
  */
 import { infectedContactDistance } from '../CharacterSeparation';
 import { infectedDef, l1ReactionS, l1TierSpeed, type InfectedSpeedTier } from '../../../data/infected';
-import { l1v2 } from '../../../levels/L1/data';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget, HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
@@ -19,7 +18,8 @@ import { alerted } from './perception';
 import { windup, lungeStartRange, lungeRangeM, resolve } from './melee';
 import { place } from './bodies';
 import { startSearch, attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
-import { startBite, updateBite, endBite, l3IsOfficer } from './bites';
+import { startBite, updateBite, endBite } from './bites';
+import { missionRules } from '../../missions/levelRules';
 import { steerHuman, seek } from './routing';
 import { hearingReactionTicks } from './constants';
 import { ticks } from '../../../core/maths';
@@ -122,13 +122,7 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
     }
     return;
   }
-  // Respawn's cleared ring lasts for the full pause. Forecourt diversion and
-  // noticing another human must not replace that pause with a new approach.
-  if (sys.world.scenario === 'L1' && brain.ignoreId === 1 && tick < brain.ignoreUntil && tick < brain.pauseUntil) {
-    look(sys, e, brain);
-    return;
-  }
-  if (l1DivertFromForecourt(sys, e, b, brain)) return;
+  if (sys.hooks.drivesActor?.(sys.world, e, 'human-brain')) return;
   if (b.state === 'attack') return updateHumanAttack(sys, e, b, brain);
   if (attackMetroGate(sys, e, b, brain)) return;
   if (brain.mode === 'bite') {
@@ -191,20 +185,15 @@ function updateHumanAttack(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
  * a hidden human's live position. True when the gate owns this tick.
  */
 function attackMetroGate(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): boolean {
-  const metroApproach = brain.mode === 'attracted' && brain.hasGoal;
-  if (
-    !(
-      sys.world.missions?.state.l6 &&
-      (brain.seenTick > 0 || metroApproach) &&
-      (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')
-    )
-  )
+  const metroApproach = brain.mode === 'attracted' && brain.hasGoal,
+    gate = missionRules(sys.world).infected.gateBreaker;
+  if (!(gate && (brain.seenTick > 0 || metroApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
     return false;
   const obstacle = sys.world.barricades!.attackTarget(
     e,
     metroApproach ? { x: brain.search.originX, z: brain.search.originZ } : { x: brain.seenX, z: brain.seenZ },
   );
-  if (obstacle?.archetype !== 'l6.service-gate') return false;
+  if (obstacle?.archetype !== gate) return false;
   if (!sys.world.barricades!.withinReach(e, obstacle))
     steerHuman(sys, e, brain, sys.world.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
   else if (sys.world.tick >= b.cooldown) {
@@ -218,11 +207,12 @@ function attackMetroGate(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
 export function perceive(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
   // Metro arrivals must enter the defence before selecting seated bystanders.
   // The courier and following party can still interrupt via noticeDuringApproach.
+  const hold = sys.rules.arrivalHold;
   if (
     brain.mode === 'attracted' &&
     brain.search.completeApproach &&
-    (sys.world.scenario === 'L6' ||
-      ((sys.world.scenario === 'L3' || sys.world.scenario === 'L4' || (sys.world.scenario === 'L8' && brain.focusBiasM === 30)) &&
+    (hold === 'always' ||
+      ((hold === 'courier-focus' || (hold === 'gate-press' && brain.focusBiasM === 30)) &&
         brain.focusId === 1 &&
         sys.world.tick < (brain.focusUntil ?? 0)))
   )
@@ -355,8 +345,8 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
   const contact = e.combat!.radius + (sys.world.entities.get(target.id)?.combat?.radius ?? 0.35) + 0.3;
   const victimEntity = sys.world.entities.get(target.id);
   if (distance <= contact && victimEntity && combatHeightReachable(e, victimEntity) && sys.l1!.lineOfSight(e.transform, target.position)) {
-    // On a following L3 squad officer the infected also land their normal melee hit, not only bites.
-    if (l3IsOfficer(sys, target.id) && ((e.id + ((sys.world.tick / 120) | 0)) & 1) === 0) {
+    // On a following squad member the infected also land their normal melee hit, not only bites.
+    if (sys.hooks.squadMember?.(sys.world, target.id) && ((e.id + ((sys.world.tick / 120) | 0)) & 1) === 0) {
       e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
       if (sys.world.tick >= b.cooldown) {
         b.combo = 0;
@@ -368,9 +358,9 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     return;
   }
   steerHuman(sys, e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
-  // L4 high also resolves contact reached during this move (separation runs afterwards).
+  // The level may also resolve contact reached during this move on the high tier (separation runs afterwards).
   if (
-    sys.world.scenario === 'L4' &&
+    sys.rules.contactBiteOnMove &&
     sys.director.tier === 'high' &&
     Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= contact &&
     victimEntity &&
@@ -380,7 +370,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     startBite(sys, e, b, brain, target);
 }
 
-/** Chasing the courier: strike in lunge range with sight, hold at arm's reach, take an L4 ring slot, else close in. */
+/** Chasing the courier: strike in lunge range with sight, hold at arm's reach, take a ring slot, else close in. */
 function chaseCourier(
   sys: InfectedSystem,
   e: EntitySnapshot,
@@ -405,14 +395,19 @@ function chaseCourier(
     e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
     return;
   }
-  if (distance > 1.7 && distance < 7 && sys.world.missions?.state.l4 && courierStill(sys) && takeRingSlot(sys, e, brain, target, distance))
+  if (
+    distance > 1.7 &&
+    distance < 7 &&
+    missionRules(sys.world).infected.courierRingSlots &&
+    courierStill(sys) &&
+    takeRingSlot(sys, e, brain, target, distance)
+  )
     return;
   steerHuman(sys, e, brain, target.position, brain.runSpeed, true, true);
-  // L3 has a short retreat lunge. Resolve reaching it during this
+  // A level may have a short retreat lunge. Resolve reaching it during this
   // move before crowd separation can push the runner outside it again.
   if (
-    sys.world.scenario === 'L3' &&
-    (sys.director.tier === 'high' || (sys.world.missions?.state.l3?.segment ?? -1) >= 1) &&
+    sys.hooks.retreatLunge?.(sys.world, sys.director.tier) &&
     sys.world.tick >= b.cooldown &&
     Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
     (sys.l1!.lineOfSight(e.transform, target.position) ||
@@ -456,108 +451,4 @@ export function courierStill(sys: InfectedSystem): boolean {
   // AI runs before physics: use the controller's prepared step, not the previous pose.
   const step = sys.world.player?.locomotion.displacement;
   return !!step && Math.hypot(step.x, step.z) * 60 < 1;
-}
-/** L1: while the courier is at the garage (bat pickup) only the nearest `maxPursuers` infected may pursue her.
- * Recomputed from live positions every tick (also after a checkpoint restore); the rest are handled in `divertFromForecourt`.
- * Beyond the garage radius everyone resumes normal pursuit and combat. */
-export function l1PrepareForecourt(sys: InfectedSystem, player: { x: number; z: number }): void {
-  sys.forecourt = null;
-  sys.forecourtPursuers.clear();
-  if (sys.world.scenario !== 'L1') return;
-  const district = sys.world.districts?.districts[0],
-    anchor = district?.layout.anchors['garage-door']?.position;
-  if (!district || !anchor) return;
-  const garage = { x: anchor[0] + district.origin[0], z: anchor[2] + district.origin[1] };
-  if (Math.hypot(player.x - garage.x, player.z - garage.z) > l1v2.forecourt.playerRadiusM) return;
-  sys.forecourt = garage;
-  const cfg = l1v2.forecourt;
-  const nearby = sys.active.filter(
-    e =>
-      e.health.current > 0 &&
-      e.infected?.l1 &&
-      !e.emerging &&
-      !e.infectionRise &&
-      Math.hypot(e.transform.x - garage.x, e.transform.z - garage.z) < cfg.divertRadiusM,
-  );
-  nearby.sort(
-    (a, b) =>
-      Math.hypot(a.transform.x - player.x, a.transform.z - player.z) - Math.hypot(b.transform.x - player.x, b.transform.z - player.z) ||
-      a.id - b.id,
-  );
-  for (const e of nearby.slice(0, cfg.maxPursuers)) sys.forecourtPursuers.add(e.id);
-}
-/** L1: the excess lose the courier while she is at the bat; those already on their way wait `holdM` behind the garage, away
- * from her route to the fire station. Everyone notices her normally again once she is beyond `playerRadiusM`. */
-export function l1DivertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): boolean {
-  const garage = sys.forecourt,
-    cfg = l1v2.forecourt;
-  if (!garage || sys.forecourtPursuers.has(e.id)) return false;
-  const houseIds = sys.world.missions?.state.l1?.house?.ids,
-    residentIndex = houseIds?.indexOf(e.id) ?? -1;
-  const resident = residentIndex >= 0;
-  const away = Math.hypot(e.transform.x - garage.x, e.transform.z - garage.z);
-  if (!resident && away >= cfg.divertRadiusM) return false;
-  // Keep systemic street fights. Only courier pursuit and approaches into the apron are rerouted.
-  if (!resident && brain.targetId > 1 && (brain.mode === 'chase' || brain.mode === 'bite') && away > cfg.playerRadiusM) return false;
-  const tick = sys.world.tick;
-  brain.ignoreId = 1;
-  brain.ignoreUntil = tick + 90;
-  if (!resident && brain.mode === 'wander') return false;
-  if (resident && brain.mode === 'bite') endBite(sys, e, b, brain, false);
-  brain.targetId = 0;
-  brain.cueUntil = 0;
-  brain.biteTargetId = 0;
-  brain.looking = false;
-  brain.pauseUntil = 0;
-  b.targetId = 0;
-  b.grabUntil = 0;
-  e.combat!.attacking = false;
-  const station = sys.world.missions?.def.anchors['fire-bay-trigger'];
-  const bx = station ? garage.x - station.x : 1,
-    bz = station ? garage.z - station.z : 0,
-    bl = Math.hypot(bx, bz) || 1;
-  // Each resident needs its own waiting place: modulo slots stacked up to
-  // three bodies on one goal and separation pushed them inside the hold line.
-  const side = (resident ? residentIndex - (l1v2.house.count - 1) / 2 : (e.id % 7) - 3) * 2.5;
-  let cell = sys.nav.nearestCell(
-    garage.x + (bx / bl) * cfg.holdM - (bz / bl) * side,
-    garage.z + (bz / bl) * cfg.holdM + (bx / bl) * side,
-    e.combat!.radius,
-  );
-  if (resident) {
-    // Leave room for the arrival tolerance and nav-cell snap so the actual
-    // waiting body stays at least holdM back, including two-body separation.
-    const margin = 0.5 + sys.nav.cellSize + e.combat!.radius * 2;
-    for (let hold = cfg.holdM + margin; hold < cfg.divertRadiusM; hold += 0.5) {
-      cell = sys.nav.nearestCell(
-        garage.x + (bx / bl) * hold - (bz / bl) * side,
-        garage.z + (bz / bl) * hold + (bx / bl) * side,
-        e.combat!.radius,
-      );
-      if (cell >= 0 && Math.hypot(sys.nav.x(cell) - garage.x, sys.nav.z(cell) - garage.z) >= cfg.holdM + margin) break;
-      cell = -1;
-    }
-  }
-  if (cell < 0) {
-    brain.mode = 'wander';
-    brain.hasGoal = false;
-    b.state = 'wander';
-    return false;
-  }
-  brain.mode = 'attracted';
-  brain.goalX = sys.nav.x(cell);
-  brain.goalZ = sys.nav.z(cell);
-  brain.hasGoal = true;
-  brain.search.until = tick + 90;
-  b.state = 'attracted';
-  if (resident) {
-    // The authored waiting residents keep this assignment through civilian
-    // sightings; ordinary perception resumes when the courier leaves.
-    if (Math.hypot(brain.goalX - e.transform.x, brain.goalZ - e.transform.z) > 0.5)
-      steerHuman(sys, e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * 0.85);
-    else look(sys, e, brain);
-    place(sys, e);
-    return true;
-  }
-  return false;
 }

@@ -8,7 +8,6 @@ import type { L1Brain } from '../Search';
 import { Status } from '../../combat/Status';
 import { SCRIPTED_WALKER_NOTICE_M } from '../../outbreak/HouseEmergence';
 import type { EntitySnapshot } from '../../world/types';
-import { cornSightRange, cornBlocksSight } from '../../../levels/L10/farm';
 import type { InfectedState } from '../types';
 import { roarTelegraph } from './archetypeBrain';
 import { place } from './bodies';
@@ -28,7 +27,7 @@ export function provoke(sys: InfectedSystem, target: EntitySnapshot, sourceId: n
   if (sourceId === 1) delete b.pressureTarget;
   if (b.pressureTarget && sys.world.tick < b.pressureTarget.until && sourceId !== b.pressureTarget.id) return;
   // A marching breach cohort keeps its courier assignment when a defender shoots it.
-  if (sourceId !== 1 && sys.world.scenario === 'L4' && b.breachApproach && !b.l4FlankTarget) return;
+  if (sourceId !== 1 && sys.rules.authoredApproach && b.breachApproach && !b.l4FlankTarget) return;
   delete b.scripted;
   delete b.breachApproach;
   b.provoked = { id: source.id, until: sys.world.tick + provokeTicks };
@@ -95,10 +94,10 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
         sys.world.combat?.effects.inSmoke(e.transform)
       )
         continue;
-      // An L4 cohort routed to the courier keeps its wire, vault or inside leg when she fires
+      // A breach cohort routed to the courier keeps its wire, vault or inside leg when she fires
       // (an exterior leg may take the heard shortcut, except on the low tier).
       if (
-        sys.world.scenario === 'L4' &&
+        sys.rules.authoredApproach &&
         b.breachApproach &&
         (sys.director.tier === 'low' || b.breachApproach !== 'outside') &&
         (b.pressureTarget?.id ?? b.l1?.focusId ?? b.l4FlankTarget ?? 1) === source.id
@@ -114,10 +113,11 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
       }
       alerted(sys, e, source.id, 'noise');
     }
-  // L1, L3 and L5 ignore distant shots; elsewhere infected investigate the heard point (a chase/bite keeps its target).
-  if (sys.l1 && !campaignTuning.infected.hearsPlayer && ['L1', 'L3', 'L5'].includes(sys.world.scenario ?? '')) return;
-  // L7 packs answer reports only within 35 m and otherwise hold their authored road lanes.
-  const heard = sys.world.scenario === 'L7' ? Math.min(radius, 35) : radius;
+  const rules = sys.rules;
+  // Some levels ignore distant shots; elsewhere infected investigate the heard point (a chase/bite keeps its target).
+  if (sys.l1 && !campaignTuning.infected.hearsPlayer && rules.ignoresDistantShots) return;
+  // A level may cap the answering range (packs that otherwise hold their authored road lanes).
+  const heard = rules.shotHearingM === null ? radius : Math.min(radius, rules.shotHearingM);
   for (const e of sys.active)
     if (e.health.current > 0 && Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
       if (sourceId !== undefined && sys.world.combat?.effects.inSmoke(e.transform)) continue;
@@ -126,7 +126,7 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
         e.infected!.state = 'scatter';
         e.infected!.scatterUntil = sys.world.tick + 300;
       } else if (e.infected!.l1 && source && partyMember(source)) {
-        if (sys.world.scenario !== 'L5' || Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= 12)
+        if (rules.shotRushM === null || Math.hypot(e.transform.x - position.x, e.transform.z - position.z) <= rules.shotRushM)
           rush(sys, e.id, position, sys.world.tick + 360);
       } else alert(sys, e);
     }
@@ -190,13 +190,13 @@ export function noticeDuringApproach(sys: InfectedSystem, e: EntitySnapshot, cou
     return;
   const courierDistance = Math.hypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z);
   if (
-    sys.world.scenario === 'L4' &&
+    sys.rules.authoredApproach &&
     b.breachApproach &&
     b.scripted &&
     (courierDistance > 3 || !sys.world.combat!.query.visible(e.transform, courier.transform))
   )
     return;
-  if (sys.world.scenario === 'L4' && b.breachApproach && b.scripted) {
+  if (sys.rules.authoredApproach && b.breachApproach && b.scripted) {
     const assigned = sys.world.entities.get(b.pressureTarget?.id ?? brain?.focusId ?? b.l4FlankTarget ?? 1) ?? courier;
     // Hearing the courtyard through a reception shed must not cancel the
     // routed breach leg and strand this body in the shared direct chase flow.
@@ -226,20 +226,20 @@ function approachNoticeTarget(
     !courier.hidden &&
     courier.health.current > 0 &&
     courierDistance <= SCRIPTED_WALKER_NOTICE_M &&
-    (sys.world.scenario !== 'L4' || sys.world.combat!.query.visible(e.transform, courier.transform));
+    (!sys.rules.authoredApproach || sys.world.combat!.query.visible(e.transform, courier.transform));
   if (courierNotice) return courier;
   let target: EntitySnapshot | undefined,
     nearest = Infinity;
   for (const candidate of sys.approachParty) {
     const distance = Math.hypot(candidate.transform.x - e.transform.x, candidate.transform.z - e.transform.z);
-    // L8's gate-side sprinters retain their announced courier approach. A person at actual grab contact still interrupts it.
+    // Gate-side sprinters retain their announced courier approach. A person at actual grab contact still interrupts it.
     const gateFocus =
       b.pressureTarget && sys.world.tick < b.pressureTarget.until
         ? b.pressureTarget.id
         : brain?.focusBiasM === 30 && sys.world.tick < (brain.focusUntil ?? 0)
           ? brain.focusId
           : 0;
-    if (sys.world.scenario === 'L8' && gateFocus && candidate.id !== gateFocus && distance > 1.5) continue;
+    if (sys.rules.gatePress && gateFocus && candidate.id !== gateFocus && distance > 1.5) continue;
     if (distance >= nearest || !sys.hearing.notices(e, candidate.transform, candidate.id)) continue;
     // The corgi can alert an approaching group, but remains outside every bite
     // and damage target query. Its courier becomes the ordinary chase target.
@@ -274,9 +274,11 @@ function chaseNoticed(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnap
   brain.ignoreUntil = 0;
   brain.hasGoal = false;
   brain.search.completeApproach = false;
-  // An old pressure assignment must not steal this sighting; L7 presses and L8's gate-side press keep their courier focus.
-  const retainsCourierFocus = sys.world.scenario === 'L7' || (sys.world.scenario === 'L8' && brain.focusBiasM === 30);
-  if (!['L3', 'L4', 'L6', 'L7', 'L8'].includes(sys.world.scenario ?? '') || (!retainsCourierFocus && brain.focusId !== target.id)) {
+  // An old pressure assignment must not steal this sighting; a level may keep every press, or a gate-side press, on its focus.
+  const rules = sys.rules,
+    keeps = rules.sightingKeepsFocus;
+  const retainsCourierFocus = keeps === 'always' || (rules.gatePress && brain.focusBiasM === 30);
+  if (keeps === 'none' || (!retainsCourierFocus && brain.focusId !== target.id)) {
     delete brain.focusId;
     delete brain.focusUntil;
     delete brain.focusBiasM;
@@ -294,7 +296,7 @@ export function partyMember(e: EntitySnapshot): boolean {
 /** Phase 5: provocation by hits, the Alpha's sight/hearing acquisition and its territory leash. */
 export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
   if (
-    sys.world.scenario === 'L8' &&
+    sys.rules.answersCourierShots &&
     sys.world.tick >= (b.l8ShotRefreshAt ?? 0) &&
     sys.hearing.courierShotNearby(e) &&
     !b.pursuit &&
@@ -317,7 +319,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
   return !!territory && leashToTerritory(sys, e, b, territory);
 }
 
-/** L8: a courier shot nearby re-targets the body on her (at most once a second). */
+/** A courier shot nearby re-targets the body on her (at most once a second). */
 function answerCourierShot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): void {
   b.l8ShotRefreshAt = sys.world.tick + 60;
   delete b.pressureTarget;
@@ -330,13 +332,15 @@ function answerCourierShot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
   }
 }
 
-/** The Alpha's sight/hearing acquisition (authored sight in L4/L5 also investigates or idles). True when it owns this tick. */
+/** The Alpha's sight/hearing acquisition (authored sight also investigates or idles). True when it owns this tick. */
 function alphaAcquire(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
-  const authoredSight = sys.world.scenario === 'L4' || sys.world.scenario === 'L5';
+  const authoredSight = sys.rules.alphaAuthoredSight;
   const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
   if (seen) {
     const newHeard =
-      sys.world.scenario !== 'L5' && (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id && !sys.hearing.sees(e, seen.position);
+      sys.rules.alphaRetargetsByHearing &&
+      (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id &&
+      !sys.hearing.sees(e, seen.position);
     delete b.investigate;
     b.heardTargetId = seen.id;
     if (b.state === 'attracted') b.state = 'idle';
@@ -391,14 +395,12 @@ export function seesPlayer(sys: InfectedSystem, e: EntitySnapshot, player: Entit
     dz = player.transform.z - e.transform.z,
     distance = Math.hypot(dx, dz);
   const range = 14 * (sys.world.weather?.modifiers.infectedSight ?? 1) * (sys.world.lightPower?.sightMultiplier(player.transform) ?? 1);
+  const concealedM = sys.rules.concealedSightM,
+    hooks = sys.hooks;
+  const concealed = (p: { x: number; z: number }) => !!hooks.concealedAt?.(sys.world, p.x, p.z);
   return (
-    distance <=
-      (sys.world.scenario === 'L10'
-        ? Math.min(range, cornSightRange(sys.world, [e.transform.x, e.transform.z], [player.transform.x, player.transform.z]))
-        : range) &&
-    !(
-      sys.world.scenario === 'L10' && cornBlocksSight(sys.world, [e.transform.x, e.transform.z], [player.transform.x, player.transform.z])
-    ) &&
+    distance <= (concealedM === null ? range : Math.min(range, concealed(e.transform) || concealed(player.transform) ? concealedM : 14)) &&
+    !(concealedM !== null && hooks.sightBlocked?.(sys.world, e.transform, player.transform)) &&
     (distance === 0 || (dx * Math.cos(e.transform.yaw) - dz * Math.sin(e.transform.yaw)) / distance >= Math.cos((55 * Math.PI) / 180)) &&
     sys.world.combat!.query.visible(e.transform, player.transform) &&
     !sys.world.combat!.effects.smokeBlocks(e.transform, player.transform)

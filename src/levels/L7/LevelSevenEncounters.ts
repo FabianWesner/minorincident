@@ -984,3 +984,9 @@ export class LevelSevenEncounters {
     }
   }
 }
+
+declare module '../../sim/world/types' {
+  interface LevelStateSnapshots {
+    l7?: L7EncounterState;
+  }
+}

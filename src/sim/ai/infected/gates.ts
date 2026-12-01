@@ -2,13 +2,12 @@
  * Per-tick gates that may consume an infected before its brain runs: held or dead bodies, mega pursuit and vaults,
  * far crowd slots, scripted walks, roar/pin holds, and the level boundary set pieces.
  */
-import { cureHangar, insideCureHangar } from '../../../levels/L10/data/story';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { resetResponse } from '../../locomotion/MotionResponse';
 import { Status } from '../../combat/Status';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { provokerOf, alerted, pursueTarget } from './perception';
+import { provokerOf, alerted } from './perception';
 import { turnToward, roarTelegraph } from './archetypeBrain';
 import { attackVictim } from './melee';
 import { place, dead } from './bodies';
@@ -86,12 +85,12 @@ export function pursuitOrVault(sys: InfectedSystem, e: EntitySnapshot, b: Infect
   if (b.pursuit && sys.world.megaPursuit?.drive(e)) return true;
   return sys.world.barricades?.vault(e) ?? false;
 }
-/** Far L3 crowds keep swept motion every tick, with decision work spread over six stable slots.
+/** Far crowds (where the level asks for it) keep swept motion every tick, with decision work spread over six stable slots.
  * Nearby humans, reactions and the rescue fight retain the full-rate brain. */
 export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
   if (
-    sys.world.scenario !== 'L3' ||
-    sys.world.missions?.state.l3?.finaleAt ||
+    !sys.rules.farCrowdSlots ||
+    sys.controller?.crowdSlotsSuspended?.() ||
     !b.l1 ||
     !e.locomotion ||
     b.specialAttack ||
@@ -111,38 +110,29 @@ export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: Infected
 /** Phase 4: an unnoticed scripted walker keeps its authored point. */
 export function followScript(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
   const provoker = provokerOf(sys, b);
-  const l8GateApproach = sys.world.scenario === 'L8' && b.breachApproach?.startsWith('l8-');
+  const levelLeg = !!sys.hooks.scriptedLeg?.(sys.world, e, false);
   // A hit interrupts authored travel, except for actors still crossing an
   // authored breach mouth before they resume ordinary pursuit.
-  if (provoker && !l8GateApproach && !(sys.world.scenario === 'L4' && b.breachApproach && b.scripted)) {
+  if (provoker && !levelLeg && !(sys.rules.authoredApproach && b.breachApproach && b.scripted)) {
     delete b.scripted;
     delete b.breachApproach;
     return false;
   }
   // A windup already in progress must resolve before scripted travel resumes.
   if (!b.scripted || b.specialAttack || b.state === 'attack') return false;
-  const retreatRun = b.clearingStreet || (b.l4ArmyApproach && sys.world.missions?.state.l4?.phase === 'collapse');
+  const retreatRun = b.clearingStreet || (b.l4ArmyApproach && !!sys.controller?.armyRetreating?.());
   const scriptedSpeed = retreatRun
     ? (b.l1?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
     : b.breachApproach
       ? b.l1?.runSpeed
       : undefined;
-  const line = sys.world.scenario === 'L4' && b.alphaType ? sys.world.missions?.state.l4 : undefined;
-  const breach = line?.director.alphaJobs.find(job => job.alphaId === e.id)?.breach;
-  // The generic arrival band can stop just beyond the rail's attack reach.
-  const arrival = breach && !line?.breaches?.[breach]?.openAt ? 0.1 : 0.6;
+  const arrival = sys.controller?.scriptArrivalM?.(e) ?? 0.6;
   const remaining = Math.hypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
   if (remaining > arrival) {
     if (!Status.stunned(e, sys.world.tick)) {
       seek(sys, e, b.scripted, scriptedSpeed);
     }
-  } else if (l8GateApproach && b.breachApproach === 'l8-north-gate') {
-    b.scripted = { x: e.id % 2 ? -7 : 7, z: 82 };
-    b.breachApproach = 'l8-north-side';
-  } else if (l8GateApproach && b.breachApproach === 'l8-north-side') {
-    b.scripted = { x: b.scripted.x, z: 70 };
-    b.breachApproach = 'l8-north-attack';
-  } else if (l8GateApproach) pursueTarget(sys, e.id, b.pressureTarget?.id ?? 1, 30);
+  } else if (levelLeg) sys.hooks.scriptedLeg?.(sys.world, e, true);
   e.combat!.attacking = false;
   place(sys, e);
   return true;
@@ -193,36 +183,6 @@ export function roarOrPinHold(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
     }
   }
   return false;
-}
-/** Researchers hold the sealed doorway. The hunt walks to the exterior and resumes as soon as the courier leaves. */
-export function l10HangarBoundary(sys: InfectedSystem, e: EntitySnapshot, courier: EntitySnapshot): boolean {
-  if (sys.world.scenario !== 'L10' || Math.hypot(e.transform.x - cureHangar.centre.x, e.transform.z - cureHangar.centre.z) > 65)
-    return false;
-  const b = e.infected!,
-    target = sys.world.entities.get(b.targetId || b.pressureTarget?.id || 1);
-  // Guards/researchers cannot lure hunters through the doorway before the courier arrives.
-  if (!insideCureHangar(courier.transform) && !insideCureHangar(e.transform) && !(target?.civilian && insideCureHangar(target.transform)))
-    return false;
-  const at = { x: cureHangar.outside.x + ((e.id % 5) - 2) * 2, z: cureHangar.outside.z };
-  b.hidden = false;
-  if (b.pursuit && sys.world.megaPursuit) sys.world.megaPursuit.state.mode = 'detailed';
-  if (b.specialAttack) cancelSpecial(sys, e.id);
-  b.state = 'wander';
-  b.grabUntil = 0;
-  e.combat!.attacking = false;
-  const distance = Math.hypot(e.transform.x - at.x, e.transform.z - at.z);
-  let vx = 0,
-    vz = 0;
-  if (!Status.stunned(e, sys.world.tick) && distance > 1 && sys.nav.steer(e.transform, at, b, e.combat!.radius, sys.hangarWaypoint)) {
-    const dx = sys.hangarWaypoint.x - e.transform.x,
-      dz = sys.hangarWaypoint.z - e.transform.z,
-      d = Math.hypot(dx, dz) || 1;
-    vx = (dx / d) * b.speed;
-    vz = (dz / d) * b.speed;
-  }
-  moveAgent(e, vx, vz, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
-  place(sys, e);
-  return true;
 }
 export function obstacleOf(sys: InfectedSystem, e: EntitySnapshot) {
   let obstacle = sys.obstacles.get(e);

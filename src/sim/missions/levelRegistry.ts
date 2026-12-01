@@ -15,6 +15,12 @@ export function isLevelId(id: string | null | undefined): id is LevelId {
   return !!id && (levelIds as readonly string[]).includes(id);
 }
 
+/** Every registered level package (in level order). */
+export function levelPackages(): readonly LevelPackage[] {
+  if (!packages) throw new Error('level registry not installed: import src/levels/install first');
+  return levelIds.map(id => packages![id]);
+}
+
 /** The package of a level id; undefined for any other scenario or mission id (fixtures, sandboxes). */
 export function levelPackage(id: string | null | undefined): LevelPackage | undefined {
   if (!isLevelId(id)) return undefined;

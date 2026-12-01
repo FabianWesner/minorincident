@@ -1,8 +1,14 @@
+/**
+ * L10 campaign save policy (the L10 package's LevelCampaign): the cure resume codec (`cureResume` validation and
+ * migration), the unarmed arsenal at the crash, and the handed-over corgi restored into the world.
+ */
 import { cureRadius } from '../../data/cureDust';
 import { catalog } from '../../data/actions/catalog';
-import { cureRackCapacity } from '../../levels/L10/data/story';
-import { cureCheckpoints, cureStates, cureCounters, levelTenMission } from '../../levels/L10/mission';
-import type { MissionCheckpoint } from '../missions/types';
+import { cureRackCapacity } from './data/story';
+import { cureCheckpoints, cureStates, cureCounters, levelTenMission } from './mission';
+import type { MissionCheckpoint } from '../../sim/missions/types';
+import type { CampaignSave } from '../../sim/progression/Campaign';
+import type { SimWorld } from '../../sim/world/SimWorld';
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string') && new Set(v).size === v.length;
 const definition = levelTenMission(() => ({ x: 0, z: 0, radius: 2 }));
@@ -202,4 +208,39 @@ export function migrateCureResume(raw: unknown): unknown {
     }
   }
   return copy;
+}
+
+/** At R1 only abilities and the bare hands are usable — PO 2026-11-19: the crash takes the axe too,
+ * the crash-site machete is the first find — including when loading an older save with historical unlocks. */
+export function enforceCureArsenal(save: CampaignSave): void {
+  if (save.cureResume) return;
+  // An older committed handover still owns the axe: move it into the lost-arsenal history
+  // so upgrade prerequisites and the outfit tier survive the unarmed normalization.
+  if (
+    save.crossingHandover &&
+    save.ownedActions.includes('weapon.fire-axe') &&
+    !save.crossingHandover.lostWeapons.includes('weapon.fire-axe')
+  )
+    save.crossingHandover.lostWeapons.push('weapon.fire-axe');
+  save.ownedActions = ['weapon.fists', ...save.ownedActions.filter(id => catalog[id]?.category === 'ability')];
+  save.racks = { LEFT: ['weapon.fists'], RIGHT: ['weapon.fists'] };
+}
+
+/** The crossing's corgi replaces any companion the world spawned (L10 starts with the handed-over dog). */
+export function restoreHandoverCorgi(world: SimWorld, save: CampaignSave): void {
+  if (!save.crossingHandover?.corgi || !world.npcs) return;
+  for (const e of [...world.entities.iterate()])
+    if (e.companion) {
+      world.entities.remove(e.id);
+      world.spatial.delete(e.id);
+    }
+  const corgi = structuredClone(save.crossingHandover.corgi);
+  delete corgi.passengerOf;
+  corgi.hidden = false;
+  corgi.health.current = corgi.health.max;
+  Object.assign(corgi.companion!, { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0 });
+  world.entities.reserveIds([corgi.id]);
+  world.entities.replace(corgi);
+  world.npcs.companion.forceSafe = true;
+  world.npcs.companion.respawnNear();
 }

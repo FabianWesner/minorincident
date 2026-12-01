@@ -183,9 +183,9 @@ export class LightPower {
   }
   get night(): boolean {
     const preset = this.world.missions?.state.timeOfDay ?? this.world.districts?.composition.timeOfDay;
-    // E23 is sunset: its strong practical blend adds firelight while the sun is still up.
+    // A sunset preset's strong practical blend adds firelight while the sun is still up.
     // It must not shorten sight to the full-night 9.6 m range.
-    return !!preset && preset !== 'L5' && (timeOfDay[preset].practical ?? 0) > 0.5;
+    return !!preset && !timeOfDay[preset].sunUp && (timeOfDay[preset].practical ?? 0) > 0.5;
   }
   /** Sight results are stable for every target position during one tick. In a large crowd many infected ask about the same
    * survivor positions, interleaved by actor; cache all positions for the tick instead of only the last one. */

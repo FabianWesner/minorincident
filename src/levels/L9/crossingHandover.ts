@@ -1,7 +1,16 @@
+/** The L9 → L10 crossing hand-over (the L9 package's `campaign.completed`): the crash takes the arsenal, the passengers shelter. */
 import { catalog } from '../../data/actions/catalog';
-import type { SimWorld } from '../world/SimWorld';
-import type { CampaignSave } from './Campaign';
-import { logSelectionFallback } from './selection';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { CampaignSave } from '../../sim/progression/Campaign';
+import { logSelectionFallback } from '../../sim/progression/selection';
+import type { LevelNineCrash } from './LevelNineCrash';
+
+declare module '../../sim/progression/Campaign' {
+  interface CampaignLevelRecords {
+    /** L9 authored crash resume payload; the S7 handover clears this after committing L10. */
+    l9Crash?: ReturnType<LevelNineCrash['save']>;
+  }
+}
 
 /** S7: commit once after the completed crawl, before saving or requesting navigation. */
 export function commitCrossingHandover(save: CampaignSave, world: SimWorld): void {

@@ -1,7 +1,7 @@
 import { clearOfL2Script, MAX_BODIES, type L1Aftermath } from '../../levels/continuity';
 import type { SimWorld } from '../world/SimWorld';
 import type { MissionResult } from '../missions/types';
-import { commitCrossingHandover } from './crossingHandover';
+import { levelPackage } from '../missions/levelRegistry';
 import { autoRewards, carriedRackMax, dropSanctuaryHeavy, lastLevel, type CampaignSave, type Level } from './Campaign';
 import { heldAction } from './selection';
 import type { VehicleTransfer } from '../vehicles/Vehicles';
@@ -27,10 +27,7 @@ export function completeCampaignLevel(save: CampaignSave, level: Level, result: 
   }
   const held = world.entities.get(1)?.weapons;
   if (held) save.selectedAction = heldAction(held);
-  if (level === 9) {
-    commitCrossingHandover(save, world);
-    return;
-  }
+  if (levelPackage(`L${level}`)?.campaign.completed?.(save, world)) return;
   const holding = held ? { LEFT: held.LEFT.rack.map(s => s.id), RIGHT: held.RIGHT.rack.map(s => s.id) } : null;
   if (level !== save.completedLevels + 1) {
     if (holding) carry(save, holding, false);

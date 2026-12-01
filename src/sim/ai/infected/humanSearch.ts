@@ -69,10 +69,9 @@ export function attractedHuman(sys: InfectedSystem, e: EntitySnapshot, b: Infect
     brain.pauseUntil = tick + 30;
     return;
   }
-  // A directed L4 pursuit must close on retreating soldiers at its normal
+  // A directed pursuit must close on retreating soldiers at its normal
   // chase pace; the slower sound-investigation walk let the army kite it.
-  const retreat =
-    sys.world.missions?.state.l4?.director.lines[2].brokeAt && brain.focusId && brain.focusId !== 1 && tick < (brain.focusUntil ?? 0);
+  const retreat = sys.controller?.pressAtChasePace?.() && brain.focusId && brain.focusId !== 1 && tick < (brain.focusUntil ?? 0);
   steerHuman(sys, e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * (retreat ? 1 : 0.85));
 }
 export function searchHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain): void {
@@ -268,24 +267,19 @@ export function press(
   const target = sys.world.entities.get(targetId),
     entity = sys.world.entities.get(id),
     state = entity?.infected,
-    brain = state?.l1;
+    brain = entity?.infected?.l1,
+    rules = sys.rules,
+    charge = rules.authoredAssaultCharges && authoredAssault;
   if (!target || !entity || !state || entity.health.current <= 0) return false;
-  if (sys.world.scenario === 'L10' && authoredAssault) state.pressureTarget = { id: targetId, until: untilTick };
+  if (charge) state.pressureTarget = { id: targetId, until: untilTick };
   if (!brain) {
     // The other humanoid archetypes use the native target/chase path rather
     // than the pedestrian search brain. Without a target they wander at distant mouths.
     if (state.state === 'attack' || state.specialAttack || state.grabUntil > sys.world.tick) return false;
     state.heardTargetId = targetId;
-    if (
-      sys.world.scenario === 'L3' ||
-      sys.world.scenario === 'L4' ||
-      sys.world.scenario === 'L6' ||
-      sys.world.scenario === 'L8' ||
-      (sys.world.scenario === 'L10' && authoredAssault)
-    )
-      state.pressureTarget = { id: targetId, until: untilTick };
-    if (sys.world.scenario === 'L4') state.l4ArmyApproach = targetId !== 1;
-    if (sys.world.scenario === 'L10' && authoredAssault) {
+    if (rules.pressHoldsTarget || charge) state.pressureTarget = { id: targetId, until: untilTick };
+    if (rules.pressMarksArmyApproach) state.l4ArmyApproach = targetId !== 1;
+    if (charge) {
       state.state = 'chase';
       state.until = 0;
     } else if (state.state === 'idle' || state.state === 'wander' || state.state === 'attracted') {
@@ -301,7 +295,7 @@ export function press(
   if (focusBiasM !== undefined) brain.focusBiasM = focusBiasM;
   else delete brain.focusBiasM;
   const sent = rush(sys, id, target.transform, untilTick);
-  if (sent && sys.world.scenario === 'L10' && authoredAssault) {
+  if (sent && charge) {
     // Finale arrivals are admitted out of frame specifically to run in;
     // don't spend their entrance distance in the ordinary hearing windup.
     brain.mode = 'chase';
@@ -315,7 +309,7 @@ export function press(
   return sent;
 }
 export function distraction(sys: InfectedSystem, event: DistractionEvent): void {
-  if ((sys.world.scenario === 'L4' || sys.world.scenario === 'L5') && event.kind === 'gunfire')
+  if (sys.rules.alphaAuthoredSight && event.kind === 'gunfire')
     for (const e of sys.active) {
       const b = e.infected!;
       if (
@@ -338,12 +332,7 @@ export function distraction(sys: InfectedSystem, event: DistractionEvent): void 
     if (!brain || e.health.current <= 0 || brain.distractionId === event.id) continue;
     // Finite street/metro arrivals keep their destination through distant
     // rifle reports; visible people can still interrupt via perception.
-    if (
-      (sys.world.scenario === 'L3' || sys.world.scenario === 'L4' || sys.world.scenario === 'L6') &&
-      brain.mode === 'attracted' &&
-      brain.search.completeApproach
-    )
-      continue;
+    if (sys.rules.arrivalsKeepDestination && brain.mode === 'attracted' && brain.search.completeApproach) continue;
     if (Math.hypot(e.transform.x - event.position.x, e.transform.z - event.position.z) > event.radius) continue;
     goTo(sys, e.id, event.position, event.until + ticks(low + rng.next() * (high - low)), event.id);
   }

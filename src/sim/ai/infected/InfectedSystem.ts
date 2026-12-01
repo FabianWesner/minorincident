@@ -5,7 +5,6 @@
  * outside src/sim/ai/infected use only the methods.
  */
 import { catalog as actionCatalog, mountedActions } from '../../../data/actions/catalog';
-import { l3BaseCollision } from '../../../levels/L3/collision';
 import { regularInfectedModels } from '../../../data/crowdAppearance';
 import { installAgentMotion } from '../../locomotion/AgentMotion';
 import { installCharacterSeparation } from '../CharacterSeparation';
@@ -18,7 +17,8 @@ import type { SimWorld } from '../../world/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
 import type { ScenarioDefinition } from '../../../levels/loader';
 import { DistrictNavigation } from '../DistrictNavigation';
-import { inCorn } from '../../../levels/L10/farm';
+import { missionRules, worldHooks, worldRules, type LevelRules } from '../../missions/levelRules';
+import type { LevelController, LevelSimHooks } from '../../missions/level';
 import { AlphaSupportMoves } from '../AlphaSupportMoves';
 import { PropThrows } from '../PropThrows';
 import { SpawnDirector } from '../SpawnDirector';
@@ -26,10 +26,10 @@ import { NavGrid } from '../NavGrid';
 import type { InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
 import { provoke, hearNoise, alert, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './perception';
-import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, l10HangarBoundary, obstacleOf } from './gates';
+import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, obstacleOf } from './gates';
 import { updateArchetype, attackObstacle } from './archetypeBrain';
 import { depenetrate, down, loseLeg, hitFlock } from './bodies';
-import { configureHumanBrain, updateHuman, l1PrepareForecourt } from './humanBrain';
+import { configureHumanBrain, updateHuman } from './humanBrain';
 import { rush, press, distraction, holding } from './humanSearch';
 import {
   startSpecial,
@@ -96,10 +96,8 @@ export class InfectedSystem {
     for (const h of this.l1!.humans.within({ x, z }, 18)) if (h.kind === 'civilian') count++;
     return count;
   };
-  // Level-keyed state (wave 2 moves these into their level packages).
-  l3HumanSpawns = 0;
-  readonly forecourtPursuers = new Set<number>();
-  forecourt: { x: number; z: number } | null = null;
+  /** Runner/sprinter spawns so far (the level's sprinter cadence, `rules.sprinterEvery`). */
+  humanSpawns = 0;
   // Scratch objects reused every tick (no allocation in the hot path).
   readonly neighbors: number[] = [];
   readonly physicalNeighbors: number[] = [];
@@ -110,7 +108,6 @@ export class InfectedSystem {
   readonly lureTarget = { x: 0, z: 0 };
   readonly waypoint = { x: 0, z: 0 };
   readonly ringPoint = { x: 0, z: 0 };
-  readonly hangarWaypoint = { x: 0, z: 0 };
 
   constructor(
     readonly world: SimWorld,
@@ -131,12 +128,11 @@ export class InfectedSystem {
       mask,
     );
     this.navigation = new DistrictNavigation(definition, this.infectedNav);
-    if (world.scenario === 'L3') this.excludeInfected(l3BaseCollision);
-    // Grove porches and L4's posed convoy have body-clear passages that the civilian/player bake closes.
-    if (['L1', 'L2', 'L4'].includes(world.scenario ?? '')) this.excludeInfected([]);
-    if (world.scenario === 'L10') this.l10CornCost();
+    const rules = this.rules;
+    if (rules.infectedOnlyWalls) this.excludeInfected(rules.infectedOnlyWalls);
+    if (rules.concealedPathCost !== null) this.concealedPathCost(rules.concealedPathCost);
     this.director = new SpawnDirector(this);
-    if (world.scenario === 'L10') this.director.strict = true;
+    if (rules.strictDirector) this.director.strict = true;
     this.props = new PropThrows(world);
     this.alphaSupport = new AlphaSupportMoves(this);
     for (let i = 0; i < 350; i++) {
@@ -150,8 +146,22 @@ export class InfectedSystem {
     this.subscribeCombatEvents();
   }
   /** L10: corn slows routing (cost 1 / 0.85). */
-  private l10CornCost(): void {
-    const cost = (x: number, z: number) => (inCorn(this.world, [x, z]) ? 1 / 0.85 : 1);
+  /** The loaded level's infected rules (recomputed per call: fixtures may override `world.scenario`). */
+  get rules(): LevelRules['infected'] {
+    return worldRules(this.world).infected;
+  }
+  /** The loaded scenario's level hooks. */
+  get hooks(): LevelSimHooks {
+    return worldHooks(this.world);
+  }
+  /** The loaded mission's level controller (its mission-bound decisions). */
+  get controller(): LevelController | null {
+    return this.world.missions?.controller ?? null;
+  }
+  /** Concealing cover (the level's `concealedAt`) costs `factor` on every infected grid. */
+  private concealedPathCost(factor: number): void {
+    const concealed = this.hooks.concealedAt;
+    const cost = (x: number, z: number) => (concealed?.(this.world, x, z) ? factor : 1);
     this.nav.movementCost = cost;
     for (const district of this.navigation.districts) district.grid.movementCost = cost;
   }
@@ -270,13 +280,14 @@ export class InfectedSystem {
       if (entity.infected!.l1) entity.infected!.l1.directTick = -1;
     }
   }
-  /** Builds the infected admission grid (and L4's wide grid) with extra walls only the infected respect. */
+  /** Builds the infected admission grid (and the level's wide grid) with extra walls only the infected respect. */
   excludeInfected(walls: readonly import('../../combat/HitQuery').CoverWall[]): void {
-    const n = this.nav;
-    this.admissionNav = n.withClearance(['L1', 'L2', 'L4'].includes(this.world.scenario ?? '') ? 0.35 : n.clearance);
+    const n = this.nav,
+      rules = this.rules;
+    this.admissionNav = n.withClearance(rules.admissionClearanceM ?? n.clearance);
     for (const [i, wall] of walls.entries()) this.admissionNav.setBlocker(910_300 + i, wall, true);
-    if (this.world.scenario === 'L4') {
-      this.wideNav = n.withClearance(0.7);
+    if (rules.wideClearanceM !== null) {
+      this.wideNav = n.withClearance(rules.wideClearanceM);
       for (const [i, wall] of walls.entries()) this.wideNav.setBlocker(910_300 + i, wall, true);
     }
     this.navigation = new DistrictNavigation(
@@ -297,13 +308,12 @@ export class InfectedSystem {
   update(): void {
     if (
       this.world.progression?.campaign?.world?.infectionCleared &&
-      this.world.scenario !== 'L10' &&
-      this.world.missions?.state.id !== 'L10'
+      this.rules.clearedInfectionCures &&
+      missionRules(this.world).infected.clearedInfectionCures
     )
       for (const e of this.active) this.world.combat?.damage.cure(e);
     const courier = this.world.entities.get(1)!;
-    // L9's roadblock cohort issues several scripted routes at once: a lower cap spreads their searches over ticks.
-    this.budget = this.world.scenario === 'L9' ? 500 : 2000;
+    this.budget = this.rules.routeBudget;
     this.wideBudget = 12000;
     this.routes = 0;
     this.director.update();
@@ -313,7 +323,7 @@ export class InfectedSystem {
         if (human.hidden || human.health.current <= 0 || human.infection || human.infected) continue;
         if (partyMember(human)) this.approachParty.push(human);
       }
-    l1PrepareForecourt(this, courier.transform);
+    this.hooks.beforeInfectedTick?.(this.world);
     this.barricades.length = 0;
     for (const e of this.world.entities.iterate()) if (e.kind === 'barricade' && e.health.current > 0) this.barricades.push(e);
     if (this.active.length > 20) this.navigation.flow(courier.transform, 1500);
@@ -329,9 +339,7 @@ export class InfectedSystem {
     this.world.solids.wrote(e, 'infected.update');
     const b = e.infected!;
     if (heldOrDead(this, e, b, courier)) return;
-    if (b.arenaCarrier && this.world.missions?.l8?.bosses.controlCarrier(e)) return;
-    if (b.arenaBoss && this.world.missions?.l8?.bosses.control(e)) return;
-    if (l10HangarBoundary(this, e, courier)) return;
+    if (this.controller?.drivesActor?.(e, 'infected') || this.hooks.drivesActor?.(this.world, e, 'infected')) return;
     if (pursuitOrVault(this, e, b)) return;
     if (farCrowdSlot(this, e, b, courier)) return;
     if (

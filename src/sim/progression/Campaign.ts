@@ -3,9 +3,8 @@ import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import type { L1Aftermath } from '../../levels/continuity';
-import { l7DefaultArsenal } from '../../levels/L7/data';
-import { cureRackCapacity } from '../../levels/L10/data/story';
-import { isSanctuaryHeavy } from '../../levels/L8/data/gate';
+import { cureRackCapacity, isSanctuaryHeavy, l7DefaultArsenal } from '../../data/campaignArsenal';
+import { levelPackage } from '../missions/levelRegistry';
 /** Campaign through L10 The Cure (specs/po-levels-9-10-2026-10-13.md). */
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -31,7 +30,10 @@ export interface CampaignSettings {
   colorblind?: boolean;
   slowMotion?: boolean;
 }
-export interface CampaignSave {
+/** Level-owned save records (a level package augments this interface with its own optional keys, e.g. a mid-level resume). */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface CampaignLevelRecords {}
+export interface CampaignSave extends CampaignLevelRecords {
   version: 2;
   seed: number;
   character: SurvivorVariant;
@@ -51,8 +53,6 @@ export interface CampaignSave {
   /** Actual safe-space doorway used in L4, with the outward heading for the L5 return. */
   shelterEntry?: { x: number; z: number; yaw: number };
   /** L8/E31: the same unarmed APC and its complete living roster, retained across handover/save. */
-  /** L9 authored crash resume payload; the S7 handover clears this after committing L10. */
-  l9Crash?: ReturnType<import('../../levels/L9/LevelNineCrash').LevelNineCrash['save']>;
   /** Committed crash transaction: history only; never usable equipment or L10 followers. */
   crossingHandover?: {
     applied: true;
@@ -97,9 +97,7 @@ export const lastLevel: Level = 10;
 /** Entity IDs a level must keep free while it spawns its own cast: L9 restores the L8 transport (APC + occupants) only after
  * the crossing's props and lamps exist, so a dressed district would otherwise hand out the incoming IDs first. */
 export function reservedCampaignIds(level: string, campaign?: CampaignSave): number[] | undefined {
-  return level === 'L9' && campaign?.transport
-    ? [campaign.transport.vehicle.id, ...campaign.transport.occupants.map(e => e.id)]
-    : undefined;
+  return levelPackage(level)?.campaign.reservedIds?.(campaign);
 }
 export function nextLevelAfter(finished: number): Level | null {
   return finished >= 1 && finished < lastLevel ? ((finished + 1) as Level) : null;
@@ -338,7 +336,7 @@ export function preset(name: ProgressionPreset, previous?: CampaignSave | null):
       RIGHT: ['weapon.rocket-launcher', 'weapon.army-mg', 'weapon.shotgun', 'weapon.handgun'],
     };
   }
-  const arrival = target === 7 ? 'L6' : target === 8 ? 'L7' : null;
+  const arrival = target === 7 || target === 8 ? `L${target - 1}` : null;
   if (arrival && previous?.results?.[arrival]?.escapedSurvivors) save.results = { [arrival]: structuredClone(previous.results[arrival]) };
   if (target === 6) {
     save.survivors = ['dale', 'rosa', 'okafor', 'mia', 'sam'];

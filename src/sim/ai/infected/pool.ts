@@ -5,21 +5,20 @@
 import { cloneData } from '../../../core/clone';
 import { solidLargeCorpse } from '../../world/SolidRegistry';
 import { dogModel } from '../../../data/dogAppearance';
-import { cureAlphaPopulation, cureAlphaCap, cureRegularAlphaCount, type CureRegion } from '../../../levels/L10/alphaContracts';
 import { megaAlpha } from '../../../data/megaAlpha';
 import { leastCrowdedModel, regularInfectedModels } from '../../../data/crowdAppearance';
 import { isCorgiModel } from '../../npc/storyProtection';
 import { motionResponse } from '../../locomotion/MotionResponse';
 import { INFECTED_TOUGHNESS, infectedDef, l1SpeedTier, type InfectedSpeedTier } from '../../../data/infected';
-import { l3 } from '../../../levels/L3/data';
 import type { EntitySnapshot } from '../../world/types';
-import { alphaTypeFor, alphaTypes, type AlphaType } from '../../../data/alphaTypes';
+import { alphaTypeFor, alphaTypes, hasAlphaMix, type AlphaType } from '../../../data/alphaTypes';
 import type { InfectedState } from '../types';
 import { initHumanBrain, perceive } from './humanBrain';
 import type { InfectedSystem } from './InfectedSystem';
 
 export interface InfectedSpawn {
-  cureRegion?: CureRegion;
+  /** Authored region an Alpha belongs to (its level's quota, `spawnChecked`). */
+  cureRegion?: string;
   state?: InfectedState['state'];
   yaw?: number;
   variant?: string;
@@ -174,19 +173,19 @@ export function spawn(
   opts: InfectedSpawn = {},
   conversion = false,
 ): number {
-  const l3Human = sys.world.scenario === 'L3' && (id === 'infected.runner' || id === 'infected.sprinter');
-  if (l3Human) id = l3HumanArchetype(sys);
+  const sprinterEvery = sys.rules.sprinterEvery;
+  const cadenced = sprinterEvery !== null && (id === 'infected.runner' || id === 'infected.sprinter');
+  if (cadenced) id = (sys.humanSpawns + 1) % sprinterEvery === 0 ? 'infected.sprinter' : 'infected.runner';
   // No spawn may stand in for, or be drawn as, the player's corgi.
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');
   infectedDef(id); // throws on an unknown archetype before any other check
-  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset && (sys.world.scenario === 'L10' || opts.cureRegion))
-    l10CheckRegularAlpha(sys, opts.cureRegion);
+  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset) sys.hooks.spawnChecked?.(sys.world, id, opts, sys.director.tier);
   const perch = perchFor(sys, id, position, opts.perched);
   if (perch) position = perch;
   checkSpawnSlot(sys, id, position, opts);
   const entity = sys.pool.pop();
   if (!entity) throw new Error('Infected pool exhausted');
-  if (l3Human) sys.l3HumanSpawns++;
+  if (cadenced) sys.humanSpawns++;
   entity.locomotion = motionResponse();
   resetInfectedState(entity);
   initRecord(sys, entity, id, position, perch, opts);
@@ -209,15 +208,6 @@ export function spawn(
   return entity.id;
 }
 /** L3 counts successful human emergences (turned officers and civilians too): every Nth is a sprinter. */
-function l3HumanArchetype(sys: InfectedSystem): string {
-  return (sys.l3HumanSpawns + 1) % l3.infected.sprinterEvery === 0 ? 'infected.sprinter' : 'infected.runner';
-}
-/** L10 regular Alphas need an authored cure region with room under its cap. */
-function l10CheckRegularAlpha(sys: InfectedSystem, cureRegion: CureRegion | undefined): void {
-  if (!cureRegion) throw new RangeError('L10 regular Alpha requires an authored cure region');
-  if (cureRegularAlphaCount(cureAlphaPopulation(sys.world), cureRegion) >= cureAlphaCap(cureRegion, sys.director.tier))
-    throw new Error('L10 regular Alpha region cap reached');
-}
 function checkSpawnSlot(sys: InfectedSystem, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
   if (opts.yaw !== undefined && !Number.isFinite(opts.yaw)) throw new RangeError('Invalid infected facing');
   if (id === 'infected.crow' && opts.birds !== undefined && (!Number.isInteger(opts.birds) || opts.birds < 1 || opts.birds > 20))
@@ -238,7 +228,7 @@ function initRecord(
 ): void {
   const def = infectedDef(id);
   entity.archetype = id;
-  const hp = def.hp * INFECTED_TOUGHNESS * (sys.world.scenario === 'L7' && id === 'infected.alpha' ? 1.5 : 1);
+  const hp = def.hp * INFECTED_TOUGHNESS * (id === 'infected.alpha' ? sys.rules.alphaHpScale : 1);
   entity.health.current = entity.health.max = hp;
   // XZ-only encounter spawns belong on the authored walking surface. An
   // explicit height still selects support below that floor (stacked routes).
@@ -318,11 +308,7 @@ function assignLook(
   position: { x: number; z: number },
   opts: InfectedSpawn,
 ): void {
-  if (
-    id === 'infected.alpha' &&
-    opts.variant !== megaAlpha.asset &&
-    (opts.alphaType || ['L3', 'L4', 'L5', 'L6', 'L7', 'L9', 'L10'].includes(sys.world.scenario ?? ''))
-  ) {
+  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset && (opts.alphaType || hasAlphaMix(sys.world.scenario))) {
     const alphaType = opts.alphaType ?? alphaTypeFor(sys.world.scenario ?? undefined, entity.id);
     entity.infected!.alphaType = alphaType;
     if (!opts.variant) entity.infected!.variant = alphaTypes[alphaType].look;

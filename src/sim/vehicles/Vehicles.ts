@@ -11,6 +11,8 @@ import { Bicycle } from './Bicycle';
 import { Obstacles } from './Obstacles';
 import { VehicleBody } from './VehicleBody';
 import { emitEngine } from './ConvoySound';
+import { worldRules } from '../missions/levelRules';
+import type { LevelVehiclePolicy } from '../missions/level';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */
 const hullEntryM = 2;
 /** Serialized vehicle component. Native handles live only in Vehicles.cars. */
@@ -97,7 +99,7 @@ interface Car {
   hits: Map<number, number>;
   crashAt: number;
   bumpAt?: number;
-  zooParked?: boolean;
+  parked?: boolean;
 }
 interface CarTransition {
   carId: number;
@@ -182,18 +184,24 @@ export class Vehicles {
     car.physics.speedCap = this.speedShare(car);
     car.physics.overspeedDamp = apcFloor.overspeedDamp;
   }
-  /** L9 terrain cap and damage floor compose once, including damage/checkpoint rebuilds. */
+  /** The mission's policy for its own vehicles. */
+  private get policy(): LevelVehiclePolicy | undefined {
+    return this.world.missions?.controller?.vehicles;
+  }
+  /** The level's terrain cap and the damage floor compose once, including damage/checkpoint rebuilds. */
   private speedShare(car: Car): number {
-    if (this.world.missions?.l9?.driving.state.busId === car.entity.id) return 3;
+    const cap = this.policy?.speedCap?.(car.entity.id);
+    if (cap !== undefined) return cap;
     let share = car.entity.vehicle!.floor
       ? apcFloor.speedShare + ((1 - apcFloor.speedShare) * car.entity.health.current) / car.entity.health.max
       : 1;
-    if (car.entity.vehicle!.floor && this.world.scenario === 'L9') {
-      const district = this.world.districts?.districts.find(d => d.id === 'D-CROSSING');
+    const offRoad = worldRules(this.world).vehicles.offRoad;
+    if (car.entity.vehicle!.floor && offRoad) {
+      const district = this.world.districts?.districts.find(d => d.id === offRoad.district);
       if (district) {
         const p = car.entity.transform;
         if (surfaceUnder(district.layout, p.x - district.origin[0], p.z - district.origin[1]) !== 'asphalt')
-          share *= 12 / car.physics.def.topSpeed;
+          share *= offRoad.topSpeedMs / car.physics.def.topSpeed;
       }
     }
     return share;
@@ -215,17 +223,17 @@ export class Vehicles {
     if (this.active != null)
       return (
         (!this.cars.get(this.active)?.entity.vehicle?.floor || !!this.cars.get(this.active)?.entity.vehicle?.exitOpen) &&
-        !(this.world.missions?.l8?.state.carId === this.active && this.world.missions.l8.departing())
+        !this.policy?.locked?.(this.active)
       );
     if (this.bicycle.canInteract()) return true;
     const player = this.world.entities.get(1);
     if (!player || player.health.current <= 0) return false;
     for (const car of this.cars.values()) {
       if (!this.operable(car) || car.physics.speed >= 1 || this.world.tick < car.noEnterUntil) continue;
-      const zoo = this.world.missions?.l8;
-      if (zoo?.state.carId === car.entity.id && !zoo.canBoardDriver()) continue;
-      // The L8 escape APC and the L9 APC during a hatch hold (PO 11-25: climb out, get back in) use a wide door zone.
-      const wide = zoo?.state.carId === car.entity.id || !!car.entity.vehicle!.exitOpen;
+      const policy = this.policy;
+      if (policy?.blocksDriver?.(car.entity.id)) continue;
+      // A group-boarded mission vehicle and an APC during a hatch hold (PO 11-25: climb out, get back in) use a wide door zone.
+      const wide = !!policy?.wideDoor?.(car.entity.id) || !!car.entity.vehicle!.exitOpen;
       if (this.hullEntry(car, player.transform)) return true;
       this.localPoint(car, car.physics.def.doorX, car.physics.def.width / 2 + (wide ? 1 : 0.55));
       if (Math.hypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : 0.7)) return true;
@@ -246,18 +254,19 @@ export class Vehicles {
       drive.brake = true;
       drive.boost = drive.handbrake = false;
       if (this.active !== car.entity.id) this.autopilot.get(car.entity.id)?.(drive, car.entity);
-      const zoo = this.world.missions?.l8;
-      // A completed zoo owns its departing transport through the result delay.
+      const policy = this.policy;
+      // A completed mission owns its departing transport through the result delay.
       // A held E must not eject the driver before the campaign copies the APC.
-      const departingZoo = zoo?.state.carId === car.entity.id && zoo.departing();
+      const departingZoo = !!policy?.locked?.(car.entity.id);
       // The floor vehicle has no voluntary exit until the scripted crash.
       if (this.active === car.entity.id && frame.interact && (!state.floor || state.exitOpen) && !departingZoo) this.exit(car);
-      const waitingForBoarding = zoo?.state.carId === car.entity.id && !zoo.canDrive();
-      // L8's destination is fixed. Blasts must not slide/rotate its doorway away
+      const parked = policy?.parked?.(car.entity.id),
+        waitingForBoarding = !!parked;
+      // A parked mission vehicle's destination is fixed. Blasts must not slide/rotate its doorway away
       // from that marker while the group boards. Keep suspension and damage live;
       // release the parking hold for departure. A rebuilt body reapplies it here.
-      if (zoo?.state.carId === car.entity.id && car.zooParked !== waitingForBoarding) {
-        car.zooParked = waitingForBoarding;
+      if (parked !== undefined && car.parked !== waitingForBoarding) {
+        car.parked = waitingForBoarding;
         car.physics.body.setEnabledTranslations(!waitingForBoarding, true, !waitingForBoarding, true);
         car.physics.body.setEnabledRotations(!waitingForBoarding, !waitingForBoarding, !waitingForBoarding, true);
       }
@@ -285,8 +294,7 @@ export class Vehicles {
           drive.brake = (scheme === 'mouse-only' && !frame.left.held) || distance < (scheme === 'mouse-only' ? 1.2 : 0.05) || !!frame.brake;
         }
         drive.boost =
-          (car.physics.def.id !== 'vehicle.military-apc' && scheme !== 'mouse-only' && frame.left.held) ||
-          !!this.world.missions?.l9?.driving.boosting(car.entity.id);
+          (car.physics.def.id !== 'vehicle.military-apc' && scheme !== 'mouse-only' && frame.left.held) || !!policy?.boost?.(car.entity.id);
         drive.handbrake = frame.handbrake ?? frame.right.held;
         if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0)) this.noise(car);
         // Recovery reverses on the opposite lock to the held steer (a three-point turn), so it adds to the turn the driver asks for
@@ -304,9 +312,9 @@ export class Vehicles {
         this.operable(car) &&
         this.world.tick >= car.noEnterUntil &&
         car.physics.speed < 1 &&
-        (zoo?.state.carId !== car.entity.id || zoo.canBoardDriver())
+        !policy?.blocksDriver?.(car.entity.id)
       ) {
-        const wide = zoo?.state.carId === car.entity.id || !!car.entity.vehicle!.exitOpen;
+        const wide = !!policy?.wideDoor?.(car.entity.id) || !!car.entity.vehicle!.exitOpen;
         this.localPoint(car, car.physics.def.doorX, car.physics.def.width / 2 + (wide ? 1 : 0.55));
         const near = Math.hypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : 0.7);
         const still = Math.hypot(frame.move.x, frame.move.z) < 0.05;
@@ -315,7 +323,7 @@ export class Vehicles {
       } else car.doorTicks = 0;
       state.boosting = drive.boost;
       // The stuck-recovery reverse outranks a heavy stall: a pack hitting the reversing hull cancelled every recovery.
-      if (this.world.missions?.l9?.driving.holding(car.entity.id)) {
+      if (policy?.held?.(car.entity.id)) {
         drive.throttle = drive.steer = 0;
         drive.brake = true;
       }
@@ -437,8 +445,7 @@ export class Vehicles {
    * never blocks getting back in. Standing still at the door still boards on its own.
    */
   private hullEntry(car: Car, at: { x: number; z: number }): boolean {
-    const mission = car.entity.id === this.world.missions?.l9?.state.carId || car.entity.id === this.world.missions?.l8?.state.carId;
-    return mission && car.physics.hullDistance(at.x, at.z) <= hullEntryM;
+    return !!this.policy?.owns?.(car.entity.id) && car.physics.hullDistance(at.x, at.z) <= hullEntryM;
   }
   private localPoint(car: Car, x: number, z: number): void {
     const p = car.entity.transform,
@@ -605,8 +612,7 @@ export class Vehicles {
     if (!Number.isFinite(amount) || amount < 0) throw new RangeError('Invalid vehicle damage');
     const car = this.cars.get(id);
     if (!car) throw new Error(`Unknown vehicle ${id}`);
-    const zoo = this.world.missions?.l8;
-    if (zoo?.state.carId === id && zoo.departing()) return;
+    if (this.policy?.locked?.(id)) return;
     car.entity.health.current = Math.max(
       0,
       car.entity.health.current - amount * (car.physics.def.id === 'vehicle.military-apc' ? 1 : 1 - this.progressionArmor),
@@ -1084,7 +1090,7 @@ export class Vehicles {
     // Parked or abandoned cars are wrecks too: sample the hull outline against their chassis.
     for (const other of this.cars.values()) {
       if (other === car) continue;
-      if (this.world.missions?.l9?.driving.state.busId === other.entity.id) continue; // The chase owns its 40-point ram, once.
+      if (this.policy?.scriptedRam?.(other.entity.id)) continue; // The chase owns its 40-point ram, once.
       let gap = Infinity;
       for (const [lx, lz] of [
         [0, 0],
@@ -1183,8 +1189,7 @@ export class Vehicles {
       if (car.entity.vehicle!.scripted || car.entity.hidden) continue;
       const beforeSpeed = car.physics.speed;
       car.physics.postPhysics();
-      if (this.world.missions?.l9?.state.carId === car.entity.id && car.entity.vehicle!.driver === 1)
-        car.physics.stabilizeTilt((20 * Math.PI) / 180);
+      if (car.entity.vehicle!.driver === 1 && this.policy?.staged?.(car.entity.id)) car.physics.stabilizeTilt((20 * Math.PI) / 180);
       if (beforeSpeed >= 3 && this.world.tick - car.crashAt >= 60) {
         this.world.physics.world!.contactPairsWith(car.physics.collider, collider => {
           let impulse = 0;
@@ -1217,10 +1222,10 @@ export class Vehicles {
       this.infected(car);
       this.keepRamMomentum(car);
       this.damageState(car);
-      if (this.active === car.entity.id) this.world.missions?.l9?.driving.poseHatch();
-      // The L9 mission APC keeps its staged engine/tyres until the authored impact stops it.
+      if (this.active === car.entity.id) this.policy?.afterDrive?.();
+      // A staged mission vehicle keeps its engine/tyres until the authored impact stops it.
       // Reuse the convoy emitter's bounded cadence and persistent audio loops.
-      if (this.world.missions?.l9?.state.carId === car.entity.id && state.driver === 1 && this.operable(car) && this.world.tick % 6 === 0)
+      if (state.driver === 1 && this.policy?.staged?.(car.entity.id) && this.operable(car) && this.world.tick % 6 === 0)
         emitEngine(this.world, car.entity.id, car.physics.speed, true);
       if (this.active === car.entity.id && this.operable(car) && car.physics.recoverFlip()) {
         state.recoveringUntil = 0;
@@ -1339,8 +1344,7 @@ export class Vehicles {
       passenger = car?.entity.vehicle!.passengers?.find(p => p.id === actorId),
       actor = this.world.entities.get(actorId);
     if (!car || !passenger || !actor || passenger.phase !== 'seated') return false;
-    const evacuation = this.world.missions?.l9?.driving.state;
-    const exitOffsets = evacuation?.evacuationAt !== null && evacuation?.evacuationAt !== undefined && !evacuation.evacuationDone ? 8 : 4;
+    const exitOffsets = this.policy?.exitOffsets?.() ?? 4;
     for (const side of [1, -1])
       for (let offset = 0; offset <= exitOffsets; offset++) {
         const entry = car.physics.def.transport?.entry;
@@ -1442,10 +1446,8 @@ export class Vehicles {
           // Separation can move an exiting evacuee away from a newly occupied
           // door spot. Finish at that clear, already reached position instead
           // of pulling them back into the APC and replaying the exit forever.
-          const evac = this.world.missions?.l9?.driving.state;
           if (
-            evac?.roster.includes(actor.id) &&
-            evac.evacuationAt !== null &&
+            this.policy?.exitFinishes?.(actor.id) &&
             !actor.hidden &&
             Math.hypot(reached.x - p.to!.x, reached.z - p.to!.z) <= 1.2 &&
             this.world.solids.clear(reached, actor.combat?.radius ?? survivor.radius, actor.id)

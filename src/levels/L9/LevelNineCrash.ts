@@ -607,3 +607,9 @@ export class LevelNineCrash {
     else this.lock();
   }
 }
+
+declare module '../../sim/world/types' {
+  interface LevelStateSnapshots {
+    l9?: L9CrashState;
+  }
+}

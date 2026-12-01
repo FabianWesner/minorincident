@@ -1,4 +1,5 @@
 import { catalog } from '../../data/actions/catalog';
+import { timeOfDay } from '../../data/timeOfDay';
 import { isWorldTier } from '../../levels/districts/types';
 import { dialogue } from '../../data/dialogue';
 import { objectiveTypes, type MissionDef, type ScriptAction, type Trigger } from './types';
@@ -129,7 +130,7 @@ export function validateMission(def: MissionDef): string[] {
           if (!isWorldTier(a.tier)) errors.push('Invalid tier');
           break;
         case 'timeOfDay':
-          if (!['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'golden', 'night'].includes(a.value)) errors.push('Invalid time of day');
+          if (!Object.hasOwn(timeOfDay, a.value)) errors.push('Invalid time of day');
           break;
         default:
           errors.push('Unknown action kind');

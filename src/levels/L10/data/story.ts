@@ -25,8 +25,7 @@ export const cureEscapeGaps = [
   { x: 925, z: -12, detourZ: -52 },
   { x: 2110, z: -2, detourZ: 38 },
 ] as const;
-/** Capacity leaves room for carried actions and checkpoint compatibility. */
-export const cureRackCapacity = 32;
+export { cureRackCapacity } from '../../../data/campaignArsenal';
 /** Exact line IDs from docs/design/story-script.md. Durations are active simulation ticks. */
 export const cureHangarConversation = [
   ['L10.voss-intro', 180],

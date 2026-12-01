@@ -563,7 +563,7 @@ export class SimWorld implements Lifecycle {
     this.infected = new InfectedSystem(
       this,
       {
-        name: 'L1',
+        name: 'districts',
         infected: true,
         ground: this.chunks?.bounds() ?? {
           width: max[0] - min[0],

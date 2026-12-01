@@ -1,4 +1,8 @@
 import { policeTactics } from '../levels/L3/data';
+import { l4 } from '../levels/L4/data';
+
+/** Allies fire on a fresh breach spearhead only in this close self-defence range (m) until its first windup. */
+export const spearheadSelfDefenceM = l4.war.spearhead.selfDefenceM;
 
 /**
  * ally-combat-feel (PO 2026-10-13: "Everyone is just standing around and shooting, this doesn'T look like a fight scene."):

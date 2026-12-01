@@ -4,6 +4,10 @@ import { l7Contains } from './layout';
 import { formationBack } from '../../sim/missions/missionHelpers';
 
 export const level7Hooks: LevelSimHooks = {
+  /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */
+  rescueFirst: (world, id) => !!world.l7Encounters?.state.roster.some(r => r.status === 'following' && r.id === id),
+  /** An evacuee's bite costs its shown health first; only the bite that empties it kills or turns. */
+  woundsFollower: (world, target, biter) => !!world.l7Encounters?.woundFollower(target, biter),
   followerOverride: (world, e) => !!world.l7Encounters?.follower(e),
   /**
    * The escape route owns unarmed travel, boarding and rear-guard regrouping. Repeated self-defence flight used to steer

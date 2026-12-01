@@ -12,4 +12,12 @@ export const level8Rules = levelRules({
     corpsePathSearch: true,
   },
   companion: { leadMovingS: 0.8, minPaceMs: 4.8, farRouteBudget: 16000, clearRestingSpot: true },
+  outbreak: { animalActivities: true },
+  infected: {
+    gatePress: true,
+    sightingKeepsFocus: 'same-target',
+    answersCourierShots: true,
+    arrivalHold: 'gate-press',
+    pressHoldsTarget: true,
+  },
 });

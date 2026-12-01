@@ -18,4 +18,6 @@ export const level5Rules = levelRules({
   companion: { contactYield: true, yieldTicks: 30 },
   world: { npcTableLevel: 5 },
   contact: { column: true },
+  outbreak: { armsSurvivors: true },
+  infected: { ignoresDistantShots: true, shotRushM: 12, alphaAuthoredSight: true, alphaRetargetsByHearing: false },
 });

@@ -10,7 +10,8 @@ export interface InfectedState {
   wideStuck?: { d: number; at: number };
   wideFallbackUntil?: number;
   arenaBoss?: {
-    arena: import('../../levels/L8/data/bosses').L8BossId;
+    /** The arena (level data id) this boss belongs to. */
+    arena: string;
     slot: number;
     engaged: boolean;
     exposedUntil: number;
@@ -46,7 +47,7 @@ export interface InfectedState {
   /** Entity-owned start time keeps the shared one-second admission limit checkpoint-safe. */
   alphaSpecialStarted?: number;
   /** L10 authored regular Alpha ownership, serialized with the entity. */
-  cureRegion?: import('../../levels/L10/alphaContracts').CureRegion;
+  cureRegion?: string;
   /** Entity-owned timers survive checkpoints and chunk serialization. */
   specialCooldowns?: Partial<Record<InfectedSpecialMove, number>>;
   specialAttack?: InfectedSpecialAttack;

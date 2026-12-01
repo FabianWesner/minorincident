@@ -9,7 +9,7 @@ import { missionControls } from '../../src/sim/missions/controls';
 import { validateMission } from '../../src/sim/missions/schema';
 import { objectiveTypes, type MissionDef } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/world/SimWorld';
-import { isCurrentOpenL6Gate } from '../../src/sim/missions/interaction';
+import { isCurrentOpenGate as isCurrentOpenL6Gate } from '../../src/levels/L6/gates';
 import { LevelSixBot } from '../../src/debug/bot/LevelSixBot';
 import { LevelSixSubway } from '../../src/levels/L6/LevelSixSubway';
 import { loadLevel as loadMissionLevel } from '../qa/invariants/world';

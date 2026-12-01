@@ -6,7 +6,7 @@
 import type { SimWorld } from '../world/SimWorld';
 import type { Mission } from './Mission';
 import type { EntitySnapshot } from '../world/types';
-import type { Anchor, FailReason, MissionDef, MissionResult } from './types';
+import type { Anchor, FailReason, MissionCheckpoint, MissionDef, MissionResult, ObjectiveDef, Trigger } from './types';
 import type { DistrictId, DistrictLayout, Placement } from '../../levels/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { L1Aftermath } from '../../levels/continuity';
@@ -105,6 +105,31 @@ export interface LevelSimHooks {
   spawnRequested?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, tier: 'high' | 'low'): void;
   /** W: false defers a queued spawn this tick (authored quotas). */
   spawnAdmitted?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, tier: 'high' | 'low'): boolean;
+  /** W: validate an Alpha spawn when it is made (throws on an authoring error or a full authored quota). */
+  spawnChecked?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, tier: 'high' | 'low'): void;
+
+  // ---- Infected brains (src/sim/ai/infected) ----
+  /** W: once per infected tick, before any body moves (per-tick level state the brains read). */
+  beforeInfectedTick?(world: SimWorld): void;
+  /** W: the level drives this actor at a fixed point of its shared tick (a sealed boundary before an infected brain, a
+   *  forecourt diversion at the top of the human brain); true = consumed. The mission-bound twin is LevelController.drivesActor. */
+  drivesActor?(world: SimWorld, e: EntitySnapshot, point: ActorPoint): boolean;
+  /** W: this scripted walker is on a level-owned leg sequence (a hit keeps it); with `arrived` the level also advances it. */
+  scriptedLeg?(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean;
+  /** W: the human brain resolves a retreat lunge reached during its move. */
+  retreatLunge?(world: SimWorld, tier: 'high' | 'low'): boolean;
+  /** W: a following squad member: the infected also land melee hits on him, and a bite costs his shown health first. */
+  squadMember?(world: SimWorld, id: number): boolean;
+  /** W: a bite on this follower costs its shown health first (true = the bite is absorbed). */
+  woundsFollower?(world: SimWorld, target: EntitySnapshot, biter: EntitySnapshot): boolean;
+  /** W: a scripted beat in which nobody starts a new swing at the courier. */
+  swingsHeld?(world: SimWorld): boolean;
+  /** W: a level-staged special attack: hits and stuns never cancel it, and a hit never interrupts its windup. */
+  authoredSpecial?(world: SimWorld, attack: { attackId: number; move: string }): boolean;
+  /** W: turn slots kept free for authored arrivals, given the director's reservation (LevelController.turnReserve is the mission twin). */
+  turnReserve?(world: SimWorld, victim: EntitySnapshot, reserved: number): number;
+  /** W: a soldier rescues a grabbed evacuee first (highest target priority). */
+  rescueFirst?(world: SimWorld, victimId: number): boolean;
 
   // ---- Followers, companion, NPC movement ----
   /** W: the level owns this actor's pose this tick (no ground snap). */
@@ -176,8 +201,6 @@ export interface LevelSimHooks {
   damageImmune?(world: SimWorld, hit: { actionId: string; type: string }, source: EntitySnapshot, target: EntitySnapshot): boolean;
   /** W: the pursuing Mega can be killed for good. */
   megaVulnerable?(world: SimWorld): boolean;
-  /** W: an authored Mega windup that hits must not interrupt. */
-  megaAuthoredWindup?(world: SimWorld, mega: EntitySnapshot): boolean;
 
   // ---- Respawn ----
   /** M: release an infected pushed off the respawn anchor from anything it rides. */
@@ -188,6 +211,13 @@ export interface LevelSimHooks {
   respawnOverride?(world: SimWorld): boolean;
 }
 
+/** Fixed points of the shared actor ticks where a level may take an actor over (`drivesActor`). */
+export type ActorPoint =
+  /** Every infected, after the held/dead gate and before pursuit, scripts and brains. */
+  | 'infected'
+  /** A human-brain infected, at the top of its brain step. */
+  | 'human-brain';
+
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
   /** loadComposition arguments from the campaign save (L2 aftermath, L7/L8 carried survivors, L8 companion). */
@@ -196,6 +226,18 @@ export interface LevelCampaign {
   onLoaded?(world: SimWorld): void;
   /** Starts with an empty rack (L1). */
   readonly startsUnarmed?: boolean;
+  /** Entity ids the level keeps free while it spawns its own cast (a carried transport restored later). */
+  reservedIds?(campaign: CampaignSave | undefined): number[] | undefined;
+  /** Normalizes the save before it is applied to the level's world (a scripted arsenal loss). */
+  normalizeSave?(save: CampaignSave): void;
+  /** Restores carried actors from the save once the difficulty is set (a handed-over companion). */
+  applyCarried?(world: SimWorld, save: CampaignSave): void;
+  /** An arsenal grant of this action resets the racks to the grant (abilities stay). */
+  readonly rackResetGrant?: string;
+  /** Commits the level's completion to the save itself (a scripted hand-over); true = the shared completion is skipped. */
+  completed?(save: CampaignSave, world: SimWorld): boolean;
+  /** Codec of the save's mid-level resume record (`cureResume`): migrate a raw record, validate a checkpoint. */
+  readonly resume?: { migrate(raw: unknown): unknown; valid(checkpoint: unknown): checkpoint is MissionCheckpoint };
 }
 
 /** Mission-bound lifecycle. Every member is optional; an adapter exposes only the hooks Mission calls for its level. */
@@ -257,7 +299,101 @@ export interface LevelController {
   stateSnapshot?(): Record<string, unknown>;
   /** Mission.dispose. */
   dispose?(): void;
+
+  // ---- Decisions of the shared systems (mission-bound; LevelSimHooks holds the scenario-bound ones) ----
+  /** The level drives this actor at a fixed point of its shared tick (boss arenas); true = consumed. */
+  drivesActor?(e: EntitySnapshot, point: ActorPoint): boolean;
+  /** Arrival tolerance (m) at a scripted walker's point; undefined = 0.6 m. */
+  scriptArrivalM?(e: EntitySnapshot): number | undefined;
+  /** The level's army is in full retreat: army-bound approaches run, and a grabbed soldier needs a rescue. */
+  armyRetreating?(): boolean;
+  /** Directed pursuits of someone other than the courier close at chase pace (no investigation walk). */
+  pressAtChasePace?(): boolean;
+  /** Traffic detours round a standing courier's inner combat rings. */
+  courierRingDetour?(): boolean;
+  /** Far human crowds decide at full rate again (`rules.infected.farCrowdSlots` off for the finale). */
+  crowdSlotsSuspended?(): boolean;
+  /** Takes a civilian over at a fixed point of its outbreak tick (Outbreak.update); undefined = the shared routine. */
+  civilianStep?(e: EntitySnapshot, point: CivilianPoint): CivilianTakeover | undefined;
+  /** A grabbed evacuee struggles free on its own this tick (true = rescued). */
+  strugglesFree?(e: EntitySnapshot): boolean;
+  /** Pens and enclosures are open (animals stop their enclosure activities). */
+  enclosuresOpen?(): boolean;
+  /** A bitten animal turns in place (no collapse and rise) while its fight runs. */
+  turnsInPlace?(e: EntitySnapshot): boolean;
+  /** Turn slots kept free for authored arrivals, given the director's reservation (the mission adds or releases its own). */
+  turnReserve?(victim: EntitySnapshot, reserved: number): number;
+  /** Officers keep finishing their firing-position steps without a target (station phase). */
+  officersHoldSteps?(): boolean;
+  /** The ally column's own movement for a following retreating guard (true = the level moved it). */
+  columnStep?(e: EntitySnapshot): void;
+  /** Allies never shoot at this point (an arena fight zone they wait outside). */
+  holdsFireAt?(at: { x: number; z: number }): boolean;
+  /** A following officer runs to its order while the courier crosses the covered exit (the army covers the retreat). */
+  coversRetreat?(e: EntitySnapshot, player: EntitySnapshot): boolean;
+  /** A civilian ally the level shelters (it covers only people caught among the residents). */
+  shelterResident?(id: number): boolean;
+  /** Allied rifle stagger on this infected; undefined = the ordinary 0.25. */
+  allyStagger?(victim: EntitySnapshot): number | undefined;
+  /** How the mission's own vehicles behave (Vehicles). */
+  readonly vehicles?: LevelVehiclePolicy;
+  /** Interactions the level offers ahead of its steps' own interact triggers (an E press that starts a scripted step). */
+  interactions?(): readonly LevelInteraction[];
+  /** The interactive gate the group currently targets (only it offers its prompt). */
+  gateIsCurrent?(id: number): boolean;
 }
+
+/** An active interaction: the step it completes, its interact trigger, and whether the ground ring is drawn. */
+export interface LevelInteraction {
+  step: ObjectiveDef;
+  trigger: Extract<Trigger, { kind: 'interact' }>;
+  ring: boolean;
+}
+
+/** A mission's policy for its own vehicles (every member optional; ids are vehicle entity ids). */
+export interface LevelVehiclePolicy {
+  /** The mission's vehicle: the courier boards it from anywhere near its hull. */
+  owns?(carId: number): boolean;
+  /** A wide door zone (the group boards it). */
+  wideDoor?(carId: number): boolean;
+  /** Departing: no exit, no interaction and no damage. */
+  locked?(carId: number): boolean;
+  /** The driver may not board it yet. */
+  blocksDriver?(carId: number): boolean;
+  /** Parked for boarding (translation and rotation locked); undefined = not a parked vehicle. */
+  parked?(carId: number): boolean | undefined;
+  /** Fixed speed share; undefined = the ordinary share. */
+  speedCap?(carId: number): number | undefined;
+  /** Boost is on this tick. */
+  boost?(carId: number): boolean;
+  /** Held this tick (no throttle, braking). */
+  held?(carId: number): boolean;
+  /** A scripted rammer: never sampled as a wreck the driven car hits. */
+  scriptedRam?(carId: number): boolean;
+  /** Staged while its driver drives it: tilt capped at 20 degrees and the engine loop emitted. */
+  staged?(carId: number): boolean;
+  /** After the driven vehicle moved this tick. */
+  afterDrive?(): void;
+  /** Door spots searched per side when a passenger exits; undefined = 4. */
+  exitOffsets?(): number;
+  /** An exiting passenger that separation pushed off its door spot finishes where it stands. */
+  exitFinishes?(actorId: number): boolean;
+}
+
+/** Fixed points of the civilian outbreak tick where the mission may take a civilian over (`civilianStep`). */
+export type CivilianPoint =
+  /** A hidden civilian (inside a vehicle or building). */
+  | 'hidden'
+  /** After the stun check and the shelter cower. */
+  | 'calm'
+  /** After the vehicle yield. */
+  | 'free'
+  /** Before self-defence: a following column (ally or survivor). */
+  | 'column'
+  /** After the ally/survivor updates. */
+  | 'sheltered';
+/** What the mission does with the civilian: hold its grab clock, run its routine, skip the tick, or run the ally/survivor update. */
+export type CivilianTakeover = 'held' | 'routine' | 'skip' | 'ally' | 'survivor';
 
 /** World services created by installWorld. */
 export interface LevelWorldServices {

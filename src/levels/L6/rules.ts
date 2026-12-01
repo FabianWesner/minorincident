@@ -8,4 +8,12 @@ export const level6Rules = levelRules({
   world: { npcTableLevel: 6 },
   weather: { nightExitFog: true },
   props: { playerBarricades: true },
+  allies: { column: true },
+  infected: {
+    sightingKeepsFocus: 'same-target',
+    arrivalHold: 'always',
+    arrivalsKeepDestination: true,
+    pressHoldsTarget: true,
+    gateBreaker: 'l6.service-gate',
+  },
 });

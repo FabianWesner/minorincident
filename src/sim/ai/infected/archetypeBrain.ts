@@ -80,10 +80,10 @@ export function updateArchetype(sys: InfectedSystem, e: EntitySnapshot, b: Infec
   if (b.state === 'chase') chase(sys, e, b, player, dx, dz, distance);
 }
 
-/** L10: a cure-region chaser the courier has outrun (and nobody pressures) goes back to wandering. */
+/** A region chaser the courier has outrun (and nobody pressures) goes back to wandering (`rules.releasesOutrunChasers`). */
 function releaseFarCureChaser(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   if (
-    sys.world.scenario === 'L10' &&
+    sys.rules.releasesOutrunChasers &&
     b.cureRegion &&
     !b.pursuit &&
     b.state === 'chase' &&
@@ -239,7 +239,7 @@ export function chase(
     distance <= strikeRange(sys, e, player) ||
     (-dx * Math.cos(packAngle) - dz * Math.sin(packAngle)) / Math.max(0.01, distance) >= 0.85;
   // During the short scripted Mega reveal nobody starts a new swing at the courier; they keep closing in, so pressure resumes right after.
-  const revealHold = sys.world.scenario === 'L10' && !!sys.world.missions?.state.states['mega-reveal-active'];
+  const revealHold = !!sys.hooks.swingsHeld?.(sys.world);
   if (
     !revealHold &&
     packReady &&
@@ -348,8 +348,8 @@ function strikeStartRange(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSta
   if (b.special === 'charge') range = 8;
   if (b.special === 'pin' && e.archetype !== 'infected.lion') range = 10;
   if (b.special === 'cling') range = 6;
-  // L10 starts the pounce telegraph earlier; the bite keeps its strike reach, windup and cooldown.
-  if (b.special === 'pounce') range = sys.world.scenario === 'L10' ? 8 : 4;
+  // A level may start the pounce telegraph earlier; the bite keeps its strike reach, windup and cooldown.
+  if (b.special === 'pounce') range = sys.rules.pounceRangeM;
   if (b.special === 'dive') range = 6;
   if (b.special === 'scream') range = 20;
   if (b.special === 'revive' && revivable(sys, e)) range = 20;

@@ -1,5 +1,5 @@
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'three/addons/libs/fflate.module.js';
-import { migrateCureResume, validCureCheckpoint } from './cureSave';
+import { levelPackages } from '../missions/levelRegistry';
 import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
@@ -7,7 +7,19 @@ import { eligible, lastLevel, meetsPrerequisite, validRacks, type CampaignSave }
 import { validAftermath } from './carryover';
 import type { EntitySnapshot } from '../world/types';
 export const SAVE_KEY = 'minor-incident.campaign';
+/** The level whose mid-level resume the save carries (`cureResume`) validates and migrates it. */
+function resumeCodec(): NonNullable<import('../missions/level').LevelCampaign['resume']> {
+  const codec = levelPackages().find(p => p.campaign.resume)?.campaign.resume;
+  if (!codec) throw new Error('No level package owns the campaign resume');
+  return codec;
+}
 export const SAVE_ERROR = 'Save could not be loaded';
+/** The keys a saved world record may carry (the L1 aftermath and the cleared infection). */
+const worldKeys: Readonly<Record<keyof NonNullable<CampaignSave['world']>, true>> = { L1: true, infectionCleared: true };
+/** Keys of a saved world record other than the known ones. */
+function worldExtras(world: NonNullable<CampaignSave['world']>): string[] {
+  return Object.keys(world).filter(k => !Object.hasOwn(worldKeys, k));
+}
 export type SaveResult =
   | { status: 'empty' }
   | { status: 'ok'; save: CampaignSave; dropped?: string[] }
@@ -228,7 +240,7 @@ export function migrate(raw: unknown): unknown {
         }
       }
     }
-    raw = { ...raw, cureResume: migrateCureResume(resume) };
+    raw = { ...raw, cureResume: resumeCodec().migrate(resume) };
   }
   // Retired pre-finale breakdown saves retain their position, roster and zero durability.
   if (
@@ -464,8 +476,8 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     if (
       save.unlockedLevel !== 10 ||
       !save.crossingHandover ||
-      !validCureCheckpoint(resume.current) ||
-      !validCureCheckpoint(resume.checkpoint) ||
+      !resumeCodec().valid(resume.current) ||
+      !resumeCodec().valid(resume.checkpoint) ||
       resume.current.state.checkpoint !== resume.checkpoint.state.checkpoint ||
       JSON.stringify(resume.current.arsenal) !== JSON.stringify({ ownedActions: save.ownedActions, racks: save.racks })
     )
@@ -475,9 +487,7 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   if (save.transport !== undefined && !validTransport(save.transport)) return false;
   if (
     save.world !== undefined &&
-    (!record(save.world) ||
-      Object.keys(save.world).some(k => k !== 'L1' && k !== 'infectionCleared') ||
-      (save.world.L1 !== undefined && !validAftermath(save.world.L1)))
+    (!record(save.world) || worldExtras(save.world).length > 0 || (save.world.L1 !== undefined && !validAftermath(save.world.L1)))
   )
     return false;
   if (

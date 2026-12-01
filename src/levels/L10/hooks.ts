@@ -29,7 +29,8 @@ function crossesRoad(a: { x: number; z: number }, b: { x: number; z: number }): 
   );
 }
 import { cornBlocksSight, inCorn } from './farm';
-import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount } from './alphaContracts';
+import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from './alphaContracts';
+import { hangarBoundary } from './hangarBoundary';
 
 export const level10Hooks: LevelSimHooks = {
   fireSurfaces: (districtId, placements) => (districtId === 'D-CURE' ? cureEvacuationLane(placements) : undefined),
@@ -45,6 +46,16 @@ export const level10Hooks: LevelSimHooks = {
     return playing && !!s && Object.entries(s.actors).some(([key, actor]) => key.startsWith('hangar-') && actor === e.id);
   },
   concealedAt: (world, x, z) => inCorn(world, [x, z]),
+  drivesActor: (world, e, point) => point === 'infected' && hangarBoundary(world, e, world.entities.get(1)!),
+  /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
+  swingsHeld: world => !!world.missions?.state.states['mega-reveal-active'],
+  /** Regular Alphas need an authored cure region with room under its cap. */
+  spawnChecked(world, _archetype, options, tier) {
+    const region = options.cureRegion as CureRegion | undefined;
+    if (!region) throw new RangeError('L10 regular Alpha requires an authored cure region');
+    if (cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region, tier))
+      throw new Error('L10 regular Alpha region cap reached');
+  },
   alphaWave: world => world.l10Encounters?.callWave(),
   residencyHolds: (world, id) => !!world.l10Encounters?.holdsRoadblockMember(id),
   /** The finale's reservation belongs to its admitted assault actors as well as its still-unfilled wave slots. */
@@ -64,16 +75,13 @@ export const level10Hooks: LevelSimHooks = {
   damageImmune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),
   /** The installed cure makes the final Mega mortal with every returned weapon. */
   megaVulnerable: world => !!world.missions?.state.states['cure-installed'],
-  /** The staged overpass grab-throw keeps its windup through hits. */
-  megaAuthoredWindup(world, mega) {
-    const attack = mega.infected?.specialAttack,
-      s = world.missions?.state;
+  /** The staged overpass grab-throw: hits and stuns never cancel it. */
+  authoredSpecial(world, attack) {
+    const s = world.missions?.state;
     return (
       !!s?.states['l10-overpass-mega-staged'] &&
-      !!attack &&
-      attack.attackId === s.counters['l10-overpass-mega-attack'] &&
-      attack.move === 'alpha.grab-throw' &&
-      attack.stage !== 'recovery'
+      s.counters['l10-overpass-mega-attack'] === attack.attackId &&
+      attack.move === 'alpha.grab-throw'
     );
   },
   /** The follow band could stop the corgi across the hangar threshold when the courier pauses just inside: it continues
@@ -86,13 +94,14 @@ export const level10Hooks: LevelSimHooks = {
   spawnRequested(_world, archetype, options, tier) {
     if (archetype === 'infected.alpha' && options.variant !== megaAlpha.asset && !options.cureRegion)
       throw new RangeError('L10 regular Alpha requires an authored cure region');
-    if (options.cureRegion) cureAlphaCap(options.cureRegion, tier);
+    if (options.cureRegion) cureAlphaCap(options.cureRegion as CureRegion, tier);
   },
   /** Regular Alphas keep their authored per-region quota. */
   spawnAdmitted: (world, archetype, options, tier) =>
     !(
       archetype === 'infected.alpha' &&
       options.cureRegion &&
-      cureRegularAlphaCount(cureAlphaPopulation(world), options.cureRegion) >= cureAlphaCap(options.cureRegion, tier)
+      cureRegularAlphaCount(cureAlphaPopulation(world), options.cureRegion as CureRegion) >=
+        cureAlphaCap(options.cureRegion as CureRegion, tier)
     ),
 };

@@ -144,7 +144,7 @@ export function steerHuman(
       z = nav.z(next);
     }
   }
-  if (!survivor && l4CourierDetour(sys, e, goal, nav, x, z)) {
+  if (!survivor && courierDetour(sys, e, goal, nav, x, z)) {
     x = sys.ringPoint.x;
     z = sys.ringPoint.z;
   }
@@ -192,15 +192,15 @@ function routeHuman(
   const stale = b.pathIndex >= b.path.length || (b.goal !== to && (tick + e.id) % 15 === 0);
   if (!(stale && sys.budget > 0 && sys.routes < 4 && tick >= (brain.routeAt ?? 0))) return false;
   sys.routes++;
-  const l1Route = sys.world.scenario === 'L1';
-  const start = nav.startCell(e.transform, l1Route ? radius : radius * 0.6),
+  const strict = sys.rules.strictHumanRoutes;
+  const start = nav.startCell(e.transform, strict ? radius : radius * 0.6),
     found = start >= 0 && nav.path(start, to, b.path, sys.budget);
   sys.budget -= start >= 0 ? nav.expansions : 0;
   b.pathIndex = 0;
   b.goal = to;
   // A body beside a railing may have to step back to its starting
   // cell before rounding the first corner. A* omits that cell.
-  if (found && l1Route) b.path.unshift(start);
+  if (found && strict) b.path.unshift(start);
   // Unfinished/empty requests wait before retrying so later agents get a route slot.
   if (!found || b.path.length < 2) brain.routeAt = tick + 15;
   if (!found && (start < 0 || !nav.pending(start, to))) {
@@ -220,7 +220,7 @@ function followHumanPath(sys: InfectedSystem, e: EntitySnapshot, nav: NavGrid): 
     Math.hypot(nav.x(b.path[b.pathIndex]) - e.transform.x, nav.z(b.path[b.pathIndex]) - e.transform.z) < 0.6
   ) {
     const next = b.path[b.pathIndex + 1];
-    if (sys.world.scenario === 'L1' && next !== undefined && !nav.visible(e.transform, { x: nav.x(next), z: nav.z(next) }, radius)) break;
+    if (sys.rules.strictHumanRoutes && next !== undefined && !nav.visible(e.transform, { x: nav.x(next), z: nav.z(next) }, radius)) break;
     b.pathIndex++;
   }
   if ((tick + e.id) % 3 === 0 && b.pathIndex + 2 < b.path.length) {
@@ -232,10 +232,10 @@ function followHumanPath(sys: InfectedSystem, e: EntitySnapshot, nav: NavGrid): 
 }
 
 /**
- * L4 army-bound traffic detours around a stopped courier's inner combat rings. True when it found a side point,
- * left in `sys.ringPoint`.
+ * Traffic detours around a stopped courier's inner combat rings while the level asks for it. True when it found a side
+ * point, left in `sys.ringPoint`.
  */
-function l4CourierDetour(
+function courierDetour(
   sys: InfectedSystem,
   e: EntitySnapshot,
   goal: { x: number; z: number },
@@ -243,8 +243,7 @@ function l4CourierDetour(
   x: number,
   z: number,
 ): boolean {
-  const l4Phase = sys.world.missions?.state.l4?.phase;
-  if (!((l4Phase === 'war' || l4Phase === 'collapse') && courierStill(sys))) return false;
+  if (!(sys.controller?.courierRingDetour?.() && courierStill(sys))) return false;
   const radius = e.combat!.radius,
     p = sys.world.entities.get(1)!.transform,
     dx = x - e.transform.x,
@@ -380,9 +379,10 @@ export function reachableWideGoal(nav: NavGrid, from: number, x: number, z: numb
 export function seek(sys: InfectedSystem, e: EntitySnapshot, target: { x: number; y?: number; z: number }, specialSpeed?: number): void {
   const grid = sys.navigation.district(e.transform),
     b = e.infected!;
-  const armyApproach = !!b.l4ArmyApproach || (sys.world.scenario === 'L4' && !!b.breachApproach);
-  // Failed route requests back off (L4 army approach, L10 roadblocks) so they do not spend the shared budget every tick.
-  const yieldsFailedRoute = armyApproach || sys.world.scenario === 'L10';
+  const rules = sys.rules;
+  const armyApproach = !!b.l4ArmyApproach || (rules.authoredApproach && !!b.breachApproach);
+  // Failed route requests back off (army approaches, roadblock levels) so they do not spend the shared budget every tick.
+  const yieldsFailedRoute = armyApproach || rules.yieldsFailedRoutes;
   if (b.pathGrid !== grid) {
     b.pathGrid = grid;
     b.goal = -1;
@@ -417,7 +417,7 @@ export function seek(sys: InfectedSystem, e: EntitySnapshot, target: { x: number
  */
 function watchWideStuck(sys: InfectedSystem, e: EntitySnapshot, nav: NavGrid, target: { x: number; z: number }): void {
   const b = e.infected!;
-  const breachApproach = sys.world.scenario === 'L4' && !!b.scripted && e.archetype === 'infected.alpha';
+  const breachApproach = sys.rules.authoredApproach && !!b.scripted && e.archetype === 'infected.alpha';
   if (
     !(
       sys.wideNav &&
@@ -490,8 +490,8 @@ function seekWaypoint(
     }
   }
   let next = from;
-  if (from < 0 && sys.world.scenario === 'L7') {
-    // L7: a body with no visible cell (a nav pocket) walks out to the nearest open cell, then routes normally.
+  if (from < 0 && sys.rules.pocketEscape) {
+    // A body with no visible cell (a nav pocket) walks out to the nearest open cell, then routes normally.
     const out = nav.escapeCell(e.transform, e.combat!.radius * 0.6, 6, false);
     if (out < 0) return undefined;
     next = out;
@@ -589,7 +589,7 @@ function seekMove(
   // Scripted staging is a walking waypoint, not a melee target. Applying
   // attack clearance left Alphas outside the director's 1.2 m charge gate.
   const remaining =
-    !heightGoal && !(sys.world.scenario === 'L4' && b.scripted) && x === target.x && z === target.z
+    !heightGoal && !(sys.rules.authoredApproach && b.scripted) && x === target.x && z === target.z
       ? distance - e.combat!.radius - 0.36
       : distance;
   if (remaining < 0.02) return;

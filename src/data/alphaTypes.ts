@@ -31,6 +31,11 @@ export function alphaMixFor(level: string): readonly AlphaType[] {
   return levelMix[level] ?? ['brute'];
 }
 
+/** The level has its own Alpha mix (levels without one spawn the plain Alpha unless a spawn names its type). */
+export function hasAlphaMix(level: string | null | undefined): boolean {
+  return !!level && Object.hasOwn(levelMix, level);
+}
+
 /** Stable per-entity mix; earlier levels retain their original Alpha archetype and moves. */
 export function alphaTypeFor(level: string | undefined, entityId: number): AlphaType {
   const mix = levelMix[level ?? ''];
