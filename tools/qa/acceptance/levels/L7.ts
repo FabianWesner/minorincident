@@ -2,7 +2,7 @@
  * evacuees whose pace is reported. */
 import type { SimWorld } from '../../../../src/sim/world/SimWorld';
 import { l7DepartureOf, l7EncountersOf } from '../../../../src/levels/L7/services';
-import type { LevelProbe, ProbeContext } from './probe';
+import { countFollowerAlarms, type LevelProbe, type ProbeContext } from './probe';
 
 export class L7Probe implements LevelProbe {
   readonly escortPath = [
@@ -34,8 +34,6 @@ export class L7Probe implements LevelProbe {
       : l7DepartureOf(world)!.state.phase;
   }
   installThreat(ctx: ProbeContext): void {
-    ctx.world.events.on('l7.follower-alarm', event => {
-      if (event.type === 'l7.follower-alarm') ctx.prompts[event.kind]++;
-    });
+    countFollowerAlarms(ctx);
   }
 }

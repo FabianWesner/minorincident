@@ -3,7 +3,7 @@
 import type { SimWorld } from '../../../../src/sim/world/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../../../src/sim/world/types';
 import type { L6State } from '../../../../src/levels/L6/state';
-import type { LevelProbe, ProbeContext } from './probe';
+import { countFollowerAlarms, type LevelProbe, type ProbeContext } from './probe';
 
 export class L6Probe implements LevelProbe {
   readonly escortPath = [
@@ -28,6 +28,7 @@ export class L6Probe implements LevelProbe {
     return { l6RetreatDamage: this.retreatDamage };
   }
   installThreat(ctx: ProbeContext): void {
+    countFollowerAlarms(ctx);
     ctx.world.events.on('l6.straggler', () => {
       ctx.prompts.wait++;
     });

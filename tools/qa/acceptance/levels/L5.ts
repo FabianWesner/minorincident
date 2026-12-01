@@ -3,7 +3,7 @@
 import type { SimWorld } from '../../../../src/sim/world/SimWorld';
 import { l5 } from '../../../../src/levels/L5/data';
 import { L5FormationObserver } from '../../accept/l5-formation';
-import type { LevelProbe, Point } from './probe';
+import { countFollowerAlarms, type LevelProbe, type Point, type ProbeContext } from './probe';
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -51,6 +51,9 @@ export class L5Probe implements LevelProbe {
       l5Formation: this.formation.snapshot(),
       l5SearchRoute: { ...this.searchRoute, encounters: [...this.searchRoute.encounters.values()] },
     };
+  }
+  installThreat(ctx: ProbeContext): void {
+    countFollowerAlarms(ctx);
   }
   /** The look window's clock starts when the first rescue is found. */
   attackClock(world: SimWorld, key: string, start: number): number | undefined {
