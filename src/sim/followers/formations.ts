@@ -89,11 +89,11 @@ export class CourierTrail {
     }
     return null;
   }
-  /** The last walked step (zero when there is none). */
-  walked(): Point {
+  /** The last walked step (`fallback`, the courier's velocity, while there is none). */
+  walked(fallback: Point): Point {
     const previous = this.points.at(-2),
       newest = this.points.at(-1);
-    return previous && newest ? { x: newest.x - previous.x, z: newest.z - previous.z } : { x: 0, z: 0 };
+    return previous && newest ? { x: newest.x - previous.x, z: newest.z - previous.z } : fallback;
   }
 }
 

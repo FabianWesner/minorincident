@@ -54,7 +54,7 @@ function formationTarget(world: SimWorld, e: EntitySnapshot, f: FormationPlan, n
   if (!goal) {
     let rows = heading;
     if (f.walkedHeading && dHypot(v.x, v.z) <= 0.8) {
-      const walked = parts.trail.walked(),
+      const walked = parts.trail.walked(v),
         length = dHypot(walked.x, walked.z);
       rows = length > 0.01 ? { x: walked.x / length, z: walked.z / length } : leaderHeading(p.transform.yaw);
     }
