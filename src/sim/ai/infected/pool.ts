@@ -207,7 +207,7 @@ export function spawn(
     perceive(sys, entity, entity.infected!, entity.infected!.human);
   return entity.id;
 }
-/** L3 counts successful human emergences (turned officers and civilians too): every Nth is a sprinter. */
+/** A level counts successful human emergences (turned officers and civilians too): every Nth is a sprinter. */
 function checkSpawnSlot(sys: PoolContext, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
   if (opts.yaw !== undefined && !Number.isFinite(opts.yaw)) throw new RangeError('Invalid infected facing');
   if (id === 'infected.crow' && opts.birds !== undefined && (!Number.isInteger(opts.birds) || opts.birds < 1 || opts.birds > 20))

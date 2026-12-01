@@ -39,10 +39,10 @@ export const seeThrough = {
   hullCenter: uniform(new Vector2(-10, -10)).setGroup(renderGroup),
   hullRadius: uniform(0).setGroup(renderGroup),
   hullDepth: uniform(0).setGroup(renderGroup),
-  /** L6 (metro tunnel and station) uses a clean silhouette cut instead of fragment dither (stipple on the arches). */
+  /** (metro tunnel and station) uses a clean silhouette cut instead of fragment dither (stipple on the arches). */
   solidSilhouette: uniform(0).setGroup(renderGroup),
   /** Height above her feet that solid occluders always keep (vertical faces; support faces keep .08 m more). 0.22 everywhere;
-   * horizontal support faces retain at least .45 m. 0.42 in the L6 metro, whose rails rise 0.4 m above the track bed she walks on: a lower band sliced the
+   * horizontal support faces retain at least .45 m. 0.42 in the metro, whose rails rise 0.4 m above the track bed she walks on: a lower band sliced the
    * rail web and crown into a saw-tooth around her. */
   keepBand: uniform(0.22).setGroup(renderGroup),
   /** Legacy boss-mask diagnostic: the current Alpha-sized Mega stays opaque. */
@@ -78,9 +78,9 @@ export const seeThroughHole = (scale = 1, radius: Node<'float'> = seeThrough.rad
  * they stay opaque, depth-writing and in their batch. Horizontal supports through 0.45 m above the courier's feet (ground, kerbs, lawns, and the deck or stair she stands on) are kept:
  * The cut dissolved a jagged hole in the floor under the gunner. */
 export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
-  // fix68-a (L3-13): `deck` (the raised highway ramp) keeps everything up to 1.6 m above her feet, so the 0.95 m jersey rails and the
+  // fix68-a: `deck` (the raised highway ramp) keeps everything up to 1.6 m above her feet, so the 0.95 m jersey rails and the
   // deck edge she walks along stay whole; only the gantry and lamp heads above head height dissolve.
-  // QA #48 (L5 pharmacy): the kept 0.3 m band of a wall standing right in front of her drew its top edge across her feet, so she read as
+  // QA #48 (pharmacy): the kept 0.3 m band of a wall standing right in front of her drew its top edge across her feet, so she read as
   // standing on the roof edge. Support surfaces (facing up) keep the 0.3 m band; vertical faces keep 0.22 m, so 20 cm kerbs stay whole.
   // A courier on the street must not cut the adjacent 0.4 m station apron.
   // Preserve step-height horizontal tops while vertical cover keeps its tight band.

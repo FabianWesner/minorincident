@@ -1,4 +1,4 @@
-/** L9 damage variants of the E16 licensed engine-low/high and sputter sprites.
+/** Damage variants of the E16 licensed engine-low/high and sputter sprites.
  * One pair of persistent engine voices, plus one roughness voice; no new recording or fire cue. */
 export const apcEngineStages = [
   { rate: 1, lowpass: 20000, roughness: 0, roughRate: 1 },

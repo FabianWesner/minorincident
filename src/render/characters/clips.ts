@@ -19,7 +19,7 @@ import { alphaMoveClipData } from './alphaMoveClips';
 
 /** Blender GLB samplers compiled by tools/assets/animation-library.ts. */
 export const authoredClips = new Map(library.map(clip => [clip.name, clip]));
-// L9's courier is face down at the end of her authored crawl. The shared get-up
+// Courier is face down at the end of her authored crawl. The shared get-up
 // starts with the pelvis rolled face up, so mirror that pelvis roll for this
 // recovery while retaining the existing rig motion and timing.
 const proneGetUp = authoredClips.get('get-up');

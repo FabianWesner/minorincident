@@ -16,7 +16,7 @@ import { HitStop } from './HitStop';
 import { Blasts } from './Blasts';
 import { ashPosition } from '../characters/CorpseLayout';
 import { EntityCache } from '../EntityCache';
-/** Mounted guns (the L10 rotary minigun) draw the same tracer and muzzle as a carried gun. */
+/** Mounted guns (the rotary minigun) draw the same tracer and muzzle as a carried gun. */
 const actions: Readonly<Record<string, ActionDef>> = { ...catalog, ...mountedActions };
 
 export type Gore = 'Full' | 'Reduced' | 'Off';
@@ -153,12 +153,12 @@ export class Vfx extends Group {
   private readonly tells = new Map<number, TelegraphThreat & { kind: TelegraphKind; spawned: number; sourceId?: number; color?: number }>();
   /** Per-attack cue counter for the animal telegraph effects (dust, stamps, eye glint), keyed by attack id. */
   private readonly animalCues = new Map<number, number>();
-  /** Emission clock for the L3 Alpha's render-only thrown-body streak. */
+  /** Emission clock for the Alpha's render-only thrown-body streak. */
   private readonly thrownBodyTrails = new EntityCache<number>(this.epoch);
   private readonly hitIds = new Uint32Array(512);
   private readonly hitUntil = new Float64Array(512);
   private readonly hitPeak = new Float32Array(512);
-  /** L8 arena bosses: 0 for everyone else, else the extra flash amplitude (0..0.9) added on top of 1 for the boss marker. */
+  /** Arena bosses: 0 for everyone else, else the extra flash amplitude (0..0.9) added on top of 1 for the boss marker. */
   private readonly hitBoss = new Float32Array(512);
   private hitCount = 0;
   private hitCursor = 0;
@@ -615,7 +615,7 @@ export class Vfx extends Group {
       direction = { x: dx / length, z: dz / length };
     const heavy = event.actionId === 'weapon.kick' || (event.knockback ?? 0) >= 0.9 || event.amount >= 30;
     // A hull ram downs a whole group in a few frames: 48 droplets each made a speckle cloud of hundreds of dots at night
-    // (QA L9-Q1, l9-enc-shortcut-ram f240-f300). Rams keep a short heavy splash; the ground decals carry the impact.
+    // at night. Rams keep a short heavy splash; the ground decals carry the impact.
     const count =
       event.damageType === 'vehicle'
         ? 10
@@ -632,7 +632,7 @@ export class Vfx extends Group {
                   : 24;
     const n = this.gore === 'Off' ? 6 : Math.ceil(count / (this.quality === 'low' ? 4 : this.gore === 'Reduced' ? 2 : 1));
     const color = this.gore === 'Off' ? 0x776c75 : this.colorblind ? 0xffba48 : 0xe3293c;
-    // Blood leaves the body where it stands: on the L3 ramp or deck that is the support height, not the street (y 0).
+    // Blood leaves the body where it stands: on the ramp or deck that is the support height, not the street (y 0).
     const victim = this.world.entities.get(event.targetId),
       base = this.world.districts?.supportBelow(x, z, (victim?.transform.y ?? 0.7) - 0.7) ?? 0;
     for (let i = 0; i < n; i++) {
@@ -1124,7 +1124,7 @@ export class Vfx extends Group {
         at = destination && move !== 'lion.pounce' && !lionOrdinary ? destination : target;
       const ringGround = this.world.districts?.groundHeight(at.x, at.z) ?? 0,
         duration = 'duration' in event ? event.duration : 0.6;
-      // L8's visual habitat slabs sit above the physics ground. The ring must
+      // Visual habitat slabs sit above the physics ground. The ring must
       // clear those slabs as well as the collision surface.
       const tellLift = source?.infected?.arenaBoss ? 0.2 : 0.065;
       const ringSlot = this.telegraphs.spawn(
@@ -1417,7 +1417,7 @@ export class Vfx extends Group {
     if (kind === 'explosion') {
       const ground = height - 0.7;
       // The white-out belongs to a blast near the player (as in Blasts.play): a distant fuel chain or tank round flashed the whole
-      // screen white for 0.1 s at any distance (gate 10-13: the L4 line break washed out the walk on Kessler Lane, 60 m away).
+      // screen white for 0.1 s at any distance (gate 10-13: the line break washed out the walk on Kessler Lane, 60 m away).
       const focus = this.targets.focus?.() ?? this.world.entities.get(1)?.transform,
         near = focus ? Math.max(0, Math.min(1, 1.4 - Math.hypot(focus.x - x, focus.z - z) / 18)) : 1;
       this.lastExplosionRadius = radius;
@@ -1939,8 +1939,8 @@ export class Vfx extends Group {
     if (Math.floor(this.time * 4) !== Math.floor((this.time - seconds) * 4) && this.enabled) {
       for (const vehicle of this.vehicles.values()) {
         if (this.world.entities.get(vehicle.id)?.vehicle?.scripted) continue;
-        // L9 floor vehicle: heavy smoke from the 25% stage on, never fire (it stays driveable until the scripted crash).
-        // The L9 floor hull's smoke is the Blasts exhaust trail (stage 3+); a second particle burst read as scattered dots.
+        // Floor vehicle: heavy smoke from the 25% stage on, never fire (it stays driveable until the scripted crash).
+        // The floor hull's smoke is the Blasts exhaust trail (stage 3+); a second particle burst read as scattered dots.
         if (!vehicle.floor && vehicle.healthFraction < 0.4) this.effect('vehicle-smoke', vehicle.position.x, vehicle.position.z, 0.7);
         if (vehicle.healthFraction < 0.15 && !vehicle.floor) this.effect('vehicle-fire', vehicle.position.x, vehicle.position.z, 0.6);
       }

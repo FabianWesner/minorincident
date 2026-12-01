@@ -337,7 +337,7 @@ function chaseCourier(
   }
 }
 
-/** L4: around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */
+/** Around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */
 function takeRingSlot(sys: HumanBrainContext, e: EntitySnapshot, brain: HumanBrain, target: HumanTarget, distance: number): boolean {
   let ahead = 0;
   const d2 = distance * distance;

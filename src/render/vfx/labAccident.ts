@@ -7,7 +7,7 @@ import { Quaternion } from 'three/webgpu';
 import { SmokeColumn } from './labAccidentSmoke';
 import type { Vec2 } from '../../sim/outbreak/types';
 
-/** Beat 5 of Level 1 v2: a contained pressure blast inside the facility, not a cinematic explosion (design
+/** Beat 5 of the first level: a contained pressure blast inside the facility, not a cinematic explosion (design
  * "Sound and atmosphere"). Reuses the shared Vfx particle pool, which PreRenderer already warms, so no new
  * pipeline compiles at the blast. The view reads `state` each frame to drive windows and lights. */
 export interface LabAccidentTargets {

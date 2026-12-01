@@ -137,7 +137,7 @@ export class VehicleView extends Group {
     const record = car && this.records.get(car.entity.id);
     if (!record) return;
     // Warming disposable prototypes still rebuilt geometry and skinned
-    // buffers at the L2 ride start. Keep the actual courier/crew copies for boarding.
+    // buffers at the ride start. Keep the actual courier/crew copies for boarding.
     const crew = story?.crewIds;
     if (crew && !this.occupants.has(1)) {
       const copies = await Promise.all(
@@ -199,7 +199,7 @@ export class VehicleView extends Group {
       }
     };
   }
-  /** The mandatory L9 wreck is loaded and compiled before driving, through the existing registry. */
+  /** The mandatory wreck is loaded and compiled before driving, through the existing registry. */
   async prewarmCrash(): Promise<(() => void) | undefined> {
     const id = presented(this.world, p => p.crashVehicleId?.(this.world)),
       car = id === undefined ? undefined : this.world.vehicles!.cars.get(id);
@@ -383,7 +383,7 @@ export class VehicleView extends Group {
     const bounds = new Box3().setFromObject(model);
     // Cache in the chassis frame. setFromObject includes ancestors: placing the
     // parent first cached world coordinates, which updateReveal transformed a
-    // second time (the L2 fire engine never registered as foreground cover).
+    // second time (the fire engine never registered as foreground cover).
     parent.position.copy(car.entity.transform);
     parent.quaternion.copy(car.physics.rotation);
     const door = new Mesh(new TorusGeometry(0.7, 0.025, 6, 32), this.materials.get('windowGlow', 1.5));
@@ -843,7 +843,7 @@ export class VehicleView extends Group {
       for (const a of anchorsFor(car.physics.def.asset)) {
         const beacon = a.type === 'beacon' || !!a.strobe;
         if ((!a.pool && !beacon) || (!driven && !beacon)) continue;
-        // Authored level beams (APC, tank) threw a 20 m saturated wedge (QA L9-Q1): dip them like the other low beams (~7 degrees),
+        // Authored level beams (APC, tank) threw a 20 m saturated wedge: dip them like the other low beams (~7 degrees),
         // warm white at 60% so the two pools do not burn out the dry ground.
         const level = a.type === 'spot' && a.direction[1] > -0.04;
         lampPosition.fromArray(a.position).applyMatrix4(record.model.matrixWorld);
@@ -998,7 +998,7 @@ export class VehicleView extends Group {
       // An on-foot courier behind a hull no longer punches a disc through it (read as a hole in the
       // truck). The hull stays whole; `courierOccluded` draws her in the foreground slice with the gold contour instead.
       const vehicle = record.model.userData.assetId?.startsWith('veh.');
-      // No roof cutaway: a seated-crew roof-off cutaway showed the L2
+      // No roof cutaway: a seated-crew roof-off cutaway showed the
       // fire-engine crew from above in an open box. Riders stay under the closed roof (visible only through the glazing); the
       // ridden vehicle is never its own occluder, and the hull disc only opens other vehicles for a seated courier.
       const reveal = this.cars.get(id)!.reveal!,

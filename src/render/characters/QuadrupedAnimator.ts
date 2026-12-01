@@ -30,7 +30,7 @@ export class QuadrupedAnimator {
   private readonly contacts: PawContacts;
   gaitPhase = 0;
   clip = 'corgi-idle';
-  /** Seconds standing still before the corgi sits (the L10 release sits it down almost at once). */
+  /** Seconds standing still before the corgi sits (the release sits it down almost at once). */
   sitAfter = 4;
   constructor(private readonly root: Object3D) {
     this.mixer = new AnimationMixer(root);

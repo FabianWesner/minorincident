@@ -26,7 +26,7 @@ interface SearchPlan {
   /** Finite authored arrival: retain its initial approach until the deadline; visible humans still interrupt it. */
   completeApproach?: boolean;
 }
-/** Per-infected L1 brain; `mode`, `looking`, `lookYaw` and `search` are the animation surface for lane G. */
+/** Per-infected brain; `mode`, `looking`, `lookYaw` and `search` are the animation surface for lane G. */
 export interface HumanBrain {
   mode: L1Mode;
   /** E20: a wandering group member drifts back toward its home once farther than this (0 / absent = free wander). */

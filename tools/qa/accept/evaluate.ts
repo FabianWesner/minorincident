@@ -923,7 +923,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
         5,
       );
       if (competent) {
-        const proofPath = 'docs/reports/fix51-verify/receipts/L7-arrival.json';
+        const proofPath = 'docs/reports/acceptance/receipts/L7-arrival.json';
         const producerPath = 'docs/reports/fix51-r10c/L7-carried-save-provenance.json';
         if (existsSync(proofPath) && existsSync(producerPath)) {
           const proof = JSON.parse(readFileSync(proofPath, 'utf8')) as {
@@ -1006,7 +1006,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
           observation.markerChanges.filter(change => change.step.includes('corridor') && change.marker).map(change => change.marker),
         );
         add('L7-07', 'corridor marker identity changes', [...ids], 'one fixed corridor destination', ids.size ? ids.size === 1 : undefined);
-        const counterPath = 'docs/reports/fix51-verify/receipts/L7-counter.json';
+        const counterPath = 'docs/reports/acceptance/receipts/L7-counter.json';
         if (existsSync(counterPath)) {
           const proof = JSON.parse(readFileSync(counterPath, 'utf8')) as {
             sourceHash: string;

@@ -37,7 +37,7 @@ export class DistrictOcclusion {
   keepWhole: string | null = null;
   /** Placement whose roof stays visible during a story exterior shot. */
   keepRoof: string | null = null;
-  /** L2's visible indoor rescue beat uses the existing roof cutaway. */
+  /** Visible indoor rescue beat uses the existing roof cutaway. */
   marketRescueCutaway = false;
   /** Scene Lab A/B baseline: submit interiors of closed buildings too. */
   interiorCullOff = false;
@@ -56,7 +56,7 @@ export class DistrictOcclusion {
   courierOccluded = false;
   /** A tall plant prop she is tucked against covers her this frame (its foreground is lens-cut; she also draws in the depth slice). */
   courierTucked = false;
-  /** L10 only (s236): a building between the lens and the courier or corgi fades as one object; every other level keeps the bounded lens cut. */
+  /** Level-specific (s236): a building between the lens and the courier or corgi fades as one object; every other level keeps the bounded lens cut. */
   wholeBuildings = false;
   private vehicleSilhouette = false;
   update(
@@ -126,7 +126,7 @@ export class DistrictOcclusion {
     ];
     // Ownership is resolved once at assembly. A building's enclosure frame is
     // identical for every prop; computing it per pair allocates millions of
-    // temporary frames in L10's scenery pass.
+    // temporary frames in the scenery pass.
     const buildings = this.interiorBuildings.map(building => {
       const foot = DistrictOcclusion.enclosure(building.entry);
       const frame = DistrictOcclusion.footFrame({ foot, origin: building.entry.origin }, building.ref, false);
@@ -227,7 +227,7 @@ export class DistrictOcclusion {
     this.interiorCpuMs = performance.now() - started;
   }
   // Legacy footprint probes remain available for diagnostics; they no longer control reveal.
-  /** How far in front of the lens a solid occluder counts as filling the view. Measured at L4 Kessler's Hardware
+  /** How far in front of the lens a solid occluder counts as filling the view. Measured at Kessler's Hardware
    * (blank viewport): the 35° follow camera saw its pitched roof 2.5-6 m away in every screen quarter. */
   static readonly hugDistance = 8;
   private readonly lensRay = new Vector3();
@@ -482,10 +482,10 @@ export class DistrictOcclusion {
             ux = Math.abs((cx * c - cz * sn) / sx),
             uz = Math.abs((cx * sn + cz * c) / sz);
           contact = ux >= entry.foot.hx || uz >= entry.foot.hz;
-          // vqa-fix-3 P1 (L10 console charge): pressed against the far side of a tall plant prop (the 7 m bullet tank), the
+          // vqa-fix-3 P1 (console charge): pressed against the far side of a tall plant prop (the 7 m bullet tank), the
           // courier-sized disc only opened a porthole into the vessel and she was lost in it. Such a prop clears its whole
           // foreground (the lens cut keeps everything behind her and her floor), like an enclosing building.
-          // The open L10 gun platform is a deck, not an enclosing vessel.
+          // The open gun platform is a deck, not an enclosing vessel.
           // Clearing its whole foreground leaves the mounted gun floating.
           tucked =
             entry.id !== 'kit.dispersal-platform' &&
@@ -499,7 +499,7 @@ export class DistrictOcclusion {
         const building = this.wholeBuildings && entry.id.startsWith('bld.');
         for (let i = 0; i < (building && courier?.y !== undefined ? 2 + (companion ? 1 : 0) : count); i++) {
           // The projected subject can include nearby infected and the corgi.
-          // Its centre may be many metres from the courier in L10; use her
+          // Its centre may be many metres from the courier; use her
           // own centre line for building occlusion instead of that union.
           const point =
             building && courier?.y !== undefined
@@ -599,7 +599,7 @@ export class DistrictOcclusion {
   occludesBar(camera: PerspectiveCamera, target: Vector3): boolean {
     this.barRay.set(camera.position, this.barHit.copy(target).sub(camera.position).normalize());
     this.barRay.far = camera.position.distanceTo(target) - 0.01;
-    // Generated retaining faces enclose the L7 height field. Limit the filled-column
+    // Generated retaining faces enclose the height field. Limit the filled-column
     // test to that terrain so overhanging decks still use their exact solid geometry.
     const ray = this.barRay.ray,
       horizontal = Math.hypot(ray.direction.x, ray.direction.z);

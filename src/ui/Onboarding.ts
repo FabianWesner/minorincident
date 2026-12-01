@@ -196,7 +196,7 @@ export class Onboarding {
           continue;
         }
         if (l1 && ['attack', 'second-side'].includes(lesson) && !player.weapons) break;
-        // Luna 11-26: L2 showed 'switch to your next weapon' with a single carried weapon. Wait until there is a second one.
+        // Never show 'switch to your next weapon' with a single carried weapon. Wait until there is a second one.
         if ((lesson === 'selector' || lesson === 'second-side') && carriedWeapons(player.weapons) < 2) break;
         if (lesson === 'vehicle' && !this.world.vehicles?.canInteract()) break;
         this.current = lesson;

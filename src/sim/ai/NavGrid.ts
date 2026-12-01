@@ -16,7 +16,7 @@ type ReachMemo = { from: number; x: number; z: number; path: number[] };
 const lookAhead = [40, 30, 22, 15, 10, 6, 3, 1, 0];
 /** Radius cuts (m) `move` tries, smallest first, for a body that already stands inside the baked wall margin. */
 const marginSteps = [0.002, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1];
-// L1's morning population has more than sixteen simultaneous route targets.
+// Morning population has more than sixteen simultaneous route targets.
 // Retain those exact answers between ticks instead of evicting an entire round.
 const nearestMemoCapacity = 64;
 /** Exact capsule-margin segment test, shared by one-cell and multi-cell queries. */
@@ -107,7 +107,7 @@ export class NavGrid {
   private readonly queue: Int32Array;
   private readonly parent: Int32Array;
   private readonly cost: Float64Array;
-  /** Optional walkable terrain cost (L10 dry crop); absent on existing campaign grids. */
+  /** Optional walkable terrain cost (dry crop); absent on existing campaign grids. */
   movementCost?: (x: number, z: number) => number;
   private readonly open: Uint8Array;
   private readonly pathSeen: Uint32Array;
@@ -695,7 +695,7 @@ export class NavGrid {
             i--;
             continue;
           }
-          // A body shoved deeper than the largest margin cut (the L3 corgi pressed 0.12 m into a kerb blocker by
+          // A body shoved deeper than the largest margin cut (the corgi pressed 0.12 m into a kerb blocker by
           // a crowd) refused every step, outward ones included, and stood wedged for good. Accept steps that do not push it
           // further in, so it can slide along the face and out; inward steps stay refused.
           wedged = this.penetration(x, z, radius);
@@ -1236,7 +1236,7 @@ export class NavGrid {
    */
   escapeCell(position: { x: number; z: number }, radius: number, range = 6, outsideSearch = true, minRange = 0): number {
     // E18: offsets nearest-first, stopping once no remaining cell can beat the best one; the line-of-sight test is the cost
-    // (an L3 follower off the crowd grid ran ~1000 of them per tick). Same answer as the full square scan.
+    // (a follower off the crowd grid ran ~1000 of them per tick). Same answer as the full square scan.
     const n = Math.ceil(range / this.cellSize),
       offsets = this.escapeOffsets(n),
       slack = this.cellSize * Math.SQRT1_2;
@@ -1295,7 +1295,7 @@ export class NavGrid {
       if (this.searchResult && this.searching && this.searchRevision === this.revision) {
         // Multiple infected can switch this shared A* workspace every tick.
         // Reuse each route's snapshot buffers instead of allocating five arrays
-        // for every switch during the L9 roadblock cohort.
+        // for every switch during the roadblock cohort.
         let saved = this.interruptedPaths.get(this.searchResult) ?? this.interruptedPathPool.pop();
         if (!saved) saved = { from: -1, to: -1, revision: -1, size: 0, heap: [], cells: [], parents: [], costs: [], states: [] };
         this.interruptedPaths.set(this.searchResult, saved);

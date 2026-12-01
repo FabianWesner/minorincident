@@ -92,7 +92,7 @@ export class CharacterView extends Group {
   }
   private prepareVariant?: (variant: SurvivorVariant) => Promise<void>;
   private readonly variantLoads = new Map<SurvivorVariant, Promise<void>>();
-  /** A menu selection can change while L1 is loading behind it. Join preparation
+  /** A menu selection can change while the first level is loading behind it. Join preparation
    * before revealing that choice, without downloading both cosmetics at boot. */
   async readyVariant(variant: SurvivorVariant): Promise<boolean> {
     if (this.characters.has(variant)) return false;
@@ -115,7 +115,7 @@ export class CharacterView extends Group {
   ): Promise<void> {
     this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, cure, variant, lamp);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    // null arms later preparation while a speculative L1 awaits the menu choice.
+    // null arms later preparation while a speculative awaits the menu choice.
     for (const variant of selected === null ? [] : selected ? [selected] : (['female', 'male'] as const)) {
       if (this.characters.has(variant)) continue;
       const id = `char.${outfit}-${variant}`,
@@ -188,7 +188,7 @@ export class CharacterView extends Group {
             if (textured) return textured;
             textured = materials.fromTexture(`character:${variant}:tex`, map);
             textured.userData.sharedPalette = true;
-            // Night lift for the heroine's dark map only: on the male's lighter map it washed him out (L8 start figure luminance
+            // Night lift for the heroine's dark map only: on the male's lighter map it washed him out (start figure luminance
             // 0.51 vs PROD 0.377 with it, 0.415 without; docs/reports/male-courier/night-l8.json).
             (textured as PaletteMaterial).movingFigure.value = 1;
             (textured as PaletteMaterial).heroFigure.value = 1;
@@ -392,7 +392,7 @@ export class CharacterView extends Group {
     if (this.characters.get(pose.variant)?.animator.evaluations !== before) this.cpuMs = performance.now() - started;
   }
   /** Mission inventory is authoritative through death, save/load and installation. */
-  /** In L6 (`ready`) the lamp stays drawn, collapsed to a point, until carried, so its materials link while loading, never at the pickup. */
+  /** While `ready` the lamp stays drawn, collapsed to a point, until carried, so its materials link while loading, never at the pickup. */
   showHeadlamp(carried: boolean, ready = false): void {
     for (const character of this.characters.values()) {
       const lamp = character.headlamp;

@@ -4,7 +4,7 @@ import { alphaCrowdClips, civilianClips, framesPerClip, infectedClips } from './
 import { premultiplyRow, skinnedVertexMatrix } from './skinnedCrowd';
 
 /**
- * r2-corpse (G-14, L4-17). The authored death clips end in poses the rigs cannot carry: the hip 0.6 m above the floor,
+ * r2-corpse (G-14). The authored death clips end in poses the rigs cannot carry: the hip 0.6 m above the floor,
  * knees and elbows folded to points, wrists bent at the sky and the Alpha's arm joints sitting a metre away from the
  * mesh limbs they drive (pointed or folded limbs, 1.5-1.9 m tall corpses). Every humanoid death clip is therefore
  * re-posed once on the clip matrices: the end pose is the model's own rest pose (the pose its skin weights were built

@@ -4,7 +4,7 @@ import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { isSanctuaryHeavy } from '../../data/campaignArsenal';
 import { levelPackage, levelPackages } from '../missions/levelRegistry';
-/** Campaign through L10 The Cure (specs/po-levels-9-10-2026-10-13.md). */
+/** Campaign through The Cure (specs/po-levels-9-10-2026-10-13.md). */
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
  * Absent (old saves/replays) means 'simple'. */
@@ -32,7 +32,7 @@ export interface CampaignSettings {
 /** Level-owned save records (a level package augments this interface with its own optional keys, e.g. a mid-level resume). */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface CampaignLevelRecords {}
-/** Level-owned campaign world-state continuity records (`CampaignSave.world`; the L1 package adds the town's aftermath). */
+/** Level-owned campaign world-state continuity records (`CampaignSave.world`; the package adds the town's aftermath). */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface CampaignWorldRecords {}
 export interface CampaignSave extends CampaignLevelRecords {
@@ -50,12 +50,12 @@ export interface CampaignSave extends CampaignLevelRecords {
   /** Last selected campaign action, restored when a new level loadout is materialized. */
   selectedAction?: string;
   usage: Record<string, number>;
-  /** E23 handover to L6: the survivors (keys) that reached the Metro station alive. */
+  /** E23 handover: the survivors (keys) that reached the Metro station alive. */
   survivors?: string[];
-  /** Actual safe-space doorway used in L4, with the outward heading for the L5 return. */
+  /** Actual safe-space doorway used, with the outward heading for the return. */
   shelterEntry?: { x: number; z: number; yaw: number };
-  /** L8/E31: the same unarmed APC and its complete living roster, retained across handover/save. */
-  /** Committed crash transaction: history only; never usable equipment or L10 followers. */
+  /** E31: the same unarmed APC and its complete living roster, retained across handover/save. */
+  /** Committed crash transaction: history only; never usable equipment or followers. */
   crossingHandover?: {
     applied: true;
     checkpoint: 'cure-crash';
@@ -66,7 +66,7 @@ export interface CampaignSave extends CampaignLevelRecords {
     lostWeapons: string[];
     shelteredPassengers: import('../world/types').EntitySnapshot[];
   };
-  /** Latest live L10 state and last reached retry snapshot; uses the existing mission/chunk seams. */
+  /** Latest live state and last reached retry snapshot; uses the existing mission/chunk seams. */
   cureResume?: {
     current: import('../missions/types').MissionCheckpoint;
     checkpoint: import('../missions/types').MissionCheckpoint;
@@ -77,12 +77,12 @@ export interface CampaignSave extends CampaignLevelRecords {
   rescuedSurvivors?: import('../world/types').EntitySnapshot[];
   results?: Record<string, import('../missions/types').MissionResult>;
   pending?: { level: Level; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
-  /** Campaign world-state continuity: what this run's L1 left behind in the town (src/sim/district/continuity.ts). */
+  /** Campaign world-state continuity: what this run's left behind in the town (src/sim/district/continuity.ts). */
   world?: CampaignWorldRecords & { infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
 }
 /** Finishing level N always continues with N+1 (replays included), never with the furthest unlocked level; null after L10. */
 export const lastLevel: Level = 10;
-/** Entity IDs a level must keep free while it spawns its own cast: L9 restores the L8 transport (APC + occupants) only after
+/** Entity IDs a level must keep free while it spawns its own cast: a level that restores the transport (APC + occupants) only after
  * the crossing's props and lamps exist, so a dressed district would otherwise hand out the incoming IDs first. */
 export function reservedCampaignIds(level: string, campaign?: CampaignSave): number[] | undefined {
   return levelPackage(level)?.campaign.reservedIds?.(campaign);
@@ -95,7 +95,7 @@ export function resumableLevel(save: CampaignSave): number | null {
 export function nextLevelAfter(finished: number): Level | null {
   return finished >= 1 && finished < lastLevel ? ((finished + 1) as Level) : null;
 }
-/** PO 2026-10-12: the only L3 firearm is the armory handgun; no weapon choice after any level (the L4 machine gun is the army's pickup). */
+/** PO 2026-10-12: the only firearm is the armory handgun; no weapon choice after any level (the machine gun is the army's pickup). */
 export function newCampaign(character: SurvivorVariant = 'female', seed = 1): CampaignSave {
   if (!Number.isSafeInteger(seed) || !['female', 'male'].includes(character)) throw new RangeError('Invalid campaign');
   return {
@@ -203,7 +203,7 @@ export function powerScore(save: CampaignSave): number {
 }
 export function gearTier(save: CampaignSave): GearTier {
   // The crash removes combat weapons, not the courier's earned clothing. Its existing
-  // loss history also keeps old saves and the standalone L10 preset on the same outfit tier.
+  // loss history also keeps old saves and the standalone preset on the same outfit tier.
   const lost = save.crossingHandover?.lostWeapons;
   const score = powerScore(lost ? { ...save, ownedActions: [...new Set([...save.ownedActions, ...lost])] } : save);
   return score < 240 ? 0 : score < 400 ? 1 : score < 500 ? 2 : score < 640 ? 3 : 4;
@@ -261,7 +261,7 @@ export function completePending(save: CampaignSave): void {
     finishRewards(save, { LEFT: melee.slice(0, size), RIGHT: (ranged.length ? ranged : ['weapon.kick']).slice(0, size) });
   }
 }
-/** The L8 sanctuary gate takes heavy weapons for good (the L10 hangar issues them again): out of the racks, ownership and selection. */
+/** The sanctuary gate takes heavy weapons for good (the hangar issues them again): out of the racks, ownership and selection. */
 export function dropSanctuaryHeavy(save: CampaignSave): void {
   const keep = (ids: string[], fallback: string) => {
     const kept = ids.filter(id => !isSanctuaryHeavy(id));

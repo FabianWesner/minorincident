@@ -4,6 +4,8 @@
 
 Machine reports: [acceptance](../reports/acceptance/README.md) (regenerate with `npm run qa:accept -- --level all --skip-browser`; receipts stay local). Historical observations: [batch51](../reports/batch51-qa/criteria.json).
 
+Reachable %: one measurement, the minimum bounded-path share (infected within 30 m whose nav path is at most 2.5x the straight line), in the evaluator and the threat view alike (orchestrator decision 2026-12-01). The threat view's passive windows gate on it (qa:threat / threat/ of a qa:accept run); its failures are listed in docs/process/cleanup-program.md (known failures). Current threat-view reach failure: **L7-05 reach FAIL** (passive step/corridor, bounded path 83.3 % < 90 %; was PASS on the last-snapshot share). The evaluator's own L7-05 reach clauses below (complete/stationary policies) are unchanged.
+
 Status counts: NOT CHECKED: 138, PASS: 36, FAIL: 6. Current clause measurements cover 116/180 rows; 6 have fresh failing clauses. NOT CHECKED kinds: browser-visual: 107, browser-input: 41, perf-quiet-window: 16, PO: 13.
 
 ## Machine rows (gate)

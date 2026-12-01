@@ -1,5 +1,5 @@
 import { anchor, type DistrictGameplay } from './types';
-/** L8 uses the intact W0 zoo for sanctuary and outbreak; damage is live, not pre-dressed.
+/** A level uses the intact W0 zoo for sanctuary and outbreak; damage is live, not pre-dressed.
  * Named gates/animal centres/service anchors are consumed by subsequent encounter lanes.
  */
 export const gameplay: DistrictGameplay = {
@@ -44,7 +44,7 @@ export const gameplay: DistrictGameplay = {
 };
 
 /**
- * L8 service-tunnel outlets (layouts/D-ZOO/layout.py): locked masonry bunkers (`kit.zoo-tunnel-mouth`, steel double door
+ * Service-tunnel outlets (layouts/D-ZOO/layout.py): locked masonry bunkers (`kit.zoo-tunnel-mouth`, steel double door
  * in src/data/buildingDoors.ts with `emerge` data, so HouseEmergence opens them and walks the infected out of the
  * occluded L-shaped vestibule). `anchor` is the paved apron in front of the door, on the path network.
  */

@@ -39,8 +39,8 @@ interface CollisionOffender {
 }
 const tolerance = 0.02,
   skin = 0.001;
-/** The L10 Mega's static repair is spread over ticks at this rate: its coarse off-grid travel can end ~1 m deep in a blocker,
- * and one full projection moved it 1.05 m in a single tick (low/complete s 706.78 at 3200,86; L10-07 bound 1 m/tick). */
+/** The Mega's static repair is spread over ticks at this rate: its coarse off-grid travel can end ~1 m deep in a blocker,
+ * and one full projection moved it 1.05 m in a single tick (low/complete s 706.78 at 3200,86; the bound is 1 m/tick). */
 const pursuitRepairStep = 0.3;
 /** One physical footprint. Reach, crowd spacing and animation envelopes are owned by combat/presentation. */
 export function actorRadius(e: EntitySnapshot): number {
@@ -491,7 +491,7 @@ export class SolidRegistry {
       nav?.visitSolids(at.x, at.z, radius, (box, id) => {
         // Height rejects most nearby roofs/supports before any ownership lookup.
         if (!(box.y + box.halfY > bottom && box.y - box.halfY < top)) return;
-        // L6 followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column.
+        // Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column.
         if (
           (box as { navOnly?: boolean }).navOnly &&
           (e?.id === 1 || e?.companion || (!!e && this.world.hooks.followers?.crossesNavOnly?.(this.world, e)))
@@ -1211,7 +1211,7 @@ export class SolidRegistry {
               // centres cannot fit there. Count the local crowd in a 2 m ring.
               this.bodyIndex.query({ x: p.x, z: p.z, r: Math.max(2, radius + this.maxActor) }, this.nearby, false);
               // Small classic bodies can already form a blocked cluster at four
-              // neighbours. L1 pursuit and larger footprints retain their cadence.
+              // neighbours. Pursuit and larger footprints retain their cadence.
               const cluster = !e.infected?.human && radius <= 0.35 ? 4 : 8;
               proof.crowded = this.nearby.length >= cluster;
               proof.crowdUntil = this.world.tick + 30;

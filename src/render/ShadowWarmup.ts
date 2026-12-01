@@ -14,7 +14,7 @@ import type { Renderer } from './Renderer';
 
 /** Three r186 omits shadow rendering from compileAsync. Warm the same shadow
  * render objects asynchronously before their first real draw; otherwise that
- * draw synchronously links every cold caster program (seconds in L5/L6).
+ * draw synchronously links every cold caster program (seconds).
  * All ordinary shadow draws and GPU fences still run in PreRenderer afterwards. */
 export async function compileShadowMaps(renderer: Renderer, scene: Scene, depth: number): Promise<void> {
   if (renderer.selectedBackend !== 'webgl' || !renderer.shadowMap.enabled) return;

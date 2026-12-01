@@ -1,7 +1,7 @@
 import type { EntitySnapshot } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
 
-/** Use the telegraph's camera visibility and the sim's sight blockers, including L1 gates/curtains. */
+/** Use the telegraph's camera visibility and the sim's sight blockers, including gates/curtains. */
 export function isMusicThreat(
   entity: EntitySnapshot,
   listener: SoundPosition,

@@ -134,7 +134,7 @@ export class WorldHumans implements HumanTargetQuery {
       };
       this.cache.set(e.id, target);
     }
-    // The height travels with the position: sight to a courier on the elevated L3 on-ramp is the same height-aware line as
+    // The height travels with the position: sight to a courier on the elevated on-ramp is the same height-aware line as
     // shots and cover (2D sight let infected under the bridge deck see her; omniscience audit T-E21-06b).
     target.position.x = e.transform.x;
     target.position.z = e.transform.z;
@@ -173,8 +173,8 @@ export class WorldHumans implements HumanTargetQuery {
 }
 
 /**
- * L1 infected vision (specs/epic-19 section 5.2): a forward 90 degree cone, 16 m, blocked by the scene's full-height
- * cover walls and by registered dynamic blockers. L5 humans and Alphas in every level are heard from any side through cover
+ * Infected vision (specs/epic-19 section 5.2): a forward 90 degree cone, 16 m, blocked by the scene's full-height
+ * cover walls and by registered dynamic blockers. Humans and Alphas in every level are heard from any side through cover
  * (PO #25 / 10-16); movement and gunfire scale the awareness radius. A chased
  * target stays tracked within `chaseKeepM` in any direction, else in a wide 150 degree cone, while line of sight is clear.
  */
@@ -192,14 +192,14 @@ export class Perception {
     return this.world.rules.perception.hearingM;
   }
   private readonly shotUntil = new Map<number, number>();
-  /** Level pressure routing (L3 corridor): the courier counts this many metres farther than she is when choosing a new
+  /** Level pressure routing (corridor): the courier counts this many metres farther than she is when choosing a new
    * target, so a nearby police line draws the crowd first. 0 everywhere else. */
   playerBiasM = 0;
   private readonly cosHalf = Math.cos(((campaignTuning.infected.visionConeDeg / 2) * Math.PI) / 180);
   constructor(private readonly world: SimWorld) {
     this.humans = new WorldHumans(world);
   }
-  /** Real courier/ally gunshots expand Alpha hearing for one second; L5 still uses courier shots only. */
+  /** Real courier/ally gunshots expand Alpha hearing for one second; the courier-shots-only variant is unchanged. */
   shot(sourceId = 1): void {
     for (const [id, until] of this.shotUntil) if (until <= this.world.tick) this.shotUntil.delete(id);
     this.shotUntil.set(sourceId, this.world.tick + 60);
@@ -282,7 +282,7 @@ export class Perception {
       const radius = this.world.tick < (this.shotUntil.get(entity.id) ?? 0) ? 12 : quiet ? 4 : speedSquared > 9 ? 9 : 6;
       return squared <= radius * radius;
     }
-    // PO #29 freezes L5's original six-metre floor, including still/crouched humans.
+    // The original six-metre floor stays, including still/crouched humans.
     if (squared <= this.hearingM * this.hearingM) return true;
     if (squared > 144) return false;
     // Only the courier's running/shooting expands the radius. Keep the common
@@ -333,7 +333,7 @@ export class Perception {
       // Whoever just shot this infected is known to it for the provocation window, whatever its facing (it turns toward her).
       const shooter = h.id === focus && e.infected?.provoked?.id === h.id;
       if (!shooter && !(isCurrent ? this.tracks(e, h.position, h.id) : this.notices(e, h.position, h.id))) continue;
-      // The L6 escort must remain the threat's centre of gravity: treating the courier as
+      // The escort must remain the threat's centre of gravity: treating the courier as
       // several metres closer keeps tunnel runners from peeling off onto the slower column.
       // This changes only target selection; infected movement, attacks and damage stay authored.
       const playerPriorityM = this.world.rules.perception.playerPriorityM ?? this.playerBiasM;

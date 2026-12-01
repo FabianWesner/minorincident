@@ -1,5 +1,5 @@
 /**
- * Level views: the render pieces one level adds to the shared scene (set-piece props, perimeters, the L10 ending).
+ * Level views: the render pieces one level adds to the shared scene (set-piece props, perimeters, the ending).
  * They live in src/levels/LN/views and reach GameView only through this contract: the composition root (Game.ts)
  * passes the `levelViews` registry (src/levels/views.ts) to GameView, which asks the factories of the active level ids
  * at two insertion points and drives every view with one create/update/dispose loop.

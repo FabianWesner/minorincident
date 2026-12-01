@@ -11,12 +11,11 @@ export interface CriterionRow {
   verdict: 'PASS' | 'FAIL' | 'NOT MEASURED' | 'NEEDS CLARIFICATION';
 }
 /** Absolute acceptance checks; unresolved reference clocks stay explicit. */
-export function focusedCriteria(levels: LevelReceipt[]): CriterionRow[] {
-  const rows: CriterionRow[] = [];
-  const add = (id: string, passive: string, expected: string, pass: boolean | undefined, skilled = '—') =>
-    rows.push({ id, passive, skilled, expected, verdict: pass === undefined ? 'NOT MEASURED' : pass ? 'PASS' : 'FAIL' });
-  const l3 = levels.find(r => r.level === 'L3'),
-    l4 = levels.find(r => r.level === 'L4');
+type Add = (id: string, passive: string, expected: string, pass: boolean | undefined, skilled?: string) => void;
+type Level = LevelReceipt | undefined;
+
+/** L3-02 cohorts, stream and alarm frame; passive first attack for L3-03 and L4-07. */
+function waveRows(l3: Level, l4: Level, add: Add): void {
   const waves = l3?.passiveObservation?.waves.filter(w => w.key.startsWith('station-'));
   const completedWaves = l3?.observation?.waves.filter(w => w.key.startsWith('station-'));
   add(
@@ -60,6 +59,10 @@ export function focusedCriteria(levels: LevelReceipt[]): CriterionRow[] {
       row && row.firstAttackSeconds !== null && row.firstAttackSeconds <= limit,
     );
   }
+}
+
+/** L3-06/07/08/11: squad line, survival and density votes over seeds 1–3. */
+function squadRows(l3: Level, add: Add): void {
   const squad = l3?.observation?.l3Squad;
   const army = l3?.l3Army;
   add(
@@ -133,6 +136,10 @@ export function focusedCriteria(levels: LevelReceipt[]): CriterionRow[] {
     attackVote.pass,
     `${attackValues}; ${attackVote.within}/${attackVote.measured}`,
   );
+}
+
+/** L4-05/06: arrival directions and the HIGH hold census (LOW reported for information). */
+function holdRows(l4: Level, add: Add): void {
   const hold = l4?.highHold,
     edges = l4HoldTargets.edges,
     breach = l4HoldTargets.breach;
@@ -176,5 +183,16 @@ export function focusedCriteria(levels: LevelReceipt[]): CriterionRow[] {
       hold.minPlazaAliveAfter45Seconds !== null &&
       hold.minPlazaAliveAfter45Seconds >= breach.plazaAliveAfter45,
   );
+}
+
+export function focusedCriteria(levels: LevelReceipt[]): CriterionRow[] {
+  const rows: CriterionRow[] = [];
+  const add = (id: string, passive: string, expected: string, pass: boolean | undefined, skilled = '—') =>
+    rows.push({ id, passive, skilled, expected, verdict: pass === undefined ? 'NOT MEASURED' : pass ? 'PASS' : 'FAIL' });
+  const l3 = levels.find(r => r.level === 'L3'),
+    l4 = levels.find(r => r.level === 'L4');
+  waveRows(l3, l4, add);
+  squadRows(l3, add);
+  holdRows(l4, add);
   return rows;
 }

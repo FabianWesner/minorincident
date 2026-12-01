@@ -27,7 +27,7 @@ export type GatesContext = Pick<InfectedSystem, 'alphaSupport' | 'director' | 'h
   SpecialLifecycleContext &
   SpecialsContext;
 
-/** Phase 1: civilian holds, death, rising, attachment and the L10 cure release leave no brain tick. */
+/** Phase 1: civilian holds, death, rising, attachment and the cure release leave no brain tick. */
 export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
   if (sys.world.npcs?.civilians.holds(e.id)) {
     e.combat!.attacking = false;

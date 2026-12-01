@@ -58,7 +58,7 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
     c = e.combat!,
     tick = sys.world.tick,
     getUp = ticks(infectedRecovery.getUpS);
-  // L4 low (downed excluded from the living cap): a get-up is an admission and waits for a free living slot.
+  // Low (downed excluded from the living cap): a get-up is an admission and waits for a free living slot.
   if (sys.director.downedExcluded && !sys.director.recoveryRoom()) {
     b.recoverAt = tick + 30;
     return;

@@ -373,7 +373,7 @@ export class CrowdAccessories extends Group {
         limit = afro ? 1.1 : hair ? 1.2 : 1.15;
       // Authored hair can enlarge the measured head envelope. Fit added hair to the bare brow instead.
       const skullWidth = brow?.width ?? referenceSkull.size.z * scale.z;
-      // A broad but shallow skull (L1's spectacled woman/elderly) is not a deep head. Inferring depth from width
+      // A broad but shallow skull (spectacled woman/elderly) is not a deep head. Inferring depth from width
       // enlarged the afro/long-hair shell into a dark blob over the face after infection.
       const skullDepth = brow?.depth ?? referenceSkull.size.x * scale.x;
       if (hair && brow) {

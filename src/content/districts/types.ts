@@ -1,10 +1,10 @@
 import type { TimeOfDay } from '../../data/timeOfDay';
 export const districtIds = ['D-RES', 'D-MAIN', 'D-SCHOOL', 'D-SHOP', 'D-CIVIC', 'D-PARK', 'D-ZOO', 'D-EDGE'] as const;
-/** L1 v2 district. Not in `districtIds`: that list is the campaign set iterated by the district/decay suites and L6. */
+/** District. Not in `districtIds`: that list is the campaign set iterated by the district/decay suites. */
 export const groveDistrictId = 'D-GROVE' as const;
-/** E21 L3 corridor district (the three parallel avenues). Like D-GROVE it is not in `districtIds`. */
+/** E21 corridor district (the three parallel avenues). Like D-GROVE it is not in `districtIds`. */
 export const corridorDistrictId = 'D-CORRIDOR' as const;
-/** E22 L4 Fairhaven downtown (the safe city that falls). Like D-GROVE it is not in `districtIds`. */
+/** E22 Fairhaven downtown (the safe city that falls). Like D-GROVE it is not in `districtIds`. */
 export const fairDistrictId = 'D-FAIR' as const;
 export const subwayDistrictId = 'D-SUBWAY' as const;
 export const crossingDistrictId = 'D-CROSSING' as const;
@@ -17,7 +17,7 @@ export type DistrictId =
   | typeof subwayDistrictId
   | typeof crossingDistrictId
   | typeof cureDistrictId;
-/** Districts that run the L1 v2 outbreak rules (sight-only infected brain, pedestrian outbreak layer, corgi). */
+/** Districts that run the outbreak rules (sight-only infected brain, pedestrian outbreak layer, corgi). */
 export const outbreakDistrictIds: readonly DistrictId[] = [groveDistrictId, corridorDistrictId, fairDistrictId, subwayDistrictId];
 export const isOutbreakDistrict = (id: string): boolean => (outbreakDistrictIds as readonly string[]).includes(id);
 /** World decay only; independent of render quality (high/low). */
@@ -35,9 +35,9 @@ export interface Aabb {
   navFootprint?: { x: number; z: number; halfX: number; halfZ: number; yaw: number };
   /** Obstacle on an elevated route, retained by planar navigation despite its height. */
   navBlocker?: boolean;
-  /** Streamed set dressing (L10): a physics static that blocks the player, but no AI nav/cover wall (keeps the crowd sim cost and routes unchanged). */
+  /** Streamed set dressing: a physics static that blocks the player, but no AI nav/cover wall (keeps the crowd sim cost and routes unchanged). */
   physicsOnly?: boolean;
-  /** Crowd/route navigation only: no physics collider, so the courier's body is never stopped by it (L6 walkway lane edges). */
+  /** Crowd/route navigation only: no physics collider, so the courier's body is never stopped by it (walkway lane edges). */
   navOnly?: boolean;
   min: [number, number, number];
   max: [number, number, number];
@@ -50,30 +50,30 @@ export interface Placement extends PlacementTransform {
   /** Bolted furniture keeps a prop body/seat anchor but cannot be pushed out of its authored position. */
   fixed?: boolean;
   navBlocker?: boolean;
-  /** Set dressing (L10): its light anchors render (pools, emissives) but are not sim lamps, so infected sight and the sim cost stay unchanged. */
+  /** Set dressing: its light anchors render (pools, emissives) but are not sim lamps, so infected sight and the sim cost stay unchanged. */
   decorLights?: boolean;
   /** Render-only decor (src/sim/district/decor.ts, authored by the level packages): drawn, but no collider, pushable body or nav footprint. */
   decor?: boolean;
-  /** Decor that still blocks the courier: a physics-only static (no AI nav/cover wall, no pushable). L10 crossing scenes (r9-l10pace). */
+  /** Decor that still blocks the courier: a physics-only static (no AI nav/cover wall, no pushable). Used by crossing scenes. */
   decorSolid?: boolean;
-  /** L10-only recovery for a substantial authored prop whose shared look collision key is missing. */
+  /** Finale-only recovery for a substantial authored prop whose shared look collision key is missing. */
   l10Solid?: boolean;
   /** Optional loose scatter omitted on low quality; story cores never set this flag. */
   highOnly?: boolean;
-  /** L10 painted wall atlas cell (0–11), attached to an existing wall instance. */
+  /** Painted wall atlas cell (0–11), attached to an existing wall instance. */
   paintedMessage?: number;
-  /** L10 spent-casing pair, drawn from the same story atlas. */
+  /** Spent-casing pair, drawn from the same story atlas. */
   shellCasings?: boolean;
-  /** Cold ash at an abandoned L10 camp; shares the story decal atlas and emits no light. */
+  /** Cold ash at an abandoned camp; shares the story decal atlas and emits no light. */
   coldCampfire?: boolean;
-  /** Road-life dressing (L10): its night light points are drawn by NightAccents.cureAccents. */
+  /** Road-life dressing: its night light points are drawn by NightAccents.cureAccents. */
   roadLife?: boolean;
-  /** Field dressing (L10 look-l10-l8-2): `camp` lights a campfire at `fireAt` and a lantern, `wreckfire` keeps the wreck burning; drawn by NightAccents.cureAccents. */
+  /** Field dressing (look-l10-l8-2): `camp` lights a campfire at `fireAt` and a lantern, `wreckfire` keeps the wreck burning; drawn by NightAccents.cureAccents. */
   fieldLight?: 'camp' | 'wreckfire' | 'flood';
   fireAt?: [number, number];
   id: string;
   assetId: string;
-  /** Optional baked collision record; visuals still use assetId (L2 annex rubble opts in without rebaking L5). */
+  /** Optional baked collision record; visuals still use assetId (annex rubble opts in without rebaking). */
   collisionId?: string;
   scale: [number, number, number];
   minTier: Tier;
@@ -113,17 +113,17 @@ export interface DistrictLayout {
       laneWidth: number;
     }[];
   };
-  /** Shared L9/E32 stream cells; positions and IDs are stable across region handoffs. */
+  /** Shared E32 stream cells; positions and IDs are stable across region handoffs. */
   terrainChunks?: { id: string; origin: Point; size: number }[];
   placements: Placement[];
   anchors: Record<string, PlacementTransform>;
-  /** Named gameplay polygons (no-bicycle zones, car-wash bay); L1 v2 only. */
+  /** Named gameplay polygons (no-bicycle zones, car-wash bay); outbreak districts only. */
   zones?: Record<string, Point[]>;
   buildings: { id: string; assetId: string; aabb: Aabb; label: string }[];
   colliders: StaticCollider[];
   walkable: { cellSize: number; excluded: Point[][] };
   lawns: { min: Point; max: Point }[];
-  /** Non-solid, baked L1 micro-dressing; retained for density/composition validation. */
+  /** Non-solid, baked micro-dressing; retained for density/composition validation. */
   decorations?: { kind: string; position: [number, number, number] }[];
   lightGroups: { id: string; offAt: Tier }[];
   acousticZones: { id: string; preset: string; polygon: Point[] }[];
@@ -179,7 +179,7 @@ export interface LevelComposition {
   }[];
   /** Scene Lab (src/debug/scenelab): an isolated, synthetic composition. Static instances come from the
    * layout placements (not the baked GLB), crowns from the asset definitions; `glb` keeps the baked district
-   * ground, otherwise a flat `ground` plane (palette token) is drawn. `courier` selects the L1 hero look. */
+   * ground, otherwise a flat `ground` plane (palette token) is drawn. `courier` selects the hero look. */
   scene?: {
     glb: boolean;
     ground: 'grass' | 'asphalt' | 'sidewalk';

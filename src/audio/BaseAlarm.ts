@@ -85,7 +85,7 @@ export class BaseAlarm {
     }
     if (this.voices.length) this.caption(cue.caption!);
   }
-  /** Level 1 until `holdS`, then a linear fade to silence over `fadeS`, then the voices are released. */
+  /** Full level until `holdS`, then a linear fade to silence over `fadeS`, then the voices are released. */
   level(time: number): number {
     const a = this.tuning;
     if (this.startedAt < 0 || !a) return 0;

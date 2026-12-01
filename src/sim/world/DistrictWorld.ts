@@ -190,7 +190,7 @@ export class DistrictWorld {
     const thickness = rulesOf(this.level).world.districtWallThicknessM;
     for (const { a, b, count } of edges.values())
       if (count === 1) {
-        // Sample both verges: a boundary at y=0 passed below L7's 3.9 m
+        // Sample both verges: a boundary at y=0 passed below a 3.9 m
         // Northgate terrace. Merge equal-height runs so flat city edges retain
         // their existing small collider/draw count.
         const dx = b[0] - a[0],
@@ -215,7 +215,7 @@ export class DistrictWorld {
             max: [Math.max(p[0], q[0]) + thickness, high, Math.max(p[1], q[1]) + thickness],
           };
           // Rapier's capsule sweep loses precision against kilometre-long,
-          // centimetre-thin boxes (L10 south edge). Keep physical spans bounded.
+          // centimetre-thin boxes (south edge). Keep physical spans bounded.
           if (run && Math.abs(run.max[1] - high) < 0.001 && Math.max(run.max[0] - run.min[0], run.max[2] - run.min[2]) < 62) {
             for (const axis of [0, 2]) {
               run.min[axis] = Math.min(run.min[axis], piece.min[axis]);

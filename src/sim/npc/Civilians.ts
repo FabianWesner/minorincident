@@ -18,7 +18,7 @@ export class Civilians {
   table: NpcTable = npcTable(1);
   turns = 0;
   private readonly held = new Set<number>();
-  /** L1 v2 panic/infection layer; when set it owns every pedestrian it spawned (see src/sim/outbreak/Outbreak.ts). */
+  /** Panic/infection layer; when set it owns every pedestrian it spawned (see src/sim/outbreak/Outbreak.ts). */
   outbreak: import('../outbreak/Outbreak').Outbreak | null = null;
   private readonly nearby: number[] = [];
   private readonly query = { x: 0, z: 0, r: npcs.panicRadius };

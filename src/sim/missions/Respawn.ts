@@ -44,7 +44,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
     r = respawnRule,
     tick = world.tick;
   if (!ai) return;
-  // Returning L3 crowds need time to stand without immediately reacquiring the just-respawned courier.
+  // Returning crowds need time to stand without immediately reacquiring the just-respawned courier.
   const clearM = mercy?.clearM ?? r.clearM,
     pursueM = mercy?.pursueM ?? r.pursueM;
   const delay = ticks(world.rules.respawn.threatDelayS ?? mercy?.delayS ?? r.delayS);
@@ -93,7 +93,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       }
       brain.ignoreId = 1;
       brain.ignoreUntil = tick + delay;
-      // L4 alarm pressure ends with the death. L6's finite arrival assignment
+      // Alarm pressure ends with the death. A finite arrival assignment
       // survives the delay so a retry does not redirect the breach into the column.
       if (brain.focusId === 1 && !world.rules.respawn.keepsFocus) {
         brain.focusId = 0;
@@ -119,7 +119,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       brain.pauseUntil = Math.max(brain.pauseUntil, tick + delay);
       brain.looking = true;
     } else {
-      // Levels without the L1 brain: drop the target and path, and hold attacks for the same delay.
+      // Levels without the brain: drop the target and path, and hold attacks for the same delay.
       if (e.infected.targetId === 1 || e.infected.heardTargetId === 1) {
         e.infected.targetId = 0;
         e.infected.heardTargetId = 0;
@@ -133,7 +133,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
 }
 
 /** Put the courier on the checkpoint anchor and make it safe. `anchor` is read before any level-specific restore touched the world. */
-/** `worldKept`: the level keeps its world on death (L1), so escorts are brought back; elsewhere the checkpoint snapshot restored them in formation. */
+/** `worldKept`: the level keeps its world on death, so escorts are brought back; elsewhere the checkpoint snapshot restored them in formation. */
 export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = true): void {
   const player = world.entities.get(1)!;
   const checkpoint = world.missions?.state.checkpoint;

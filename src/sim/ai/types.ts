@@ -13,16 +13,16 @@ export interface InfectedSpawn {
   packIndex?: number;
   perched?: boolean;
   birds?: number;
-  /** L1 v2 speed tier; derived from the variant when omitted. */ tier?: import('../../data/infected').InfectedSpeedTier;
+  /** Speed tier; derived from the variant when omitted. */ tier?: import('../../data/infected').InfectedSpeedTier;
   /** E32 Mega Alpha introduced in a non-resident region (no loaded nav to validate against). */ offNav?: boolean;
 }
 
 export interface InfectedState {
   /** Persistent player damage attribution for health-bar visibility. */
   hitByPlayer?: boolean;
-  /** L8 arena ownership and punish window; copied with the actor on retries. */
+  /** Arena ownership and punish window; copied with the actor on retries. */
   thrownBy?: number;
-  /** A wide body (brute, butcher, riot) that made no progress toward a courier within 10 m for 4 s walks the admission grid for 10 s instead of its wide grid (L4 shop-shelf pocket). */
+  /** A wide body (brute, butcher, riot) that made no progress toward a courier within 10 m for 4 s walks the admission grid for 10 s instead of its wide grid (shop-shelf pocket). */
   wideStuck?: { d: number; at: number };
   wideFallbackUntil?: number;
   arenaBoss?: {
@@ -62,7 +62,7 @@ export interface InfectedState {
   alphaType?: import('../../data/alphaTypes').AlphaType;
   /** Entity-owned start time keeps the shared one-second admission limit checkpoint-safe. */
   alphaSpecialStarted?: number;
-  /** L10 authored regular Alpha ownership, serialized with the entity. */
+  /** Authored regular Alpha ownership, serialized with the entity. */
   cureRegion?: string;
   /** Entity-owned timers survive checkpoints and chunk serialization. */
   specialCooldowns?: Partial<Record<InfectedSpecialMove, number>>;
@@ -92,9 +92,9 @@ export interface InfectedState {
   heardTargetId?: number;
   /** Next gunshot investigation refresh; prevents continuous fire from resetting the route every tick. */
   shotRefreshAt?: number;
-  /** L5 Alpha investigates a heard burst position until `until`, without acquiring a human through cover. */
+  /** Alpha investigates a heard burst position until `until`, without acquiring a human through cover. */
   investigate?: { x: number; z: number };
-  /** Story-director walk (L4 collapse Alphas): path to this point (grid A*, not the courier flow field) and ignore targets until cleared. */
+  /** Story-director walk (collapse Alphas): path to this point (grid A*, not the courier flow field) and ignore targets until cleared. */
   scripted?: { x: number; z: number };
   /** Authored breach crossing (a street group over wire/vault, or a level's gate legs that its `scriptedLeg` hook advances):
    *  finish it before acquiring a defender. */
@@ -109,11 +109,11 @@ export interface InfectedState {
     | 'north-gate'
     | 'north-side'
     | 'north-attack';
-  /** L4: first cohort through a newly opened breach. Allies leave it to the courier until its first windup or this tick, except in close self-defence. */
+  /** First cohort through a newly opened breach. Allies leave it to the courier until its first windup or this tick, except in close self-defence. */
   spearheadUntil?: number;
   /** Finish a defender flank when the courier's corpse field is saturated. */
   flankTarget?: number;
-  /** L4's bounded walk off the escape street; released after crossing its edge or the window ends. */
+  /** Bounded walk off the escape street; released after crossing its edge or the window ends. */
   clearingStreet?: true;
   /** E32 Mega Alpha: movement owned by MegaPursuit (no sight, hearing or lure); survives checkpoints with the entity. */
   pursuit?: true;
@@ -125,7 +125,7 @@ export interface InfectedState {
   /** Shared poise timer for ordinary hit reactions; prevents automatic weapons from pinning a body in stagger. */
   staggerReady?: number;
   megaRocketIds?: number[];
-  /** L10 finale state travels with the one stalker through phase checkpoints. */
+  /** Finale state travels with the one stalker through phase checkpoints. */
   megaPhase?: 1 | 2 | 3;
   megaWeakTicks?: number;
   megaBurnTicks?: number;
@@ -188,7 +188,7 @@ export interface InfectedState {
   grabX: number;
   grabZ: number;
   perched: boolean;
-  /** L1 v2 vision/search brain (specs/epic-19 sections 5.2-5.4); absent outside L1. */
+  /** Vision/search brain (specs/epic-19 sections 5.2-5.4); absent outside the outbreak layer. */
   human?: import('./Search').HumanBrain;
 }
 

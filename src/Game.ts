@@ -126,12 +126,12 @@ export class Game {
   private completedAt: { target: string; at: number } | null = null;
   private renderedDistricts: SimWorld['districts'] = null;
   private levelQueue: Promise<void> = Promise.resolve();
-  /** The next district's immutable layout/nav assembly is prepared behind L7's
-   * initial loading card, then consumed once by the default L8 handover. */
+  /** The next district's immutable layout/nav assembly is prepared behind the
+   * initial loading card, then consumed once by the default handover. */
   private preparedL8: { source: { composition: LevelComposition; layouts: DistrictLayout[] }; district: DistrictWorld } | null = null;
   /** Level loaded behind the title/menus (load lane): consumed by the matching loadLevel. */
   private speculative: { id: string; seed: number } | null = null;
-  /** perf-w6: the L4 alarm runs once per page in a scratch world behind the loading card (JIT warm-up, see l4AlarmWarmup). */
+  /** perf-w6: the alarm runs once per page in a scratch world behind the loading card (JIT warm-up, see l4AlarmWarmup). */
   private alarmWarmup: { composition: LevelComposition; layouts: DistrictLayout[]; seed: number } | null = null;
   private alarmWarmed = false;
   private async warmAlarm(): Promise<void> {
@@ -145,7 +145,7 @@ export class Game {
   }
   private speculativeRunning = false;
   /** Focus/visibility loss paused the clock (AudioService host). The pause menu must show once the UI can take it: a loss during
-   * a level load (UI on the loading card) used to leave a no-briefing level (L7) frozen at tick 0 with no Resume (P0 10-20). */
+   * a level load (UI on the loading card) used to leave a no-briefing level frozen at tick 0 with no Resume (P0 10-20). */
   private awayPaused = false;
   /** How the current mission level was started (restart replays it; campaign is the state at level start). */
   private levelStart: { id: string; seed?: number; tier?: Tier; campaign: CampaignSave | null; setup?: (world: SimWorld) => void } | null =
@@ -247,7 +247,7 @@ export class Game {
       this.frameMs = seconds * 1000;
       if (!this.loading) this.campaignUI.update();
       if (!this.loading && this.renderedDistricts !== this.world.districts) this.refreshView();
-      // While the L1 warm-up runs behind the briefing only the mission UI updates; the clock waits.
+      // While the warm-up runs behind the briefing only the mission UI updates; the clock waits.
       if (!this.loading && !this.view.contextLost && this.view.warming) this.view.update(1);
       else if (!this.loading && !this.view.contextLost) {
         if (document.hidden) this.clock.pause();
@@ -305,8 +305,8 @@ export class Game {
     if (__QA_HOOKS__ && this.params.has('perf')) this.overlay = new PerfOverlay(this);
     this.ticker.init();
     // While the player reads the menus, warm the HTTP cache with the level they will most likely start.
-    // While the player reads the menus, load the level they will most likely start (L1 for a new or
-    // L1 campaign) behind the title; other levels only warm the HTTP cache.
+    // While the player reads the menus, load the level they will most likely start (a new or continuing
+    // campaign) behind the title; other levels only warm the HTTP cache.
     const next = `L${saved.status === 'ok' ? saved.save.unlockedLevel : 1}`;
     if (!(__QA_HOOKS__ && this.params.get('test') === '1'))
       void this.audioLoad.then(() =>
@@ -368,8 +368,8 @@ export class Game {
   }
   /** E10 composition plus E12 mission briefing; checkpoints restore reached state or reconstruct an authored graph prefix. */
   /** `source`/`setup` (Scene Lab): a prebuilt composition instead of the layout files, and a sim hook after assembly, before the view loads. */
-  /** L7 -> L8 handover data (best effort). The layouts download and the synchronous DistrictWorld build run in idle
-   * time while L7 compiles its shaders (the main thread waits on native links), rather than after the warm-up. */
+  /** Handover data (best effort). The layouts download and the synchronous DistrictWorld build run in idle
+   * time while the level compiles its shaders (the main thread waits on native links), rather than after the warm-up. */
   private async prefetchL8(): Promise<void> {
     const start = performance.now();
     try {
@@ -539,7 +539,7 @@ export class Game {
         const quality = this.campaign?.settings.quality ?? this.params.get('quality');
         // Restore the carried tier before assets and pipelines warm up. ui.loaded()
         // reapplies these settings after loading; a tier change there leaves the
-        // actual gameplay graph cold (L7 low warmed with the high-tier moon).
+        // actual gameplay graph cold (low warmed with the high-tier moon).
         if (quality === 'low' || quality === 'high' || quality === 'auto') this.quality.set(quality);
         if (quality === 'low' || (quality === 'auto' && matchMedia('(pointer:coarse)').matches)) this.world.npcs?.setQuality('low');
         if (cosmetic) this.world.player!.select(cosmetic.variant, cosmetic.gearTier);
@@ -573,7 +573,7 @@ export class Game {
         this.applyQuality();
         if (performanceScenario) installPerformanceLevel(this.world, this.quality.tier, performanceScenario);
         this.world.missions?.prepare();
-        // Restore L10 actors/chunks before asset loading and shader warmup see the resident population.
+        // Restore actors/chunks before asset loading and shader warmup see the resident population.
         if (id === 'L10') {
           this.world.missions?.begin();
           if (this.campaign?.cureResume && !opts?.checkpoint) this.world.missions?.loadResume(this.campaign.cureResume);
@@ -612,7 +612,7 @@ export class Game {
         if (performanceScenario && performanceLevels[performanceScenario].spot)
           this.view.preset(performanceLevels[performanceScenario].spot);
         if (id === 'L9') this.world.missions?.begin();
-        // QA fixtures (tests/fixtures/saves/qa): resume a captured mission snapshot at an arbitrary point (L8 arenas). L10 uses cureResume.
+        // QA fixtures (tests/fixtures/saves/qa): resume a captured mission snapshot at an arbitrary point (arenas). The finale uses cureResume.
         if (opts?.resume && id !== 'L10' && this.world.missions) {
           this.world.missions.begin();
           this.world.missions.loadResume(opts.resume);
@@ -943,7 +943,7 @@ export class Game {
    * they are not GPU timer queries. Without profiling, the extra timers stay zero.
    * `infected.liveCount` is the director cap count (including reserved recoveries),
    * while `infected.count` also includes settled bodies still in the active pool.
-   * `firstLiveId` and L4 beat counters avoid full debug snapshots in frame probes. */
+   * `firstLiveId` and beat counters avoid full debug snapshots in frame probes. */
   perf() {
     const info = this.view.renderer.info,
       l4 = this.world.missions?.state.l4;

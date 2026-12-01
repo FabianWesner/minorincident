@@ -10,7 +10,7 @@ import type { EntitySnapshot } from '../world/types';
 import { dist } from '../../core/maths';
 
 /**
- * E32 §5.4 / AC10 (lane L10-S3): the one persistent Mega Alpha and its global pursuit.
+ * E32 §5.4 / AC10: the one persistent Mega Alpha and its global pursuit.
  *
  * - It reads the player's position (sampled at 2 Hz: "approximately") with no sight, hearing or lure checks.
  * - Normal pursuit keeps pace with a runner. Where detailed collision/nav is resident it steers on the shared nav grid
@@ -21,7 +21,7 @@ import { dist } from '../../core/maths';
  * - One entity, spawned once, always in the infected system (it counts against the cap even while coarse). Its compact pursuit state
  *   is a checkpoint seam (`world.megaPursuit`); entity HP/position/cooldowns ride the ordinary entity snapshot.
  *
- * The residency query is the seam to L9-S4 streaming: `resident(x, z)` is true where collision/nav for that point is loaded.
+ * The residency query is the seam to district streaming: `resident(x, z)` is true where collision/nav for that point is loaded.
  */
 interface PursuitNode {
   id: string;
@@ -38,7 +38,7 @@ export interface PursuitRoute {
 }
 interface PursuitOptions {
   route?: PursuitRoute;
-  /** L9-S4 seam: true where detailed collision/nav is loaded. Default: inside the AI nav grid and its active-district mask. */
+  /** Seam: true where detailed collision/nav is loaded. Default: inside the AI nav grid and its active-district mask. */
   resident?: (x: number, z: number) => boolean;
   /** Authored introduction point; default: the route node nearest `startBehindM` route-metres from the player, else straight behind her. */
   spawn?: { x: number; z: number };

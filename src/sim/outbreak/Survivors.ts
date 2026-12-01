@@ -8,7 +8,7 @@ import type { Point } from '../npc/types';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 
-/** The shared L5 follower combat state: a visible threat near the follower or courier. */
+/** The shared follower combat state: a visible threat near the follower or courier. */
 export function followerInCombat(world: SimWorld, follower: EntitySnapshot): boolean {
   const player = world.entities.get(1);
   if (!player) return false;
@@ -169,7 +169,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
             ? lead
             : target;
       // Large corpses are physical bodies but are absent from the route grid.
-      // Reuse L7's swept local detour before the calm stride enters one.
+      // Reuse swept local detour before the calm stride enters one.
       goal = aroundCorpse(world, e, goal);
       // Track her already smooth pace without the crowd response lag: a
       // critically damped 6/s response trails a starting courier by 1-1.5 m,
@@ -223,7 +223,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   return true;
 }
 
-/** Keep the L7 swept legs until reached; recomputing an arc every tick can orbit the body. */
+/** Keep the swept legs until reached; recomputing an arc every tick can orbit the body. */
 function aroundCorpse(world: SimWorld, e: EntitySnapshot, goal: Point): Point {
   if (!world.rules.followers.corpseDetour) return goal;
   const s = e.civilian!.survivor!;

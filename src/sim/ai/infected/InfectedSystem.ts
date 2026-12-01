@@ -56,7 +56,7 @@ export class InfectedSystem {
   nav: NavGrid;
   /** Infected-only grid at the infected body clearance (and with crowd-only walls). */
   admissionNav?: NavGrid;
-  /** L4 only: the walk grid baked for wide bodies (brute, butcher); the admission grid offers alleys they cannot enter. */
+  /** Only: the walk grid baked for wide bodies (brute, butcher); the admission grid offers alleys they cannot enter. */
   wideNav?: NavGrid;
   /** Admitted infected in brain order, and the prewarmed records waiting for a spawn. */
   readonly active: EntitySnapshot[] = [];
@@ -226,7 +226,7 @@ export class InfectedSystem {
   get infectedNav(): NavGrid {
     return this.admissionNav ?? this.nav;
   }
-  /** L6 may seal crowd-only service-lane edges for infected while keeping the escort grid open. */
+  /** May seal crowd-only service-lane edges for infected while keeping the escort grid open. */
   setInfectedWalls(walls: readonly NonNullable<ScenarioDefinition['walls']>[number][]): void {
     const nav = this.nav;
     this.admissionNav = new NavGrid(nav.ground, walls, nav.clearance, nav.center, nav.mask, nav.cellSize);
@@ -242,7 +242,7 @@ export class InfectedSystem {
         for (const district of this.navigation.districts) district.grid.setBlocker(wall.entityId, wall, true);
       }
   }
-  /** A closable L6 hatch changes infected routing/collision but leaves the friendly escort floor connected. */
+  /** A closable hatch changes infected routing/collision but leaves the friendly escort floor connected. */
   setInfectedBlocker(id: number, wall: NonNullable<ScenarioDefinition['walls']>[number], blocked: boolean): void {
     this.infectedNav.setBlocker(id, wall, blocked);
     for (const district of this.navigation.districts) district.grid.setBlocker(id, wall, blocked);
@@ -422,7 +422,7 @@ export class InfectedSystem {
   playerPinned(): boolean {
     return playerPinned(this);
   }
-  /** L8 lion pins accept discrete struggle presses even while knockdown blocks attacks. */
+  /** Lion pins accept discrete struggle presses even while knockdown blocks attacks. */
   struggleLion(pressed: boolean): boolean {
     return struggleLion(this, pressed);
   }
@@ -450,7 +450,7 @@ export class InfectedSystem {
   nextAttackId(): number {
     return ++this.sequence;
   }
-  /** L8 telegraphs share the monotonic infected attack identity and normal VFX event contract. */
+  /** Telegraphs share the monotonic infected attack identity and normal VFX event contract. */
   arenaAttackId(): number {
     return this.nextAttackId();
   }
